@@ -1,0 +1,165 @@
+"""Единый вход в оформление тренажёров и доски."""
+from os import environ
+from pathlib import Path
+import re
+
+from playwright.sync_api import expect, sync_playwright
+
+from test_prompt_rus_board_check import BASE, BOOT_JS, local_server, open_board
+
+
+def gear(page):
+    return page.get_by_role("button", name="Настройки", exact=True)
+
+
+def check_position(page):
+    button = gear(page)
+    expect(button).to_be_visible()
+    expect(button).to_have_class(re.compile(r"\bfield-settings-trigger\b"))
+    button.click(trial=True)
+    rect = button.bounding_box()
+    right = page.evaluate("innerWidth") - rect["x"] - rect["width"]
+    assert (rect["y"], round(right), rect["width"], rect["height"]) == (12, 16, 40, 40), (page.url, rect)
+    assert button.evaluate("(button) => getComputedStyle(button, '::after').maskImage.includes('svg')"), page.url
+
+
+def shot(page, name):
+    folder = environ.get("MATHH_SETTINGS_QA_DIR")
+    if folder:
+        Path(folder).mkdir(parents=True, exist_ok=True)
+        page.screenshot(path=Path(folder) / f"{name}.png")
+
+
+def check_trainers(context):
+    page = context.new_page()
+    page.set_viewport_size({"width": 1280, "height": 800})
+    page.goto(f"{BASE}/oge7.html")
+    check_position(page)
+    page.locator(".mode-card").nth(2).click()
+    check_position(page)
+    gear(page).press("Enter")
+    theme = page.get_by_label("Тема", exact=True)
+    background = page.get_by_label("Фон страницы", exact=True)
+    expect(theme).to_be_focused()
+    assert background.locator("option").evaluate_all("(options) => options.map(option => option.value)") == [
+        "auto", "none", "grid", "big", "dots", "lines"
+    ]
+    shot(page, "trainer-desktop")
+    theme.select_option("dark")
+    canvas_has_grid = """() => {
+      const canvas = document.getElementById('boardCanvasBg');
+      return canvas.getContext('2d').getImageData(0, 0, 60, 60).data
+        .some((value, index) => index % 4 === 3 && value > 0);
+    }"""
+    page.wait_for_function(canvas_has_grid)
+    background.select_option("dots")
+    page.wait_for_function(f"() => !({canvas_has_grid})()")
+    expect(page.locator("html")).to_have_attribute("data-theme", "dark")
+    expect(page.locator("html")).to_have_attribute("data-bg", "dots")
+    page.keyboard.press("Escape")
+    expect(gear(page)).to_be_focused()
+    expect(background).to_be_hidden()
+    page.reload()
+    gear(page).click()
+    expect(theme).to_have_value("dark")
+    expect(background).to_have_value("dots")
+
+    narrow = context.new_page()
+    narrow.set_viewport_size({"width": 320, "height": 568})
+    narrow.goto(f"{BASE}/rus_oge.html?n=5")
+    check_position(narrow)
+    gear(narrow).click()
+    panel = narrow.get_by_role("region", name="Настройки")
+    expect(panel).to_be_visible()
+    bounds = panel.bounding_box()
+    assert bounds["x"] >= 0 and bounds["x"] + bounds["width"] <= 320, bounds
+    shot(narrow, "trainer-narrow")
+    narrow.get_by_label("Тема", exact=True).select_option("system")
+    narrow.emulate_media(color_scheme="light")
+    expect(narrow.locator("html")).to_have_attribute("data-theme", "light")
+    assert narrow.evaluate("localStorage.getItem('theme')") is None
+    expect(theme).to_have_value("system")
+    narrow.get_by_label("Фон страницы", exact=True).select_option("lines")
+    expect(background).to_have_value("lines")
+    expect(page.locator("html")).to_have_attribute("data-bg", "lines")
+    narrow.mouse.click(2, 220)
+    expect(panel).to_be_hidden()
+
+    # Все обычные тренажёры подключены через тот же модуль, включая 3D.
+    root = Path(__file__).resolve().parent
+    pages = sorted(html.name for html in root.glob("*.html") if 'src="bg-style.js"' in html.read_text(encoding="utf8"))
+    numbered = {"rus_ege.html": "?n=1", "rus_oge.html": "?n=5"}
+    for html in pages:
+        if html not in {"index.html", "work.html"}:
+            page.goto(f"{BASE}/{html}{numbered.get(html, '')}", wait_until="domcontentloaded")
+            check_position(page)
+    page.goto(f"{BASE}/addition.html?card=1")
+    expect(page.locator(".field-settings-trigger")).to_have_count(0)
+    page.goto(f"{BASE}/tire3d.html?embed=1")
+    expect(page.locator(".field-settings-trigger")).to_have_count(0)
+
+
+def check_board(context):
+    page, errors = open_board(context)
+    check_position(page)
+    gear(page).click()
+    theme = page.get_by_label("Тема", exact=True)
+    paper = page.get_by_label("Цвет холста", exact=True)
+    theme.select_option("light")
+    paper.select_option("warm")
+    expect(page.locator("html")).to_have_attribute("data-board-paper", "warm")
+    page.wait_for_function("""([r, g, b]) => {
+      const canvas = document.getElementById('boardCv');
+      const pixels = canvas.getContext('2d').getImageData(120, 140, 20, 20).data;
+      for (let i = 0; i < pixels.length; i += 4) {
+        if (pixels[i] === r && pixels[i + 1] === g && pixels[i + 2] === b && pixels[i + 3] === 255) return true;
+      }
+      return false;
+    }""", arg=[255, 243, 224])
+    initial = int(page.locator("#cellVal").inner_text())
+    page.locator("#cellPlus").click()
+    expect(page.locator("#cellVal")).to_have_text(str(initial + 4))
+    shot(page, "board-desktop")
+    page.keyboard.press("Escape")
+    page.reload()
+    page.evaluate(BOOT_JS)
+    page.wait_for_function("window.getDB().boards.length > 0")
+    page.evaluate("window.openBoard('bA')")
+    check_position(page)
+    gear(page).click()
+    expect(paper).to_have_value("warm")
+    theme.select_option("dark")
+    expect(page.locator("html")).to_have_attribute("data-theme", "dark")
+    page.keyboard.press("Escape")
+    for width in (390, 320):
+        page.set_viewport_size({"width": width, "height": 568})
+        check_position(page)
+        for selector in ("#lgMenuToggle", "#bdBack", "#bdBasketBtn", "#bdTrainersToggle", "#bdShareBtn", ".bd-topbar .rl-trigger"):
+            page.locator(selector).click(trial=True)
+        page.locator("#lgMenuToggle").click()
+        page.locator(".lg-menu .ts-share-btn").click()
+        sharing = page.locator(".ts-share-pop").bounding_box()
+        assert sharing and sharing["x"] >= 0 and sharing["x"] + sharing["width"] <= width, sharing
+        gear(page).click()
+        expect(page.locator(".ts-share-pop")).to_be_hidden()
+        expect(paper).to_be_visible()
+        paper.click(trial=True)
+        shot(page, f"board-narrow-{width}")
+        page.keyboard.press("Escape")
+    assert not errors, errors
+
+
+def run():
+    with local_server(), sync_playwright() as playwright:
+        browser = playwright.chromium.launch()
+        for check in (check_board, check_trainers):
+            context = browser.new_context(color_scheme="light")
+            context.route("https://**/*", lambda route: route.abort())
+            check(context)
+            context.close()
+            print(f"{check.__name__}: прошло")
+        print("Настройки тренажёров и доски проверены.")
+
+
+if __name__ == "__main__":
+    run()

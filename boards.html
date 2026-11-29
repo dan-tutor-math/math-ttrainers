@@ -13,6 +13,8 @@
 <link rel="preload" href="fonts/onest-cyrillic.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="fonts/onest-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="onest.css">
+<link rel="stylesheet" href="field-settings.css">
+<script src="field-settings.js" defer></script>
 <!-- жидкое стекло (общее с главной): режим «обычный»/«максимум» выбирается
      в меню «⋯» на главной и хранится на устройстве — здесь он тот же -->
 <link rel="stylesheet" href="liquid-glass.css">
@@ -126,11 +128,16 @@ input,textarea{-webkit-user-select:text; -moz-user-select:text; user-select:text
    «⋯») съезжала бы относительно кнопки на пару пикселей.
    z-index — выше верхней панели доски (300), иначе панель закрывает меню */
 .lg-menu{top:4px;right:12px;z-index:500;}
+html.bd-workspace .lg-menu{right:calc(var(--field-settings-right) + 48px);}
 .lg-menu .lg-btn,.lg-menu .ts-share-btn{width:36px;height:36px;}
 .lg-menu .lg-btn .mi{width:18px;height:18px;}
 /* панель совместного доступа — слева от капсулы, как на главной; body —
    чтобы перебить стиль, который session-share.js вставляет позже */
 body .ts-share-pop{top:4px;right:calc(12px + var(--lg-menu-w, 44px) + 12px);max-height:calc(100vh - 16px);}
+html.bd-workspace body .ts-share-pop{right:calc(var(--field-settings-right) + 60px + var(--lg-menu-w, 44px));}
+@media (max-width:480px){
+  html.bd-workspace body .ts-share-pop{top:60px;right:var(--field-settings-right);max-width:calc(100vw - var(--field-settings-right) - 12px);max-height:calc(100dvh - 72px);}
+}
 /* пока скрипт не перенёс кнопку темы в меню, она лежит прямо в <body> —
    прячем, чтобы не мигала. У ученика на просмотре меню нет вовсе, а кнопка
    темы ему и так не положена (session-share.js, ts-follower) */
@@ -248,9 +255,10 @@ html[data-theme="dark"] .bl-card-menu:hover{background:rgba(255,255,255,.18);}
 .bd-gear.active{background:var(--ink);color:#fff;border-color:var(--ink);}
 .bd-gear svg{width:15px;height:15px;}
 .bd-topbar-spacer{margin-left:auto;}
-/* на узком экране кнопки верхней панели доходят до правого края и уходили
-   под «⋯» (раньше — под кнопку темы): оставляем место под меню */
-@media (max-width:760px){ .bd-topbar{padding-right:64px;} }
+/* Название и инструменты могут ужаться до закреплённых справа кнопок. */
+html.bd-workspace .bd-topbar{--bd-corner-reserve:calc(var(--field-settings-right) + 94px);padding-right:var(--bd-corner-reserve);}
+html.bd-workspace .bd-topbar:has(.rl-trigger){padding-right:calc(var(--bd-corner-reserve) + 44px);}
+html.bd-workspace .bd-topbar .rl-trigger{right:var(--bd-corner-reserve);}
 /* на телефоне и так тесно: «Назад к доскам» — одной стрелкой (текст
    остаётся для чтения с экрана), промежутки меньше */
 @media (max-width:480px){
@@ -258,8 +266,6 @@ html[data-theme="dark"] .bl-card-menu:hover{background:rgba(255,255,255,.18);}
   .bd-back{font-size:0;gap:0;padding:8px;}
   .bd-name{min-width:40px;}
 }
-.bd-settings-pop{position:fixed;top:56px;left:50%;transform:translateX(-50%);z-index:400;background:var(--glass-strong);backdrop-filter:blur(20px) saturate(160%);-webkit-backdrop-filter:blur(20px) saturate(160%);border:1px solid var(--glass-border);border-radius:16px;box-shadow:var(--shadow);padding:16px;width:250px;display:none;flex-direction:column;gap:12px;}
-.bd-settings-pop.open{display:flex;}
 .bd-set-row{display:flex;align-items:center;justify-content:space-between;gap:10px;}
 .bd-set-row label{font-size:13px;font-weight:600;color:var(--muted-3);}
 .bd-stepper{display:flex;align-items:center;gap:6px;}
@@ -1037,12 +1043,16 @@ html.deck-mode .bd-back{font-size:0;gap:0}
   .bd-name{flex:1 1 0;min-width:24px}
 }
 @media (max-width:360px){
-  /* На маленьком телефоне библиотека занимает место в ряду, меню — в углу. */
-  #screenBoard .bd-topbar:has(.rl-trigger){padding-right:56px}
+  /* В презентации в эту же строку добавляется импорт, поэтому сужаем промежутки. */
+  html.bd-workspace .bd-topbar:has(.rl-trigger){padding-right:var(--bd-corner-reserve);}
   #screenBoard .bd-topbar .rl-trigger{position:static;translate:none;width:28px;height:32px}
   .bd-topbar{gap:2px;padding-left:4px}
   .bd-topbar .bd-back,.bd-topbar .bd-imp-btn{padding-inline:4px;margin-right:0}
   .bd-topbar .bd-gear,.bd-topbar a.cabinet-link{width:28px}
+  html.deck-mode .bd-topbar{gap:1px}
+  html.deck-mode .bd-topbar :is(.bd-back,.bd-imp-btn){padding-inline:3px}
+  html.deck-mode .bd-topbar .bd-name{min-width:22px}
+  html.deck-mode #screenBoard .bd-topbar :is(.bd-gear,a.cabinet-link){width:26px}
 }
 /* перенос миниатюры, как значка на Android: поднялась и едет за пальцем,
    соседи расступаются */
@@ -1514,13 +1524,11 @@ function resolveBasketTexInHtml(html){
     <button class="bd-gear" id="bdTrainersToggle" title="Тренажёры — добавить готовое задание прямо на доску">
       <svg viewBox="0 0 24 24" fill="none"><rect x="3.5" y="4" width="7.5" height="7.5" rx="1.8" stroke="currentColor" stroke-width="1.6"/><rect x="13" y="4" width="7.5" height="7.5" rx="1.8" stroke="currentColor" stroke-width="1.6"/><rect x="3.5" y="13.5" width="7.5" height="6.5" rx="1.8" stroke="currentColor" stroke-width="1.6"/><rect x="13" y="13.5" width="7.5" height="6.5" rx="1.8" stroke="currentColor" stroke-width="1.6"/></svg>
     </button>
-    <button class="bd-gear" id="bdGear" title="Настройки листа">
-      <svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="3" class="ac"/><path d="M19.4 13.5a1.7 1.7 0 0 0 .34 1.87l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.7 1.7 0 0 0-1.87-.34 1.7 1.7 0 0 0-1 1.55V19.5a2 2 0 1 1-4 0v-.09a1.7 1.7 0 0 0-1-1.55 1.7 1.7 0 0 0-1.87.34l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.7 1.7 0 0 0 .34-1.87 1.7 1.7 0 0 0-1.55-1H4.5a2 2 0 1 1 0-4h.09a1.7 1.7 0 0 0 1.55-1 1.7 1.7 0 0 0-.34-1.87l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.7 1.7 0 0 0 1.87.34H10a1.7 1.7 0 0 0 1-1.55V4.5a2 2 0 1 1 4 0v.09a1.7 1.7 0 0 0 1 1.55 1.7 1.7 0 0 0 1.87-.34l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.7 1.7 0 0 0-.34 1.87V10a1.7 1.7 0 0 0 1.55 1h.09a2 2 0 1 1 0 4h-.09a1.7 1.7 0 0 0-1.55 1z" stroke="currentColor" stroke-width="1.4"/></svg>
-    </button>
+    <button type="button" id="bdGear" hidden></button>
     <div class="bd-topbar-spacer"></div>
   </div>
 
-  <div class="bd-settings-pop" id="bdSettingsPop">
+  <div class="bd-settings-pop" id="bdSettingsPop" hidden>
     <div class="bd-set-row">
       <label>Размер клетки</label>
       <div class="bd-stepper">

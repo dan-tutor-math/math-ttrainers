@@ -1,0 +1,124 @@
+:root {
+  --field-settings-top: max(12px, env(safe-area-inset-top));
+  --field-settings-right: max(16px, env(safe-area-inset-right));
+}
+
+button.field-settings-trigger {
+  position: fixed;
+  top: var(--field-settings-top);
+  right: var(--field-settings-right);
+  inset-inline-end: var(--field-settings-right);
+  z-index: 500;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  min-height: 0;
+  box-sizing: border-box;
+  padding: 0;
+  margin: 0;
+  border: 1px solid var(--glass-border);
+  border-radius: 13px;
+  background: var(--glass-strong);
+  color: var(--pencil);
+  box-shadow: var(--shadow);
+  cursor: pointer;
+  font-size: 0;
+  touch-action: manipulation;
+}
+
+button.field-settings-trigger::after {
+  content: "";
+  display: block;
+  grid-area: 1 / 1;
+  width: 20px;
+  height: 20px;
+  background: currentColor;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.65' stroke-linejoin='round'%3E%3Cpath d='M9.5 3h5l.6 2.6 1.5.9 2.6-.8 2.5 4.3-2 1.8v1.6l2 1.8-2.5 4.3-2.6-.8-1.5.9-.6 2.4h-5l-.6-2.4-1.5-.9-2.6.8-2.5-4.3 2-1.8v-1.6l-2-1.8 2.5-4.3 2.6.8 1.5-.9z'/%3E%3Ccircle cx='12' cy='12.5' r='3'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+
+button.field-settings-trigger:hover,
+button.field-settings-trigger[aria-expanded="true"] {
+  border-color: var(--ink);
+}
+
+.field-settings-trigger:focus-visible,
+.field-settings-panel :focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+
+.field-settings-panel {
+  position: fixed;
+  top: calc(var(--field-settings-top) + 48px);
+  right: var(--field-settings-right);
+  z-index: 501;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  box-sizing: border-box;
+  width: min(310px, calc(100vw - var(--field-settings-right) - 12px));
+  max-height: calc(100dvh - var(--field-settings-top) - 60px);
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 14px;
+  border: 1px solid var(--glass-border);
+  border-radius: 16px;
+  background: var(--paper, var(--bg));
+  color: var(--pencil);
+  box-shadow: var(--shadow);
+  font: 13px/1.4 var(--font-ui, system-ui);
+}
+
+.field-settings-panel[hidden],
+.deck-mode .field-settings-paper,
+.ts-follower .field-settings-trigger,
+.ts-follower .field-settings-panel {
+  display: none !important;
+}
+
+.field-settings-panel h2 {
+  margin: 0;
+  color: inherit;
+  font: 650 15px/1.25 var(--font-ui, system-ui);
+}
+
+.field-settings-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  text-align: start;
+  font-weight: 550;
+}
+
+.field-settings-row select {
+  width: 56%;
+  min-height: 36px;
+  box-sizing: border-box;
+  padding: 5px 8px;
+  border: 1px solid var(--glass-border);
+  border-radius: 9px;
+  background: var(--bg);
+  color: var(--pencil);
+  color-scheme: light;
+  font: inherit;
+}
+
+[data-theme="dark"] .field-settings-row select { color-scheme: dark; }
+
+/* Оттенок бумаги меняется в пределах яркости темы, чтобы сохранить контраст пера. */
+[data-board-paper="neutral"] { --board-sheet: #fff; }
+[data-board-paper="warm"] { --board-sheet: #fff3e0; }
+[data-board-paper="cool"] { --board-sheet: #eaf2fa; }
+[data-theme="dark"][data-board-paper="neutral"] { --board-sheet: #22242b; }
+[data-theme="dark"][data-board-paper="warm"] { --board-sheet: #2b231e; }
+[data-theme="dark"][data-board-paper="cool"] { --board-sheet: #162439; }
+
+@media (pointer: coarse) {
+  .field-settings-row select { font-size: 16px; }
+}
+
+@media print {
+  .field-settings-trigger, .field-settings-panel { display: none !important; }
+}

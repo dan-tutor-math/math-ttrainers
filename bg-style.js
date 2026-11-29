@@ -3,8 +3,8 @@
    Зачем. Раньше клетка на фоне была прописана в body каждой страницы
    отдельно: у lcm.html, oge7.html и ещё десятка она была, у oge8, русского,
    обществознания и английского — нет. Выбрать фон нельзя было нигде.
-   Теперь узор — один выбор «Фон страницы» (главная, меню «⋯»), хранится на
-   этом устройстве, и все страницы читают его отсюда. В самих страницах
+   Теперь выбор «Фон страницы» доступен на главной и в настройках тренажёра.
+   Он хранится на устройстве, и все страницы читают его отсюда. В самих страницах
    узора больше нет: остались только цветные пятна и --bg.
 
    Как работает. Скрипт стоит в <head> сразу после определения темы и
@@ -65,13 +65,13 @@
   // какой узор реально рисуется сейчас
   function effective() {
     var v = get();
-    if (v === 'auto') return GRID_SUBJECTS[subject()] ? 'grid' : 'none';
+    if (v === 'auto') return root.dataset.bgDefault || (GRID_SUBJECTS[subject()] ? 'grid' : 'none');
     return v;
   }
 
   var style = document.createElement('style');
   style.id = 'mathh-bg';
-  var BLOBS = 'radial-gradient(circle at 6% -8%,var(--blob-1) 0%,transparent 40%),radial-gradient(circle at 102% 8%,var(--blob-2) 0%,transparent 38%)';
+  var BLOBS = 'radial-gradient(circle at 6% -8%,var(--blob-1,transparent) 0%,transparent 40%),radial-gradient(circle at 102% 8%,var(--blob-2,transparent) 0%,transparent 38%)';
   function render() {
     var p = byId(effective());
     var img = BLOBS, size = 'var(--bgp-blob-size,auto),var(--bgp-blob-size,auto)';
@@ -107,4 +107,15 @@
     presets: PRESETS, get: get, set: set, effective: effective,
     onChange: function (fn) { subs.push(fn); }
   };
+
+  // Один вход для всех страниц тренажёров, где уже есть кнопка темы.
+  var settingsUrl = new URL('field-settings.js', document.currentScript.src).href;
+  document.addEventListener('DOMContentLoaded', function () {
+    if (window.name === 'tsStageFrame' || !document.querySelector('#themeToggle.theme-toggle')) return;
+    var params = new URLSearchParams(location.search);
+    if (['card', 'bdgen', 'embed'].some(function (key) { return params.get(key) === '1'; })) return;
+    var settings = document.createElement('script');
+    settings.src = settingsUrl;
+    document.head.appendChild(settings);
+  }, { once: true });
 })();

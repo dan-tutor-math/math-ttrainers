@@ -1682,8 +1682,7 @@ const PALETTE = [
    КАЖДЫЙ объект КАЖДЫЙ кадр (render → renderObject), и каждый вызов
    getComputedStyle(...).getPropertyValue стоил заметно: на доске из 2500
    штрихов в кадре это ~15% времени отрисовки. Переменные темы меняются только
-   при смене темы, а она всегда идёт через атрибут data-theme (кнопка, системная
-   тема, совместная сессия) — на него и сбрасываем кэш. */
+   при смене темы или оттенка бумаги, поэтому следим за их атрибутами. */
 const themeVarCache = new Map();
 function themeVar(name){
   let v = themeVarCache.get(name);
@@ -1697,8 +1696,9 @@ try {
   new MutationObserver(() => {
     themeVarCache.clear();
     // «„скорость досок“»: кеш нарисован цветами прежней темы
-    if (typeof boardCacheReset === 'function'){ boardCacheReset('тема'); if (boardActive) scheduleRedraw(); }
-  }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+    if (typeof boardCacheReset === 'function'){ boardCacheReset('оформление'); if (boardActive) scheduleRedraw(); }
+    if (boardActive) updateCursor();
+  }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme', 'data-board-paper'] });
 } catch (e) {}
 function resolveColor(tok){
   // Промпт №87: на тёмной подложке слайда перо по умолчанию светлое
@@ -3591,6 +3591,7 @@ function openBoardReady(b, id){
 
   screenList.style.display = 'none';
   screenBoard.style.display = 'block';
+  document.documentElement.classList.add('bd-workspace');
   // Промпт №9: пока доска была скрыта, док не мерился — подрезаем смещение
   // теперь (окно могли сузить, а старые версии пускали док за край экрана)
   clampDockOffset(); layoutOptbar();
@@ -3672,6 +3673,7 @@ function backToList(){
   viewReady = false;
   screenBoard.style.display = 'none';
   screenList.style.display = 'flex';
+  document.documentElement.classList.remove('bd-workspace');
   // вышли из презентации, а список стоит на «Основных досках» — она там была бы
   // невидима, и человек решил бы, что она пропала
   // (и наоборот: доска, созданная в виде «Презентации», — в «Основных досках»)
@@ -4389,10 +4391,13 @@ function applyTextEditorLiveStyle(){
 // region — прямоугольник мира, которым ограничить линии (частичная
 // перерисовка кеша, шаг 3 «„скорость досок“»): иначе каждый шаг ластика
 // проводил бы все линии сетки по всему кешу, хотя видна лишь его часть
+function boardPaperColor(){
+  return themeVar('--board-sheet') || themeVar('--paper') || '#fff';
+}
 function drawSheetsAndGrid(c, camv, w, h, region){
   // свой цвет клетки (настройки листа) — если не выбран, берём цвет по теме
   const gridColor = B.gridColor ? resolveColor(B.gridColor) : themeVar('--grid');
-  const paperColor = themeVar('--paper');
+  const paperColor = boardPaperColor();
   const tw = totalW(), th = totalH();
 
   const p0 = worldToScreen({ x: 0, y: 0 });
@@ -10474,9 +10479,6 @@ document.getElementById('bdRadiusInput').addEventListener('input', (e) => {
 });
 
 /* ── настройки листа ── */
-const settingsPop = document.getElementById('bdSettingsPop');
-document.getElementById('bdGear').addEventListener('click', (e) => { e.stopPropagation(); settingsPop.classList.toggle('open'); });
-document.addEventListener('click', (e) => { if (!e.target.closest('.bd-settings-pop') && !e.target.closest('#bdGear')) settingsPop.classList.remove('open'); });
 function updateSettingsUI(){
   document.getElementById('cellVal').textContent = B.cellSize;
   document.getElementById('bdPageNumbersToggle').checked = !!B.showPageNumbers;
@@ -10868,7 +10870,7 @@ function renderSheetThumb(container, s){
   off.width = Math.max(1, Math.round(sw*scale)); off.height = Math.max(1, Math.round(sh*scale));
   const octx = off.getContext('2d');
   const fakeCam = { x: s.col*sw, y: s.row*sh, zoom: scale };
-  octx.fillStyle = getComputedStyle(document.documentElement).getPropertyValue('--paper').trim() || '#fff';
+  octx.fillStyle = boardIsDeck(B) ? themeVar('--paper') || '#fff' : boardPaperColor();
   octx.fillRect(0, 0, off.width, off.height);
   try { render(octx, off.width, off.height, fakeCam, false, 1); } catch(e){}
   activeCam = cam;
@@ -10964,7 +10966,7 @@ document.getElementById('pdfDownloadBtn').addEventListener('click', async () => 
       // из полусотни листов не должен весить сотни мегабайт; заливаем «бумагой»
       // заранее — иначе редкий выступ рисунка за пределы 0..totalW/H даст
       // на JPEG чёрные пиксели вместо прозрачных
-      octx.fillStyle = getComputedStyle(document.documentElement).getPropertyValue('--paper').trim() || '#fff';
+      octx.fillStyle = boardIsDeck(B) ? themeVar('--paper') || '#fff' : boardPaperColor();
       octx.fillRect(0, 0, off.width, off.height);
       render(octx, off.width, off.height, fakeCam, false, 1);
       activeCam = cam;

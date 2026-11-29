@@ -974,7 +974,10 @@
   });
   $('resetView').onclick=guard(()=>{moveCamera(preset(),500);publish();});
   document.addEventListener('keydown',e=>{if($('tireLesson').hidden||e.target.matches('input,textarea,select')||e.altKey||e.metaKey||e.ctrlKey)return;if(e.key==='ArrowRight'&&state.step<steps().length-1){e.preventDefault();$('nextStep').click();}if(e.key==='ArrowLeft'&&state.step>0){e.preventDefault();$('prevStep').click();}});
-  $('themeToggle').onclick=()=>{document.documentElement.dataset.theme=document.documentElement.dataset.theme==='dark'?'light':'dark';try{localStorage.setItem('theme',document.documentElement.dataset.theme);}catch(e){}buildScene();requestRender();};
+  // Покрытие модели меняет цвет и при выборе в панели, и при смене темы системы.
+  new MutationObserver(buildScene).observe(document.documentElement, {
+    attributes: true, attributeFilter: ['data-theme']
+  });
   $('homeLink').onclick=e=>{if(window.TrainerSession){e.preventDefault();window.TrainerSession.guardStudentAction('navigate',()=>window.TrainerSession.navigateTo('index'))();}};
   $('addBoard').onclick=guard(async()=>{if(window.TrainerSession&&window.TrainerSession.studentRestricted('navigate')){window.TrainerSession.flashRestrictedHint();return;}const png=await screenshot(solutionOpen());if(!png)return;try{localStorage.setItem('tire3d:pending',JSON.stringify({state:getState(),png,at:Date.now()}));if(window.TrainerSession)window.TrainerSession.navigateTo('boards.html?tire3d=1');else location.href='boards.html?tire3d=1';}catch(e){$('status').textContent='Не удалось подготовить вставку. Откройте доску и добавьте модель из панели.';}});
   window.addEventListener('message',async e=>{if(e.origin!==location.origin||e.source!==parent||!e.data||e.data.source!=='mathh-tire3d-host')return;if(e.data.type==='apply'){await readyPromise;applyState(e.data.state,{animate:e.data.animate===true});sendBoardState();}if(e.data.type==='snapshot')sendBoardState();if(e.data.type==='dispose')dispose();if(e.data.type==='permissions'){window.__tireBoardReadOnly=!!e.data.readOnly;syncRights();requestRender();}});

@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="ru">
+<html lang="ru" data-bg-default="none">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
@@ -7,6 +7,7 @@
 <title>3D-модель шины — ОГЭ №1–5</title>
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <script>try{document.documentElement.dataset.theme=localStorage.getItem('theme')||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');if(new URLSearchParams(location.search).get('embed')==='1')document.documentElement.classList.add('embedded')}catch(e){}</script>
+<script src="bg-style.js"></script>
 <link rel="stylesheet" href="onest.css">
 <link rel="stylesheet" href="katex-0.18.5.css">
 <link rel="stylesheet" href="liquid-glass.css">
@@ -27,7 +28,7 @@
 <header class="page-header">
   <a href="index.html" id="homeLink" data-cabinet-after="">← К тренажёрам</a>
   <h1>3D-модель шины</h1>
-  <div class="header-actions"><button id="addBoard" type="button">Добавить на доску</button><button id="themeToggle" type="button" aria-label="Сменить тему">Тема</button></div>
+  <div class="header-actions"><button id="addBoard" type="button">Добавить на доску</button><button class="theme-toggle" id="themeToggle" type="button" aria-label="Настройки">Тема</button></div>
 </header>
 <main>
   <nav class="scenes" aria-label="Что изучаем">
