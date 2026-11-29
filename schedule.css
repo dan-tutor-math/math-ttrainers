@@ -107,7 +107,7 @@ button.rw-ic:hover{filter:brightness(1.08);border-color:var(--ink);}
   touch-action:pan-y;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;cursor:default;transition:background-color .15s;}
 .rw-row:hover{background:var(--hover-1);}
 .rw-row.half{margin-left:24px;}
-.rw-row.editing{background:var(--card);box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--ink) 45%,transparent);}
+.rw-row.editing,.rw-row.draft:focus-within{background:var(--card);box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--ink) 45%,transparent);}
 .rw-row > .rw-ic{margin-top:2px;}
 .rw-grip{position:absolute;left:3px;top:50%;width:6px;height:16px;margin-top:-8px;opacity:0;transition:opacity .15s;cursor:grab;
   background-image:radial-gradient(circle,var(--muted-1) 1.2px,transparent 1.4px);background-size:6px 5.5px;}
@@ -158,6 +158,9 @@ button.rw-ic:hover{filter:brightness(1.08);border-color:var(--ink);}
 .sc-day:hover .rw-add,.rw-add:focus-visible{opacity:1;}
 .rw-add:hover{background:var(--hl-10);color:var(--ink);}
 @media (hover:none){ .rw-add{opacity:.7;} }
+.rw-add.rw-add-visible{opacity:1;min-width:32px;min-height:32px;background:var(--chip);color:var(--ink);}
+.rw-add.rw-add-visible:hover{background:var(--hl-10);}
+.rw-more.rw-draft-remove{opacity:.8;font:500 17px/1 var(--font-ui);}
 /* занятия внахлёст — мягкая рамка без подписи */
 .rw-frame{display:flex;flex-direction:column;gap:2px;background:var(--frame);border:1px solid var(--frame-b);border-radius:16px;padding:3px 0;margin:2px 0;}
 .rw-frame .rw-row:hover{background:color-mix(in srgb,var(--hover-1) 70%,transparent);}

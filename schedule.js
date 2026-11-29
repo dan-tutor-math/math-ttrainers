@@ -1006,6 +1006,7 @@
   const rows = R.create({
     statuses: true,
     itemsOf: day => lessonsOf(day),
+    draftsKey: () => { const owner = api?.userId(); return owner ? 'cabinet:schedule:drafts:' + owner : null; },
     // стрелки ←/→ между днями идут по всем развёрнутым неделям списка
     days: () => (monthMode() ? weeksOfWin().filter(weekOpen).reduce((a, m) => a.concat(weekDays(m)), []) : weekDays()),
     name: personName,
@@ -2427,5 +2428,5 @@
     return load();
   }
 
-  window.Schedule = { init, show, changeTiming, hide: () => { closePanels(); closeStudentCards(); R.closeMenu(); if (INS()) INS().closePop(); const c = document.getElementById('scClip'); if (c) c.remove(); }, parseQuick, matchName, mondayOf, _st: st, reload: () => load(), clearCache: () => { cacheClear(); undoHistory.length = 0; st.week = null; st.shown = null; st.shownWin = null; st.win = null; st.lessons = []; }, setMode: m => { st.mode = m; render(); } };
+  window.Schedule = { init, show, changeTiming, hide: () => { rows.parkDraft(); closePanels(); closeStudentCards(); R.closeMenu(); if (INS()) INS().closePop(); const c = document.getElementById('scClip'); if (c) c.remove(); }, parseQuick, matchName, mondayOf, _st: st, reload: () => load(), clearCache: () => { rows.cancel(); cacheClear(); undoHistory.length = 0; st.week = null; st.shown = null; st.shownWin = null; st.win = null; st.lessons = []; }, setMode: m => { st.mode = m; render(); } };
 })();

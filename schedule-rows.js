@@ -68,8 +68,8 @@
   /* ── набор времени: двоеточие после часов ставится само ──
      Набрали 1, 5 → «15:», дальше 3, 0 → «15:30». Час из одной цифры (3–9:
      часа 35 не бывает) — двоеточие сразу: 9 → «9:», 3, 0 → «9:30».
-     Трогаем только набор цифр в конце поля: стирание, вставку и свои
-     разделители («15.3») оставляем как есть, чтобы не мешать править. */
+     Редактор применяет маску к цифрам в конце поля, в том числе при
+     вставке. Стирание и свои разделители («15.3») оставляет как есть. */
   function maskTime(value){
     if (!/^\d{0,2}:?\d*$/.test(value)) return value;
     const d = value.replace(':', '').slice(0, 4);
@@ -188,6 +188,7 @@
        days() → ключи дней по порядку (для стрелок ←/→ и перетаскивания);
        name(p) → имя; personExtra(item, p) → html после имени (оплата, флаги);
        showEnd() → показывать «начало–конец»;
+       draftsKey() → ключ черновиков аккаунта, если их нужно сохранять;
        defaultDur(day) → длительность новой строки;
        busy(v) — хозяин не должен перерисовывать, пока задан вопрос об имени;
        act: { status(item, p|null), time(item, min), names(item, text, box), create(day, start, text, box),
@@ -197,7 +198,7 @@
      } */
   function create(cfg){
     const C = { cfg };
-    let ed = null;          // { day, id ('new' — новая строка), field: 'time'|'names', time, names, caret }
+    let ed = null;          // { day, id, draft, field: 'time'|'names', time, names, caret }
     let drag = null;        // перетаскивание
     let suppressClick = 0;
 
@@ -206,6 +207,25 @@
     const namesText = it => it.people.map(p => cfg.name(p)).join(', ');
     const endOf = it => (it.start_min == null ? null : Math.min(1440, it.start_min + it.dur_min));
     const timeLabel = it => (it.start_min == null ? '—' : hm(it.start_min) + (cfg.showEnd && cfg.showEnd() ? '–' + hm(endOf(it)) : ''));
+
+    // Черновики кабинета хранятся по аккаунту и дню, отдельно от занятий.
+    // Берём свежую копию перед записью, чтобы не затереть строки другой вкладки.
+    const localDrafts = new Map();
+    function readDrafts(key){
+      if (!key) return {};
+      if (localDrafts.has(key)) return localDrafts.get(key);
+      try { return JSON.parse(localStorage.getItem(key)) || {}; } catch (e) { return {}; }
+    }
+    function writeDraft(e, remove = false){
+      if (!e.key) return;
+      const drafts = readDrafts(e.key);
+      const { id, day, time, names, after, atEnd } = e;
+      if (remove) delete drafts[id];
+      else drafts[id] = { id, day, time, names, after, atEnd };
+      e.saved = !remove;
+      try { localStorage.setItem(e.key, JSON.stringify(drafts)); localDrafts.delete(e.key); }
+      catch (err) { localDrafts.set(e.key, drafts); }
+    }
 
     function personHtml(it, p, multi){
       const st = p.status || 'plan', gone = cfg.statuses && (st === 'skip' || st === 'move');
@@ -243,13 +263,14 @@
       '</div>' +
       (e ? '<div class="rw-resolve" data-for="' + esc(it.id) + '"></div>' : '');
     }
-    function draftHtml(day){
-      if (!ed || ed.day !== day || ed.id !== 'new') return '';
-      return '<div class="rw-row draft editing" data-id="new" data-day="' + esc(day) + '">' +
+    function draftHtml(d){
+      const id = esc(d.id);
+      return '<div class="rw-row draft' + (d.key ? '' : ' editing') + '" data-id="' + id + '" data-day="' + esc(d.day) + '">' +
         '<span class="rw-grip" aria-hidden="true"></span>' + (cfg.statuses ? '<span class="rw-ic ph"></span>' : '') +
-        editInput('time', ed.time) + '<div class="rw-names">' + editInput('names', ed.names) + '</div>' +
-        '<span class="rw-more ph"></span></div><div class="rw-resolve" data-for="new"></div>' +
-        (ed.msg ? '<div class="rw-msg">' + esc(ed.msg) + '</div>' : '');
+        editInput('time', d.time) + '<div class="rw-names">' + editInput('names', d.names) + '</div>' +
+        (d.saved ? '<button type="button" class="rw-more rw-draft-remove" data-remove-draft aria-label="Удалить черновик" title="Удалить черновик">×</button>' : '<span class="rw-more ph"></span>') +
+        '</div><div class="rw-resolve" data-for="' + id + '"></div>' +
+        (d.msg ? '<div class="rw-msg">' + esc(d.msg) + '</div>' : '');
     }
     // строки дня: пересекающиеся — в одной рамке, новая строка — по времени.
     // «▤ все часы» (cfg.hoursOpen): пустые окна на каждый свободный час —
@@ -264,46 +285,58 @@
         ent.push({ k, ids: cl.map(x => String(x.id)), html: cl.length > 1 ? '<div class="rw-frame" data-start="' + first.start_min + '">' + cl.map(it => rowHtml(day, it, true)).join('') + '</div>'
           : rowHtml(day, first, false) });
       });
-      const draft = ed && ed.day === day && ed.id === 'new';
-      const dStart = draft ? parseTime(ed.time) : null;
+      const key = cfg.draftsKey?.();
+      const drafts = Object.values(readDrafts(key)).filter(d => d.day === day).map(d => ({ ...d, key, saved: true }));
+      if (ed?.draft && ed.day === day) {
+        const i = drafts.findIndex(d => d.id === ed.id);
+        if (i < 0) drafts.push(ed);
+        else drafts[i] = ed;
+      }
+      const draftStarts = drafts.map(d => ({ d, start: parseTime(d.time) }));
       if (cfg.hoursOpen && cfg.hoursOpen(day)) {
         for (let h = VH[0] * 60; h <= VH[1] * 60; h += 60) {
-          if (!freeOf(items, h) || (draft && dStart === h)) continue;
+          if (!freeOf(items, h) || draftStarts.some(x => x.start === h)) continue;
           ent.push({ k: h + 0.1, html: '<div class="rw-row rw-vrow" data-day="' + esc(day) + '" data-vstart="' + h + '" data-start="' + h + '">' +
             '<span class="rw-grip ph" aria-hidden="true"></span>' + (cfg.statuses ? '<span class="rw-ic ph"></span>' : '') +
             '<button type="button" class="rw-time" data-vnew="' + h + '" title="Свободное окно — нажмите, чтобы вписать занятие">' + hm(h) + '</button>' +
             '<span class="rw-empty">свободно</span></div>' });
         }
       }
-      if (draft) {
-        const after = ed.after && ent.find(e => e.ids && e.ids.indexOf(String(ed.after)) >= 0);
-        ent.push({ k: after ? after.k + 0.5 : (dStart == null ? Infinity : dStart + 0.2), html: draftHtml(day) });
-      }
+      draftStarts.forEach(({ d, start }) => {
+        const after = d.after && ent.find(e => e.ids && e.ids.includes(String(d.after)));
+        ent.push({ k: d.atEnd ? Infinity : after ? after.k + 0.5 : start == null ? Infinity : start + 0.2, html: draftHtml(d) });
+      });
       ent.sort((x, y) => x.k - y.k);
       let h = '<div class="rw-list" data-day="' + esc(day) + '">' + ent.map(e => e.html).join('');
-      if (!items.length && !draft && !(cfg.hoursOpen && cfg.hoursOpen(day))) h += '<div class="rw-free">свободно</div>';
-      return h + '<button type="button" class="rw-add" data-add="' + esc(day) + '">+ строка</button></div>';
+      if (!items.length && !drafts.length && !(cfg.hoursOpen && cfg.hoursOpen(day))) h += '<div class="rw-free">свободно</div>';
+      return h + '<button type="button" class="rw-add' + (key ? ' rw-add-visible' : '') + '" data-add="' + esc(day) + '" aria-label="Добавить строку" title="Добавить строку">' + (key ? '+' : '+ строка') + '</button></div>';
     };
     // начать новую строку с готовым временем и текстом (▤, «◆ событие»)
-    C.startNew = (day, start, names) => startEdit(day, 'new', 'names', { time: start == null ? '' : hm(start), names: names || '', caret: null });
+    C.startNew = (day, start, names) => newDraft(day, 'names', { time: start == null ? '' : hm(start), names: names || '' });
 
     /* ── правка на месте ── */
     function startEdit(day, id, field, extra){
-      const it = id === 'new' ? null : find(day, id);
-      if (id !== 'new' && !it) return;
-      ed = Object.assign({ day, id, field,
-        time: it ? (it.start_min == null ? '' : hm(it.start_min)) : '',
-        names: it ? namesText(it) : '' }, extra || {});
+      const it = find(day, id);
+      if (!it) return;
+      ed = { day, id, field, time: it.start_min == null ? '' : hm(it.start_min), names: namesText(it), ...extra };
       cfg.rerender();
     }
     C.startEdit = startEdit;
     C.editing = () => !!ed;
-    // новая строка: время — сразу после предыдущей (или после строки after)
-    function startDraft(day, after){
+    function newDraft(day, field, extra){
+      const key = cfg.draftsKey?.();
+      const id = key ? 'draft-' + crypto.getRandomValues(new Uint32Array(4)).join('-') : 'new';
+      ed = { day, id, draft: true, key, field, time: '', names: '', ...extra };
+      if (ed.atEnd) writeDraft(ed);
+      cfg.rerender();
+    }
+    // «+» даёт пустую строку; при вводе подряд подсказываем время после предыдущей.
+    function startDraft(day, after, empty = false){
+      if (empty) { newDraft(day, 'time', { atEnd: true }); return; }
       const items = itemsOf(day);
       const prev = after ? find(day, after) : items.filter(x => x.start_min != null).slice(-1)[0];
       const t = prev && prev.start_min != null ? Math.min(23 * 60, endOf(prev)) : null;
-      startEdit(day, 'new', t == null ? 'time' : 'names', { time: t == null ? '' : hm(t), after: after || null });
+      newDraft(day, t == null ? 'time' : 'names', { time: t == null ? '' : hm(t), after: after || null });
     }
     C.startDraft = startDraft;
     function focusEdit(root){
@@ -321,17 +354,25 @@
 
     // сохранить поле; дальше — куда перейти (next: 'names' | 'down' | 'up' | 'newrow' | null)
     async function commit(next){
-      if (!ed) return;
+      if (!ed || ed.pending) return;
       const e = ed, day = e.day;
-      if (e.id === 'new') {
+      if (e.draft) {
         const start = parseTime(e.time);
         if (e.field === 'time' && next === 'names') { ed = Object.assign({}, e, { field: 'names', caret: null, time: start == null ? e.time : hm(start) }); cfg.rerender(); return; }
-        if (!e.names.trim()) { ed = null; cfg.rerender(); return; }
+        if (!e.names.trim() || (e.key && !next && start == null)) {
+          ed = null;
+          if (!e.saved) cfg.rerender();
+          return;
+        }
         if (String(e.time).trim() && start == null) { ed = Object.assign({}, e, { field: 'time', msg: 'Время не понятно: напишите 15:00 или 1500' }); cfg.rerender(); return; }
-        const root = C.root, box = root && root.querySelector('.rw-resolve[data-for="new"]');
+        const box = resolveBox(e.id);
+        e.pending = true;
         if (cfg.busy) cfg.busy(true);
         let r;
-        try { r = await cfg.act.create(day, start, e.names, box); } finally { if (cfg.busy) cfg.busy(false); }
+        try { r = await cfg.act.create(day, start, e.names, box); }
+        finally { e.pending = false; if (cfg.busy) cfg.busy(false); }
+        if (r?.item) writeDraft(e, true);
+        if (ed !== e) { if (r?.item) cfg.rerender(); return; }
         if (r && r.item) {
           ed = null;
           if (next === 'newrow' || next === 'names') startDraft(day, r.item.id); else cfg.rerender();
@@ -350,7 +391,7 @@
         // ответ на вопрос о незнакомом имени рисуется под строкой — держим её
         ed = Object.assign({}, e, { pending: true });
         cfg.rerender();
-        const box = C.root && C.root.querySelector('.rw-resolve[data-for="' + cssq(it.id) + '"]');
+        const box = resolveBox(it.id);
         if (cfg.busy) cfg.busy(true);
         try { await cfg.act.names(it, e.names, box); } finally { if (cfg.busy) cfg.busy(false); }
         ed = null;
@@ -359,6 +400,18 @@
       else if (next === 'newrow') startDraft(day, it.id);
       else if (next === 'down' || next === 'up') moveVert(day, it.id, e.field, next === 'down' ? 1 : -1);
       else cfg.rerender();
+    }
+    function resolveBox(id){ return C.root?.querySelector('.rw-resolve[data-for="' + cssq(id) + '"]'); }
+
+    function editFor(inp){
+      const row = inp.closest('.rw-row');
+      if (ed && String(ed.id) === row.dataset.id && ed.day === row.dataset.day) return ed;
+      if (ed?.pending || !row.classList.contains('draft')) return null;
+      const key = cfg.draftsKey?.();
+      const draft = readDrafts(key)[row.dataset.id];
+      if (!draft) return null;
+      ed = { ...draft, key, draft: true, saved: true, field: inp.dataset.field };
+      return ed;
     }
     function rowsOrder(day){ return itemsOf(day).map(x => String(x.id)); }
     function moveVert(day, id, field, d){
@@ -527,28 +580,38 @@
         root.addEventListener('touchmove', e => { if (drag && drag.active) e.preventDefault(); }, { passive: false });
         root.addEventListener('contextmenu', e => { if (drag || (e.target.closest && e.target.closest('.rw-row') && e.pointerType !== 'mouse' && !e.target.closest('input'))) e.preventDefault(); });
         root.addEventListener('click', onClick, true);
+        root.addEventListener('focusin', e => {
+          const inp = e.target.closest('.rw-in');
+          if (!inp) return;
+          const editor = editFor(inp);
+          if (editor && !editor.pending) editor.field = inp.dataset.field;
+        });
         root.addEventListener('input', e => {
           const inp = e.target.closest('.rw-in');
-          if (!inp || !ed) return;
-          if (inp.dataset.field === 'time' && e.inputType === 'insertText' && inp.selectionStart === inp.value.length) {
+          const editor = inp && editFor(inp);
+          if (!editor) return;
+          const field = inp.dataset.field;
+          if (editor.pending) { inp.value = editor[field]; return; }
+          if (field === 'time' && !e.isComposing && !e.inputType?.startsWith('delete') && /^\d+$/.test(inp.value) && inp.selectionStart === inp.value.length) {
             const v = maskTime(inp.value);
             if (v !== inp.value) { inp.value = v; inp.setSelectionRange(v.length, v.length); }
           }
-          ed[inp.dataset.field] = inp.value;
-          ed.caret = inp.selectionStart;
-          if (ed.msg) ed.msg = '';
+          editor[field] = inp.value;
+          editor.caret = inp.selectionStart;
+          if (editor.msg) editor.msg = '';
+          if (editor.draft) writeDraft(editor);
         });
         root.addEventListener('keydown', onKey);
         root.addEventListener('focusout', e => {
-          const inp = e.target.closest && e.target.closest('.rw-in');
-          if (!inp || !ed || ed.pending) return;
+          const row = e.target.closest?.('.rw-row');
+          const editor = ed;
+          if (!row || !editor || editor.pending || row.dataset.id !== String(editor.id) || row.dataset.day !== editor.day) return;
+          if (row.contains(e.relatedTarget)) return;
           // фокус ушёл из строки совсем (не в соседнее поле той же строки) —
           // сохраняем; уход из-за перерисовки — не уход
           setTimeout(() => {
-            if (!ed || ed.pending || !inp.isConnected) return;
-            const row = inp.closest('.rw-row'), a = document.activeElement;
-            if (row && a && row.contains(a)) return;
-            const resolve = root.querySelector('.rw-resolve[data-for="' + cssq(ed.id) + '"]');
+            if (ed !== editor || editor.pending || !row.isConnected || row.contains(document.activeElement)) return;
+            const resolve = resolveBox(editor.id);
             if (resolve && resolve.children.length) return;           // ждём ответа на вопрос об имени
             commit(null);
           }, 0);
@@ -560,10 +623,18 @@
       if (Date.now() < suppressClick) { e.stopPropagation(); e.preventDefault(); return; }
       const t = e.target;
       const vn = t.closest('[data-vnew]');
-      if (vn) { e.stopPropagation(); if (ed) commit(null); C.startNew(vn.closest('.rw-row').dataset.day, Number(vn.dataset.vnew), ''); return; }
+      if (vn) { e.stopPropagation(); switchEdit(() => C.startNew(vn.closest('.rw-row').dataset.day, Number(vn.dataset.vnew), '')); return; }
       const add = t.closest('[data-add]');
-      if (add) { e.stopPropagation(); if (ed) commit(null); startDraft(add.dataset.add); return; }
+      if (add) { e.stopPropagation(); switchEdit(() => startDraft(add.dataset.add, null, !!cfg.draftsKey?.())); return; }
       const row = t.closest('.rw-row');
+      if (row && t.closest('[data-remove-draft]')) {
+        e.stopPropagation();
+        if (ed?.pending) return;
+        if (ed?.id === row.dataset.id) ed = null;
+        writeDraft({ key: cfg.draftsKey?.(), id: row.dataset.id }, true);
+        cfg.rerender();
+        return;
+      }
       if (!row || row.classList.contains('draft') || row.classList.contains('rw-vrow') || t.closest('input')) return;
       const day = row.dataset.day, it = find(day, row.dataset.id);
       if (!it) return;
@@ -591,33 +662,39 @@
       if (fld) {
         e.stopPropagation();
         if (fld.dataset.edit === 'names' && it.is_event) { cfg.act.open(it, null); return; }
-        if (ed) commit(null);
-        startEdit(day, it.id, fld.dataset.edit);
+        switchEdit(() => startEdit(day, it.id, fld.dataset.edit));
       }
+    }
+    function switchEdit(fn){
+      if (ed?.pending) return;
+      if (ed?.draft && ed.key) ed = null;
+      else if (ed) commit(null);
+      fn();
     }
     function onKey(e){
       const inp = e.target.closest && e.target.closest('.rw-in');
-      if (!inp || !ed) return;
+      if (!inp || !editFor(inp)) return;
+      if (ed.pending) { if (e.key === 'Escape') resolveBox(ed.id)?.querySelector('[data-act="cancel"]')?.click(); return; }
       const f = inp.dataset.field, v = inp.value, a = inp.selectionStart, b = inp.selectionEnd;
       ed[f] = v;
       if (e.key === 'Escape') { e.preventDefault(); ed = null; cfg.rerender(); return; }
       if (e.key === 'Enter') { e.preventDefault(); commit(f === 'time' ? 'names' : 'newrow'); return; }
       if (e.key === 'Tab' && !e.shiftKey && f === 'time') { e.preventDefault(); commit('names'); return; }
       if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
-        if (ed.id === 'new') return;
+        if (ed.draft) return;
         e.preventDefault(); commit(e.key === 'ArrowDown' ? 'down' : 'up'); return;
       }
       if (e.key === 'ArrowRight' && a === v.length && b === v.length) {
-        if (f === 'time') { e.preventDefault(); if (ed.id === 'new') { commit('names'); return; } const id = ed.id, day = ed.day; commitThen(() => startEdit(day, id, 'names', { caret: 0 })); return; }
-        if (ed.id !== 'new') { e.preventDefault(); const id = ed.id, day = ed.day; commitThen(() => { if (!moveDay(day, id, 'time', 1)) cfg.rerender(); }); }
+        if (f === 'time') { e.preventDefault(); if (ed.draft) { commit('names'); return; } const id = ed.id, day = ed.day; commitThen(() => startEdit(day, id, 'names', { caret: 0 })); return; }
+        if (!ed.draft) { e.preventDefault(); const id = ed.id, day = ed.day; commitThen(() => { if (!moveDay(day, id, 'time', 1)) cfg.rerender(); }); }
         return;
       }
       if (e.key === 'ArrowLeft' && a === 0 && b === 0) {
-        if (f === 'names') { e.preventDefault(); if (ed.id === 'new') { ed.field = 'time'; ed.caret = null; cfg.rerender(); return; } const id = ed.id, day = ed.day; commitThen(() => startEdit(day, id, 'time')); return; }
-        if (ed.id !== 'new') { e.preventDefault(); const id = ed.id, day = ed.day; commitThen(() => { if (!moveDay(day, id, 'names', -1)) cfg.rerender(); }); }
+        if (f === 'names') { e.preventDefault(); if (ed.draft) { ed.field = 'time'; ed.caret = null; cfg.rerender(); return; } const id = ed.id, day = ed.day; commitThen(() => startEdit(day, id, 'time')); return; }
+        if (!ed.draft) { e.preventDefault(); const id = ed.id, day = ed.day; commitThen(() => { if (!moveDay(day, id, 'names', -1)) cfg.rerender(); }); }
         return;
       }
-      if (e.key === 'Backspace' && ed.id === 'new' && !ed.time && !ed.names) { e.preventDefault(); ed = null; cfg.rerender(); }
+      if (e.key === 'Backspace' && ed.draft && !ed.saved && !ed.time && !ed.names) { e.preventDefault(); ed = null; cfg.rerender(); }
     }
     async function commitThen(fn){
       const e = ed;
@@ -630,7 +707,12 @@
       if (it && e.field === 'names' && !it.is_event && norm(e.names) !== norm(namesText(it))) { ed = Object.assign({}, e, { pending: true }); await commit(null); }
       fn();
     }
-    C.cancel = () => { ed = null; endDrag(false); };
+    C.cancel = () => {
+      if (ed?.pending) resolveBox(ed.id)?.querySelector('[data-act="cancel"]')?.click();
+      ed = null;
+      endDrag(false);
+    };
+    C.parkDraft = () => { if (ed?.draft) C.cancel(); };
     return C;
   }
 
