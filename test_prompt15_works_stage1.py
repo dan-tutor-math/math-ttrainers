@@ -116,11 +116,14 @@ FAKE_SB_JS = r"""
   function own(db, uid){
     const works = new Set(db.works.filter(w => w.owner === uid).map(w => w.id));
     const atts = new Set(db.work_attempts.filter(a => works.has(a.work_id)).map(a => a.id));
-    return { works: r => r.owner === uid, work_variants: r => works.has(r.work_id), work_attempts: r => works.has(r.work_id), work_answers: r => atts.has(r.attempt_id) };
+    return { trainer_sessions: () => true, works: r => r.owner === uid, work_variants: r => works.has(r.work_id), work_attempts: r => works.has(r.work_id), work_answers: r => atts.has(r.attempt_id) };
   }
   class Q {
     constructor(t){ this.t = t; this.op = 'select'; this.f = []; this.cols = '*'; this.ord = null; this.one = null; this.payload = null; }
     select(c){ this.cols = c || '*'; return this; }
+    upsert(rows, options){
+      this.op = 'upsert'; this.payload = rows; this.conflict = options.onConflict.split(','); return this;
+    }
     insert(r){ this.op = 'insert'; this.payload = r; return this; }
     update(o){ this.op = 'update'; this.payload = o; return this; }
     delete(){ this.op = 'delete'; return this; }
@@ -139,7 +142,15 @@ FAKE_SB_JS = r"""
       const vis = own(db, uid)[this.t];
       const match = r => vis(r) && this.f.every(([c, v]) => r[c] === v);
       let out;
-      if (this.op === 'insert'){
+      if (this.op === 'upsert'){
+        const values = Array.isArray(this.payload) ? this.payload : [this.payload];
+        out = values.map(v => {
+          const old = db[this.t].find(r => this.conflict.every(k => r[k] === v[k]));
+          if (!old) return new Q(this.t).insert(v).single().run(db);
+          if (!vis(old)) throw new Error('row-level security policy');
+          Object.assign(old, v); return old;
+        });
+      } else if (this.op === 'insert'){
         const rows = (Array.isArray(this.payload) ? this.payload : [this.payload]).map(r => Object.assign({}, r));
         rows.forEach(r => {
           r.id = r.id || uuid(); r.created_at = now(); r.updated_at = now();
@@ -298,7 +309,7 @@ FAKE_SB_JS = r"""
 })();
 """.replace("__USERS__", json.dumps(TEACHER))
 
-EMPTY_DB = {"works": [], "work_variants": [], "work_attempts": [], "work_answers": [], "files": {}}
+EMPTY_DB = {"trainer_sessions": [], "works": [], "work_variants": [], "work_attempts": [], "work_answers": [], "files": {}}
 STATE = {"db": json.dumps(EMPTY_DB)}
 CORS = {"Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "*", "Access-Control-Allow-Methods": "GET,POST,OPTIONS"}
 

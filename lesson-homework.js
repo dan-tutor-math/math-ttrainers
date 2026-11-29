@@ -1,0 +1,179 @@
+/* Подбор для обычного редактора работ. Журнал и каталог читаем по запросу
+   преподавателя. Черновик до выдачи хранится в этом браузере, как отчёт. */
+(function(){
+  'use strict';
+  const date = ms => new Date(ms).toLocaleDateString('ru-RU', { day:'numeric', month:'long' });
+  const lessonId = r => r.studentId + ':' + (r.reportId || r.startedAt);
+  const norm = k => String(k || '').startsWith('fipi:') ? k.toLowerCase() : k;
+  function localRows(prefix){
+    return Object.keys(localStorage).filter(k => k.startsWith(prefix)).flatMap(k => {
+      try { const v = JSON.parse(localStorage.getItem(k)); return v ? [v] : []; } catch { return []; }
+    });
+  }
+  function lessons(owner){
+    const p = 'lessonReports:v1:' + owner + ':';
+    const rows = [...localRows(p + 'report:'), ...localRows(p + 'lesson:')];
+    return [...new Map(rows.filter(r => r.owner === owner && r.endedAt).map(r => [lessonId(r), r])).values()]
+      .sort((a, b) => b.startedAt - a.startedAt);
+  }
+
+  let dbPromise;
+  function db(){
+    if (!dbPromise) dbPromise = new Promise((resolve, reject) => {
+      const req = indexedDB.open('mathh-lesson-homework', 1);
+      req.onupgradeneeded = () => req.result.createObjectStore('drafts');
+      req.onsuccess = () => resolve(req.result);
+      req.onerror = () => { dbPromise = null; reject(req.error); };
+    });
+    return dbPromise;
+  }
+  async function draft(key){
+    const database = await db();
+    return new Promise((resolve, reject) => {
+      const r = database.transaction('drafts').objectStore('drafts').get(key);
+      r.onsuccess = () => resolve(r.result);
+      r.onerror = () => reject(r.error);
+    });
+  }
+  async function writeDraft(key, version, value){
+    const database = await db();
+    return new Promise((resolve, reject) => {
+      const tx = database.transaction('drafts', 'readwrite'), store = tx.objectStore('drafts');
+      const get = store.get(key);
+      get.onsuccess = () => {
+        if ((get.result?.version || 0) !== version) { tx.abort(); return; }
+        store.put({ version:version + 1, ...value }, key);
+      };
+      tx.oncomplete = () => resolve(version + 1);
+      tx.onabort = tx.onerror = () => reject(tx.error || new Error('Черновик изменён в другой вкладке. Откройте его снова.'));
+    });
+  }
+
+  async function history(report){
+    const m = window.StudentMemory, sid = report.studentId;
+    const prefix = 'lessonTask:' + report.owner + ':' + sid + ':';
+    const local = new Map(), prior = new Map(), pastSignatures = new Map();
+    const issued = 'lessonIssued:' + report.owner + ':' + sid + ':';
+    const remember = (sig, at) => {
+      if (sig) pastSignatures.set(sig, Math.max(at || 0, pastSignatures.get(sig) || 0));
+    };
+    for (const key of Object.keys(localStorage)) if (key.startsWith(issued))
+      remember(key.slice(issued.length), Number(localStorage.getItem(key)));
+    const lessonPrefix = prefix + report.reportId + ':';
+    let incomplete = !report.homeworkVersion, rows = [];
+    for (const storageKey of Object.keys(localStorage).filter(k => k.startsWith(prefix))){
+      let batch;
+      try { batch = JSON.parse(localStorage.getItem(storageKey)); } catch { incomplete = true; continue; }
+      if (storageKey === lessonPrefix + 'partial') { incomplete = true; continue; }
+      for (const item of Object.values(batch || {})){
+        const key = norm(item.key);
+        if (!prior.has(key) || item.at > prior.get(key).at)
+          prior.set(key, { at:item.at, event:item.worked ? 'ok' : 'board' });
+        remember(item.sig, item.at);
+        remember(item.answerSig, item.at);
+        if (!storageKey.startsWith(lessonPrefix)) continue;
+        const old = local.get(item.instance);
+        if (old) { old.worked ||= item.worked; old.at = Math.min(old.at, item.at); }
+        else local.set(item.instance, item);
+      }
+    }
+    try { rows = await m.fetchLog(sid); await m.loadLog(sid, rows); } catch { incomplete = true; }
+    const queue = m?.queue?.().filter(r => r.student_id === sid) || [];
+    const legacy = new Map();
+    // Старая история не различает разные числа одного генератора.
+    for (const r of [...rows, ...queue]){
+      const key = norm(r.task_key), t = Date.parse(r.at);
+      if (!prior.has(key) || t > prior.get(key).at) prior.set(key, { at:t, event:r.event });
+      if (report.homeworkVersion || r.event === 'hw' || t < report.startedAt || t > report.endedAt ||
+          r.lesson_id && report.lessonId && r.lesson_id !== report.lessonId) continue;
+      const old = legacy.get(key);
+      legacy.set(key, { key:r.task_key, page:r.source === 'trainer' ? r.src_ref : '',
+        worked:!!old?.worked || r.event !== 'board', at:Math.min(old?.at || t, t) });
+    }
+    for (const key of m?.keys({ studentId:sid }) || []){
+      if (prior.has(norm(key))) continue;
+      const last = m.summary(key, { studentId:sid })?.events?.at(-1);
+      if (last) prior.set(norm(key), { at:last.at, event:last.event });
+    }
+    const items = [...(report.homeworkVersion ? local : legacy).values()].sort((a, b) => a.at - b.at);
+    return { items, prior, incomplete, pastSignatures, studentId:sid };
+  }
+
+  // Один индекс банка используется всеми позициями урока. Разные навыки
+  // одного номера экзамена не взаимозаменяемы.
+  function groups(index){
+    const bank = new Map(), generated = new Map();
+    for (const [line, row] of Object.entries(index)){
+      const [slug, number] = line.split('|'), n = number ? Number(number) : null;
+      const exam = TaskKey.examOf(slug);
+      for (const proto of row.protos){
+        const group = { slug, n, proto };
+        const k = 'gen:' + slug + ':' + proto.id;
+        if (!generated.has(k)) generated.set(k, []);
+        generated.get(k).push(group);
+        for (const id of proto.fipi || []) if (id && exam){
+          const key = norm('fipi:' + exam + ':' + id);
+          if (!bank.has(key)) bank.set(key, []);
+          bank.get(key).push(group);
+        }
+      }
+    }
+    return item => {
+      const list = bank.get(norm(item.key)) || generated.get(item.key) ||
+        generated.get('gen:' + TaskKey.canonPage(item.page) + ':' + item.proto) || [];
+      const family = list.filter(g => (!item.page || TaskKey.canonPage(item.page) === g.slug) &&
+        (item.n == null || g.n == null || g.n === item.n));
+      const matches = family.length ? family : list;
+      return matches.find(g => g.proto.id === item.proto) || (matches.length === 1 ? matches[0] : null);
+    };
+  }
+
+  async function pick(item, env, blocks, previous){
+    const { groupFor, prior, items, materialize, fromRecipe } = env;
+    const group = groupFor(item);
+    const excluded = new Set([...items, ...blocks].map(x => norm(x.key || x.tkey)));
+    if (previous?.tkey) excluded.add(norm(previous.tkey));
+    const signatures = new Set([...items.flatMap(x => [x.sig, x.answerSig]), ...blocks.map(b => b._lessonSig), previous?._lessonSig].filter(Boolean));
+    const options = [];
+    if (group){
+      const exam = TaskKey.examOf(group.slug);
+      (group.proto.fipi || []).forEach((id, pos) => {
+        const key = norm('fipi:' + exam + ':' + id);
+        if (id && !excluded.has(key)) options.push({ key, pos, last:prior.get(key) });
+      });
+    }
+    options.sort((a, b) => (a.last?.at || 0) - (b.last?.at || 0));
+    const fresh = options.find(c => !c.last);
+    if (fresh) return { block:await materialize(group, fresh.pos), note:'' };
+    let generatedRepeat = null;
+    if (group?.proto.hasGen || !group && item.recipe){
+      for (let tryNo = 0; tryNo < 3; tryNo++){
+        let block;
+        try { block = group ? await materialize(group, group.proto.fipi.length + tryNo) : await fromRecipe(item.recipe); }
+        catch { break; }
+        if (!block || excluded.has(norm(block.tkey)) && block.tkey?.startsWith('fipi:')) continue;
+        const sig = block._lessonSig;
+        const answerSig = StudentMemory.homeworkSignature(StudentMemory.lessonAnswer(block.task));
+        if (!sig || signatures.has(sig) || signatures.has(answerSig)) continue;
+        const last = env.pastSignatures.get(sig);
+        if (last){
+          if (!generatedRepeat || last < generatedRepeat.at) generatedRepeat = { at:last, block };
+          continue;
+        }
+        // Только ответ (старый снимок доски) не доказывает совпадение условий.
+        if (env.pastSignatures.has(answerSig)) continue;
+        if (block.tkey?.startsWith('fipi:') && prior.has(norm(block.tkey))) continue;
+        const typeSeen = prior.has(norm(block.tkey));
+        return { block, note:typeSeen ? 'Из конструктора · тип встречался, точные числа известны только для записанных вариантов'
+          : 'Из конструктора · тот же тип, другой вариант' };
+      }
+    }
+    const repeat = options[0];
+    if (generatedRepeat && (!repeat || generatedRepeat.at < repeat.last.at))
+      return { block:generatedRepeat.block, note:'Из конструктора · встречалось ' + date(generatedRepeat.at) };
+    if (!repeat) return null;
+    const where = repeat.last.event === 'hw' ? 'Было в домашней работе' : 'Встречалось';
+    return { block:await materialize(group, repeat.pos), note:where + ' ' + date(repeat.last.at) };
+  }
+  window.LessonHomework = { lessonId, lessons, draft, writeDraft, history, groups, pick };
+})();

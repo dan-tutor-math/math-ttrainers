@@ -232,7 +232,7 @@
         !owner || (s.reportOwner && s.reportOwner !== owner)) return null;
     const student = studentsCache?.find(item => item.id === String(s.student.id));
     return { owner, reportId:s.reportId, studentId:String(s.student.id), studentName:s.student.name || '',
-      startedAt:s.startedAt, lessonId:s.lessonId || null, grade:student?.grade ?? s.student.grade,
+      startedAt:s.startedAt, homeworkVersion:s.homeworkVersion, lessonId:s.lessonId || null, grade:student?.grade ?? s.student.grade,
       exam:student?.exam ?? s.student.exam };
   }
 
@@ -548,6 +548,58 @@
     return 'trainer';
   }
 
+  // Отпечаток условия отделяет разные числа одного вида. Сами рисунки,
+  // чернила, ответ ученика и содержимое доски в историю урока не копируем.
+  function homeworkSignature(task){
+    if (!task) return '';
+    const condition = task.prompt || task.question || task.text;
+    const value = condition ? [condition, task.fields, task.correctValue, task.answer, task.statements] : task;
+    const text = JSON.stringify(value, (k, v) => k === 'key' || k === 'genKind' || k === 'mode' ? undefined : v);
+    let hash = 2166136261;
+    for (let i = 0; i < text.length; i++) hash = Math.imul(hash ^ text.charCodeAt(i), 16777619);
+    return (hash >>> 0).toString(36);
+  }
+
+  function lessonAnswer(task){
+    if (!task) return null;
+    const { kind, fields, correct, n } = task;
+    return { kind, fields:fields?.map(f => f.value), correct, n };
+  }
+
+  let lastLessonAt = 0;
+  function rememberLessonTask(key, event, opts){
+    if (opts.studentId || event === 'hw') return;
+    const s = readSessionRaw(), owner = reportOwner();
+    if (!owner || !s?.reportId || s.paused || s.reportOwner && s.reportOwner !== owner) return;
+    const gen = opts.recipe;
+    const sig = homeworkSignature(opts.task || gen?.snap?.curTask || gen?.snap?.P || gen?.snap?.task || opts.answer);
+    const instance = key.startsWith('fipi:') ? key : key + '|' + (sig || opts.objectId || '');
+    const prefix = 'lessonTask:' + owner + ':' + s.student.id + ':' + s.reportId + ':';
+    // У каждой вкладки свой небольшой список — одновременная запись из двух
+    // тренажёров не затирает соседние задания и не плодит ключ на каждый пример.
+    const storageKey = prefix + ME;
+    const batch = parse(lsGet(storageKey), {});
+    const old = batch[instance];
+    if (old && (old.worked || event === 'board')) return;
+    lastLessonAt = Math.max(Date.now(), lastLessonAt + 0.001);
+    const item = { instance, key, sig, answerSig:homeworkSignature(opts.answer), at:old?.at || lastLessonAt, worked:event !== 'board',
+      page:gen?.tid || opts.page || '', proto:opts.proto || gen?.at?.proto || '',
+      n:opts.n ?? gen?.n ?? gen?.at?.n ?? null };
+    // У обычных (внеэкзаменационных) тренажёров каталог может отсутствовать.
+    // Для них достаточно настроек штатной кнопки «Ещё такое же».
+    if (gen && !key.startsWith('fipi:')){
+      const { tid, kind, n, pid, mode } = gen;
+      const snap = {};
+      for (const [k, v] of Object.entries(gen.snap || {})) {
+        if (typeof v === 'boolean' || typeof v === 'number' || typeof v === 'string' && v.length < 120 ||
+            k === 'props' && Array.isArray(v) && v.length < 40) snap[k] = v;
+      }
+      item.recipe = { tid, kind, n, pid, mode, snap };
+    }
+    batch[instance] = item;
+    if (!lsSet(storageKey, JSON.stringify(batch))) lsSet(prefix + 'partial', 'true');
+  }
+
   // { ok: true, id } или { ok: false, reason: no_session | paused | follower | throttled | bad_key | bad_event }
   function record(key, event, opts){
     opts = opts || {};
@@ -561,6 +613,12 @@
     if (opts.studentId) s = { id: String(opts.studentId), paused: false, lessonId: null };
     if (!s) return { ok: false, reason: 'no_session' };
     if (s.paused) return { ok: false, reason: 'paused' };
+    try {
+      if (event === 'hw' && opts.signature && opts.studentId && reportOwner()){
+        lsSet('lessonIssued:' + reportOwner() + ':' + s.id + ':' + opts.signature, String(Date.now()));
+      }
+      rememberLessonTask(key, event, opts);
+    } catch {}
     const now = Date.now();
     const prev = (readLog(s.id).k[key] || []).filter(x => x.e === event);
     if (prev.length && now - prev[prev.length - 1].t < THROTTLE_MS) return { ok: false, reason: 'throttled' };
@@ -587,7 +645,7 @@
       const t = (opts.mode && task.mode == null) ? Object.assign({}, task, { mode: opts.mode }) : task;
       const key = window.TaskKey.fromTask(page, t);
       if (!key) return { ok: false, reason: 'no_key' };
-      return record(key, opts.clean === false ? 'bad' : 'ok', { source: 'trainer', srcRef: page });
+      return record(key, opts.clean === false ? 'bad' : 'ok', { source: 'trainer', srcRef: page, page, task:t, proto:t.genKind || opts.mode, n:opts.n });
     } catch (e) { return { ok: false, reason: 'error' }; }
   }
 
@@ -604,7 +662,7 @@
       const t = (opts.mode && task.mode == null) ? Object.assign({}, task, { mode: opts.mode }) : task;
       const key = window.TaskKey.fromTask(page, t);
       if (!key) return { ok: false, reason: 'no_key' };
-      return record(key, opts.ok ? 'ok' : 'bad', { source: 'trainer', srcRef: page });
+      return record(key, opts.ok ? 'ok' : 'bad', { source: 'trainer', srcRef: page, page, task:t, proto:t.genKind || opts.mode, n:opts.n });
     } catch (e) { return { ok: false, reason: 'error' }; }
   }
 
@@ -688,9 +746,9 @@
   }
   // журнал → сжатая копия. Неотправленное из очереди добавляем сверху: его
   // ещё нет на сервере, но для подписей и для «раз в 10 минут» оно уже было
-  async function loadLog(studentId){
+  async function loadLog(studentId, suppliedRows){
     const sid = String(studentId);
-    const rows = await fetchLog(sid);
+    const rows = suppliedRows || await fetchLog(sid);
     const data = { at: Date.now(), full: true, k: {} };
     const seen = new Set();
     rows.forEach(r => {
@@ -754,7 +812,7 @@
     opts = opts || {};
     ssDel(SS_MOVE);
     const next = { student: { id: String(student.id), name: String(student.name || ''), grade:student.grade, exam:student.exam },
-                   paused: false, reportOwner:reportOwner(), reportId:uuid(),
+                   paused: false, reportOwner:reportOwner(), reportId:uuid(), homeworkVersion:1,
                    lessonId: opts.lessonId || null, lessonLabel: opts.lessonLabel || '', startedAt: Date.now() };
     if (bindMode() === 'tab'){
       if (!ssGet(SS_ID)) ssSet(SS_ID, uuid());
@@ -1254,9 +1312,50 @@
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', undoInit); else undoInit();
 
+  // Старые автономные страницы уже показывают количество решённых. Снимаем
+  // тип и числа только при его увеличении, без таймера и обхода доски.
+  function watchLessonCounter(){
+    const counter = document.getElementById('stSolved');
+    if (!IN_TOP || !counter || typeof window.tsGetState !== 'function') return;
+    const page = location.pathname.split('/').pop().replace(/\.html$/, '');
+    let previous = Number(counter.textContent), cardIndex = -1;
+    const rememberCard = event => {
+      const card = event.target.closest?.('.added-task-card[data-idx]');
+      cardIndex = card ? Number(card.dataset.idx) : -1;
+    };
+    document.addEventListener('click', rememberCard, true);
+    document.addEventListener('keydown', rememberCard, true);
+    new MutationObserver(() => {
+      const total = Number(counter.textContent), increased = total > previous;
+      previous = total;
+      if (!increased || isFollower()) return;
+      const session = current();
+      if (!session || session.paused) return;
+      const state = window.tsGetState();
+      if (state.picker || state.egePid) return;
+      const card = cardIndex >= 0 ? state.cards?.[cardIndex] || state.addedTasks?.[cardIndex] : null;
+      const task = card?.task || state.curTask || state.task || state.P;
+      if (!task) return;
+      const key = window.TaskKey?.fromTask(page, { ...task, mode:state.curMode }) ||
+        (task.fipi ? 'fipi:oge:' + task.fipi : state.curMode ? 'gen:' + page + ':' + (task.genKind || state.curMode) : 'recipe:' + page);
+      const snap = window.__trainerState?.get?.(cardIndex) || state;
+      if (snap.pctScreen && task.pid) Object.assign(snap, { pid:task.pid, lvl:task.lvl });
+      rememberLessonTask(key, 'ok', { task, page, proto:task.genKind || state.curMode,
+        recipe:{ tid:page, kind:'state', snap } });
+    }).observe(counter, { subtree:true, childList:true, characterData:true });
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', watchLessonCounter);
+  else watchLessonCounter();
+
   window.StudentMemory = {
     current, groups, start, end, askEnd, sessionHint, pause, record, recordTask, recordAttempt, summary, kindSummary, keys, logState, forget, fetchLog, loadLog,
-    reportContext, reportOwner, offerReport,
+    reportContext, reportOwner, offerReport, homeworkSignature, lessonAnswer,
+    rememberBoardRecipe(obj, event){
+      if (isFollower() || !current() || !obj.gen?.tid && !obj.task) return null;
+      const key = obj.gen?.tid ? 'recipe:' + obj.gen.tid : 'manual:' + obj.id;
+      rememberLessonTask(key, event, { recipe:obj.gen, objectId:obj.id, answer:lessonAnswer(obj.task) });
+      return null;
+    },
     listStudents, onChange, flush, isFollower, bindMode, setPickerContext, goHome, handoffUrl, openBoardTab,
     queue: () => readQueue().slice(), deadLetters: () => parse(lsGet(LS_DEAD), []),
     THROTTLE_MS,
