@@ -42,15 +42,19 @@
     const b = curBoard();
     return b ? String(b.cloudBoardId || b.id || '') : '';
   }
-  function rec(key, event){
+  function rec(obj, event){
+    const key = keyOf(obj);
     const m = SM();
-    if (!m || !key) return null;
-    try { return m.record(key, event, { source: 'board', srcRef: boardRef() }); } catch (e) { return null; }
+    if (!m || !obj) return null;
+    // Некоторые школьные генераторы имеют рецепт, но не имеют ключа экзамена.
+    if (!key && (obj.gen || obj.task) && m.rememberBoardRecipe) return m.rememberBoardRecipe(obj, event);
+    if (!key) return null;
+    try { return m.record(key, event, { source: 'board', srcRef: boardRef(), recipe:obj.gen, objectId:obj.id, answer:m.lessonAnswer?.(obj.task) }); } catch (e) { return null; }
   }
 
   function taskAdded(obj){
     // теория и картинки без ключа — не задание
-    const r = rec(keyOf(obj), 'board');
+    const r = rec(obj, 'board');
     renderLabel();
     return r;
   }
@@ -65,7 +69,7 @@
     const tries = Number(st.tries) || 1;
     // присланное собеседником состояние без новой попытки (повтор, ↺) — не проверка
     if (prev && (Number(prev.tries) || 0) >= tries && prev.res === st.res) return null;
-    return rec(keyOf(obj), st.res === 'ok' ? 'ok' : 'bad');
+    return rec(obj, st.res === 'ok' ? 'ok' : 'bad');
   }
 
   /* ── кнопка «Начать сессию» на доске ──

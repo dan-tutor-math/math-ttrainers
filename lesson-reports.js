@@ -78,6 +78,12 @@
     return dock;
   }
 
+  function homework(context){
+    if (!allowed(context)) return;
+    const id = context.studentId + ':' + (context.reportId || context.startedAt);
+    window.open(new URL('works.html#/lesson/' + encodeURIComponent(id), base), '_blank', 'noopener');
+  }
+
   function renderOffers(){
     if (!offers && !pending.size) return;
     if (!offers) {
@@ -96,6 +102,11 @@
         '<button type="button" class="lr-offer-open">' +
         (saved?.savedAt ? 'Открыть отчёт' : saved ? 'Продолжить отчёт' : 'Заполнить отчёт') + '</button>' +
         '<button class="lr-circle" type="button" data-lr="close" aria-label="Закрыть предложение" title="Закрыть"></button>';
+      const hw = document.createElement('button');
+      hw.type = 'button'; hw.className = 'lr-offer-open'; hw.textContent = 'Составить ДЗ';
+      hw.setAttribute('aria-label', 'Составить домашнее задание');
+      hw.onclick = () => homework(context);
+      row.querySelector('[data-lr="close"]').before(hw);
       row.querySelector('.lr-offer-open').onclick = e => open(context, e.currentTarget);
       row.querySelector('[data-lr="close"]').onclick = () => {
         pending.delete(key);
@@ -111,10 +122,13 @@
     const key = keyFor(context), stored = read(key);
     // Повторное завершение по другому пути не меняет записанное время конца.
     const endedAt = stored?.endedAt || active?.key === key && active.report.endedAt || context.endedAt;
+    // Урок можно выбрать в «Работах», даже если преподаватель закрыл предложение отчёта.
+    write(scoped(context.owner) + 'lesson:' + context.studentId + ':' + (context.reportId || context.startedAt),
+      { ...context, endedAt });
     if (stored && !stored.endedAt) write(key, { ...stored, endedAt });
     if (active?.key === key) {
       active.report.endedAt = endedAt;
-      renderMeta();
+      render();
       return;
     }
     if (!pending.has(key)) pending.set(key, { ...context, endedAt });
@@ -238,6 +252,7 @@
       '<select name="ratingScale" aria-label="Шкала оценки"><option value="5">из 5</option><option value="10">из 10</option></select></div>' +
       '<label class="lr-note-label">Комментарий <span>необязательно</span>' +
       '<textarea name="note" maxlength="1000" rows="2" placeholder="Что важно запомнить"></textarea></label></div>' +
+      (report.endedAt ? '<button type="button" class="lr-offer-open" data-lr="homework">Составить домашнее задание</button>' : '') +
       '<footer class="lr-foot"><div class="lr-status" role="status"></div><button type="submit" value="save" class="lr-save">Сохранить отчёт</button></footer></form>';
     box.querySelector('textarea').value = report.note;
     box.querySelector('[name="custom"]').value = active.customText;
@@ -365,6 +380,7 @@
     const button = event.target.closest('button[data-lr]');
     if (!button || !active || !allowed(active.report)) return;
     const action = button.dataset.lr;
+    if (action === 'homework') { homework(active.report); return; }
     if (action === 'close') { close(); return; }
     if (action === 'expand') { expand(); return; }
     if (action === 'minimize') { active.minimized = true; render(); panel.querySelector('.lr-restore').focus(); return; }

@@ -122,6 +122,15 @@
     const c = client();
     const head = { title: w.title || '', kind: w.kind || 'hw', settings: w.settings || {} };
     let id = w.id;
+    // Черновик урока заранее знает свой id. Если ответ сервера потерялся,
+    // повторная выдача сохраняет ту же работу и те же коды ссылок.
+    if (!id && w.creationId){
+      id = w.creationId;
+      check(await c.from('works').upsert({ ...head, id }, { onConflict:'id' }).select('id').single());
+      const rows = w.variants.map(v => ({ work_id:id, num:v.num, blocks:v.blocks }));
+      const saved = check(await c.from('work_variants').upsert(rows, { onConflict:'work_id,num' }).select('id, num, code'));
+      return { id, variants:w.variants.map(v => saved.find(row => row.num === v.num)) };
+    }
     if (!id){
       id = check(await c.from('works').insert(head).select('id').single()).id;
     } else {

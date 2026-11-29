@@ -33,7 +33,11 @@ body.editing .corner-btn{position:absolute;}
 .form-msg{color:var(--teacher);font-size:13.5px;min-height:1em;}
 
 /* ── список работ ── */
-.list-head{display:flex;justify-content:center;margin-bottom:16px;}
+.list-head{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-bottom:16px;}
+#lessonPicker{padding:12px;margin-bottom:16px;}
+#lessonPicker:not([hidden]){display:flex;align-items:center;justify-content:center;gap:12px;flex-wrap:wrap;}
+#lessonPicker select{max-width:100%;font:inherit;}
+.ti-btns button.lesson-replace{width:auto;padding-inline:8px;font-size:13px;}
 .wlist{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px;}
 .wcard{display:flex;flex-direction:column;gap:8px;margin:0;}
 .wcard .wk{font-size:12px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--muted-2);}
@@ -366,7 +370,13 @@ html.rv-on{overflow:hidden;}
   </section>
 
   <section id="scrList" hidden>
-    <div class="list-head"><button class="btn" id="newWork">+ Новая работа</button><button class="btn quiet" id="buildOpen" style="margin-left:8px">Собрать вариант</button></div>
+    <div class="list-head"><button class="btn" id="newWork">+ Новая работа</button><button class="btn quiet" id="lessonNew">Домашняя по уроку</button><button class="btn quiet" id="buildOpen">Собрать вариант</button></div>
+    <div class="panel" id="lessonPicker" hidden>
+      <label>Ученик <select id="lessonStudent"></select></label>
+      <label>Занятие <select id="lessonDate"></select></label>
+      <button class="btn small" id="lessonGo">Открыть черновик</button>
+      <p id="lessonEmpty" hidden>В этом браузере пока нет завершённых уроков.</p>
+    </div>
     <div class="wlist" id="workList"></div>
   </section>
 
@@ -406,6 +416,7 @@ html.rv-on{overflow:hidden;}
         </div>
       </div>
       <div class="ed-right panel">
+        <div class="warn-note" id="lessonNotice" hidden></div>
         <div class="warn-note" id="edWarn" hidden></div>
         <div class="sheet-row">
           <label class="label" for="wkTitle">Название</label>
@@ -573,6 +584,7 @@ html.rv-on{overflow:hidden;}
 <script src="variant-set.js"></script>
 <script src="video-links.js"></script>
 <script src="video-player.js"></script>
+<script src="lesson-homework.js"></script>
 <script src="works-cloud.js"></script>
 <!-- группы учеников для «Для учеников» = «сортировки» кабинета (settings.studentCats) -->
 <script src="cabinet-cloud.js"></script>
@@ -662,7 +674,7 @@ async function boot(){
   user = await C.currentUser();
   C.client().auth.onAuthStateChange((ev, session) => {
     const u = session ? session.user : null;
-    if (!!u !== !!user){ user = u; route(); }
+    if (u?.id !== user?.id){ user = u; route(); }
     user = u;
   });
   route();
@@ -689,18 +701,28 @@ window.addEventListener('hashchange', () => route());
 function go(hash){ if (location.hash === hash) route(); else location.hash = hash; }
 async function route(){
   renderAcct();
-  if (!user){ show('scrAuth'); return; }
+  if (!user){ lessonRoute++; homework = null; show('scrAuth'); return; }
   const h = location.hash.replace(/^#\/?/, '');
   // ?build=1 — «Собрать вариант» поверх открытой работы (#/edit/<id>?build=1, #/new?build=1)
   const [path, qs] = h.split('?');
   const [what, id] = path.split('/');
   const build = /(^|&)build=1(&|$)/.test(qs || '');
+  const token = ++lessonRoute;
+  if (homework) await homework.pending;
+  if (lessonRoute !== token) return;
   if (E.dirty && !(what === 'edit' && id === E.id) && what !== 'new'){
     if (!confirm('В работе есть несохранённые изменения. Уйти без сохранения?')){
-      history.replaceState(null, '', E.id ? '#/edit/' + E.id : '#/new');
+      history.replaceState(null, '', editorHash());
       return;
     }
     E.dirty = false;
+  }
+  homework = null; manualSlot = null;
+  $('lessonNotice').hidden = true;
+  if (what === 'lesson' && id){
+    await openLesson(id, token);
+    if (build && homework && token === lessonRoute) return openBuild('cur');
+    return;
   }
   if (what === 'build') return openBuild(null);
   if (what === 'new' && build) return openBuild('cur');
@@ -723,6 +745,7 @@ async function openList(){
   try { worksCache = await C.listWorks(); }
   catch (e) { show('scrList'); $('workList').innerHTML = '<div class="empty">' + esc(e.message) + '</div>'; return; }
   show('scrList');
+  $('lessonPicker').hidden = true;
   const box = $('workList');
   if (!worksCache.length){ box.innerHTML = '<div class="empty">Работ пока нет. Нажмите «Новая работа», выберите тренажёр и добавляйте задания.</div>'; return; }
   box.innerHTML = '';
@@ -782,10 +805,10 @@ function freshEditor(){
   E.variants = [{ id: null, num: 1, code: null, blocks: [] }];
 }
 freshEditor();
-function markDirty(){ E.dirty = true; $('wkSaved').textContent = 'Есть несохранённые изменения'; }
+function markDirty(){ E.dirty = true; $('wkSaved').textContent = 'Есть несохранённые изменения'; persistLesson(); }
 window.addEventListener('beforeunload', e => { if (E.dirty){ e.preventDefault(); e.returnValue = ''; } });
 
-async function openEditor(id){
+async function openEditor(id, fromLesson = false){
   show('scrLoading');
   freshEditor();
   if (id){
@@ -809,7 +832,11 @@ async function openEditor(id){
   groupsAsked = false;   // группы могли поменять в кабинете — подтянем при открытии работы
   renderSettings(); renderVariants(); renderTasks(); renderLink(); renderMem();
   $('wkSaved').textContent = E.id ? 'Сохранено' : '';
-  loadWas();
+  if (id){
+    const source = localStorage.getItem('lessonWork:' + user.id + ':' + id);
+    if (source) await restoreLessonNotes(source, id);
+  }
+  if (!fromLesson && !homework) loadWas();
   if (!$('catList').childElementCount) renderCatalog('');
   noteNewCards();
 }
@@ -942,7 +969,7 @@ $('varDel').addEventListener('click', () => {
 // больше нет, уходит; нового — создаётся по рецепту образца
 function syncVariant(v){
   if (v === E.variants[0]) return;
-  const master = E.variants[0].blocks;
+  const master = E.variants[0].blocks.filter(b => b.type !== 'lesson-slot');
   const bySrc = new Map(v.blocks.map(b => [b.src, b]));
   const plans = new Map();   // series.key → места всех вариантов
   v.blocks = master.map(m => {
@@ -989,7 +1016,7 @@ function renderTasks(){
   const isMaster = v === E.variants[0];
   syncVariant(v);
   const tasks = v.blocks;
-  const nT = tasks.filter(isTask).length, nV = tasks.length - nT;
+  const nT = tasks.filter(isTask).length, nV = tasks.filter(isVideo).length;
   $('wkCount').textContent = tasks.length ? '(' + nT + (nV ? ' + видео: ' + nV : '') + ')' : '';
   $('varAdd') && ($('varAdd').disabled = !E.blocks.some(isTask));
   if (!tasks.length){
@@ -1014,7 +1041,7 @@ function renderTasks(){
   units.forEach((u, gi) => {
     if (!u.key){
       const i = u.items[0], b = tasks[i];
-      box.appendChild(isVideo(b) ? videoRow(b, i, tasks, isMaster) : taskRow(b, i, tasks, isMaster, ++tn, false));
+      box.appendChild(b.type === 'lesson-slot' ? lessonSlotRow(b, i) : isVideo(b) ? videoRow(b, i, tasks, isMaster) : taskRow(b, i, tasks, isMaster, ++tn, false));
       return;
     }
     const g = document.createElement('div');
@@ -1049,6 +1076,7 @@ function taskRow(b, i, tasks, isMaster, num, inSeries){
     else if (b._gen === 'fail') note = '<div class="ti-gen fail">Не получилось создать задание' + (inSeries && b._why ? ': ' + esc(b._why) : '') + ' — нажмите ⟳</div>';
     else if (b.same) note = '<div class="ti-gen same">У этого задания других чисел нет (одно задание или один прототип) — оно такое же, как в варианте 1</div>';
     else if (b._up && !inSeries) note = '<div class="ti-up">Картинка ещё загружается…</div>';
+    if (b._lessonNote) note += '<div class="ti-gen same">' + esc(b._lessonNote) + '</div>';
     if (b.theory) note = '<div class="ti-theory">📘 с теорией к заданию</div>' + note;
     if (b.series && !busy) note += seriesSrcNote(b, inSeries);
     const cardUi = isCard(b) && !busy;
@@ -1076,7 +1104,10 @@ function taskRow(b, i, tasks, isMaster, num, inSeries){
     });
     const rr = el.querySelector('[data-a="rr"]');
     rr.disabled = busy;
-    rr.addEventListener('click', () => reroll(b));
+    if (isMaster && b._lessonItem && homework){
+      rr.classList.add('lesson-replace'); rr.textContent = 'Заменить'; rr.title = 'Подобрать другой вариант этого задания';
+      rr.addEventListener('click', () => replaceLesson(b));
+    } else rr.addEventListener('click', () => reroll(b));
     if (inSeries){
       const pp = el.querySelector('[data-a="pp"]'), np = el.querySelector('[data-a="np"]'), inp = el.querySelector('.ti-pos input');
       pp.disabled = !isMaster || b.series.pos <= 0; np.disabled = !isMaster || !seriesValid(b.series, b.series.pos + 1); inp.disabled = !isMaster;
@@ -1132,7 +1163,10 @@ $('edBack').addEventListener('click', () => go('#/'));
 let saving = false;
 $('wkSave').addEventListener('click', save);
 async function save(){
-  if (saving) return;
+  if (saving || homework?.busy) return;
+  if (E.blocks.some(b => b.type === 'lesson-slot' && !b.optional)){
+    toast('Выберите замену или уберите незаполненные задания'); return;
+  }
   // работа из одних видео ученику не сдать: «Завершить» и итог — по заданиям
   if (!E.blocks.some(isTask)){ toast('Добавьте хотя бы одно задание'); return; }
   saving = true; $('wkSave').disabled = true; $('wkSaved').textContent = 'Сохраняем…';
@@ -1143,8 +1177,9 @@ async function save(){
     const failed = E.variants.find(v => v.blocks.some(b => b._gen));
     if (failed) throw new Error('в варианте ' + failed.num + ' не создалось задание — нажмите у него ⟳');
     await uploadPending();
-    const r = await C.saveWork({ id: E.id, title: E.title.trim(), kind: E.kind, settings: E.settings, deleted: E.deleted,
-      variants: E.variants.map(v => ({ id: v.id, num: v.num, code: v.code, blocks: v.blocks.map(cleanBlock) })) });
+    const payload = { id: E.id, title: E.title.trim(), kind: E.kind, settings: E.settings, deleted: E.deleted,
+      variants: E.variants.map(v => ({ id: v.id, num: v.num, code: v.code, blocks: v.blocks.filter(b => b.type !== 'lesson-slot').map(cleanBlock) })) };
+    const r = homework ? await saveLessonWork(homework, payload) : await C.saveWork(payload);
     const isNew = !E.id;
     E.id = r.id; E.deleted = []; E.dirty = false;
     buildWas();
@@ -1154,6 +1189,10 @@ async function save(){
     $('wkSaved').textContent = 'Сохранено ' + new Date().toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' });
     $('edHead').textContent = 'Работа';
     renderLink();
+    if (homework && isNew){
+      E.variants[0].blocks = E.blocks.filter(b => b.type !== 'lesson-slot');
+      renderTasks();
+    }
     if (isNew){ history.replaceState(null, '', '#/edit/' + r.id); toast('Работа сохранена — ссылку можно отправлять ученикам'); }
   } catch (e) {
     $('wkSaved').textContent = 'Не сохранилось: ' + e.message;
@@ -1580,8 +1619,18 @@ async function addFromFrame(){
     console.error('[работы] снимок задания не получился', err);
   } finally {
     // вниз — по порядку в конец; вверх — пакет целиком в начало, в своём порядке
+    if (fresh.length && homework){
+      const usable = [];
+      for (const block of fresh) if (homeworkManual(block, homework.env, [...E.blocks, ...usable])) usable.push(block);
+      fresh.splice(0, fresh.length, ...usable);
+      added = usable.length;
+      if (!added) stopReason = 'lesson-repeat';
+    }
     if (fresh.length){
-      if (addPos === 'start') E.variants[0].blocks.unshift(...fresh);
+      if (manualSlot && E.blocks.includes(manualSlot)){
+        E.blocks.splice(E.blocks.indexOf(manualSlot), 1, ...fresh);
+        manualSlot = null;
+      } else if (addPos === 'start') E.variants[0].blocks.unshift(...fresh);
       else E.variants[0].blocks.push(...fresh);
     }
     $('frameCover').hidden = true; $('batchStop').hidden = true;
@@ -1599,6 +1648,8 @@ async function addFromFrame(){
     const list = $('wkTasks'); const edge = addPos === 'start' ? list.firstElementChild : list.lastElementChild;
     if (edge && E.cur === 0) edge.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
     fresh.forEach(b => uploadBlock(b).catch(() => {}));
+  } else if (stopReason === 'lesson-repeat'){
+    toast('Этот пример уже был на уроке или в черновике. Выберите другой.');
   } else if (skippedSolved){
     toast('Все найденные задания уже были у ученика — новых не нашлось (снимите галочку «не решённые», чтобы взять их)', 6000);
   } else if (stopReason === 'exhausted' || stopReason === 'single'){
@@ -1614,11 +1665,15 @@ async function addFromFrame(){
    у тренажёра один (genFrameFor держит до трёх разных). */
 let genQ = Promise.resolve();
 function regenFrom(g){
+  if (g?.kind === 'lessonCatalog') return nextLessonCatalog(g);
   const run = async () => {
     if (!g) throw new Error('у задания нет рецепта');
     const frame = await genFrameFor(g.href, g.vw);
     const win = frame.contentWindow;
-    await genNewTaskInFrame(win, g);
+    // Школьный пошаговый тренажёр восстанавливает уровень вместе с P и S.
+    // Для нового примера достаточно текущих P и S самого кадра.
+    const recipe = g.snap?.solo && !g.snap.P ? { ...g, snap:{ ...win.tsGetState(), curLevel:g.snap.curLevel } } : g;
+    await genNewTaskInFrame(win, recipe);
     return await shootFrameTask(win, g.tid, g.href);
   };
   const p = genQ.then(run, run);
@@ -1680,6 +1735,7 @@ function regenInto(b, recipe, compareWith){
     b._gen = 'fail';
   }).finally(() => {
     gens.delete(b.id);
+    persistLesson();
     if (!$('scrEdit').hidden) renderTasks();
   });
   gens.set(b.id, p);
@@ -1934,6 +1990,7 @@ function seriesQueue(b, base, pos){
     if (seriesTok.get(b.id) === tok){ b._gen = 'fail'; b._why = err && err.message; }
   }).finally(() => {
     if (gens.get(b.id) === run) gens.delete(b.id);
+    persistLesson();
     if (!$('scrEdit').hidden) renderTasks();
   });
   gens.set(b.id, run);   // сохранение ждёт и эти задания
@@ -2549,7 +2606,7 @@ function applyPick(){
   pushPickToFrame();
   $('wkForNote').textContent = 'Загружаем, что ' + (ids.length > 1 ? 'ученики уже решали' : 'ученик уже решал') + '…';
   const failed = [];
-  Promise.all([loadStudents()].concat(ids.map(id => StudentMemory.loadLog(id).catch(() => { failed.push(id); }))))
+  Promise.all([loadStudents()].concat(ids.filter(id => homework?.env.studentId !== id).map(id => StudentMemory.loadLog(id).catch(() => { failed.push(id); }))))
     .then(() => {
       if (pickApplied !== sig) return;
       TaskCaptions.setStudents(list());
@@ -2693,7 +2750,8 @@ $('wkIssued').addEventListener('click', () => {
     blocks.forEach(b => {
       const k = blockKey(b);
       if (!k){ none++; return; }
-      const r = StudentMemory.record(k, 'hw', { source: 'work', srcRef: E.id || '', studentId: who.id });
+      const r = StudentMemory.record(k, 'hw', { source: 'work', srcRef: E.id || '', studentId: who.id,
+        signature:!k.startsWith('fipi:') && StudentMemory.homeworkSignature?.(b.exact?.curTask || b.exact?.P || b.exact?.task || StudentMemory.lessonAnswer?.(b.task)) });
       if (r.ok) ok++; else if (r.reason === 'throttled') dup++; else none++;
     });
     parts.push({ who, ok, dup, none });
@@ -3455,7 +3513,7 @@ async function buildGo(){
   const saved = VS.all();
   try {
     if (BD.target === 'cur'){
-      history.replaceState(null, '', E.id ? '#/edit/' + E.id : '#/new');
+      history.replaceState(null, '', editorHash());
       show('scrEdit');
     } else {
       history.replaceState(null, '', '#/new');
@@ -3505,9 +3563,9 @@ function toastAction(msg, label, fn, ms){
   clearTimeout(toast._t); toast._t = setTimeout(() => t.classList.remove('show'), ms || 10000);
 }
 $('buildOpen').addEventListener('click', () => go('#/build'));
-$('edBuild').addEventListener('click', () => go(E.id ? '#/edit/' + E.id + '?build=1' : '#/new?build=1'));
+$('edBuild').addEventListener('click', () => go(editorHash() + '?build=1'));
 $('bdBack').addEventListener('click', () => {
-  if (BD.target === 'cur'){ history.replaceState(null, '', E.id ? '#/edit/' + E.id : '#/new'); show('scrEdit'); renderTasks(); }
+  if (BD.target === 'cur'){ history.replaceState(null, '', editorHash()); show('scrEdit'); renderTasks(); }
   else go('#/');
 });
 $('bdGo').addEventListener('click', buildGo);
@@ -3676,6 +3734,266 @@ async function tplAdvance(){
     if (changed) await C.templates.save(Object.assign({}, t, { items }));
   }
   TPL.loaded = false;
+}
+
+/* Домашняя по уроку использует те же блоки, ответы и сохранение, что любая работа. */
+const HW = window.LessonHomework;
+let homework = null, lessonRoute = 0, manualSlot = null;
+
+function lessonPicker(){
+  const list = HW.lessons(user.id), box = $('lessonPicker');
+  box.hidden = false;
+  const select = $('lessonStudent');
+  const students = new Map(list.map(r => [r.studentId, r.studentName]));
+  select.replaceChildren(...[...students].map(([id, name]) => new Option(name, id)));
+  function update(){
+    const reports = list.filter(r => r.studentId === select.value);
+    const choose = $('lessonDate');
+    choose.replaceChildren(...reports.map(r => new Option(fmtDate(r.startedAt), HW.lessonId(r))));
+    $('lessonGo').disabled = !choose.value;
+    $('lessonEmpty').hidden = !!list.length;
+  }
+  select.onchange = update; update();
+}
+$('lessonNew').onclick = lessonPicker;
+$('lessonGo').onclick = () => go('#/lesson/' + encodeURIComponent($('lessonDate').value));
+
+function editorHash(){
+  return E.id ? '#/edit/' + E.id : homework?.hash || '#/new';
+}
+async function saveLessonWork(h, payload){
+  await h.pending;
+  const commit = async () => {
+    const stored = await HW.draft(h.key);
+    if (!stored || stored.workId && stored.workId !== payload.id || stored.version !== h.version){
+      throw new Error('Черновик изменён в другой вкладке. Откройте его снова.');
+    }
+    if (!payload.id) payload.creationId = stored.creationId;
+    const result = await C.saveWork(payload);
+    try {
+      const notes = {};
+      for (const b of E.blocks.filter(isTask)) if (b._lessonItem || b._lessonNote){
+        notes[b.id] = { key:b.tkey, _lessonItem:b._lessonItem, _lessonNote:b._lessonNote, _lessonSig:b._lessonSig };
+      }
+      h.version = await HW.writeDraft(h.key, h.version, { workId:result.id, notes });
+      localStorage.setItem('lessonWork:' + user.id + ':' + result.id, h.hash.slice('#/lesson/'.length));
+    }
+    catch { toast('Работа сохранена. Не удалось привязать её к отчёту в этом браузере.', 7000); }
+    return result;
+  };
+  return navigator.locks ? navigator.locks.request('lesson-homework:' + h.key, commit) : commit();
+}
+function draftData(){
+  return { title:E.title, kind:E.kind, settings:E.settings, variants:E.variants, cur:E.cur };
+}
+function persistLesson(){
+  const h = homework;
+  if (!h || E.id || saving) return;
+  // Пока пересчитываются варианты, их временные _gen-блоки невосстановимы.
+  // Очередь создания вызовет сохранение ещё раз после последнего задания.
+  if (gens.size) return;
+  const snapshot = structuredClone(draftData());
+  const serial = ++h.serial;
+  h.pending = h.pending.then(async () => {
+    if (serial !== h.serial) return;
+    const write = () => HW.writeDraft(h.key, h.version, { editor:snapshot, creationId:h.creationId });
+    h.version = navigator.locks ? await navigator.locks.request('lesson-homework:' + h.key, write) : await write();
+    if (homework === h && serial === h.serial){
+      $('wkSaved').textContent = 'Черновик сохранён в этом браузере';
+      E.dirty = false;
+    }
+  }).catch(err => {
+    if (homework === h) { E.dirty = true; $('wkSaved').textContent = 'Черновик не сохранился: ' + err.message; }
+  });
+}
+
+function drawLesson(){
+  $('wkTitle').value = E.title;
+  $('edHead').textContent = 'Домашняя по уроку';
+  $('lessonNotice').hidden = false;
+  $('lessonNotice').textContent = homework.env.incomplete ? 'История неполная. Проверьте состав и повторы перед выдачей.' :
+    !homework.env.items.length ? 'В этом уроке нет записанных заданий. Их можно добавить из тренажёра.' : '';
+  $('lessonNotice').hidden = !$('lessonNotice').textContent;
+  renderSettings(); renderVariants(); renderTasks(); renderLink();
+}
+
+async function lessonBlock(group, pos){
+  const trainer = trainerOf(group.slug, group.n);
+  if (!trainer) throw new Error('Тренажёр недоступен');
+  const { tid, href } = trainer;
+  const at = { proto:group.proto.id, pos, n:group.n };
+  if (group.proto.fipi[pos]){
+    const card = await cardFor(href, at);
+    if (card) return { ...cardParts(card, tid, href), gen:{ kind:'lessonCatalog', tid, href, at } };
+  }
+  const run = async () => {
+    const win = (await genFrameFor(href, null)).contentWindow;
+    const res = await win.__trainerCatalog?.openAt(at.proto, pos, at.n);
+    if (!res?.ok || group.proto.fipi[pos] && !sameFipi(group.proto.fipi[pos], res.fipi)) throw new Error('Задание недоступно');
+    if (typeof win.render === 'function') win.render();
+    await sleep(300);
+    const parts = await shootFrameTask(win, tid, href);
+    const task = parts.exact?.curTask || parts.gen?.snap?.curTask || parts.exact?.P || parts.exact?.task;
+    parts._lessonSig = StudentMemory.homeworkSignature(task || StudentMemory.lessonAnswer(parts.task));
+    return parts;
+  };
+  const p = genQ.then(run, run);
+  genQ = p.catch(() => {});
+  return p;
+}
+async function lessonRecipe(recipe){
+  const tr = TRAINERS_PANEL_GROUPS.flatMap(g => g.items).find(t => t.id === recipe.tid);
+  if (!tr) return null;
+  const parts = await regenFrom({ ...recipe, href:tr.href });
+  parts._lessonSig = StudentMemory.homeworkSignature(parts.exact?.curTask || parts.exact?.P || parts.exact?.task || parts.gen?.snap?.curTask || StudentMemory.lessonAnswer(parts.task));
+  return parts;
+}
+async function lessonEnv(report){
+  const [data, index] = await Promise.all([HW.history(report), catIndex().catch(() => null)]);
+  if (!index) data.incomplete = true;
+  return { ...data, groupFor:HW.groups(index || {}), materialize:lessonBlock, fromRecipe:lessonRecipe };
+}
+function sourceName(item, env){
+  const g = env.groupFor(item);
+  if (g) return [trainerName(trainerOf(g.slug, g.n)?.tid || g.slug), plainTitle(g.proto.title)].join(' · ');
+  return item.page ? trainerName(item.page) : 'Задание ' + item.key.split(':').at(-1);
+}
+async function chooseLessonBlock(slot, env, blocks){
+  const hit = await HW.pick(slot._lessonItem, env, blocks, slot);
+  return hit && { type:'task', ...hit.block, id:slot.id, mode:slot.mode || 'exam', name:slot.name,
+    _lessonItem:slot._lessonItem, _lessonNote:hit.note };
+}
+async function restoreLessonNotes(id, workId){
+  const owner = user.id, token = lessonRoute, key = owner + ':' + id;
+  try {
+    const report = HW.lessons(owner).find(r => encodeURIComponent(HW.lessonId(r)) === id);
+    if (!report) return;
+    const [stored, env] = await Promise.all([HW.draft(key), lessonEnv(report)]);
+    if (stored?.workId !== workId || E.id !== workId || user?.id !== owner || lessonRoute !== token) return;
+    for (const b of E.blocks){
+      const note = stored.notes?.[b.id];
+      if (note && note.key === b.tkey){
+        b._lessonItem = note._lessonItem; b._lessonNote = note._lessonNote; b._lessonSig = note._lessonSig;
+      }
+    }
+    homework = { key, hash:'#/lesson/' + id, env, version:stored.version, serial:0, pending:Promise.resolve(), busy:false };
+    drawLesson();
+  } catch { toast('Не удалось загрузить историю урока. Работа доступна для редактирования.'); }
+}
+async function openLesson(id, token){
+  const owner = user.id;
+  const report = HW.lessons(owner).find(r => encodeURIComponent(HW.lessonId(r)) === id);
+  if (!report){ toast('Этот урок недоступен в данном браузере'); go('#/'); return; }
+  const key = owner + ':' + id;
+  const current = () => lessonRoute === token && user?.id === owner;
+  show('scrLoading');
+  try {
+    let stored = await HW.draft(key);
+    if (!current()) return;
+    if (stored?.workId){
+      localStorage.setItem('lessonWork:' + owner + ':' + stored.workId, id);
+      location.replace('#/edit/' + stored.workId);
+      return;
+    }
+    const env = await lessonEnv(report);
+    if (!current()) return;
+    let editor = stored?.editor;
+    if (!editor){
+      const blocks = [];
+      for (const item of env.items){
+        if (!current()) return;
+        const slot = { id:'t' + ttUid(), type:'lesson-slot', name:sourceName(item, env), _lessonItem:item, optional:!item.worked };
+        let chosen = null;
+        if (item.worked) {
+          try { chosen = await chooseLessonBlock(slot, env, blocks); } catch { slot._lessonNote = 'Не удалось загрузить замену'; }
+        }
+        blocks.push(chosen || slot);
+      }
+      editor = { title:'Домашняя по уроку · ' + fmtDate(report.startedAt), kind:'hw', cur:0,
+        settings:{ feedback:'each', attempts:2, view:'one', viewSwitch:true, pickFor:[report.studentId] },
+        variants:[{ id:null, code:null, num:1, blocks }] };
+      if (!current()) return;
+      try {
+        const creationId = crypto.randomUUID();
+        stored = { creationId, version:await HW.writeDraft(key, 0, { editor, creationId }) };
+      }
+      catch (err){
+        // Два входа могли впервые собрать один урок одновременно.
+        stored = await HW.draft(key);
+        if (!stored) throw err;
+        if (stored.workId) { if (current()) go('#/edit/' + stored.workId); return; }
+        editor = stored.editor;
+      }
+    }
+    if (!current()) return;
+    await openEditor(null, true);
+    if (!current()) return;
+    Object.assign(E, editor);
+    homework = { key, hash:'#/lesson/' + id, env, creationId:stored.creationId, version:stored.version, serial:0, pending:Promise.resolve(), busy:false };
+    drawLesson();
+    $('wkSaved').textContent = 'Черновик сохранён в этом браузере';
+  } catch (err) { if (current()){ toast('Не удалось открыть домашнюю: ' + err.message, 6000); go('#/'); } }
+}
+
+async function replaceLesson(b){
+  const h = homework;
+  if (!h || h.busy || saving) return;
+  h.busy = true;
+  try {
+    const next = await chooseLessonBlock(b, h.env, E.blocks);
+    if (h !== homework || !E.blocks.includes(b)) return;
+    if (next) E.blocks.splice(E.blocks.indexOf(b), 1, next);
+    else if (b.optional) { b.optional = false; b._lessonNote = 'Нужна ручная замена'; }
+    else { toast('Другого подходящего варианта нет'); return; }
+    markDirty(); renderTasks();
+  } catch { toast('Замена не загрузилась. Попробуйте ещё раз.'); }
+  finally { h.busy = false; }
+}
+
+function homeworkManual(block, env, existing){
+  const key = block.tkey?.toLowerCase();
+  if (key?.startsWith('fipi:')){
+    if (env.items.some(item => item.key.toLowerCase() === key) || existing.some(b => b.tkey?.toLowerCase() === key)) return false;
+    const last = env.prior.get(key);
+    if (last) block._lessonNote = 'Встречалось ' + fmtDate(last.at);
+  } else {
+    const sig = StudentMemory.homeworkSignature(block.exact?.curTask || block.exact?.P || block.exact?.task || StudentMemory.lessonAnswer(block.task));
+    if (sig && (env.items.some(item => item.sig === sig) || existing.some(b => b._lessonSig === sig))) return false;
+    block._lessonSig = sig;
+    block._lessonNote = env.pastSignatures.has(sig) ? 'Этот вариант встречался раньше' : 'Из конструктора';
+  }
+  return true;
+}
+function lessonSlotRow(b, i){
+  const row = document.createElement('div');
+  row.className = 'ti'; row.dataset.id = b.id;
+  const text = b.optional ? 'Было на доске без отметки решения' : b._lessonNote || 'Автоматической замены нет';
+  row.innerHTML = '<span class="ti-num">·</span><div><strong>' + esc(b.name) + '</strong><p>' + esc(text) +
+    '</p><button class="btn small" data-pick></button> <button class="btn quiet small" data-remove>Убрать</button></div>';
+  const pick = row.querySelector('[data-pick]');
+  pick.textContent = b.optional ? 'Включить' : 'Выбрать замену';
+  pick.onclick = () => {
+    if (b.optional) { replaceLesson(b); return; }
+    manualSlot = b;
+    const group = homework.env.groupFor(b._lessonItem);
+    const tr = group && trainerOf(group.slug, group.n);
+    if (tr) openTrainer(tr.tid, tr.href, trainerName(tr.tid)); else closeTrainer();
+    $('catTitle').scrollIntoView({ block:'center' });
+    toast('Выберите задание и нажмите «Добавить в работу»');
+  };
+  row.querySelector('[data-remove]').onclick = () => {
+    E.blocks.splice(i, 1); markDirty(); renderVariants(); renderTasks();
+  };
+  return row;
+}
+
+async function nextLessonCatalog(g){
+  const units = await catalogOf(g.href, g.at.n);
+  const proto = units.find(p => p.id === g.at.proto);
+  if (!proto) throw new Error('Прототип недоступен');
+  const pos = g.at.pos + 1;
+  return lessonBlock({ slug:slugOfHref(g.href), n:g.at.n, proto },
+    pos < proto.fipi.length || proto.hasGen ? pos : 0);
 }
 
 window.__works = { E, renderTasks, addSeries, openBuild, renderBuild, planRow, buildGo, applyPreset, loadTemplates, tplOpen, tplAdvance, TPL, seriesNext, seriesPrev, seriesShuffle, seriesMore, seriesSetOne, seriesMove, seriesRemove, addFromFrame, openTrainer, openVideos, addVideo, save, route, gens, canon, openResults, openReview, closeReview, cardsOf, cardFor, cardByKey };   // для тестов и отладки из консоли
