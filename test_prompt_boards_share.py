@@ -68,12 +68,12 @@ def run_main(browser):
     teacher.wait_for_function("() => !!document.querySelector('.lg-menu .ts-share-btn')", timeout=5000)
     check("A: кнопка «Совместный доступ» на досках — внутри меню «⋯»",
           teacher.evaluate("() => !!document.querySelector('.lg-menu .ts-share-btn')"))
-    check("A: кнопка темы — тоже в меню", teacher.evaluate("() => !!document.querySelector('.lg-menu #themeToggle')"))
+    check("A: настройки — тоже в меню", teacher.evaluate("() => !!document.querySelector('.lg-menu #menuFieldSettings')"))
     v = teacher.evaluate(ON_TOP)
     check("A: «⋯» видна и нажимаема на списке досок", v is True, str(v))
-    hidden = teacher.evaluate("""() => ['#themeToggle', '.ts-share-btn'].every(s => {
+    hidden = teacher.evaluate("""() => ['#menuFieldSettings', '.ts-share-btn'].every(s => {
         const e = document.querySelector(s); return getComputedStyle(e).visibility === 'hidden'; })""")
-    check("A: пока меню закрыто, в углу только «⋯» (тема и доступ спрятаны)", hidden)
+    check("A: пока меню закрыто, в углу только «⋯»", hidden)
     btn = rect(teacher, "#lgMenuToggle")
     # список в заглушке прячет слой входа (вход по email не пройден) — для
     # проверки раскладки показываем его, как после входа
@@ -96,17 +96,19 @@ def run_main(browser):
     teacher.wait_for_timeout(400)
     order = teacher.evaluate("""() => [...document.querySelectorAll('#lgMenuItems .lg-item')].map(r => r.querySelector('.lg-label').textContent)""")
     # «Проверка связи» добавляет net-check.js (№94) последним пунктом
-    check("A: в меню — совместный доступ, тема, эффекты, проверка связи",
-          len(order) == 4 and order[0] == "Совместный доступ"
-          and "тема" in order[1] and order[2].startswith("Эффекты")
-          and order[3] == "Проверка связи", str(order))
+    check("A: в меню совместный доступ, настройки и проверка связи",
+          order == ["Совместный доступ", "Настройки", "Проверка связи"], str(order))
     before = teacher.evaluate("() => document.documentElement.getAttribute('data-theme') || 'light'")
-    teacher.click("#themeToggle")
+    teacher.click("#menuFieldSettings")
+    teacher.locator("#fieldTheme").select_option("dark" if before == "light" else "light")
     after = teacher.evaluate("() => document.documentElement.getAttribute('data-theme')")
     check("A: тема переключается из меню", before != after, f"{before} → {after}")
-    check("A: у кнопки темы значок, а не эмодзи", teacher.evaluate("() => !!document.querySelector('#themeToggle svg.mi')"))
-    teacher.click("#themeToggle")
-    check("A: меню после выбора темы не закрылось", teacher.evaluate("() => document.querySelector('.lg-menu').classList.contains('is-open')"))
+    check("A: у настроек значок шестерёнки", teacher.locator("#menuFieldSettings").evaluate(
+        "button => getComputedStyle(button, '::after').maskImage.includes('svg')"))
+    teacher.locator("#fieldTheme").select_option(before)
+    check("A: панель после выбора темы открыта", teacher.locator("#fieldTheme").is_visible())
+    teacher.keyboard.press("Escape")
+    teacher.click("#lgMenuToggle")
     teacher.click(".lg-menu .ts-share-btn")
     ok = BS.wait_js(teacher, "() => document.querySelector('.ts-share-pop').classList.contains('open')", 2000)
     check("A: панель открывается", ok)

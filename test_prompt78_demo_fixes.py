@@ -158,8 +158,12 @@ def run_main(browser):
 
     print("3. Тема у ученика (главная)")
     f = t11.stage_frame(student)
-    check("3: у учителя кнопка темы есть", visible(teacher, "#themeToggle"))
-    check("3: у ученика на сцене кнопки темы нет", not visible(f, "#themeToggle"))
+    theme_row_visible = """() => {
+        const row = document.querySelector('.field-settings-theme');
+        return !!row && getComputedStyle(row).display !== 'none';
+    }"""
+    check("3: у учителя настройка темы есть", teacher.evaluate(theme_row_visible))
+    check("3: у ученика на сцене тема недоступна", not f.evaluate(theme_row_visible))
 
     teacher.click("a.boards-toggle")
     teacher.wait_for_url("**/boards.html")
@@ -281,10 +285,13 @@ def run_main(browser):
     print("3. Тема у ученика (доски)")
     teacher.evaluate("() => window.openBoard('bSmall')")
     wait_js(f, "() => document.getElementById('bdViewerWait').classList.contains('hidden')", 8000)
-    check("3: у ученика на досках кнопки темы нет — ни на сцене", not visible(f, "#themeToggle"))
-    check("3: ни в обычном режиме", not visible(late, "#themeToggle"))
-    check("3: у учителя на досках кнопка есть", visible(teacher, "#themeToggle"))
-    teacher.click("#themeToggle")
+    check("3: у ученика на досках тема недоступна на сцене", not visible(f, "#fieldTheme"))
+    check("3: и в обычном режиме", not visible(late, "#fieldTheme"))
+    teacher.click("#lgMenuToggle")
+    teacher.click("#menuFieldSettings")
+    check("3: у учителя на досках настройка темы есть", visible(teacher, "#fieldTheme"))
+    before = teacher.evaluate("document.documentElement.dataset.theme")
+    teacher.locator("#fieldTheme").select_option("dark" if before == "light" else "light")
     tth = teacher.evaluate("() => document.documentElement.getAttribute('data-theme')")
     ok = wait_js(f, "t => document.documentElement.getAttribute('data-theme') === t", 4000, tth)
     check(f"3: учитель переключил тему ({tth}) — у ученика на сцене та же", ok)
@@ -297,10 +304,11 @@ def run_main(browser):
     check("3: тема у ученика сменилась сама — через миг снова учительская", ok)
     ok = wait_js(late, "t => document.documentElement.getAttribute('data-theme') === t", 2000, tth)
     check("3: (и в обычном режиме)", ok)
-    teacher.click("#themeToggle")
+    teacher.locator("#fieldTheme").select_option(before)
     tth2 = teacher.evaluate("() => document.documentElement.getAttribute('data-theme')")
     ok = wait_js(f, "t => document.documentElement.getAttribute('data-theme') === t", 4000, tth2)
     check("3: учитель вернул тему — и у ученика", ok)
+    teacher.keyboard.press("Escape")
     teacher.evaluate("() => backToList()")
     teacher.wait_for_timeout(300)
     teacher.click("#blToIndex")
@@ -308,8 +316,10 @@ def run_main(browser):
     ok = wait_js(student, """() => { const f = __stageActiveFrame(); try {
         return f.contentWindow.location.pathname.endsWith('/index.html') && !f.classList.contains('waiting'); } catch (e) { return false; } }""", 10000)
     f = t11.stage_frame(student)
-    check("3: вернулись на главную — у ученика кнопки темы по-прежнему нет", ok and not visible(f, "#themeToggle"))
-    check("3: у учителя — есть", visible(teacher, "#themeToggle"))
+    check("3: вернулись на главную — тема ученику по-прежнему недоступна", ok and not visible(f, "#fieldTheme"))
+    teacher.click("#lgMenuToggle")
+    teacher.click("#menuFieldSettings")
+    check("3: у учителя тема доступна", visible(teacher, "#fieldTheme"))
     ctx.close()
 
 

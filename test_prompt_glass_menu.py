@@ -109,8 +109,8 @@ def run():
         page.evaluate("document.getElementById('tInk').remove()")
         check(page.evaluate("document.querySelectorAll('.basket-toggle,.boards-toggle,.works-toggle').length") == 3,
               "кнопки сохранили свои классы (на них ссылается код страницы)")
-        check(page.evaluate("!!document.querySelector('.lg-menu #themeToggle') && !!document.querySelector('.lg-menu #resetProgressBtn')"),
-              "тема и сброс перенесены в меню со своими id")
+        check(page.evaluate("!!document.querySelector('.lg-menu #menuFieldSettings') && !!document.querySelector('.lg-menu #resetProgressBtn')"),
+              "настройки и сброс доступны из меню")
         check(page.evaluate("!!document.querySelector('.lg-menu .ts-share-btn')"), "кнопка совместного доступа — в меню")
         vis = page.evaluate("getComputedStyle(document.querySelector('.lg-menu-items')).visibility")
         check(vis == "hidden", "меню закрыто: список спрятан")
@@ -118,20 +118,20 @@ def run():
         page.click("#lgMenuToggle"); page.wait_for_timeout(400)
         check(page.evaluate("document.querySelector('.lg-menu').classList.contains('is-open')")
               and page.get_attribute("#lgMenuToggle", "aria-expanded") == "true", "«⋯» открывает меню")
-        check(labels(page) == ["Совместный доступ", "Тёмная тема", "Эффекты: обычные", "Фон: по предмету", "Сбросить прогресс", "Подборка заданий"],
+        check(labels(page) == ["Совместный доступ", "Настройки", "Сбросить прогресс", "Подборка заданий"],
               f"пункты меню и подписи: {labels(page)}")
         h = page.evaluate("document.querySelector('.lg-menu-glass').getBoundingClientRect().height")
-        check(h > 200, f"стекло меню вытянулось под список ({h:.0f}px)")
-        check(page.evaluate("document.querySelector('#themeToggle').hasAttribute('title')") is False,
+        check(h > 170, f"стекло меню вытянулось под список ({h:.0f}px)")
+        check(page.evaluate("document.querySelector('#menuFieldSettings').hasAttribute('title')") is False,
               "у кнопок меню нет системной подсказки title — есть своя подпись")
 
         # названия — только у кнопки под курсором
         op = "[...document.querySelectorAll('.lg-menu .lg-label')].map(e=>+getComputedStyle(e).opacity)"
         page.mouse.move(640, 500); page.wait_for_timeout(300)
         check(max(page.evaluate(op)) == 0, "с мышью подписи меню спрятаны, пока ни на что не навели")
-        page.hover("#fxToggle"); page.wait_for_timeout(400)
+        page.hover("#menuFieldSettings"); page.wait_for_timeout(400)
         ops = page.evaluate(op)
-        check(ops[2] == 1 and ops[0] == 0 and ops[1] == 0 and ops[3] == 0,
+        check(ops == [0, 1, 0, 0],
               f"видна подпись только у кнопки под курсором ({ops})")
         page.mouse.move(640, 500)
         top = "[...document.querySelectorAll('.lg-side .lg-tip')].map(e=>[e.textContent, +getComputedStyle(e).opacity])"
@@ -148,20 +148,19 @@ def run():
               "у кнопок капсулы убрана системная подсказка title")
         page.mouse.move(640, 500)
 
-        # тема
-        page.click("#themeToggle"); page.wait_for_timeout(200)
-        check(page.evaluate("document.documentElement.getAttribute('data-theme')") == "dark", "тема переключается из меню")
-        check("Светлая тема" in labels(page), "подпись темы сменилась на «Светлая тема»")
-        check(page.evaluate("!!document.querySelector('#themeToggle svg.mi')"), "у темы значок-SVG, не эмодзи")
-        page.evaluate("document.getElementById('themeToggle').textContent='☀️'")
-        page.wait_for_timeout(100)
-        check(page.evaluate("!!document.querySelector('#themeToggle svg.mi')"),
-              "эмодзи от session-share.js сразу заменяется обратно на значок")
-        check(page.evaluate("document.querySelector('.lg-menu').classList.contains('is-open')"), "после смены темы меню не закрылось")
+        # тема и остальные настройки открываются одной шестерёнкой
+        page.click("#menuFieldSettings")
+        page.locator("#fieldTheme").select_option("dark")
+        check(page.evaluate("document.documentElement.getAttribute('data-theme')") == "dark", "тема переключается из настроек")
+        check(page.locator("#fieldTheme").is_visible() and page.locator("#fieldEffects").is_visible(),
+              "тема и эффекты находятся в одной панели")
+        check(page.locator("#menuFieldSettings").evaluate(
+            "button => getComputedStyle(button, '::after').maskImage.includes('svg')"), "у настроек значок шестерёнки")
 
         # Escape и клик мимо
         page.keyboard.press("Escape"); page.wait_for_timeout(100)
-        check(not page.evaluate("document.querySelector('.lg-menu').classList.contains('is-open')"), "Escape закрывает меню")
+        check(not page.locator("#fieldTheme").is_visible() and page.evaluate("document.activeElement.id") == "lgMenuToggle",
+              "Escape закрывает настройки и возвращает фокус на «⋯»")
         page.click("#lgMenuToggle"); page.wait_for_timeout(200)
         page.click("h1"); page.wait_for_timeout(200)
         check(not page.evaluate("document.querySelector('.lg-menu').classList.contains('is-open')"), "клик мимо закрывает меню")
@@ -190,11 +189,12 @@ def run():
         # ── «максимум» ──
         ctx, page, errors = open_page(b)
         page.click("#lgMenuToggle"); page.wait_for_timeout(300)
-        page.click("#fxToggle"); page.wait_for_timeout(700)
+        page.click("#menuFieldSettings")
+        page.locator("#fieldEffects").select_option("full")
+        page.wait_for_timeout(700)
         check(page.evaluate("document.documentElement.getAttribute('data-fx')") == "full", "«Эффекты» включают максимум")
         check(page.evaluate("localStorage.getItem('mathh-fx')") == "full", "выбор запомнен на устройстве")
-        check("Эффекты: максимум" in labels(page) and page.get_attribute("#fxToggle", "aria-pressed") == "true",
-              "подпись и состояние кнопки эффектов обновились")
+        check(page.locator("#fieldEffects").input_value() == "full", "выбран режим «Максимум»")
         check(page.evaluate("!!document.querySelector('.lg-ambient')"), "появилась плавающая подсветка фона")
         ready = page.evaluate("document.querySelectorAll('.lg-r-ready').length")
         bf = page.evaluate("getComputedStyle(document.querySelector('.lg-side .lg-glass')).backdropFilter")
@@ -257,8 +257,8 @@ def run():
 
         # меню: стекло растёт вслед за увеличенной кнопкой, кадр в кадр
         page.click("#lgMenuToggle"); page.wait_for_timeout(800)
-        page.hover("#fxToggle"); page.wait_for_timeout(600)
-        mw = page.evaluate("[document.querySelector('#fxToggle').getBoundingClientRect().width, document.querySelector('.lg-menu-glass').getBoundingClientRect().width, document.querySelector('.lg-menu').offsetWidth]")
+        page.hover("#menuFieldSettings"); page.wait_for_timeout(600)
+        mw = page.evaluate("[document.querySelector('#menuFieldSettings').getBoundingClientRect().width, document.querySelector('.lg-menu-glass').getBoundingClientRect().width, document.querySelector('.lg-menu').offsetWidth]")
         check(mw[0] > 48 and abs(mw[1] - mw[2]) < 1.5 and mw[1] >= mw[0] + 6,
               f"стекло меню раздвигается вместе с увеличенной кнопкой ({mw})")
         page.keyboard.press("Escape"); page.mouse.move(640, 500); page.wait_for_timeout(900)
@@ -274,7 +274,7 @@ def run():
         end = page.evaluate("(()=>{const p=document.querySelector('.ts-share-pop'); return [p.style.clipPath, p.style.transform, getComputedStyle(p).display]})()")
         check(end == ["", "", "flex"], f"после анимации панель обычная, без обрезки ({end})")
         gaps = []
-        for target in ["#fxToggle", ".lg-menu .ts-share-btn", "h1"]:
+        for target in ["#menuFieldSettings", ".lg-menu .ts-share-btn", "h1"]:
             page.hover(target); page.wait_for_timeout(120)
             for _ in range(4):
                 gaps.append(page.evaluate("(()=>{const p=document.querySelector('.ts-share-pop').getBoundingClientRect(), g=document.querySelector('.lg-menu-glass').getBoundingClientRect(); return g.left-p.right})()"))
@@ -303,7 +303,9 @@ def run():
         page.reload(); page.wait_for_timeout(900)
         check(page.evaluate("document.documentElement.getAttribute('data-fx')") == "full", "после перезагрузки остаётся максимум")
         page.click("#lgMenuToggle"); page.wait_for_timeout(300)
-        page.click("#fxToggle"); page.wait_for_timeout(300)
+        page.click("#menuFieldSettings")
+        page.locator("#fieldEffects").select_option("lite")
+        page.wait_for_timeout(300)
         check(page.evaluate("!document.documentElement.hasAttribute('data-fx')")
               and page.evaluate("document.querySelectorAll('.lg-r-ready').length") == 0
               and "url(" not in page.evaluate("getComputedStyle(document.querySelector('.topic')).backdropFilter"),

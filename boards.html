@@ -118,30 +118,14 @@ input,textarea{-webkit-user-select:text; -moz-user-select:text; user-select:text
 .bl-title{font-family:var(--font-ui);font-weight:700;font-size:20px;color:var(--pencil);display:flex;align-items:center;gap:8px;}
 .bl-title svg{width:18px;height:18px;color:var(--muted-2);}
 .bl-head-actions{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:18px;}
-/* ── меню «⋯» (mathh-menu.js): в правом верхнем углу досок только оно ──
-   Раньше там стояли отдельные кнопки темы и совместного доступа высотой
-   40 px с отступом 16 px сверху — нижним краем они на 3 px вылезали за
-   верхнюю панель доски (её высота 53 px) и заходили на холст. Капсула меню
-   здесь чуть меньше, чем на главной (кнопки 36 px, закрытая капсула 44 px),
-   и стоит в 4 px от верха: целиком внутри панели и по центру её высоты.
-   Кнопки внутри — того же размера, иначе закрытая капсула (она меряется по
-   «⋯») съезжала бы относительно кнопки на пару пикселей.
-   z-index — выше верхней панели доски (300), иначе панель закрывает меню */
+/* Компактная капсула «⋯» помещается в верхнюю панель доски. */
 .lg-menu{top:4px;right:12px;z-index:500;}
-html.bd-workspace .lg-menu{right:calc(var(--field-settings-right) + 48px);}
 .lg-menu .lg-btn,.lg-menu .ts-share-btn{width:36px;height:36px;}
 .lg-menu .lg-btn .mi{width:18px;height:18px;}
-/* панель совместного доступа — слева от капсулы, как на главной; body —
-   чтобы перебить стиль, который session-share.js вставляет позже */
 body .ts-share-pop{top:4px;right:calc(12px + var(--lg-menu-w, 44px) + 12px);max-height:calc(100vh - 16px);}
-html.bd-workspace body .ts-share-pop{right:calc(var(--field-settings-right) + 60px + var(--lg-menu-w, 44px));}
-@media (max-width:480px){
-  html.bd-workspace body .ts-share-pop{top:60px;right:var(--field-settings-right);max-width:calc(100vw - var(--field-settings-right) - 12px);max-height:calc(100dvh - 72px);}
+@media (max-width:360px){
+  body .ts-share-pop{top:56px;right:12px;max-width:calc(100vw - 24px);max-height:calc(100dvh - 68px);}
 }
-/* пока скрипт не перенёс кнопку темы в меню, она лежит прямо в <body> —
-   прячем, чтобы не мигала. У ученика на просмотре меню нет вовсе, а кнопка
-   темы ему и так не положена (session-share.js, ts-follower) */
-body > #themeToggle{display:none;}
 .bl-btn{display:inline-flex;align-items:center;gap:6px;font-weight:600;font-size:13.5px;color:var(--ink);background:var(--glass);border:1px solid var(--glass-border);border-radius:11px;padding:9px 13px;cursor:pointer;backdrop-filter:blur(16px) saturate(160%);-webkit-backdrop-filter:blur(16px) saturate(160%);transition:transform .15s,border-color .12s;}
 .bl-btn:hover{border-color:var(--ink)}
 .bl-btn:active{transform:scale(.96)}
@@ -255,10 +239,8 @@ html[data-theme="dark"] .bl-card-menu:hover{background:rgba(255,255,255,.18);}
 .bd-gear.active{background:var(--ink);color:#fff;border-color:var(--ink);}
 .bd-gear svg{width:15px;height:15px;}
 .bd-topbar-spacer{margin-left:auto;}
-/* Название и инструменты могут ужаться до закреплённых справа кнопок. */
-html.bd-workspace .bd-topbar{--bd-corner-reserve:calc(var(--field-settings-right) + 94px);padding-right:var(--bd-corner-reserve);}
-html.bd-workspace .bd-topbar:has(.rl-trigger){padding-right:calc(var(--bd-corner-reserve) + 44px);}
-html.bd-workspace .bd-topbar .rl-trigger{right:var(--bd-corner-reserve);}
+/* Узкая шапка оставляет справа место для капсулы «⋯». */
+@media (max-width:760px){ .bd-topbar{padding-right:64px;} }
 /* на телефоне и так тесно: «Назад к доскам» — одной стрелкой (текст
    остаётся для чтения с экрана), промежутки меньше */
 @media (max-width:480px){
@@ -1043,16 +1025,12 @@ html.deck-mode .bd-back{font-size:0;gap:0}
   .bd-name{flex:1 1 0;min-width:24px}
 }
 @media (max-width:360px){
-  /* В презентации в эту же строку добавляется импорт, поэтому сужаем промежутки. */
-  html.bd-workspace .bd-topbar:has(.rl-trigger){padding-right:var(--bd-corner-reserve);}
+  /* На маленьком телефоне библиотека занимает место в ряду, меню — в углу. */
+  #screenBoard .bd-topbar:has(.rl-trigger){padding-right:56px}
   #screenBoard .bd-topbar .rl-trigger{position:static;translate:none;width:28px;height:32px}
   .bd-topbar{gap:2px;padding-left:4px}
   .bd-topbar .bd-back,.bd-topbar .bd-imp-btn{padding-inline:4px;margin-right:0}
   .bd-topbar .bd-gear,.bd-topbar a.cabinet-link{width:28px}
-  html.deck-mode .bd-topbar{gap:1px}
-  html.deck-mode .bd-topbar :is(.bd-back,.bd-imp-btn){padding-inline:3px}
-  html.deck-mode .bd-topbar .bd-name{min-width:22px}
-  html.deck-mode #screenBoard .bd-topbar :is(.bd-gear,a.cabinet-link){width:26px}
 }
 /* перенос миниатюры, как значка на Android: поднялась и едет за пальцем,
    соседи расступаются */
@@ -1282,78 +1260,6 @@ function resolveBasketTexInHtml(html){
   return tmp.innerHTML;
 }
 </script>
-<button class="theme-toggle" id="themeToggle" title="Светлая/тёмная тема" aria-label="Переключить тему">🌙</button>
-<script>(function(){
-  var btn=document.getElementById('themeToggle');
-  // кнопка показывает, КУДА переключит: в тёмной теме — солнце «Светлая
-  // тема» (так же, как в меню главной). Значок перерисовываем по самому
-  // атрибуту data-theme: тему может сменить и session-share.js (тема
-  // учителя у ученика), а он пишет в кнопку эмодзи — наблюдатель ниже
-  // тут же возвращает наш значок
-  function render(){
-    var dark = document.documentElement.getAttribute('data-theme')==='dark';
-    var label = dark ? 'Светлая тема' : 'Тёмная тема';
-    btn.innerHTML = window.MathhIcons ? MathhIcons.html(dark ? 'theme_light' : 'theme_dark') : (dark ? '☀️' : '🌙');
-    btn.setAttribute('aria-label', label);
-    var lab = btn.parentNode && btn.parentNode.querySelector('.lg-label');
-    if (lab) lab.textContent = label;
-  }
-  function apply(t,persist){
-    document.documentElement.setAttribute('data-theme',t);
-    render();
-    if(persist){ try{ localStorage.setItem('theme', t); }catch(e){} }
-    // курсор пера читает цвет чернил из CSS-переменных — при смене темы их
-    // значения меняются, курсор нужно перерисовать
-    if (typeof updateCursor === 'function') updateCursor();
-    // сам холст рисуется императивно (canvas), а не CSS — его цвета (бумага,
-    // сетка, чернила) читаются из тех же переменных только в момент отрисовки.
-    // Без явного перезапроса кадра полотно оставалось в старой теме до первого
-    // взаимодействия (панорамы/рисования), пока что-то ещё не попросит кадр
-    if (typeof scheduleRedraw === 'function') scheduleRedraw();
-  }
-  new MutationObserver(function(){ if (window.MathhIcons && !btn.querySelector('svg.mi')) render(); })
-    .observe(btn, { childList:true });
-  apply(document.documentElement.getAttribute('data-theme'), false);
-  btn.addEventListener('click', function(){
-    var cur = document.documentElement.getAttribute('data-theme')==='dark' ? 'light' : 'dark';
-    apply(cur, true);
-  });
-  if (window.matchMedia){
-    var mq = window.matchMedia('(prefers-color-scheme: dark)');
-    var onSystemChange = function(e){
-      var explicit=false; try{ explicit=!!localStorage.getItem('theme'); }catch(err){}
-      if (explicit) return;
-      apply(e.matches?'dark':'light', false);
-    };
-    if (mq.addEventListener) mq.addEventListener('change', onSystemChange);
-    else if (mq.addListener) mq.addListener(onSystemChange);
-  }
-
-  // Меню «⋯» — как на главной: совместный доступ, тема, эффекты в одной
-  // капсуле вместо отдельных кнопок в углу. Сброса прогресса здесь нет —
-  // это про тренажёры, он остался на главной. Ученику, который смотрит
-  // доску учителя (?s= в адресе, board-stage.js), меню не нужно: у него от
-  // досок виден только холст. Проверка та же, что у window.__boardViewer
-  // ниже (сама метка ставится позже, перед движком)
-  if (/[?&]s=[^&#]/.test(location.search) || !window.MathhMenu) return;
-  var menu = MathhMenu.mount();
-  // dropClass — у .theme-toggle на этой странице своё место в углу экрана
-  var theme = menu.adopt(btn, { keepOpen: true, dropClass: 'theme-toggle' });
-  render();
-  if (window.MathhGlass) {
-    var fxLabel = function(m){ return m === 'full' ? 'Эффекты: максимум' : 'Эффекты: обычные'; };
-    var fx = menu.add({ id: 'fxToggle', icon: 'effects', label: fxLabel(MathhGlass.mode()), keepOpen: true,
-      onClick: function(){ MathhGlass.toggle(); } });
-    var fxSync = function(m){ fx.setLabel(fxLabel(m)); fx.setActive(m === 'full');
-      fx.el.setAttribute('aria-label', fxLabel(m)); fx.el.setAttribute('aria-pressed', m === 'full' ? 'true' : 'false'); };
-    fxSync(MathhGlass.mode());
-    MathhGlass.onChange(fxSync);
-  }
-  // совместный доступ — первым: кнопку создаёт session-share.js позже
-  // (board-stage.js, только у учителя), меню дождётся её само
-  menu.adoptShare({ before: theme.row });
-})();</script>
-
 <!-- ═══════════════ экран 1: список папок и досок ═══════════════ -->
 <div id="screenList">
   <div class="bl-sidebar">
@@ -1524,7 +1430,8 @@ function resolveBasketTexInHtml(html){
     <button class="bd-gear" id="bdTrainersToggle" title="Тренажёры — добавить готовое задание прямо на доску">
       <svg viewBox="0 0 24 24" fill="none"><rect x="3.5" y="4" width="7.5" height="7.5" rx="1.8" stroke="currentColor" stroke-width="1.6"/><rect x="13" y="4" width="7.5" height="7.5" rx="1.8" stroke="currentColor" stroke-width="1.6"/><rect x="3.5" y="13.5" width="7.5" height="6.5" rx="1.8" stroke="currentColor" stroke-width="1.6"/><rect x="13" y="13.5" width="7.5" height="6.5" rx="1.8" stroke="currentColor" stroke-width="1.6"/></svg>
     </button>
-    <button type="button" id="bdGear" hidden></button>
+    <!-- boards-cloud.js вставляет после этого узла кнопку общей доски. -->
+    <span id="bdGear" hidden></span>
     <div class="bd-topbar-spacer"></div>
   </div>
 

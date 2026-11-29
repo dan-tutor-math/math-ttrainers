@@ -65,8 +65,11 @@ def check_boards(page, base):
     page.locator("#blGrid .bl-card").filter(has_text="Урок слайдами").click()
     expect(page.locator("#deckImpBtn")).to_be_visible()
     check_link(page, base)
-    for button in ["#bdBack", "#deckImpBtn", "#bdGear", "#bdShareBtn", ".bd-topbar .rl-trigger", "#lgMenuToggle"]:
+    for button in ["#bdBack", "#deckImpBtn", "#bdShareBtn", ".bd-topbar .rl-trigger", "#lgMenuToggle"]:
         clickable(page.locator(button))
+    page.click("#lgMenuToggle")
+    clickable(page.locator("#menuFieldSettings"))
+    page.keyboard.press("Escape")
     page.evaluate("dtbShowStart()")
     expect(page.locator("#dtbShowBar")).to_be_visible()
     check_link(page, base)

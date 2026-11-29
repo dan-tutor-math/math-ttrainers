@@ -12,6 +12,16 @@ def gear(page):
     return page.get_by_role("button", name="Настройки", exact=True)
 
 
+def open_menu_settings(page):
+    expect(page.locator(".field-settings-trigger")).to_have_count(0)
+    expect(page.locator("#menuFieldSettings")).to_be_hidden()
+    page.locator("#lgMenuToggle").click()
+    expect(page.locator("#lgMenuItems #menuFieldSettings")).to_be_visible()
+    gear(page).click()
+    expect(page.get_by_role("region", name="Настройки")).to_be_visible()
+    expect(page.locator("#lgMenuToggle")).to_have_attribute("aria-expanded", "false")
+
+
 def check_position(page):
     button = gear(page)
     expect(button).to_be_visible()
@@ -19,7 +29,8 @@ def check_position(page):
     button.click(trial=True)
     rect = button.bounding_box()
     right = page.evaluate("innerWidth") - rect["x"] - rect["width"]
-    assert (rect["y"], round(right), rect["width"], rect["height"]) == (12, 16, 40, 40), (page.url, rect)
+    coordinates = (rect["y"], right, rect["width"], rect["height"])
+    assert tuple(round(value, 1) for value in coordinates) == (12, 16, 40, 40), (page.url, rect)
     assert button.evaluate("(button) => getComputedStyle(button, '::after').maskImage.includes('svg')"), page.url
 
 
@@ -100,9 +111,36 @@ def check_trainers(context):
 
 
 def check_board(context):
+    home = context.new_page()
+    home.set_viewport_size({"width": 320, "height": 568})
+    home.goto(f"{BASE}/index.html")
+    open_menu_settings(home)
+    expect(home.get_by_label("Фон страницы", exact=True)).to_be_visible()
+    expect(home.get_by_label("Тема", exact=True)).to_be_visible()
+    fx = home.get_by_label("Эффекты", exact=True)
+    expect(fx).to_have_value("lite")
+    fx.select_option("full")
+    expect(home.locator("html")).to_have_attribute("data-fx", "full")
+    shot(home, "home-narrow")
+    home.keyboard.press("Escape")
+    expect(home.locator("#lgMenuToggle")).to_be_focused()
+
     page, errors = open_board(context)
-    check_position(page)
-    gear(page).click()
+    page.evaluate("backToList()")
+    open_menu_settings(page)
+    expect(page.get_by_label("Цвет холста", exact=True)).to_be_hidden()
+    expect(page.locator("#cellPlus")).to_be_hidden()
+    expect(page.get_by_label("Эффекты", exact=True)).to_have_value("full")
+    page.get_by_label("Эффекты", exact=True).select_option("lite")
+    expect(home.locator("html")).not_to_have_attribute("data-fx", "full")
+    home.reload()
+    open_menu_settings(home)
+    expect(fx).to_have_value("lite")
+    home.close()
+    page.keyboard.press("Escape")
+    page.evaluate("window.openBoard('bA')")
+    page.wait_for_function("document.documentElement.classList.contains('bd-workspace')")
+    open_menu_settings(page)
     theme = page.get_by_label("Тема", exact=True)
     paper = page.get_by_label("Цвет холста", exact=True)
     theme.select_option("light")
@@ -125,15 +163,13 @@ def check_board(context):
     page.evaluate(BOOT_JS)
     page.wait_for_function("window.getDB().boards.length > 0")
     page.evaluate("window.openBoard('bA')")
-    check_position(page)
-    gear(page).click()
+    open_menu_settings(page)
     expect(paper).to_have_value("warm")
     theme.select_option("dark")
     expect(page.locator("html")).to_have_attribute("data-theme", "dark")
     page.keyboard.press("Escape")
     for width in (390, 320):
         page.set_viewport_size({"width": width, "height": 568})
-        check_position(page)
         for selector in ("#lgMenuToggle", "#bdBack", "#bdBasketBtn", "#bdTrainersToggle", "#bdShareBtn", ".bd-topbar .rl-trigger"):
             page.locator(selector).click(trial=True)
         page.locator("#lgMenuToggle").click()

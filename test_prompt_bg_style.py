@@ -7,7 +7,7 @@
   2. на главной переключение предмета на «Русский» убирает клетку, обратно — возвращает;
   3. выбранный пресет (точки, крупная клетка, чистый) одинаково применяется
      на главной и в тренажёрах любого предмета и переживает перезагрузку;
-  4. кнопка «Фон: …» в меню «⋯» главной листает пресеты по кругу;
+  4. в настройках из меню «⋯» главной доступны все пресеты;
   5. цветные пятна остались при любом пресете; ошибок JavaScript нет.
 
 Запуск: python3 test_prompt_bg_style.py (сервер поднимается сам).
@@ -112,14 +112,13 @@ with server(), sync_playwright() as pw:
     print("4. меню «⋯»")
     page.goto(f"{BASE}/index.html"); page.evaluate("MathhBg.set('auto')")
     page.click("#lgMenuToggle"); page.wait_for_timeout(500)
-    label = lambda: page.evaluate("document.querySelector('#bgToggle').getAttribute('aria-label')")
-    seen = [label()]
-    for _ in range(6):
-        page.evaluate("document.querySelector('#bgToggle').click()"); page.wait_for_timeout(80)
-        seen.append(label())
-    print("   ", seen)
-    check(seen[0] == "Фон: по предмету" and seen[-1] == seen[0] and len(set(seen)) == 6, "кнопка листает 6 пресетов по кругу")
-    page.evaluate("MathhBg.set('lines')"); check(kind(page) == "lines", "линейка")
+    page.click("#menuFieldSettings")
+    background = page.get_by_label("Фон страницы", exact=True)
+    presets = background.locator("option").evaluate_all("options => options.map(option => option.value)")
+    check(presets == ["auto", "none", "grid", "big", "dots", "lines"], "в настройках 6 пресетов")
+    for preset in presets[1:]:
+        background.select_option(preset)
+        check(kind(page) == preset, f"из настроек применяется {preset}")
 
     print("5. тёмная тема")
     page.evaluate("MathhBg.set('grid'); document.documentElement.setAttribute('data-theme','dark')")

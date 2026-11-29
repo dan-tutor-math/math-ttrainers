@@ -27,7 +27,8 @@ button.field-settings-trigger {
   touch-action: manipulation;
 }
 
-button.field-settings-trigger::after {
+button.field-settings-trigger::after,
+button.field-settings-menu-trigger::after {
   content: "";
   display: block;
   grid-area: 1 / 1;
@@ -72,8 +73,11 @@ button.field-settings-trigger[aria-expanded="true"] {
 
 .field-settings-panel[hidden],
 .deck-mode .field-settings-paper,
+.deck-show .field-settings-panel,
+html:not(.bd-workspace) #bdSettingsPop > :not(.field-setting-global),
 .ts-follower .field-settings-trigger,
-.ts-follower .field-settings-panel {
+.ts-follower .field-settings-panel:not(.field-settings-from-menu),
+.ts-follower .field-settings-theme {
   display: none !important;
 }
 

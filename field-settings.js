@@ -16,6 +16,10 @@
     { id: 'warm', title: 'Тёплый' },
     { id: 'cool', title: 'Холодный' }
   ];
+  const effects = [
+    { id: 'lite', title: 'Обычные' },
+    { id: 'full', title: 'Максимум' }
+  ];
   const paperKey = 'boards:paper';
 
   function read(key) {
@@ -43,13 +47,13 @@
   }
 
   function mount() {
+    if (window.__boardViewer) return;
     const board = document.getElementById('screenBoard');
-    const trigger = board
-      ? document.getElementById('bdGear')
-      : document.querySelector('#themeToggle.theme-toggle');
-    if (!trigger || window.__boardViewer) return;
+    const menu = window.MathhMenu?.mount();
+    const trigger = menu ? document.createElement('button') : document.querySelector('#themeToggle.theme-toggle');
+    if (!trigger) return;
 
-    if (!board) {
+    if (!menu) {
       const link = document.createElement('link');
       link.rel = 'stylesheet';
       link.href = styles;
@@ -57,28 +61,48 @@
     }
 
     const panel = board ? document.getElementById('bdSettingsPop') : document.createElement('section');
-    if (!board) {
-      panel.id = 'trainerFieldSettings';
-      trigger.after(panel);
-    }
+    if (!board) panel.id = 'trainerFieldSettings';
     panel.classList.add('field-settings-panel');
     panel.dataset.tsNomirror = '';
     panel.hidden = true;
     panel.setAttribute('role', 'region');
     panel.setAttribute('aria-labelledby', 'fieldSettingsTitle');
-    trigger.classList.add('field-settings-trigger');
+    if (menu) {
+      trigger.type = 'button';
+      trigger.id = 'menuFieldSettings';
+      trigger.classList.add('field-settings-menu-trigger');
+      panel.classList.add('field-settings-from-menu');
+      document.body.append(panel);
+      const item = menu.adopt(trigger, { label: 'Настройки', before: menu.el.querySelector('.lg-item') });
+      menu.adoptShare({ before: item.row });
+    } else {
+      trigger.classList.add('field-settings-trigger');
+      trigger.title = 'Настройки';
+      trigger.after(panel);
+    }
     trigger.dataset.tsNomirror = '';
     trigger.setAttribute('aria-label', 'Настройки');
     trigger.setAttribute('aria-controls', panel.id);
     trigger.setAttribute('aria-expanded', 'false');
-    trigger.title = 'Настройки';
-    if (board) trigger.hidden = false;
 
     const heading = document.createElement('h2');
     heading.id = 'fieldSettingsTitle';
     heading.textContent = 'Настройки';
     const theme = makeSelect('Тема', 'fieldTheme', themes);
+    heading.classList.add('field-setting-global');
+    theme.row.classList.add('field-setting-global', 'field-settings-theme');
     panel.prepend(heading, theme.row);
+
+    let effectsSelect;
+    if (menu && window.MathhGlass) {
+      const setting = makeSelect('Эффекты', 'fieldEffects', effects);
+      setting.row.classList.add('field-setting-global');
+      theme.row.after(setting.row);
+      effectsSelect = setting.select;
+      effectsSelect.value = MathhGlass.mode();
+      effectsSelect.addEventListener('change', () => MathhGlass.set(effectsSelect.value));
+      MathhGlass.onChange(mode => { effectsSelect.value = mode; });
+    }
 
     function restricted() {
       return root.classList.contains('ts-follower');
@@ -143,16 +167,18 @@
       trigger.setAttribute('aria-expanded', String(open));
       if (open) {
         theme.select.value = themeChoice = savedTheme();
-        theme.select.focus({ preventScroll: true });
+        const firstControl = restricted() ? effectsSelect : theme.select;
+        firstControl?.focus({ preventScroll: true });
       } else if (returnFocus) {
-        trigger.focus({ preventScroll: true });
+        const source = menu ? menu.el.querySelector('.lg-menu-toggle') : trigger;
+        source.focus({ preventScroll: true });
       }
     }
 
     trigger.addEventListener('click', event => {
       // У тренажёров эта же кнопка раньше переключала тему сразу.
-      if (!board) event.stopImmediatePropagation();
-      if (!restricted()) setOpen(panel.hidden, !panel.hidden);
+      if (!menu) event.stopImmediatePropagation();
+      if (menu || !restricted()) setOpen(panel.hidden, !panel.hidden);
     }, true);
     document.addEventListener('pointerdown', event => {
       if (!panel.hidden && !panel.contains(event.target) && !trigger.contains(event.target)) setOpen(false);
@@ -164,8 +190,11 @@
         setOpen(false, true);
       }
     }, true);
+    let workspace = root.classList.contains('bd-workspace');
     new MutationObserver(() => {
-      if (restricted() || (board && !root.classList.contains('bd-workspace'))) setOpen(false);
+      const next = root.classList.contains('bd-workspace');
+      if ((!menu && restricted()) || (board && (workspace !== next || root.classList.contains('deck-show')))) setOpen(false);
+      workspace = next;
     }).observe(root, { attributes: true, attributeFilter: ['class'] });
     window.addEventListener('storage', event => {
       if (event.key === 'theme' || event.key === null) syncTheme();

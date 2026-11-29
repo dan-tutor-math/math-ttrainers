@@ -84,9 +84,9 @@ RESET_BTN_JS = """() => {
   const b = document.getElementById('resetProgressBtn');
   if (!b) return null;
   const r = b.getBoundingClientRect();
-  const theme = document.getElementById('themeToggle').getBoundingClientRect();
+  const settings = document.getElementById('menuFieldSettings');
   return { w: Math.round(r.width), h: Math.round(r.height),
-           sameRow: Math.abs(r.top - theme.top) < 1, leftOfTheme: r.right < theme.left,
+           inMenu: b.closest('#lgMenuItems') === settings.closest('#lgMenuItems'),
            text: b.textContent.trim(), svg: !!b.querySelector('svg') };
 }"""
 
@@ -104,14 +104,14 @@ def test_catalog(browser):
     soon = page.eval_on_selector_all('#topics .coming-soon-tab', 'els => els.length')
     check("каталог: вкладка больше не «скоро»", soon == 0)
 
-    # сброс прогресса — квадратная кнопка третьей в верхнем ряду справа,
-    # а не подписанная ссылка под заголовком
+    # Сброс прогресса остаётся кнопкой рядом с настройками в меню «⋯».
+    page.click("#lgMenuToggle")
     btn = page.evaluate(RESET_BTN_JS)
     check("главная: сброс прогресса стал квадратной кнопкой со значком",
           bool(btn) and btn["w"] == 40 and btn["h"] == 40 and btn["svg"] and btn["text"] == "",
           str(btn))
-    check("главная: кнопка сброса в одном ряду с темой и совместным доступом",
-          bool(btn) and btn["sameRow"] and btn["leftOfTheme"], str(btn))
+    check("главная: кнопка сброса в одном меню с настройками",
+          bool(btn) and btn["inMenu"], str(btn))
     check("каталог: без ошибок JS", not errors, str(errors[:1]))
     ctx.close()
 

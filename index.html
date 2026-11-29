@@ -23,6 +23,8 @@
 <script src="mathh-icons.js"></script>
 <script src="liquid-glass.js"></script>
 <script src="mathh-menu.js"></script>
+<link rel="stylesheet" href="field-settings.css">
+<script src="field-settings.js" defer></script>
 <style>
 .katex{visibility:hidden}
 html.katex-fonts-ready .katex{visibility:visible}
@@ -142,7 +144,7 @@ h1{font-family:var(--font-ui);font-weight:700;letter-spacing:-.02em;font-size:cl
    (mathh-menu.js): раньше это были три отдельные квадратные кнопки в ряд, и
    каждая новая настройка добавила бы ещё одну. Пока скрипт не перенёс кнопки
    в меню, они лежат в разметке прямо в <body> — прячем, чтобы не мигали */
-body > #resetProgressBtn, body > #themeToggle, body > #basketToggle{display:none}
+body > #resetProgressBtn, body > #basketToggle{display:none}
 /* на телефоне кнопки углов (капсула «Подборка · Доски · Работы» слева и
    «⋯» справа) сходятся к середине и налезали на заголовок: на узком экране
    отдаём им отдельную строку сверху, а левую капсулу кладём горизонтально */
@@ -414,7 +416,6 @@ body .ts-share-pop{top:16px;right:calc(16px + var(--lg-menu-w, 48px) + 12px);max
   }
 })();
 </script>
-<button class="lg-btn" id="themeToggle" type="button" title="Светлая/тёмная тема" aria-label="Тёмная тема"></button>
 <button class="basket-toggle lg-btn" id="basketToggle" type="button" title="Подборка заданий" aria-label="Подборка заданий">
   <svg class="mi" viewBox="0 0 56 56" aria-hidden="true"><use href="#mi-basket"/></svg>
   <span class="badge" id="basketBadge">0</span>
@@ -440,88 +441,13 @@ body .ts-share-pop{top:16px;right:calc(16px + var(--lg-menu-w, 48px) + 12px);max
 </nav>
 <button class="lg-btn" id="resetProgressBtn" type="button" title="Сбросить прогресс (новый ученик) — стереть решённые задания, медали и историю по всем тренажёрам" aria-label="Сбросить прогресс"></button>
 <script>(function(){
-  var btn=document.getElementById('themeToggle');
-  // кнопка показывает, КУДА переключит: в тёмной теме — солнце «Светлая тема».
-  // Значок и подпись перерисовываем по самому атрибуту data-theme: тему может
-  // сменить и session-share.js (тема учителя у ученика), а он пишет в кнопку
-  // эмодзи — наблюдатель ниже тут же возвращает наш значок
-  function render(){
-    var dark = document.documentElement.getAttribute('data-theme') === 'dark';
-    var label = dark ? 'Светлая тема' : 'Тёмная тема';
-    btn.innerHTML = MathhIcons.html(dark ? 'theme_light' : 'theme_dark');
-    btn.setAttribute('aria-label', label);
-    var lab = btn.parentNode && btn.parentNode.querySelector('.lg-label');
-    if (lab) lab.textContent = label;
-  }
-  function apply(t, persist){
-    document.documentElement.setAttribute('data-theme', t);
-    render();
-    if (persist) { try{ localStorage.setItem('theme', t); }catch(e){} }
-  }
-  window.renderThemeToggle = render;
-  new MutationObserver(render)
-    .observe(document.documentElement, { attributes:true, attributeFilter:['data-theme'] });
-  new MutationObserver(function(){ if (!btn.querySelector('svg.mi')) render(); })
-    .observe(btn, { childList:true });
-  apply(document.documentElement.getAttribute('data-theme') || 'light', false);
-  btn.addEventListener('click', function(){
-    var cur = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
-    apply(cur, true);
-  });
-  if (window.matchMedia) {
-    var mq = window.matchMedia('(prefers-color-scheme: dark)');
-    var onSystemChange = function(e){
-      var explicit = false;
-      try{ explicit = !!localStorage.getItem('theme'); }catch(err){}
-      if (explicit) return;
-      apply(e.matches ? 'dark' : 'light', false);
-    };
-    if (mq.addEventListener) mq.addEventListener('change', onSystemChange);
-    else if (mq.addListener) mq.addListener(onSystemChange);
-  }
-})();</script>
-<script>(function(){
-  // Меню «⋯» (mathh-menu.js): тема, эффекты, сброс прогресса и совместный
-  // доступ — в одной выпадающей капсуле вместо ряда отдельных кнопок.
-  // Кнопки переносятся со своими id, поэтому их старые обработчики
-  // (тема — выше, сброс — ниже по странице) работают как раньше
   var menu = MathhMenu.mount();
-  var theme = menu.adopt(document.getElementById('themeToggle'), { keepOpen: true });
-  window.renderThemeToggle();
-
-  // режим эффектов хранится на этом устройстве (liquid-glass.js)
-  function fxLabel(m){ return m === 'full' ? 'Эффекты: максимум' : 'Эффекты: обычные'; }
-  var fx = menu.add({ id: 'fxToggle', icon: 'effects', label: fxLabel(MathhGlass.mode()), keepOpen: true,
-    onClick: function(){ MathhGlass.toggle(); } });
-  function fxSync(m){ fx.setLabel(fxLabel(m)); fx.setActive(m === 'full');
-    fx.el.setAttribute('aria-label', fxLabel(m)); fx.el.setAttribute('aria-pressed', m === 'full' ? 'true' : 'false'); }
-  fxSync(MathhGlass.mode());
-  MathhGlass.onChange(fxSync);
-
-  // фон страницы (bg-style.js): по кругу — по предмету, чистый, клетка,
-  // крупная клетка, точки, линейка. Выбор общий для главной и тренажёров
-  function bgLabel(){
-    var id = MathhBg.get();
-    var p = MathhBg.presets.filter(function(x){ return x.id === id; })[0];
-    return 'Фон: ' + p.title.toLowerCase();
-  }
-  var bgBtn = menu.add({ id: 'bgToggle', icon: 'board', label: bgLabel(), keepOpen: true,
-    onClick: function(){
-      var ids = MathhBg.presets.map(function(x){ return x.id; });
-      MathhBg.set(ids[(ids.indexOf(MathhBg.get()) + 1) % ids.length]);
-    } });
-  function bgSync(){ bgBtn.setLabel(bgLabel()); bgBtn.el.setAttribute('aria-label', bgLabel()); bgBtn.setActive(MathhBg.get() !== 'auto'); }
-  MathhBg.onChange(bgSync);
-
   var resetBtn = document.getElementById('resetProgressBtn');
   resetBtn.innerHTML = MathhIcons.html('reset');
   menu.adopt(resetBtn, { label: 'Сбросить прогресс' });
   // подборка — последней: ей пользуются реже всего. Меню закрывается по
   // нажатию — под ним как раз открывается список подборки
   menu.adopt(document.getElementById('basketToggle'), { label: 'Подборка заданий' });
-
-  // совместный доступ — первым в списке: им пользуются чаще остальных
-  menu.adoptShare({ before: theme.row });
 
   // в «максимуме» преломляют и большие панели страницы; список тем
   // пересоздаётся при смене вкладки — поэтому слежение, а не разовый поиск
