@@ -136,6 +136,23 @@ def main():
         p.dispatch_event("#stTo", "change")
         p.wait_for_function("() => /2\\s000\\s₽/.test(document.querySelector('#stIncome b').innerText)")
         check("C3 свой период — октябрь: 2 000 ₽", "Доход (начислено) 2 000 ₽" in txt(p, "#stIncome"), txt(p, "#stIncome"))
+        pupils = p.get_by_role("combobox", name="Ученик или группа")
+        pupils.select_option(label="Петя", timeout=3000)
+        check("Петя в октябре — 0 проведённых", txt(p, "#stLessons b") == "0")
+        pupils.select_option(label="Ваня")
+        check("Ваня в октябре — 1 проведённое", txt(p, "#stLessons b") == "1")
+        p.click('#stPer button[data-p="month"]')
+        check("Ваня в ноябре — 4 занятия и 1 отработка", txt(p, "#stLessons b") == "4"
+              and "отработок 1" in txt(p, "#stLessons") and txt(p, "#stIncome b") == "8 000 ₽")
+        p.click('#stPer button[data-p="custom"]')
+        p.fill("#stTo", "2026-11-17")
+        p.fill("#stFrom", "2026-11-10")
+        check("Ваня с 10 по 17 ноября — 2 занятия, включая обе границы", txt(p, "#stLessons b") == "2")
+        pupils.select_option(label="Петя")
+        check("Петя за те же даты — 4 занятия, включая пробное и парное", txt(p, "#stLessons b") == "4"
+              and p.input_value("#stFrom") == "2026-11-10" and p.input_value("#stTo") == "2026-11-17")
+        pupils.select_option(label="Все ученики")
+        check("Все за те же даты — 5 занятий, парное считается один раз", txt(p, "#stLessons b") == "5")
         p.click('#stPer button[data-p="month"]')
         p.wait_for_function("() => /13\\s000/.test(document.querySelector('#stIncome b').innerText)")
 

@@ -31,7 +31,7 @@
   const PERIODS = [['week', 'Неделя'], ['month', 'Месяц'], ['q', '3 мес.'], ['half', 'Полгода'], ['year', 'Год'], ['custom', 'Свой']];
   const MONTHS_N = { month: 1, q: 3, half: 6, year: 12 };
   let ctx = null, host = null;
-  const st = { data: null, err: '', tok: 0, students: [], tpls: [], totals: [], per: 'month', off: 0, from: null, to: null, grp: '', tplId: null };
+  const st = { data: null, err: '', tok: 0, students: [], tpls: [], totals: [], per: 'month', off: 0, from: null, to: null, filter: '', tplId: null };
 
   const settings = () => (ctx && ctx.settings && ctx.settings()) || {};
   const groups = () => (settings().incomeGroups || []).slice();
@@ -45,7 +45,8 @@
      auto — «все ученики, кроме убранных» (out): новый ученик попадает сам,
      как в старом приложении; иначе — явный состав (members) */
   const inGroup = (g, sid) => (g.auto ? g.out.indexOf(String(sid)) < 0 : g.members.indexOf(String(sid)) >= 0);
-  const curGroup = () => groups().find(g => g.id === st.grp) || null;
+  const curGroup = () => groups().find(g => g.id === st.filter) || null;
+  const studentFilter = s => 'student:' + s.id;
 
   /* ── период ── */
   function range(per, off, now){
@@ -198,9 +199,13 @@
 
   function statsHtml(){
     const g = curGroup();
+    const student = st.students.find(s => studentFilter(s) === st.filter);
+    if (!g && !student) st.filter = '';
     if (st.per === 'group' && !g) st.per = 'month';
     const r = range(st.per, st.off), pr = prevRange(st.per, st.off, r);
-    const ids = g ? new Set(st.students.filter(s => inGroup(g, s.id)).map(s => String(s.id))) : null;
+    let ids = null;
+    if (student) ids = new Set([String(student.id)]);
+    else if (g) ids = new Set(st.students.filter(s => inGroup(g, s.id)).map(s => String(s.id)));
     const totals = {};
     st.totals.forEach(t => { totals[t.day] = Number(t.amount); });
     const base = { ids, totals, settings: settings() };
@@ -215,8 +220,9 @@
         (st.off ? '<button type="button" class="btn quiet small" id="stNow">Сейчас</button>' : '');
     let h = '<div class="st-head"><div class="seg" id="stPer">' + PERIODS.map(p => '<button type="button" data-p="' + p[0] + '" class="' + (st.per === p[0] ? 'on' : '') + '">' + p[1] + '</button>').join('') +
         (g && (g.from || g.to) ? '<button type="button" data-p="group" class="' + (st.per === 'group' ? 'on' : '') + '">Период группы</button>' : '') + '</div>' +
-      '<select class="field st-grp" id="stGrp" aria-label="Группа дохода"><option value="">Все ученики</option>' +
-        groups().map(x => '<option value="' + esc(x.id) + '"' + (x.id === st.grp ? ' selected' : '') + '>' + esc(x.name) + '</option>').join('') + '</select></div>' +
+      '<select class="field st-grp" id="stGrp" aria-label="Ученик или группа"><option value="">Все ученики</option>' +
+        (st.students.length ? '<optgroup label="Ученики">' + st.students.map(s => '<option value="' + esc(studentFilter(s)) + '"' + (s === student ? ' selected' : '') + '>' + esc(s.name) + (s.archived_at ? ' (архив)' : '') + '</option>').join('') + '</optgroup>' : '') +
+        (groups().length ? '<optgroup label="Группы дохода">' + groups().map(x => '<option value="' + esc(x.id) + '"' + (x.id === st.filter ? ' selected' : '') + '>' + esc(x.name) + '</option>').join('') + '</optgroup>' : '') + '</select></div>' +
       '<div class="st-nav">' + nav + '</div>';
     const cmp = 'к периоду ' + P().dm(pr.from) + '—' + P().dm(pr.to);
     h += '<div class="st-cards">' +
@@ -232,7 +238,7 @@
       card('stLost', 'Потеряно на пропусках', P().money(R.lost), R.skips ? P().plural(R.skips, 'неоплаченный пропуск', 'неоплаченных пропуска', 'неоплаченных пропусков') : 'пропусков нет', R.lost ? 'warn' : '') +
       '</div>';
     if (R.noRate) h += '<div class="hint st-warn">Без ставки: ' + P().plural(R.noRate, 'занятие', 'занятия', 'занятий') + ' не вошли в доход — задайте ставку на вкладке «Оплаты».</div>';
-    if (g && st.totals.some(t => t.day >= r.from && t.day <= r.to)) h += '<div class="hint st-warn">Ручные итоги дней в группе не учитываются: их не разделить по ученикам.</div>';
+    if (ids && st.totals.some(t => t.day >= r.from && t.day <= r.to)) h += '<div class="hint st-warn">Ручные итоги дней учитываются только при выборе «Все ученики».</div>';
 
     // по месяцам: у короткого периода — полгода до его конца, иначе один столбик
     const mFrom = P().daysBetween(r.from, r.to) < 60 ? P().addMonths(monStart(r.to), -5) : monStart(r.from);
@@ -413,7 +419,14 @@
     if (q('#stNext')) q('#stNext').addEventListener('click', () => { st.off = Math.min(0, st.off + 1); render(); });
     if (q('#stNow')) q('#stNow').addEventListener('click', () => { st.off = 0; render(); });
     ['stFrom', 'stTo'].forEach(id => { const i = q('#' + id); if (i) i.addEventListener('change', () => { if (i.value) { st[id === 'stFrom' ? 'from' : 'to'] = i.value; render(); } }); });
-    q('#stGrp').addEventListener('change', e => { st.grp = e.target.value; if (!st.grp && st.per === 'group') st.per = 'month'; render(); });
+    q('#stGrp').addEventListener('change', e => {
+      if (st.per === 'group' && e.target.value.startsWith('student:')) {
+        const r = range(st.per, st.off);
+        st.from = r.from; st.to = r.to; st.per = 'custom';
+      }
+      st.filter = e.target.value;
+      render();
+    });
     host.querySelectorAll('#stMonthMode button').forEach(b => b.addEventListener('click', () => {
       ctx.save({ pay: Object.assign({}, P().paySettings(settings()), { monthMode: b.dataset.v }) });
       render();
@@ -455,7 +468,7 @@
         else if (b.hasAttribute('data-gdel')) {
           if (!b.dataset.armed) { b.dataset.armed = '1'; b.textContent = 'Точно удалить?'; return; }
           const id = b.closest('[data-gid]').dataset.gid;
-          if (st.grp === id) st.grp = '';
+          if (st.filter === id) st.filter = '';
           saveGroups(groups().filter(g => g.id !== id)); render();
         }
       });
