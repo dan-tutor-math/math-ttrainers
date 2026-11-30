@@ -1028,7 +1028,7 @@
         // до следующего сигнала казалось бы, что на сцене никого нет
         if (payload.name === 'hb' && payload.data && payload.data.ask) setTimeout(() => sendHeartbeat(false), 30 + Math.random() * 200);
         const set = eventListeners.get(payload.name);
-        if (set) set.forEach(cb => { try { cb(payload.data); } catch (e) { console.error('[session-share] onEvent callback error:', e); } });
+        if (set) set.forEach(cb => { try { cb(payload.data, payload.uid); } catch (e) { console.error('[session-share] onEvent callback error:', e); } });
       })
       // Промпт №21: кто-то только что подключился (по ссылке/коду) и просит
       // актуальное состояние — отвечаем немедленным push() СВОЕГО текущего
@@ -1685,6 +1685,8 @@
   // стереть этот код из браузера: вкладка, общий ключ, роль, последний
   // введённый — чтобы следующая страница не подключилась к нему снова
   function forgetSessionCode(c) {
+    // Завершить занятие можно и вне доски, где модуль временных пометок не загружен.
+    ssDel('tsBoardNotes:v1:' + c);
     if (ssGet(TAB_CODE_KEY) === c) { ssDel(TAB_CODE_KEY); ssDel(TAB_ROLE_KEY); }
     // согласие «подключиться» по этой ссылке — тоже: ушёл с занятия или его
     // завершили, и та же ссылка снова спросит, а не подключит молча
@@ -3175,6 +3177,7 @@
         devs.forEach((d) => {
           const row = document.createElement('div');
           row.className = 'ts-dev-row';
+          row.dataset.device = d.uid;
           const label = document.createElement('span');
           label.className = 'ts-dev-name';
           label.textContent = 'Устройство ' + d.no + (d.dv ? ' · ' + d.dv : '');
