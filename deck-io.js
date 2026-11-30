@@ -1072,26 +1072,6 @@ async function ioOpenPptx(file){
 /* ═══════════════════════════════════════════════════════════════════════
    ИМПОРТ В ПРЕЗЕНТАЦИЮ: окно, перенос слайдов, «картинками»
    ═══════════════════════════════════════════════════════════════════════ */
-// масштаб всего объекта (слайд из файла больше, чем помещается на доске)
-function ioScaleObj(o, k){
-  if (k === 1) return;
-  o.points = (o.points || []).map(p => ({ x: p.x * k, y: p.y * k }));
-  ['w', 'h', 'rx', 'ry', 'r'].forEach(f => { if (typeof o[f] === 'number') o[f] *= k; });
-  if (o.cols) o.cols = o.cols.map(v => v * k);
-  if (o.rows) o.rows = o.rows.map(v => v * k);
-  if (o.line && o.line.w) o.line.w *= k;
-  const tx = (t) => {
-    if (!t) return;
-    if (t.pad) t.pad = t.pad.map(v => v * k);
-    if (t.def && t.def.sz) t.def.sz *= k;
-    (t.paras || []).forEach(p => {
-      ['ind', 'fi', 'sb', 'sa', 'lsPx', 'esz'].forEach(f => { if (typeof p[f] === 'number') p[f] *= k; });
-      (p.runs || []).forEach(r => { if (r.sz) r.sz *= k; });
-    });
-  };
-  if (o.type === 'box') tx(o.text);
-  if (o.type === 'table') (o.cells || []).forEach(row => row.forEach(c => { if (c){ tx(c.text); if (c.bd) Object.values(c.bd).forEach(b => { if (b && b.w) b.w *= k; }); } }));
-}
 function ioShiftObj(o, dx, dy){ o.points = (o.points || []).map(p => ({ x: p.x + dx, y: p.y + dy })); }
 
 // фон слайда (сплошной, градиент, картинка) → подложка слайда презентации
@@ -1260,7 +1240,7 @@ async function ioPlaceSlides(pkg, prepared, opt){
     // у снимка («картинками») объекты тоже бывают — шаги анимаций HTML
     {
       (P.objs || []).forEach(o => {
-        ioScaleObj(o, k);
+        scaleBoardObject(o, k);
         ioShiftObj(o, r.x, r.y);
         o.lay = 'base';
         delete o.fromLayout;

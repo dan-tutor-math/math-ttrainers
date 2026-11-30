@@ -6,8 +6,8 @@
 штрихи на несколько пикселей выше рисунка.
 
 Причина: картинка у учителя и у ученика была РАЗНОГО размера. Размер
-картинки меняют колесом (на тачпаде Mac — обычной прокруткой двумя
-пальцами над выделенной картинкой). Колесо звало pushUndo один раз на
+картинки раньше меняли прокруткой, теперь щипком над выделенной картинкой.
+Обработчик звал pushUndo один раз на
 серию прокруток (флаг держится полсекунды), а облачный модуль закрывает
 снимок «как было» через 250 мс после сохранения. Прокрутка с паузой
 250–500 мс (инерция тачпада) — и остаток серии менял картинку только на
@@ -16,13 +16,13 @@
 содержимое то же, — расхождение жило вечно.
 
 Проверяем:
-  1. Прокрутка колесом с паузами на общей доске: в базе и в рассылке —
+  1. Щипок с паузами на общей доске: в базе и в рассылке —
      ровно тот размер и место, что на экране.
   2. Разошедшаяся копия (та же версия, другой размер) при входе на доску
      заменяется копией из базы — той, что видят остальные.
   3. Сверка содержимого не путается в порядке ключей (jsonb) и в
      undefined, а разный src различает.
-  4. На своей (необщей) доске серия прокруток — по-прежнему один шаг отмены.
+  4. На своей (необщей) доске серия событий щипка — по-прежнему один шаг отмены.
 
 Живой realtime из песочницы недоступен — заглушка supabase-js из
 test_prompt53_cloud_stale_versions.py. Совместный режим перепроверяется на
@@ -92,15 +92,30 @@ DB = """(id) => { const o = window.__fake.rows.get(id);
                   return o ? { w: o.w, h: o.h, x: o.points[0].x, y: o.points[0].y } : null; }"""
 
 
-def wheel_bursts(page, bursts, pause):
-    """Серии прокруток над выделенной картинкой с паузой между сериями."""
-    page.evaluate("() => { selectedId = 'img1'; multiSelectIds = []; scheduleRedraw(); }")
-    page.mouse.move(300, 300)
-    for _ in range(bursts):
-        for _ in range(5):
-            page.mouse.wheel(0, -40)
-            page.wait_for_timeout(16)
-        page.wait_for_timeout(pause)
+def pinch_bursts(page, bursts, pause):
+    """События щипка над центром выделенной картинки с паузами."""
+    point = page.evaluate("""() => {
+        selectedId = 'img1'; multiSelectIds = []; scheduleRedraw();
+        const o = B.objects.find(o => o.id === selectedId);
+        const p = worldToScreen({x:o.points[0].x + o.w/2, y:o.points[0].y + o.h/2});
+        const r = canvas.getBoundingClientRect();
+        return [r.left + p.x, r.top + p.y];
+    }""")
+    # Интервал 250–500 мс важен для этой регрессии. Вызов mouse.wheel
+    # из Python может дополнительно ждать отрисовки каждого кадра.
+    page.evaluate("""async ([point, bursts, pause]) => {
+        const wait = ms => new Promise(done => setTimeout(done, ms));
+        const [clientX, clientY] = point;
+        for (let i = 0; i < bursts; i++){
+            for (let j = 0; j < 5; j++){
+                canvas.dispatchEvent(new WheelEvent('wheel', {
+                    clientX, clientY, deltaY:-4, ctrlKey:true, cancelable:true, bubbles:true
+                }));
+                await wait(16);
+            }
+            await wait(pause);
+        }
+    }""", [point, bursts, pause])
 
 
 def run():
@@ -117,9 +132,9 @@ def run():
     with local_server(), sync_playwright() as p:
         browser = p.chromium.launch()
 
-        # ── 1. прокрутка с паузами на общей доске ──
+        # ── 1. щипок с паузами на общей доске ──
         tp = open_board(browser, "T", [img("img1", 300, 1)])
-        wheel_bursts(tp, 3, 350)          # пауза дольше 250 мс, короче 500 мс
+        pinch_bursts(tp, 3, 350)          # пауза дольше 250 мс, короче 500 мс
         tp.wait_for_timeout(600)
         tp.evaluate("() => window.__cloudDiffTest.writesIdle()")
         loc, db = tp.evaluate(LOCAL, "img1"), tp.evaluate(DB, "img1")
@@ -137,10 +152,10 @@ def run():
 
         # одна непрерывная серия — по-прежнему одна правка
         before = len(tp.evaluate("() => window.__fake.diffsSent()"))
-        wheel_bursts(tp, 1, 0)
+        pinch_bursts(tp, 1, 0)
         tp.wait_for_timeout(600)
         after = len(tp.evaluate("() => window.__fake.diffsSent()"))
-        check("1. непрерывная серия прокруток — одна рассылка", after - before == 1, f"{after - before}")
+        check("1. непрерывная серия событий щипка — одна рассылка", after - before == 1, f"{after - before}")
 
         # ── 3. сверка содержимого ──
         res = tp.evaluate("""() => {
@@ -155,18 +170,12 @@ def run():
         check("3. другой src — разное", res[1] is False)
         check("3. другая точка — разное", res[2] is False)
 
-        # ── 4. своя доска: серия прокруток — один шаг отмены ──
+        # ── 4. своя доска: серия событий щипка — один шаг отмены ──
         lp = open_board(browser, "T", [img("img1", 300, 1)], cloud=False)
         n0 = lp.evaluate("() => undoStack.length")
-        lp.evaluate("() => { selectedId = 'img1'; multiSelectIds = []; scheduleRedraw(); }")
-        lp.mouse.move(300, 300)
-        for _ in range(3):
-            for _ in range(5):
-                lp.mouse.wheel(0, -40)
-                lp.wait_for_timeout(16)
-            lp.wait_for_timeout(300)
+        pinch_bursts(lp, 3, 300)
         n1 = lp.evaluate("() => undoStack.length")
-        check("4. своя доска: серия прокруток с паузами — один шаг отмены", n1 - n0 == 1, f"{n1 - n0}")
+        check("4. своя доска: серия событий щипка с паузами — один шаг отмены", n1 - n0 == 1, f"{n1 - n0}")
         check("4. на своей доске облачный модуль молчит",
               lp.evaluate("() => window.boardsCloudGestureIdle()") is False)
 

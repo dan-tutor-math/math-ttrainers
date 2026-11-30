@@ -3373,7 +3373,7 @@ let undoBytes = 0, redoBytes = 0;
    известно, какие объекты они трогают, пишут в отмену ЗАПИСЬ ПО ОПЕРАЦИЯМ:
    pushUndo({ ids }) — «жест меняет только эти объекты и, может быть,
    добавляет новые». Так зовут перо, новая фигура, ластик, перетаскивание
-   и ручки, колесо над картинкой, удаление выделенного. В запись идут
+   и ручки, щипок над объектом, удаление выделенного. В запись идут
    копии (JSON) только задетых объектов — «было» и «стало», — и добавленных.
    Всё остальное (вставка, цвет, правка текста, фигуры, блоки, слайды…)
    по-прежнему зовёт pushUndo() без подсказки и кладёт полный снимок, как
@@ -6661,54 +6661,170 @@ canvas.addEventListener('pointercancel', () => {
   if (penStroke){ penStroke=null; scheduleRedraw(); }
 });
 
-// колесо мыши над выделенным изображением (в том числе только что
-// вставленным — оно сразу в фокусе) меняет его размер на месте, без
-// необходимости сначала тянуть за угловой маркер; серия быстрых прокруток
-// сворачивается в один шаг отмены, а не в десятки — иначе Ctrl+Z пришлось
-// бы жать очень много раз, чтобы откатить один жест прокрутки
-let wheelResizeUndoDone = false, wheelResizeTimer = null;
-canvas.addEventListener('wheel', (e) => {
-  if (!boardActive) return;
-  e.preventDefault();
-  const r = canvas.getBoundingClientRect();
-  const sx = e.clientX-r.left, sy=e.clientY-r.top;
-  if (e.ctrlKey || e.metaKey){
-    const w = screenToWorld(sx,sy);
-    // идёт жест зума (колесо, щипок тачпада): пока он идёт, кеш доски
-    // растягивается картинкой, чётко — после паузы (renderScreen)
-    bcZoomGestureUntil = performance.now() + 250;
-    setZoom(cam.zoom * Math.exp(-e.deltaY*0.0016), w.x, w.y, sx, sy);
-    return;
+// Цель выбираем в начале щипка. При уменьшении край картинки может уйти
+// из-под курсора посреди жеста — оставшиеся события всё ещё относятся к ней.
+function boardPinchTarget(pt){
+  if (!selectedId || multiSelectIds.length) return null;
+  const tol = 6 / cam.zoom;
+  const hits = sceneHitCandidates(pt, tol);
+  for (let i = hits.length - 1; i >= 0; i--){
+    const obj = hits[i];
+    if (hitTestObject(obj, pt, tol)) return obj.id === selectedId ? obj : null;
+    // У выделенной контурной фигуры щипок внутри тоже меняет размер.
+    if (obj.id !== selectedId || !mayTouch(obj) || !obj.points?.length ||
+        (obj.step && typeof deckAnimHidden === 'function' && deckAnimHidden(obj))) continue;
+    if (['quad', 'poly', 'ellipse', 'circle'].includes(obj.type) &&
+        pointInPolygon(pt, lassoOutline(obj).pts)) return obj;
   }
-  if (!multiSelectIds.length && selectedId){
-    const obj = B.objects.find(o=>o.id===selectedId);
-    if (obj && obj.type === 'image'){
-      // На общей доске снимок «как было» закрывается через 250 мс после
-      // сохранения, а серия прокруток держит флаг полсекунды. Прокрутка с
-      // паузой между ними (тачпад с инерцией) шла мимо собеседника: у
-      // учителя картинка менялась, у ученика — нет, и его записи у учителя
-      // съезжали с рисунка. Снимок закрылся — открываем новый
-      const cloudIdle = typeof window.boardsCloudGestureIdle === 'function' && window.boardsCloudGestureIdle();
-      if (!wheelResizeUndoDone || cloudIdle){ pushUndo({ ids: [obj.id] }); wheelResizeUndoDone = true; }
-      clearTimeout(wheelResizeTimer);
-      wheelResizeTimer = setTimeout(() => { wheelResizeUndoDone = false; }, 500);
-      const factor = Math.exp(-e.deltaY*0.0016);
-      const cx = obj.points[0].x + obj.w/2, cy = obj.points[0].y + obj.h/2;
-      const newW = Math.max(20, obj.w*factor), newH = Math.max(20, obj.h*factor);
-      obj.points[0] = { x: cx-newW/2, y: cy-newH/2 };
-      obj.w = newW; obj.h = newH;
-      saveDB(); scheduleRedraw();
-      return;
+  return null;
+}
+function startBoardPinch(e){
+  const obj = boardPinchTarget(eventWorld(e));
+  return { board: B, selected: selectedId, obj, undoStarted: false, x: e.clientX, y: e.clientY };
+}
+
+// Одно преобразование для щипка и импорта слайда: у таблиц и блоков
+// вместе с рамкой меняются шрифт, отступы, строки и границы ячеек.
+function scaleBoardObject(obj, k, cx = 0, cy = 0){
+  if (k === 1) return;
+  const scalePoint = p => ({ ...p, x: cx + (p.x - cx) * k, y: cy + (p.y - cy) * k });
+  obj.points = (obj.points || []).map(scalePoint);
+  if (obj.ctrl) obj.ctrl = scalePoint(obj.ctrl);
+  for (const f of ['w', 'h', 'rx', 'ry', 'r', 'boxW']){
+    if (typeof obj[f] === 'number') obj[f] *= k;
+  }
+  if (obj.cols) obj.cols = obj.cols.map(v => v * k);
+  if (obj.rows) obj.rows = obj.rows.map(v => v * k);
+  if (obj.line?.w) obj.line.w *= k;
+  if (obj.type === 'pen') obj.width = (obj.width || 1) * k;
+  if (obj.type === 'text'){
+    obj.fontSize = (obj.fontSize || 22) * k;
+    measureTextObj(obj);
+  }
+  if (obj.axis){
+    obj.axis.z = (obj.axis.z || 0) * k;
+    obj.axis.step = (obj.axis.step || 24) * k;
+  }
+  function scaleText(t, defaultPad){
+    if (!t) return;
+    t.pad = (t.pad || defaultPad).map(v => v * k);
+    if (t.def) t.def.sz = (t.def.sz || 24) * k;
+    for (const p of t.paras || []){
+      for (const f of ['ind', 'fi', 'sb', 'sa', 'lsPx', 'esz']){
+        if (typeof p[f] === 'number') p[f] *= k;
+      }
+      for (const r of p.runs || []) r.sz = (r.sz || 24) * k;
     }
   }
-  // Промпт №84: в презентации колесо листает слайды, пока слайд вписан в экран
+  if (obj.type === 'box') scaleText(obj.text, [10, 5, 10, 5]);
+  if (obj.type === 'table'){
+    for (const row of obj.cells || []){
+      for (const cell of row || []){
+        if (!cell) continue;
+        scaleText(cell.text, BX_CELL_PAD);
+        for (const border of Object.values(cell.bd || {})){
+          if (border?.w) border.w *= k;
+        }
+      }
+    }
+  }
+}
+
+function boardPinchFactor(obj, b, factor){
+  const span = Math.max(b.maxX - b.minX, b.maxY - b.minY, obj.width || 1);
+  let min = 4 / span, max = 100000 / span;
+  if (obj.type === 'image'){
+    min = 20 / Math.min(obj.w, obj.h);
+    if (obj.css?.w){
+      min = Math.max(min, TASK_MIN_S / taskScaleOf(obj));
+      max = Math.min(max, TASK_MAX_S / taskScaleOf(obj));
+    }
+  }
+  // Старая или очень узкая картинка уже может быть меньше минимума.
+  // Первое движение не должно скачком увеличивать её до границы.
+  return clamp(factor, Math.min(1, min), Math.max(1, max));
+}
+function applyBoardPinch(pinch, e, factor){
+  if (!Number.isFinite(factor) || factor <= 0 || factor === 1 || !boardActive || pinch.board !== B) return;
+  const obj = pinch.obj;
+  if (obj){
+    if (selectedId !== obj.id || !mayTouch(obj) || !B.objects.includes(obj)) return;
+    const b = objectBBoxRef(obj);
+    factor = boardPinchFactor(obj, b, factor);
+    if (factor === 1) return;
+    // Облако закрывает снимок раньше, чем тачпад завершает серию событий
+    // с паузами. Следующая часть щипка тоже должна дойти до собеседника.
+    if (!pinch.undoStarted || window.boardsCloudGestureIdle?.()){
+      pushUndo({ ids: [obj.id] });
+      pinch.undoStarted = true;
+    }
+    scaleBoardObject(obj, factor, (b.minX + b.maxX) / 2, (b.minY + b.maxY) / 2);
+    noteTaskScale(obj);
+    saveDB(); scheduleRedraw();
+    return;
+  }
+  const r = canvas.getBoundingClientRect();
+  const sx = e.clientX - r.left, sy = e.clientY - r.top;
+  const w = screenToWorld(sx, sy);
+  bcZoomGestureUntil = performance.now() + 250;
+  setZoom(cam.zoom * factor, w.x, w.y, sx, sy);
+}
+
+let wheelPinch = null, wheelPinchTimer = null, safariPinch = null;
+function endWheelPinch(){
+  clearTimeout(wheelPinchTimer);
+  wheelPinch = null;
+}
+function boardWheel(e){
+  if (!boardActive) return;
+  e.preventDefault();
+  if (safariPinch) return;
+  if (e.ctrlKey || e.metaKey){
+    if (!wheelPinch || wheelPinch.board !== B || wheelPinch.selected !== selectedId ||
+        Math.hypot(e.clientX - wheelPinch.x, e.clientY - wheelPinch.y) > 8){
+      wheelPinch = startBoardPinch(e);
+    }
+    clearTimeout(wheelPinchTimer);
+    wheelPinchTimer = setTimeout(endWheelPinch, 500);
+    // Для браузеров с wheel-щипком 100 пикселей дельты соответствуют
+    // единице логарифма масштаба. У колеса возможны также строки и страницы.
+    const unit = e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? cssH : 1;
+    applyBoardPinch(wheelPinch, e, Math.exp(clamp(-e.deltaY * unit * 0.01, -2, 2)));
+    return;
+  }
+  endWheelPinch();
   if (B.kind === 'deck' && typeof deckWheel === 'function' && deckWheel(e)) return;
-  cam.x += e.deltaX/cam.zoom; cam.y += e.deltaY/cam.zoom; clampCam(); requestFrame();   // только камера: кеш сдвигается
-  // Промпт №54: на тачпаде Mac это основной способ двигать доску, а вид
-  // запоминался только при перетаскивании и масштабе — при падении вкладки
-  // доска открывалась не там, где закончили (rememberView сам с паузой)
-  rememberView();
-}, { passive:false });
+  cam.x += e.deltaX/cam.zoom; cam.y += e.deltaY/cam.zoom;
+  clampCam(); requestFrame(); rememberView();
+}
+
+// У Safari на Mac щипок приходит с общим масштабом от начала жеста.
+// Один обработчик для холста и слоёв карточек сохраняет цель и над полем ответа.
+function bindBoardTrackpad(el){
+  el.addEventListener('wheel', boardWheel, { passive: false });
+  el.addEventListener('pointerdown', endWheelPinch);
+  el.addEventListener('gesturestart', e => {
+    if (!boardActive || !matchMedia('(hover: hover) and (pointer: fine)').matches) return;
+    e.preventDefault();
+    endWheelPinch();
+    safariPinch = startBoardPinch(e);
+    safariPinch.scale = e.scale || 1;
+  }, { passive: false });
+  el.addEventListener('gesturechange', e => {
+    if (!safariPinch) return;
+    e.preventDefault();
+    if (!(e.scale > 0)) return;
+    applyBoardPinch(safariPinch, e, e.scale / safariPinch.scale);
+    safariPinch.scale = e.scale;
+  }, { passive: false });
+}
+bindBoardTrackpad(canvas);
+// К концу щипка курсор может оказаться за пределами исходного слоя.
+window.addEventListener('gestureend', e => {
+  if (safariPinch) e.preventDefault();
+  safariPinch = null;
+}, { passive: false, capture: true });
+window.addEventListener('blur', () => { endWheelPinch(); safariPinch = null; });
 
 /* ═══════════════════════════════════════════════════════════════════════
    КУРСОР — у каждого инструмента свой, вместо одного крестика на все;
@@ -8345,7 +8461,7 @@ function placeGhostLayer(){
   l.id = 'bdGhostLayer';
   canvas.insertAdjacentElement('afterend', l);
   // колесо над призраком — всё равно масштаб и прокрутка доски
-  l.addEventListener('wheel', (e) => { e.preventDefault(); canvas.dispatchEvent(new WheelEvent('wheel', e)); }, { passive: false });
+  bindBoardTrackpad(l);
   return l;
 }
 // стартовый размер призрака — тот, с которым задание легло бы само:
@@ -8823,10 +8939,7 @@ function taskLayer(){
     if (e.button === 0 && r && r.dataset.id) raiseTaskCard(r.dataset.id);   // колесо и правая — панорама, не подъём
   }, true);
   // колесо над полем или вариантом — всё равно масштаб/прокрутка доски
-  taskLayerEl.addEventListener('wheel', (e) => {
-    e.preventDefault();
-    canvas.dispatchEvent(new WheelEvent('wheel', e));
-  }, { passive: false });
+  bindBoardTrackpad(taskLayerEl);
   return taskLayerEl;
 }
 function taskObjById(id){ return B && Array.isArray(B.objects) ? B.objects.find(o => o.id === id) : null; }
@@ -11354,8 +11467,7 @@ document.getElementById('imgModalInsert').addEventListener('click', async () => 
   }
   // масштаб при вставке: пропорции сохраняем как у реального файла, но
   // крупные картинки сразу ужимаем, чтобы не занимали весь экран — точную
-  // подгонку размера удобно докрутить сразу же колесом мыши, пока картинка
-  // ещё в фокусе (см. обработчик 'wheel' ниже), без лишних кликов
+  // подгонку размера можно сделать щипком над только что вставленной картинкой
   const maxDim = 320;
   let w = pendingImage.natW, h = pendingImage.natH;
   if (w > maxDim || h > maxDim){ const s = maxDim / Math.max(w,h); w *= s; h *= s; }
