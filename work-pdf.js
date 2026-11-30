@@ -109,6 +109,9 @@
           if (seen.has(k)) return; seen.add(k);
           add('onest', [w, w], 'normal', ranges, 'fonts/print/onest-' + m[1] + '-' + w + '.ttf');
         });
+      } else if (fam === 'wp serif') {
+        const file = /pt-serif-(?:cyrillic|latin)-(?:400|700)-(?:normal|italic)\.ttf/.exec(src);
+        if (file) add(fam, ww, style, ranges, 'fonts/print/' + file[0]);
       } else if (/^katex_/.test(fam)) {
         const it = style === 'italic', bold = ww[0] >= 600;
         const nm = st.getPropertyValue('font-family').trim().replace(/["']/g, '') + '-' + (bold ? (it ? 'BoldItalic' : 'Bold') : (it ? 'Italic' : 'Regular'));
@@ -274,7 +277,22 @@
       const st = getComputedStyle(el);
       if (st.display === 'none' || st.visibility === 'hidden' || Number(st.opacity) === 0) return;
       if (el.classList.contains('katex-mathml')) return;
-      if (el.tagName === 'svg' || el.tagName === 'SVG') { ops.push({ t: 'svg', el, r: rel(el.getBoundingClientRect()), clip: clipOf(el) }); return; }
+      if (el.localName === 'svg') {
+        ops.push({ t: 'svg', el, r: rel(el.getBoundingClientRect()), clip: clipOf(el) });
+        // Буквы осей и числа делений привязаны к координатам SVG и меняют размер вместе с графиком.
+        if (el.classList.contains('cr-plot')) el.querySelectorAll('text').forEach(label => {
+          const m = label.getScreenCTM();
+          if (!m || !label.getNumberOfChars()) return;
+          const pt = label.getStartPositionOfChar(0).matrixTransform(m);
+          const st = getComputedStyle(label), fams = families(st), w = Number(st.fontWeight) || 400;
+          const style = st.fontStyle === 'italic' ? 'italic' : 'normal';
+          const s = label.textContent, size = parseFloat(st.fontSize) * Math.hypot(m.a, m.b);
+          ops.push({ t: 'text', s, fams, w, style, size, c: color(st.fill) || { r: 0, g: 0, b: 0, a: 1 },
+            r: { x: pt.x - S.left }, baseline: pt.y - S.top });
+          chars.push([fams, w, style, s]);
+        });
+        return;
+      }
       box(el, st);
       if (el.tagName === 'LI') marker(el, st);
       if (el.tagName === 'IMG') {
@@ -353,16 +371,21 @@
   function svgPaths(svg) {
     const out = [];
     const num = (e, a) => parseFloat(e.getAttribute(a)) || 0;
-    svg.querySelectorAll('path, line, rect, polyline, polygon').forEach(e => {
+    svg.querySelectorAll('path, line, rect, polyline, polygon, circle, ellipse').forEach(e => {
       let d = '';
       const tag = e.tagName.toLowerCase();
       if (tag === 'path') d = e.getAttribute('d') || '';
       else if (tag === 'line') d = 'M' + num(e, 'x1') + ' ' + num(e, 'y1') + 'L' + num(e, 'x2') + ' ' + num(e, 'y2');
       else if (tag === 'rect') { const x = num(e, 'x'), y = num(e, 'y'), w = num(e, 'width'), h = num(e, 'height'); d = `M${x} ${y}H${x + w}V${y + h}H${x}Z`; }
+      else if (tag === 'circle' || tag === 'ellipse') {
+        const cx = num(e, 'cx'), cy = num(e, 'cy');
+        const rx = num(e, tag === 'circle' ? 'r' : 'rx'), ry = num(e, tag === 'circle' ? 'r' : 'ry');
+        if (rx && ry) d = `M${cx-rx} ${cy}a${rx} ${ry} 0 1 0 ${2*rx} 0a${rx} ${ry} 0 1 0 ${-2*rx} 0Z`;
+      }
       else { const p = (e.getAttribute('points') || '').trim().split(/[\s,]+/); for (let i = 0; i + 1 < p.length; i += 2) d += (i ? 'L' : 'M') + p[i] + ' ' + p[i + 1]; if (tag === 'polygon') d += 'Z'; }
       if (!d) return;
       const st = getComputedStyle(e);
-      out.push({ d, fill: st.fill === 'none' ? null : color(st.fill), stroke: st.stroke === 'none' ? null : color(st.stroke), sw: parseFloat(st.strokeWidth) || 1 });
+      out.push({ d, fill: st.fill === 'none' ? null : color(st.fill), stroke: st.stroke === 'none' ? null : color(st.stroke), sw: parseFloat(st.strokeWidth) || 1, opacity:Number(st.opacity), dash:st.strokeDasharray === 'none' ? undefined : st.strokeDasharray.split(/[,\s]+/).map(parseFloat) });
     });
     return out;
   }
@@ -446,14 +469,14 @@
           withClip(c, () => svgPaths(svg).forEach(p => {
             page.pushOperators(pushGraphicsState(), concatTransformationMatrix(sx * k, 0, 0, sy * k, X(r.x + tx), Y(r.y + ty)));
             page.drawSvgPath(p.d, { x: -vb[0], y: vb[1], scale: 1, color: p.fill ? col(p.fill) : undefined,
-              borderColor: p.stroke ? col(p.stroke) : undefined, borderWidth: p.stroke ? p.sw : undefined });
+              opacity:p.opacity, borderOpacity:p.opacity, borderDashArray:p.dash, borderColor: p.stroke ? col(p.stroke) : undefined, borderWidth: p.stroke ? p.sw : undefined });
             page.pushOperators(popGraphicsState());
           }));
         } else if (op.t === 'text' || op.t === 'marker') {
           const prim = primary(op.fams, op.w, op.style);
           const r = op.r;
           // базовая линия: высота прямоугольника текста = (ascent + descent) главного шрифта
-          const base = prim && prim.fk ? r.y + r.h / 2 + (prim.asc - prim.desc) / (prim.asc + prim.desc) * r.h / 2 : r.y + r.h * 0.8;
+          const base = op.baseline ?? (prim && prim.fk ? r.y + r.h / 2 + (prim.asc - prim.desc) / (prim.asc + prim.desc) * r.h / 2 : r.y + r.h * 0.8);
           const src = op.s.replace(SKIP_CHARS, '') + (op.sp ? ' ' : '');
           // участки одним шрифтом: буквы — Onest, ∠ — WP Sym, и т. д.
           const segs = [];

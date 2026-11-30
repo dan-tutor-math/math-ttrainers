@@ -48,9 +48,9 @@ def main():
         check("2 шапка, «Фамилия, имя», «Класс», 3 задания", d["head"] and "Фамилия, имя" in d["who"] and "Класс" in d["who"] and d["task"] == 3, str(d))
         check("2 «Страница i из N»", d["foot"][0] == "Страница 1 из %d" % d["nOwn"] and d["foot"][-1] == "Страница %d из %d" % (d["nOwn"], d["nOwn"]), str(d["foot"]))
         check("2 книжная — одна колонка", d["cols"] == 1)
-        # 3: подготовленная картинка короче исходной
+        # У прежнего снимка без exact печатная картинка короче исходной.
         r = sp.evaluate("""async () => { const b = window.__work.S.blocks[0]; const o = b.img.light.url; const im = new Image(); im.src = o; await im.decode();
-          const p = await WorkPrint.build({ title: 'x', variants: [{ num: 1, blocks: [b] }] }, { tasks: true }, 'portrait');
+          const p = await WorkPrint.build({ title: 'x', variants: [{ num: 1, blocks: [{...b,exact:null}] }] }, { tasks: true }, 'portrait');
           const pi = p[0].querySelector('.wp-task img'); await pi.decode(); const out = { oh: im.naturalHeight, ow: im.naturalWidth, ph: pi.naturalHeight, pw: pi.naturalWidth, png: pi.src.startsWith('data:image/png') };
           document.getElementById('wpPrint').innerHTML = ''; return out; }""")
         check("3 картинка подготовлена: ниже поля ответа обрезано", r["png"] and r["ph"] < r["oh"] - 20, str(r))

@@ -32,6 +32,9 @@ def main():
     os.makedirs(OUT, exist_ok=True)
     for p in sorted(glob.glob(os.path.join(ROOT, "fonts", "onest-static", "onest-*.woff2"))):
         to_ttf(p, os.path.join(OUT, os.path.basename(p)[:-6] + ".ttf"))
+    for p in sorted(glob.glob(os.path.join(ROOT, "fonts", "pt-serif-*.woff2"))):
+        if "-ext-" not in p:
+            to_ttf(p, os.path.join(OUT, os.path.basename(p)[:-6] + ".ttf"))
     css = open(os.path.join(ROOT, "katex-0.18.5.css"), encoding="utf-8").read()
     for m in re.finditer(r"font-family:(KaTeX_\w+);font-style:(\w+);font-weight:(\w+);src:url\(data:font/woff2;base64,([^)]+)\)", css):
         fam, st, w = m.group(1), m.group(2), m.group(3)

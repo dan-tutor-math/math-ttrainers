@@ -1,3 +1,4 @@
+pt-serif-*.woff2, print/pt-serif-*.ttf: Copyright © 2010 ParaType Ltd. All rights reserved.
 Copyright 2013 The Carlito Project Authors (https://github.com/googlefonts/carlito) Carlito-Italic.ttf: Copyright 2013 The Carlito Project Authors (https://github.com/googlefonts/carlito) Carlito-Bold.ttf: Copyright 2013 The Carlito Project Authors (https://github.com/googlefonts/carlito) Carlito-BoldItalic.ttf: Copyright 2013 The Carlito Project Authors (https://github.com/googlefonts/carlito)
 unbounded-*.woff2: Copyright 2022 The Unbounded Project Authors (https://github.com/googlefonts/unbounded)
 montserrat-*.woff2: Copyright 2011 The Montserrat Project Authors (https://github.com/JulietaUla/Montserrat)

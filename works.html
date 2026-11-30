@@ -580,6 +580,7 @@ html.rv-on{overflow:hidden;}
 <script src="blank-forms.js"></script>
 <script src="work-print.js"></script>
 <script src="card-render.js"></script>
+<script src="generated-card.js"></script>
 <script src="variant-set.js"></script>
 <script src="video-links.js"></script>
 <script src="video-player.js"></script>
@@ -1079,7 +1080,7 @@ function taskRow(b, i, tasks, isMaster, num, inSeries){
     if (b.theory) note = '<div class="ti-theory">📘 с теорией к заданию</div>' + note;
     if (b.series && !busy) note += seriesSrcNote(b, inSeries);
     const cardUi = isCard(b) && !busy;
-    el.innerHTML = '<div class="ti-num">' + num + '</div><div><div class="ti-img">' + (cardUi ? '<div class="ti-card" title="Карточка ФИПИ — условие текстом, без снимка"></div>'
+    el.innerHTML = '<div class="ti-num">' + num + '</div><div><div class="ti-img">' + (cardUi ? '<div class="ti-card" title="Условие задания"></div>'
       : im.url ? '<img alt="Задание ' + num + '">' : '<div class="ti-ph">' + (busy ? 'Создаётся…' : 'Нет картинки') + '</div>') + '</div>'
       + '<div class="ti-row"><span class="ti-name">' + esc(b.name || trainerName(b.tid)) + '</span>' + modeUi + posUi
       + '<div class="ti-btns">' + btns + '</div></div>' + note + '</div>';
@@ -1422,6 +1423,8 @@ async function shootBlock(win, tid, href, el, info){
   const tkey = trainerTaskKey(win, tid, gen);
   const card = await cardByKey(href, tkey, info).catch(() => null);
   if (card) return Object.assign(cardParts(card, tid, href), { gen, exact, tkey });
+  const parts = { tid, href, gen, exact, task: info, tkey };
+  if (!NO_CARDS && GeneratedCard.fromBlock(parts)) return { ...parts, type: 'card', generatedCard: 1 };
   const w0 = el.getBoundingClientRect().width;
   // строку ответа у столбиков доска ставит справа от записи (снизу учитель
   // решает ручкой); в работе её смотрят с телефона, и карточка стала бы шире
@@ -1584,7 +1587,7 @@ async function addFromFrame(){
         coverText(fresh.length + 1);
         const res = refreshTrainerIn(win, openTid);
         if (res !== 'ok'){ stopReason = res === 'single' ? 'single' : 'notask'; break; }
-        await sleep(BATCH_WAIT);
+        await sleep(!NO_CARDS && GeneratedCard.supports(openTid) ? 0 : BATCH_WAIT);
         const nodes2 = collectTrainerCaptureNodes(doc, openTid);
         const main = nodes2.find(n => n.el.id !== 'theoryContent' && !(n.el.closest && n.el.closest('.added-task-card')));
         nodes2.forEach(n => { if (n !== main && n.restore) n.restore(); });
@@ -1937,8 +1940,7 @@ function applySeriesCard(b, card, at, tid, href){
 // условие карточки в превью редактора и в просмотре ответов (CardRender — общий
 // с учеником и печатью). Файл карточек ещё не загружен — догружаем и рисуем
 async function fillCardBox(box, b, opts){
-  const cs = await cardsOf(b.slug);
-  const c = cs && cs.byId.get(b.card);
+  const c = b.generatedCard === 1 ? GeneratedCard.fromBlock(b) : (await cardsOf(b.slug))?.byId.get(b.card);
   if (!c){ box.innerHTML = '<div class="ti-ph">Карточка ' + esc(b.card || '') + ' не найдена</div>'; return; }
   try { await CardRender.ready([c], { root: '' }); } catch (e) {}
   box.innerHTML = '';
@@ -2052,7 +2054,7 @@ async function seriesRun(job){
       const res = await cat.openAt(at.proto, at.pos, at.n);
       if (!res || !res.ok) throw new Error(res && res.reason === 'end' ? 'в банке прототипа нет задания №' + (at.pos + 1) : 'прототип не найден');
       if (typeof win.render === 'function') try { win.render(); } catch (e) {}
-      await sleep(300);
+      if (NO_CARDS || !GeneratedCard.supports(tid)) await sleep(300);
       return { parts: await shootFrameTask(win, tid, href), res };
     };
     const p = genQ.then(run, run);

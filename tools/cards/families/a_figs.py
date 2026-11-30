@@ -38,7 +38,7 @@ FAMILY = "a_figs"
 PAGES = [
     {"slug": "oge1_5", "href": "oge1_5.html", "deps": ["oge1_5.html", "oge1_5-fipi-bank.js"]},
     {"slug": "oge15_18", "href": "oge15_18.html",
-     "deps": ["oge15_18.html", "oge15_18-kinds.js", "oge15_18-fipi-bank.js", "oge18-fipi-bank.js"]},
+     "deps": ["oge15_18.html", "oge15_18-kinds.js", "oge15_18-figures.js", "oge15_18-fipi-bank.js", "oge18-fipi-bank.js"]},
 ]
 UI_TEXT = {}
 

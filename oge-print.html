@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<script>
+(function(){
+  try {
+    const system = matchMedia('(prefers-color-scheme: dark)');
+    function update(){
+      const saved = localStorage.getItem('theme');
+      document.documentElement.dataset.theme = ['light','dark'].includes(saved) ? saved : (system.matches ? 'dark' : 'light');
+    }
+    update(); system.addEventListener('change', update);
+    window.addEventListener('storage', e => { if (e.key === 'theme' || e.key === null) update(); });
+  } catch {}
+})();
+</script>
+<title>Подборка для печати · ОГЭ по математике</title>
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="onest.css">
+<link rel="stylesheet" href="works.css">
+<style>
+.print-set{max-width:820px;margin:0 auto;padding:12px 0}
+.print-set header,.task-heading{display:flex;align-items:center;gap:12px;justify-content:space-between;flex-wrap:wrap}
+.print-set header{padding:0 0 20px;border-bottom:1px solid var(--grid)}
+.print-set h1{text-align:left;margin:0}
+.print-set .back{display:inline-block;margin:0 0 22px;color:var(--ink);text-decoration:none;font-weight:600;font-size:14px}
+.print-set .back:hover{text-decoration:underline}
+.print-set .scope,.print-set .summary{color:var(--muted-3);font-size:14px}
+.print-set .scope{margin:5px 0 0}
+.print-set .summary{margin:18px 0 9px}
+.print-set ol#printList{list-style:none;padding:0;margin:0}
+#printList>li{margin:0 0 14px;padding:18px 22px 22px;background:var(--card);border:1px solid var(--glass-border);border-radius:18px}
+.task-heading{margin-bottom:12px}
+.task-heading strong{color:var(--ink)}
+.print-set #printNote:not(:empty){margin:16px 0;line-height:1.5}
+@media(max-width:620px){
+  body{padding-top:18px}
+  .print-set header{align-items:flex-start}
+  #printList>li{padding:14px}
+}
+</style>
+</head>
+<body>
+<main class="print-set">
+<a class="back" href="index.html?subject=math&amp;exam=oge">← К заданиям ОГЭ</a>
+<header>
+  <div><h1>Подборка для печати</h1><p class="scope">ОГЭ по математике · №6–19</p></div>
+  <button class="btn" id="openPrint" disabled>Скачать PDF</button>
+</header>
+<p id="printSummary" class="summary" hidden></p>
+<p id="printNote" role="status"></p>
+<ol id="printList"></ol>
+</main>
+<script src="exam-spec.js"></script>
+<script src="trainer-tasks.js"></script>
+<script src="lazy-libs.js"></script>
+<script src="card-render.js"></script>
+<script src="generated-card.js"></script>
+<script src="work-print.js"></script>
+<script src="oge-print-set.js"></script>
+</body>
+</html>

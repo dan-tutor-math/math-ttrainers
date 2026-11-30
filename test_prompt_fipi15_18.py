@@ -11,7 +11,7 @@
      ответом сборки (n1518_build.py), без «undefined», «NaN», плоских «[p/q]» и
      «√(»; ответ — целый или до двух знаков; решение столбиком;
   2. генераторы «на основе ФИПИ»: по 100 заданий каждого вида — ответ
-     положительный, до двух знаков, условие и решение без «undefined»;
+     целый положительный, условие и решение без «undefined»;
   3. экран выбора: группы №15–18, №0 демоверсии первым в каждой, «вперемешку»
      у №15–17; без ?all=1 у видов нет «N+ заданий» (ответы не сверены),
      с ?all=1 — есть;
@@ -139,11 +139,13 @@ def test_bank(browser, bank):
       const G = window.GEOM_KINDS, bad = [];
       for (const k of G.list) for (let i = 0; i < 100; i++) {
         const b = G.build(k, k.gen()), all = b.prompt + b.lines.join('');
-        if (!G.blank(b.correctValue) || /undefined|NaN/.test(all)) { bad.push([k.id, b.prompt, b.correctValue]); break; }
+        if (!Number.isInteger(b.correctValue) || b.correctValue <= 0 || /undefined|NaN/.test(all)) {
+          bad.push([k.id, b.prompt, b.correctValue]); break;
+        }
       }
       return bad;
     }""")
-    check("генераторы: по 100 заданий каждого вида — ответ для бланка, без «undefined»", not gen, str(gen[:2]))
+    check("генераторы: по 100 заданий каждого вида — целый положительный ответ", not gen, str(gen[:2]))
     check("банк: без ошибок JS", not errors, str(errors[:1]))
     fig = page.evaluate("""() => {
       const G = window.GEOM_KINDS, bad = [];
@@ -153,7 +155,7 @@ def test_bank(browser, bank):
       }
       return bad;
     }""")
-    check("чертёжные виды: с чертежом — «см. рисунок», без него (на основе ФИПИ) — полное условие", not fig, str(fig))
+    check("чертёжные виды: с чертежом — «см. рисунок», без чертежа — полное запасное условие", not fig, str(fig))
     ctx.close()
 
 
@@ -180,6 +182,57 @@ def test_picker(browser):
     ctx.close()
     ctx, page, errors = new_page(browser, f"{BASE}/oge15_18.html?all=1")
     check("?all=1: у вида «12+ заданий»", "12+ заданий" in card(page, "t_hyp"), card(page, "t_hyp"))
+    ctx.close()
+
+
+def test_numbered_generators(browser):
+    ctx, page, errors = new_page(browser, f"{BASE}/oge15_18.html", width=375)
+    issues = page.evaluate("""async () => {
+      const bad = [];
+      const catalog = new Map((await __trainerCatalog.list()).map(m => [m.id, m]));
+      for (const g of GROUPS) for (const [i, m] of g.modes.entries()) {
+        const card = document.querySelector(`.mode-card[data-id="${m.id}"]`);
+        const title = card.querySelector('.mtitle').textContent;
+        card.click();
+        if (!title.startsWith(`№${i}. `) || els.taskTitle.textContent !== title) bad.push([m.id, 'подпись']);
+        if (!m.demo) {
+          const pos = m.fipiList?.length || 0;
+          if (!catalog.get(m.id)?.hasGen || catalog.get(m.id)?.title !== title) bad.push([m.id, 'каталог']);
+          if (pos && !(await __trainerCatalog.openAt(m.id, 0)).fipi) bad.push([m.id, 'банк']);
+          const r = await __trainerCatalog.openAt(m.id, pos);
+          const figure = els.questionPromptText.querySelector('.geom-figure, .fipi-fig, svg[viewBox]:not(.katex svg)');
+          if (!r.ok || r.fipi || !Number.isInteger(curTask.correctValue) || !figure) bad.push([m.id, 'генератор']);
+          if (figure instanceof HTMLImageElement) {
+            try { await figure.decode(); } catch { bad.push([m.id, 'загрузка рисунка']); }
+          }
+          if (document.documentElement.scrollWidth > innerWidth + 1) bad.push([m.id, 'ширина']);
+        }
+        els.backBtn.click();
+      }
+      return bad;
+    }""")
+    check("все 90 тем: одинаковый номер в списке и внутри, переход к генератору с рисунком на 375 px", not issues, str(issues[:5]))
+    page.click('.mode-card[data-id="random16"]')
+    check("вперемешку: подпись фактически выпавшей темы", page.evaluate(
+        "els.taskTitle.textContent === ALL_MODES.find(m => m.id === curTask.genKind)?.title"))
+    page.click('#backBtn')
+    page.click('.mode-card[data-id="t_hyp"]')
+    page.click('#nextTypeBtn')
+    check("стрелка типа: номер сменился на №2", page.locator('#taskTitle').inner_text().startswith('№2. '))
+    figures = page.evaluate("""() => {
+      const tasks = FIPI_BANK.tasks.filter(t => t.checked && GEOM_KINDS.byId[t.k].n === 16);
+      return tasks.filter(t => !/class="(?:fipi-fig|geom-figure)"/.test(bankGeometry(GEOM_KINDS.byId[t.k], t).prompt)).map(t => t.fipi);
+    }""")
+    check("№16: у всех примеров, в том числе из банка, есть рисунок", not figures, str(figures[:5]))
+    restored = page.evaluate("""() => {
+      const t = FIPI_BANK.tasks.find(t => t.k === 'c_rect_sin' && !t.img), k = GEOM_KINDS.byId[t.k];
+      const curTask = { ...geomTask(k, t.a), fipi:t.fipi };
+      window.__trainerState.apply({picker:false, curMode:k.id, curSubMode:'exam', curTask});
+      const image = els.questionPromptText.querySelector('img.fipi-fig');
+      return image?.getAttribute('src') === FIPI_BANK.tasks.find(t => t.k === k.id && t.img).img;
+    }""")
+    check("№16: старый сохранённый пример получает тот же рисунок", restored)
+    check("новые генераторы и номера тем: без ошибок JS", not errors, str(errors[:1]))
     ctx.close()
 
 
@@ -298,6 +351,7 @@ def main():
         browser = pw.chromium.launch()
         test_bank(browser, bank)
         test_picker(browser)
+        test_numbered_generators(browser)
         test_flow(browser, bank)
         test_demo_and_legacy(browser)
         test_practice_img_session_phone(browser, bank)

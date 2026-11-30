@@ -210,6 +210,13 @@ html[data-theme="dark"] .subj-btn.active{background:rgba(255,255,255,.14);color:
 .topics{display:flex;flex-direction:column;gap:12px}
 .topic{background:var(--glass);backdrop-filter:blur(24px) saturate(180%);-webkit-backdrop-filter:blur(24px) saturate(180%);border:1px solid var(--glass-border);border-radius:22px;box-shadow:inset 0 1px 0 var(--glass-inset), var(--shadow);overflow:hidden;}
 .topic-header{width:100%;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:18px 22px;background:none;border:none;cursor:pointer;text-align:left;font-family:var(--font-ui);font-weight:700;font-size:18px;color:var(--pencil);}
+.print-shortcut{display:flex;align-items:center;gap:12px;width:100%;padding:14px 20px;margin:0 0 14px;box-sizing:border-box;border:1px solid var(--glass-border);border-radius:16px;background:var(--glass-strong);color:var(--ink);text-decoration:none}
+.print-shortcut:hover,.print-shortcut:focus-visible{border-color:var(--ink)}
+.print-shortcut[hidden]{display:none}
+.print-shortcut-text{display:grid;gap:3px;margin-right:auto}
+.print-shortcut-text strong{font-size:16px}
+.print-shortcut-text small,#ogePrintCount{font-size:13px;color:var(--muted-3)}
+@media print{#ogePrintHome{display:none}}
 .topic-header:hover{background:var(--hover-1);}
 .topic-header .count{font-family:var(--font-ui);font-weight:500;font-size:12px;color:var(--muted-1);margin-left:8px;}
 .chevron{flex:0 0 auto;width:22px;height:22px;color:var(--ink);transition:transform .25s ease;}
@@ -468,6 +475,10 @@ body .ts-share-pop{top:16px;right:calc(16px + var(--lg-menu-w, 48px) + 12px);max
     <div class="nav-subtabs" id="subTabs" style="display:none"></div>
   </div>
 
+  <a id="ogePrintHome" class="print-shortcut" href="oge-print.html" hidden>
+    <span class="print-shortcut-text"><strong>Подборка для печати</strong><small>ОГЭ по математике · №6–19</small></span>
+    <span id="ogePrintCount"></span><span aria-hidden="true">→</span>
+  </a>
   <div class="topics" id="topics"></div>
 
   <div class="feedback">
@@ -482,6 +493,7 @@ body .ts-share-pop{top:16px;right:calc(16px + var(--lg-menu-w, 48px) + 12px);max
 <script src="exam-spec.js"></script>
 <script src="variant-set.js"></script>
 <script src="basket-core.js"></script>
+<script defer src="oge-print-set.js"></script>
 <script src="supabase-config.js"></script>
 <script src="supabase-js.umd.js"></script>
 <script src="session-share.js"></script>
@@ -1282,6 +1294,14 @@ function restoreNavState(){
   if (moved) saveNavState();
 }
 restoreNavState();
+// Из подборки возвращаем к нужному экзамену, даже если раньше открывали другой раздел.
+const catalogUrl = new URL(location.href);
+if (curSubject === 'math' && catalogUrl.searchParams.get('exam') === 'oge') {
+  curTabId = 'exams'; curSubtabId = 'oge';
+  saveNavState();
+  catalogUrl.searchParams.delete('exam');
+  history.replaceState(history.state, '', catalogUrl);
+}
 function saveNavState(){
   try { localStorage.setItem(navStateKey(), JSON.stringify({ tabId: curTabId, subtabId: curSubtabId })); } catch(e){}
 }
@@ -1416,6 +1436,8 @@ function renderNav(){
 
 function renderContent(){
   const el = document.getElementById('topics');
+  document.getElementById('ogePrintHome').hidden = !(curSubject === 'math' &&
+    (basketOpen || (curTabId === 'exams' && curSubtabId === 'oge')));
   if (basketOpen) { renderBasketView(); return; }
   const def = getActiveDef();
   if (def && !def.soon && def.sections) { renderSections(el, def.sections); return; }

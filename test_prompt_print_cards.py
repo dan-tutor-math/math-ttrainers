@@ -85,8 +85,8 @@ def main():
         ctx, sp = student(b, link, errors, "уч", {"width": 1280, "height": 900}, False)
         sp.evaluate("() => { window.__printed = 0; window.print = () => { window.__printed++; }; }")
         sp.evaluate("([fix, cards]) => { WorkPrint.cardBase = fix; window.__cards = cards; }", [FIX, card_blocks()])
-        # вариант: карточки + одно задание-снимок из настоящей работы
-        mkwork = "() => ({ title: 'Вариант из карточек', variants: [{ num: 1, blocks: window.__cards.concat([window.__work.S.blocks[0]]) }] })"
+        # Архивный снимок без поля exact остаётся изображением и после расширения каталога.
+        mkwork = "() => ({ title: 'Вариант из карточек', variants: [{ num: 1, blocks: window.__cards.concat([{...window.__work.S.blocks[0], exact:null}]) }] })"
         n_tasks = len(PHRASES) + 1
 
         # 1–3: печать

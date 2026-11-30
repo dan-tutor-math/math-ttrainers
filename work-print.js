@@ -114,7 +114,10 @@
     const k = Object.keys(cnt).sort((a, b) => cnt[b] - cnt[a])[0];
     return k || null;
   }
-  const officialSet = work => OFFICIAL[examOf(work)] || null;
+  function officialSet(work) {
+    if (work?.answerSheet === 'short') return null;
+    return OFFICIAL[examOf(work)] || null;
+  }
   // значения клеток бланков живут в браузере (localStorage), по ключу работы
   const stKey = work => 'wp:blank:' + ((work && work.key) || 'work');
   function blankState(work) {
@@ -198,7 +201,14 @@
   async function cardsOf(blocks) {
     const out = new Map();
     const cb = blocks.filter(b => b.type === 'card' && b.slug && b.card);
-    if (!cb.length) return out;
+    // У прежних работ с точным условием тоже можно напечатать текст. Если осталась
+    // только фотография или ответ относится к другому условию, используем старый снимок.
+    for (const b of blocks) {
+      if (b.type === 'card' && b.generatedCard !== 1) continue;
+      const c = window.GeneratedCard && GeneratedCard.fromBlock(b);
+      if (c) out.set(b, c);
+    }
+    if (!cb.length && !out.size) return out;
     await script(BASE + 'card-render.js', () => !!window.CardRender);
     const files = {};
     await Promise.all([...new Set(cb.map(b => b.slug))].map(async sl => { files[sl] = await cardFile(sl); }));
@@ -219,13 +229,31 @@
     }
     const el = window.CardRender.render(card, { base: cardBase(), print: true });
     el.querySelectorAll('.cr-fig').forEach(f => { const w = parseFloat(f.style.maxWidth); if (w) f.style.maxWidth = Math.round(w * FIGK) + 'px'; });
+    if (window.GeneratedCard?.supports(b.tid) && card.answer?.kind === 'choice' && card.opts?.length) {
+      if (card.opts.every(o => !o.includes('[[fig:') && (o.length < 55 || o.startsWith('<span class="c-match">'))))
+        el.classList.add('wp-short-options');
+      if (card.opts.length === 4 && card.opts.every(o => o.length === 1)) el.classList.add('wp-letters');
+      if (b.tid === 'oge13' && el.querySelector('.cr-opt .cr-plot')) el.classList.add('wp-axis-options');
+    }
+    // На листе одиночный график помещается рядом с короткими вариантами ответа.
+    // Условие над ними сохраняет всю ширину колонки.
+    if (b.tid === 'oge11' && card.figs.length === 1 && el.classList.contains('wp-short-options')) {
+      const pair = mk('<div class="wp-graph-choices"></div>');
+      pair.append(el.querySelector('.cr-opts'), el.querySelector('.cr-fig'));
+      el.appendChild(pair);
+    }
     body.appendChild(el);
+    if (!info(b).long && window.GeneratedCard?.supports(b.tid)) {
+      body.appendChild(mk('<div class="wp-answer">Ответ: <span></span></div>'));
+    }
     return it;
   }
+  // Тренажёр знает номер КИМ даже в подборке из разных типов одного номера.
+  const taskNumber = (block, index) => Number.isInteger(block.examNumber) && block.examNumber > 0 ? block.examNumber : index + 1;
   function blankItems(v) {
     const list = (v.blocks || []).filter(isTask);
     const cells = '<span class="wp-cells">' + '<i></i>'.repeat(14) + '</span>';
-    return list.map((b, i) => mk('<div class="wp-brow"><span class="n">' + (i + 1) + '</span><span class="c">'
+    return list.map((b, i) => mk('<div class="wp-brow"><span class="n">' + taskNumber(b, i) + '</span><span class="c">'
       + (info(b).long ? '<span class="wp-long">решение на отдельном листе</span>' : cells) + '</span></div>'));
   }
   function keyItem(v) {
@@ -234,7 +262,7 @@
     const rows = list.map((b, i) => {
       const f = info(b); sum += f.points;
       const a = correctText(b.task);
-      return '<tr><td class="n">' + (i + 1) + '</td><td class="a">' + esc(a || '—') + '</td><td class="p">' + f.points + '</td></tr>';
+      return '<tr><td class="n">' + taskNumber(b, i) + '</td><td class="a">' + esc(a || '—') + '</td><td class="p">' + f.points + '</td></tr>';
     }).join('');
     return mk('<table class="wp-kt"><caption>Вариант ' + v.num + '</caption><thead><tr><th>№</th><th>Ответ</th><th>Балл</th></tr></thead><tbody>'
       + rows + '</tbody><tfoot><tr><td></td><td>Всего</td><td class="p">' + sum + '</td></tr></tfoot></table>');
@@ -243,14 +271,15 @@
     const cols = orient === 'landscape' ? 2 : 1;
     return mk('<section class="wp-sheet wp-page ' + (orient === 'landscape' ? 'l' : 'p') + ' ' + sec.cls + '">'
       + (first ? sec.head : '<div class="wp-run">' + esc(sec.run) + '</div>')
-      + '<div class="wp-cols">' + '<div class="wp-col"></div>'.repeat(cols) + '</div><div class="wp-foot"></div></section>');
+      // Резервируем строку до разбивки: при подстановке номера страницы колонки не должны стать ниже.
+      + '<div class="wp-cols">' + '<div class="wp-col"></div>'.repeat(cols) + '</div><div class="wp-foot">&nbsp;</div></section>');
   }
   const over = c => c.scrollHeight > c.clientHeight + 1;
   /* Разрез длинного задания между колонками. Куски — «атомы»: абзац, строка
      формулы, рисунок, таблица, вариант ответа; строки одного абзаца не делим.
      Атом, который не влез, и всё после него переносятся (не копируются) в
      хвост — новый кусок задания без номера в следующей колонке. */
-  const ATOM = 'p, table, img, li, .cr-fig, .cr-opt, .c-eq, .c-line, .katex-display, .wp-noimg';
+  const ATOM = 'p, table, img, li, .wp-graph-choices, .cr-fig, .cr-opt, .c-graphs, .c-formulas, .c-eq, .c-line, .katex-display, .wp-noimg';
   const isInline = n => n.nodeType === 3 ? /\S/.test(n.data) : (n.nodeType === 1 && /^inline/.test(getComputedStyle(n).display) && getComputedStyle(n).display !== 'none');
   function atoms(el, out) {
     const kids = [...el.childNodes];
@@ -313,7 +342,8 @@
           // в начатой колонке не влезло: длинное задание (больше половины колонки) режем
           // здесь же, короткое переносим целиком — как в КИМ
           const tall = it.offsetHeight > cols[ci].clientHeight / 2;
-          const tail = tall ? splitItem(it, cols[ci], cols[ci].clientHeight / 4) : null;
+          const keepGraph = it.querySelector('.cr-plot') && it.offsetHeight <= cols[ci].clientHeight;
+          const tail = tall && !keepGraph ? splitItem(it, cols[ci], cols[ci].clientHeight / 4) : null;
           if (tail) { advance(); it = tail; continue; }
           advance(); cols[ci].appendChild(it);
         }
@@ -353,10 +383,10 @@
     const secs = [];
     const prep = new Map();
     const all = vs.flatMap(v => (v.blocks || []).filter(isTask));
-    if (what.tasks) await Promise.all(all.filter(b => b.type !== 'card').map(async b => { prep.set(b, await prepImg(b)); }));
     const cards = what.tasks ? await cardsOf(all) : new Map();
+    if (what.tasks) await Promise.all(all.filter(b => b.type !== 'card' && !cards.has(b)).map(async b => { prep.set(b, await prepImg(b)); }));
     if (what.tasks) vs.forEach(v => secs.push({ cls: 'wp-tasks', head: head(work.title, v, many) + who, run: runT(work.title, v, many),
-      items: (v.blocks || []).filter(isTask).map((b, i) => b.type === 'card' ? cardItem(b, i, cards.get(b)) : taskItem(b, i, prep.get(b))) }));
+      items: (v.blocks || []).filter(isTask).map((b, i) => cards.has(b) || b.type === 'card' ? cardItem(b, taskNumber(b, i) - 1, cards.get(b)) : taskItem(b, taskNumber(b, i) - 1, prep.get(b))) }));
     const off = what.blank ? officialSet(work) : null;
     if (what.blank && (!off || off.some(x => x[0] === 'table'))) vs.forEach(v => secs.push({ cls: 'wp-blank', head: head(work.title, v, many) + '<div class="wp-sub">Бланк ответов</div>' + who,
       run: runT(work.title, v, many) + ' · бланк ответов', items: blankItems(v) }));
@@ -414,10 +444,24 @@
 .wp-line{display:inline-block;width:230px;border-bottom:1px solid #000;height:14px;vertical-align:bottom}
 .wp-line.short{width:60px}
 .wp-task{display:flex;gap:8px;margin:0 0 5mm}
-.wp-n{flex:none;width:26px;height:26px;border:1.5px solid #000;border-radius:50%;text-align:center;line-height:23px;font-weight:700}
+.wp-n{flex:none;width:32px;height:20px;border:1px solid #000;text-align:center;line-height:18px;font-weight:700}
 .wp-body{flex:1;min-width:0}
 .wp-body img{display:block;max-width:100%}
 .wp-body .cr{--card-size:14px;--card-font:'Onest','WP Sym',sans-serif;--card-ink:#000;--card-line:#888}
+.wp-short-options .cr-opts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.25em .65em}
+.wp-short-options .cr-opts:has(.c-match){grid-template-columns:repeat(4,minmax(0,1fr))}
+.wp-short-options .cr-opt{gap:.3em}
+.wp-letters .cr-opts{grid-template-columns:repeat(4,minmax(0,1fr))}
+.wp-sheet.p .wp-axis-options .cr-opts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.4em 1em}
+.wp-graph-choices{display:flex;gap:3mm;align-items:center;justify-content:space-between;margin:.45em 0;break-inside:avoid}
+.wp-graph-choices .cr-opts{display:flex;flex-direction:column;margin:0;gap:.3em}
+.wp-graph-choices .cr-fig{width:46%;margin:0 2% 0 0}
+.wp-answer{margin-top:.7em;break-inside:avoid}
+.wp-answer span{display:inline-block;width:42mm;max-width:65%;height:1em;border-bottom:1px solid #222}
+.wp-tasks{font-family:'WP Serif','WP Sym',serif}
+.wp-tasks .wp-body .cr{--card-font:'WP Serif','WP Sym',serif;line-height:1.4}
+.wp-tasks .wp-head{border:0;padding:1mm 0;text-align:left}
+.wp-tasks .c-eq{font-size:1.13em;text-align:left;padding:.2em 0}
 .wp-card .wp-n{margin-top:-1px}
 .wp-task.wp-cont{margin-top:0}
 .wp-n.wp-ncont{visibility:hidden}
@@ -448,6 +492,10 @@
 .wp-dlg .ori{display:flex;gap:14px;margin:6px 0 2px;font-size:14px}
 .wp-dlg .ori label{margin:0;align-items:center}
 .wp-dlg .row{display:flex;gap:8px;justify-content:flex-end;margin-top:16px;flex-wrap:wrap}
+.wp-download-dialog .box{max-width:440px}
+.wp-download-dialog .row{display:grid;grid-template-columns:auto auto minmax(max-content,1fr)}
+.wp-download-dialog .row .btn{padding-inline:13px}
+@media(max-width:380px){.wp-download-dialog .row{grid-template-columns:1fr 1fr}.wp-download-dialog #wpPdf{grid-column:1/-1}}
 .wp-dlg .note{color:var(--warn,#B25000);font-size:13px;min-height:16px}
 @media print{
   body.wp-on > *:not(#wpPrint){display:none !important}
@@ -459,9 +507,20 @@
   // символы, которых нет в Onest (∠ √ ∞ ⇒ ∥ ⩽ π α): один шрифт и в вёрстке листа, и в PDF
   const FONTS_CSS = ['400', '700'].map(w => "@font-face{font-family:'WP Sym';font-style:normal;font-weight:" + w
     + ";src:url(" + BASE + 'fonts/print/print-sym-' + w + ".ttf) format('truetype')}").join('\n');
+  // Те же начертания PT Serif используются браузером и встраиваются в файл PDF.
+  function serifFaces() {
+    const sets = { cyrillic: 'U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116',
+      latin: 'U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0300-0308,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD' };
+    const rules = [];
+    for (const [set, range] of Object.entries(sets)) for (const w of [400, 700]) for (const style of ['normal', 'italic']) {
+      const file = BASE + 'fonts/print/pt-serif-' + set + '-' + w + '-' + style + '.ttf';
+      rules.push(`@font-face{font-family:'WP Serif';font-weight:${w};font-style:${style};src:url("${file}") format('truetype');unicode-range:${range}}`);
+    }
+    return rules.join('\n');
+  }
   function ensureStyle() {
     if (document.getElementById('wpStyle')) return;
-    const st = document.createElement('style'); st.id = 'wpStyle'; st.textContent = FONTS_CSS + '\n' + CSS;
+    const st = document.createElement('style'); st.id = 'wpStyle'; st.textContent = FONTS_CSS + '\n' + serifFaces() + '\n' + CSS;
     document.head.appendChild(st);
   }
   async function print(work, what, orient) {
@@ -594,6 +653,7 @@
           ? (set[0][0].indexOf('ege_') === 0 ? 'копия бланков ЕГЭ-2026 (Рособрнадзор), клетки можно заполнить на экране: ' : 'бланк № 2 по образцу ОГЭ, бланк № 1 — наш (официального образца нет): ')
             + set.map(x => x[1].toLowerCase()).join(', ')
           : 'официального образца для этого экзамена пока нет — наш бланк: клетки для ответа';
+        if (w0.answerSheet === 'short') d.querySelector('#wpBlankNote').textContent = 'Строка с клетками для каждого выбранного задания';
         if (formsOf(set).length) d.querySelector('#wpFill').hidden = false;
       }
     } catch (e) {}
@@ -626,7 +686,13 @@
       try { await download(c.w, c.what, c.orient); close(); }
       catch (e) { console.error('[печать] PDF не собрался', e); d.querySelector('#wpNote').textContent = 'PDF не собрался: ' + (e.message || e); b.disabled = false; b.textContent = 'Скачать PDF'; }
     });
-    d.querySelector('#wpGo').focus();
+    if (opts.preferPdf) {
+      const pdf = d.querySelector('#wpPdf'), go = d.querySelector('#wpGo');
+      pdf.classList.remove('quiet'); go.classList.add('quiet');
+      go.after(pdf);
+      d.classList.add('wp-download-dialog');
+    }
+    d.querySelector(opts.preferPdf ? '#wpPdf' : '#wpGo').focus();
     return d;
   }
 

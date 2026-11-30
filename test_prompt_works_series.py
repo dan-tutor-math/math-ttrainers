@@ -8,7 +8,7 @@
   A. window.__works.addSeries ×3 (ЕГЭ профиль №9 — два прототипа, ОГЭ ч. 2
      №20): задания сразу видны с «Создаётся задание…», потом заполняются;
      у каждого series {key, title, pos, fipi, total} и gen.at {proto, pos};
-     три группы с заголовком «ЕГЭ №9 · … · ФИПИ 1–3 из N»;
+     три группы с заголовком «ЕГЭ №8 · … · ФИПИ 1–3 из N»;
      при листании картинки в хранилище не грузятся;
   B. «Следующие 3 ▶» — места 3–5, заголовок «ФИПИ 4–6»; задания — другие
      задачи банка (pid); «◀ Предыдущие 3» — снова 0–2, тем же снимком из кэша;
@@ -78,9 +78,9 @@ def run():
         # ═══ A. addSeries ×3 ═══
         print("\n— A. addSeries ×3")
         tp.evaluate("""async () => {
-          await window.__works.addSeries({ tid: 'ege9', exam: 'ege', n: 9, proto: 'tangent', count: 3, source: 'order', startPos: 0 });
+          await window.__works.addSeries({ tid: 'ege8', exam: 'ege', n: 8, proto: 'tangent', count: 3, source: 'order', startPos: 0 });
           window.__busyAfterAdd = document.querySelectorAll('#wkTasks .ti-gen').length;
-          await window.__works.addSeries({ tid: 'ege9', exam: 'ege', n: 9, proto: 'marks', count: 3, source: 'order', startPos: 0 });
+          await window.__works.addSeries({ tid: 'ege8', exam: 'ege', n: 8, proto: 'marks', count: 3, source: 'order', startPos: 0 });
           await window.__works.addSeries({ tid: 'oge20', exam: 'oge', n: 20, proto: 'grouping', count: 3, source: 'order', startPos: 0 });
         }""")
         check("A1 задания видны сразу с «Создаётся задание…»", tp.evaluate("() => window.__busyAfterAdd") == 3,
@@ -95,8 +95,8 @@ def run():
         check("A6 задания группы — разные задачи банка", len({x["pid"] for x in s[:3]}) == 3, str([x["pid"] for x in s[:3]]))
         h = heads(tp)
         tot = s[0]["total"]
-        check("A7 три заголовка «ЕГЭ №9 · Производная по касательной · ФИПИ 1–3 из N»",
-              len(h) == 3 and h[0] == f"ЕГЭ №9 · Производная по касательной · ФИПИ 1–3 из {tot}" and h[2].startswith("ОГЭ №20 · "), str(h))
+        check("A7 три заголовка «ЕГЭ №8 · Производная по касательной · ФИПИ 1–3 из N»",
+              len(h) == 3 and h[0] == f"ЕГЭ №8 · Производная по касательной · ФИПИ 1–3 из {tot}" and h[2].startswith("ОГЭ №20 · "), str(h))
         check("A8 при добавлении картинки в хранилище не грузились", len(db()["files"]) == 0, str(len(db()["files"])))
 
         # ═══ B. кнопки ═══

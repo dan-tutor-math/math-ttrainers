@@ -44,6 +44,21 @@
 .cr .katex-display{margin:.5em 0;overflow-x:auto;overflow-y:hidden;}
 .cr-fig{margin:.7em auto .2em;break-inside:avoid;page-break-inside:avoid;}
 .cr-fig img{display:block;margin:0 auto;width:100%;height:auto;background:#fff;border-radius:4px;}
+.cr .c-system{display:flex;align-items:center;gap:.25em}
+.cr .c-system-lines{display:flex;flex-direction:column}
+.cr .c-brace{font-size:2.25em;line-height:1}
+.cr .c-overline,.cr .c-radicand{display:inline-block;border-top:1px solid;line-height:1}
+.cr .c-task-img{display:block;width:auto;height:auto;max-width:min(100%,320px);margin:.6em auto}
+.cr img.c-inline-img{display:inline;max-width:100%;vertical-align:middle}
+.cr .cr-optt:has(.cr-fig){flex:1;min-width:0}
+.cr .cr-optt .cr-fig{margin:0}
+.cr-plot{display:block;width:100%;height:auto;background:white;}
+.cr .c-graphs,.cr .c-formulas{display:flex;flex-wrap:wrap;gap:.7em;align-items:center;margin:.5em 0;}
+.cr .c-graphs figure{margin:0;flex:1 1 25%;min-width:0;}
+.cr .c-graphs .cr-fig{margin:.15em 0;}
+.cr .c-subhead{margin-top:.6em;font-weight:600;}
+.cr .c-match{display:inline-grid;grid-template-columns:repeat(3,1.55em);border-top:1px solid;border-left:1px solid;text-align:center;}
+.cr .c-match>span{border-right:1px solid;border-bottom:1px solid;}
 .cr-table{border-collapse:collapse;margin:.6em auto;font-size:.92em;break-inside:avoid;}
 .cr-table th,.cr-table td{border:1px solid currentColor;padding:.25em .6em;text-align:center;}
 .cr-opts{list-style:none;margin:.7em 0 0;padding:0;display:flex;flex-direction:column;gap:.4em;}
@@ -82,6 +97,7 @@
   }
   function rich(html, card) {
     if (!html) return '';
+    if (card.formulas) return html.replace(/\[\[tex:(\d+)\]\]/g, (_, n) => tex(card.formulas[n], false) || '…');
     if (!needsTex(card)) return html;
     if (!window.katex) console.warn('CardRender: нет KaTeX — формулы остались TeX (CardRender.ready)');
     return html.replace(TEX_RE, (m, disp, inl) => {
@@ -93,6 +109,15 @@
   function figEl(f, base, opts) {
     const box = document.createElement('div');
     box.className = 'cr-fig';
+    if (f.svg instanceof SVGSVGElement) {
+      const svg = f.svg.cloneNode(true);
+      svg.classList.add('cr-plot');
+      svg.setAttribute('role', 'img');
+      svg.setAttribute('aria-label', f.alt);
+      box.style.maxWidth = f.w + 'px';
+      box.appendChild(svg);
+      return box;
+    }
     const img = document.createElement('img');
     img.src = base + f.file;
     img.alt = f.alt || '';
@@ -146,10 +171,13 @@
       const first = text.firstElementChild && text.firstElementChild.tagName === 'DIV' ? text.firstElementChild : text;
       first.insertBefore(num, first.firstChild);
     }
-    text.querySelectorAll('[data-cr-fig]').forEach(s => {
-      const f = (card.figs || [])[Number(s.dataset.crFig)];
-      if (f) s.replaceWith(figEl(f, base, opts)); else s.remove();
-    });
+    function putFigures(parent) {
+      parent.querySelectorAll('[data-cr-fig]').forEach(s => {
+        const f = (card.figs || [])[Number(s.dataset.crFig)];
+        if (f) s.replaceWith(figEl(f, base, opts)); else s.remove();
+      });
+    }
+    putFigures(text);
     text.querySelectorAll('[data-cr-table]').forEach(s => {
       const t = (card.table || [])[Number(s.dataset.crTable)];
       if (t) s.replaceWith(tableEl(t, card)); else s.remove();
@@ -157,7 +185,7 @@
     root.appendChild(text);
     // рисунки и таблицы без метки — после условия, по порядку (варианты — после них или на месте [[opts]])
     (card.table || []).forEach((t, k) => { if (!used.table.has(k)) root.appendChild(tableEl(t, card)); });
-    (card.figs || []).forEach((f, k) => { if (!used.fig.has(k)) root.appendChild(figEl(f, base, opts)); });
+    (card.figs || []).forEach((f, k) => { if (!f.placed && !used.fig.has(k)) root.appendChild(figEl(f, base, opts)); });
 
     // варианты / утверждения: data-opt — номер для выбора у ученика (answer.correct)
     if (card.opts && card.opts.length) {
@@ -167,7 +195,9 @@
         const li = document.createElement('li');
         li.className = 'cr-opt';
         li.dataset.opt = i;
-        li.innerHTML = '<span class="cr-optn">' + (i + 1) + ')</span><span class="cr-optt">' + rich(o, card) + '</span>';
+        const opt = rich(o, card).replace(/\[\[fig:(\d+)\]\]/g, '<span data-cr-fig="$1"></span>');
+        li.innerHTML = '<span class="cr-optn">' + (i + 1) + ')</span><span class="cr-optt">' + opt + '</span>';
+        putFigures(li);
         ol.appendChild(li);
       });
       // [[opts]] в тексте — список на этом месте (у ФИПИ «В ответ запишите…» идёт после вариантов)

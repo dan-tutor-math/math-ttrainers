@@ -283,6 +283,7 @@
 <script src="blank-forms.js"></script>
 <script src="work-print.js"></script>
 <script src="card-render.js"></script>
+<script src="generated-card.js"></script>
 <script src="works-cloud.js"></script>
 <script>
 (function(){
@@ -1101,6 +1102,13 @@ function renderFipiCard(v){
     v.cardEl = msg;
     fitView(v); applyState(v);
   };
+  if (b.generatedCard === 1) {
+    const c = GeneratedCard.fromBlock(b);
+    if (!c) fail(new Error('Не удалось прочитать сохранённое условие'));
+    else if (CardRender.needsTex(c) && !window.katex) CardRender.ready([c], {root:''}).then(() => done(c), fail);
+    else done(c);
+    return;
+  }
   const c0 = cardNow(b);
   if (c0 && (!CardRender.needsTex(c0) || window.katex)) { done(c0); return; }   // всё уже в памяти — без «Загружаю…»
   cardFile(b.slug).p

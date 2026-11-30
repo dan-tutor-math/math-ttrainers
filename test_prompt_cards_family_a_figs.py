@@ -100,6 +100,7 @@ RENDER = """async ([card, width]) => {
   if (!box) { box = document.createElement('div'); box.id = 'cardBox'; document.body.appendChild(box); }
   box.style.cssText = 'position:absolute;left:0;top:3000px;background:#fff;width:' + width + 'px';
   box.innerHTML = '';
+  await CardRender.ready([card], {root:'../../'});
   const el = CardRender.render(card, { base: '../../cards/' });
   box.appendChild(el);
   await Promise.all([...el.querySelectorAll('img')].map(i => i.complete ? 0 : new Promise(r => { i.onload = i.onerror = r; })));

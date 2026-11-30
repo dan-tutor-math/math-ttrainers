@@ -393,6 +393,7 @@ h1{font-family:var(--font-ui);font-weight:700;letter-spacing:-.02em;font-size:cl
 html.katex-fonts-ready .katex{visibility:visible}
 .fipi-fig{display:block;max-width:min(100%,360px);margin:10px auto 0;border-radius:10px;background:#fff;}
 :root[data-theme="dark"] .fipi-fig{filter:invert(.88) hue-rotate(180deg);}
+.geom-figure{display:block;max-width:min(100%,360px);height:auto;margin:10px auto 0;color:var(--pencil);font:600 14px var(--font-ui);}
 
 /* ─── ввод числового ответа ─── */
 .input-answer-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap;}
@@ -706,6 +707,7 @@ html.katex-fonts-ready .katex{visibility:visible}
 <script>(function(){function r(){document.documentElement.classList.add('katex-fonts-ready');}
 if(document.fonts&&document.fonts.ready&&document.fonts.ready.then){document.fonts.ready.then(r).catch(r);setTimeout(r,1500);}else r();})();</script>
 <script src="oge15_18-kinds.js"></script>
+<script src="oge15_18-figures.js"></script>
 <script src="oge15_18-fipi-bank.js"></script>
 <script src="oge18-fipi-bank.js"></script>
 <script>
@@ -912,7 +914,7 @@ function gen_demo18(){
   };
 }
 function gen_grid_area(){
-  const w = ri(3, 8), h = ri(3, 8);
+  const w = 2 * ri(2, 4), h = ri(3, 8);
   const area = w * h / 2;
   const cell = 18, cols = w + 2, rows = h + 2, W = cols * cell, H = rows * cell;
   let gridLines = '';
@@ -934,20 +936,48 @@ function gen_grid_area(){
    слово как у ФИПИ, решение по шагам и свой генератор «на основе ФИПИ».
    Задание ФИПИ хранит только числа и буквы (oge15_18-fipi-bank.js), его
    условие и решение строит тот же вид — поэтому запись у ФИПИ и у «на основе
-   ФИПИ» одинаковая по построению. Чертёж ФИПИ показывается под условием,
-   когда он скачан (поле img); у «на основе ФИПИ» чертежа нет — во всех этих
-   видах условие полное и без него. */
+   ФИПИ» одинаковая по построению. Числа на схемах генератора берутся из
+   аргументов; где разметка статична, используется чертёж задания банка. */
 const GK = window.GEOM_KINDS;
-function geomTask(k, a, img){
-  // без чертежа (генератор «на основе ФИПИ») у видов с «см. рисунок» берётся полное условие — textFree
-  const b = GK.build(k, a, !img);
+const GF = window.GeometryFigures;
+const FIPI_BANK = window.OGE15_18_FIPI || null;
+const FIPI_ALL = new URLSearchParams(location.search).get('all') === '1';
+function figureKey(id, args){
+  if (id === 'c_trap_h' || id === 'q_shape_ang') return id + '|' + args[0];
+  if (id === 'c_R_sin') return id + '|' + (Number(args[0]) < 90);
+  return id;
+}
+const bankFigures = new Map();
+for (const t of FIPI_BANK?.tasks || []){
+  if (!t.img || !t.checked) continue;
+  const key = figureKey(t.k, t.a);
+  if (!bankFigures.has(key)) bankFigures.set(key, t.img);
+}
+
+function geomTask(k, a, img, sketch = ''){
+  const figure = sketch || (img ? `<img class="fipi-fig" src="${img}" alt="чертёж к заданию">` : '');
+  const b = GK.build(k, a, !figure);
   return {
-    prompt: b.prompt + (img ? `<img class="fipi-fig" src="${img}" alt="чертёж к заданию">` : ''),
+    prompt: b.prompt + figure,
     correctValue: b.correctValue,
     explain: sol(b.lines),
   };
 }
-const kindMode = k => ({ id: k.id, title: k.title, ex: k.ex, gen: () => geomTask(k, k.gen()), kind: k });
+function generatedGeometry(k){
+  const a = k.gen();
+  return geomTask(k, a, bankFigures.get(figureKey(k.id, a)), GF.schematic(k.id, a));
+}
+function bankGeometry(k, t){
+  if (t.img || k.n !== 16) return geomTask(k, t.a, t.img);
+  return geomTask(k, t.a, bankFigures.get(figureKey(k.id, t.a)), GF.schematic(k.id, t.a));
+}
+function restoredBankPrompt(mode, task){
+  // В сохранённом задании ФИПИ мог остаться старый текст без чертежа.
+  if (mode?.kind?.n !== 16 || !task.fipi || /class="(?:fipi-fig|geom-figure)"/.test(task.prompt)) return task.prompt;
+  const t = FIPI_BANK?.tasks.find(t => t.fipi === task.fipi && t.k === mode.id);
+  return t ? bankGeometry(mode.kind, t).prompt : task.prompt;
+}
+const kindMode = k => ({ id: k.id, title: k.title, ex: k.ex, gen: () => generatedGeometry(k), kind: k });
 const kindsOf = n => (GK ? GK.list.filter(k => k.n === n) : []).map(kindMode);
 const DEMO_TITLE = n => `№0. Задание ${n} из демоверсии ОГЭ 2027`;
 
@@ -971,15 +1001,13 @@ const GROUPS = [
   ]},
 ];
 /* ═══════════════ задания из открытого банка ФИПИ ═══════════════
-   824 задания №15–17 банка ФИПИ, условие которых полностью в тексте —
+   Задания №15–17 открытого банка —
    oge15_18-fipi-bank.js, собран fipi-pilot/tools/n1518_*.py. Вид у каждого
    задания — один из наших (k = id типа), поэтому задания ФИПИ встают внутрь
    своего типа по общему правилу fipi-mix.js «сначала ФИПИ, когда решены — на
    основе ФИПИ». Ученику — только задания, ответ которых принял сам сайт ФИПИ
    (checked); ?all=1 — предпросмотр преподавателя со всеми. */
 const FIPI_PAGE = 'oge15_18';
-const FIPI_BANK = window.OGE15_18_FIPI || null;
-const FIPI_ALL = new URLSearchParams(location.search).get('all') === '1';
 if (FIPI_BANK && window.FipiMix && GK) {
   GROUPS.forEach(g => g.modes.forEach(m => {
     if (!m.kind) return;
@@ -987,7 +1015,7 @@ if (FIPI_BANK && window.FipiMix && GK) {
     if (!list.length) return;
     // поле unchecked — только когда оно есть: ключ со значением undefined
     // пропадает в снимке сессии, и задание у ученика «не совпадало» бы с учительским
-    m.fipiList = list.map(t => ({ fipi: t.fipi, make: () => Object.assign(geomTask(m.kind, t.a, t.img), t.checked ? {} : { unchecked: true }) }));
+    m.fipiList = list.map(t => ({ fipi: t.fipi, make: () => Object.assign(bankGeometry(m.kind, t), t.checked ? {} : { unchecked: true }) }));
     const own = m.gen;
     m.ownGen = own;   // m.gen ниже заменяется на случайный выбор, а каталогу нужен сам генератор
     m.gen = () => FipiMix.next(FIPI_PAGE, m.id, m.fipiList, own);
@@ -1000,11 +1028,17 @@ if(FIPI18_BANK && window.FipiMix){
  const group=GROUPS.find(g=>g.title==='№18. Клетчатая бумага');
  Object.entries(titles).forEach(([kind,title])=>{
   const list=FIPI18_BANK.tasks.filter(t=>t.kind===kind && (t.checked||FIPI_ALL));if(!list.length)return;
-  const m={id:'fipi18_'+kind,title,fipiOnly:true,ex:'только задания ФИПИ'};
+  const ownGen = () => {
+    const { prompt, correctValue, lines } = GF.gridGenerators[kind]();
+    return { prompt, correctValue, explain:sol(lines) };
+  };
+  const m={id:'fipi18_'+kind,title,ownGen};
   m.fipiList=list.map(t=>({fipi:t.fipi,make:()=>fipiTask(t)}));
-  m.gen=()=>FipiMix.next(FIPI_PAGE,m.id,m.fipiList,null);group.modes.push(m);
+  m.gen=()=>FipiMix.next(FIPI_PAGE,m.id,m.fipiList,ownGen);group.modes.push(m);
  });
 }
+// Номер — часть подписи, id прототипа остаётся ключом прогресса и ссылок.
+GROUPS.forEach(g => g.modes.forEach((m, i) => { if (!m.demo) m.title = `№${i}. ${m.title}`; }));
 const ALL_MODES = GROUPS.flatMap(g => g.modes);
 /* Каталог для конструктора работ: список прототипов и задача по её месту в
    банке. Экран задания включаем напрямую: openTask и newTask записали бы
@@ -1261,12 +1295,12 @@ function renderPicker() {
   els.modesGrid.innerHTML = GROUPS.map(g => `
     <div class="group-title">${g.title}</div>
     <div class="modes">
-      ${g.modes.filter(m=>!m.fipiOnly || !window.FipiMix || FipiMix.filter().fipi).map(m => {
+      ${g.modes.map(m => {
         const p = loadProg(m.id);
         const meds = p && p.medals;
         const badges = meds ? ['gold', 'silver', 'bronze'].filter(t => meds[t]).map(t => `${MEDAL_EMOJI[t]}${meds[t]}`).join(' ') : '';
         // «10+ заданий»: сколько заданий ФИПИ у вида и что дальше генератор (fipi-mix.js)
-        const fl = window.FipiMix && m.fipiList ? FipiMix.countLabel(FIPI_PAGE, m.id, m.fipiList, !m.fipiOnly) : '';
+        const fl = window.FipiMix && m.fipiList ? FipiMix.countLabel(FIPI_PAGE, m.id, m.fipiList) : '';
         return `<div class="mode-card${m.demo ? ' demo' : ''}" data-id="${m.id}"><div class="mtitle">${m.title}</div>${m.ex ? `<div class="msub">${m.ex}</div>` : ''}${fl ? `<div class="msub fipi-count">${fl}</div>` : ''}${badges ? `<div class="mode-medals">${badges}</div>` : ''}</div>`;
       }).join('')}
       ${g.mix ? `<div class="mode-card mix" data-id="${g.mix}"><div class="mtitle">🎲 ${RANDOM_TITLES[g.mix]}</div></div>` : ''}
@@ -1384,7 +1418,7 @@ els.backBtn.onclick = () => {
   renderPicker();
 };
 function navigateType(delta){
-  const visibleModes=ALL_MODES.filter(m=>!m.fipiOnly || !window.FipiMix || FipiMix.filter().fipi);
+  const visibleModes = ALL_MODES;
   const idx = visibleModes.findIndex(x=>x.id===curMode);
   if(idx===-1) return; // в «случайно» стрелки скрыты
   const newIdx = (idx + delta + visibleModes.length) % visibleModes.length;
@@ -1440,8 +1474,12 @@ els.tabExam.onclick = () => switchSubMode('exam');
 
 function renderCurrentTask() {
   window.scrollTo(0, 0);
+  const type = isRandomMode(curMode) ? curTask.genKind : curMode;
+  const m = ALL_MODES.find(x => x.id === type);
+  const title = m?.title || RANDOM_TITLES[curMode];
+  if (title) els.taskTitle.textContent = title;
   els.questionPanel.style.display = 'block';
-  els.questionPromptText.innerHTML = curTask.prompt;
+  els.questionPromptText.innerHTML = restoredBankPrompt(m, curTask);
   // подпись источника — по полю задания, а не по типу: так она приходит и со
   // снимком сессии, и с восстановленным из памяти заданием
   const note = document.getElementById('sourceNote');
@@ -1469,7 +1507,7 @@ function renderCurrentTask() {
 }
 
 function newTask() {
-  const m = isRandomMode(curMode) ? pick(RANDOM_POOLS[curMode].filter(m=>!m.fipiOnly || !window.FipiMix || FipiMix.filter().fipi)) : ALL_MODES.find(x => x.id === curMode);
+  const m = isRandomMode(curMode) ? pick(RANDOM_POOLS[curMode]) : ALL_MODES.find(x => x.id === curMode);
   // Промпт №18 нового списка: без повторов — тот же генератор, но задание,
   // совпавшее с недавним (целиком или ответом подряд), перегенерируется
   // (no-repeat.js); avoid — заменяемое задание на экране
