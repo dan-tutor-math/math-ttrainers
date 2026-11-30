@@ -415,22 +415,16 @@
     return [hex.slice(0,8),hex.slice(8,12),hex.slice(12,16),hex.slice(16,20),hex.slice(20)].join('-');
   }
 
-  async function debtPayments(sid, calculation){
-    const advances = calculation.lines.filter(line=>line.pay?.kind==='single' && line.money>0);
-    let credit = advances.reduce((sum,line)=>sum+Math.round(line.money*100),0);
+  async function debtPayments(sid, calculation, debts){
     const records = [];
-    for (const line of calculation.lines){
-      if (line.cls!=='debt' || !(line.money<0)) continue;
-      const price = Math.round(-line.money*100);
-      const covered = Math.min(price,credit);
-      credit -= covered;
-      if (price===covered) continue;
-      const record = {student_id:sid,kind:'single',paid_on:line.day,amount:(price-covered)/100};
-      if (covered===0) record.lesson_student_id = line.lsId;
+    for (const line of debts){
+      const record = {student_id:sid,kind:'single',paid_on:line.day,amount:line.dueCents/100};
+      if (line.dueCents===Math.round(line.price*100)) record.lesson_student_id = line.lsId;
       else {
         // Привязка к занятию зачла бы полную ставку. Доплату проводим
         // в счёт занятий, чтобы уже внесённый аванс не зачёлся дважды.
         record.note = 'Доплата за занятие '+P().dmy(line.day);
+        const advances = calculation.lines.filter(ln=>ln.pay?.kind==='single' && ln.money>0);
         record.id = await partialPaymentId(sid,line.lsId,advances);
       }
       records.push(record);
@@ -438,20 +432,29 @@
     return records;
   }
 
-  async function settleDebt(button){
-    const sid = button.dataset.paySettle;
+  async function settleDebt(button, sid, selectedIds){
     if (pendingPayments.has(sid) || st.bulk?.pending) return;
     const student = st.per[sid].student;
-    const cents = Math.round(calcFor(sid).debt*100);
-    if (!cents || !window.confirm(student.name+' — засчитать '+singleMoney(cents/100)+' за всё время?')) return;
+    const matching = c => c.lines.filter(line=>line.dueCents>0 && (!selectedIds || selectedIds.has(line.lsId)));
+    const shown = calcFor(sid), debts = matching(shown);
+    const cents = debts.reduce((sum,line)=>sum+line.dueCents,0);
+    if (!cents || (selectedIds && debts.length!==selectedIds.size)) return;
+    if (!selectedIds && !window.confirm(student.name+' — засчитать '+singleMoney(cents/100)+' за всё время?')) return;
     pendingPayments.add(sid);
     button.disabled = true;
     try {
       const fresh = P().split(await P().loadAll(),[student])[sid];
       const current = P().calc({...fresh,settings:settings()});
-      if (Math.round(current.debt*100)!==cents) ctx.toast('Сумма долга изменилась. Проверьте обновлённые оплаты.');
+      const freshDebts = matching(current);
+      // Даже если итог тот же, дата, занятие или покрытая авансом часть могли измениться.
+      const matches = freshDebts.length===debts.length && debts.every((line,i)=>{
+        const next = freshDebts[i];
+        return line.lsId===next.lsId && line.day===next.day && line.startMin===next.startMin &&
+          line.price===next.price && line.dueCents===next.dueCents;
+      });
+      if (current.mode!==shown.mode || !matches) ctx.toast('Долг изменился. Проверьте обновлённые оплаты.');
       else {
-        await P().addPayments(await debtPayments(sid,current));
+        await P().addPayments(await debtPayments(sid,current,freshDebts));
         ctx.toast('Засчитано '+singleMoney(cents/100));
       }
       if (st.bulk?.sid===sid) st.bulk = null;
@@ -460,6 +463,44 @@
     } finally {
       try { await load(); } finally { pendingPayments.delete(sid); }
     }
+  }
+
+  function debtPickerHtml(debts){
+    return '<form class="pay-formbox pay-debt-picker" id="payDebtPicker" hidden>'+
+      '<fieldset><legend>Какие занятия засчитать?</legend><div class="pay-debt-options">'+debts.map(line=>
+        '<label><input type="checkbox" name="lesson" value="'+esc(line.lsId)+'" data-cents="'+line.dueCents+'"><span>'+
+        P().dmy(line.day)+(line.startMin==null?'':' · '+window.ScheduleRows.hm(line.startMin))+
+        '</span><b>'+singleMoney(line.dueCents/100)+'</b></label>').join('')+'</div></fieldset>'+
+      '<p class="hint">Дата каждой оплаты — день занятия.</p>'+
+      '<div class="row-btns"><button class="btn small" type="submit" disabled>Засчитать выбранные</button>'+
+      '<button class="btn quiet small" type="button" data-cancel>Отмена</button><output aria-live="polite"></output></div></form>';
+  }
+
+  function bindDebtPicker(sid){
+    const trigger = host.querySelector('#payChooseDebt'), form = host.querySelector('#payDebtPicker');
+    if (!trigger) return;
+    const submit = form.querySelector('[type="submit"]'), total = form.querySelector('output');
+    const checked = () => Array.from(form.querySelectorAll('input:checked'));
+    function toggle(open){
+      form.hidden = !open;
+      trigger.setAttribute('aria-expanded', String(open));
+      if (open) form.querySelector('input').focus();
+      else { form.reset(); submit.disabled = true; total.textContent = ''; trigger.focus(); }
+    }
+    trigger.addEventListener('click',()=>toggle(form.hidden));
+    form.querySelector('[data-cancel]').addEventListener('click',()=>toggle(false));
+    form.addEventListener('keydown',e=>{
+      if (e.key==='Escape') { e.preventDefault(); toggle(false); }
+    });
+    form.addEventListener('change',()=>{
+      const selection = checked();
+      submit.disabled = !selection.length;
+      total.textContent = 'Итого '+singleMoney(selection.reduce((sum,input)=>sum+Number(input.dataset.cents),0)/100);
+    });
+    form.addEventListener('submit',e=>{
+      e.preventDefault();
+      void settleDebt(submit,sid,new Set(checked().map(input=>input.value)));
+    });
   }
 
   function bulkFormHtml(draft){
@@ -561,7 +602,7 @@
   function singleChoices(sid, c){
     const d = st.per[sid];
     const linked = new Set(d.payments.map(p => p.lesson_student_id));
-    const eligible = new Set(c.lines.filter(line=>line.canMarkPaid).map(line=>line.lsId));
+    const eligible = new Set(c.lines.filter(line=>line.canMarkPaid && line.dueCents!==0).map(line=>line.lsId));
     const ps = P().paySettings(settings());
     const now = P().today();
     return d.parts.filter(({p,l}) => !l.is_event && !linked.has(p.id) &&
@@ -699,18 +740,21 @@
   function studentHtml(s, c){
     const d = st.per[s.id];
     const singleDebtOff = c.mode === 'lesson' && P().paySettings(settings()).trackSingleDebt === false;
+    const debts = c.mode === 'lesson' ? c.lines.filter(line=>line.dueCents>0) : [];
     const rates = d.rates.slice().sort((a, b) => (a.valid_from < b.valid_from ? 1 : -1));
     const curRate = rates.find(r => r.valid_from <= P().today()) || null;
     let h = '<div class="card-head"><a class="btn quiet small" href="#/payments">← Оплаты</a><h2>' + esc(s.name) + '</h2>' +
       '<a class="btn quiet small" href="#/students/' + esc(s.id) + '">Карточка ученика</a></div>';
     h += '<div class="pay-sum">' +
       (c.mode === 'pack' ? '<span class="pay-chip">' + (c.current ? 'Абонемент: ' + esc(packText(c.current)) : c.packs.length ? 'Абонемент закончился' : 'Абонемента нет') + '</span>' : '<span class="pay-chip">Платит за каждое занятие</span>') +
-      (c.debt > 0 ? '<span class="pay-chip bad" id="psDebt">Долг ' + moneyHtml(c.debt) + (c.debtLessons ? ' · ' + P().plural(c.debtLessons, 'занятие', 'занятия', 'занятий') + ' без оплаты' : '') + '</span>'
+      (c.debt > 0 ? '<span class="pay-chip bad" id="psDebt">Долг ' + valueHtml(singleMoney(c.debt)) + (c.debtLessons ? ' · ' + P().plural(c.debtLessons, 'занятие', 'занятия', 'занятий') + ' без оплаты' : '') + '</span>'
         : c.balance > 0 ? '<span class="pay-chip good">Аванс ' + moneyHtml(c.balance) + '</span>' : singleDebtOff ? '' : '<span class="pay-chip good" id="psDebt">Долга нет</span>') +
+      (debts.length ? '<div class="pay-settle-split"><button type="button" class="btn small" data-pay-settle="'+esc(s.id)+'">Засчитать все оплаты</button>'+
+        '<button type="button" class="btn small" id="payChooseDebt" aria-label="Выбрать занятия для оплаты" title="Выбрать занятия для оплаты" aria-expanded="false" aria-controls="payDebtPicker">▾</button></div>' : '') +
       (singleDebtOff ? '<span class="pay-chip" id="psDebt">Долги за разовые занятия не учитываются</span>' : '') +
       (c.noRate ? '<span class="pay-chip warn">Ставка не задана — ' + P().plural(c.noRate, 'занятие', 'занятия', 'занятий') + ' без цены</span>' : '') +
       (c.remind ? '<span class="pay-chip warn" title="Напоминание видно только вам">' + esc(c.remind) + '</span>' : '') +
-      '</div>';
+      '</div>' + (debts.length ? debtPickerHtml(debts) : '');
     h += '<div class="set-group"><h3>Как платит</h3><div class="seg" id="psMode">' +
       '<button type="button" data-mode="pack" class="' + (c.mode === 'pack' ? 'on' : '') + '">Абонементом</button>' +
       '<button type="button" data-mode="lesson" class="' + (c.mode === 'lesson' ? 'on' : '') + '">За каждое занятие</button></div>' +
@@ -785,11 +829,11 @@
       (other.length?historySection('payOtherHistory','Платежи и правки',other.length,other.map(statementLine).join('')):'')+'</div>';
   }
   function paymentAction(line){
-    if (!line.canMarkPaid) return '';
+    if (!line.canMarkPaid || line.dueCents===0) return '';
     const day = P().dmy(line.day);
     const amount = line.price == null ? '<input class="field pay-line-amount" type="number" name="amount" min="0.01" step="0.01" placeholder="Сумма, ₽" aria-label="Сумма за занятие ' + day + ', ₽" required>' : '';
     return '<form class="pay-line-action" data-part="' + esc(line.lsId) + '">' + amount +
-      '<button class="btn quiet small" type="submit" aria-label="Оплатил за ' + day + (line.price == null ? '' : ', ' + P().money(line.price)) + '"' +
+      '<button class="btn quiet small" type="submit" aria-label="Оплатил за ' + day + (line.price == null ? '' : ', ' + singleMoney(line.dueCents == null ? line.price : line.dueCents/100)) + '"' +
       (pendingPayments.has(line.lsId) ? ' disabled' : '') + '>Оплатил</button></form>';
   }
   /* ── «в месяц» (В4б): способ — в «Статистике», здесь ученику — сколько
@@ -809,12 +853,17 @@
   }
   function bindStudent(s){
     const q = sel => host.querySelector(sel);
+    bindDebtPicker(s.id);
     host.querySelectorAll('.pay-line-action').forEach(f => f.addEventListener('submit', async e => {
       e.preventDefault();
       const id = f.dataset.part;
       if (pendingPayments.has(id)) return;
       const line = calcFor(s.id).lines.find(ln => ln.lsId === id && ln.canMarkPaid);
       if (!line) return;
+      if (line.dueCents>0 && line.dueCents<Math.round(line.price*100)) {
+        await settleDebt(f.querySelector('button'),s.id,new Set([id]));
+        return;
+      }
       const amount = line.price == null ? f.elements.amount.valueAsNumber : line.price;
       pendingPayments.add(id);
       const button = f.querySelector('button');
@@ -1027,7 +1076,6 @@
     });
     const search = host.querySelector('#payStudentSearch');
     if (search) bindPaymentSearch(search);
-    host.querySelectorAll('[data-pay-settle]').forEach(button=>button.addEventListener('click',()=>settleDebt(button)));
     host.querySelectorAll('[data-pay-hide-student], [data-pay-restore-student]').forEach(button=>button.addEventListener('click',()=>{
       const hide = button.hasAttribute('data-pay-hide-student');
       const sid = hide ? button.dataset.payHideStudent : button.dataset.payRestoreStudent;
@@ -1123,6 +1171,7 @@
     if (st.sid && !s) { host.innerHTML = '<div class="empty">Ученик не найден. <a href="#/payments">← Оплаты</a></div>'; return; }
     host.querySelectorAll('details[id]').forEach(d => { if (d.open) st.open.add(d.id); else st.open.delete(d.id); });
     host.innerHTML = s ? studentHtml(s, calcFor(s.id)) : listHtml();
+    host.querySelectorAll('[data-pay-settle]').forEach(button=>button.addEventListener('click',()=>settleDebt(button,button.dataset.paySettle)));
     host.querySelectorAll('.pay-add').forEach(b => b.addEventListener('click', () => {
       if (st.bulk?.pending) return;
       st.bulk = null;

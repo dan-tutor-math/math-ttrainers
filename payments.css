@@ -39,6 +39,16 @@
 .pay-endf{max-width:220px;display:flex;flex-direction:column;margin-top:6px;}
 
 .pay-sum{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:14px;}
+.pay-settle-split{display:inline-flex;max-width:100%;gap:1px;}
+.pay-settle-split .btn:first-child{border-radius:11px 0 0 11px;}
+.pay-settle-split .btn:last-child{border-radius:0 11px 11px 0;min-width:40px;}
+.pay-debt-picker{max-width:480px;}
+.pay-debt-picker fieldset{min-width:0;margin:0 0 8px;padding:0;border:0;}
+.pay-debt-picker legend{font-weight:650;margin-bottom:4px;}
+.pay-debt-options{max-height:min(40vh,300px);overflow:auto;}
+.pay-debt-options label{display:flex;align-items:center;gap:8px;padding:8px 4px;cursor:pointer;border-bottom:1px solid var(--grid);}
+.pay-debt-options b{margin-left:auto;white-space:nowrap;}
+.pay-debt-picker output{font-variant-numeric:tabular-nums;}
 .pay-chip{font-size:.9375rem;font-weight:600;border:1px solid var(--glass-border);border-radius:10px;padding:4px 10px;}
 .pay-chip.bad{color:var(--teacher);border-color:var(--teacher);}
 .pay-chip.good{color:var(--ok);}

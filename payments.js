@@ -204,20 +204,34 @@
         lines.push({ day: x.paid_on, ord: 0, sign: '+', cls: 'in', text: 'Оплата ' + money(x.amount) + ' в счёт занятий' + (x.payer ? ' · платил: ' + x.payer : '') + (x.note ? ' · ' + x.note : ''), money: Number(x.amount) || 0, pay: x });
       }
     });
+    // Свободные авансы покрывают сначала самые ранние долги, в том числе часть занятия.
+    let creditCents = lines.reduce((sum, ln) => sum + (ln.pay?.kind === 'single' && ln.money > 0 ? Math.round(ln.money*100) : 0), 0);
     rows.forEach(r => {
       const p = r.x.p, rs = reasonOf(p);
       const sign = { done: '✓', skip: '✕', move: '↷', plan: '○' }[p.status];
       const what = ST_WORD[p.status] + (rs ? ', ' + rs : '') + (p.makeup ? ' · отработка' : '');
-      let text, right = '', cls = 'les';
+      let text, right = '', cls = 'les', dueCents;
       if (!r.b.pay) { text = what + ' — не оплачивается' + (r.b.why && r.b.why.indexOf(ST_WORD[p.status]) !== 0 ? ' (' + r.b.why + ')' : ''); cls = 'free'; }
       else if (r.single) text = what + ' — оплачено за занятие, ' + money(r.single.amount);
       else if (r.pack) { text = what + ' — абонемент от ' + dm(r.pack.pay.paid_on) + ': ' + r.n + '-е из ' + r.pack.cap; right = 'осталось ' + Math.max(0, r.pack.cap - r.n); }
       else if (r.optional) { text = what + ' — без отметки об оплате' + (r.price == null ? '' : ' · ' + money(r.price)); r.money = -(r.price || 0); }
       else if (r.outside) { text = what + ' — ' + r.outside + ', долгом не считается'; cls = 'free'; }
-      else { text = what + ' — без оплаты: ' + (r.price == null ? 'ставка не задана' : money(r.price)); cls = 'debt'; r.money = -(r.price || 0); }
+      else {
+        text = what + ' — без оплаты: ' + (r.price == null ? 'ставка не задана' : money(r.price));
+        cls = 'debt'; r.money = -(r.price || 0);
+        if (r.price > 0) {
+          const priceCents = Math.round(r.price*100), covered = Math.min(priceCents,creditCents);
+          creditCents -= covered;
+          dueCents = priceCents - covered;
+          if (mode === 'lesson' && covered) {
+            text = what + (dueCents ? ' — осталось оплатить ' + (dueCents/100).toLocaleString('ru-RU') + ' ₽' : ' — оплачено в счёт занятий');
+            if (!dueCents) { cls = 'les'; unpaidN--; }
+          }
+        }
+      }
       const canMarkPaid = r.b.pay && !r.single && !r.pack && (mode === 'lesson' || r.debt);
-      lines.push({ day: r.day, ord: 2, sign, cls, text, right, money: r.money, lsId: p.id, canMarkPaid, price: r.price,
-        history: r.single || r.pack ? 'paid' : 'unpaid', reason: rs || (!r.b.pay ? r.b.why : r.outside || 'Без отметки об оплате') });
+      lines.push({ day: r.day, startMin: r.x.l.start_min, ord: 2, sign, cls, text, right, money: r.money, lsId: p.id, canMarkPaid, price: r.price, dueCents,
+        history: r.single || r.pack || (mode === 'lesson' && dueCents === 0) ? 'paid' : 'unpaid', reason: rs || (!r.b.pay ? r.b.why : r.outside || 'Без отметки об оплате') });
     });
     lines.sort((a, b) => (a.day < b.day ? -1 : a.day > b.day ? 1 : a.ord - b.ord));
     let balance = 0;
