@@ -22,7 +22,6 @@
   --pl-open:rgba(255,255,255,.97);
   --pl-hi:rgba(255,255,255,.8);
   --pl-sh:0 1px 3px rgba(20,30,60,.16);
-  --frame:rgba(255,159,10,.07);      --frame-b:rgba(230,150,40,.2);
   --grab:rgba(0,76,153,.5);
   --chip:rgba(0,40,100,.06);
 }
@@ -38,7 +37,6 @@
   --pl-open:rgba(44,52,88,.97);
   --pl-hi:rgba(255,255,255,.14);
   --pl-sh:0 1px 4px rgba(0,0,0,.16);
-  --frame:rgba(255,179,64,.07);      --frame-b:rgba(255,179,64,.16);
   --grab:rgba(127,178,255,.7);
   --chip:rgba(255,255,255,.1);
 }
@@ -162,7 +160,10 @@ button.rw-ic:hover{filter:brightness(1.08);border-color:var(--ink);}
 .rw-add.rw-add-visible:hover{background:var(--hl-10);}
 .rw-more.rw-draft-remove{opacity:.8;font:500 17px/1 var(--font-ui);}
 /* занятия внахлёст — мягкая рамка без подписи */
-.rw-frame{display:flex;flex-direction:column;gap:2px;background:var(--frame);border:1px solid var(--frame-b);border-radius:16px;padding:3px 0;margin:2px 0;}
+.rw-frame{--frame-base:var(--sc-overlap-color,var(--cab-subject,var(--ink)));--frame-tone:var(--frame-base);
+  display:flex;flex-direction:column;gap:2px;border-radius:16px;padding:3px 0;margin:2px 0;
+  background:color-mix(in srgb,var(--frame-tone) 10%,transparent);border:1px solid color-mix(in srgb,var(--frame-tone) 32%,transparent);}
+[data-theme="dark"] .rw-frame{--frame-tone:color-mix(in srgb,var(--frame-base) 64%,white);}
 .rw-frame .rw-row:hover{background:color-mix(in srgb,var(--hover-1) 70%,transparent);}
 [data-schedule-palette="custom"] .sc-days .rw-row.st-plan{--rw-tone:var(--pl-plan);}
 [data-schedule-palette="custom"] .sc-days .rw-row.st-done{--rw-tone:var(--pl-done);}
@@ -206,6 +207,7 @@ html[data-theme="dark"][data-schedule-palette="custom"] .sc-days .rw-row:not(.ed
 .gm-item.on .gm-ok{opacity:1;}
 .gm-look{width:300px;}
 .gm-look .gm-item{align-items:center;}
+.gm-look input[type="color"]{width:32px;height:24px;padding:0;border:0;background:none;cursor:pointer;}
 .sc-lookpv{flex:none;width:118px;}
 .sc-lookpv .sc-plate.demo{position:relative;display:block;left:auto;top:auto;width:auto;font-size:13px;line-height:17px;padding:5px 6px;pointer-events:none;}
 .sc-lookpv .sc-plate.demo .sc-pt{font-size:12px;}

@@ -116,13 +116,16 @@
     const el = document.createElement('div');
     el.className = 'gm-menu' + (opts.cls ? ' ' + opts.cls : '');
     el.setAttribute('role', 'menu');
+    const check = opts.checks ? '<span class="gm-ok" aria-hidden="true">' + ICON.done + '</span>' : '';
     const paint = () => {
       el.innerHTML = items.map((it, i) => it.head ? '<div class="gm-head">' + esc(it.head) + '</div>'
         : it.sep ? '<div class="gm-sep"></div>'
+        : it.pick ? '<label class="gm-item' + (it.on ? ' on' : '') + '" data-i="' + i + '"><span class="gm-l">' + esc(it.label) +
+            '</span><input type="color" value="' + esc(it.color) + '">' + check + '</label>'
         : '<button type="button" role="menuitem" class="gm-item' + (it.on ? ' on' : '') + (it.danger ? ' danger' : '') + '" data-i="' + i + '">' +
             (it.html || '<span class="gm-l">' + esc(it.label) + '</span>') +
             (it.hint ? '<span class="gm-hint">' + esc(it.hint) + '</span>' : '') +
-            (opts.checks ? '<span class="gm-ok">' + ICON.done + '</span>' : '') + '</button>').join('');
+            check + '</button>').join('');
     };
     paint();
     document.body.appendChild(el);
@@ -146,14 +149,21 @@
     position();
     if (opts.followAnchor) anchor.setAttribute('aria-expanded', 'true');
     requestAnimationFrame(() => { if (menuEl === el) el.classList.add('on'); });
+    el.addEventListener('change', e => {
+      const row = e.target.closest('label.gm-item');
+      if (!row) return;
+      items = items[+row.dataset.i].pick(e.target.value).items;
+      // Системная палитра может оставаться открытой после выбора: сохраняем сам input и его фокус.
+      el.querySelectorAll('.gm-item').forEach(item => item.classList.toggle('on', !!items[+item.dataset.i].on));
+    });
     el.addEventListener('click', e => {
-      const b = e.target.closest('.gm-item');
+      const b = e.target.closest('button.gm-item');
       if (!b) return;
       const it = items[+b.dataset.i];
       if (!it || !it.act) return;
       if (!it.keep) { closeMenu(); it.act(it); return; }
-      const r2 = it.act(it);
-      if (r2 && r2.items) items = r2.items;
+      const result = it.act(it);
+      if (result && result.items) items = result.items;
       paint();
       if (opts.followAnchor) position();
     });

@@ -25,7 +25,7 @@
                    занятий; remindDays — за сколько дней до конца срока;
                    flags [{id, name, free}] — свои флаги преподавателя;
                    monthMode 'x4'|'tpl' — как считать «в месяц» (В4б) }
-     planner     — вид планера { end, grp, span, pal } (schedule.js); null — ещё не задан
+     planner     — вид планера { end, grp, span, pal, overlapColor } (schedule.js); null — ещё не задан
      cabinetPalette — фон кабинета { owner, subject }; owner отделяет локальные копии аккаунтов
      incomeGroups — группы дохода (В4б, фильтр статистики):
                    [{id, name, members [student_id], from, to, auto}];
@@ -147,6 +147,7 @@
       grp: ['names', 'ini', 'cnt', 'col'].indexOf(raw.grp) >= 0 ? raw.grp : 'names',
       span: raw.span === 'week' ? 'week' : 'month',
       pal: typeof raw.pal === 'string' && /^[a-z]{1,16}$/.test(raw.pal) ? raw.pal : 'contrast',
+      overlapColor: typeof raw.overlapColor === 'string' && /^#[0-9a-f]{6}$/i.test(raw.overlapColor) ? raw.overlapColor.toLowerCase() : null,
     };
   }
   function readLocal(){

@@ -1596,16 +1596,17 @@
 
   /* ── меню «Вид»: время и вид пар/групп, с живым примером плашки ── */
   const LOOK_KEY = 'cabinet:schedule:look';
-  const LOOK_DEFAULTS = { end: false, grp: 'names', hh: null, cw: null, span: 'month', pal: 'contrast' };
+  const LOOK_DEFAULTS = { end: false, grp: 'names', hh: null, cw: null, span: 'month', pal: 'contrast', overlapColor: null };
   // hh: null — высота часа подбирается сама (autoHH), число — своя, потянутая
   // учителем, и она запоминается на этом устройстве
   const look = { ...LOOK_DEFAULTS };
   try { Object.assign(look, JSON.parse(localStorage.getItem(LOOK_KEY) || '{}')); } catch (e) {}
+  if (typeof look.overlapColor !== 'string' || !/^#[0-9a-f]{6}$/i.test(look.overlapColor)) look.overlapColor = null;
   // Вид живёт на аккаунте (TeacherSettings.planner: время, пары/группы, показ в «Строках», цвета),
   // чтобы на телефоне и ноутбуке было одинаково. Масштаб (hh, cw) — по экрану, он остаётся на устройстве.
-  const ACC_KEYS = ['end', 'grp', 'span', 'pal'];
+  const ACC_KEYS = ['end', 'grp', 'span', 'pal', 'overlapColor'];
   const accLook = () => { const o = {}; ACC_KEYS.forEach(k => { o[k] = look[k]; }); return o; };
-  const isDefaultLook = () => !look.end && look.grp === 'names' && look.span === 'month' && look.pal === 'contrast';
+  const isDefaultLook = () => ACC_KEYS.every(k => look[k] === LOOK_DEFAULTS[k]);
   function saveLook(){
     try { localStorage.setItem(LOOK_KEY, JSON.stringify(look)); } catch (e) {}
     const TS = window.TeacherSettings;
@@ -1615,9 +1616,9 @@
     Promise.resolve(TS.set({ planner: accLook() })).catch(() => {});   // нет сети — вид остаётся в копии устройства
   }
   function applyLook(patch){
-    const span = look.span, pal = look.pal;
+    const span = look.span;
     Object.assign(look, patch);
-    if (pal !== look.pal) applyPal();
+    if ('pal' in patch || 'overlapColor' in patch) applyPal();
     if (span !== look.span) applyWin();
     saveLook();
     render();
@@ -1665,6 +1666,9 @@
       d: '--pl-plan:rgba(255,255,255,.14);--pl-plan-b:rgba(255,255,255,.55);--pl-done:rgba(255,255,255,.24);--pl-done-b:rgba(255,255,255,.55);--pl-skip:rgba(255,255,255,.07);--pl-skip-b:rgba(255,255,255,.25);--pl-move:rgba(255,255,255,.18);--pl-move-b:rgba(255,255,255,.4);' },
   };
   function applyPal(){
+    const style = document.documentElement.style;
+    if (look.overlapColor) style.setProperty('--sc-overlap-color', look.overlapColor);
+    else style.removeProperty('--sc-overlap-color');
     let el = document.getElementById('scPal');
     const pal = PALS[look.pal] || PALS.contrast;
     document.documentElement.dataset.schedulePalette = pal === PALS.contrast ? 'contrast' : 'custom';
@@ -1689,6 +1693,8 @@
       (grp === 'cnt' ? '<span class="sc-pc">2 из 3</span>' : '') + '</span>' + body + '</span></span>';
   }
   function lookItems(){
+    const theme = getComputedStyle(document.body);
+    const themeColor = theme.getPropertyValue('--cab-subject').trim() || theme.getPropertyValue('--ink').trim();
     const it = (label, on, pv, patch) => ({ html: '<span class="gm-l">' + esc(label) + '</span>' + pv, on, keep: true,
       act: () => { changeLook('вид расписания', patch); return { items: lookItems() }; } });
     return [
@@ -1698,6 +1704,10 @@
       { head: 'Показ в «Строках»' },
       it('Весь месяц — недели списком', look.span !== 'week', '', { span: 'month' }),
       it('Только одна неделя', look.span === 'week', '', { span: 'week' }),
+      { head: 'Цвет полупараллелок' },
+      it('Как в теме', !look.overlapColor, '', { overlapColor: null }),
+      { label: 'Свой цвет', color: look.overlapColor || themeColor, on: !!look.overlapColor,
+        pick: color => { changeLook('цвет полупараллелок', { overlapColor: color }); return { items: lookItems() }; } },
       { head: 'Пары и группы в «Планере»' },
       it('Имена', look.grp === 'names', lookPreview(false, 'names'), { grp: 'names' }),
       it('Инициалы', look.grp === 'ini', lookPreview(false, 'ini'), { grp: 'ini' }),
