@@ -16,7 +16,7 @@
   const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const MONTHS_IN = ['январе', 'феврале', 'марте', 'апреле', 'мае', 'июне', 'июле', 'августе', 'сентябре', 'октябре', 'ноябре', 'декабре'];
   let ctx = null, host = null;
-  const st = { data: null, per: null, sid: null, err: '', formFor: null, tok: 0, rateOpen: false, filter: 'pack', bulk: null, tpls: [], monOpen: false, open: new Set(), filledWeeks: new Set() };
+  const st = { data: null, per: null, sid: null, err: '', formFor: null, quickStudent: null, tok: 0, rateOpen: false, filter: 'pack', bulk: null, tpls: [], monOpen: false, open: new Set(), filledWeeks: new Set() };
   const filters = { pack: 'Абонементы', lesson: 'Разовые' };
   const pendingPayments = new Set();
 
@@ -169,6 +169,59 @@
     return { end, marksOn };
   }
 
+  function quickPaymentHtml(){
+    if (st.quickStudent === null) return '';
+    const student = st.students.find(s => !s.archived_at && String(s.id) === st.quickStudent);
+    if (student) {
+      const calc = calcFor(student.id);
+      return '<section class="pay-formbox" id="payQuick"><h3>' + esc(student.name) + '</h3>' +
+        formHtml(student, calc, calc.mode) + '</section>';
+    }
+    return '<section class="pay-formbox" id="payQuick"><label><span class="label">Ученик</span>' +
+      '<input class="field" type="search" id="payStudentSearch" placeholder="Имя или фамилия" autocomplete="off"></label>' +
+      '<div class="pay-student-results"></div></section>';
+  }
+
+  function bindPaymentSearch(input){
+    const results = host.querySelector('.pay-student-results');
+    const students = st.students.filter(s => !s.archived_at).sort((a,b) => alphabetical.compare(a.name,b.name));
+    const normalize = value => value.trim().toLowerCase().replace(/ё/g,'е');
+    function filter(){
+      const query = normalize(input.value);
+      results.innerHTML = students.filter(s => normalize(s.name).includes(query)).map(s => {
+        const grade = /^\d+$/.test(s.grade) ? s.grade + ' класс' : s.grade;
+        return '<button class="btn quiet small" type="button" data-pay-student="' + esc(s.id) + '">' +
+          esc(s.name) + (grade ? ' <small class="hint">' + esc(grade) + '</small>' : '') + '</button>';
+      }).join('') || (students.length ? '<p class="hint" role="status">Ученики не найдены</p>' :
+        '<p class="hint">Сначала <a href="#/students">добавьте ученика</a>.</p>');
+      results.scrollTop = 0;
+    }
+    results.addEventListener('click', e => {
+      const button = e.target.closest('[data-pay-student]');
+      if (!button) return;
+      st.quickStudent = button.dataset.payStudent;
+      render();
+      const amount = host.querySelector('#payQuick [name="amount"]');
+      amount.focus();
+      amount.select();
+    });
+    input.addEventListener('input', filter);
+    input.addEventListener('keydown', e => {
+      const first = results.querySelector('button');
+      if (e.key === 'Enter' && first && results.childElementCount === 1) {
+        e.preventDefault();
+        first.click();
+      } else if (e.key === 'ArrowDown' && first) {
+        e.preventDefault();
+        first.focus();
+      } else if (e.key === 'Escape') {
+        e.preventDefault();
+        host.querySelector('#payAdd').click();
+      }
+    });
+    filter();
+  }
+
   function listHtml(){
     const now = P().today(), mon = now.slice(0, 7);
     const rows = st.students.filter(s => !s.archived_at).map(s => ({ s, c: calcFor(s.id) }));
@@ -177,7 +230,8 @@
       .reduce((sum,p)=>sum+Number(p.amount||0),0);
     const debtors = rows.filter(r=>r.c.debt>0)
       .sort((a,b)=>b.c.debt-a.c.debt || alphabetical.compare(a.s.name,b.s.name));
-    const header = '<div class="pay-top">' +
+    const header = '<div class="cs-head"><h2>Оплаты</h2><button type="button" id="payAdd" class="btn ok" aria-expanded="' +
+      (st.quickStudent !== null) + '">+ Добавить оплату</button></div>' + quickPaymentHtml() + '<div class="pay-top">' +
       '<div class="pay-stat" id="payGot"><span>Получено в ' + MONTHS_IN[Number(mon.slice(5))-1] + '</span><b>'+
       (kind==='single' ? singleMoney(got) : P().money(got))+
       '</b><small>'+filters[st.filter]+'</small></div>' + overdueHtml(debtors) +
@@ -517,8 +571,8 @@
   }
 
   /* ── форма оплаты: для разовой по уроку дата и ставка берутся из расписания ── */
-  function formHtml(s, c){
-    const kind = (st.sid ? c.mode : st.filter) === 'lesson' ? 'single' : 'pack';
+  function formHtml(s, c, mode = st.sid ? c.mode : st.filter){
+    const kind = mode === 'lesson' ? 'single' : 'pack';
     const last = recordsFor(s.id).filter(p => p.kind===kind && (kind==='pack' || !p.lesson_student_id))
       .sort((a,b)=>b.paid_on.localeCompare(a.paid_on))[0], now = P().today();
     const lessons = last && last.kind === 'pack' ? last.lessons : 8;
@@ -593,7 +647,13 @@
       f.querySelectorAll('.pay-burn button').forEach(x => x.classList.toggle('on', x === b));
       f.querySelector('.pay-endf').hidden = b.dataset.burn !== 'date';
     }));
-    f.querySelector('[data-cancel]').addEventListener('click', () => { st.formFor = null; render(); });
+    f.querySelector('[data-cancel]').addEventListener('click', () => {
+      const quick = !!f.closest('#payQuick');
+      st.formFor = null;
+      st.quickStudent = null;
+      render();
+      if (quick) host.querySelector('#payAdd').focus();
+    });
     f.addEventListener('submit', async e => {
       e.preventDefault();
       const v = n => (f.querySelector('[name="' + n + '"]') || {}).value;
@@ -618,13 +678,20 @@
         if (linked) { rec.lesson_student_id = linked.id; rec.paid_on = linked.day; }
       }
       const btn = f.querySelector('[type=submit]');
+      if (btn.disabled || pendingPayments.has(rec.student_id)) return;
+      pendingPayments.add(rec.student_id);
       btn.disabled = true; msg.textContent = 'Сохраняем…';
       try {
         await P().addPayment(rec);
-        st.formFor = null;
+        if (st.quickStudent === rec.student_id) {
+          st.filter = kind === 'pack' ? 'pack' : 'lesson';
+          st.quickStudent = null;
+        }
+        if (st.formFor === rec.student_id) st.formFor = null;
         ctx.toast('Оплата сохранена');
         await load();
       } catch (er) { msg.textContent = er.message; btn.disabled = false; }
+      finally { pendingPayments.delete(rec.student_id); }
     });
   }
 
@@ -950,6 +1017,16 @@
   }
 
   function bindOverview(){
+    host.querySelector('#payAdd').addEventListener('click', () => {
+      if (st.bulk?.pending) return;
+      st.bulk = null;
+      st.formFor = null;
+      st.quickStudent = st.quickStudent === null ? '' : null;
+      render();
+      (host.querySelector('#payStudentSearch') || host.querySelector('#payAdd')).focus();
+    });
+    const search = host.querySelector('#payStudentSearch');
+    if (search) bindPaymentSearch(search);
     host.querySelectorAll('[data-pay-settle]').forEach(button=>button.addEventListener('click',()=>settleDebt(button)));
     host.querySelectorAll('[data-pay-hide-student], [data-pay-restore-student]').forEach(button=>button.addEventListener('click',()=>{
       const hide = button.hasAttribute('data-pay-hide-student');
@@ -963,6 +1040,7 @@
       const now = P().today();
       st.bulk = st.bulk?.sid===sid ? null : {sid,from:monthOf(now),to:now};
       st.formFor = null;
+      st.quickStudent = null;
       render();
       (st.bulk ? host.querySelector('.pay-bulk-form [name="from"]') :
         host.querySelector('[data-pay-bulk="'+CSS.escape(sid)+'"]'))?.focus();
@@ -1048,6 +1126,7 @@
     host.querySelectorAll('.pay-add').forEach(b => b.addEventListener('click', () => {
       if (st.bulk?.pending) return;
       st.bulk = null;
+      st.quickStudent = null;
       st.formFor = st.formFor === b.dataset.add ? null : b.dataset.add;
       render();
       const f = host.querySelector('.pay-form');
@@ -1056,6 +1135,7 @@
     host.querySelectorAll('[data-pay-filter]').forEach(b => b.addEventListener('click', () => {
       st.filter = b.dataset.payFilter;
       st.formFor = null;
+      st.quickStudent = null;
       render();
       host.querySelector('[data-pay-filter="' + st.filter + '"]').focus();
     }));
@@ -1066,6 +1146,7 @@
   function init(opts){ ctx = opts; }
   function show(box, sid){
     host = box;
+    st.quickStudent = null;
     const nsid = sid ? String(sid) : null;
     if (nsid !== st.sid) { st.bulk = null; st.formFor = null; st.rateOpen = false; st.monOpen = false; }
     st.sid = nsid;
@@ -1137,5 +1218,6 @@
   }
 
   window.CabinetPayments = { init, show, reload: () => load(),
-    repaint: () => { if (!pendingPacks.size && host && host.offsetParent) render(); }, mountSettings, _st: st };
+    // Поздний ответ с настройками не должен стирать набранную фамилию или сумму.
+    repaint: () => { if (st.quickStudent === null && !pendingPacks.size && host && host.offsetParent) render(); }, mountSettings, _st: st };
 })();
