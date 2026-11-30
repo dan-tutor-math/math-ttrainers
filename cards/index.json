@@ -472,6 +472,134 @@
      21
     ]
    }
+  ],
+  "ege_base": [
+   {
+    "slug": "ege_base_n1",
+    "n": [
+     1
+    ]
+   },
+   {
+    "slug": "ege_base_n2",
+    "n": [
+     2
+    ]
+   },
+   {
+    "slug": "ege_base_n3",
+    "n": [
+     3
+    ]
+   },
+   {
+    "slug": "ege_base_n4",
+    "n": [
+     4
+    ]
+   },
+   {
+    "slug": "ege_base_n5",
+    "n": [
+     5
+    ]
+   },
+   {
+    "slug": "ege_base_n6",
+    "n": [
+     6
+    ]
+   },
+   {
+    "slug": "ege_base_n7",
+    "n": [
+     7
+    ]
+   },
+   {
+    "slug": "ege_base_n8",
+    "n": [
+     8
+    ]
+   },
+   {
+    "slug": "ege_base_n9",
+    "n": [
+     9
+    ]
+   },
+   {
+    "slug": "ege_base_n10",
+    "n": [
+     10
+    ]
+   },
+   {
+    "slug": "ege_base_n11",
+    "n": [
+     11
+    ]
+   },
+   {
+    "slug": "ege_base_n12",
+    "n": [
+     12
+    ]
+   },
+   {
+    "slug": "ege_base_n13",
+    "n": [
+     13
+    ]
+   },
+   {
+    "slug": "ege_base_n14",
+    "n": [
+     14
+    ]
+   },
+   {
+    "slug": "ege_base_n15",
+    "n": [
+     15
+    ]
+   },
+   {
+    "slug": "ege_base_n16",
+    "n": [
+     16
+    ]
+   },
+   {
+    "slug": "ege_base_n17",
+    "n": [
+     17
+    ]
+   },
+   {
+    "slug": "ege_base_n18",
+    "n": [
+     18
+    ]
+   },
+   {
+    "slug": "ege_base_n19",
+    "n": [
+     19
+    ]
+   },
+   {
+    "slug": "ege_base_n20",
+    "n": [
+     20
+    ]
+   },
+   {
+    "slug": "ege_base_n21",
+    "n": [
+     21
+    ]
+   }
   ]
  }
 }

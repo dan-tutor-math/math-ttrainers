@@ -530,6 +530,10 @@ html.rv-on{overflow:hidden;}
         <div class="bd-h"><span>Что получится</span></div>
         <div class="bd-pv" id="bdPreview"></div>
         <div class="bd-go"><button class="btn" id="bdGo">Собрать</button><span class="auth-note" id="bdGoNote"></span></div>
+        <div class="bd-go" id="bdOfflineBox" hidden>
+          <button class="btn quiet small" id="bdOffline">Скачать выбранные номера</button>
+          <span class="auth-note" id="bdOfflineNote" role="status"></span>
+        </div>
       </div>
     </div>
   </section>
@@ -582,6 +586,7 @@ html.rv-on{overflow:hidden;}
 <script src="card-render.js"></script>
 <script src="generated-card.js"></script>
 <script src="variant-set.js"></script>
+<script defer src="works-fipi-offline.js"></script>
 <script src="video-links.js"></script>
 <script src="video-player.js"></script>
 <script src="lesson-homework.js"></script>
@@ -1846,6 +1851,7 @@ function plainTitle(html){
 // works:noCards = '1' — в конструкторе не брать карточки, всё через кадр и снимок: тесты пути снимков
 // (наши генераторы и необработанные страницы идут им же) и запасной выход, если карточки где-то подведут
 const NO_CARDS = (() => { try { return localStorage.getItem('works:noCards') === '1'; } catch (e) { return false; } })();
+const indexedCardFiles = new WeakMap();
 const cardFiles = new Map();   // slug файла → Promise<{ cards: […] } | null>
 const slugOfHref = href => String(href || '').split('?')[0].split('#')[0].replace(/^.*\//, '').replace(/\.html$/, '');
 const nOfHref = href => { const m = /[?&]n=(\d+)/.exec(String(href || '')); return m ? Number(m[1]) : null; };
@@ -1866,7 +1872,11 @@ function cardFile(slug){
   if (!cardFiles.has(slug)){
     const p = fetch('cards/' + slug + '.json', { cache: 'no-cache' })
       .then(r => r.ok ? r.json() : null)
-      .then(d => (!d || d.v !== 1 || !Array.isArray(d.cards) || !d.cards.length) ? null : d)
+      .then(d => {
+        if (d && d.v === 1 && Array.isArray(d.cards) && d.cards.length) return d;
+        cardFiles.delete(slug);
+        return null;
+      })
       // сбой сети не должен ломать сборку: без карточек — старый путь через кадр
       .catch(() => { cardFiles.delete(slug); return null; });
     cardFiles.set(slug, p);
@@ -1878,6 +1888,8 @@ async function cardsOf(slug, n){
   const parts = ((await cardIndex())[slug] || [{ slug }]).filter(p => n == null || !p.n || p.n.includes(Number(n)));
   const files = (await Promise.all(parts.map(p => cardFile(p.slug)))).filter(Boolean);
   if (!files.length) return null;
+  const only = files.length === 1 && files[0];
+  if (only && indexedCardFiles.has(only)) return indexedCardFiles.get(only);
   const at = new Map(), byId = new Map();
   files.forEach(d => d.cards.forEach(c => {
     const k = c.proto + '|' + c.pos;
@@ -1885,7 +1897,9 @@ async function cardsOf(slug, n){
     at.get(k).push(c);
     byId.set(c.id, c);
   }));
-  return { slug, at, byId, partial: files.some(d => !!d.partial) };
+  const index = { at, byId, partial: files.some(d => !!d.partial) };
+  if (only) indexedCardFiles.set(only, index);
+  return index;
 }
 const sameFipi = (a, b) => !!a && !!b && String(a).toUpperCase() === String(b).toUpperCase();
 // карточка для места группы at = { proto, pos, n } или null
@@ -1925,7 +1939,7 @@ function cardParts(card, tid, href){
   ['kind', 'fields', 'n', 'correct'].forEach(k => { if (a[k] !== undefined) task[k] = JSON.parse(JSON.stringify(a[k])); });
   const fipi = card.id.replace(/^fipi:/, '');
   let tkey = null;
-  try { tkey = window.TaskKey ? TaskKey.fromTask(card.slug, { fipi }) : null; } catch (e) {}
+  try { tkey = window.TaskKey ? TaskKey.fromTask(href || card.slug, { fipi }) : null; } catch (e) {}
   return { type: 'card', card: card.id, slug: card.slug, tid, href, task, tkey };
 }
 // место группы → блок-карточка: id, вариант-образец, режим, имя и группа остаются свои
@@ -3389,15 +3403,23 @@ async function setBuildStudent(id){
   renderBuildPreview();
 }
 $('bdFor').addEventListener('change', () => setBuildStudent($('bdFor').value));
+function preloadBaseCards(rows){
+  const numbers = new Set(rows.filter(r => r.slug === 'ege_base' && r.n != null).map(r => r.n));
+  // Пока учитель выбирает номера, загружаем их банки параллельно. Очередь
+  // конструктора позднее получает те же Promise и держит порядок блоков.
+  numbers.forEach(n => cardsOf('ege_base', n));
+}
 function renderBuild(){
   if ($('scrBuild').hidden) return;
   const rows = VS.all();
+  preloadBaseCards(rows);
   $('bdGridBox').hidden = rows.length > 0 && !BD.gridOpen;
   $('bdGridToggle').hidden = !rows.length;
   $('bdGridToggle').textContent = BD.gridOpen ? 'Скрыть номера' : '+ номера';
   $('bdClear').hidden = !rows.length;
   renderPresets();
   renderBuildTree(rows); renderBuildGrid(rows); renderBuildPreview();
+  window.WorksFipiOffline?.selectionChanged(rows);
 }
 function renderBuildTree(rows){
   const box = $('bdTree');

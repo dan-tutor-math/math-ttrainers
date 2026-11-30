@@ -124,7 +124,7 @@ class _Html(HTMLParser):
 
 def html_errors(src, where, math):
     p = _Html()
-    p.feed(src)
+    p.feed(re.sub(r"\$\$[\s\S]+?\$\$|\$[^$]+?\$", "", src) if math == "tex" else src)
     p.close()
     errs = [f"{where}: {e}" for e in p.errs]
     if p.stack:
@@ -196,23 +196,36 @@ def check_card(c, check_files=True):
         errs += html_errors(o, f"opts[{i}]", math)
     if c["solution"]:
         errs += html_errors(c["solution"], "solution", math)
-    for i, t in enumerate(c["table"] or []):
-        for r in ([t.get("head")] if t.get("head") else []) + t["rows"]:
-            for x in r:
+    fragments = [c["text"], c["solution"] or "", *(c["opts"] or [])]
+    tables = c["table"] or []
+    for i, t in enumerate(tables):
+        rows = ([t["head"]] if t.get("head") else []) + t["rows"]
+        seen = set()
+        for span in t.get("spans", []):
+            r, col = span["r"], span["c"]
+            if r >= len(rows) or col >= len(rows[r]) or (r, col) in seen:
+                errs.append(f"table[{i}]: неверная объединённая ячейка ({r}, {col})")
+            seen.add((r, col))
+        for row in rows:
+            for x in row:
                 errs += html_errors(x, f"table[{i}]", math)
+                for child in re.findall(r"\[\[table:(\d+)\]\]", x):
+                    if int(child) >= i:
+                        errs.append(f"table[{i}]: вложенная таблица {child} должна идти раньше внешней")
+                fragments.append(x)
     if "<img" in c["text"]:
         errs.append("text: картинка внутри текста — нужна в figs")
-    for kind, lst in (("fig", c["figs"]), ("table", c["table"] or [])):
-        used = re.findall(r"\[\[" + kind + r":(\d+)\]\]", c["text"])
+    for kind, lst in (("fig", c["figs"]), ("table", tables)):
+        used = re.findall(r"\[\[" + kind + r":(\d+)\]\]", "\n".join(fragments))
         for k in used:
             if int(k) >= len(lst):
-                errs.append(f"text: [[{kind}:{k}]] — нет такого")
+                errs.append(f"[[{kind}:{k}]] — нет такого")
         if len(used) != len(set(used)):
-            errs.append(f"text: [[{kind}:k]] повторяется")
+            errs.append(f"[[{kind}:k]] повторяется")
     n_opts = c["text"].count("[[opts]]")
     if n_opts > 1 or (n_opts and not c["opts"]):
         errs.append("text: [[opts]] больше одного раза или без opts")
-    if math == "tex" and not any(re.search(r"(?<!\\)\$", x or "") for x in [c["text"], c["solution"]] + (c["opts"] or [])):
+    if math == "tex" and not any(re.search(r"(?<!\\)\$", x) for x in fragments):
         errs.append("math 'tex', а формул TeX нет")
     errs += answer_errors(c["answer"], c["opts"])
     if check_files:

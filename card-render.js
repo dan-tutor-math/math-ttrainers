@@ -59,6 +59,7 @@
 .cr .c-subhead{margin-top:.6em;font-weight:600;}
 .cr .c-match{display:inline-grid;grid-template-columns:repeat(3,1.55em);border-top:1px solid;border-left:1px solid;text-align:center;}
 .cr .c-match>span{border-right:1px solid;border-bottom:1px solid;}
+.cr-table-scroll{max-width:100%;overflow-x:auto;}
 .cr-table{border-collapse:collapse;margin:.6em auto;font-size:.92em;break-inside:avoid;}
 .cr-table th,.cr-table td{border:1px solid currentColor;padding:.25em .6em;text-align:center;}
 .cr-opts{list-style:none;margin:.7em 0 0;padding:0;display:flex;flex-direction:column;gap:.4em;}
@@ -74,6 +75,8 @@
 .cr.cr-print{color:#000;}
 .cr.cr-print .cr-src{color:#444;}
 .cr.cr-print .cr-fig img{border-radius:0;}
+.cr-ege-base.cr-print .cr-table{max-width:100%;}
+.cr-ege-base.cr-print .cr-table th,.cr-ege-base.cr-print .cr-table td{padding:.16em .3em;overflow-wrap:anywhere;}
 `;
 
   function css() {
@@ -129,13 +132,19 @@
     box.appendChild(img);
     return box;
   }
-  function tableEl(t, card) {
+  function tableEl(t, markup) {
     const tb = document.createElement('table');
     tb.className = 'cr-table';
-    let h = '';
-    if (t.head && t.head.length) h += '<thead><tr>' + t.head.map(x => '<th>' + rich(x, card) + '</th>').join('') + '</tr></thead>';
-    h += '<tbody>' + t.rows.map(r => '<tr>' + r.map(x => '<td>' + rich(x, card) + '</td>').join('') + '</tr>').join('') + '</tbody>';
-    tb.innerHTML = h;
+    const spanAt = new Map((t.spans || []).map(s => [s.r + ':' + s.c, s]));
+    function row(cells, r, tag) {
+      return '<tr>' + cells.map((text, c) => {
+        const s = spanAt.get(r + ':' + c);
+        const size = s ? ' rowspan="' + s.rows + '" colspan="' + s.cols + '"' : '';
+        return '<' + tag + size + '>' + markup(text) + '</' + tag + '>';
+      }).join('') + '</tr>';
+    }
+    const head = t.head && t.head.length ? '<thead>' + row(t.head, 0, 'th') + '</thead>' : '';
+    tb.innerHTML = head + '<tbody>' + t.rows.map((cells, r) => row(cells, r + (head ? 1 : 0), 'td')).join('') + '</tbody>';
     return tb;
   }
 
@@ -144,7 +153,7 @@
     css();
     const base = opts.base == null ? 'cards/' : opts.base;
     const root = document.createElement('div');
-    root.className = 'cr' + (opts.print ? ' cr-print' : '');
+    root.className = 'cr' + (opts.print ? ' cr-print' : '') + (card.exam === 'ege_base' ? ' cr-ege-base' : '');
     root.dataset.card = card.id;
 
     // аудиозапись (английский): плеер перед условием, файл — по пути от корня сайта (opts.root)
@@ -159,11 +168,37 @@
     const text = document.createElement('div');
     text.className = 'cr-text';
     const used = { fig: new Set(), table: new Set() };
-    const html = rich(card.text, card).replace(/\[\[opts\]\]/, '<span data-cr-opts></span>').replace(/\[\[(fig|table):(\d+)\]\]/g, (m, kind, k) => {
-      used[kind].add(Number(k));
-      return '<span data-cr-' + kind + '="' + k + '"></span>';
-    });
-    text.innerHTML = html;
+    function markup(src) {
+      return rich(src, card).replace(/\[\[(fig|table):(\d+)\]\]/g,
+        (_, kind, k) => '<span data-cr-' + kind + '="' + k + '"></span>');
+    }
+    function tablePart(table, k, topLevel) {
+      const node = tableEl(table, markup);
+      putParts(node, k);
+      if (opts.print || card.exam !== 'ege_base' || !topLevel) return node;
+      // Широкая таблица прокручивается внутри карточки, как в тренажёре.
+      const box = document.createElement('div');
+      box.className = 'cr-table-scroll';
+      box.appendChild(node);
+      return box;
+    }
+    function putParts(parent, beforeTable = Infinity) {
+      parent.querySelectorAll('[data-cr-fig], [data-cr-table]').forEach(s => {
+        if (s.hasAttribute('data-cr-fig')) {
+          const k = Number(s.dataset.crFig), f = (card.figs || [])[k];
+          if (f) {
+            used.fig.add(k);
+            s.replaceWith(figEl(f, base, opts));
+          } else s.remove();
+          return;
+        }
+        const k = Number(s.dataset.crTable), t = (card.table || [])[k];
+        if (!t || k >= beforeTable) { s.remove(); return; }
+        used.table.add(k);
+        s.replaceWith(tablePart(t, k, beforeTable === Infinity));
+      });
+    }
+    text.innerHTML = markup(card.text).replace(/\[\[opts\]\]/, '<span data-cr-opts></span>');
     if (opts.num != null) {
       const num = document.createElement('span');
       num.className = 'cr-num';
@@ -171,22 +206,8 @@
       const first = text.firstElementChild && text.firstElementChild.tagName === 'DIV' ? text.firstElementChild : text;
       first.insertBefore(num, first.firstChild);
     }
-    function putFigures(parent) {
-      parent.querySelectorAll('[data-cr-fig]').forEach(s => {
-        const f = (card.figs || [])[Number(s.dataset.crFig)];
-        if (f) s.replaceWith(figEl(f, base, opts)); else s.remove();
-      });
-    }
-    putFigures(text);
-    text.querySelectorAll('[data-cr-table]').forEach(s => {
-      const t = (card.table || [])[Number(s.dataset.crTable)];
-      if (t) s.replaceWith(tableEl(t, card)); else s.remove();
-    });
+    putParts(text);
     root.appendChild(text);
-    // рисунки и таблицы без метки — после условия, по порядку (варианты — после них или на месте [[opts]])
-    (card.table || []).forEach((t, k) => { if (!used.table.has(k)) root.appendChild(tableEl(t, card)); });
-    (card.figs || []).forEach((f, k) => { if (!f.placed && !used.fig.has(k)) root.appendChild(figEl(f, base, opts)); });
-
     // варианты / утверждения: data-opt — номер для выбора у ученика (answer.correct)
     if (card.opts && card.opts.length) {
       const ol = document.createElement('ol');
@@ -195,9 +216,9 @@
         const li = document.createElement('li');
         li.className = 'cr-opt';
         li.dataset.opt = i;
-        const opt = rich(o, card).replace(/\[\[fig:(\d+)\]\]/g, '<span data-cr-fig="$1"></span>');
+        const opt = markup(o);
         li.innerHTML = '<span class="cr-optn">' + (i + 1) + ')</span><span class="cr-optt">' + opt + '</span>';
-        putFigures(li);
+        putParts(li);
         ol.appendChild(li);
       });
       // [[opts]] в тексте — список на этом месте (у ФИПИ «В ответ запишите…» идёт после вариантов)
@@ -206,6 +227,15 @@
     }
     const stub = text.querySelector('[data-cr-opts]');
     if (stub) stub.remove();
+    // Таблицы собираются изнутри наружу. Вложенную без прямой метки в
+    // условии найдём при раскрытии внешней, рисунок в ячейке встанет на место.
+    const extras = [];
+    for (let k = (card.table || []).length - 1; k >= 0; k--) {
+      if (used.table.has(k)) continue;
+      extras.unshift(tablePart(card.table[k], k, true));
+    }
+    (card.figs || []).forEach((f, k) => { if (!f.placed && !used.fig.has(k)) extras.push(figEl(f, base, opts)); });
+    text.after(...extras);
     if (opts.source && card.source) {
       const s = document.createElement('div');
       s.className = 'cr-src';

@@ -120,12 +120,19 @@
     const cmap = Object.assign({}, CLASS_MAP, opts.classMap || {});
     const figs = [], tables = [], tex = [];
     function walk(node) {
-      if (node.nodeType === 3) return esc(node.nodeValue);
+      if (node.nodeType === 3) {
+        if (!opts.rawTex) return esc(node.nodeValue);
+        return node.nodeValue.split(/(\$\$[\s\S]+?\$\$|\$[^$]+?\$)/g).map((part, i) => {
+          if (i % 2 === 0) return esc(part);
+          tex.push(part);
+          return part;
+        }).join('');
+      }
       if (node.nodeType !== 1) return '';
       const el = node, tag = el.tagName.toLowerCase();
       if (DROP_TAGS.indexOf(tag) >= 0) return '';
       if (el.matches && el.matches(drop)) return '';
-      if (tag !== 'svg' && el.namespaceURI === 'http://www.w3.org/1999/xhtml' && hidden(el)) return '';
+      if (tag !== 'svg' && el.namespaceURI === 'http://www.w3.org/1999/xhtml' && el.isConnected && hidden(el)) return '';
       if (el.classList.contains('katex-display') || el.classList.contains('katex')) {
         const a = el.querySelector('annotation[encoding="application/x-tex"]');
         const src = a ? a.textContent.trim() : el.textContent;
@@ -134,7 +141,7 @@
       }
       if (tag === 'img') {
         const r = el.getBoundingClientRect();
-        figs.push({ kind: 'img', src: el.currentSrc || el.src, nw: el.naturalWidth, nh: el.naturalHeight,
+        figs.push({ kind: 'img', src: opts.base ? new URL(el.getAttribute('src'), opts.base).href : el.currentSrc || el.src, nw: el.naturalWidth, nh: el.naturalHeight,
           dw: Math.round(r.width), dh: Math.round(r.height), alt: el.getAttribute('alt') || '' });
         return '[[fig:' + (figs.length - 1) + ']]';
       }
@@ -152,9 +159,13 @@
         return '[[fig:' + (figs.length - 1) + ']]';
       }
       if (tag === 'table') {
-        const rows = [...el.rows].map(tr => [...tr.cells].map(td => inner(td).trim()));
+        const spans = [];
+        const rows = [...el.rows].map((tr, r) => [...tr.cells].map((td, c) => {
+          if (td.rowSpan !== 1 || td.colSpan !== 1) spans.push({ r, c, rows: td.rowSpan, cols: td.colSpan });
+          return inner(td).trim();
+        }));
         const head = el.tHead && el.tHead.rows.length ? rows.shift() : null;
-        tables.push({ head, rows });
+        tables.push(spans.length ? { head, rows, spans } : { head, rows });
         return '[[table:' + (tables.length - 1) + ']]';
       }
       const body = inner(el);
@@ -193,6 +204,15 @@
   /* готовая разметка банка (разбор explain, утверждение) → разметка карточки тем же
      convert: узел временно ставится в документ сборщика, чтобы видеть стили */
   function convertHtml(html, opts) {
+    if (opts && opts.detached) {
+      const tpl = document.createElement('template');
+      // В тренажёре TeX разбирается до HTML. Иначе «<x» в неравенстве
+      // парсер примет за тег и обрежет формулу вместе с частью условия.
+      tpl.innerHTML = opts.rawTex
+        ? html.replace(/\$\$[\s\S]+?\$\$|\$[^$]+?\$/g, expr => expr.replace(/</g, '&lt;'))
+        : html;
+      return convert(tpl.content, opts);
+    }
     const box = document.createElement('div');
     box.innerHTML = html;
     document.body.appendChild(box);

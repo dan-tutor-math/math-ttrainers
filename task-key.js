@@ -34,6 +34,7 @@
   if (window.TaskKey) return;
 
   const ID_RE = /^[0-9A-Za-z]{4,16}$/;
+  const validId = (id, exam) => ID_RE.test(id) || (exam === 'egeb' && /^[0-9a-f]{32}$/i.test(id));
 
   // имя страницы или id тренажёра на доске → имя страницы-файла
   function canonPage(x) {
@@ -80,10 +81,10 @@
     const p = canonPage(page), exam = examOf(p);
     if (!exam || !task || typeof task !== 'object') return null;
     let id = task.fipi != null ? String(task.fipi).trim() : '';
-    if (!ID_RE.test(id)) id = '';
+    if (!validId(id, exam)) id = '';
     if (!id && isEgeLike(p) && task.id != null) {
-      const m = /\.fipi\.([0-9A-Za-z]{4,16})$/.exec(String(task.id));
-      if (m) id = m[1];
+      const m = /\.fipi\.([0-9A-Za-z]+)$/.exec(String(task.id));
+      if (m && validId(m[1], exam)) id = m[1];
     }
     // русский и обществознание: id задания и есть номер ФИПИ
     if (!id && /^(rus|ruse|soc|soce|phys|inf)$/.test(exam) && task.id != null && ID_RE.test(String(task.id))) id = String(task.id);
