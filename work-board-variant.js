@@ -19,7 +19,7 @@
     return cv.toDataURL('image/png');
   }
 
-  async function taskPictures(blocks, status) {
+  async function taskPictures(blocks, status, numbers) {
     const cards = await WorkPrint.cardsOf(blocks);
     const stage = document.createElement('div');
     stage.style.cssText = 'position:absolute;left:-10000px;top:0;width:440px;pointer-events:none';
@@ -31,27 +31,29 @@
         const src = b.img?.light?.url || b.img?.dark?.url;
         const card = cards.get(b);
         const task = controls(b.task) ? b.task : (controls(card?.answer) ? card.answer : null);
+        const number = numbers[i];
+        let source = BoardVariantCard.recipe(b);
+        if (!source && b.tkey) source=await BoardVariantCard.findOld(b.tkey).catch(()=>null);
         let picture;
-        if (src && task && b.hot && hotIsUsable(task, {...b.hot,fields:b.hot.fields || [],opts:b.hot.opts || []}) && (task.kind === 'choice' || b.hot.check)) {
-          const im = await loadImage(src);
-          picture = {img: png(im), css: b.css || {w:b.hot.w,h:b.hot.h}, task:{...task,hot:b.hot}};
-        } else {
-          const el = document.createElement('div');
-          el.style.cssText = 'box-sizing:border-box;width:440px;padding:16px 18px;background:#fff;color:#17253a;border:1px solid #d3dceb;border-radius:12px;font:17px/1.4 Onest,system-ui;--card-ink:#17253a;--card-size:17px;';
-          if (card) {
-            el.append(CardRender.render(card, {base:'cards/',print:true,num:i+1}));
-          } else if (src) {
-            const im = await loadImage(src);
-            im.style.cssText = 'display:block;max-width:100%;height:auto';
-            el.append(document.createTextNode('Задание ' + (i+1)), im);
-          } else throw Error('Нет условия задания ' + (i+1) + '. Откройте его в редакторе.');
-          stage.replaceChildren(el);
-          await Promise.all(Array.from(el.querySelectorAll('img'), img => img.decode()));
-          if (document.fonts) await document.fonts.ready;
-          const shot = await captureTrainerNode(el, task, {width:440,scale:2});
-          if (task && !shot.hot) throw Error('Не удалось подготовить ввод ответа в задании ' + (i+1) + '.');
+        if (card || source){
+          const wide = card?.table?.length > 0;
+          const shot = await BoardVariantCard.shot(source,task,number,wide ? 640 : 440,0,card);
           picture = {img:shot.dataUrl,css:shot.css,card:shot.card,task:task ? {...task,hot:shot.hot} : null};
+        } else if (src && (!task || (b.hot && hotIsUsable(task,{...b.hot,fields:b.hot.fields || [],opts:b.hot.opts || []})))){
+          const im = await loadImage(src);
+          picture = {img:png(im),css:b.css || {w:b.hot?.w || im.width,h:b.hot?.h || im.height},task:task ? {...task,hot:b.hot} : null};
+        } else {
+          if (!src) throw Error('Нет условия задания ' + number);
+          const im=await loadImage(src);
+          im.style.cssText='display:block;max-width:100%;height:auto';
+          const el=document.createElement('div'); el.style.width='440px'; el.append(im); stage.replaceChildren(el);
+          const shot=await captureTrainerNode(el,task,{width:440,scale:2});
+          if (task && !shot.hot) throw Error('Не удалось подготовить ввод ответа в задании '+number);
+          picture={img:shot.dataUrl,css:shot.css,task:task ? {...task,hot:shot.hot} : null};
         }
+        picture.number = number;
+        picture.blockId = b.id;
+        if (source) picture.source = source;
         if (picture.task) delete picture.task.st;
         picture.tkey = b.tkey;
         items.push(picture);
@@ -89,6 +91,7 @@
     const button = byId('wkBoardActions');
     button.hidden = false;
     let dialog = null;
+    const sessions = new WeakMap();
     function destination(s) { return s.boardName ? 'Доска «' + s.boardName + '»' : 'Исходная доска'; }
     function refresh(s) {
       const label = destination(s) + (s.online ? '' : ' · нет связи');
@@ -106,7 +109,7 @@
       box.className = 'wb-dialog';
       box.setAttribute('aria-labelledby','wbTitle');
       box.innerHTML = '<header><div><small id="wbDestination"></small><h2 id="wbTitle"></h2><div id="wbCount"></div></div><button class="btn quiet small" id="wbClose" aria-label="Закрыть">✕</button></header>'
-        + '<div id="wbMain"><div class="wb-groups"></div><div class="wb-actions"><button class="btn" id="wbCards">Отдельными заданиями</button><button class="btn quiet" id="wbPaper">Печатными листами…</button><button class="btn quiet" id="wbSave">Сохранить как работу</button><button class="btn quiet" id="wbPrint">Печать / PDF</button></div></div>'
+        + '<div id="wbMain"><div class="wb-groups"></div><div class="wb-actions"><div class="wb-pick"><label>Раскладка <select id="wbLayout"><option value="down">↓ Вниз</option><option value="right">→ Вправо</option></select></label><label>Задания <select id="wbChoose"><option value="all">Все задания</option></select></label></div><button class="btn" id="wbCards">Отдельными заданиями</button><button class="btn quiet" id="wbPaper">Печатными листами…</button><button class="btn quiet" id="wbSave">Сохранить как работу</button><button class="btn quiet" id="wbPrint">Печать / PDF</button></div></div>'
         + '<section id="wbPreview" hidden><div class="wb-options"><label>А4 <select id="wbOrient"><option value="portrait">Книжная</option><option value="landscape">Альбомная</option></select></label><label><input type="checkbox" id="wbBlank"> Бланк ответов</label></div><div class="wb-pages"></div><div class="wb-foot"><button class="btn quiet" id="wbBack">Назад</button><button class="btn quiet" id="wbPdf">Скачать PDF</button><button class="btn" id="wbSend">Добавить листы на доску</button></div></section><p id="wbStatus" role="status"></p>';
       document.body.append(box);
       const q = id => box.querySelector('#' + id);
@@ -122,8 +125,29 @@
         row.textContent = (end === i+1 ? String(end) : (i+1) + '–' + end) + '. ' + (b.series?.title || b.name || 'Задание');
         groups.append(row);
       });
+      const first = variant.blocks[0];
+      let session = sessions.get(first);
+      if (!session){ session={id:crypto.randomUUID(),sent:new Set(),batches:new Map()}; sessions.set(first,session); }
+      const choose=q('wbChoose');
+      variant.blocks.forEach((b,i)=>{
+        const name=b.series?.title || b.name || 'Задание';
+        const option=new Option('№'+(i+1)+' из '+variant.blocks.length,String(i));
+        option.title=name;
+        choose.add(option);
+      });
+      function selected(){
+        return variant.blocks.map((b,i)=>({b,i})).filter(({b,i})=>
+          !session.sent.has(b.id) && (choose.value==='all' || String(i)===choose.value));
+      }
+      function refreshPick(){
+        const count=selected().length;
+        choose.options[0].textContent = session.sent.size ? 'Все оставшиеся' : 'Все задания';
+        for (let i=0;i<variant.blocks.length;i++) choose.options[i+1].disabled=session.sent.has(variant.blocks[i].id);
+        q('wbCards').textContent = choose.value==='all' ? (count ? 'Добавить отдельными заданиями · '+count : 'Все задания добавлены') : 'Добавить задание №'+(Number(choose.value)+1);
+        q('wbCards').disabled=busy || !count;
+      }
       let busy = false, file = null, pages = null;
-      const batches = new Map(), delivered = new Set();
+      const delivered = new Set(), pageBatches = new Map();
       const selection = mode => mode === 'cards' ? mode : mode + ':' + q('wbOrient').value + ':' + q('wbBlank').checked;
       function lock(on) {
         busy = on;
@@ -131,7 +155,7 @@
         q('wbClose').disabled = false;
         q('wbPdf').disabled = on || !pages;
         q('wbSend').disabled = on || !pages || delivered.has(selection('pages'));
-        q('wbCards').disabled = on || delivered.has('cards');
+        refreshPick();
       }
       async function run(action) {
         if (busy) return;
@@ -150,15 +174,24 @@
         if (!s.paired || s.boardId !== boardId || !s.online) throw Error('Откройте исходную доску и дождитесь подключения.');
         if (!s.board.variants) throw Error('Обновите вкладку исходной доски. Варианты добавляются на обычную доску.');
       }
-      async function send(mode,items) {
+      async function send(mode,items,indices) {
         checkBoard();
         status('Ожидаем подтверждения доски. Если на доске открыто окно, закройте его.');
         if (!box.open) return;
-        const key = selection(mode);
+        const key = indices ? 'cards:'+indices.join(',') : selection(mode);
+        const batches=indices ? session.batches : pageBatches;
         if (!batches.has(key)) batches.set(key,crypto.randomUUID());
-        const result = await client.send('add-task',{variant:mode,boardId,batch:batches.get(key),items});
+        const result = await client.send('add-task',{variant:mode,boardId,batch:batches.get(key),items,group:session.id,layout:q('wbLayout').value});
         if (result !== 'ok') throw Error('Доска не приняла вариант. Проверьте свободные листы и подключение.');
         delivered.add(key);
+        if (indices){
+          indices.forEach(i=>session.sent.add(variant.blocks[i].id));
+          if (choose.value!=='all'){
+            const next=variant.blocks.findIndex((b,i)=>i>indices[0] && !session.sent.has(b.id));
+            const remaining=next<0 ? variant.blocks.findIndex(b=>!session.sent.has(b.id)) : next;
+            choose.value=remaining<0?'all':String(remaining);
+          }
+        }
         status('Добавлено на доску «' + client.state().boardName + '». ' + (mode === 'pages' ? 'Листов: ' : 'Заданий: ') + items.length);
       }
       async function preview() {
@@ -180,7 +213,13 @@
         if (!busy){ box.remove(); dialog = null; }
         button.focus();
       });
-      q('wbCards').onclick = () => run(async () => { checkBoard(); await send('cards',await taskPictures(variant.blocks,status)); });
+      choose.onchange=refreshPick;
+      refreshPick();
+      q('wbCards').onclick = () => run(async () => {
+        checkBoard();
+        const rows=selected(), indices=rows.map(row=>row.i);
+        if (rows.length) await send('cards',await taskPictures(rows.map(row=>row.b),status,indices.map(i=>i+1)),indices);
+      });
       q('wbPaper').onclick = q('wbOrient').onchange = q('wbBlank').onchange = () => run(preview);
       q('wbSend').onclick = () => run(() => send('pages',pages));
       q('wbPdf').onclick = () => WorkPrint.saveBytes(file.bytes,file.name);

@@ -75,6 +75,7 @@
 .cr.cr-print{color:#000;}
 .cr.cr-print .cr-src{color:#444;}
 .cr.cr-print .cr-fig img{border-radius:0;}
+.cr .cr-table .cr-marker{white-space:nowrap;word-break:normal;overflow-wrap:normal;}
 .cr-ege-base.cr-print .cr-table{max-width:100%;}
 .cr-ege-base.cr-print .cr-table th,.cr-ege-base.cr-print .cr-table td{padding:.16em .3em;overflow-wrap:anywhere;}
 `;
@@ -262,6 +263,9 @@
       s.className = 'cr-sol';
       s.innerHTML = '<div class="cr-sol-h">Решение</div>' + rich(card.solution, card);
       root.appendChild(s);
+    }
+    for (const cell of root.querySelectorAll('td,th')){
+      if (/^(?:[А-ЯЁA-Z]|[0-9]{1,2})\)$/i.test(cell.textContent.trim())) cell.classList.add('cr-marker');
     }
     return root;
   }

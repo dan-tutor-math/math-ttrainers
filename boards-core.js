@@ -4592,16 +4592,17 @@ function renderImageObject(c, obj, camv){
     if (pv){
       // Промпт №70: черновик новой ширины — фон карточки нужной ширины и
       // прежний снимок без растяжения, обрезанный по ней
-      const pw = pv.w * activeCam.zoom, px = pv.side === 'iw' ? p0.x + w - pw : p0.x;
+      const pw = pv.w * activeCam.zoom, px = leftResize(pv.side) ? p0.x+w-pw : p0.x;
+      const ph = (pv.h || obj.h)*activeCam.zoom, py = topResize(pv.side) ? p0.y+h-ph : p0.y;
       const R = (obj.card ? obj.card.r * w : 0);
       c.save();
-      roundRectPath(c, px, p0.y, pw, h, R);
+      roundRectPath(c, px, py, pw, ph, R);
       c.fillStyle = (obj.css && obj.css.bg) || '#fff'; c.fill();
       c.clip();
-      c.drawImage(im, pv.side === 'iw' ? px + pw - w : px, p0.y, w, h);
+      c.drawImage(im,px,py,w,h);
       c.restore();
       c.save();
-      roundRectPath(c, px, p0.y, pw, h, R);
+      roundRectPath(c, px, py, pw, ph, R);
       c.strokeStyle = themeVar('--ink') || '#2e7de0'; c.lineWidth = 1.5; c.setLineDash([6, 4]); c.stroke();
       if (pv.busy){
         c.setLineDash([]);
@@ -4815,10 +4816,18 @@ function getHandles(obj){
     ];
     // Промпт №70: у задания с тренажёра ещё и боковые — ширина с переносом
     // строк (углы — пропорциональный масштаб вместе с текстом)
-    if (taskCanReflow(obj)){
+    if (taskCanReflow(obj) || variantGroup(obj) && obj.css){
       const pv = taskWidthPreview.get(obj.id);
-      const w = pv ? pv.w : obj.w, x0 = (pv && pv.side === 'iw') ? p.x + obj.w - w : p.x;
-      hs.push({role:'iw',x:x0,y:p.y+obj.h/2}, {role:'ie',x:x0+w,y:p.y+obj.h/2});
+      const w = pv?.w || obj.w, h=pv?.h || obj.h;
+      const x0=leftResize(pv?.side) ? p.x+obj.w-w : p.x, y0=topResize(pv?.side) ? p.y+obj.h-h : p.y;
+      hs.push({role:'iw',x:x0,y:y0+h/2}, {role:'ie',x:x0+w,y:y0+h/2});
+      if (variantGroup(obj)){
+        hs.push({role:'in',x:x0+w/2,y:y0},{role:'is',x:x0+w/2,y:y0+h});
+        for (const handle of hs.slice(0,4)){
+          handle.x=x0+(handle.role.endsWith('e')?w:0);
+          handle.y=y0+(handle.role.startsWith('s')?h:0);
+        }
+      }
     }
     // Промпт №97: ручка поворота над картинкой
     if (typeof bxImageRotHandle === 'function'){ const rh = bxImageRotHandle(obj); if (rh) hs.push(rh); }
@@ -4918,6 +4927,22 @@ function applyHandle(obj, role, pt){
   } else if (obj.type === 'circle'){
     if (role === 'center') obj.points[0] = pt;
     else if (role === 'r') obj.r = Math.max(4, dist(obj.points[0], pt));
+  } else if (variantCanReflow(obj) && variantResizeRole(role)){
+    const p=obj.points[0],scale=obj.w/obj.css.w;
+    const changeW=role!=='in' && role!=='is', changeH=role!=='iw' && role!=='ie';
+    const w=changeW ? clamp(leftResize(role)?p.x+obj.w-rawPt.x:rawPt.x-p.x,TASK_MIN_CW*scale,TASK_MAX_CW*scale) : obj.w;
+    const h=changeH ? clamp(topResize(role)?p.y+obj.h-rawPt.y:rawPt.y-p.y,40*scale,Math.max(obj.h,4*sheetHpx())) : null;
+    taskWidthPreview.set(obj.id,{w,h,side:role,busy:false});
+  } else if (variantGroup(obj) && obj.css && ['ie','iw','in','is'].includes(role)){
+    // У архивного снимка без исходного текста доступен масштаб целой карточки.
+    const p=obj.points[0], vertical=role==='in' || role==='is';
+    const ratio=obj.natW/obj.natH;
+    const size=vertical ? (role==='in' ? p.y+obj.h-rawPt.y : rawPt.y-p.y)*ratio :
+      (role==='iw' ? p.x+obj.w-rawPt.x : rawPt.x-p.x);
+    const w=clamp(size,TASK_MIN_S*obj.css.w,TASK_MAX_S*obj.css.w), h=w/ratio;
+    if (role==='iw') p.x+=obj.w-w;
+    if (role==='in') p.y+=obj.h-h;
+    obj.w=w; obj.h=h;
   } else if (obj.type === 'image' && (role === 'ie' || role === 'iw')){
     // Промпт №70: ширина задания — пока тянут, только черновик (см.
     // reflowTaskWidth); сам объект меняется после отпускания
@@ -6589,7 +6614,7 @@ canvas.addEventListener('pointerup', (e) => {
     if (obj){ commitObject(obj); enterEditLock(obj, via); updateContextMenu(); }
     requestFrame();
   }
-  if (dragMode === 'handle' && (dragHandleRole === 'ie' || dragHandleRole === 'iw')) finishTaskWidthDrag(dragObjId);
+  if (dragMode === 'handle' && taskWidthPreview.has(dragObjId)) finishTaskWidthDrag(dragObjId);
   // растянули задание за угол — это и есть выбранный масштаб для следующих
   if (dragMode === 'handle' && /^(se|sw|ne|nw)$/.test(dragHandleRole || '')) noteTaskScale(taskObjById(dragObjId));
   if (dragMode === 'move' || dragMode === 'handle' || dragMode === 'multimove'){ saveDB(); }
@@ -8284,44 +8309,47 @@ function boardLinkPayload(p){
       // ключ задания для журнала кабинета (А1/Б3); кривой — просто без ключа
       tkey: (typeof p.tkey === 'string' && /^[a-z0-9_]+:[^\s]{1,190}$/.test(p.tkey)) ? p.tkey : undefined } };
 }
-// Планируем сразу всю пачку: если доску сменили или места не хватило,
-// в ней не должен остаться кусок варианта. Лист с любыми записями пропускаем.
-async function insertBoardVariant(p){
-  const target = B;
-  const active = () => target && B === target && boardActive && boardAccess !== 'view' && B.kind !== 'deck' && target.id === p.boardId;
-  if (!active() || !['pages','cards'].includes(p.variant) || typeof p.batch !== 'string' ||
-      !Array.isArray(p.items) || !p.items.length) throw Error('Вариант не относится к открытой доске');
-  const alreadyAdded = () => target.objects.some(o => o.variantBatch === p.batch);
-  if (alreadyAdded()) return;
-  const paper = p.variant === 'pages';
-  const objects = [];
-  for (const item of p.items){
-    const it = boardLinkPayload(item);
-    if (!it || !it.shot.css || !Number.isFinite(it.shot.css.w) || !Number.isFinite(it.shot.css.h))
-      throw Error('Нет изображения задания или листа');
-    const img = new Image();
-    img.src = it.img;
-    await img.decode();
-    const o = {id:uid(),type:'image',src:it.img,natW:img.naturalWidth,natH:img.naturalHeight,
-      locked:paper,addedAt:Date.now(),variantBatch:p.batch};
-    if (!paper){
-      o.css = it.shot.css;
-      if (it.task){
-        const {hot} = it.task;
-        if (!hot || !hotIsUsable(it.task,hot)) throw Error('Нет полей для проверки ответа');
-        o.task = it.task;
-      }
-      if (it.shot.card) o.card = it.shot.card;
-      if (it.shot.tkey) o.tkey = it.shot.tkey;
-    }
-    objects.push(o);
+function variantGroup(o){
+  return o?.variantBatch && (o.variantGroup || o.variantBatch);
+}
+// На следующем листе сохраняем отступ от края, в том числе после ручного сдвига.
+function layoutVariantCards(cards, direction, obstacles, anchor){
+  const down = direction !== 'right', sw=sheetWpx(), sh=sheetHpx();
+  const gap=Math.min(24,sw/12,sh/12), positions=[];
+  let col=clamp(Math.floor(anchor.x/sw),0,SHEET_COLS-1), row=clamp(Math.floor(anchor.y/sh),0,SHEET_ROWS-1);
+  const crossLimit = (down ? sw : sh)-gap-Math.max(...cards.map(o=>down ? o.w : o.h));
+  const cross = Math.max(gap,Math.min(down ? anchor.x-col*sw : anchor.y-row*sh,crossLimit));
+  let x=col*sw+(down ? cross : Math.max(gap,anchor.x-col*sw));
+  let y=row*sh+(down ? Math.max(gap,anchor.y-row*sh) : cross);
+  let steps=0;
+  function advance(){
+    if (++steps>=SHEET_COLS*SHEET_ROWS) throw Error('Не хватает места для варианта');
+    if (down){ if (++row===SHEET_ROWS){row=0;col=(col+1)%SHEET_COLS;} }
+    else if (++col===SHEET_COLS){col=0;row=(row+1)%SHEET_ROWS;}
+    x=col*sw+(down ? cross : gap); y=row*sh+(down ? gap : cross);
   }
-  if (!active()) throw Error('Исходная доска закрыта');
-  if (alreadyAdded()) return;
-  const sw = sheetWpx(), sh = sheetHpx(), vertical = B.pageOrder === 'v';
-  const boxes = B.objects.map(objectBBox);
-  const center = viewportCenterWorld();
-  const col = clamp(Math.floor(center.x/sw),0,SHEET_COLS-1), row = clamp(Math.floor(center.y/sh),0,SHEET_ROWS-1);
+  for (const card of cards){
+    while (true){
+      // После правки карточка может быть больше листа. Её размер сохраняем.
+      const left=col*sw+gap, top=row*sh+gap;
+      const fits=down ? y+card.h<=(row+1)*sh-gap+0.5 || y===top :
+        x+card.w<=(col+1)*sw-gap+0.5 || x===left;
+      if (!fits){advance();continue;}
+      const hit=obstacles.find(b=>b.maxX+gap>x+.5 && b.minX-gap<x+card.w-.5 && b.maxY+gap>y+.5 && b.minY-gap<y+card.h-.5);
+      if (hit){ if(down)y=hit.maxY+gap;else x=hit.maxX+gap;continue; }
+      positions.push({x,y});
+      obstacles.push({minX:x,minY:y,maxX:x+card.w,maxY:y+card.h});
+      if (down) y+=card.h+gap; else x+=card.w+gap;
+      break;
+    }
+  }
+  return positions;
+}
+// Для печати нужен целиком свободный лист, по одному на каждую страницу PDF.
+function layoutVariantPages(pages,direction,boxes,anchor){
+  const sw=sheetWpx(), sh=sheetHpx(), gap=Math.min(24,sw/12,sh/12);
+  const col=clamp(Math.floor(anchor.x/sw),0,SHEET_COLS-1), row=clamp(Math.floor(anchor.y/sh),0,SHEET_ROWS-1);
+  const vertical=direction==='down';
   const size = SHEET_COLS*SHEET_ROWS;
   let index = vertical ? col*SHEET_ROWS+row : row*SHEET_COLS+col, visited = 0;
   function nextSheet(){
@@ -8334,16 +8362,91 @@ async function insertBoardVariant(p){
     }
     throw Error('Не хватает пустых листов');
   }
+  return pages.map(o=>{
+    const sheet=nextSheet();
+    return {x:sheet.x+(sw-o.w)/2,y:sheet.y+gap};
+  });
+}
+function rearrangeVariant(selected,direction){
+  const group=variantGroup(selected);
+  if (!group || boardAccess==='view') return;
+  const cards=B.objects.filter(o=>variantGroup(o)===group);
+  if (cards.some(o=>!mayTouch(o))) return;
+  if (cards.every(o=>o.variantNumber)) cards.sort((a,b)=>a.variantNumber-b.variantNumber);
+  else cards.sort((a,b)=>a.addedAt-b.addedAt);
+  const boxes=B.objects.filter(o=>variantGroup(o)!==group).map(objectBBox);
+  const layout=selected.css ? layoutVariantCards : layoutVariantPages;
+  const positions=layout(cards,direction,boxes,cards[0].points[0]);
+  pushUndo({ids:cards.map(o=>o.id)});
+  cards.forEach((o,i)=>{o.points=[positions[i]];});
+  saveDB();scheduleRedraw();updateContextMenu();
+}
+async function insertBoardVariant(p){
+  const target = B;
+  const active = () => target && B === target && boardActive && boardAccess !== 'view' && B.kind !== 'deck' && target.id === p.boardId;
+  if (!active() || !['pages','cards'].includes(p.variant) || typeof p.batch !== 'string' ||
+      !Array.isArray(p.items) || !p.items.length) throw Error('Вариант не относится к открытой доске');
+  const alreadyAdded = () => target.objects.some(o => o.variantBatch === p.batch);
+  if (alreadyAdded()) return;
+  const paper = p.variant === 'pages';
+  const decoded = [];
+  for (const item of p.items){
+    const it = boardLinkPayload(item);
+    if (!it || !it.shot.css || !Number.isFinite(it.shot.css.w) || !Number.isFinite(it.shot.css.h))
+      throw Error('Нет изображения задания или листа');
+    const img = new Image();
+    img.src = it.img;
+    await img.decode();
+    const o = {id:uid(),type:'image',src:it.img,natW:img.naturalWidth,natH:img.naturalHeight,
+      locked:paper,addedAt:Date.now(),variantBatch:p.batch};
+    o.variantNumber = Number.isInteger(item.number) && item.number>0 ? item.number : decoded.length+1;
+    if (!paper){
+      o.css = it.shot.css;
+      o.variantGroup = typeof p.group==='string' ? p.group : p.batch;
+      if (typeof item.blockId==='string') o.variantBlock=item.blockId;
+      if (item.source && typeof item.source==='object') o.variantSource = item.source;
+      if (it.task){
+        const {hot} = it.task;
+        if (!hot || !hotIsUsable(it.task,hot)) throw Error('Нет полей для проверки ответа');
+        o.task = it.task;
+      }
+      if (it.shot.card) o.card = it.shot.card;
+      if (it.shot.tkey) o.tkey = it.shot.tkey;
+    }
+    decoded.push(o);
+  }
+  if (!active()) throw Error('Исходная доска закрыта');
+  if (alreadyAdded()) return;
+  // Если подтверждение одиночной отправки потерялось, «Все оставшиеся»
+  // может включать ту же карточку в другую пачку.
+  const present=new Set(target.objects.filter(o=>o.variantGroup===p.group).map(o=>o.variantBlock));
+  const objects=decoded.filter(o=>!o.variantBlock || !present.has(o.variantBlock));
+  if (!objects.length) return;
+  const sw = sheetWpx(), sh = sheetHpx(), vertical = B.pageOrder === 'v';
+  const boxes = B.objects.map(objectBBox);
+  const center = viewportCenterWorld();
+  const col = clamp(Math.floor(center.x/sw),0,SHEET_COLS-1), row = clamp(Math.floor(center.y/sh),0,SHEET_ROWS-1);
   const gap = Math.min(24,sw/12,sh/12), innerW = sw-2*gap, innerH = sh-2*gap;
-  let sheet = null, x = 0, y = 0, rowH = 0;
   for (const o of objects){
-    const ratio = o.natH/o.natW;
-    o.w = Math.min(paper ? innerW : o.css.w,innerW,innerH/ratio); o.h = o.w*ratio;
-    if (paper || !sheet){ sheet = nextSheet(); x = 0; y = 0; rowH = 0; }
-    if (!paper && x && x+o.w > innerW){ x = 0; y += rowH+gap; rowH = 0; }
-    if (y && y+o.h > innerH){ sheet = nextSheet(); x = 0; y = 0; rowH = 0; }
-    o.points = [{x:sheet.x+gap+(paper ? (innerW-o.w)/2 : x),y:sheet.y+gap+y}];
-    x += o.w+gap; rowH = Math.max(rowH,o.h);
+    const ratio=o.natH/o.natW;
+    o.w=Math.min(paper ? innerW : o.css.w,innerW,innerH/ratio); o.h=o.w*ratio;
+  }
+  if (paper){
+    const direction=p.layout || (vertical?'down':'right');
+    const positions=layoutVariantPages(objects,direction,boxes,center);
+    objects.forEach((o,i)=>{o.points=[positions[i]];});
+  }
+  if (!paper){
+    const group=variantGroup(objects[0]), direction=p.layout==='right'?'right':'down';
+    const previous=B.objects.filter(o=>variantGroup(o)===group);
+    const last=previous.at(-1);
+    let anchor={x:col*sw+gap,y:row*sh+gap};
+    if (last){
+      const pt=last.points[0];
+      anchor={x:pt.x+(direction==='right'?last.w+gap:0),y:pt.y+(direction==='down'?last.h+gap:0)};
+    }
+    const positions=layoutVariantCards(objects,direction,boxes,anchor);
+    objects.forEach((o,i)=>{o.points=[positions[i]];});
   }
   pushUndo({ids:[]});
   for (const o of objects) B.objects.push(o);
@@ -8850,7 +8953,13 @@ const TASK_MIN_CW = 220, TASK_MAX_CW = 1400;   // ширина карточки,
 // 0,2; с прежним пределом угол маркера «прыгал» бы вверх при первом касании
 const TASK_MIN_S = 0.15, TASK_MAX_S = 3.5;
 const taskWidthPreview = new Map();            // id → { w (доска), side, busy }
-function taskCanReflow(o){ return !!(o && o.type === 'image' && o.css && o.css.w && o.gen && o.gen.html != null); }
+function variantCanReflow(o){
+  return !!(o?.css && variantGroup(o) && (o.variantSource || /^fipi:/.test(o.tkey || '')));
+}
+function taskCanReflow(o){ return !!(o?.type === 'image' && o.css?.w && (o.gen?.html != null || variantCanReflow(o))); }
+function variantResizeRole(role){ return ['in','is','iw','ie','nw','ne','sw','se'].includes(role); }
+function leftResize(role){ return role==='iw' || role==='nw' || role==='sw'; }
+function topResize(role){ return role==='in' || role==='nw' || role==='ne'; }
 // ширина карточки на доске worldW при масштабе s → ширина узла cw для снимка
 function taskCwFor(css, s, worldW){
   const cardW = Math.max(TASK_MIN_CW, Math.min(TASK_MAX_CW, worldW / s));
@@ -8875,31 +8984,42 @@ async function shotTaskAtWidth(g, task, withSol, cw){
     if (restore) restore();
   }
 }
-function reflowTaskWidth(id, worldW, side){
+function reflowTaskWidth(id, worldW, side, requestedH){
   const run = async () => {
     const obj = taskObjById(id);
     if (!taskCanReflow(obj)) throw new Error('нет вёрстки задания');
     const g = obj.gen, boardAtStart = B;
     const s = obj.w / obj.css.w;
     const cw = taskCwFor(obj.css, s, worldW);
-    const shot = await shotTaskAtWidth(g, obj.task, !!obj.sol, cw);
-    const o = taskObjById(id);
-    if (!o || B !== boardAtStart) throw new Error('доска сменилась');
+    const beforeSrc=obj.src, beforeW=obj.w, beforeH=obj.h;
+    let source=obj.variantSource, minH=obj.variantMinH || 0, shot;
+    if (variantCanReflow(obj)){
+      if (!source) source=await BoardVariantCard.findOld(obj.tkey);
+      if (!source) throw Error('Исходное условие не найдено в банке');
+      const group=B.objects.filter(o=>variantGroup(o)===variantGroup(obj));
+      const number=obj.variantNumber || group.indexOf(obj)+1;
+      if (requestedH!=null) minH=Math.round(requestedH/s);
+      shot=await BoardVariantCard.shot(source,obj.task,number,cw,minH);
+    } else shot=await shotTaskAtWidth(g,obj.task,!!obj.sol,cw);
     // живые поля обязаны найтись и на перестроенном — иначе лучше оставить как было
-    if (o.task && !shot.hot) throw new Error('на перестроенном задании не нашлось поле ответа');
+    if (obj.task && !shot.hot) throw new Error('на перестроенном задании не нашлось поле ответа');
     // картинку грузим в кэш доски заранее: иначе на кадр-другой вместо
     // задания мелькнула бы заглушка «Загрузка…»
     const im = getImg(shot.dataUrl);
     if (!(im.complete && im.naturalWidth)) await new Promise(r => { im.addEventListener('load', r, { once: true }); im.addEventListener('error', r, { once: true }); });
+    const o=taskObjById(id);
+    if (!o || o!==obj || B!==boardAtStart || o.src!==beforeSrc || o.w!==beforeW || o.h!==beforeH) throw Error('Карточка изменилась');
     const size = { w: im.naturalWidth || 300, h: im.naturalHeight || 200 };
     const nw = shot.css.w * s, nh = shot.css.h * s;
-    const x = side === 'iw' ? o.points[0].x + o.w - nw : o.points[0].x;
+    const x = leftResize(side) ? o.points[0].x + o.w - nw : o.points[0].x;
+    const y = topResize(side) ? o.points[0].y + o.h - nh : o.points[0].y;
+    if (source){ o.variantSource=source; o.variantMinH=minH; }
     const oldSrc = o.src;
     o.src = shot.dataUrl; o.natW = size.w; o.natH = size.h;
     // прежний снимок в памяти не держим (раскрытая картинка весит много,
     // раздел 6 HANDOFF); понадобится отмене — загрузится заново
     if (!B.objects.some(x => x.src === oldSrc)) delete imgCache[oldSrc];
-    o.points[0] = { x, y: o.points[0].y };
+    o.points[0] = { x, y };
     o.w = nw; o.h = nh;
     if (shot.card && shot.card.r > 0) o.card = shot.card;
     o.css = Object.assign({}, shot.css, { cw });
@@ -8920,16 +9040,21 @@ function touchTaskImage(o){
 }
 function finishTaskWidthDrag(id){
   const pv = taskWidthPreview.get(id);
-  if (!pv) return;
+  if (!pv || pv.busy) return;
   const o = taskObjById(id);
-  if (!o || Math.abs(pv.w - o.w) < 1){ taskWidthPreview.delete(id); scheduleRedraw(); return; }
+  if (!o || (Math.abs(pv.w-o.w)<1 && (pv.h==null || Math.abs(pv.h-o.h)<1))){ taskWidthPreview.delete(id); scheduleRedraw(); return; }
   pv.busy = true; scheduleRedraw();
-  reflowTaskWidth(id, pv.w, pv.side)
+  reflowTaskWidth(id,pv.w,pv.side,pv.h)
     .catch(err => {
       console.error('[доска] не удалось перестроить задание под ширину', err);
-      if (taskEls.get(id)) taskFlash(id, 'Не получилось изменить ширину — попробуйте ещё раз');
+      if (taskEls.get(id)) taskFlash(id, 'Не получилось изменить размер — попробуйте ещё раз');
+      else showLinkToast('Не получилось изменить размер задания');
     })
-    .finally(() => { taskWidthPreview.delete(id); scheduleRedraw(); });
+    .finally(() => {
+      // Учитель мог уже потянуть другую сторону той же карточки.
+      if (taskWidthPreview.get(id)===pv) taskWidthPreview.delete(id);
+      scheduleRedraw();
+    });
 }
 
 /* ── живые элементы поверх заданий ── */
@@ -12096,6 +12221,7 @@ function updateContextMenu(){
   sel.forEach(o => { const b=objectBBox(o); minX=Math.min(minX,b.minX); minY=Math.min(minY,b.minY); maxX=Math.max(maxX,b.maxX); maxY=Math.max(maxY,b.maxY); });
   const p0 = worldToScreen({x:minX,y:minY}), p1 = worldToScreen({x:maxX,y:maxY});
   menu.classList.add('open');
+  document.getElementById('bdVariantLayout').hidden = sel.length!==1 || !variantGroup(sel[0]) || boardAccess==='view';
   const menuW = menu.offsetWidth || 200, menuH = menu.offsetHeight || 300;
   // меню стоит на экране (position:fixed), а p0/p1 — в координатах холста;
   // с промпта №68 холст может начинаться правее панели тренажёров
@@ -12135,7 +12261,10 @@ document.getElementById('bdCtxMenu').addEventListener('click', (e) => {
   const act = e.target.closest('button') && e.target.closest('button').dataset.act;
   if (!act) return;
   const sel = getSelectedObjects();
-  if (act === 'move'){
+  if (act==='variant-down' || act==='variant-right'){
+    try { rearrangeVariant(sel[0],act==='variant-down'?'down':'right'); }
+    catch(e){ showLinkToast(e.message); }
+  } else if (act === 'move'){
     if (sel.length) pendingMoveArmed = true;
   } else if (act === 'delete'){
     deleteSelected();

@@ -1971,6 +1971,7 @@ function resolveBasketTexInHtml(html){
     <button data-act="paste">Вставить</button>
     <button data-act="savelib" id="bdCtxSaveLib">Сохранить в библиотеку</button>
     <button data-act="group" id="bdCtxGroup">Объединить в группу</button>
+    <div id="bdVariantLayout" hidden><button data-act="variant-down">Весь вариант вниз ↓</button><button data-act="variant-right">Весь вариант вправо →</button></div>
     <button data-act="pin" id="bdCtxPin">Закрепить</button>
     <button data-act="fig" id="bdCtxFig" style="display:none">Элементы фигуры…</button>
     <div class="bd-ctx-rotate" id="bdCtxRotate">
@@ -2095,6 +2096,9 @@ function resolveBasketTexInHtml(html){
 <script src="subjects-catalog.js"></script>
 <script src="task-key.js"></script>
 <script src="trainer-tasks.js"></script>
+<script src="card-render.js"></script>
+<script src="generated-card.js"></script>
+<script src="board-variant-card.js"></script>
 <!-- снятие задания для доски — общее со вкладкой-панелью boards-panel.html;
      после trainer-tasks.js (зовёт его), до boards-core.js -->
 <script src="trainer-capture.js"></script>
