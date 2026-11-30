@@ -8284,7 +8284,79 @@ function boardLinkPayload(p){
       // ключ задания для журнала кабинета (А1/Б3); кривой — просто без ключа
       tkey: (typeof p.tkey === 'string' && /^[a-z0-9_]+:[^\s]{1,190}$/.test(p.tkey)) ? p.tkey : undefined } };
 }
+// Планируем сразу всю пачку: если доску сменили или места не хватило,
+// в ней не должен остаться кусок варианта. Лист с любыми записями пропускаем.
+async function insertBoardVariant(p){
+  const target = B;
+  const active = () => target && B === target && boardActive && boardAccess !== 'view' && B.kind !== 'deck' && target.id === p.boardId;
+  if (!active() || !['pages','cards'].includes(p.variant) || typeof p.batch !== 'string' ||
+      !Array.isArray(p.items) || !p.items.length) throw Error('Вариант не относится к открытой доске');
+  const alreadyAdded = () => target.objects.some(o => o.variantBatch === p.batch);
+  if (alreadyAdded()) return;
+  const paper = p.variant === 'pages';
+  const objects = [];
+  for (const item of p.items){
+    const it = boardLinkPayload(item);
+    if (!it || !it.shot.css || !Number.isFinite(it.shot.css.w) || !Number.isFinite(it.shot.css.h))
+      throw Error('Нет изображения задания или листа');
+    const img = new Image();
+    img.src = it.img;
+    await img.decode();
+    const o = {id:uid(),type:'image',src:it.img,natW:img.naturalWidth,natH:img.naturalHeight,
+      locked:paper,addedAt:Date.now(),variantBatch:p.batch};
+    if (!paper){
+      o.css = it.shot.css;
+      if (it.task){
+        const {hot} = it.task;
+        if (!hot || !hotIsUsable(it.task,hot)) throw Error('Нет полей для проверки ответа');
+        o.task = it.task;
+      }
+      if (it.shot.card) o.card = it.shot.card;
+      if (it.shot.tkey) o.tkey = it.shot.tkey;
+    }
+    objects.push(o);
+  }
+  if (!active()) throw Error('Исходная доска закрыта');
+  if (alreadyAdded()) return;
+  const sw = sheetWpx(), sh = sheetHpx(), vertical = B.pageOrder === 'v';
+  const boxes = B.objects.map(objectBBox);
+  const center = viewportCenterWorld();
+  const col = clamp(Math.floor(center.x/sw),0,SHEET_COLS-1), row = clamp(Math.floor(center.y/sh),0,SHEET_ROWS-1);
+  const size = SHEET_COLS*SHEET_ROWS;
+  let index = vertical ? col*SHEET_ROWS+row : row*SHEET_COLS+col, visited = 0;
+  function nextSheet(){
+    while (visited++ < size){
+      const n = index++ % size;
+      const c = vertical ? Math.floor(n/SHEET_ROWS) : n%SHEET_COLS;
+      const r = vertical ? n%SHEET_ROWS : Math.floor(n/SHEET_COLS);
+      const x = c*sw, y = r*sh;
+      if (!boxes.some(b => b.maxX >= x && b.minX < x+sw && b.maxY >= y && b.minY < y+sh)) return {x,y};
+    }
+    throw Error('Не хватает пустых листов');
+  }
+  const gap = Math.min(24,sw/12,sh/12), innerW = sw-2*gap, innerH = sh-2*gap;
+  let sheet = null, x = 0, y = 0, rowH = 0;
+  for (const o of objects){
+    const ratio = o.natH/o.natW;
+    o.w = Math.min(paper ? innerW : o.css.w,innerW,innerH/ratio); o.h = o.w*ratio;
+    if (paper || !sheet){ sheet = nextSheet(); x = 0; y = 0; rowH = 0; }
+    if (!paper && x && x+o.w > innerW){ x = 0; y += rowH+gap; rowH = 0; }
+    if (y && y+o.h > innerH){ sheet = nextSheet(); x = 0; y = 0; rowH = 0; }
+    o.points = [{x:sheet.x+gap+(paper ? (innerW-o.w)/2 : x),y:sheet.y+gap+y}];
+    x += o.w+gap; rowH = Math.max(rowH,o.h);
+  }
+  pushUndo({ids:[]});
+  for (const o of objects) B.objects.push(o);
+  saveDB(); scheduleRedraw();
+  const first = objects[0];
+  // Учитель, вернувшись из каталога, сразу увидит начало варианта.
+  revealWorldRect({...first.points[0],w:first.w,h:first.h});
+  if (!paper && window.BoardMemory) objects.forEach(o => BoardMemory.taskAdded(o));
+  showLinkToast((paper ? 'Добавлено листов: ' : 'Добавлено заданий: ') + objects.length);
+  boardLink.stateChanged();
+}
 async function boardLinkInsert(p, dev){
+  if (p && p.variant) return insertBoardVariant(p);
   const it = boardLinkPayload(p);
   if (!it) throw new Error('задание пришло в неверном виде');
   await insertTaskImage(it.img, it.task, it.gen, null, it.shot, it.cw);
@@ -8304,7 +8376,7 @@ function boardLinkState(){
   }
   // плотность снимка — как у встроенной панели этой доски: задание с
   // телефона не должно весить больше такого же отсюда
-  return { ref, board: B ? (B.name || '') : '', scale: ttCaptureScale() };
+  return { ref, board: B ? (B.name || '') : '', variants: !!B && B.kind !== 'deck' && boardAccess !== 'view', scale: ttCaptureScale() };
 }
 function boardLinkAsk(dev){
   return new Promise(resolve => {
@@ -8422,7 +8494,9 @@ document.getElementById('linkChangeCode').addEventListener('click', () => { if (
 function openPanelElsewhere(asWindow){
   if (!boardLink) return;
   boardLink.linkLocalPanel();
-  const href = boardLinkPanelUrl('');
+  const panel = new URL(boardLinkPanelUrl(''));
+  panel.searchParams.set('board', B.id);
+  const href = panel.href;
   const url = window.StudentMemory?.handoffUrl(href) || href;
   // окно — компьютерного размера: на широком панель показывает тренажёр
   // «по-компьютерному» (boards-panel.html, DESKTOP_MIN_W)

@@ -344,6 +344,19 @@ html.rv-on{overflow:hidden;}
   .link-box .field{min-width:0;flex:1 1 100%;}
   .res-scroll{max-width:100%;}
 }
+
+#wkBoardActions[hidden],.wb-dialog [hidden]{display:none!important}
+.wb-dialog{margin:auto;color:var(--pencil);background:var(--bg,#fff);border:1px solid var(--glass-border);border-radius:16px;padding:22px;width:min(760px,94vw);max-height:90vh;box-sizing:border-box;overflow:auto}
+.wb-dialog::backdrop{background:rgba(20,30,50,.4);backdrop-filter:blur(3px)}
+.wb-dialog header,.wb-options,.wb-foot{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.wb-dialog h2{margin:4px 0}.wb-dialog header{margin-bottom:15px}
+#wbDestination{color:var(--ink);font-weight:700}#wbCount{color:var(--muted-2)}
+#wbMain{display:grid;grid-template-columns:1.25fr 1fr;gap:18px}
+.wb-actions,.wb-groups{display:flex;flex-direction:column;gap:8px}.wb-groups{max-height:45vh;overflow:auto;font-size:14px}
+.wb-pages{display:flex;gap:12px;overflow:auto;background:#e6eaf0;padding:12px;margin:12px 0;border-radius:9px}
+.wb-pages:empty{display:none}.wb-pages figure{margin:0;text-align:center;font-size:12px;color:#33445b}.wb-pages img{display:block;height:min(41vh,340px);width:auto;box-shadow:0 1px 5px #28374a44}
+.wb-foot{justify-content:flex-end}.wb-options{justify-content:flex-start}#wbStatus{margin:10px 0 0}#wbStatus:empty{display:none}
+@media(max-width:600px){#wbMain{grid-template-columns:1fr}.wb-groups{max-height:22vh}}
 </style>
 <link rel="stylesheet" href="cabinet-nav.css">
 <script defer src="cabinet-nav.js"></script>
@@ -383,6 +396,7 @@ html.rv-on{overflow:hidden;}
     <div class="ed-top">
       <button class="btn quiet small" id="edBack">← Все работы</button>
       <h2 id="edHead">Новая работа</h2>
+      <button class="btn small" id="wkBoardActions" hidden>На доску…</button>
       <button class="btn quiet small" id="edBuild" title="Набрать номера и прототипы экзамена и дописать их группами в эту работу">Собрать вариант</button>
     </div>
     <div class="ed">
@@ -499,6 +513,7 @@ html.rv-on{overflow:hidden;}
     <div class="ed-top">
       <button class="btn quiet small" id="bdBack">← Назад</button>
       <h2 id="bdHead">Собрать вариант</h2>
+      <span id="wkBoardName" class="auth-note"></span>
     </div>
     <div class="panel bd-top" id="bdTop">
       <label>По сколько <input type="number" id="bdEach" min="1" max="30" value="1" title="Сколько заданий брать по каждой строке Набора — применяется ко всем строкам"></label>
@@ -586,6 +601,8 @@ html.rv-on{overflow:hidden;}
 <script src="card-render.js"></script>
 <script src="generated-card.js"></script>
 <script src="variant-set.js"></script>
+<script src="board-link.js"></script>
+<script src="work-board-variant.js"></script>
 <script defer src="works-fipi-offline.js"></script>
 <script src="video-links.js"></script>
 <script src="video-player.js"></script>
@@ -930,6 +947,18 @@ $('wkPrint').addEventListener('click', () => WorkPrint.ask(() => {
   return { key: E.id || 'new', title: E.title.trim() || C.kindLabel(E.kind, E.settings), variants: E.variants.map(v => ({ num: v.num, blocks: v.blocks })) };
 }));
 
+const boardVariant = WorkBoardVariant.connect({
+  notice: toast,
+  current: () => {
+    const variant = curVar();
+    const blocks = (variant?.blocks || []).filter(isTask);
+    if (!blocks.length) throw Error('В этом варианте пока нет заданий.');
+    if (blocks.some(b => b._gen === 'fail')) throw Error('Одно из заданий не собралось. Обновите его в редакторе.');
+    if (blocks.some(b => b._gen)) throw Error('Задания ещё собираются. Подождите немного.');
+    return { title: E.title.trim() || C.kindLabel(E.kind, E.settings), key: E.id || 'new', variants: [{num: variant.num, blocks}] };
+  },
+  save: async () => { await save(); if (E.id) $('wkLinkBox').scrollIntoView({block:'center'}); }
+});
 function renderVariants(){
   const box = $('wkVariants');
   box.innerHTML = '';
@@ -3571,6 +3600,10 @@ async function buildGo(){
       // группы вариантов 2+ — по плану мест (variantPlan): без повторов между вариантами
       E.variants.forEach(syncVariant);
       E.cur = 0; renderVariants(); renderTasks(); renderLink();
+    }
+    if (boardVariant && made && !$('scrEdit').hidden){
+      while (gens.size) await Promise.allSettled([...gens.values()]);
+      if (!$('scrEdit').hidden) boardVariant.open();
     }
     toastAction('Собрано групп: ' + made + (left.length ? '. В наборе осталось несобранных строк: ' + left.length : '. Набор очищен'), 'Вернуть набор', () => { VS.replace(saved); toast('Набор возвращён'); }, 10000);
   } finally { BD.busy = false; }

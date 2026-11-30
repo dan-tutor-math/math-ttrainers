@@ -507,7 +507,7 @@
     function stateMsg(){
       let st = {};
       try { st = opts.state() || {}; } catch (e) {}
-      return { ref: st.ref || null, board: st.board || '', scale: st.scale || null, queue: queue.length + (working ? 1 : 0),
+      return { variants: !!st.variants, ref: st.ref || null, board: st.board || '', scale: st.scale || null, queue: queue.length + (working ? 1 : 0),
         pending: queue.map(q => q.m.id).concat(working ? [working.m.id] : []) };
     }
     function onWork(key, ch, m){
@@ -718,9 +718,11 @@
      а хранилище маленькое; закрыли панель — честно теряем, она это видно
      показывает счётчиком до закрытия. Повтор безопасен: у задания свой id,
      и доска второй раз его не вставит (doneMap). */
-  function createClient(opts){
+  function createClient(opts = {}){
     const me = newId();
     let link = lsGet(LS_PANEL, null);
+    if (opts.boardId && link?.boardId !== opts.boardId)
+      link = panelLinks().find(item => item.boardId === opts.boardId) || null;
     if (!link || typeof link.key !== 'string') link = null;
     // ключ с этапа 1 (до списка досок) — в список, чтобы не потерялся
     if (link && !panelLinks().some(x => x.key === link.key)) rememberPanelLink(link);
@@ -733,7 +735,7 @@
     const online = () => !!link && Date.now() - lastPong < ONLINE_TTL_MS;
     const mine = (o) => !!link && o.key === link.key;
     const snapshot = () => ({
-      paired: !!link, online: online(), revoked: revokedFlag, board,
+      paired: !!link, online: online(), revoked: revokedFlag, board, boardId: link?.boardId || null,
       deviceName: link ? link.name : '',
       boardName: link ? (link.board || '') : '',
       // не дошло до доски (ещё не слали или ответа нет): доска не в сети —
@@ -751,7 +753,7 @@
       if (m.t === 'pong'){
         const was = online();
         lastPong = Date.now();
-        board = { ref: m.ref || null, board: m.board || '', scale: m.scale || null, queue: m.queue || 0 };
+        board = { variants: !!m.variants, ref: m.ref || null, board: m.board || '', scale: m.scale || null, queue: m.queue || 0 };
         // доску переименовали — в списке досок панели тоже
         if (link && m.board && link.board !== m.board){
           link.board = m.board;
@@ -830,7 +832,7 @@
     // панели. Подхватываем, только если своего нет: уже подключённая вкладка
     // молча на чужой ключ не переходит
     window.addEventListener('storage', (e) => {
-      if (e.key !== LS_PANEL || link) return;
+      if (e.key !== LS_PANEL || link || opts.boardId) return;
       const l = lsGet(LS_PANEL, null);
       if (l && typeof l.key === 'string'){ link = l; revokedFlag = false; openWork(); tick(); }
     });

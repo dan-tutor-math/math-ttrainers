@@ -548,7 +548,7 @@
   // PDF-файл: каждый лист — страница А4 нужной ориентации. Вектором (work-pdf.js);
   // не вышло — прежним путём, картинками (html2canvas + jsPDF), чтобы файл всё равно был.
   // Как собран последний PDF — WorkPrint.lastPdf (для тестов и разбора жалоб)
-  async function download(work, what, orient) {
+  async function pdfFile(work, what, orient, requireContent = false) {
     orient = orient === 'landscape' ? 'landscape' : 'portrait';
     const L = window.MathhLibs;
     const sheets = await build(work, what, orient);
@@ -557,14 +557,17 @@
     const name = safeName(work.title) + (vs.length > 1 ? '' : (vs[0] && vs[0].num > 1 ? ' — вариант ' + vs[0].num : '')) + '.pdf';
     const shot = async sh => { const h2c = await L.load('html2canvas'); return h2c(sh, { scale: 2, backgroundColor: '#ffffff', useCORS: true, logging: false }); };
     try {
+      if (requireContent && (root.querySelector('.wp-noimg') ||
+          [...root.querySelectorAll('img')].some(img => !img.naturalWidth)))
+        throw Error('Не все условия или рисунки загрузились. Повторите подготовку листов.');
       let vecErr = null;
       try {
         await preloadPdf();
         const out = await window.WorkPDF.make(sheets, { title: work.title || 'Работа', rasterize: shot });
-        saveBytes(out.bytes, name);
+
         WorkPrint.lastPdf = { mode: 'vector', pages: out.pages, sheets: sheets.length, missing: out.missing, images: out.images, size: out.bytes.length };
         if (out.missing.length) console.warn('[печать] в PDF нет шрифта для символов:', out.missing.join(' '));
-        return sheets.length;
+        return { bytes: out.bytes, name, pages: sheets.length };
       } catch (e) { vecErr = e; console.error('[печать] векторный PDF не собрался — собираю картинками', e); }
       if (!L) throw new Error('нет lazy-libs.js');
       const [h2c, lib] = await Promise.all([L.load('html2canvas'), L.load('jspdf')]);
@@ -577,10 +580,15 @@
         if (i) doc.addPage('a4', o);
         doc.addImage(cv.toDataURL('image/jpeg', 0.92), 'JPEG', 0, 0, W, H, undefined, 'FAST');
       }
-      doc.save(name);
+      const bytes = doc.output('arraybuffer');
       WorkPrint.lastPdf = { mode: 'raster', pages: sheets.length, sheets: sheets.length, error: String((vecErr && vecErr.message) || vecErr) };
-      return sheets.length;
+      return { bytes, name, pages: sheets.length };
     } finally { root.innerHTML = ''; root.className = ''; }
+  }
+  async function download(work, what, orient) {
+    const file = await pdfFile(work, what, orient);
+    saveBytes(file.bytes, file.name);
+    return file.pages;
   }
   // Экран заполнения: листы бланков на странице, клетки вводятся и сохраняются
   // сами (localStorage); отсюда же — печать и PDF с вписанным
@@ -696,6 +704,6 @@
     return d;
   }
 
-  const WorkPrint = { correctText, info, specOf, examOf, officialSet, build, render, print, download, ask, fill, blankState, isTask, lastPdf: null, cardBase: null };
+  const WorkPrint = { correctText, info, specOf, examOf, officialSet, build, render, print, download, pdfFile, saveBytes, cardsOf, ask, fill, blankState, isTask, lastPdf: null, cardBase: null };
   window.WorkPrint = WorkPrint;
 })();

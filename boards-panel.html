@@ -123,6 +123,7 @@ body.bp-desktop .bp-frame-resize{display:block;}
 </div>
 
 <div class="bp-list" id="bpList">
+  <button class="bp-btn" id="bpBuild" hidden>Собрать вариант</button>
   <input type="text" class="bd-trainers-search" id="bpSearch" placeholder="Поиск тренажёра…">
   <div class="bd-trainers-groups" id="bpGroups"></div>
   <button class="bp-link" id="bpSwitch" style="display:none">Другая доска…</button>
@@ -185,6 +186,7 @@ body.bp-desktop .bp-frame-resize{display:block;}
   let st = null;
   function renderStatus(s){
     st = s;
+    $('bpBuild').hidden = !s.paired || !s.boardId || (s.online && !s.board.variants);
     const dot = $('bpDot'), txt = $('bpStatusText');
     dot.className = 'bp-dot' + (s.paired ? (s.online ? ' on' : ' off') : '');
     const bn = s.board.board || s.boardName;
@@ -203,7 +205,11 @@ body.bp-desktop .bp-frame-resize{display:block;}
     $('bpSwitch').textContent = (s.boardName ? 'Доска «' + s.boardName + '»' : 'Доска') + ' — сменить…';
     if (!s.paired) document.body.classList.add('bp-pairing');
   }
-  const client = BoardLink.createClient({ onChange: renderStatus });
+  const client = BoardLink.createClient({ onChange: renderStatus, boardId: new URLSearchParams(location.search).get('board') });
+  $('bpBuild').addEventListener('click', () => {
+    const id = client.state().boardId;
+    if (id) location.href = 'works.html?board=' + encodeURIComponent(id) + '#/build';
+  });
 
   function renderBoards(){
     const links = client.links();
