@@ -32,7 +32,7 @@ window.EGE_BASE_FIPI.tasks[17] = {
    "fipi": "000B44",
    "group": "equation_picture",
    "answer": "7",
-   "text": "<p>Найдите корень уравнения <div class=\"ege-fig\"><img src=\"ege-base-fipi-img/000B44_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p>",
+   "text": "<p>Найдите корень уравнения <img src=\"ege-base-fipi-img/000B44_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></p>",
    "steps": [
     "log₂(x − 3)",
     "2",
@@ -367,7 +367,7 @@ window.EGE_BASE_FIPI.tasks[17] = {
    "fipi": "12BCD9",
    "group": "equation_picture",
    "answer": "50",
-   "text": "<p>Найдите корень уравнения <div class=\"ege-fig\"><img src=\"ege-base-fipi-img/12BCD9_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p>",
+   "text": "<p>Найдите корень уравнения <img src=\"ege-base-fipi-img/12BCD9_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></p>",
    "steps": [
     "log₇(x − 1)",
     "2",
@@ -810,7 +810,7 @@ window.EGE_BASE_FIPI.tasks[17] = {
    "fipi": "303CC4",
    "group": "equation_picture",
    "answer": "12",
-   "text": "<p>Найдите корень уравнения <sub><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/303CC4_1.gif\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></sub></p>",
+   "text": "<p>Найдите корень уравнения <sub><img src=\"ege-base-fipi-img/303CC4_1.gif\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></sub></p>",
    "steps": [
     "log₃(x − 3)",
     "2",
@@ -1776,7 +1776,7 @@ window.EGE_BASE_FIPI.tasks[17] = {
    "fipi": "67E07E",
    "group": "equation_picture",
    "answer": "4",
-   "text": "<p>Найдите корень уравнения <sub><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/67E07E_1.gif\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></sub> </p>",
+   "text": "<p>Найдите корень уравнения <sub><img src=\"ege-base-fipi-img/67E07E_1.gif\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></sub> </p>",
    "steps": [
     "√(13 − x)",
     "3",
@@ -1887,7 +1887,7 @@ window.EGE_BASE_FIPI.tasks[17] = {
    "fipi": "7038B4",
    "group": "equation_picture",
    "answer": "1",
-   "text": "<p>Найдите корень уравнения <sub><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/7038B4_1.gif\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></sub></p>",
+   "text": "<p>Найдите корень уравнения <sub><img src=\"ege-base-fipi-img/7038B4_1.gif\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></sub></p>",
    "steps": [
     "3ˣ + 6·3ˣ",
     "21",
@@ -2838,7 +2838,7 @@ window.EGE_BASE_FIPI.tasks[17] = {
    "fipi": "9E46FC",
    "group": "equation_picture",
    "answer": "8",
-   "text": "<p>Найдите корень уравнения <sub><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/9E46FC_1.gif\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></sub></p>",
+   "text": "<p>Найдите корень уравнения <sub><img src=\"ege-base-fipi-img/9E46FC_1.gif\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></sub></p>",
    "steps": [
     "log₂(x − 4)",
     "2",
@@ -3337,7 +3337,7 @@ window.EGE_BASE_FIPI.tasks[17] = {
    "fipi": "B24E2D",
    "group": "equation_picture",
    "answer": "-6",
-   "text": "<p>Найдите корень уравнения <sub><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/B24E2D_1.gif\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></sub> </p>",
+   "text": "<p>Найдите корень уравнения <sub><img src=\"ege-base-fipi-img/B24E2D_1.gif\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></sub> </p>",
    "steps": [
     "√(13 − 2x)",
     "5",
@@ -3813,7 +3813,7 @@ window.EGE_BASE_FIPI.tasks[17] = {
    "fipi": "BFC8A4",
    "group": "equation_picture",
    "answer": "28",
-   "text": "<p>Найдите корень уравнения <sub><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/BFC8A4_1.gif\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></sub></p>",
+   "text": "<p>Найдите корень уравнения <sub><img src=\"ege-base-fipi-img/BFC8A4_1.gif\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></sub></p>",
    "steps": [
     "log₅(x − 3)",
     "2",
@@ -4042,7 +4042,7 @@ window.EGE_BASE_FIPI.tasks[17] = {
    "fipi": "C4C9D9",
    "group": "equation_picture",
    "answer": "-3",
-   "text": "<p>Найдите корень уравнения <sub><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/C4C9D9_1.gif\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></sub></p>",
+   "text": "<p>Найдите корень уравнения <sub><img src=\"ege-base-fipi-img/C4C9D9_1.gif\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></sub></p>",
    "steps": [
     "log₂(5x + 32)",
     "log₂17",
@@ -4334,7 +4334,7 @@ window.EGE_BASE_FIPI.tasks[17] = {
    "fipi": "D92B9E",
    "group": "equation_picture",
    "answer": "1",
-   "text": "<p>Найдите корень уравнения <sub><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/D92B9E_1.gif\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></sub></p>",
+   "text": "<p>Найдите корень уравнения <sub><img src=\"ege-base-fipi-img/D92B9E_1.gif\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></sub></p>",
    "steps": [
     "2ˣ + 5·2ˣ",
     "12",

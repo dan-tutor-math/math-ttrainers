@@ -2106,7 +2106,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
    "fipi": "420E00",
    "group": "powers",
    "answer": "56",
-   "text": "<p>Найдите значение выражения <sub><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/420E00_1.gif\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></sub> </p>",
+   "text": "<p>Найдите значение выражения <sub><img src=\"ege-base-fipi-img/420E00_1.gif\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></sub> </p>",
    "steps": [
     "2^(log₂7 + 3) = 7·8"
    ]
@@ -2690,6 +2690,18 @@ window.EGE_BASE_FIPI.tasks[16] = {
     "$5 \\cdot 1000 = 5000$.",
     "$\\frac{9}{5} \\cdot \\frac{1}{100} = \\frac{9}{500}$.",
     "$5000 \\cdot \\frac{9}{500} = 90$."
+   ]
+  },
+  {
+   "id": "16.fipi.532A7C764F85B0F54D2C21D8EBD52A1E",
+   "fipi": "532A7C764F85B0F54D2C21D8EBD52A1E",
+   "group": "trig",
+   "answer": "1",
+   "text": "<p>Найдите значение выражения  $\\operatorname{tg} 80^\\circ \\cdot \\operatorname{ctg} 80^\\circ$.</p>",
+   "steps": [
+    "У угла $80^\\circ$ синус и косинус отличны от нуля.",
+    "$\\tan80^\\circ=\\dfrac{\\sin80^\\circ}{\\cos80^\\circ}$, $\\cot80^\\circ=\\dfrac{\\cos80^\\circ}{\\sin80^\\circ}$.",
+    "$\\dfrac{\\sin80^\\circ}{\\cos80^\\circ}\\cdot\\dfrac{\\cos80^\\circ}{\\sin80^\\circ}=1$."
    ]
   },
   {
@@ -3986,7 +3998,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
    "fipi": "825EFC",
    "group": "powers",
    "answer": "1",
-   "text": "<p>Найдите значение выражения <sub><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/825EFC_1.gif\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></sub></p>",
+   "text": "<p>Найдите значение выражения <sub><img src=\"ege-base-fipi-img/825EFC_1.gif\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></sub></p>",
    "steps": [
     "2·log₂($\\dfrac{1}{2}$) + 3·log₃3 = −2 + 3"
    ]
@@ -7637,7 +7649,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
    "fipi": "F4ACA9",
    "group": "powers",
    "answer": "-1",
-   "text": "<p>Найдите значение выражения <sub><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/F4ACA9_1.gif\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></sub> </p>",
+   "text": "<p>Найдите значение выражения <sub><img src=\"ege-base-fipi-img/F4ACA9_1.gif\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></sub> </p>",
    "steps": [
     "2·log₂2 + 3·log₃($\\dfrac{1}{3}$) = 2 − 3"
    ]

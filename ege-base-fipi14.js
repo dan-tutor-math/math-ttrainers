@@ -2714,7 +2714,7 @@ window.EGE_BASE_FIPI.tasks[14] = {
    "fipi": "5FB639",
    "group": "expressions",
    "answer": "-2",
-   "text": "<p>Найдите значение выражения <div class=\"ege-fig\"><img src=\"ege-base-fipi-img/5FB639_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div>.</p>",
+   "text": "<p>Найдите значение выражения <img src=\"ege-base-fipi-img/5FB639_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\">.</p>",
    "steps": [
     "(3,7 − 8,1)/2,2 = $\\dfrac{−4,4}{2,2}$"
    ]
@@ -3331,7 +3331,7 @@ window.EGE_BASE_FIPI.tasks[14] = {
    "fipi": "72A27D",
    "group": "expressions",
    "answer": "8",
-   "text": "<p>Найдите значение выражения <sub><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/72A27D_1.gif\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></sub> </p>",
+   "text": "<p>Найдите значение выражения <sub><img src=\"ege-base-fipi-img/72A27D_1.gif\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></sub> </p>",
    "steps": [
     "$\\dfrac{3}{7}$ : $\\dfrac{1}{21}$ − 1 = 9 − 1"
    ]
@@ -3658,7 +3658,7 @@ window.EGE_BASE_FIPI.tasks[14] = {
    "fipi": "7D0841",
    "group": "expressions",
    "answer": "11",
-   "text": "<p>Найдите значение выражения <sub><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/7D0841_1.gif\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></sub></p>",
+   "text": "<p>Найдите значение выражения <sub><img src=\"ege-base-fipi-img/7D0841_1.gif\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></sub></p>",
    "steps": [
     "$\\dfrac{3}{5}$ : $\\dfrac{1}{15}$ + 2 = 9 + 2"
    ]
@@ -4687,6 +4687,18 @@ window.EGE_BASE_FIPI.tasks[14] = {
     "$\\left(-1\\right) \\cdot \\frac{1}{3} \\cdot \\frac{6}{5} = - \\frac{2}{5}$.",
     "$1 - \\frac{2}{5} = \\frac{3}{5}$.",
     "$\\frac{3}{5} = 0{,}6$."
+   ]
+  },
+  {
+   "id": "14.fipi.A13A5E",
+   "fipi": "A13A5E",
+   "group": "fractions",
+   "answer": "3,1",
+   "text": "<p>Найдите значение выражения $12{,}71:\\left(4\\dfrac{29}{90} - \\dfrac{2}{9}\\right)$.</p>",
+   "steps": [
+    "Сначала считаем в скобках. Приводим дроби к общему знаменателю 90. $\\dfrac{2}{9}=\\dfrac{20}{90}$.",
+    "$4\\dfrac{29}{90}-\\dfrac{20}{90}=4\\dfrac{9}{90}=4\\dfrac{1}{10}=4{,}1$.",
+    "$12{,}71:4{,}1=127{,}1:41=3{,}1$."
    ]
   },
   {
@@ -6221,6 +6233,18 @@ window.EGE_BASE_FIPI.tasks[14] = {
     "$\\frac{1}{\\frac{17}{21}} = \\frac{21}{17}$.",
     "$\\frac{17}{42} \\cdot \\frac{21}{17} = \\frac{1}{2}$.",
     "$\\frac{1}{2} = 0{,}5$."
+   ]
+  },
+  {
+   "id": "14.fipi.D5A862C353148B83449DE1C55E83B659",
+   "fipi": "D5A862C353148B83449DE1C55E83B659",
+   "group": "fractions",
+   "answer": "22",
+   "text": "<p>Найдите значение выражения $\\left(\\dfrac{6}{7} - \\dfrac{1}{3}\\right) \\cdot 42$.</p> <p> </p>",
+   "steps": [
+    "Сначала вычисляем разность в скобках. Общий знаменатель чисел 7 и 3 равен 21.",
+    "$\\dfrac67-\\dfrac13=\\dfrac{18}{21}-\\dfrac{7}{21}=\\dfrac{11}{21}$.",
+    "$\\dfrac{11}{21}\\cdot42=11\\cdot2=22$."
    ]
   },
   {

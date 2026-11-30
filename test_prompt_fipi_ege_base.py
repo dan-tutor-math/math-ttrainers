@@ -23,11 +23,20 @@ def check_card(browser, number, sample, errors):
         page.goto(f"{server.BASE}/ege_base.html?n={number}&t={sample['id']}", wait_until="domcontentloaded")
         page.wait_for_function("(pid) => S.pid === pid && S.screen === 'task'", arg=sample["id"])
         assert sample["fipi"] in page.locator("#egeQuestion").inner_text()
+        page.wait_for_function(
+            "() => [...document.querySelectorAll('#egeQuestion img')].every(img => img.complete && img.naturalWidth > 0)"
+        )
+        if sample["fipi"] == "A988D0":
+            assert page.locator("#egeQuestion img").count() == 1
+        if number == 8:
+            question = page.locator("#egeQuestion").inner_text()
+            assert all(f"{i})" in question for i in range(1, 5))
         # Проверяем карточку после первой перерисовки панели.
         page.wait_for_timeout(450)
         field = page.locator("#answerArea input.answer-input")
-        field.fill(sample["answer"])
-        assert field.input_value() == sample["answer"]
+        answer = sample["answer"][::-1] if number == 8 else sample["answer"]
+        field.fill(answer)
+        assert field.input_value() == answer
         field.press("Enter")
         state = page.evaluate("() => [S.n, S.pid, S.answered, S.correct]")
         assert state == [number, sample["id"], True, True], (sample["id"], state)
@@ -70,8 +79,24 @@ def test_bank():
                     try { katex.renderToString(formula[1], {throwOnError: true}); }
                     catch (e) { throw new Error(p.fipi + ' ' + formula[1] + ' — ' + e.message); }
                   }
+                  if (n === 8) {
+                    const condition = document.createElement('template');
+                    condition.innerHTML = p.text;
+                    const numbers = [...condition.content.querySelectorAll('.ege-table tr')]
+                      .flatMap(row => row.textContent.trim().match(/^[1-4]\)/)?.[0] ?? []);
+                    if (numbers.join('') !== '1)2)3)4)') {
+                      throw new Error(p.fipi + ' — пропущена нумерация утверждений');
+                    }
+                  }
                   const solution = String(field.value);
                   const wrong = '123456789123456789';
+                  if ([2, 7, 8, 18].includes(n)) {
+                    if (!field.seq) throw new Error(p.fipi + ' — ожидается последовательность');
+                    const reversed = [...solution].reverse().join('');
+                    if (solution !== reversed && checkField(field, reversed, {}) !== (n === 8)) {
+                      throw new Error(p.fipi + ' — неверная проверка порядка цифр');
+                    }
+                  }
                   return [p.fipi, checkField(field, solution, {}), checkField(field, wrong, {})];
                 })""",
                 number,
@@ -82,6 +107,10 @@ def test_bank():
                 seen.add(p["fipi"])
             for group in catalog[1:]:
                 sample = next(p for p in expected if p["id"] == group["tasks"][0])
+                check_card(browser, number, sample, errors)
+            special_case = {8: "C675B2", 18: "A988D0"}.get(number)
+            sample = next((p for p in expected if p["fipi"] == special_case), None)
+            if sample:
                 check_card(browser, number, sample, errors)
         assert not errors, errors
         browser.close()
