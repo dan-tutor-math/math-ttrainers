@@ -3072,6 +3072,7 @@ function flushPendingView(){
 // now = true — при уходе с доски и закрытии вкладки: localStorage пишем
 // сразу, без паузы, второго шанса не будет
 function rememberView(now){
+  if (guidedView) return;
   if (!B || !boardActive || !viewReady || !cssW || !cssH) return;
   if (camMovedSinceRemembered()){
     B.view = viewOf();
@@ -3110,7 +3111,7 @@ function placeCamAtView(v){
 // на неё; без него (сообщение от соседней вкладки) — только пока она в фоне
 function adoptFresherView(visibleToo){
   // ученик на чужой доске: камера — учителя, своих видов у него нет
-  if (window.__boardViewer) return;
+  if (window.__boardViewer || guidedView) return;
   if (!B || !boardActive || !viewReady || !cssW || !cssH) return;
   if (!visibleToo && !document.hidden) return;
   // здесь камеру двигали после запоминания — своё движение свежее любого
@@ -3196,8 +3197,20 @@ function stampAuthors(){
   fresh.forEach(o => { if (!o.by && !knownObjIds.has(o.id)) o.by = boardUserId; knownObjIds.add(o.id); });
 }
 
+let guidedView = null;
+let boardContact = null;
+let finishedContactId = null;
+
 function clampCam(){
   if (!B || !cssW || !cssH) return;
+  if (guidedView){
+    // У экранов разный размер: даже у края листа общий центр должен совпасть.
+    const c = visibleCenterPx();
+    cam.zoom = guidedView.zoom;
+    cam.x = guidedView.x - c.x / cam.zoom;
+    cam.y = guidedView.y - c.y / cam.zoom;
+    return;
+  }
   // Промпт №84: у презентации камера упирается в текущий слайд, а не в полотно
   if (B.kind === 'deck' && typeof deckClampCam === 'function'){ deckClampCam(); return; }
   const tw = totalW(), th = totalH();
@@ -3537,6 +3550,7 @@ function openBoardReady(b, id){
   // «Вид и вкладки»: недописанный вид прошлой доски — дописать сейчас, пока
   // B не стала другой доской
   flushPendingView();
+  boardContact = finishedContactId = null;
   viewReady = false;   // «Вставка и вид доски»: пока вид не восстановлен, камера чужая
   b.lastOpenedAt = nowTs();
   B = b;
@@ -3749,6 +3763,7 @@ function eventWorld(e){
   return screenToWorld(e.clientX - r.left, e.clientY - r.top);
 }
 function setZoom(z, wx, wy, sx, sy){
+  if (guidedView) return;
   z = clamp(z, ZOOM_MIN, ZOOM_MAX);
   cam.zoom = z;
   cam.x = wx - sx / z;
@@ -6286,6 +6301,7 @@ canvas.addEventListener('contextmenu', e => e.preventDefault());
 canvas.addEventListener('pointerdown', (e) => {
   if (!boardActive) return;
   lastActiveSurface = 'board';
+  if (e.isPrimary){ boardContact = e; finishedContactId = null; }
   canvas.setPointerCapture(e.pointerId);
   const pt = eventWorld(e);
 
@@ -6516,7 +6532,8 @@ canvas.addEventListener('pointerdown', (e) => {
 });
 
 canvas.addEventListener('pointermove', (e) => {
-  if (!boardActive) return;
+  if (!boardActive || finishedContactId === e.pointerId) return;
+  if (boardContact?.pointerId === e.pointerId) boardContact = e;
   const pt = eventWorld(e);
 
   if (dragMode === 'pan'){
@@ -6587,7 +6604,12 @@ canvas.addEventListener('pointermove', (e) => {
   if (polyState){ polyState.preview = maybeSnap(pt); requestFrame(); return; }
 });
 
-canvas.addEventListener('pointerup', (e) => {
+canvas.addEventListener('pointerup', e => {
+  if (boardContact?.pointerId === e.pointerId) boardContact = null;
+  if (finishedContactId === e.pointerId){ finishedContactId = null; return; }
+  finishBoardGesture(e);
+});
+function finishBoardGesture(e){
   if (!boardActive) return;
   // «Прямая»: одно движение — зажал (первая точка уже легла в draft через
   // shapeClick при pointerdown), потянул (превью уже рисуется), отпустил —
@@ -6674,8 +6696,10 @@ canvas.addEventListener('pointerup', (e) => {
     // полной перерисовки (он верхний — полная нарисовала бы его последним)
     boardCacheCommitted(added); sceneMarkDirty(); requestFrame();
   }
-});
-canvas.addEventListener('pointercancel', () => {
+}
+canvas.addEventListener('pointercancel', e => {
+  if (boardContact?.pointerId === e.pointerId) boardContact = null;
+  if (finishedContactId === e.pointerId) finishedContactId = null;
   if (shapeDrag){ shapeDrag = null; scheduleRedraw(); }
   if (dragMode==='pan') updateCursor();
   if (dragMode==='marquee'){ marqueeStart=null; marqueeCur=null; }
@@ -12406,7 +12430,28 @@ window.boardsViewCenter = function(){
 // прекращается, а не дерётся с его жестом: так проще, чем ловить все
 // способы двигать камеру
 let camFlyRaf = null;
+window.boardsSetGuidedView = function(view){
+  if (!view){
+    guidedView = null;
+    return;
+  }
+  if (!boardActive || !B || !Number.isFinite(view.x) || !Number.isFinite(view.y) ||
+      !Number.isFinite(view.zoom) || view.zoom < ZOOM_MIN || view.zoom > ZOOM_MAX) return;
+  if (camFlyRaf){ cancelAnimationFrame(camFlyRaf); camFlyRaf = null; }
+  const previous = window.boardsViewCenter();
+  if (boardContact && previous && (Math.abs(previous.x - view.x) * view.zoom > 0.01 ||
+      Math.abs(previous.y - view.y) * view.zoom > 0.01 || previous.zoom !== view.zoom)){
+    // До переноса заканчиваем начатый жест в его последних координатах.
+    // Ученик сразу увидит показ, а штрих не соединит разные участки доски.
+    finishedContactId = boardContact.pointerId;
+    finishBoardGesture(boardContact);
+    boardContact = null;
+  }
+  guidedView = view;
+  clampCam(); updateZoomLabel(); requestFrame();
+};
 window.boardsFlyTo = function(wx, wy){
+  if (guidedView) return false;
   if (!B || !cssW || !cssH || !isFinite(wx) || !isFinite(wy)) return false;
   if (camFlyRaf) cancelAnimationFrame(camFlyRaf);
   const c = visibleCenterPx();

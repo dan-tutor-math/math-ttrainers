@@ -1182,6 +1182,19 @@ html.deck-lesson .deck-mode-btn#deckModeLesson[aria-pressed="true"]{color:var(--
 #deckClearNotes{color:var(--teacher)}
 #deckCopyBtn[hidden]{display:none}
 .deck-menu button[hidden]{display:none}
+.bd-follow-button{flex:none;height:32px;box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;
+  gap:5px;padding:0 8px;border:1px solid var(--glass-border);border-radius:10px;background:var(--glass);
+  color:var(--pencil);font:600 12px var(--font-ui);cursor:pointer}
+#bdPeers:has(.bd-follow-button){min-width:0;flex:0 1 auto;overflow-x:auto;scrollbar-width:none}
+#bdPeers:has(.bd-follow-button) .bd-peer{flex-shrink:0}
+.bd-follow-button:focus-visible{outline:2px solid var(--ink);outline-offset:-2px}
+.bd-follow-button svg{width:16px;height:16px}
+.bd-follow-button[aria-pressed="true"]{background:var(--ink);color:var(--paper,#fff)}
+.bd-follow-button:disabled{opacity:.65;cursor:default}
+#bdFollowStatus{position:absolute;top:58px;left:calc(50% + var(--bd-inset,0px)/2);transform:translateX(-50%);
+  z-index:12;pointer-events:none;border-radius:12px;padding:5px 10px;background:var(--glass-strong);
+  color:var(--pencil);font:600 12px var(--font-ui);box-shadow:var(--shadow);white-space:nowrap}
+@media(max-width:900px){.bd-follow-button{width:32px;padding:0}.bd-follow-button span{display:none}}
 </style>
 <link rel="stylesheet" href="katex-0.18.5.css" id="katexCss">
 <style>
@@ -2165,6 +2178,7 @@ window.__boardViewer = /[?&]s=[^&#]/.test(location.search);</script>
 <!-- №94: «Проверка связи» — пункт в «⋯» и кнопка в плашке о связи на доске -->
 <script src="net-check.js"></script>
 <script src="boards-cloud.js"></script>
+<script src="board-follow.js"></script>
 <!-- №89: картинки досок — файлами в хранилище Supabase, в доске ссылка -->
 <script src="image-store.js"></script>
 <!-- №90: все доски — на сервер (облачные), браузер — копия -->
