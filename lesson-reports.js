@@ -10,8 +10,11 @@
   const esc = text => String(text ?? '').replace(/[&<>"']/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]));
   const normalize = text => text.trim().toLocaleLowerCase('ru').replaceAll('ё', 'е');
   const dateFormat = new Intl.DateTimeFormat('ru-RU', { dateStyle:'medium', timeStyle:'short' });
+  const dayFormat = new Intl.DateTimeFormat('ru-RU', { dateStyle:'medium' });
+  const reportDate = report => (report.dateOnly ? dayFormat : dateFormat).format(report.startedAt);
   const scoped = owner => prefix + owner + ':';
   const keyFor = c => scoped(c.owner) + 'report:' + c.studentId + ':' + (c.reportId || c.startedAt);
+  const lessonKey = c => scoped(c.owner) + 'lesson:' + c.studentId + ':' + (c.reportId || c.startedAt);
   const topicPrefix = owner => scoped(owner) + 'topic:';
   const ownKey = (owner, topic) => topicPrefix(owner) + encodeURIComponent(topic.id);
 
@@ -121,10 +124,11 @@
     if (!allowed(context)) return;
     const key = keyFor(context), stored = read(key);
     // Повторное завершение по другому пути не меняет записанное время конца.
-    const endedAt = stored?.endedAt || active?.key === key && active.report.endedAt || context.endedAt;
+    const previous = read(lessonKey(context));
+    const endedAt = previous?.endedAt || stored?.endedAt || active?.key === key && active.report.endedAt || context.endedAt;
+    context = { ...context, lessonId:context.lessonId || previous?.lessonId || stored?.lessonId || null, endedAt };
     // Урок можно выбрать в «Работах», даже если преподаватель закрыл предложение отчёта.
-    write(scoped(context.owner) + 'lesson:' + context.studentId + ':' + (context.reportId || context.startedAt),
-      { ...context, endedAt });
+    write(lessonKey(context), context);
     if (stored && !stored.endedAt) write(key, { ...stored, endedAt });
     if (active?.key === key) {
       active.report.endedAt = endedAt;
@@ -151,6 +155,60 @@
     });
     dockNode().prepend(panel);
     return panel;
+  }
+
+  function scheduledTimes(lesson){
+    const start = new Date(lesson.day + 'T00:00:00');
+    const startedAt = start.setMinutes(lesson.start_min ?? 0);
+    const endedAt = lesson.start_min == null ? start.setDate(start.getDate() + 1) - 1 : startedAt + lesson.dur_min * 60000;
+    return { startedAt, endedAt };
+  }
+
+  function openScheduled(owner, student, lesson, lessons, trigger){
+    if (!allowed({owner}) || !student || lesson.is_event) return;
+    const studentId = String(student.id);
+    const records = new Map();
+    for (const type of ['lesson:', 'report:']){
+      for (const row of scan(scoped(owner) + type + studentId + ':')){
+        if (row.owner !== owner || row.studentId !== studentId) continue;
+        const key = keyFor(row), previous = records.get(key);
+        records.set(key, { ...previous, ...row, lessonId:row.lessonId || previous?.lessonId,
+          endedAt:row.endedAt || previous?.endedAt });
+      }
+    }
+    const rows = [...records.values()].sort((a,b) => Number(!!b.topics) - Number(!!a.topics) || b.startedAt - a.startedAt);
+    let match = rows.find(row => row.lessonId === lesson.id);
+    const current = window.StudentMemory.reportContext();
+    if (current?.studentId === studentId && current.lessonId === lesson.id && !match?.endedAt){
+      return open(current, trigger);
+    }
+    if (!match && lesson.start_min != null){
+      // При старте прямо с доски нет lessonId. Связываем по времени только
+      // одну завершённую сессию, которая пересекается ровно с одним занятием ученика.
+      const slots = lessons.filter(l => !l.is_event && l.people.some(p => String(p.student_id) === studentId))
+        .map(l => ({ id:l.id, ...scheduledTimes(l) }));
+      const candidates = rows.filter(row => {
+        if (row.lessonId || !row.endedAt) return false;
+        const overlaps = slots.filter(slot => row.startedAt < slot.endedAt && row.endedAt > slot.startedAt);
+        return overlaps.length === 1 && overlaps[0].id === lesson.id;
+      });
+      if (candidates.length === 1) match = candidates[0];
+    }
+    const times = scheduledTimes(lesson);
+    const context = { owner, studentId, studentName:match?.studentName || student.name,
+      grade:match?.grade ?? student.grade, exam:match?.exam ?? student.exam,
+      lessonId:lesson.id, reportId:match ? match.reportId : 'schedule-' + lesson.id,
+      startedAt:match?.startedAt ?? times.startedAt, endedAt:match?.endedAt || times.endedAt,
+      dateOnly:match ? !!match.dateOnly : lesson.start_min == null,
+      homeworkVersion:match?.homeworkVersion };
+    // Эта же запись позволяет открыть «Составить домашнее задание» до первого сохранения отчёта.
+    const storedLesson = read(lessonKey(context));
+    if (storedLesson?.lessonId !== lesson.id || !storedLesson.endedAt) write(lessonKey(context), context);
+    const stored = read(keyFor(context));
+    if (stored && (!stored.endedAt || stored.lessonId !== lesson.id)){
+      write(keyFor(context), { ...stored, lessonId:lesson.id, endedAt:context.endedAt });
+    }
+    return open(context, trigger);
   }
 
   async function open(context, trigger){
@@ -213,8 +271,8 @@
   function renderMeta(){
     const meta = panel?.querySelector('.lr-meta');
     if (!meta || !active) return;
-    const { studentName, startedAt, endedAt } = active.report;
-    const time = endedAt ? dateFormat.format(startedAt) : 'Текущий урок';
+    const { studentName, endedAt } = active.report;
+    const time = endedAt ? reportDate(active.report) : 'Текущий урок';
     meta.textContent = [studentName, time].filter(Boolean).join(' · ');
   }
 
@@ -473,7 +531,7 @@
           const summary = report.topics.map(topic => topic.label);
           if (report.rating) summary.push('Оценка ' + report.rating + '/' + report.ratingScale);
           return '<div class="lr-history-row"><div><time datetime="' +
-            new Date(report.startedAt).toISOString() + '">' + esc(dateFormat.format(report.startedAt)) + '</time>' +
+            new Date(report.startedAt).toISOString() + '">' + esc(reportDate(report)) + '</time>' +
             (report.savedAt ? '' : '<span class="lr-draft">Черновик</span>') +
             (summary.length ? '<p>' + esc(summary.join(' · ')) + '</p>' : '') + '</div>' +
             '<button type="button" class="btn quiet small" data-report-key="' + esc(keyFor(report)) + '">' +
@@ -507,5 +565,5 @@
     };
   }
 
-  window.LessonReports = { open, offer, mountHistory, accountChanged };
+  window.LessonReports = { open, openScheduled, offer, mountHistory, accountChanged };
 })();

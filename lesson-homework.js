@@ -84,6 +84,8 @@
     for (const r of [...rows, ...queue]){
       const key = norm(r.task_key), t = Date.parse(r.at);
       if (!prior.has(key) || t > prior.get(key).at) prior.set(key, { at:t, event:r.event });
+      // У занятия без времени в этот день могли быть и другие уроки ученика.
+      if (report.dateOnly && r.lesson_id !== report.lessonId) continue;
       if (report.homeworkVersion || r.event === 'hw' || t < report.startedAt || t > report.endedAt ||
           r.lesson_id && report.lessonId && r.lesson_id !== report.lessonId) continue;
       const old = legacy.get(key);

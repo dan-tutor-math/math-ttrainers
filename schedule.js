@@ -1981,6 +1981,9 @@
     else if (action === 'spPinX') { panel.pick = null; paintPanel(panel); }
     else if (action === 'spWhy' || action === 'spPaid' || t.dataset.flag) onPanelPay(panel, t, l, action);
     else if (action === 'spSession') toggleSession(panel, l);
+    else if (action === 'spReport') {
+      window.LessonReports.openScheduled(api.userId(), st.byId[panel.sid], l, st.lessons, t);
+    }
     else if (action === 'spSessionBoard'){
       const s = st.byId[panel.sid];
       if (s) api.startOnBoard(s, lessonBoard(l, s), l.id, dayText(l.day) + ', ' + timeText(l));
@@ -2057,6 +2060,10 @@
     }
     if (s) {
       const meta = [s.grade ? s.grade + ' класс' : '', s.exam ? (EXAM_SHORT[s.exam] || s.exam) : ''].filter(Boolean).join(' · ');
+      const person = people.find(p => p.student_id === s.id);
+      const start = toDate(l.day).setMinutes(l.start_min ?? 0);
+      const canReport = !l.is_event && window.LessonReports && !SM?.isFollower() &&
+        (mine || person.status === 'done' || person.status === 'plan' && start <= Date.now());
       const board = lessonBoard(l, s);
       const boardWhere = l.board_id ? 'доска занятия' : 'доска ученика';
       h += '<div class="sc-sp-card"><div class="sc-sp-name">' + esc(s.name) + (s.archived_at ? ' <span class="badge">архив</span>' : '') + '</div>' +
@@ -2067,6 +2074,7 @@
           (board ? '<a class="btn quiet" id="spBoard" href="boards.html#board=' + encodeURIComponent(board) + '" title="' + esc(boardWhere) + '">Открыть доску</a>'
                  : '<button type="button" class="btn quiet" id="spPin" title="К занятию и ученику доска не привязана">Закрепить доску</button>') +
           api.sessionButtons('sp', mine ? 'Закончить сессию' : 'Начать сессию', s.archived_at, board) +
+          (canReport ? '<button type="button" class="btn quiet" id="spReport">Отчёт об уроке</button>' : '') +
         '</div>' +
         (panel.pick && !board ? pinPickHtml(panel) : '') +
         '<div class="hint" id="spHint">' + (mine ? SM.sessionHint() + (cur.paused ? ' (пауза)' : '') + ': задания запишутся на это занятие.'
