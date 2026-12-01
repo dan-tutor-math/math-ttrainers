@@ -1021,10 +1021,6 @@ function renderCard(s, boards, card){
   }
   const $ = id => cardField(card, id);
   const def = TS.get().lessonMin;
-  // привязанные доски, которых нет в списке (удалена или список не
-  // загрузился), оставляем в связи: молча терять id при сохранении нельзя
-  const known = new Set(boards.map(b => b.id));
-  const lost = (s.boards || []).filter(b => !known.has(b));
   const examOpts = Object.keys(EXAMS).map(k => '<option value="' + k + '"' + ((s.exam || '') === k ? ' selected' : '') + '>' + esc(EXAMS[k]) + '</option>').join('')
     + (s.exam && !(s.exam in EXAMS) ? '<option value="' + esc(s.exam) + '" selected>' + esc(s.exam) + '</option>' : '');
   box.innerHTML =
@@ -1045,19 +1041,75 @@ function renderCard(s, boards, card){
       '<input class="field" id="cDur" type="number" min="5" max="720" step="5" style="max-width:160px" value="' + (s.dur_min || '') + '" placeholder="' + def + '">' +
       '<div class="hint">Пусто — по умолчанию из настроек (' + def + ' мин).</div></div>' +
     '<div class="fld"><label class="label" for="cNote">Заметка</label><textarea class="field" id="cNote" maxlength="5000">' + esc(s.note || '') + '</textarea></div>' +
-    '<div class="fld"><div class="label">Доски ученика</div>' +
-      (boards.length || lost.length
-        ? '<div class="boards-box" id="cBoards">' +
-            boards.map(b => '<label><input type="checkbox" value="' + esc(b.id) + '"' + ((s.boards || []).indexOf(b.id) >= 0 ? ' checked' : '') + '> ' + esc(b.title) + '</label>').join('') +
-            lost.map(b => '<label><input type="checkbox" value="' + esc(b) + '" checked> <span class="hint">доска не найдена: ' + esc(b) + '</span></label>').join('') +
-          '</div>'
-        : '<div class="hint">Досок пока нет — создайте их на странице «Доски».</div>') + '</div>' +
+    '<div class="fld"><div class="label">Доска ученика</div><div id="cBoardField"></div></div>' +
     '<div class="row-btns" style="margin:4px 0 6px"><button class="btn" id="cSave">Сохранить</button>' +
       '<button class="btn danger" id="cArch">' + (s.archived_at ? 'Вернуть из архива' : 'В архив') + '</button>' +
       '<span class="save-note" id="cMsg" role="status"></span></div>' +
     '<div id="examGridBox"></div><div id="examMockBox"></div><div id="memBox"></div>' +
     '<div id="lesBox"></div><div id="lessonReportsBox"></div>';
   scopeCardIds(box, card.prefix);
+  const field = $('cBoardField');
+  const paintBoards = () => {
+    card.boardDirty = false;
+    const saved = s.boards || [];
+    const available = new Map(boards.map(b => [b.id, b.title]));
+    for (const id of saved) {
+      if (!available.has(id)) available.set(id, 'Доска не найдена · ' + id);
+    }
+    const group = esc(card.prefix + 'student-board-' + s.id);
+    // При обычном сохранении карточки старые привязки остаются до явного выбора доски.
+    field.innerHTML = available.size ? '<div class="boards-box" role="radiogroup" aria-label="Доска ученика" id="' + esc(cardId(card, 'cBoards')) + '">' +
+      Array.from(available, ([id, title]) => '<label><input type="radio" name="' + group + '" value="' +
+        esc(id) + '"' + (id === saved[0] ? ' checked' : '') + '> ' + esc(title) + '</label>').join('') + '</div>' +
+      '<button type="button" class="btn quiet small" data-clear-board>Снять привязку</button>' +
+      (saved.length > 1 ? '<div class="hint">Ранее закреплены: ' + saved.map(id => esc(available.get(id))).join(', ') +
+        '. При новом выборе останется одна доска.</div>' : '') :
+      '<div class="hint">Досок пока нет — создайте их на странице «Доски».</div>';
+    const clear = field.querySelector('[data-clear-board]');
+    if (clear) clear.hidden = !saved.length;
+    $('cSessionBoard').hidden = !saved.length;
+  };
+  card.paintBoards = paintBoards;
+  paintBoards();
+  field.addEventListener('click', e => {
+    if (e.target.matches('input[type="radio"]')){
+      card.boardDirty = true;
+      field.querySelector('[data-clear-board]').hidden = false;
+    } else if (e.target.closest('[data-clear-board]')){
+      const input = field.querySelector('input:checked');
+      if (input) input.checked = false;
+      card.boardDirty = true;
+      field.querySelector('[data-clear-board]').hidden = true;
+    }
+  });
+  field.addEventListener('change', () => { card.boardDirty = true; });
+  let readVersion = 0;
+  async function syncBoard(e){
+    if (e.key !== 'mathh:student-board-change' || !e.newValue) return;
+    let change;
+    try { change = JSON.parse(e.newValue); } catch { return; }
+    if (change.id !== s.id) return;
+    const version = ++readVersion;
+    try {
+      const fresh = await C.getStudent(s.id);
+      if (version !== readVersion || !field.isConnected || $('cBoardField') !== field) return;
+      const hadDraft = card.boardDirty;
+      const draft = field.querySelector('input:checked')?.value;
+      s.boards = fresh.boards || [];
+      s.updated_at = fresh.updated_at;
+      paintBoards();
+      if (hadDraft){
+        const choices = field.querySelectorAll('input');
+        for (const choice of choices) choice.checked = choice.value === draft;
+        card.boardDirty = true;
+        const clear = field.querySelector('[data-clear-board]');
+        if (clear) clear.hidden = !draft;
+        $('cMsg').textContent = 'Привязка изменилась в другой вкладке. Нажмите «Сохранить», чтобы применить выбранную здесь привязку.';
+      }
+    } catch { /* При следующем открытии карточка прочитает связь из кабинета. */ }
+  }
+  window.addEventListener('storage', syncBoard);
+  card.cleanups.push(() => window.removeEventListener('storage', syncBoard));
   card.cleanups.push(bindSessionBtn(s, $));
   if (window.CabinetLog) {
     card.cleanups.push(CabinetLog.mount($('memBox'), s, card.prefix), CabinetLog.mountLessons?.($('lesBox'), s));
@@ -1112,14 +1164,15 @@ function bindSessionBtn(s, $){
 async function saveCard(s, card, $){
   const name = $('cName_in').value.trim();
   if (!name){ $('cMsg').textContent = 'Имя не может быть пустым'; return; }
-  const boxes = $('cBoards')?.querySelectorAll('input:checked') || [];
+  const board = $('cBoards')?.querySelector('input:checked');
+  const boardPatch = card.boardDirty ? { boards: board ? [board.value] : [] } : {};
   const button = $('cSave');
   button.disabled = true; $('cMsg').textContent = 'Сохраняем…';
   try {
     const fresh = await C.updateStudent(s.id, {
       name, grade: $('cGrade').value, exam: $('cExam').value, note: $('cNote').value,
-      dur_min: $('cDur').value, boards: Array.from(boxes).map(x => x.value),
-    });
+      dur_min: $('cDur').value, ...boardPatch,
+    }, card.boardDirty ? s.updated_at : undefined);
     students = null;
     if (!button.isConnected) return;
     s.name = fresh.name; $('cName').textContent = fresh.name;
@@ -1134,7 +1187,8 @@ async function saveCard(s, card, $){
       mountExamGrid(s, card);
     }
     s.boards = fresh.boards || [];
-    $('cSessionBoard').hidden = !s.boards.length;
+    s.updated_at = fresh.updated_at;
+    card.paintBoards();
     $('cMsg').textContent = 'Сохранено';
   } catch (e) { if (button.isConnected) $('cMsg').textContent = e.message; }
   finally { button.disabled = false; }
@@ -1257,6 +1311,12 @@ TS.onChange(() => CabinetPayments.repaint());
 CabinetStats.init({ students: () => loadStudents(true), settings: () => TS.get(),
   save: patch => TS.set(patch).catch(e => toast('Не сохранилось на сервере: ' + e.message)), toast });
 TS.onChange(() => CabinetStats.repaint());
+
+window.addEventListener('storage', e => {
+  if (!user || e.key !== 'mathh:student-board-change') return;
+  students = null;
+  if (!$('tabSchedule').hidden) Schedule.reload();
+});
 
 /* ── синхронизация со старым приложением (schedule-sync.js, В5) ── */
 const SY = window.ScheduleSync;

@@ -2832,6 +2832,13 @@ function openCardMenu(btn){
   const r = btn.getBoundingClientRect();
   pop.style.top = (r.bottom + 4 + window.scrollY) + 'px';
   pop.style.left = Math.min(r.left + window.scrollX, window.innerWidth - 170) + 'px';
+  const item = kind === 'board' && DB.boards.find(b => b.id === id);
+  const role = window.mathhRole?.();
+  if (item && !trashed && !boardIsDeck(item) && (role === 'teacher' || role === 'owner')){
+    const owner = window.CURRENT_USER?.id;
+    import('./board-student-link.js').then(m => m.addBoardStudentAction(pop, btn, item, owner))
+      .catch(() => { if (pop.isConnected) pop.insertAdjacentText('beforeend', 'Не удалось загрузить список учеников'); });
+  }
   pop.addEventListener('click', (e) => {
     e.stopPropagation();
     const act = e.target.dataset.act;

@@ -106,8 +106,14 @@
   async function addStudent(f){
     return run(need().from('students').insert(clean(f)).select(STUDENT_COLS).single());
   }
-  async function updateStudent(id, patch){
-    return run(need().from('students').update(clean(patch)).eq('id', id).select(STUDENT_COLS).single());
+  async function updateStudent(id, patch, expectedVersion){
+    let query = need().from('students').update(clean(patch)).eq('id', id);
+    if (expectedVersion) query = query.eq('updated_at', expectedVersion);
+    const fresh = await run(query.select(STUDENT_COLS).single());
+    if ('boards' in patch) {
+      import('./board-student-link.js').then(m => m.notifyStudentBoard(id)).catch(() => {});
+    }
+    return fresh;
   }
   async function setArchived(id, archived){
     return updateStudent(id, { archived_at: archived ? new Date().toISOString() : null });
@@ -120,7 +126,8 @@
     if ('grade' in f) o.grade = String(f.grade || '').trim() || null;
     if ('exam' in f) o.exam = String(f.exam || '').trim() || null;
     if ('note' in f) o.note = String(f.note || '');
-    if ('boards' in f) o.boards = Array.isArray(f.boards) ? f.boards.map(String) : [];
+    // Панель расписания добавляет новый выбор в конец списка. У ученика теперь одна доска.
+    if ('boards' in f) o.boards = Array.isArray(f.boards) ? f.boards.slice(-1).map(String) : [];
     if ('dur_min' in f) { const n = Math.round(Number(f.dur_min)); o.dur_min = n >= 5 && n <= 720 ? n : null; }
     if ('archived_at' in f) o.archived_at = f.archived_at;
     return o;
