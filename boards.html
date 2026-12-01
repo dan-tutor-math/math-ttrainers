@@ -1285,12 +1285,12 @@ function resolveBasketTexInHtml(html){
     <div class="bl-nav" id="blNav"></div>
   </div>
   <div class="bl-main">
-    <!-- «К тренажёрам» и название раздела — самым верхним рядом: это выход со
+    <!-- «На главную» и название раздела — самым верхним рядом: это выход со
          страницы и ответ на «где я», переключатель видов списка идёт под ними -->
     <div class="bl-head">
-      <a class="bl-btn bl-to-index" id="blToIndex" data-cabinet-after="" href="index.html" title="К тренажёрам">
+      <a class="bl-btn bl-to-index" id="blToIndex" data-board-home data-cabinet-after="" href="index.html" title="На главную">
         <svg viewBox="0 0 24 24" fill="none"><path d="M15 6l-6 6 6 6" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
-        К тренажёрам
+        На главную
       </a>
       <div class="bl-title" id="blTitle"></div>
       <!-- поиск — сразу справа от названия раздела: в боковой колонке его не
@@ -1431,9 +1431,12 @@ function resolveBasketTexInHtml(html){
   <canvas id="boardCv"></canvas>
 
   <div class="bd-topbar">
-    <a class="bd-back" id="bdBack" data-cabinet-after="" title="Назад к доскам" href="boards.html">
+    <a class="bd-back" id="bdBack" title="Назад к доскам" href="boards.html">
       <svg viewBox="0 0 24 24" fill="none"><path d="M15 6l-6 6 6 6" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
       Назад к доскам
+    </a>
+    <a class="bd-gear" data-board-home data-cabinet-after="" href="index.html" title="Выход на главную" aria-label="Выход на главную">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3h6v18h-6M3 12h12m-5-5 5 5-5 5"/></svg>
     </a>
     <div class="bd-topbar-spacer"></div>
     <!-- «„импорт на виду“»: импорт презентации — крупно в верхней строке,

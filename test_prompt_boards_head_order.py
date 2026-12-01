@@ -1,5 +1,5 @@
 """
-Шапка списка досок: самым верхним рядом — «К тренажёрам» и название
+Шапка списка досок: самым верхним рядом — «На главную» и название
 раздела, под ними — переключатель «Основные доски / Все доски и
 презентации / Презентации», под ним — ряд кнопок («Создать доску», …,
 «Ещё»), прижатый к левому краю.
@@ -52,6 +52,22 @@ def main():
         page.click('#blKindSwitch [data-kind="boards"]')
         assert page.get_attribute('#blKindSwitch [data-kind="boards"]', "aria-selected") == "true"
         print("ok переключатель работает")
+        page.click("#blCreateBoard")
+        home = page.get_by_role("link", name="Выход на главную", exact=True)
+        for width in (1200, 390):
+            page.set_viewport_size({"width": width, "height": H})
+            home.click(trial=True)
+            assert home.get_attribute("title") == "Выход на главную"
+            assert page.locator("#bdBack + [data-board-home]").is_visible()
+        page.click("#bdBack")
+        page.get_by_role("link", name="На главную", exact=True).click()
+        page.wait_for_url("**/index.html")
+        page.goto(f"{BASE}/boards.html")
+        page.evaluate(FAKE_SB_JS)
+        page.evaluate(BOOT_JS)
+        page.click("#blCreateBoard")
+        home.click()
+        page.wait_for_url("**/index.html")
         b.close()
     print("PASS")
 

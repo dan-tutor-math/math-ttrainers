@@ -157,13 +157,14 @@
     // заберёт её к себе (MathhMenu.adoptShare)
     TS.mountShareButton();
 
-    // «К тренажёрам» — через сессию, чтобы ученики вернулись следом
-    const toIndex = document.getElementById('blToIndex');
-    if (toIndex) toIndex.addEventListener('click', (e) => {
-      if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
-      e.preventDefault();
-      TS.navigateTo('index.html');
-    });
+    // «На главную» — через сессию, чтобы ученики вернулись следом
+    for (const link of document.querySelectorAll('[data-board-home]')) {
+      link.addEventListener('click', (e) => {
+        if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+        e.preventDefault();
+        TS.navigateTo('index.html');
+      });
+    }
 
     // Части доски и картинок — по одной, в темпе сети (см. вверху файла);
     // живое (штрих, вид, правки) идёт мимо этой очереди, сразу: оно мелкое.

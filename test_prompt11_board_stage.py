@@ -19,7 +19,7 @@
   E. Ученик не управляет: колесо не двигает его камеру; ничего не пишет в
      IndexedDB (своих досок ученика не трогает).
   F. Учитель вернулся к списку — «Учитель выбирает доску…»; открыл другую
-     доску — ученик видит её. «К тренажёрам» — ученик возвращается на главную.
+     доску — ученик видит её. «Выход на главную» — ученик возвращается на главную.
   G. Ученик в обычном режиме (без сцены) тоже видит доску, без входа.
   H. Ученик подключился позже / перезагрузил страницу — получает доску целиком.
   I. Браузер ученика с прошлого урока сам открыл доски (без ссылки) — его не
@@ -406,7 +406,7 @@ def run_main(browser):
     ok = wait_js(f, f"() => ((window.getCurrentBoard().objects.find(o => o.id === 'img1') || {{}}).src || '').length === {img_len}", 12000)
     check("H: и картинка", ok)
 
-    # ── F. список, другая доска, «К тренажёрам» ──
+    # ── F. список, другая доска, «Выход на главную» ──
     teacher.evaluate("() => backToList()")
     ok = wait_js(f, "() => !document.getElementById('bdViewerWait').classList.contains('hidden')"
                     " && document.getElementById('bdViewerWaitText').textContent.indexOf('выбирает') >= 0", 5000)
@@ -415,13 +415,11 @@ def run_main(browser):
     ok = wait_js(f, "() => { const B = window.getCurrentBoard(); return B && B.objects && B.objects.map(o => o.id).join() === 'q1'"
                     " && document.getElementById('bdViewerWait').classList.contains('hidden'); }", 8000)
     check("F: открыл другую доску — ученик видит её", ok)
-    teacher.evaluate("() => backToList()")
-    teacher.wait_for_timeout(300)
-    teacher.click("#blToIndex")
+    teacher.get_by_role("link", name="Выход на главную", exact=True).click()
     teacher.wait_for_url("**/index.html")
     ok = wait_js(student, """() => { const f = __stageActiveFrame(); try {
         return f.contentWindow.location.pathname.endsWith('/index.html') && !f.classList.contains('waiting'); } catch (e) { return false; } }""", 10000)
-    check("F: «К тренажёрам» у учителя — ученик вернулся на главную", ok)
+    check("F: «Выход на главную» у учителя — ученик вернулся на главную", ok)
     check("E: за всё время ученик ничего не записал в IndexedDB", student.evaluate("() => window.__idbWrites || 0") == 0,
           str(student.evaluate("() => window.__idbWrites || 0")))
     ctx.close()
