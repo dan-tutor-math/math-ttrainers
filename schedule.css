@@ -395,7 +395,7 @@ html[data-theme="dark"][data-schedule-palette="custom"] .sc-days .rw-row:not(.ed
 .sc-da.on{background:var(--glass-strong);border-color:var(--ink);color:var(--ink);}
 .sc-da:disabled{opacity:.3;cursor:default;}
 .sc-da[data-dact="clear"]:hover:not(:disabled){color:var(--teacher);}
-.sc-gday .sc-dacts{display:flex;gap:1px;margin-top:4px;}
+.sc-gday .sc-dacts{display:flex;flex-wrap:wrap;gap:3px;margin-top:4px;}
 .sc-gday .sc-da{width:22px;height:22px;font-size:12.5px;border-radius:7px;}
 .sc-wclear:disabled{opacity:.4;cursor:default;}
 .sc-vrow{background:none;border:1px dashed var(--glass-border);align-items:center;}
@@ -415,14 +415,13 @@ html[data-theme="dark"][data-schedule-palette="custom"] .sc-days .rw-row:not(.ed
   .sc-dh .sc-dacts{order:5;flex-basis:100%;justify-content:flex-end;}
   .sc-clip{bottom:10px;font-size:13px;}
 }
-/* действия дня в стеклянной карточке: справа в шапке, видны при наведении
-   (постоянно висящих кнопок Даниил не хочет); включённое ▤ видно всегда */
+/* В строках действия идут за датой и переносятся целиком под длинный заголовок. */
 .sc-day{position:relative;}
-/* кнопки — поверх шапки справа, места в ней не занимают (иначе шапка росла на строку) */
-.sc-day .sc-dh .sc-dacts{position:absolute;top:9px;right:10px;padding:2px;border-radius:11px;background:var(--card);
-  box-shadow:0 2px 10px rgba(10,20,50,.08);opacity:0;transition:opacity .15s;}
-.sc-day:hover .sc-dacts,.sc-dacts:focus-within,.sc-dacts:has(.on){opacity:1;}
-@media (hover:none){ .sc-day .sc-dh .sc-dacts{position:static;margin-left:auto;opacity:.8;box-shadow:none;background:none;} }
+.sc-day .sc-dh{flex-wrap:wrap;}
+.sc-day .sc-dh .sc-dacts{margin-left:auto;max-width:100%;flex-wrap:wrap;}
+.sc-dacts .sc-da:is([data-dact="copy"],[data-dact="paste"]){
+  width:auto;padding:0 6px;font-size:12px;color:var(--ink);background:var(--glass-strong);}
+.sc-gday .sc-dacts [data-dact="copy"],.sc-gday .sc-dacts [data-dact="paste"]{height:28px;}
 .rw-vrow{border:1px dashed var(--glass-border);margin:1px 0;}
 .rw-vrow .rw-time{color:var(--muted-2);cursor:pointer;}
 .rw-vrow:hover{border-color:color-mix(in srgb,var(--ink) 45%,transparent);background:none;}
@@ -498,11 +497,11 @@ html[data-theme="dark"] .sc-day.today{background:color-mix(in srgb,var(--glass) 
 @media (max-width:620px){
   .sc-modes{display:grid;grid-template-columns:repeat(3,1fr);width:100%;margin:0 0 8px;}
   .sc-modes button{padding:7px 2px;font-size:13px;white-space:nowrap;}
-  .sc-head{grid-template-columns:1fr auto;grid-template-areas:"modes look" "nav nav" "actions actions";gap:6px;margin-bottom:8px;}
+  .sc-head{grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"modes look" "nav nav" "actions actions";gap:6px;margin-bottom:8px;}
   .sc-head-main{display:contents;}
   .sc-head-modes{grid-area:modes;}
   .sc-head .sc-lookbtn{grid-area:look;}
-  .sc-head .sc-week-actions{grid-area:actions;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:max-content;max-width:100%;}
+  .sc-head .sc-week-actions{grid-area:actions;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:100%;min-width:0;}
   .sc-nav{grid-area:nav;display:grid;grid-template-columns:34px 1fr 34px auto;grid-template-areas:"p r n t" "p s n t";gap:0 6px;align-items:center;}
   #scPrev{grid-area:p;} #scNext{grid-area:n;} #scToday{grid-area:t;}
   #scPrev,#scNext{padding:7px 0;text-align:center;}

@@ -162,7 +162,7 @@
       '<button type="button" class="btn quiet small" id="tplNew">Новый</button>' +
       '<button type="button" class="btn quiet small" id="tplDup">Дублировать</button>' +
       (t.is_active ? '<span class="sc-act" title="Активный шаблон — тот, что стоит первым в списке вставки">★ активный</span>' : '<button type="button" class="btn quiet small" id="tplAct">Сделать активным</button>') +
-      X.weekClearHtml('tpl:') +
+      X.weekActionsHtml('tpl:') +
       '<button type="button" class="btn danger small" id="tplDel">Удалить</button>' +
       // тот же переключатель «Строки / Неделя», что у занятий: вид общий
       '<div class="seg sc-views" id="tplViews" role="group" aria-label="Вид шаблона">' +

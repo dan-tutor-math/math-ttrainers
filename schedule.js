@@ -859,7 +859,7 @@
         '<div class="sc-head-main">' + nav +
           // В месяце действия принадлежат каждой неделе. В шапке они идут
           // после переключателя, чтобы двойное нажатие не открыло очистку.
-          (mm ? '' : '<div class="sc-week-actions">' + TPL().weekMenuHtml() + weekClearHtml('week:') + '</div>') +
+          (mm ? '' : '<div class="sc-week-actions">' + TPL().weekMenuHtml() + weekActionsHtml('week:') + '</div>') +
         '</div>' +
         '<button type="button" class="btn quiet small sc-lookbtn" id="scLook" aria-haspopup="menu" aria-expanded="false" title="Как показывать время, пары и группы">Вид <span aria-hidden="true">▾</span></button>' +
       '</div>' + (st.loading || st.err || !INS() ? '' : INS().monthHtml());
@@ -1061,7 +1061,7 @@
           '<i class="sc-wkcar" aria-hidden="true">' + (open ? '▾' : '▸') + '</i>' +
           '<b>Неделя ' + weekTitle(mon) + '</b>' +
           (ws.any ? '<span class="sc-wsum"' + (cur ? ' id="scWeekSum"' : '') + '>' + esc(window.Payments.money(ws.sum)) + '</span>' : '<span class="sc-wsum none">—</span>') +
-          TPL().weekMenuHtml(mon) + weekClearHtml('week:' + mon) +
+          TPL().weekMenuHtml(mon) + weekActionsHtml('week:' + mon) +
         '</div>' +
         (open ? '<div class="sc-wkbody">' + daysHtml(mon) + (INS() ? INS().weekBlocksHtml(mon) : '') + '</div>' : '') +
       '</section>';
@@ -2153,14 +2153,17 @@
      копируют в одной вкладке, вставляют в другой (так было в старом
      приложении). Копируется состав, время, формат, событие — без статусов
      и оплат: вставленный день — новый, отметки у него свои */
-  const CLIP_KEY = 'cabinet:schedule:dayclip';
+  const clipKey = () => 'cabinet:schedule:clip:' + api.userId();
   const HOURS_FROM = 9, HOURS_TO = 21;          // «развернуть все часы» — как в старом
   st.expand = {};                               // ref → развёрнут (только на экране, в базу не пишется)
   let dayBusy = false;
   function clipRead(){
-    try { const c = JSON.parse(localStorage.getItem(CLIP_KEY) || 'null'); return c && Array.isArray(c.items) ? c : null; } catch (e) { return null; }
+    try { const c = JSON.parse(localStorage.getItem(clipKey()) || 'null'); return c && Array.isArray(c.items) ? c : null; } catch (e) { return null; }
   }
-  function clipWrite(c){ try { if (c) localStorage.setItem(CLIP_KEY, JSON.stringify(c)); else localStorage.removeItem(CLIP_KEY); } catch (e) {} }
+  function clipWrite(c){
+    try { if (c) localStorage.setItem(clipKey(), JSON.stringify(c)); else localStorage.removeItem(clipKey()); }
+    catch (e) { api.toast('Не удалось сохранить буфер расписания'); }
+  }
   const itemOf = x => ({ start_min: x.start_min, dur_min: x.dur_min, format: x.format, is_event: !!x.is_event, title: x.title || '', note: x.note || '',
     group_id: x.group_id || null, people: x.is_event ? [] : x.people.map(p => (p.student_id ? { student_id: p.student_id } : { guest_name: p.guest_name })) });
   const weekKind = {
@@ -2192,20 +2195,26 @@
 
   function dayActions(ref, compact){
     const K = kindOf(ref), key = keyOf(ref), n = K.items(key).length, clip = clipRead();
+    const dayClip = clip && clip.kind === 'day';
     const b = (act, sign, title, dis, on) => '<button type="button" class="sc-da' + (on ? ' on' : '') + '" data-dact="' + act + '" data-ref="' + esc(ref) + '"' +
       (dis || dayBusy ? ' disabled' : '') + ' title="' + esc(title) + '" aria-label="' + esc(title) + '">' + sign + '</button>';
     return '<span class="sc-dacts">' +
-      b('copy', '⧉', n ? 'Скопировать день (' + K.noun(n) + ')' : 'Скопировать день — в нём пусто', !n) +
-      b('paste', '↓', clip ? 'Вставить скопированный день: ' + clip.label : 'Вставить день — сначала скопируйте день кнопкой ⧉', !clip) +
+      b('copy', 'Копировать', n ? 'Скопировать день (' + K.noun(n) + ')' : 'Скопировать день — в нём пусто', !n) +
+      b('paste', 'Вставить', dayClip ? 'Вставить скопированный день: ' + clip.label : 'Вставить день — сначала скопируйте день', !dayClip) +
       b('event', '◆', 'Добавить событие — не занятие: не доход и не часы') +
       (compact ? '' : b('hours', '▤', st.expand[ref] ? 'Свернуть пустые часы' : 'Развернуть все часы ' + HOURS_FROM + '–' + HOURS_TO, false, st.expand[ref])) +
       b('clear', '✕', n ? 'Очистить день' : 'Очистить день — в нём пусто', !n) +
       '</span>';
   }
-  // «очистить неделю» (ref «week:» — неделя расписания, «tpl:» — весь шаблон)
-  function weekClearHtml(ref){
+  // В месячном списке у каждой шапки свой понедельник; в шаблоне дат нет.
+  function weekActionsHtml(ref){
     const all = ref === 'tpl:' ? TPL().dayKind.all() : weekLessons(keyOf(ref) || st.week);
-    return '<button type="button" class="btn quiet small sc-wclear" data-wclear="' + esc(ref) + '"' + (all.length && !dayBusy ? '' : ' disabled') +
+    const tpl = ref === 'tpl:', mon = keyOf(ref) || st.week, clip = clipRead();
+    const action = (act, label, enabled) => '<button type="button" class="btn quiet small" data-week-' + act + '="' + esc(ref) + '"' +
+      (enabled && !dayBusy && !st.loading && !st.err ? '' : ' disabled') + '>' + label + '</button>';
+    let buttons = tpl ? '' : action('copy', 'Скопировать неделю', all.length);
+    buttons += action('paste', 'Вставить неделю', clip && clip.kind === 'week' && (tpl || clip.mon !== mon));
+    return buttons + '<button type="button" class="btn quiet small sc-wclear" data-wclear="' + esc(ref) + '"' + (all.length && !dayBusy ? '' : ' disabled') +
       ' title="' + (ref === 'tpl:' ? 'Удалить все слоты шаблона' : 'Удалить все занятия этой недели') + '">✕ ' + (ref === 'tpl:' ? 'Очистить шаблон' : 'Очистить неделю') + '</button>';
   }
 
@@ -2233,20 +2242,21 @@
     dayBusy = true; render();
     try { await fn(); }
     // часть могла лечь — правду знает только база, перечитываем неделю и шаблоны
-    catch (e) { api.toast('Не сохранилось: ' + (e.message || e)); load(); }
+    catch (e) { api.toast('Не сохранилось: ' + (e.message || e)); await load(); }
     finally { dayBusy = false; render(); }
   }
 
   function copyDay(ref){
     const K = kindOf(ref), key = keyOf(ref), list = K.items(key);
     if (!list.length) return;
-    clipWrite({ from: ref.slice(0, ref.indexOf(':')), label: K.label(key), items: list.map(itemOf), at: Date.now() });
+    clipWrite({ kind: 'day', from: ref.slice(0, ref.indexOf(':')), label: K.label(key), items: list.map(itemOf), at: Date.now() });
     render();
   }
   async function pasteDay(ref){
     const clip = clipRead();
-    if (!clip || !clip.items.length) return;
+    if (!clip || clip.kind !== 'day' || !clip.items.length) return;
     const K = kindOf(ref), key = keyOf(ref), old = K.items(key);
+    const owner = api.userId(), tplId = st.tplId;
     let mode = 'add';
     if (old.length) {
       mode = await askSheet('Вставить день',
@@ -2254,14 +2264,75 @@
         [{ label: 'Отмена', cls: 'quiet', value: null }, { label: 'Добавить к ним', cls: 'quiet', value: 'add' }, { label: 'Заменить ' + K.noun(old.length), cls: 'danger', value: 'replace' }]);
       if (!mode) return;
     }
+    if (owner !== api.userId() || (ref.startsWith('tpl:') && tplId !== st.tplId)) return;
     await busyRun(async () => {
-      // сначала удаляем, потом вставляем: при «заменить» с пересечением по
-      // времени иначе на миг стояли бы оба занятия
-      if (mode === 'replace') await K.remove(old);
+      // Прежние занятия с отметками можно убрать только после успешной записи копии.
       const n = await K.insert(key, clip.items);
+      if (!n || owner !== api.userId()) return;
+      if (mode === 'replace') await K.remove(old);
       api.toast('Вставлено: ' + K.noun(n));
     });
   }
+  function copyWeek(ref){
+    const mon = keyOf(ref) || st.week;
+    const items = weekLessons(mon).map(l => ({ ...itemOf(l), weekday: weekday(l.day) + 1 }));
+    if (!items.length) return;
+    clipWrite({ kind: 'week', mon, label: rangeText(mon), items });
+    render();
+  }
+
+  async function pasteWeek(ref){
+    const clip = clipRead(), tpl = ref === 'tpl:', mon = keyOf(ref) || st.week;
+    if (!clip || clip.kind !== 'week' || !clip.items.length || (!tpl && clip.mon === mon)) return;
+    const owner = api.userId(), tplId = st.tplId;
+    const where = tpl ? 'шаблон «' + TPL().dayKind.name() + '»' : 'неделю ' + rangeText(mon);
+    const stillHere = () => owner === api.userId() && host?.isConnected && host.offsetParent !== null &&
+      (tpl ? st.mode === 'tpl' && st.tplId === tplId : st.mode === 'week' && inWin(mon));
+    async function insert(){
+      if (!stillHere()) return;
+      // Проверяем назначение в облаке: локальная копия пустой недели могла устареть.
+      let old;
+      if (tpl) {
+        const target = (await SC.listTemplates()).find(t => t.id === tplId);
+        if (!target) throw new Error('Шаблон уже удалён');
+        old = target.slots;
+      } else {
+        old = await SC.listRange(mon, addDays(mon, 6));
+      }
+      if (!stillHere()) return;
+      if (old.length) {
+        const warning = tpl ? '' : ' Отметки проведения и оплаты у заменённых занятий будут потеряны.';
+        const ok = await askSheet('Вставить неделю', 'Заменить строки (' + old.length + ') в ' +
+          (tpl ? 'шаблоне «' + esc(TPL().dayKind.name()) + '»' : 'неделе ' + esc(rangeText(mon))) +
+          ' строками недели ' + esc(clip.label) + ' (' + clip.items.length + ')?' + warning,
+          [{ label: 'Отмена', cls: 'quiet', value: false }, { label: 'Заменить', cls: 'danger', value: true }]);
+        if (!ok || !stillHere()) return;
+      }
+      const list = clip.items.map(it => ({
+        f: tpl ? it : { ...it, day: addDays(mon, it.weekday - 1) }, people: it.people
+      }));
+      // Сначала сохраняем всю копию с участниками. Если вставка не прошла,
+      // прежнее расписание со всеми отметками всё ещё на месте.
+      if (tpl) await SC.addSlots(tplId, list);
+      else await SC.addLessons(list);
+      if (owner !== api.userId()) return;
+      const ids = old.map(x => x.id);
+      if (ids.length) {
+        try {
+          if (tpl) await SC.deleteSlots(ids);
+          else await SC.deleteLessons(ids);
+        } catch (e) {
+          throw new Error('Копия сохранена. Проверьте, все ли прежние строки удалены: ' + e.message);
+        }
+      }
+      await load();
+      api.toast('Неделя вставлена в ' + where);
+    }
+    // Две вкладки могут одновременно увидеть пустую неделю и обе вставить копию.
+    const lockKey = 'cabinet:paste:' + owner + ':' + (tpl ? 'tpl:' + tplId : mon);
+    await busyRun(() => navigator.locks ? navigator.locks.request(lockKey, insert) : insert());
+  }
+
   async function clearDay(ref){
     const K = kindOf(ref), key = keyOf(ref), list = K.items(key);
     if (!list.length) return;
@@ -2293,6 +2364,8 @@
       else if (a === 'hours') { st.expand[ref] = !st.expand[ref]; render(); }
       else if (a === 'event') K.newEvent(key);
     }));
+    root.querySelectorAll('[data-week-copy]').forEach(b => b.addEventListener('click', () => copyWeek(b.dataset.weekCopy)));
+    root.querySelectorAll('[data-week-paste]').forEach(b => b.addEventListener('click', () => pasteWeek(b.dataset.weekPaste)));
     root.querySelectorAll('[data-wclear]').forEach(b => b.addEventListener('click', () => clearWeek(b.dataset.wclear)));
   }
 
@@ -2312,12 +2385,13 @@
       el.setAttribute('role', 'status');
       document.body.appendChild(el);
     }
-    el.innerHTML = '<span>Скопирован день <b>' + esc(clip.label) + '</b> · ' + esc(plural(clip.items.length, 'строка', 'строки', 'строк')) + ' — жмите ↓ у нужного дня</span>' +
+    el.innerHTML = '<span>' + (clip.kind === 'week' ? 'Скопирована неделя' : 'Скопирован день') + ' <b>' + esc(clip.label) + '</b> · ' +
+      esc(plural(clip.items.length, 'строка', 'строки', 'строк')) + '</span>' +
       '<button type="button" class="btn quiet small" id="scClipX">Отменить</button>';
     el.querySelector('#scClipX').addEventListener('click', () => { clipWrite(null); render(); });
   }
   // день скопировали в другой вкладке — у кнопок ↓ и на плашке сразу видно
-  window.addEventListener('storage', e => { if (e.key === CLIP_KEY && host && st.week) render(); });
+  window.addEventListener('storage', e => { if (host && st.week && e.key === clipKey()) render(); });
 
   /* ── отрисовка ── */
   // пока в форме быстрого ввода висит вопрос о незнакомом имени, полная
@@ -2411,7 +2485,7 @@
     const ctx = { st, SC, api: () => api, esc, pad, hm, addDays, toDate, mondayOf, DAY_SHORT, DAY_LONG, FMT_HINT, fmtLabel, plural, rangeText, dayText,
       timeText, timeVal, readTime, parseQuick, norm, resolveNames, resolveEntry, activeStudents, personName, durFor, defaultFormat, groupOf,
       modalShell, closeModal, getModal: () => modal, render, reload: () => load(), look: () => look, setBusy: v => { rowsBusy = v; if (!v && pending) render(); },
-      dayActions, weekClearHtml, itemOf,
+      dayActions, weekActionsHtml, itemOf,
       // общая сетка «Неделя» (шаблону) и сводки (schedule-insights.js)
       gridHtml, bindGrid, setView, view: () => st.view, settings, lessonsOf, askSheet };
     TPL().attach(ctx);

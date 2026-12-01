@@ -220,6 +220,152 @@ def idle(page):
     page.wait_for_function("() => document.querySelector('#scHost .sc-dacts') && !document.querySelector('#scHost [data-dact=event][disabled]')")
 
 
+def check_week_copy(page):
+    initial = fresh_db()
+    source = "2026-11-30"
+    target = "2026-12-07"
+    for row in initial["lessons"]:
+        row["day"] = {"les-a": source, "les-b": "2026-12-01", "les-c": "2026-12-06",
+                      "les-next": "2026-12-10"}[row["id"]]
+    event = initial["lessons"][2]
+    event.update(is_event=True, title="Созвон", note="Подготовить вопросы")
+    initial["lesson_students"] = [p for p in initial["lesson_students"] if p["lesson_id"] != event["id"]]
+    STATE["db"] = json.dumps(initial)
+    page.evaluate("localStorage.setItem('cabinet:schedule:look', JSON.stringify({span:'month'}))")
+    open_schedule(page, source)
+    copy = f"[data-week-copy='week:{source}']"
+    paste = f"[data-week-paste='week:{target}']"
+    page.click(copy)
+    check("J1 можно вставить неделю в другую неделю",
+          "Скопирована неделя" in page.inner_text("#scClip") and page.is_enabled(paste)
+          and page.is_disabled(f"[data-week-paste='week:{source}']"))
+    page.click(paste)
+    ask_click(page, "Отмена")
+    check("J2 отмена замены оставляет занятия назначения", on_day("2026-12-10")[0]["id"] == "les-next")
+    page.click(paste)
+    ask_click(page, "Заменить")
+    idle(page)
+    page.reload()
+    page.wait_for_selector(copy)
+    result = [r for r in tbl("lessons") if target <= r["day"] <= "2026-12-13"]
+    check("J3 после перезагрузки дни перенесены по порядку, пустые дни свободны",
+          sorted(r["day"] for r in result) == [target, "2026-12-08", "2026-12-13"])
+    page.evaluate("""() => {
+      const add = ScheduleCloud.addLessons;
+      ScheduleCloud.addLessons = () => {
+        ScheduleCloud.addLessons = add;
+        throw new Error('Проверка сбоя записи');
+      };
+    }""")
+    page.click(paste)
+    ask_click(page, "Заменить")
+    idle(page)
+    check("J3а при ошибке вставки исходные строки назначения сохранены",
+          [r for r in tbl("lessons") if target <= r["day"] <= "2026-12-13"] == result)
+    open_schedule(page, "2027-01-04")
+    page.click("[data-week-paste='week:2027-01-04']")
+    idle(page)
+    check("J3б вставка в пустую неделю другого месяца", len(on_day("2027-01-04")) == 1
+          and len(on_day("2027-01-05")) == 1 and len(on_day("2027-01-10")) == 1)
+    pair = on_day("2026-12-08")[0]
+    check("J4 время, длительность и участники пары скопированы",
+          (pair["start_min"], pair["dur_min"], pair["format"]) == (900, 90, "pair")
+          and [p["student_id"] for p in people(pair["id"])] == ["st-masha", "st-petya"])
+    check("J5 новое занятие запланировано, у исходного сохранена отметка",
+          people(on_day(target)[0]["id"])[0]["status"] == "plan" and people("les-a")[0]["status"] == "done")
+    page.click(".sc-modes button[data-mode=tpl]")
+    page.click("#tplNew")
+    page.wait_for_function("() => document.querySelector('#tplName')?.value === 'Шаблон 2'")
+    tpl_id = next(t["id"] for t in tbl("week_templates") if t["name"] == "Шаблон 2")
+    tpl_paste = "[data-week-paste='tpl:']"
+    page.click(tpl_paste)
+    idle(page)
+    added = [s for s in slots() if s["template_id"] == tpl_id]
+    check("J6 новый шаблон: пн, вт и вс, событие с заметкой",
+          sorted(s["weekday"] for s in added) == [1, 2, 7] and
+          any(s["weekday"] == 7 and s["is_event"] and s["title"] == "Созвон" and
+              s["note"] == "Подготовить вопросы" for s in added))
+    page.click(tpl_paste)
+    ask_click(page, "Отмена")
+    check("J7 отмена вставки в шаблон сохраняет состав",
+          [s for s in slots() if s["template_id"] == tpl_id] == added)
+    page.click(tpl_paste)
+    ask_click(page, "Заменить")
+    idle(page)
+    check("J8 повторная вставка заменяет только выбранный шаблон",
+          len([s for s in slots() if s["template_id"] == tpl_id]) == 3 and
+          [s["id"] for s in slots() if s["template_id"] == "tpl-1"] == ["slot-thu"])
+    page.reload()
+    page.click(".sc-modes button[data-mode=tpl]")
+    page.click("#tplSel")
+    page.get_by_text("Шаблон 2", exact=True).last.click()
+    check("J9 после перезагрузки событие есть в воскресенье шаблона",
+          "Созвон" in page.inner_text("section[data-wd='7']"))
+    page.click("#tplViews button[data-v=grid]")
+    page.wait_for_selector(".sc-tplgrid .sc-gday")
+    page.click(tpl_paste)
+    ask_click(page, "Заменить")
+    idle(page)
+    check("J10 сетка шаблона вставляет неделю из строк", len([s for s in slots() if s["template_id"] == tpl_id]) == 3)
+
+
+def check_planner_copy(browser):
+    STATE["db"] = json.dumps(fresh_db())
+    ctx = new_context(browser, viewport={"width": 390, "height": 844}, has_touch=True, is_mobile=True)
+    ctx.add_init_script("localStorage.setItem('__fakesb_session', " + json.dumps(json.dumps({"user": {"id": T, "email": "t@t"}})) + ")")
+    page = ctx.new_page()
+    PAGE["p"] = page
+    page.goto(f"{BASE}/cabinet.html#/schedule/{WEEK}")
+    page.wait_for_selector(da("2026-11-17", "copy") + ":enabled")
+    rows = ".sc-views button[data-v=list]"
+    grid = ".sc-views button[data-v=grid]"
+    copy = "[data-week-copy='week:']"
+    paste = "[data-week-paste='week:']"
+    page.click(rows)
+    page.click(copy)
+    page.click(grid)
+    check("K1 буфер недели виден и в планере", "Скопирована неделя" in page.inner_text("#scClip") and page.is_disabled(paste))
+    page.click("#scNext")
+    page.click(paste)
+    ask_click(page, "Заменить")
+    idle(page)
+    check("K2 неделя из строк вставлена в планер", len(on_day("2026-11-24")) == 2 and len(on_day("2026-11-25")) == 1)
+    page.click(copy)
+    page.click("#scNext")
+    page.click(rows)
+    page.click(paste)
+    idle(page)
+    check("K3 неделя из планера вставлена в строки", len(on_day("2026-12-01")) == 2 and len(on_day("2026-12-02")) == 1)
+
+    page.click(da("2026-12-01", "copy"))
+    page.click(grid)
+    wrap = page.locator(".sc-gwrap")
+    wrap.evaluate("el => el.scrollLeft = el.scrollWidth")
+    sunday = da("2026-12-06", "paste")
+    page.locator(sunday).scroll_into_view_if_needed()
+    check("K4а горизонтальная прокрутка остаётся внутри сетки", page.evaluate("document.documentElement.scrollWidth <= innerWidth"))
+    left = wrap.evaluate("el => el.scrollLeft")
+    check("K4 кнопка последнего дня доступна внутри прокрученной сетки", left > 100 and page.inner_text(sunday) == "Вставить")
+    page.click(sunday)
+    idle(page)
+    check("K5 воскресенье получило занятия, сетка сохранила прокрутку",
+          len(on_day("2026-12-06")) == 2 and abs(wrap.evaluate("el => el.scrollLeft") - left) < 3)
+    page.click(da("2026-12-06", "copy"))
+    page.click(rows)
+    page.click(da("2026-12-04", "paste"))
+    idle(page)
+    check("K6 день из планера вставлен в строки", len(on_day("2026-12-04")) == 2)
+    old = on_day("2026-12-02")
+    page.evaluate("""() => {
+      ScheduleCloud.addLessons = () => Promise.reject(new Error('Ошибка сохранения копии'));
+    }""")
+    page.click(da("2026-12-02", "paste"))
+    ask_click(page, "Заменить 1 занятие")
+    idle(page)
+    check("K7 сбой при замене дня сохраняет прежнее расписание", on_day("2026-12-02") == old)
+    ctx.close()
+
+
 def main():
     errors = []
     with local_server(), sync_playwright() as pw:
@@ -235,10 +381,10 @@ def main():
         TUE, WED, THU, FRI, SAT, SUN, MON = "2026-11-17", "2026-11-18", "2026-11-19", "2026-11-20", "2026-11-21", "2026-11-22", "2026-11-16"
 
         # ── A. копировать
-        check("A1 в шапке дня кнопки ⧉ ↓ ◆ ▤ ✕", all(page.is_visible(da(TUE, a)) for a in ["copy", "paste", "event", "hours", "clear"]))
+        check("A1 в шапке дня есть копирование, вставка, событие, часы и очистка", all(page.is_visible(da(TUE, a)) for a in ["copy", "paste", "event", "hours", "clear"]))
         check("A2 ↓ недоступна, пока буфер пуст; ⧉ пустого дня недоступна", page.is_disabled(da(FRI, "paste")) and page.is_disabled(da(FRI, "copy")))
         page.click(da(TUE, "copy"))
-        clip = page.evaluate("() => JSON.parse(localStorage.getItem('cabinet:schedule:dayclip'))")
+        clip = page.evaluate("id => JSON.parse(localStorage.getItem('cabinet:schedule:clip:' + id))", T)
         check("A3 буфер в localStorage: 2 строки дня", clip and len(clip["items"]) == 2 and clip["label"] == "Вт, 17 ноября", str(clip))
         check("A4 в буфере нет статусов и id", clip and all("status" not in json.dumps(i) and "id" not in i for i in clip["items"]))
         page.wait_for_selector("#scClip")
@@ -283,7 +429,7 @@ def main():
         page.click("#scClipX")
         page.wait_for_function("() => !document.getElementById('scClip')")
         check("D3 «Отменить» чистит буфер, ↓ снова недоступна",
-              page.evaluate("() => localStorage.getItem('cabinet:schedule:dayclip')") is None and page.is_disabled(da(FRI, "paste")))
+              page.evaluate("id => localStorage.getItem('cabinet:schedule:clip:' + id)", T) is None and page.is_disabled(da(FRI, "paste")))
 
         # ── E. очистить день
         page.click(da(TUE, "clear"))
@@ -439,7 +585,7 @@ def main():
         page.wait_for_selector("#scHost .sc-body")
         page.click(".sc-views button[data-v=grid]")
         page.wait_for_selector(".sc-gday .sc-dacts")
-        check("I4 «Неделя»: ⧉ ↓ ◆ ✕ в шапке дня, без ▤",
+        check("I4 в шапке колонки планера есть действия дня",
               page.locator(".sc-gday [data-dact=paste]").count() == 7 and page.locator(".sc-gday [data-dact=hours]").count() == 0)
         page.click(".sc-views button[data-v=list]")
         check("I5 нет браузерных confirm/alert/prompt", page.evaluate("() => window.__nativeAsk") == 0)
@@ -457,11 +603,18 @@ def main():
         check("I6 телефон 375: без прокрутки вбок с кнопками дня и окнами", sw[0] <= sw[1], str(sw))
         ph.close()
 
+        PAGE["p"] = page
+        check_week_copy(page)
         check("I7 нет ошибок JS", not errors, "; ".join(errors[:3]))
+        ctx.close()
+        check_planner_copy(browser)
         browser.close()
+        with pw.webkit.launch() as mobile_browser:
+            check_planner_copy(mobile_browser)
 
     print("ПРОВАЛЕНО: " + ", ".join(FAILS) if FAILS else "Все проверки прошли")
     sys.exit(1 if FAILS else 0)
 
 
-main()
+if __name__ == "__main__":
+    main()
