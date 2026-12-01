@@ -99,7 +99,7 @@ def run():
                     left:r.left, top:r.top, emoji:/[\\u{1F300}-\\u{1FAFF}]/u.test(s.textContent)} }""")
         check(side["n"] == 4 and side["mi"] == 4, f"слева капсула из четырёх кнопок со значками-SVG ({side})")
         brand = page.locator("#homeBrand").bounding_box()
-        check(side["left"] == 16 and brand["x"] == 16 and side["top"] >= brand["y"] + brand["height"],
+        check(side["left"] == 16 and brand["x"] == 24 and side["top"] >= brand["y"] + brand["height"],
               "капсула инструментов слева под логотипом Mathh")
         # значки контурные: залитая папка закрашена примерно на 63% площади,
         # контурная — на 25%

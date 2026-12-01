@@ -106,14 +106,39 @@ def header(page, width):
             assert min(intersect_x, intersect_y) <= 1, (width, selector, previous, rect, other)
         boxes.append((selector, rect))
     brand_box, account_box = boxes[0][1], boxes[1][1]
+    assert brand_box["y"] == 24 and brand_box["height"] == 24, width
     tools = page.locator(".lg-side")
     if width >= 1024 or width <= 620:
         tools_box = boxes[2][1]
-        assert abs(tools_box["x"] - brand_box["x"]) <= 1, width
+        assert tools_box["x"] == 16 and brand_box["x"] == 24, width
         assert tools_box["y"] >= brand_box["y"] + brand_box["height"], width
         expect(tools).to_have_css("flex-direction", "row" if width <= 620 else "column")
     assert brand_box["x"] < width / 2 < account_box["x"] + account_box["width"], width
     assert min(brand_box["y"] + brand_box["height"], account_box["y"] + account_box["height"]) > max(brand_box["y"], account_box["y"]), width
+
+
+def centered_hints(page, width):
+    buttons = page.locator(".lg-side > .lg-btn")
+    obstacles = page.locator(".lg-side > .lg-btn, #homeBrand, #homeAccountBtn, #lgMenuToggle, #subjBar")
+    for item in buttons.all():
+        name = item.get_attribute("aria-label")
+        item.hover()
+        tip = item.locator(".lg-tip")
+        expect(tip).to_have_css("opacity", "1")
+        hint, btn = tip.bounding_box(), item.bounding_box()
+        if name == "Доски":
+            assert hint["x"] + hint["width"] <= btn["x"], (width, name)
+        elif item.get_attribute("href") == "boards-panel.html":
+            assert hint["x"] >= btn["x"] + btn["width"], (width, name)
+        else:
+            assert hint["y"] >= btn["y"] + btn["height"], (width, name)
+        assert 0 <= hint["x"] and hint["x"] + hint["width"] <= width + 1, (width, name)
+        for neighbor in obstacles.all():
+            box = neighbor.bounding_box()
+            separate_x = hint["x"] >= box["x"] + box["width"] or box["x"] >= hint["x"] + hint["width"]
+            separate_y = hint["y"] >= box["y"] + box["height"] or box["y"] >= hint["y"] + hint["height"]
+            assert separate_x or separate_y, (width, name, neighbor.get_attribute("aria-label"))
+    page.mouse.move(0, 0)
 
 
 def test_home(browser, base):
@@ -124,9 +149,11 @@ def test_home(browser, base):
         page.goto(base + "/index.html", wait_until="domcontentloaded")
         account = page.locator("#homeAccountBtn")
         dialog = page.locator("#homeAccountDialog")
-        for width in (320, 390, 1024, 1440):
+        for width in (320, 390, 621, 768, 921, 980, 1024, 1440):
             page.set_viewport_size({"width": width, "height": 850})
             header(page, width)
+            if 621 <= width <= 980:
+                centered_hints(page, width)
             screenshot(page, f"Главная-{width}")
             account.click()
             expect(dialog).to_be_visible()
