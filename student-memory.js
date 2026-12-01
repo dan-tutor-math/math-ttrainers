@@ -317,7 +317,7 @@
     end();
   }
   document.addEventListener('click', e => {
-    const link = e.target.closest?.('a.bl-tabs-link, a[target="_blank"][href*="deck-guide.html"], a#wkOpen');
+    const link = e.target.closest?.('a.bl-tabs-link, a[target="_blank"][href*="deck-guide.html"], a.wk-student-link');
     if (!link || e.defaultPrevented || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
     const prev = link.getAttribute('href'), url = handoffUrl(link.href);
     if (url === link.href) return;

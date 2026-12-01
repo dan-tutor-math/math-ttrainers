@@ -169,6 +169,8 @@ body.editing .corner-btn{position:absolute;}
 .links-more .link-box{margin:0;}
 .links-more .vn{font-weight:700;font-size:13.5px;color:var(--muted-3);min-width:80px;}
 table.res td.nm small .vtag{display:inline-block;font-weight:700;color:var(--ink);margin-right:4px;}
+.work-actions-top{display:flex;align-items:center;flex-wrap:wrap;gap:12px;padding:12px;}
+.work-actions-top .link-box{flex:1 1 32rem;min-width:0;margin:0;}
 .sheet-foot{display:flex;align-items:center;gap:12px;flex-wrap:wrap;}
 .saved{font-size:13px;color:var(--muted-2);}
 .link-box{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:12px;padding:12px;border-radius:14px;background:var(--hl-10);}
@@ -395,6 +397,19 @@ html.rv-on{overflow:hidden;}
     <div class="wlist" id="workList"></div>
   </section>
 
+  <template id="wkActionsTemplate">
+    <div class="sheet-foot">
+      <button class="btn" id="wkSave">Сохранить</button>
+      <button class="btn quiet" id="wkPrint" title="Печать или PDF: задания по вариантам, бланк ответов, ключ для учителя; книжная или альбомная">🖨 Печать / PDF</button>
+      <span class="saved" id="wkSaved"></span>
+    </div>
+    <div class="link-box" id="wkLinkBox" hidden>
+      <input class="field" id="wkLink" aria-label="Ссылка для ученика" readonly>
+      <button class="btn small" id="wkCopy">Скопировать ссылку</button>
+      <a id="wkOpen" class="wk-student-link" href="#" target="_blank" rel="noopener">Открыть как ученик ↗</a>
+    </div>
+  </template>
+
   <section id="scrEdit" hidden>
     <div class="ed-top">
       <button class="btn quiet small" id="edBack">← Все работы</button>
@@ -402,6 +417,7 @@ html.rv-on{overflow:hidden;}
       <button class="btn small" id="wkBoardActions" hidden>На доску…</button>
       <button class="btn quiet small" id="edBuild" title="Набрать номера и прототипы экзамена и дописать их группами в эту работу">Собрать вариант</button>
     </div>
+    <div class="panel work-actions-top" id="wkActionsTop"></div>
     <div class="ed">
       <div class="ed-left panel">
         <div class="cat-head">
@@ -498,16 +514,7 @@ html.rv-on{overflow:hidden;}
         </div>
         <span class="label">Задания <span id="wkCount"></span></span>
         <div class="tasks" id="wkTasks"></div>
-        <div class="sheet-foot">
-          <button class="btn" id="wkSave">Сохранить</button>
-          <button class="btn quiet" id="wkPrint" title="Печать или PDF: задания по вариантам, бланк ответов, ключ для учителя; книжная или альбомная">🖨 Печать / PDF</button>
-          <span class="saved" id="wkSaved"></span>
-        </div>
-        <div class="link-box" id="wkLinkBox" hidden>
-          <input class="field" id="wkLink" readonly>
-          <button class="btn small" id="wkCopy">Скопировать ссылку</button>
-          <a id="wkOpen" href="#" target="_blank" rel="noopener">Открыть как ученик ↗</a>
-        </div>
+        <div id="wkActions"></div>
       </div>
     </div>
   </section>
@@ -831,7 +838,21 @@ function freshEditor(){
   E.variants = [{ id: null, num: 1, code: null, blocks: [] }];
 }
 freshEditor();
-function markDirty(){ E.dirty = true; $('wkSaved').textContent = 'Есть несохранённые изменения'; persistLesson(); }
+const workActionBars = ['Top', ''].map(suffix => {
+  const contents = $('wkActionsTemplate').content.cloneNode(true);
+  for (const el of contents.querySelectorAll('[id]')) el.id += suffix;
+  $('wkActions' + suffix).append(contents);
+  const get = name => $('wk' + name + suffix);
+  const saveButton = get('Save'), link = get('Link');
+  saveButton.addEventListener('click', save);
+  get('Print').addEventListener('click', printWork);
+  get('Copy').addEventListener('click', () => copyText(link.value));
+  return { saveButton, status: get('Saved'), linkBox: get('LinkBox'), link, open: get('Open') };
+});
+function setSaveStatus(text){
+  for (const bar of workActionBars) bar.status.textContent = text;
+}
+function markDirty(){ E.dirty = true; setSaveStatus('Есть несохранённые изменения'); persistLesson(); }
 window.addEventListener('beforeunload', e => { if (E.dirty){ e.preventDefault(); e.returnValue = ''; } });
 
 async function openEditor(id, fromLesson = false){
@@ -857,7 +878,7 @@ async function openEditor(id, fromLesson = false){
   if (!studentsList.length) pickListAsked = false;
   groupsAsked = false;   // группы могли поменять в кабинете — подтянем при открытии работы
   renderSettings(); renderVariants(); renderTasks(); renderLink(); renderMem();
-  $('wkSaved').textContent = E.id ? 'Сохранено' : '';
+  setSaveStatus(E.id ? 'Сохранено' : '');
   if (id){
     const source = localStorage.getItem('lessonWork:' + user.id + ':' + id);
     if (source) await restoreLessonNotes(source, id);
@@ -945,11 +966,13 @@ $('wkTimeOwn').addEventListener('input', () => {
   renderSettings(); markDirty();
 });
 // печать — из того, что сейчас в редакторе (в том числе несохранённого)
-$('wkPrint').addEventListener('click', () => WorkPrint.ask(() => {
-  if (!E.blocks.some(isTask)) return 'В работе нет заданий';
-  if (E.variants.some(v => v.blocks.some(b => b._gen && b._gen !== 'fail'))) return 'Задания вариантов ещё создаются — подождите';
-  return { key: E.id || 'new', title: E.title.trim() || C.kindLabel(E.kind, E.settings), variants: E.variants.map(v => ({ num: v.num, blocks: v.blocks })) };
-}));
+function printWork(){
+  WorkPrint.ask(() => {
+    if (!E.blocks.some(isTask)) return 'В работе нет заданий';
+    if (E.variants.some(v => v.blocks.some(b => b._gen && b._gen !== 'fail'))) return 'Задания вариантов ещё создаются — подождите';
+    return { key: E.id || 'new', title: E.title.trim() || C.kindLabel(E.kind, E.settings), variants: E.variants.map(v => ({ num: v.num, blocks: v.blocks })) };
+  });
+}
 
 const boardVariant = WorkBoardVariant.connect({
   notice: toast,
@@ -961,7 +984,7 @@ const boardVariant = WorkBoardVariant.connect({
     if (blocks.some(b => b._gen)) throw Error('Задания ещё собираются. Подождите немного.');
     return { title: E.title.trim() || C.kindLabel(E.kind, E.settings), key: E.id || 'new', variants: [{num: variant.num, blocks}] };
   },
-  save: async () => { await save(); if (E.id) $('wkLinkBox').scrollIntoView({block:'center'}); }
+  save: async () => { await save(); if (E.id) $('wkLinkBoxTop').scrollIntoView({block:'center'}); }
 });
 function renderVariants(){
   const box = $('wkVariants');
@@ -1189,17 +1212,19 @@ function videoRow(b, i, list, isMaster){
 }
 function renderLink(){
   const v = curVar();
-  const has = !!(v && v.code);
-  $('wkLinkBox').hidden = !has;
-  if (has){ const l = C.linkFor(v.code); $('wkLink').value = l; $('wkOpen').href = l; }
+  const url = v?.code ? C.linkFor(v.code) : '';
+  for (const bar of workActionBars){
+    bar.linkBox.hidden = !url;
+    bar.link.value = url;
+    if (url) bar.open.href = url;
+    else bar.open.removeAttribute('href');
+  }
   renderMem();
 }
-$('wkCopy').addEventListener('click', () => copyText($('wkLink').value));
 $('edBack').addEventListener('click', () => go('#/'));
 
 /* ── сохранение ── */
 let saving = false;
-$('wkSave').addEventListener('click', save);
 async function save(){
   if (saving || homework?.busy) return;
   if (E.blocks.some(b => b.type === 'lesson-slot' && !b.optional)){
@@ -1207,7 +1232,9 @@ async function save(){
   }
   // работа из одних видео ученику не сдать: «Завершить» и итог — по заданиям
   if (!E.blocks.some(isTask)){ toast('Добавьте хотя бы одно задание'); return; }
-  saving = true; $('wkSave').disabled = true; $('wkSaved').textContent = 'Сохраняем…';
+  saving = true;
+  for (const bar of workActionBars) bar.saveButton.disabled = true;
+  setSaveStatus('Сохраняем…');
   try {
     // все варианты — по образцу, и ждём, пока создадутся их задания
     E.variants.forEach(syncVariant);
@@ -1224,7 +1251,7 @@ async function save(){
     // работа из шаблона — шаблон запоминает, с какого места банка продолжать; сбой здесь работу не портит
     try { await tplAdvance(); } catch (e) { console.warn('[работы] шаблон не сдвинулся', e); toast('Работа сохранена, но шаблон не запомнил место: ' + e.message, 6000); }
     r.variants.forEach((x, i) => { if (E.variants[i]) Object.assign(E.variants[i], { id: x.id, code: x.code }); });
-    $('wkSaved').textContent = 'Сохранено ' + new Date().toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' });
+    setSaveStatus('Сохранено ' + new Date().toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' }));
     $('edHead').textContent = 'Работа';
     renderLink();
     if (homework && isNew){
@@ -1233,8 +1260,11 @@ async function save(){
     }
     if (isNew){ history.replaceState(null, '', '#/edit/' + r.id); toast('Работа сохранена — ссылку можно отправлять ученикам'); }
   } catch (e) {
-    $('wkSaved').textContent = 'Не сохранилось: ' + e.message;
-  } finally { saving = false; $('wkSave').disabled = false; }
+    setSaveStatus('Не сохранилось: ' + e.message);
+  } finally {
+    saving = false;
+    for (const bar of workActionBars) bar.saveButton.disabled = false;
+  }
 }
 // в базу — без служебных полей (_up, _data — картинка до загрузки)
 function cleanBlock(b){
@@ -3860,11 +3890,11 @@ function persistLesson(){
     const write = () => HW.writeDraft(h.key, h.version, { editor:snapshot, creationId:h.creationId });
     h.version = navigator.locks ? await navigator.locks.request('lesson-homework:' + h.key, write) : await write();
     if (homework === h && serial === h.serial){
-      $('wkSaved').textContent = 'Черновик сохранён в этом браузере';
+      setSaveStatus('Черновик сохранён в этом браузере');
       E.dirty = false;
     }
   }).catch(err => {
-    if (homework === h) { E.dirty = true; $('wkSaved').textContent = 'Черновик не сохранился: ' + err.message; }
+    if (homework === h) { E.dirty = true; setSaveStatus('Черновик не сохранился: ' + err.message); }
   });
 }
 
@@ -3992,7 +4022,7 @@ async function openLesson(id, token){
     Object.assign(E, editor);
     homework = { key, hash:'#/lesson/' + id, env, creationId:stored.creationId, version:stored.version, serial:0, pending:Promise.resolve(), busy:false };
     drawLesson();
-    $('wkSaved').textContent = 'Черновик сохранён в этом браузере';
+    setSaveStatus('Черновик сохранён в этом браузере');
   } catch (err) { if (current()){ toast('Не удалось открыть домашнюю: ' + err.message, 6000); go('#/'); } }
 }
 
