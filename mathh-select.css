@@ -1,0 +1,132 @@
+/* Размер закрытого поля задаёт его экран — в ответе по русскому и в таблице он разный. */
+:where(:root[data-mathh-selects] select:not([multiple]):is(:not([size]), [size="0"], [size="1"])) {
+  font: inherit;
+  color: var(--pencil, #1d1d1f);
+  background-color: var(--card, #fff);
+  border: 1px solid var(--glass-border, #bcc7d6);
+  border-radius: 9px;
+  padding: 5px 8px;
+  cursor: pointer;
+}
+:root[data-mathh-selects] :is(select:not([multiple]):is(:not([size]), [size="0"], [size="1"]), input[data-mathh-list]) {
+  --ms-caret: var(--ink-text, var(--ink, #285787));
+  appearance: none !important;
+  -webkit-appearance: none !important;
+  background-image: linear-gradient(45deg, transparent 46%, var(--ms-caret) 49% 66%, transparent 69%),
+    linear-gradient(-45deg, transparent 46%, var(--ms-caret) 49% 66%, transparent 69%) !important;
+  background-repeat: no-repeat !important;
+  background-size: 5px 6px, 5px 6px !important;
+  background-position: right 13px center, right 8px center !important;
+  padding-inline-end: 24px !important;
+}
+:root[data-mathh-selects] [data-mathh-open] {
+  outline: 2px solid var(--ink-text, var(--ink-2, var(--ink, #285787))) !important;
+  outline-offset: -1px;
+  background-image: linear-gradient(-45deg, transparent 46%, var(--ms-caret) 49% 66%, transparent 69%),
+    linear-gradient(45deg, transparent 46%, var(--ms-caret) 49% 66%, transparent 69%) !important;
+}
+.mathh-options {
+  --ms-paper: color-mix(in srgb, var(--card, #fff) 88%, var(--bg, #eef1f7));
+  --ms-base: #fff;
+  --ms-text: var(--pencil, #1d1d1f);
+  --ms-accent: var(--ink-text, var(--ink, #004c99));
+  --ms-line: color-mix(in srgb, var(--ms-accent) 24%, var(--ms-base));
+  --ms-selection: color-mix(in srgb, var(--ms-accent) 12%, var(--ms-base));
+  --ms-hover: color-mix(in srgb, var(--ms-accent) 7%, var(--ms-base));
+  position: fixed !important;
+  z-index: 2147483646;
+  inset: auto;
+  width: max-content;
+  height: auto;
+  margin: 0;
+  padding: 5px;
+  box-sizing: border-box;
+  overflow: auto;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
+  scrollbar-width: thin;
+  scrollbar-color: var(--ms-line) var(--ms-base);
+  background: linear-gradient(var(--ms-paper), var(--ms-paper)), var(--ms-base);
+  color: var(--ms-text);
+  border: 1px solid var(--ms-line);
+  border-radius: 13px;
+  box-shadow: 0 10px 24px #101a3029, 0 2px 6px #101a3012;
+  font: 500 14px/1.35 var(--font-ui, Onest, system-ui, sans-serif);
+  text-align: start;
+  text-transform: none;
+  letter-spacing: normal;
+  user-select: none;
+  -webkit-user-select: none;
+}
+html[data-theme="dark"] .mathh-options {
+  --ms-base: var(--bg, #1c2234);
+  --ms-text: var(--pencil, #f2f3f5);
+  --ms-accent: var(--ink-text, color-mix(in srgb, var(--ink, #2e7de0) 58%, #fff));
+  --ms-selection: color-mix(in srgb, var(--ms-accent) 23%, var(--ms-base));
+  --ms-hover: color-mix(in srgb, var(--ms-accent) 12%, var(--ms-base));
+  box-shadow: 0 12px 24px #04071166;
+}
+/* Явная дорожка даёт одинаковую ширину в Chrome, Edge и Safari, в том числе при прокрутке мышью. */
+@supports selector(::-webkit-scrollbar) {
+  .mathh-options { scrollbar-width: auto; scrollbar-color: auto; }
+  .mathh-options::-webkit-scrollbar { width: 7px; }
+  .mathh-options::-webkit-scrollbar-track { background: transparent; }
+  .mathh-options::-webkit-scrollbar-thumb { background: var(--ms-line); border-radius: 6px; }
+}
+.mathh-options .ms-option {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-height: 36px;
+  padding: 7px 10px;
+  box-sizing: border-box;
+  border-radius: 8px;
+  cursor: pointer;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.mathh-options .ms-option::after {
+  content: '';
+  margin-inline-start: auto;
+  flex: none;
+  width: 10px;
+  height: 6px;
+  box-sizing: border-box;
+}
+.mathh-options .ms-option[aria-selected="true"] { background: var(--ms-selection); font-weight: 650; }
+.mathh-options .ms-option[aria-selected="true"]::after {
+  border-inline-start: 2px solid var(--ms-accent);
+  border-bottom: 2px solid var(--ms-accent);
+  transform: translateY(-2px) rotate(-45deg);
+}
+.mathh-options .ms-option[data-active]:not([aria-selected="true"]) { outline: 1.5px solid var(--ms-accent); outline-offset: -2px; }
+.mathh-options .ms-option[aria-disabled="true"] { opacity: .53; cursor: default; }
+@media (hover: hover) {
+  .mathh-options .ms-option:not([aria-disabled="true"]):not([aria-selected="true"]):hover { background: var(--ms-hover); }
+}
+.mathh-options :is(.ms-group-title,.ms-empty) {
+  padding: 7px 10px;
+  font-size: 13px;
+  font-weight: 550;
+  color: var(--ms-text);
+}
+.mathh-options [role="group"] + [role="group"] { margin-top: 4px; border-top: 1px solid var(--ms-line); }
+.mathh-options .ms-pattern {
+  width: 22px;
+  height: 21px;
+  flex: none;
+  box-sizing: border-box;
+  border: 1px solid var(--ms-line);
+  border-radius: 5px;
+  background-color: var(--ms-base);
+  background-size: 5px 5px;
+}
+.ms-pattern:is([data-pattern="grid"],[data-pattern="big"]) {
+  background-image: linear-gradient(var(--ms-line) 1px, transparent 1px), linear-gradient(90deg, var(--ms-line) 1px, transparent 1px);
+}
+.mathh-options .ms-pattern[data-pattern="big"] { background-size: 9px 9px; }
+.ms-pattern[data-pattern="dots"] { background-image: radial-gradient(var(--ms-accent) 1px, transparent 1px); }
+.ms-pattern[data-pattern="lines"] { background-image: linear-gradient(var(--ms-line) 1px, transparent 1px); }
+.ms-pattern[data-pattern="auto"] { background-image: linear-gradient(90deg, var(--ms-line) 50%, transparent 50%); background-size: 100%; }
+@media (pointer: coarse) { .mathh-options .ms-option { min-height: 44px; } }
+@media print { .mathh-options { display: none !important; } }

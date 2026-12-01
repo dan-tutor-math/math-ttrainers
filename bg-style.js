@@ -109,6 +109,10 @@
   };
 
   // Один вход для всех страниц тренажёров, где уже есть кнопка темы.
+  // Общая точка входа для страниц тренажёров, в том числе для заданий в кадре.
+  var selectScript = document.createElement('script');
+  selectScript.src = new URL('mathh-select.js', document.currentScript.src).href;
+  document.head.appendChild(selectScript);
   var settingsUrl = new URL('field-settings.js', document.currentScript.src).href;
   document.addEventListener('DOMContentLoaded', function () {
     if (window.name === 'tsStageFrame' || !document.querySelector('#themeToggle.theme-toggle')) return;

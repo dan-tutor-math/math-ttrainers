@@ -157,7 +157,7 @@
       '<td class="cs-i">' + (i + 1) + '</td>' +
       '<td class="cs-nm"><div class="cs-nmw"><input class="cs-in" data-f="name" maxlength="80" value="' + esc(s.name) + '" aria-label="Имя">' +
         '<a class="cs-ic cs-open" data-student-card="' + esc(s.id) + '" href="#/students/' + esc(s.id) + '" aria-haspopup="dialog" title="Открыть карточку ученика" aria-label="Открыть карточку">' + CARD_SVG + '<span>Карточка</span></a></div></td>' +
-      '<td><input class="cs-in cs-gr" data-f="grade" maxlength="20" list="csGrades" value="' + esc(s.grade || '') + '" placeholder="—" aria-label="Класс"></td>' +
+      '<td><input class="cs-in cs-gr" data-f="grade" maxlength="20" data-mathh-list="csGrades" role="combobox" aria-autocomplete="list" aria-expanded="false" autocomplete="off" value="' + esc(s.grade || '') + '" placeholder="—" aria-label="Класс"></td>' +
       '<td><select class="cs-in cs-ex" data-f="exam" aria-label="Экзамен">' + examOpts(s.exam) + '</select></td>' +
       '<td>' + groupCell(s) + '</td>' +
       moneyCells(s) +
