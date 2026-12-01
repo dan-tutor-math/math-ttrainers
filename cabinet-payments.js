@@ -118,7 +118,7 @@
     return 'Период с '+P().dmy(start)+(end?' по '+P().dmy(end):' · дата окончания не указана');
   }
 
-  function scheduleMarks(s, k){
+  function scheduleMarks(s, k, showOtherDone){
     const d = st.per[s.id];
     const now = P().today(), end = packEnd(k);
     const used = new Set(k.items.map(item => item.x.p.id));
@@ -134,6 +134,7 @@
       const b = P().billOf(p,l,ps);
       if (used.has(p.id)) put(l.day,'done');
       else if (b.pay && !linked.has(p.id) && l.day >= k.start && (!end || l.day <= end)) put(l.day,'over');
+      else if (showOtherDone && p.status==='done') put(l.day,'done');
       else if (b.plan && !linked.has(p.id)) put(l.day,l.day < now ? 'unmarked' : 'plan');
     });
     return actual;
@@ -148,8 +149,8 @@
     return days;
   }
 
-  function periodPreview(s,k){
-    const now = P().today(), marks = scheduleMarks(s,k), template = templateMarks(s);
+  function periodPreview(s,k,showOtherDone=false){
+    const now = P().today(), marks = scheduleMarks(s,k,showOtherDone), template = templateMarks(s);
     const from = now > k.start ? now : k.start;
     const filled = st.filledWeeks;
     const marksOn = day => marks.get(day) || (day >= now && !filled.has(weekStart(day)) ?
@@ -635,7 +636,10 @@
         '<button type="button" data-kind="single" class="' + (kind === 'single' ? 'on' : '') + '">Разовая</button></div>' +
       '<input type="hidden" name="kind" value="' + kind + '">' +
       '<div class="pay-packf"' + (kind === 'pack' ? '' : ' hidden') + '>' +
-        '<div class="pay-fgrid"><label><span class="label">Занятий</span><input class="field" type="number" name="lessons" min="1" max="500" value="' + esc(lessons) + '"></label></div>' +
+        '<div class="pay-fgrid"><label><span class="label">Занятий</span><input class="field" type="number" name="lessons" min="1" max="500" value="' + esc(lessons) + '"></label>' +
+          '<label><span class="label">Начало абонемента</span><input class="field" type="date" name="start_on" aria-describedby="payStartHint"></label></div>' +
+        '<div class="pay-start-tools"><button type="button" class="btn quiet small" data-choose-start aria-haspopup="dialog">Календарь занятий</button>' +
+          '<span id="payStartHint" class="hint">Без даты начало рассчитается автоматически.</span></div>' +
         '<div class="seg pay-burn" role="group" aria-label="Когда сгорает">' +
           '<button type="button" data-burn="count" class="' + (burn !== 'date' ? 'on' : '') + '">Сгорает по числу занятий</button>' +
           '<button type="button" data-burn="date" class="' + (burn === 'date' ? 'on' : '') + '">По сроку</button></div>' +
@@ -644,7 +648,6 @@
         '<label class="pay-endf"' + (burn === 'date' ? '' : ' hidden') + '><span class="label">Действует до</span><input class="field" type="date" name="end_on" value="' + end + '"></label>' +
       '</div>' +
       '<details class="pay-more"><summary>Ещё</summary><div class="pay-fgrid">' +
-        '<label class="pay-startf"><span class="label">Начало абонемента</span><input class="field" type="date" name="start_on"><span class="hint">Пусто — с дня оплаты (а если прошлый не кончился — после него)</span></label>' +
         '<label'+(view.showPayer===false?' hidden':'')+'><span class="label">Подпись родителя</span><input class="field" name="payer" maxlength="80" value="' + esc(last && last.payer || '') + '" placeholder="мама, папа…"></label>' +
         '<label><span class="label">Заметка</span><input class="field" name="note" maxlength="300"></label>' +
       '</div></details>' +
@@ -671,18 +674,26 @@
       window.ScheduleRows.openMenu(choose,items.concat({label:'В счёт занятий · аванс', on:!f.elements.lesson_student_id.value, act:()=>selectLesson(null)}));
     });
     if (f.elements.kind.value==='single') selectLesson(choices[0]);
+    const calendar = f.querySelector('[data-choose-start]');
+    calendar.addEventListener('click', () => {
+      const {paid_on, start_on, end_on, lessons, burn, amount} = f.elements;
+      if (!paid_on.reportValidity() || !lessons.reportValidity()) return;
+      const s = st.per[f.dataset.sid].student;
+      const pay = {kind:'pack', paid_on:paid_on.value, start_on:start_on.value || null,
+        end_on:burn.value==='date' ? end_on.value || null : null, burn:burn.value,
+        lessons:lessons.value, amount:amount.value, created_at:new Date().toISOString()};
+      openPeriod(calendar, s, pay, value => { start_on.value = value || ''; });
+    });
     f.querySelectorAll('.pay-kind button').forEach(b => b.addEventListener('click', () => {
       if (f.elements.kind.value===b.dataset.kind) return;
       if (f.elements.kind.value==='pack') packAmount=f.elements.amount.value;
       set('kind', b.dataset.kind);
       f.querySelectorAll('.pay-kind button').forEach(x => x.classList.toggle('on', x === b));
       f.querySelector('.pay-packf').hidden = b.dataset.kind !== 'pack';
-      f.querySelector('.pay-startf').hidden = b.dataset.kind !== 'pack';
       f.querySelector('.pay-single-choice').hidden = b.dataset.kind !== 'single';
       if (b.dataset.kind==='single') selectLesson(choices[0]);
       else { selectLesson(null); set('amount',packAmount); }
     }));
-    f.querySelector('.pay-startf').hidden = f.elements.kind.value!=='pack';
     f.querySelectorAll('.pay-burn button').forEach(b => b.addEventListener('click', () => {
       set('burn', b.dataset.burn);
       f.querySelectorAll('.pay-burn button').forEach(x => x.classList.toggle('on', x === b));
@@ -998,15 +1009,25 @@
       ['Пн','Вт','Ср','Чт','Пт','Сб','Вс'].map(d=>'<small class="hint">'+d+'</small>').join('')+'<span></span>'.repeat(lead)+marks.join('')+'</div></section>';
   }
 
-  function openPeriod(button,{s,k}){
-    const id = k.pay.id;
+  function previewPack(s,payment){
+    const data = st.per[s.id];
+    // У новой оплаты ещё нет id. Подставляем черновик только в локальный расчёт.
+    const pay = !payment.id && payment.burn==='date' && !payment.start_on
+      ? {...payment,start_on:payment.paid_on} : payment;
+    const payments = data.payments.filter(p=>p.id!==pay.id).concat(pay);
+    return P().calc({...data,settings:settings(),payments}).packs.find(k=>k.pay===pay);
+  }
+
+  function openPeriod(button,s,pay,applyStart){
+    const id = pay.id;
+    const k = previewPack(s,pay);
     const dialog = document.createElement('dialog');
     dialog.className='panel pay-period';
     dialog.setAttribute('aria-labelledby','payPeriodTitle');
-    dialog.innerHTML='<h3 id="payPeriodTitle">Период абонемента</h3><div class="hint">'+esc(s.name)+' · '+
+    dialog.innerHTML='<h3 id="payPeriodTitle">'+(applyStart?'Начало абонемента':'Период абонемента')+'</h3><div class="hint">'+esc(s.name)+' · '+
       P().plural(k.cap,'занятие','занятия','занятий')+'</div><div class="pay-period-tools">'+
-      '<div class="seg" role="group" aria-label="Граница периода"><button type="button" data-pay-bound="start" class="on" aria-pressed="true">Начало</button>'+
-      '<button type="button" data-pay-bound="end" aria-pressed="false">Конец</button></div>'+
+      (applyStart ? '' : '<div class="seg" role="group" aria-label="Граница периода"><button type="button" data-pay-bound="start" class="on" aria-pressed="true">Начало</button>'+
+      '<button type="button" data-pay-bound="end" aria-pressed="false">Конец</button></div>')+
       '<div class="row-btns"><button class="btn quiet small" type="button" data-pay-month="-1" aria-label="Предыдущий месяц">‹</button>'+
       '<button class="btn quiet small" type="button" data-pay-month="1" aria-label="Следующий месяц">›</button></div></div>'+
       '<div class="pay-period-months"></div><div class="pay-calendar-legend">'+Object.entries(calendarStates).map(([key,label])=>
@@ -1015,15 +1036,14 @@
       '<div class="row-btns"><button type="button" class="btn quiet small" data-pay-cancel>Отмена</button>'+
       '<button type="button" class="btn small" data-pay-period-save>Готово</button></div></div>';
     host.appendChild(dialog);
-    const draft = { start:k.start, autoStart:!k.pay.start_on, end:k.pay.end_on, anchor:monthOf(k.start), bound:'start' };
+    const draft = { start:k.start, autoStart:!pay.start_on, end:pay.end_on, anchor:monthOf(k.start), bound:'start' };
     const msg = dialog.querySelector('.form-msg');
     function patch(){
       return { start_on:draft.autoStart?null:draft.start, end_on:draft.end || null, burn:draft.end?'date':'count' };
     }
     function draw(){
-      const d = st.per[s.id];
-      const next = P().calc({...d,settings:settings(),payments:d.payments.map(p=>p.id===id?{...p,...patch()}:p)}).packs.find(p=>p.pay.id===id);
-      const preview = periodPreview(s,next);
+      const next = previewPack(s,{...pay,...patch()});
+      const preview = periodPreview(s,next,Boolean(applyStart));
       dialog.querySelector('.pay-period-months').innerHTML=calendarMonthHtml(draft.anchor,{...draft,start:next.start},preview)+
         calendarMonthHtml(monthOf(P().addMonths(draft.anchor,1)),{...draft,start:next.start},preview);
       dialog.querySelector('.pay-calendar-result').textContent=P().dm(next.start)+' – '+(preview.end?P().dm(preview.end):'по расписанию')+
@@ -1041,6 +1061,11 @@
       const {payMonth,payDay,payBound}=b.dataset;
       if (b.hasAttribute('data-pay-cancel')) { dialog.close(); return; }
       if (b.hasAttribute('data-pay-period-save')){
+        if (applyStart){
+          applyStart(patch().start_on);
+          dialog.close();
+          return;
+        }
         void runPack(b,id,async()=>{
           await P().updatePayment(id,patch());
           dialog.close();
@@ -1051,9 +1076,10 @@
       if (payMonth) draft.anchor=monthOf(P().addMonths(draft.anchor,Number(payMonth)));
       else if (payBound) draft.bound=payBound;
       else if (b.hasAttribute('data-pay-auto')){
-        Object.assign(draft,{start:k.pay.paid_on,autoStart:true,end:null,anchor:monthOf(k.pay.paid_on),bound:'start'});
+        Object.assign(draft,{start:pay.paid_on,autoStart:true,end:applyStart?pay.end_on:null,anchor:monthOf(pay.paid_on),bound:'start'});
       } else if (payDay && draft.bound==='start'){
-        Object.assign(draft,{start:payDay,autoStart:false,end:null});
+        if (applyStart && draft.end && payDay>draft.end){msg.textContent='Начало не может быть позже окончания абонемента.';return;}
+        Object.assign(draft,{start:payDay,autoStart:false,end:applyStart?draft.end:null});
       } else if (payDay) {
         if (payDay<draft.start){msg.textContent='Конец периода не может быть раньше начала.';return;}
         Object.assign(draft,{end:payDay,autoStart:false});
@@ -1120,7 +1146,7 @@
     const actions = ['period','expire','resume','archive','unarchive','reminded'];
     actions.forEach(action=>host.querySelectorAll('[data-pay-'+action+']').forEach(b=>b.addEventListener('click',()=>{
       const id = b.getAttribute('data-pay-'+action), current = packById(id);
-      if (action==='period') { if (current) openPeriod(b,current); return; }
+      if (action==='period') { if (current) openPeriod(b,current.s,current.k.pay); return; }
       if (action==='reminded') {
         void runPack(b,id,()=>savePayMap('remindedPacks',id,b.dataset.due),'Отмечено как напомненное');
         return;
