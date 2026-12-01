@@ -4737,6 +4737,34 @@ function getImg(src){
   }
   return imgCache[src];
 }
+// Разность с исходным цветом бумаги даёт яркость напечатанного текста.
+// Наложение на новый фон сохраняет сглаживание букв, не требует второго PNG
+// и не читает пиксели холста. Исходные иллюстрации рисуем в своих границах.
+function paintTaskPaper(c, im, css, x, y, w, h){
+  c.save();
+  c.globalCompositeOperation = 'difference';
+  c.fillStyle = css.bg;
+  c.fillRect(x, y, w, h);
+  const dark = document.documentElement.dataset.theme === 'dark';
+  if (!dark){
+    c.fillStyle = '#fff';
+    c.fillRect(x, y, w, h);
+  }
+  c.globalCompositeOperation = dark ? 'screen' : 'multiply';
+  c.fillStyle = themeVar('--bg');
+  c.fillRect(x, y, w, h);
+  if (css.paperRects.length){
+    c.globalCompositeOperation = 'source-over';
+    c.beginPath();
+    for (const r of css.paperRects){
+      c.rect(x + r[0] * w / css.w, y + r[1] * h / css.h,
+        (r[2] - r[0]) * w / css.w, (r[3] - r[1]) * h / css.h);
+    }
+    c.clip();
+    c.drawImage(im, x, y, w, h);
+  }
+  c.restore();
+}
 function renderImageObject(c, obj, camv){
   const p0 = worldToScreen(obj.points[0]);
   const p1 = worldToScreen({ x: obj.points[0].x + obj.w, y: obj.points[0].y + obj.h });
@@ -4751,6 +4779,11 @@ function renderImageObject(c, obj, camv){
     // любом масштабе (в самом PNG углы тоже прозрачные — для выгрузки
     // картинкой и старых вкладок)
     const pv = activeCam === cam ? taskWidthPreview.get(obj.id) : null;
+    const isTaskCard = obj.task?.hot || obj.sol?.hot;
+    const frameColor = isTaskCard && (themeVar('--mathh-accent-grid') || themeVar('--bg'));
+    const css = obj.css;
+    const hasPaper = isTaskCard && css?.bg && css.w > 0 && css.h > 0 && Array.isArray(css.paperRects) &&
+      css.paperRects.every(r => Array.isArray(r) && r.length === 4 && r.every(Number.isFinite));
     c.imageSmoothingEnabled = true;
     c.imageSmoothingQuality = 'high';
     if (pv){
@@ -4761,9 +4794,11 @@ function renderImageObject(c, obj, camv){
       const R = (obj.card ? obj.card.r * w : 0);
       c.save();
       roundRectPath(c, px, py, pw, ph, R);
-      c.fillStyle = (obj.css && obj.css.bg) || '#fff'; c.fill();
+      c.fillStyle = (hasPaper && themeVar('--bg')) || frameColor || css?.bg || '#fff'; c.fill();
       c.clip();
       c.drawImage(im,px,py,w,h);
+      if (hasPaper) paintTaskPaper(c, im, css, px, py, w, h);
+      if (isTaskCard) drawTaskFace(c, obj, px, py, w, h);
       c.restore();
       c.save();
       roundRectPath(c, px, py, pw, ph, R);
@@ -4777,11 +4812,31 @@ function renderImageObject(c, obj, camv){
       }
       c.restore();
     } else {
+      // У старых карточек без сведений о полях весь снимок может быть
+      // чертежом. Окантовка снаружи сохраняет каждый его пиксель.
+      const inset = frameColor && css && (css.frameInset ?? css.pad);
+      if (frameColor && !hasPaper && !(inset > 0)){
+        const rim = 4 * w / (css?.w || obj.task?.hot?.w || obj.w);
+        const radius = (obj.card?.r || 0) * w;
+        c.save();
+        roundRectPath(c, p0.x - rim / 2, p0.y - rim / 2, w + rim, h + rim, radius + rim / 2);
+        c.strokeStyle = frameColor; c.lineWidth = rim; c.stroke();
+        c.restore();
+      }
       if (obj.card && obj.card.r > 0){
         roundRectPath(c, p0.x, p0.y, w, h, obj.card.r * w);
         c.clip();
       }
       c.drawImage(im, p0.x, p0.y, w, h);
+      if (hasPaper){
+        paintTaskPaper(c, im, css, p0.x, p0.y, w, h);
+      } else if (inset > 0 && css.w > 2 * inset && css.h > 2 * inset){
+        const dx = inset * w / css.w, dy = inset * h / css.h;
+        c.beginPath();
+        c.rect(p0.x, p0.y, w, h);
+        c.rect(p0.x + dx, p0.y + dy, w - dx * 2, h - dy * 2);
+        c.fillStyle = frameColor; c.fill('evenodd');
+      }
     }
   } else {
     c.fillStyle = themeVar('--glass-strong') || '#eee';
@@ -4791,13 +4846,11 @@ function renderImageObject(c, obj, camv){
     c.font = '13px ' + UI_FONT_FAMILY; c.textAlign='center'; c.textBaseline='middle';
     c.fillText('Загрузка…', p0.x + w/2, p0.y + h/2);
   }
-  // Промпт №66: на экране ответ показывают живые элементы поверх картинки,
-  // а в выгрузку (PNG/PDF рисуются своей камерой) их не попадает — там
-  // рисуем введённое и отметки прямо на холсте
-  if (obj.task && activeCam !== cam){
-    // №117: у презентации это ещё и картинки слайдов: на них кнопка должна быть с подписью
-    if (B && B.kind === 'deck') drawTaskFace(c, obj, p0.x, p0.y, w, h);
-    drawTaskStateForExport(c, obj, p0.x, p0.y, w, h);
+  // Вне основной камеры живых элементов нет (PDF, миниатюры, кеш холста).
+  // Перекрываем старые кнопки только по сохранённым координатам.
+  if (activeCam !== cam && (obj.task || obj.sol)){
+    drawTaskFace(c, obj, p0.x, p0.y, w, h);
+    if (obj.task) drawTaskStateForExport(c, obj, p0.x, p0.y, w, h);
   }
   c.restore();
 }
@@ -9246,18 +9299,18 @@ function taskLayer(){
     #bdTaskLayer{position:absolute;inset:0;left:var(--bd-inset,0px);z-index:1;pointer-events:none;overflow:hidden;}
     .bd-task{position:absolute;pointer-events:none;}
     .bd-task-in{position:absolute;box-sizing:border-box;pointer-events:auto;margin:0;padding:0 .35em;
-      border:2px solid rgba(0,0,0,.2);background:#fff;color:#1c1c1e;text-align:center;outline:none;
+      border:2px solid color-mix(in srgb,var(--pencil) 27%,var(--bg));background:var(--bg);color:var(--pencil);text-align:center;outline:none;
       font-weight:600;font-family:inherit;font-size:inherit;line-height:1;min-width:0;}
     .bd-task-in:focus{border-color:var(--ink);}
-    .bd-task-in.good{border-color:var(--ok)!important;background:rgba(36,138,61,.12)!important;color:var(--ok)!important;}
-    .bd-task-in.bad{border-color:var(--teacher)!important;background:rgba(255,59,48,.10)!important;color:var(--teacher)!important;}
+    .bd-task-in.good{border-color:var(--ok);background:color-mix(in srgb,var(--ok) 12%,var(--bg));color:var(--ok);}
+    .bd-task-in.bad{border-color:var(--teacher);background:color-mix(in srgb,var(--teacher) 10%,var(--bg));color:var(--teacher);}
     .bd-task-btn{position:absolute;box-sizing:border-box;pointer-events:auto;margin:0;padding:0;border:none;
       background:var(--ink);color:#fff;font-weight:700;font-family:inherit;cursor:pointer;white-space:nowrap;overflow:hidden;}
-    .bd-task-btn:disabled{filter:grayscale(.6) brightness(1.15);cursor:default;}
+    .bd-task-btn:disabled{cursor:default;}
     .bd-task-opt{position:absolute;box-sizing:border-box;pointer-events:auto;margin:0;padding:0;cursor:pointer;
       background:transparent;border:2.5px solid transparent;border-radius:.45em;}
-    .bd-task-opt:hover{background:rgba(46,125,224,.07);}
-    .bd-task-opt.picked{border-color:var(--ink);background:rgba(46,125,224,.13);}
+    .bd-task-opt:hover{background:var(--hover-1);}
+    .bd-task-opt.picked{border-color:var(--ink);background:color-mix(in srgb,var(--ink) 13%,transparent);}
     .bd-task-opt.good{border-color:var(--ok);background:rgba(36,138,61,.18);}
     .bd-task-opt.bad{border-color:var(--teacher);background:rgba(255,59,48,.15);}
     .bd-task-opt.done{cursor:default;}
@@ -9287,10 +9340,10 @@ function taskLayer(){
     .bd-task-dirs .bd-task-dirs-mid{grid-area:2/2;display:flex;align-items:center;justify-content:center;
       font-size:9.5px;line-height:1.1;text-align:center;color:var(--muted-2);}
     .bd-task-solbtn{position:absolute;box-sizing:border-box;pointer-events:auto;margin:0;padding:0 .6em;border:none;
-      background:transparent;color:transparent;font-weight:600;font-family:var(--font-ui);cursor:pointer;
+      background:color-mix(in srgb,var(--ink) 10%,var(--bg));color:var(--mathh-accent-text,var(--ink));font-weight:600;font-family:var(--font-ui);cursor:pointer;
       white-space:nowrap;overflow:hidden;}
-    .bd-task-solbtn:hover{background:rgba(46,125,224,.08);}
-    .bd-task-solbtn.on{background:rgba(46,125,224,.16);color:var(--ink);box-shadow:inset 0 0 0 1.5px var(--ink);}
+    .bd-task-solbtn:hover{background:color-mix(in srgb,var(--ink) 16%,var(--bg));}
+    .bd-task-solbtn.on{box-shadow:inset 0 0 0 1.5px currentColor;}
     .bd-task-sol{position:absolute;left:0;display:none;pointer-events:auto;border-radius:12px;
       box-shadow:0 6px 24px rgba(0,0,0,.22);}
     .bd-task-sol.open{display:block;}
@@ -9358,9 +9411,6 @@ function buildTaskOverlay(obj){
       if (isText){ inp.setAttribute('autocapitalize', 'off'); inp.setAttribute('autocorrect', 'off'); }
       inp.placeholder = '?';
       inp.dataset.fid = f.id;
-      if (sty.inBg) inp.style.background = sty.inBg;
-      if (sty.inFg) inp.style.color = sty.inFg;
-      if (sty.inBorder) inp.style.borderColor = sty.inBorder;
       taskPlace(inp, r);
       inp.addEventListener('input', () => {
         taskDraft(id).vals[f.id] = inp.value;
@@ -9388,8 +9438,6 @@ function buildTaskOverlay(obj){
   if (hot.check && t.kind !== 'choice'){
     const b = document.createElement('button');
     b.type = 'button'; b.className = 'bd-task-btn'; b.textContent = hot.checkText || 'Проверить';
-    if (sty.btnBg) b.style.background = sty.btnBg;
-    if (sty.btnFg) b.style.color = sty.btnFg;
     taskPlace(b, hot.check);
     b.addEventListener('click', () => taskCheck(id));
     root.appendChild(b);
@@ -9443,9 +9491,6 @@ function syncSolutionToggle(rec, o, sw, sh){
     rec.solBtn.textContent = open ? 'Скрыть решение и ответ' : 'Показать решение и ответ';
     rec.solBtn.classList.toggle('on', open);
     rec.solPanel.classList.toggle('open', open);
-    // раскрыт — на кнопке «Скрыть…»: фон карточки поверх нарисованного
-    // «Показать…», иначе надписи легли бы одна на другую
-    rec.solBtn.style.background = open ? ((o.css && o.css.bg) || '#fff') : '';
   }
   // шрифт кнопки — как нарисованный под ней (15 CSS-пикселей тренажёра на
   // ряд в 40), разбор — в масштабе самого задания
@@ -10085,33 +10130,48 @@ function syncTaskOverlays(){
   if (typeof deckLiveLayerSync === 'function') deckLiveLayerSync();   // конец полёта — поля снова видны
 }
 
-// №117: на снимке задания кнопка — пустая синяя подложка, подпись даёт живая
-// кнопка поверх (bakeTaskRows в trainer-tasks.js). Вне экрана живой кнопки нет,
-// поэтому подпись рисуем сами в тех же долях, что и syncTaskOverlays:
-// на летящей картинке слайда поле и кнопка совпадают с живыми
+// Для рисунка используем ту же палитру, что и у живых кнопок и полей.
+// Рисуем только поверх сохранённых мест управления в снимке задания.
 function drawTaskFace(c, obj, x, y, w, h){
   const hot = obj.task && obj.task.hot;
-  if (!hot) return;
-  const sty = hot.style || {};
-  const k = w / (hot.w || w);
+  const sol = obj.sol && obj.sol.hot;
+  if (!hot && !sol) return;
+  const sty = hot?.style || {};
+  const k = w / (hot?.w || w);
   const font = sty.font || UI_FONT_FAMILY;
+  const accent = themeVar('--ink'), surface = themeVar('--bg');
   c.save();
   c.textAlign = 'center'; c.textBaseline = 'middle';
-  if (hot.check && obj.task.kind !== 'choice'){
+  if (hot && hot.check && obj.task.kind !== 'choice'){
     const q = hot.check, qx = x + q.x * w, qy = y + q.y * h, qw = q.w * w, qh = q.h * h;
-    c.beginPath(); roundRectPath(c, qx, qy, qw, qh, (sty.btnRadius != null ? sty.btnRadius : 10) * k);
-    c.fillStyle = sty.btnBg || themeVar('--ink') || '#2E7DE0'; c.fill();
-    c.fillStyle = sty.btnFg || '#fff';
+    roundRectPath(c, qx, qy, qw, qh, (sty.btnRadius != null ? sty.btnRadius : 10) * k);
+    c.fillStyle = accent; c.fill();
+    c.fillStyle = '#fff';
     c.font = '700 ' + Math.max(4, qh * 0.4) + 'px ' + font;
     c.fillText(hot.checkText || 'Проверить', qx + qw / 2, qy + qh / 2, qw * 0.94);
   }
-  if (typeof deckCardFace !== 'undefined' && deckCardFace && obj.task.kind === 'fields' && !obj.task.st){
-    const d = taskDrafts.get(obj.id);
+  if (sol){
+    const qx = x + sol.x * w, qy = y + sol.y * h, qw = sol.w * w, qh = sol.h * h;
+    roundRectPath(c, qx, qy, qw, qh, qh * 0.3);
+    c.fillStyle = 'color-mix(in srgb,' + accent + ' 10%,' + surface + ')'; c.fill();
+    c.fillStyle = themeVar('--mathh-accent-text') || accent;
+    c.font = '600 ' + Math.max(5, qh * 0.375) + 'px ' + UI_FONT_FAMILY;
+    c.fillText('Показать решение и ответ', qx + qw / 2, qy + qh / 2, qw * 0.94);
+  }
+  if (hot && obj.task.kind === 'fields' && !obj.task.st){
+    // Черновик виден в анимации показа слайда, в конспект попадает проверенный ответ.
+    const d = typeof deckCardFace !== 'undefined' && deckCardFace && taskDrafts.get(obj.id);
     obj.task.fields.forEach((f, i) => {
       const q = hot.fields[i]; if (!q) return;
       const qx = x + q.x * w, qy = y + q.y * h, qw = q.w * w, qh = q.h * h;
+      const line = Math.min(qw, qh, 2 * k);
+      const radius = (sty.inRadius != null ? sty.inRadius : 10) * k;
+      roundRectPath(c, qx + line / 2, qy + line / 2, qw - line, qh - line, Math.max(0, radius - line / 2));
+      c.fillStyle = surface; c.fill();
+      c.lineWidth = line;
+      c.strokeStyle = 'color-mix(in srgb,' + themeVar('--pencil') + ' 27%,' + surface + ')'; c.stroke();
       const val = d && d.vals && d.vals[f.id];
-      c.fillStyle = val ? (sty.inFg || '#1c1c1e') : 'rgba(120,120,128,.75)';
+      c.fillStyle = val ? themeVar('--pencil') : themeVar('--muted-2');
       c.font = '600 ' + Math.max(4, qh * 0.46) + 'px ' + font;
       c.fillText(val || '?', qx + qw / 2, qy + qh / 2, qw * 0.92);
     });
@@ -10123,14 +10183,15 @@ function drawTaskStateForExport(c, obj, x, y, w, h){
   const t = obj.task, st = t.st, hot = t.hot;
   if (!st || !hot) return;
   const R = r => ({ x: x + r.x * w, y: y + r.y * h, w: r.w * w, h: r.h * h });
-  const OK = '#248A3D', BAD = '#FF3B30';
+  const OK = themeVar('--ok'), BAD = themeVar('--teacher');
+  const surface = themeVar('--bg'), accent = themeVar('--ink');
   c.save();
   if (t.kind === 'fields'){
     t.fields.forEach((f, i) => {
       const r = hot.fields[i]; if (!r) return;
       const q = R(r);
       const good = st.marks && st.marks[f.id] === true;
-      c.fillStyle = good ? '#EAF5EC' : '#FDECEC';
+      c.fillStyle = 'color-mix(in srgb,' + (good ? OK + ' 12%' : BAD + ' 10%') + ',' + surface + ')';
       c.strokeStyle = good ? OK : BAD; c.lineWidth = Math.max(1, q.h * 0.06);
       c.beginPath(); roundRectPath(c, q.x, q.y, q.w, q.h, q.h * 0.2); c.fill(); c.stroke();
       c.fillStyle = good ? OK : BAD;
@@ -10144,8 +10205,8 @@ function drawTaskStateForExport(c, obj, x, y, w, h){
       const r = hot.opts[i]; if (!r) return;
       const q = R(r);
       const good = t.kind === 'choice' ? st.res === 'ok' : t.correct.indexOf(i) >= 0 && st.res === 'ok';
-      c.fillStyle = good ? 'rgba(36,138,61,.18)' : (st.res === 'bad' ? 'rgba(255,59,48,.15)' : 'rgba(46,125,224,.13)');
-      c.strokeStyle = good ? OK : (st.res === 'bad' ? BAD : '#2E7DE0');
+      c.fillStyle = good ? 'rgba(36,138,61,.18)' : (st.res === 'bad' ? 'rgba(255,59,48,.15)' : 'color-mix(in srgb,' + accent + ' 13%,transparent)');
+      c.strokeStyle = good ? OK : (st.res === 'bad' ? BAD : accent);
       c.lineWidth = Math.max(1.5, q.h * 0.05);
       c.beginPath(); roundRectPath(c, q.x, q.y, q.w, q.h, Math.min(12, q.h * 0.25)); c.fill(); c.stroke();
     });
@@ -11897,6 +11958,12 @@ async function rotateSelectedImage(dir){
   const cx = p.x + obj.w / 2, cy = p.y + obj.h / 2;
   const nw = obj.h, nh = obj.w;
   obj.src = res.src;
+  if ((obj.task || obj.sol) && obj.css){
+    // После физического поворота PNG чертёж уже находится в других координатах.
+    // До новой компоновки безопасна только внешняя рамка.
+    delete obj.css.paperRects;
+    obj.css.frameInset = 0;
+  }
   obj.natW = res.w; obj.natH = res.h;
   obj.w = nw; obj.h = nh;
   obj.points = [{ x: cx - nw / 2, y: cy - nh / 2 }];

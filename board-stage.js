@@ -264,6 +264,7 @@
         name: b.name || '', cellSize: b.cellSize, sheetCols: b.sheetCols, sheetRows: b.sheetRows,
         pageOrder: b.pageOrder, gridColor: b.gridColor == null ? null : b.gridColor,
         gridPattern: boardGridPattern(b), showPageNumbers: !!b.showPageNumbers,
+        accent: window.MathhAccent?.get(),
       };
     }
     let lastSettings = '';
@@ -532,6 +533,7 @@
     document.addEventListener('input', (e) => {
       if (textEditSession && e.target === textEditSession.textarea) queueLive();
     }, true);
+    window.addEventListener('mathh-accent-change', queueDiff);
     // Курсор над панелью тренажёров слева у ученика не показываем: панели
     // у него нет (на её месте продолжается доска), и стрелка «водила бы» по
     // доске там, где учитель на самом деле листает тренажёры
@@ -906,6 +908,7 @@
     let view = null;
 
     function applySettings(s) {
+      window.MathhAccent?.preview?.(s?.accent);
       if (!s) return;
       ['cellSize', 'sheetCols', 'sheetRows', 'pageOrder', 'gridColor', 'showPageNumbers'].forEach((k) => {
         if (s[k] !== undefined) VB[k] = s[k];
@@ -1143,7 +1146,10 @@
       if (!a || a.n < 2) { showWait('Загружаем доску учителя…'); return; }
       showWait('Загружаем доску учителя… ' + Math.floor(a.count / a.n * 100) + ' %');
     }
-    function setOn(on) { document.documentElement.classList.toggle('bd-viewer-on', !!on); }
+    function setOn(on) {
+      document.documentElement.classList.toggle('bd-viewer-on', !!on);
+      if (!on) window.MathhAccent?.preview?.();
+    }
 
     TS.onEvent('bd_meta', (m) => {
       if (!m) return;

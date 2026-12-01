@@ -24,6 +24,8 @@ websocket до Supabase из песочницы закрыт; это переп�
 import contextlib
 import http.client
 import json
+import os
+from pathlib import Path
 import subprocess
 import sys
 import time
@@ -127,6 +129,62 @@ def tap(page, k):
     page.click(f'#bdAnsPad.open button[data-k="{k}"]')
 
 
+def check_pad_theme(page, selector, layout, check):
+    pad = page.locator("#bdAnsPad.open")
+    field = page.locator(selector)
+    value = field.input_value()
+    field.evaluate("(el) => el.setSelectionRange(1, 3)")
+    original = page.evaluate("() => [document.documentElement.dataset.theme, MathhAccent.get()]")
+    palette = {}
+    for mode in ("light", "dark"):
+        for accent, color in ((None, None), ("math", None), ("soc", None), ("custom", "#ffff88")):
+            page.evaluate("""([mode, accent, color]) => {
+                document.documentElement.dataset.theme = mode;
+                MathhAccent.set(accent, color);
+            }""", [mode, accent, color])
+            colors = pad.evaluate("""panel => {
+                const ctx = document.createElement('canvas').getContext('2d');
+                const luminance = css => {
+                    ctx.fillStyle = css;
+                    ctx.fillRect(0, 0, 1, 1);
+                    const rgb = Array.from(ctx.getImageData(0, 0, 1, 1).data).slice(0, 3)
+                        .map(n => n / 255).map(n => n <= .04045 ? n / 12.92 : ((n + .055) / 1.055) ** 2.4);
+                    return .2126 * rgb[0] + .7152 * rgb[1] + .0722 * rgb[2];
+                };
+                const keys = Array.from(panel.querySelectorAll('button'));
+                const ratios = keys.map(key => {
+                    const css = getComputedStyle(key);
+                    const a = luminance(css.color), b = luminance(css.backgroundColor);
+                    return (Math.max(a, b) + .05) / (Math.min(a, b) + .05);
+                });
+                const submit = panel.querySelector('.go');
+                return {surface: getComputedStyle(panel).backgroundColor,
+                    signs: getComputedStyle(panel.querySelector('.sp')).color,
+                    submit: submit && getComputedStyle(submit).backgroundColor,
+                    minContrast: Math.min(...ratios)};
+            }""")
+            palette[mode, accent] = colors
+            check(f"8. {layout}, {mode}, {accent}: контраст всех клавиш ≥ 4,5", colors["minContrast"] >= 4.5)
+            if accent == "soc" and os.getenv("MATHH_PAD_QA_DIR"):
+                target = Path(os.environ["MATHH_PAD_QA_DIR"])
+                target.mkdir(parents=True, exist_ok=True)
+                pad.screenshot(path=str(target / f"keyboard-{layout}-{mode}.png"))
+
+        roles = ["signs"] + (["submit"] if layout == "full" else [])
+        check(f"8. {layout}, {mode}: клавиши сменили синий на зелёный",
+              all(palette[mode, "math"][role] != palette[mode, "soc"][role] for role in roles))
+    check(f"8. {layout}: поверхность переключилась в тёмную тему",
+          palette["dark", "soc"]["surface"] != palette["light", "soc"]["surface"])
+    check(f"8. {layout}: открытая панель сохранила ввод, фокус и выделение",
+          pad.is_visible() and field.input_value() == value and
+          field.evaluate("(el) => document.activeElement === el && el.selectionStart === 1 && el.selectionEnd === 3"))
+    page.evaluate("""([theme, accent]) => {
+        if (theme) document.documentElement.dataset.theme = theme;
+        else delete document.documentElement.dataset.theme;
+        MathhAccent.set(accent?.id ?? null, accent?.color);
+    }""", original)
+
+
 def run():
     results = []
 
@@ -163,6 +221,7 @@ def run():
         page.keyboard.type("4+")
         tap(page, "√")
         page.keyboard.type("7")
+        check_pad_theme(page, sel, "slim", check)
         val = page.input_value(sel)
         check("2. полоска пишет в место курсора: 4-√7; 4+√7", val == "4-√7; 4+√7")
         check("2. фокус остался в поле после кнопок",
@@ -208,6 +267,7 @@ def run():
         check("5. выбор запомнен", page.evaluate("() => localStorage.getItem('bdPadFull')") == "1")
         for k in ["-", "1", "/", "6", ";", "1", "/", "2"]:
             tap(page, k)
+        check_pad_theme(page, sel2, "full", check)
         check("4. дроби набраны кнопками", page.input_value(sel2) == "-1/6; 1/2")
         check("3. над кнопками нет строки «Читается так»", not page.evaluate("() => !!document.querySelector('#bdAnsPad .bap-prev')"))
         tap(page, "check")
@@ -289,11 +349,15 @@ def run():
         check("6. ⌨ — выбор запомнен", page.evaluate("() => localStorage.getItem('bdPadSysKbd')") == "1")
         check("6. при системной — узкая полоска знаков", pad_keys(page)[:2] == ["√", "±"])
 
-        # 7. «да/нет» — без клавиатуры (поле собираем вручную тем же кодом)
-        yn = page.evaluate("""() => { const i = document.createElement('input'); document.body.appendChild(i);
-            const before = !!i.dataset.bap; return before; }""")
-        src = open("boards-core.js", encoding="utf-8").read()
-        check("7. «да/нет» к клавиатуре не цепляется", "f.type !== 'yesno') BoardAnswerPad.attach" in src and yn is False)
+        yn = page.evaluate("""() => {
+            const rec = buildTaskOverlay({id:'pad-yesno', task:{kind:'fields',
+                fields:[{id:'ans', type:'yesno'}], hot:{fields:[{x:0, y:0, w:1, h:1}]} }});
+            const field = rec.inputs[0];
+            const systemKeyboard = field.inputMode === 'text' && !field.dataset.bap;
+            rec.root.remove();
+            return systemKeyboard;
+        }""")
+        check("7. «да/нет» к клавиатуре не цепляется", yn)
         check("ошибок на странице нет (планшет)", not errors)
         if errors:
             print("\n".join(errors[:5]))

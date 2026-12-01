@@ -35,25 +35,28 @@
 
   const CSS = `
     #bdAnsPad{position:fixed;z-index:400;display:none;box-sizing:border-box;padding:8px;border-radius:16px;
-      background:var(--glass-strong,rgba(255,255,255,.96));border:1px solid var(--glass-border,rgba(0,0,0,.08));
-      box-shadow:0 10px 32px rgba(0,0,0,.18);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);
+      /* Непрозрачная панель сохраняет контраст, в том числе над светлым листом в тёмной теме. */
+      --pad-surface:var(--bg);--pad-ink:color-mix(in srgb,var(--mathh-accent-text,var(--ink)) 76%,var(--pencil));
+      background:var(--pad-surface);border:1px solid color-mix(in srgb,var(--pad-surface) 78%,var(--pad-ink));
+      box-shadow:0 10px 32px rgba(0,0,0,.18);
       font-family:var(--font-ui,system-ui);user-select:none;-webkit-user-select:none;touch-action:manipulation;}
     #bdAnsPad.open{display:block;}
     #bdAnsPad .bap-grid{display:grid;gap:6px;}
     #bdAnsPad.full .bap-grid{grid-template-columns:repeat(5,52px);}
     #bdAnsPad.slim .bap-grid{grid-template-columns:repeat(8,40px);}
     #bdAnsPad button{height:44px;border:none;border-radius:10px;padding:0;margin:0;cursor:pointer;
-      background:var(--hover-1,rgba(0,0,0,.05));color:var(--ink,#1d1d1f);font:inherit;font-size:19px;}
+      background:color-mix(in srgb,var(--pad-surface) 93%,var(--pad-ink));color:var(--pad-ink);font:inherit;font-size:19px;}
     #bdAnsPad.slim button{height:36px;font-size:17px;}
-    #bdAnsPad button:active{background:var(--hover-2,rgba(0,0,0,.12));}
-    #bdAnsPad button.sp{color:#2e7de0;font-weight:600;}
+    #bdAnsPad button:active{background:color-mix(in srgb,var(--pad-surface) 84%,var(--pad-ink));}
+    #bdAnsPad button.sp{font-weight:600;}
     /* класс НЕ «mi»: в liquid-glass.css «.mi» — общий класс значков (width:1em),
        и кнопка «−» сжималась до узкой полоски вместо своей ячейки сетки */
-    #bdAnsPad button.neg{color:var(--teacher,#ff3b30);font-weight:700;}
+    #bdAnsPad button.neg{font-weight:700;}
     #bdAnsPad button.set{font-family:"STIX Two Math","Cambria Math","Latin Modern Math","Times New Roman",serif;
       font-weight:400;font-size:25px;}
-    #bdAnsPad button.aux{font-size:14px;color:var(--muted-6,#86868b);}
-    #bdAnsPad button.go{background:#2e7de0;color:#fff;font-size:16px;font-weight:600;}
+    #bdAnsPad button.aux{font-size:14px;color:var(--muted-3);}
+    #bdAnsPad button.go{background:color-mix(in srgb,var(--ink) 92%,black);color:#fff;font-size:16px;font-weight:600;}
+    #bdAnsPad button.go:active{background:color-mix(in srgb,var(--ink) 82%,black);}
     @media (max-width:420px){#bdAnsPad.full .bap-grid{grid-template-columns:repeat(5,minmax(44px,1fr));}}
   `;
 

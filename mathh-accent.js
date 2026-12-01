@@ -150,7 +150,9 @@
     adjustSheets();
   }
 
-  let selected = read();
+  let personal = read();
+  let selected = personal;
+  let previewing = false;
   function paint() {
     if (!selected) {
       delete root.dataset.mathhAccent;
@@ -177,9 +179,21 @@
     window.dispatchEvent(new CustomEvent('mathh-accent-change'));
   }
 
+  function applyPersonal(next) {
+    personal = next;
+    if (!previewing) apply(next);
+  }
+
   window.MathhAccent = {
     colors,
     get: () => selected ? {...selected} : null,
+    preview(value) {
+      // null — учитель выбрал цвет по предмету. Без значения возвращаем
+      // личное оформление ученика, в том числе изменённое в другой вкладке.
+      const next = value && choice(value.id, value.color);
+      previewing = value === null || !!next;
+      apply(previewing ? next : personal);
+    },
     set(id, color) {
       const next = choice(id, color);
       if (id !== null && !next) return;
@@ -187,13 +201,13 @@
         if (next) localStorage.setItem(key, JSON.stringify(next));
         else localStorage.removeItem(key);
       } catch { /* Выбор работает в текущей вкладке и при выключенном хранилище. */ }
-      apply(next);
+      applyPersonal(next);
     }
   };
   window.addEventListener('storage', event => {
-    if (event.key === key || event.key === null) apply(read());
+    if (event.key === key || event.key === null) applyPersonal(read());
   });
-  window.addEventListener('pageshow', event => { if (event.persisted) apply(read()); });
+  window.addEventListener('pageshow', event => { if (event.persisted) applyPersonal(read()); });
   document.addEventListener('load', event => {
     if (event.target.tagName === 'LINK') adjustSheet(event.target.sheet);
   }, true);

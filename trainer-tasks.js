@@ -291,6 +291,60 @@ function cleanCloneForCard(c, card){
     if (sh && sh !== 'none' && sh.indexOf('inset') >= 0) e.style.setProperty('box-shadow', 'none', 'important');
   });
 }
+// У некоторых тренажёров снимается вся панель. При смене темы на доске
+// можно закрасить лишь её пустые поля. Выступающий рисунок или формула
+// ограничивают поле, даже если у самой панели указан больший padding.
+function taskFrameInset(root){
+  if (root.matches('img,svg,canvas,picture') ||
+      Array.from(root.childNodes).some(n => n.nodeType === 3 && n.textContent.trim())) return 0;
+  const style = root.ownerDocument.defaultView.getComputedStyle(root);
+  const bounds = root.getBoundingClientRect();
+  let inset = Math.min(...['paddingLeft','paddingRight','paddingTop','paddingBottom']
+    .map(side => parseFloat(style[side]) || 0));
+  for (const child of root.querySelectorAll('*')){
+    if (inset <= 1) return 0;
+    const r = child.getBoundingClientRect();
+    if (r.width && r.height) inset = Math.min(inset, r.left - bounds.left, bounds.right - r.right,
+      r.top - bounds.top, bounds.bottom - r.bottom);
+  }
+  return Math.max(0, Math.floor(inset) - 1);
+}
+
+// В панели с условием отделяем обычный текст от исходных иллюстраций.
+// Незнакомая разметка (например, чертёж из div или SVG) тоже считается
+// иллюстрацией целиком, со своим фоном, подписями и цветами.
+function taskPaperRegions(root){
+  if (!root.matches('#questionPanel, #egeQuestion, #pctQuestion, #logQuestion, #trigQuestion, .added-card-question') ||
+      root.ownerDocument.defaultView.getComputedStyle(root).backgroundImage !== 'none') return null;
+  const box = root.getBoundingClientRect();
+  const rects = [];
+  function visit(el){
+    const r = el.getBoundingClientRect();
+    if (!r.width || !r.height) return;
+    // В банке ФИПИ встречается таблица из одной ячейки для центрирования скана.
+    // Таблицы с данными, в том числе с подписями рядом со сканом, сохраняем целиком.
+    if (el.tagName === 'TABLE' && el.rows.length === 1 && el.rows[0].cells.length === 1){
+      const cell = el.rows[0].cells[0];
+      if (!cell.textContent.trim() && cell.children.length === 1 && cell.firstElementChild.matches('img')){
+        visit(cell.firstElementChild);
+        return;
+      }
+    }
+    // У живого поля и кнопки доска сама рисует фон и подпись.
+    if (el.matches('input.answer-input, button.check-btn, [data-bd-check]')) return;
+    const plain = el.matches('p,b,strong,i,em,span,br,sub,sup') && !el.className &&
+      !el.style.color && !el.style.backgroundColor && root.ownerDocument.defaultView.getComputedStyle(el).backgroundImage === 'none';
+    if (plain || el.matches('#questionPromptText, #sourceNote, .input-answer-row')){
+      Array.from(el.children).forEach(visit);
+      return;
+    }
+    // Округление наружу сохраняет сглаженный край картинки при любом масштабе.
+    rects.push([Math.floor(r.left - box.left), Math.floor(r.top - box.top),
+      Math.ceil(r.right - box.left), Math.ceil(r.bottom - box.top)]);
+  }
+  Array.from(root.children).forEach(visit);
+  return { w: box.width, h: box.height, rects };
+}
 // содержимое на прозрачном фоне → карточка: скруглённый прямоугольник цвета
 // карточки, содержимое с полем pad, всё за скруглением — прозрачное
 function wrapIntoCard(content, card, scale, cssW, cssH){
@@ -459,6 +513,8 @@ async function captureTrainerNode(el, task, opts){
   const answerSide = opts.answer || el.getAttribute('data-bd-answer');
   const pageBg = trainerPageBg(doc);
   const card = trainerCardStyle(el, pageBg);
+  let frameInset = card.pad;
+  let paper = null;
   const scale = opts.scale > 0 ? opts.scale : ttCaptureScale();
   let hot = null;
   const mark = 'c' + ttUid();
@@ -497,6 +553,11 @@ async function captureTrainerNode(el, task, opts){
         c.style.setProperty('max-height', 'none', 'important');
       }
       cleanCloneForCard(c, card);
+      // Прозрачная бумага скана тоже должна оставаться белой в ночной теме.
+      c.querySelectorAll('img.fipi-fig, img.fipi-inline').forEach(img => {
+        img.style.setProperty('filter', 'none', 'important');
+        img.style.setProperty('background-color', '#fff', 'important');
+      });
       hideDeadSolutionButtons(c);
       const strip = c.getAttribute('data-bd-strip');
       // «Проверить» с пометкой data-bd-check у задания с проверкой (task) остаётся
@@ -509,6 +570,10 @@ async function captureTrainerNode(el, task, opts){
       // столбик с ответом под записью — место для решения не нужно
       if (answerSide !== 'right') c.querySelectorAll('.bd-col-blank').forEach(e => e.remove());
       if (task) hot = prepareTaskClone(c, task);
+      if (task || opts.solRow){
+        paper = taskPaperRegions(c);
+        if (!paper && card.own) frameInset = taskFrameInset(c);
+      }
     },
   };
   // узел шире окна кадра — окно клона раздвигаем, иначе правый край срежется
@@ -519,6 +584,7 @@ async function captureTrainerNode(el, task, opts){
   try { canvas = await Promise.race([canvasPromise, timeoutPromise]); }
   finally { el.removeAttribute('data-bd-cap'); }
   let cw = canvas.width / scale, ch = canvas.height / scale;
+  if (paper && (Math.abs(paper.w - cw) > 1 || Math.abs(paper.h - ch) > 1)) paper = null;
   if (task && hot) {
     // html2canvas берёт размер холста не всегда по той же рамке, что
     // getBoundingClientRect в клоне (у столбиков холст уже рамки узла) —
@@ -560,6 +626,7 @@ async function captureTrainerNode(el, task, opts){
   }
   const wrapped = wrapIntoCard(canvas, card, scale, cw, ch);
   canvas = wrapped.canvas;
+  if (paper && card.pad) paper.rects = paper.rects.map(r => r.map(edge => edge + card.pad));
   if (task && hot && card.pad) {
     // доли — от размера карточки с полем, а не от голого снимка
     const p = card.pad, W = wrapped.W, H = wrapped.H;
@@ -571,6 +638,13 @@ async function captureTrainerNode(el, task, opts){
     const p = card.pad, W = wrapped.W, H = wrapped.H;
     solHot = { x: (solHot.x * cw + p) / W, y: (solHot.y * ch + p) / H, w: solHot.w * cw / W, h: solHot.h * ch / H };
   }
+  // Дорисованные строки (например, ответ справа от столбика) тоже могут
+  // занимать край снимка. В этом случае оставляем только внешнюю окантовку.
+  if (baked && !card.pad) frameInset = 0;
+  if (solHot && !card.pad) frameInset = Math.min(frameInset, Math.floor(Math.min(
+    solHot.x * wrapped.W, (1 - solHot.x - solHot.w) * wrapped.W,
+    solHot.y * wrapped.H, (1 - solHot.y - solHot.h) * wrapped.H
+  )));
   if (task && hot && !baked && hot.fields.length && hot.style) {
     // фон поля в тренажёре полупрозрачный (стекло поверх панели) — живое
     // поле с тем же rgba просвечивало бы нарисованный под ним «?». Берём
@@ -589,7 +663,8 @@ async function captureTrainerNode(el, task, opts){
     card: { r: +(wrapped.R / wrapped.W).toFixed(5) },
     // размер карточки в CSS-пикселях тренажёра, поле вокруг содержимого и
     // цвет карточки — для изменения размера на доске (промпт №70)
-    css: { w: wrapped.W, h: wrapped.H, pad: card.pad, bg: card.color },
+    css: { w: wrapped.W, h: wrapped.H, pad: card.pad, bg: card.color, frameInset: Math.max(0, frameInset),
+      ...(paper ? { paperRects: paper.rects } : {}) },
     solHot,
   };
 }
