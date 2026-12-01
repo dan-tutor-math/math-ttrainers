@@ -4,6 +4,7 @@
 
   const root = document.documentElement;
   const styles = new URL('field-settings.css', document.currentScript.src).href;
+  const iconChoices = document.currentScript.hasAttribute('data-icon-choices');
   const systemTheme = window.matchMedia('(prefers-color-scheme: dark)');
   const themes = [
     { id: 'system', title: 'Как в системе' },
@@ -33,7 +34,7 @@
     } catch (error) {}
   }
 
-  function makeSelect(label, id, options) {
+  function makeSelect(label, id, options, onChange) {
     const row = document.createElement('div');
     row.className = 'field-settings-row';
     const caption = document.createElement('label');
@@ -42,8 +43,81 @@
     const select = document.createElement('select');
     select.id = id;
     for (const { id: value, title } of options) select.add(new Option(title, value));
+    select.addEventListener('change', () => onChange(select.value));
     row.append(caption, select);
-    return { row, select };
+    return {
+      row,
+      setValue(value) { select.value = value; },
+      focus() { select.focus({ preventScroll: true }); }
+    };
+  }
+
+  function optionIcon(option) {
+    const symbols = { light: 'theme_light', dark: 'theme_dark', auto: 'book', full: 'effects' };
+    if (symbols[option.id]) return MathhIcons.el(symbols[option.id]);
+    const icon = document.createElement('span');
+    if (option.id === 'system' || option.id === 'lite') {
+      const drawing = option.id === 'system'
+        ? '<rect x="3" y="4" width="18" height="13" rx="2"/><path d="M12 17v3m-4 0h8"/>'
+        : '<path d="M12 3.5c1.3 5.2 3.3 7.2 8.5 8.5-5.2 1.3-7.2 3.3-8.5 8.5-1.3-5.2-3.3-7.2-8.5-8.5 5.2-1.3 7.2-3.3 8.5-8.5Z"/>';
+      icon.innerHTML = '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">' + drawing + '</svg>';
+    } else {
+      icon.className = 'field-pattern';
+      icon.dataset.pattern = option.id;
+      if (option.img) icon.style.backgroundImage = option.img;
+    }
+    return icon;
+  }
+
+  function makeIconGroup(label, id, options, onChange) {
+    const row = document.createElement('div');
+    row.className = 'field-icon-row';
+    const header = document.createElement('div');
+    header.className = 'field-icon-heading';
+    const caption = document.createElement('span');
+    caption.id = id + 'Label';
+    caption.textContent = label;
+    const valueLabel = document.createElement('span');
+    valueLabel.className = 'field-choice-name';
+    valueLabel.setAttribute('aria-hidden', 'true');
+    header.append(caption, valueLabel);
+
+    const group = document.createElement('div');
+    group.id = id;
+    group.className = 'field-icon-group';
+    group.setAttribute('role', 'radiogroup');
+    group.setAttribute('aria-labelledby', caption.id);
+    for (const option of options) {
+      const tile = document.createElement('label');
+      tile.className = 'field-icon-option';
+      tile.title = option.title;
+      const input = document.createElement('input');
+      input.type = 'radio';
+      input.name = id;
+      input.value = option.id;
+      input.setAttribute('aria-label', option.title);
+      const face = document.createElement('span');
+      face.className = 'field-icon-face';
+      face.setAttribute('aria-hidden', 'true');
+      face.append(optionIcon(option));
+      tile.append(input, face);
+      group.append(tile);
+    }
+    group.addEventListener('change', event => {
+      valueLabel.textContent = event.target.getAttribute('aria-label');
+      onChange(event.target.value);
+    });
+    row.append(header, group);
+    return {
+      row,
+      setValue(value) {
+        const input = Array.from(group.querySelectorAll('input')).find(choice => choice.value === value);
+        if (!input) return;
+        input.checked = true;
+        valueLabel.textContent = input.getAttribute('aria-label');
+      },
+      focus() { group.querySelector('input:checked')?.focus({ preventScroll: true }); }
+    };
   }
 
   function mount() {
@@ -85,23 +159,29 @@
     trigger.setAttribute('aria-controls', panel.id);
     trigger.setAttribute('aria-expanded', 'false');
 
+    const makeControl = iconChoices ? makeIconGroup : makeSelect;
+    if (iconChoices) panel.classList.add('field-settings-icons');
     const heading = document.createElement('h2');
     heading.id = 'fieldSettingsTitle';
     heading.textContent = 'Настройки';
-    const theme = makeSelect('Тема', 'fieldTheme', themes);
+    let themeChoice = savedTheme();
+    const theme = makeControl('Тема', 'fieldTheme', themes, choice => {
+      themeChoice = choice;
+      write('theme', choice === 'system' ? null : choice);
+      applyTheme(choice);
+    });
+    theme.setValue(themeChoice);
     heading.classList.add('field-setting-global');
     theme.row.classList.add('field-setting-global', 'field-settings-theme');
     panel.prepend(heading, theme.row);
 
-    let effectsSelect;
+    let effectsControl;
     if (menu && window.MathhGlass) {
-      const setting = makeSelect('Эффекты', 'fieldEffects', effects);
-      setting.row.classList.add('field-setting-global');
-      theme.row.after(setting.row);
-      effectsSelect = setting.select;
-      effectsSelect.value = MathhGlass.mode();
-      effectsSelect.addEventListener('change', () => MathhGlass.set(effectsSelect.value));
-      MathhGlass.onChange(mode => { effectsSelect.value = mode; });
+      effectsControl = makeControl('Эффекты', 'fieldEffects', effects, mode => MathhGlass.set(mode));
+      effectsControl.row.classList.add('field-setting-global');
+      theme.row.after(effectsControl.row);
+      effectsControl.setValue(MathhGlass.mode());
+      MathhGlass.onChange(effectsControl.setValue);
     }
 
     function restricted() {
@@ -119,24 +199,21 @@
       return value === 'light' || value === 'dark' ? value : 'system';
     }
 
-    let themeChoice = savedTheme();
-    theme.select.value = themeChoice;
-    theme.select.addEventListener('change', () => {
-      themeChoice = theme.select.value;
-      write('theme', themeChoice === 'system' ? null : themeChoice);
-      applyTheme(themeChoice);
-    });
     systemTheme.addEventListener('change', () => {
       if (themeChoice === 'system') applyTheme(themeChoice);
     });
     function syncTheme() {
-      themeChoice = theme.select.value = savedTheme();
+      themeChoice = savedTheme();
+      theme.setValue(themeChoice);
       applyTheme(themeChoice);
     }
 
     let syncPaper;
     if (board) {
-      const paper = makeSelect('Цвет холста', 'fieldPaper', papers);
+      const paper = makeSelect('Цвет холста', 'fieldPaper', papers, value => {
+        write(paperKey, value === 'auto' ? null : value);
+        setPaper(value);
+      });
       paper.row.classList.add('field-settings-paper');
       theme.row.after(paper.row);
       syncPaper = () => {
@@ -144,31 +221,26 @@
         setPaper(papers.some(preset => preset.id === saved) ? saved : 'auto');
       };
       function setPaper(value) {
-        paper.select.value = value;
+        paper.setValue(value);
         if (value === 'auto') delete root.dataset.boardPaper;
         else if (root.dataset.boardPaper !== value) root.dataset.boardPaper = value;
       }
-      paper.select.addEventListener('change', () => {
-        const value = paper.select.value;
-        write(paperKey, value === 'auto' ? null : value);
-        setPaper(value);
-      });
       syncPaper();
     } else if (window.MathhBg) {
-      const background = makeSelect('Фон страницы', 'fieldBackground', MathhBg.presets);
+      const background = makeControl('Фон страницы', 'fieldBackground', MathhBg.presets, value => MathhBg.set(value));
       theme.row.after(background.row);
-      background.select.value = MathhBg.get();
-      background.select.addEventListener('change', () => MathhBg.set(background.select.value));
-      MathhBg.onChange(value => { background.select.value = value; });
+      background.setValue(MathhBg.get());
+      MathhBg.onChange(background.setValue);
     }
 
     function setOpen(open, returnFocus = false) {
       panel.hidden = !open;
       trigger.setAttribute('aria-expanded', String(open));
       if (open) {
-        theme.select.value = themeChoice = savedTheme();
-        const firstControl = restricted() ? effectsSelect : theme.select;
-        firstControl?.focus({ preventScroll: true });
+        themeChoice = savedTheme();
+        theme.setValue(themeChoice);
+        const firstControl = restricted() ? effectsControl : theme;
+        firstControl?.focus();
       } else if (returnFocus) {
         const source = menu ? menu.el.querySelector('.lg-menu-toggle') : trigger;
         source.focus({ preventScroll: true });

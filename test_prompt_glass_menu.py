@@ -150,7 +150,7 @@ def run():
 
         # тема и остальные настройки открываются одной шестерёнкой
         page.click("#menuFieldSettings")
-        page.locator("#fieldTheme").select_option("dark")
+        page.get_by_role("radio", name="Тёмная", exact=True).check()
         check(page.evaluate("document.documentElement.getAttribute('data-theme')") == "dark", "тема переключается из настроек")
         check(page.locator("#fieldTheme").is_visible() and page.locator("#fieldEffects").is_visible(),
               "тема и эффекты находятся в одной панели")
@@ -190,11 +190,11 @@ def run():
         ctx, page, errors = open_page(b)
         page.click("#lgMenuToggle"); page.wait_for_timeout(300)
         page.click("#menuFieldSettings")
-        page.locator("#fieldEffects").select_option("full")
+        page.get_by_role("radio", name="Максимум", exact=True).check()
         page.wait_for_timeout(700)
         check(page.evaluate("document.documentElement.getAttribute('data-fx')") == "full", "«Эффекты» включают максимум")
         check(page.evaluate("localStorage.getItem('mathh-fx')") == "full", "выбор запомнен на устройстве")
-        check(page.locator("#fieldEffects").input_value() == "full", "выбран режим «Максимум»")
+        check(page.get_by_role("radio", name="Максимум", exact=True).is_checked(), "выбран режим «Максимум»")
         check(page.evaluate("!!document.querySelector('.lg-ambient')"), "появилась плавающая подсветка фона")
         ready = page.evaluate("document.querySelectorAll('.lg-r-ready').length")
         bf = page.evaluate("getComputedStyle(document.querySelector('.lg-side .lg-glass')).backdropFilter")
@@ -304,7 +304,7 @@ def run():
         check(page.evaluate("document.documentElement.getAttribute('data-fx')") == "full", "после перезагрузки остаётся максимум")
         page.click("#lgMenuToggle"); page.wait_for_timeout(300)
         page.click("#menuFieldSettings")
-        page.locator("#fieldEffects").select_option("lite")
+        page.get_by_role("radio", name="Обычные", exact=True).check()
         page.wait_for_timeout(300)
         check(page.evaluate("!document.documentElement.hasAttribute('data-fx')")
               and page.evaluate("document.querySelectorAll('.lg-r-ready').length") == 0

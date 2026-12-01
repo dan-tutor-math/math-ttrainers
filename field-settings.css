@@ -111,6 +111,88 @@ html:not(.bd-workspace) #bdSettingsPop > :not(.field-setting-global),
 
 [data-theme="dark"] .field-settings-row select { color-scheme: dark; }
 
+.field-settings-icons {
+  --choice-ink: var(--ink);
+  width: min(354px, calc(100vw - var(--field-settings-right) - 12px));
+  padding: 18px;
+  gap: 16px;
+  border-radius: 20px;
+}
+[data-theme="dark"] .field-settings-icons { --choice-ink: color-mix(in srgb, var(--ink) 65%, white); }
+.field-settings-icons h2 { font-size: 18px; }
+
+.field-icon-heading {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 6px;
+  font-size: 14px;
+  font-weight: 650;
+}
+.field-choice-name {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--muted-2);
+}
+.field-icon-group {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: 3px;
+  padding: 3px;
+  border-radius: 13px;
+  background: var(--bg);
+}
+.field-icon-option { position: relative; cursor: pointer; }
+.field-icon-option input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.field-icon-face {
+  display: grid;
+  place-items: center;
+  height: 44px;
+  border-radius: 10px;
+  color: var(--muted-3);
+}
+.field-icon-face svg { display: block; width: 21px; height: 21px; }
+.field-icon-option input:checked + .field-icon-face {
+  color: var(--choice-ink);
+  background: var(--glass-strong);
+  box-shadow: inset 0 0 0 1.5px currentColor;
+}
+.field-icon-option input:focus-visible + .field-icon-face {
+  outline: 2px solid var(--choice-ink);
+  outline-offset: 1px;
+}
+@media (hover: hover) {
+  .field-icon-option:hover input:not(:checked) + .field-icon-face { background: var(--hover-1); }
+}
+.field-pattern {
+  --bgp-line: color-mix(in srgb, currentColor 77%, transparent);
+  width: 25px;
+  height: 23px;
+  border: 1px solid currentColor;
+  border-radius: 4px;
+  background-color: var(--paper);
+  background-size: 6px 6px;
+  background-position: center;
+}
+.field-pattern[data-pattern="big"] { background-size: 12px 12px; }
+.field-pattern[data-pattern="lines"] { background-size: 7px 7px; }
+@media (max-width: 356px) {
+  .field-settings-icons #fieldBackground {
+    grid-auto-flow: row;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
 /* Оттенок бумаги меняется в пределах яркости темы, чтобы сохранить контраст пера. */
 [data-board-paper="neutral"] { --board-sheet: #fff; }
 [data-board-paper="warm"] { --board-sheet: #fff3e0; }

@@ -110,6 +110,58 @@ def check_trainers(context):
     expect(page.locator(".field-settings-trigger")).to_have_count(0)
 
 
+def check_home(context):
+    home = context.new_page()
+    home.goto(f"{BASE}/index.html")
+    open_menu_settings(home)
+    panel = home.get_by_role("region", name="Настройки")
+    expect(panel.get_by_role("combobox")).to_have_count(0)
+    expect(panel.get_by_role("radiogroup")).to_have_count(3)
+    expect(panel.get_by_role("radio")).to_have_count(11)
+    theme = panel.get_by_role("radiogroup", name="Тема")
+    expect(theme.get_by_role("radio", name="Как в системе")).to_be_focused()
+    home.keyboard.press("ArrowRight")
+    expect(theme.get_by_role("radio", name="Светлая")).to_be_checked()
+    theme.get_by_role("radio", name="Тёмная").check()
+    expect(home.locator("html")).to_have_attribute("data-theme", "dark")
+    expect(theme.locator("..").locator(".field-choice-name")).to_have_text("Тёмная")
+
+    background = panel.get_by_role("radiogroup", name="Фон страницы")
+    for title, effective in [("Чистый", "none"), ("Клетка", "grid"), ("Крупная клетка", "big"),
+                             ("Точки", "dots"), ("Линейка", "lines"), ("По предмету", "grid")]:
+        background.get_by_role("radio", name=title, exact=True).check()
+        expect(home.locator("html")).to_have_attribute("data-bg", effective)
+        expect(background.locator("..").locator(".field-choice-name")).to_have_text(title)
+    background.get_by_role("radio", name="Точки").check()
+    panel.get_by_role("radio", name="Максимум").check()
+    home.reload()
+    open_menu_settings(home)
+    for title in ("Тёмная", "Точки", "Максимум"):
+        expect(panel.get_by_role("radio", name=title)).to_be_checked()
+
+    peer = context.new_page()
+    peer.goto(f"{BASE}/index.html")
+    open_menu_settings(peer)
+    for title in ("Как в системе", "Линейка", "Обычные"):
+        peer.get_by_role("radio", name=title, exact=True).check()
+        expect(panel.get_by_role("radio", name=title, exact=True)).to_be_checked()
+    home.emulate_media(color_scheme="light")
+    expect(home.locator("html")).to_have_attribute("data-theme", "light")
+    home.emulate_media(color_scheme="dark")
+    expect(home.locator("html")).to_have_attribute("data-theme", "dark")
+    for width in (390, 320):
+        home.set_viewport_size({"width": width, "height": 568})
+        bounds = panel.bounding_box()
+        assert bounds["x"] >= 0 and bounds["x"] + bounds["width"] <= width
+        for radio in panel.get_by_role("radio").all():
+            size = radio.bounding_box()
+            assert size["width"] >= 44 and size["height"] >= 44, size
+    home.keyboard.press("Escape")
+    expect(home.locator("#lgMenuToggle")).to_be_focused()
+    peer.close()
+    home.close()
+
+
 def check_board(context):
     home = context.new_page()
     home.set_viewport_size({"width": 320, "height": 568})
@@ -118,8 +170,8 @@ def check_board(context):
     expect(home.get_by_label("Фон страницы", exact=True)).to_be_visible()
     expect(home.get_by_label("Тема", exact=True)).to_be_visible()
     fx = home.get_by_label("Эффекты", exact=True)
-    expect(fx).to_have_value("lite")
-    fx.select_option("full")
+    expect(fx.get_by_role("radio", name="Обычные")).to_be_checked()
+    fx.get_by_role("radio", name="Максимум").check()
     expect(home.locator("html")).to_have_attribute("data-fx", "full")
     shot(home, "home-narrow")
     home.keyboard.press("Escape")
@@ -135,7 +187,7 @@ def check_board(context):
     expect(home.locator("html")).not_to_have_attribute("data-fx", "full")
     home.reload()
     open_menu_settings(home)
-    expect(fx).to_have_value("lite")
+    expect(fx.get_by_role("radio", name="Обычные")).to_be_checked()
     home.close()
     page.keyboard.press("Escape")
     page.evaluate("window.openBoard('bA')")
@@ -188,7 +240,7 @@ def check_board(context):
 def run():
     with local_server(), sync_playwright() as playwright:
         browser = playwright.chromium.launch()
-        for check in (check_board, check_trainers):
+        for check in (check_home, check_board, check_trainers):
             context = browser.new_context(color_scheme="light")
             context.route("https://**/*", lambda route: route.abort())
             check(context)
