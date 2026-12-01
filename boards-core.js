@@ -3653,6 +3653,9 @@ function openBoardReady(b, id){
   b.lastOpenedAt = nowTs();
   B = b;
   B.objects = B.objects || [];
+  // В режиме показа к ученику уезжают границы рисунков без разметки тренажёра.
+  // Уточняем их до первого показа, в том числе у карточек за пределами экрана.
+  B.objects.forEach(updateLegacyTaskPaper);
   // Промпт №84: презентация — та же доска, отличаются только слайды (deck-core.js)
   if (typeof deckOnOpen === 'function') deckOnOpen(B);
   B.recentColors = B.recentColors && B.recentColors.length ? B.recentColors : PALETTE.map(p => p.tok);
@@ -4737,6 +4740,23 @@ function getImg(src){
   }
   return imgCache[src];
 }
+const legacyTaskPapers = new WeakMap();
+function updateLegacyTaskPaper(obj){
+  if (obj.type !== 'image' || !(obj.task?.hot || obj.sol?.hot)) return;
+  const css = obj.css, gen = obj.gen;
+  if (!css?.bg || css.paperVersion >= 2 || !gen?.html) return;
+  let cached = legacyTaskPapers.get(css);
+  if (!cached || cached.html !== gen.html){
+    const rects = taskLegacyPaperRects(gen.html, css.paperRects);
+    // Позднее старый снимок могут перестроить под новую ширину. Если
+    // точные границы пока неизвестны, оставляем исходные сведения целиком.
+    const updated = rects === null ? css : { ...css, paperVersion: 2, paperRects: rects };
+    cached = { html: gen.html, css: updated };
+    legacyTaskPapers.set(css, cached);
+  }
+  obj.css = cached.css;
+}
+
 // Разность с исходным цветом бумаги даёт яркость напечатанного текста.
 // Наложение на новый фон сохраняет сглаживание букв, не требует второго PNG
 // и не читает пиксели холста. Исходные иллюстрации рисуем в своих границах.
@@ -4766,6 +4786,7 @@ function paintTaskPaper(c, im, css, x, y, w, h){
   c.restore();
 }
 function renderImageObject(c, obj, camv){
+  updateLegacyTaskPaper(obj);
   const p0 = worldToScreen(obj.points[0]);
   const p1 = worldToScreen({ x: obj.points[0].x + obj.w, y: obj.points[0].y + obj.h });
   const w = p1.x - p0.x, h = p1.y - p0.y;
@@ -4783,6 +4804,7 @@ function renderImageObject(c, obj, camv){
     const frameColor = isTaskCard && (themeVar('--mathh-accent-grid') || themeVar('--bg'));
     const css = obj.css;
     const hasPaper = isTaskCard && css?.bg && css.w > 0 && css.h > 0 && Array.isArray(css.paperRects) &&
+      (css.paperVersion >= 2 || !css.paperRects.length) &&
       css.paperRects.every(r => Array.isArray(r) && r.length === 4 && r.every(Number.isFinite));
     c.imageSmoothingEnabled = true;
     c.imageSmoothingQuality = 'high';
@@ -4794,7 +4816,7 @@ function renderImageObject(c, obj, camv){
       const R = (obj.card ? obj.card.r * w : 0);
       c.save();
       roundRectPath(c, px, py, pw, ph, R);
-      c.fillStyle = (hasPaper && themeVar('--bg')) || frameColor || css?.bg || '#fff'; c.fill();
+      c.fillStyle = (hasPaper && themeVar('--bg')) || css?.bg || '#fff'; c.fill();
       c.clip();
       c.drawImage(im,px,py,w,h);
       if (hasPaper) paintTaskPaper(c, im, css, px, py, w, h);
@@ -4814,8 +4836,7 @@ function renderImageObject(c, obj, camv){
     } else {
       // У старых карточек без сведений о полях весь снимок может быть
       // чертежом. Окантовка снаружи сохраняет каждый его пиксель.
-      const inset = frameColor && css && (css.frameInset ?? css.pad);
-      if (frameColor && !hasPaper && !(inset > 0)){
+      if (frameColor && !hasPaper){
         const rim = 4 * w / (css?.w || obj.task?.hot?.w || obj.w);
         const radius = (obj.card?.r || 0) * w;
         c.save();
@@ -4828,15 +4849,7 @@ function renderImageObject(c, obj, camv){
         c.clip();
       }
       c.drawImage(im, p0.x, p0.y, w, h);
-      if (hasPaper){
-        paintTaskPaper(c, im, css, p0.x, p0.y, w, h);
-      } else if (inset > 0 && css.w > 2 * inset && css.h > 2 * inset){
-        const dx = inset * w / css.w, dy = inset * h / css.h;
-        c.beginPath();
-        c.rect(p0.x, p0.y, w, h);
-        c.rect(p0.x + dx, p0.y + dy, w - dx * 2, h - dy * 2);
-        c.fillStyle = frameColor; c.fill('evenodd');
-      }
+      if (hasPaper) paintTaskPaper(c, im, css, p0.x, p0.y, w, h);
     }
   } else {
     c.fillStyle = themeVar('--glass-strong') || '#eee';
@@ -11978,9 +11991,9 @@ async function rotateSelectedImage(dir){
   if (obj.task || obj.sol){
     obj.css ??= {};
     obj.css.quarterTurns = ((obj.css.quarterTurns || 0) + dir + 4) % 4;
-    // После физического поворота PNG чертёж уже находится в других координатах.
-    // До новой компоновки безопасна только внешняя рамка.
-    delete obj.css.paperRects;
+    // У повернувшегося рисунка старые координаты уже неверны. У карточки
+    // только с текстом пустая карта подходит для любой ориентации.
+    if (obj.css.paperRects?.length !== 0) delete obj.css.paperRects;
     obj.css.frameInset = 0;
   }
   obj.natW = res.w; obj.natH = res.h;

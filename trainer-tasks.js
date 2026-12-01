@@ -291,58 +291,90 @@ function cleanCloneForCard(c, card){
     if (sh && sh !== 'none' && sh.indexOf('inset') >= 0) e.style.setProperty('box-shadow', 'none', 'important');
   });
 }
-// У некоторых тренажёров снимается вся панель. При смене темы на доске
-// можно закрасить лишь её пустые поля. Выступающий рисунок или формула
-// ограничивают поле, даже если у самой панели указан больший padding.
-function taskFrameInset(root){
-  if (root.matches('img,svg,canvas,picture') ||
-      Array.from(root.childNodes).some(n => n.nodeType === 3 && n.textContent.trim())) return 0;
-  const style = root.ownerDocument.defaultView.getComputedStyle(root);
-  const bounds = root.getBoundingClientRect();
-  let inset = Math.min(...['paddingLeft','paddingRight','paddingTop','paddingBottom']
-    .map(side => parseFloat(style[side]) || 0));
-  for (const child of root.querySelectorAll('*')){
-    if (inset <= 1) return 0;
-    const r = child.getBoundingClientRect();
-    if (r.width && r.height) inset = Math.min(inset, r.left - bounds.left, bounds.right - r.right,
-      r.top - bounds.top, bounds.bottom - r.bottom);
+const TASK_MEDIA = 'img, canvas, object, embed, iframe, video';
+const TASK_ARTWORK = TASK_MEDIA + ', svg, [role="img"], .numline-wrap';
+const TASK_TEXT_GRAPHICS = '.katex, math';
+
+// Старая версия запоминала прямоугольники в порядке элементов разметки,
+// иногда целиком вместе с текстом. В отдельном template сопоставляем
+// только однозначные границы. null — рисунок нельзя надёжно отделить.
+function taskLegacyPaperRects(html, oldRects){
+  if (typeof html !== 'string' || !html.trim() || html.length > GEN_HTML_MAX) return null;
+  const template = document.createElement('template');
+  template.innerHTML = html;
+  const content = template.content;
+  // Эти элементы скрывались перед съёмкой. Без подключения разметки к
+  // документу внешние картинки, стили и скрипты не загружаются.
+  content.querySelectorAll('[hidden], .explain, .added-explain, .next-btn, .answer-msg, #mainPanel, #showSolutionBtn, .added-solution-btn, #solBtnRow, .bd-col-blank').forEach(el => el.remove());
+  content.querySelectorAll('[style]').forEach(el => { if (el.style.display === 'none') el.remove(); });
+  content.querySelectorAll('.card-btn-row').forEach(row => {
+    if (!row.querySelector('input, .check-btn, .mcq-btn')) row.remove();
+  });
+  function mayHaveArt(el){
+    if (el.matches(TASK_TEXT_GRAPHICS)) return !!el.querySelector(TASK_MEDIA);
+    if (el.matches(TASK_ARTWORK + ', style, link, script, picture, figure')) return true;
+    if (el.localName.includes('-') || el instanceof HTMLUnknownElement) return true;
+    const style = el.getAttribute('style') || '';
+    if (/url\(|gradient\(|clip-path\s*:|mask(?:-image)?\s*:|position\s*:\s*absolute|transform\s*:/i.test(style)) return true;
+    if (/(?:^|[\s_-])(?:diagram|scheme|sketch|graph|figure|numline|canvas)(?:$|[\s_-])/i.test(el.className)) return true;
+    return Array.from(el.children).some(mayHaveArt);
   }
-  return Math.max(0, Math.floor(inset) - 1);
+  if (!Array.from(content.children).some(mayHaveArt)) return content.textContent.trim() ? [] : null;
+  if (!Array.isArray(oldRects) || !oldRects.length) return null;
+  const regions = [];
+  function match(el){
+    if (el.matches('input.answer-input, button.check-btn, [data-bd-check]')) return true;
+    // В прежнем захвате центрирующая ячейка с единственным сканом
+    // давала точные границы img. Таблица с подписью под это правило не попадает.
+    if (el.tagName === 'TABLE' && el.rows.length === 1 && el.rows[0].cells.length === 1){
+      const cell = el.rows[0].cells[0];
+      if (!cell.textContent.trim() && cell.children.length === 1 && cell.firstElementChild.matches('img')) return match(cell.firstElementChild);
+    }
+    if (el.matches(TASK_ARTWORK)){
+      regions.push(true);
+      return true;
+    }
+    const plain = el.matches('p,b,strong,i,em,var,span,br,sub,sup') && !el.className &&
+      !el.style.color && !el.style.backgroundColor && !el.style.backgroundImage;
+    if (plain || el.matches('#questionPromptText, #sourceNote, .input-answer-row, .oge18-paper')) return Array.from(el.children).every(match);
+    if (mayHaveArt(el)) return false;
+    regions.push(false);
+    return true;
+  }
+  if (!Array.from(content.children).every(match) || regions.length !== oldRects.length || !regions.includes(true)) return null;
+  return regions.every(Boolean) ? oldRects : oldRects.filter((r, i) => regions[i]);
 }
 
-// В панели с условием отделяем обычный текст от исходных иллюстраций.
-// Незнакомая разметка (например, чертёж из div или SVG) тоже считается
-// иллюстрацией целиком, со своим фоном, подписями и цветами.
+// Только сами иллюстрации переносятся со своим фоном. Контейнер может
+// занимать всю строку даже у короткой дроби или единственной картинки.
 function taskPaperRegions(root){
-  if (!root.matches('#questionPanel, #egeQuestion, #pctQuestion, #logQuestion, #trigQuestion, .added-card-question') ||
-      root.ownerDocument.defaultView.getComputedStyle(root).backgroundImage !== 'none') return null;
+  const win = root.ownerDocument.defaultView;
   const box = root.getBoundingClientRect();
   const rects = [];
   function visit(el){
-    const r = el.getBoundingClientRect();
-    if (!r.width || !r.height) return;
-    // В банке ФИПИ встречается таблица из одной ячейки для центрирования скана.
-    // Таблицы с данными, в том числе с подписями рядом со сканом, сохраняем целиком.
-    if (el.tagName === 'TABLE' && el.rows.length === 1 && el.rows[0].cells.length === 1){
-      const cell = el.rows[0].cells[0];
-      if (!cell.textContent.trim() && cell.children.length === 1 && cell.firstElementChild.matches('img')){
-        visit(cell.firstElementChild);
-        return;
-      }
-    }
-    // У живого поля и кнопки доска сама рисует фон и подпись.
-    if (el.matches('input.answer-input, button.check-btn, [data-bd-check]')) return;
-    const plain = el.matches('p,b,strong,i,em,var,span,br,sub,sup') && !el.className &&
-      !el.style.color && !el.style.backgroundColor && root.ownerDocument.defaultView.getComputedStyle(el).backgroundImage === 'none';
-    if (plain || el.matches('#questionPromptText, #sourceNote, .input-answer-row, .oge18-paper')){
-      Array.from(el.children).forEach(visit);
+    // У KaTeX растяжимые скобки и корни содержат SVG и должны менять
+    // цвет вместе с остальными знаками формулы.
+    if (el.matches(TASK_TEXT_GRAPHICS)){
+      el.querySelectorAll(TASK_MEDIA).forEach(visit);
       return;
     }
-    // Округление наружу сохраняет сглаженный край картинки при любом масштабе.
-    rects.push([Math.floor(r.left - box.left), Math.floor(r.top - box.top),
-      Math.ceil(r.right - box.left), Math.ceil(r.bottom - box.top)]);
+    if (el.matches('input, button.check-btn, [data-bd-check]')) return;
+    const style = win.getComputedStyle(el);
+    if (style.display === 'none') return;
+    if (el.matches(TASK_ARTWORK) || style.backgroundImage.includes('url(')){
+      const r = el.getBoundingClientRect();
+      if (r.width && r.height && style.visibility === 'visible'){
+        rects.push([Math.floor(r.left - box.left), Math.floor(r.top - box.top),
+          Math.ceil(r.right - box.left), Math.ceil(r.bottom - box.top)]);
+      }
+      return;
+    }
+    // Вариант ответа остаётся кнопкой с контуром. Фон под его текстом
+    // общий с карточкой, а выбранное состояние рисует живая кнопка доски.
+    if (el.matches('.stmt, .mcq-btn, [data-bd-opt]')) el.style.setProperty('background', 'transparent', 'important');
+    for (const child of el.children) visit(child);
   }
-  Array.from(root.children).forEach(visit);
+  visit(root);
   return { w: box.width, h: box.height, rects };
 }
 // содержимое на прозрачном фоне → карточка: скруглённый прямоугольник цвета
@@ -513,7 +545,6 @@ async function captureTrainerNode(el, task, opts){
   const answerSide = opts.answer || el.getAttribute('data-bd-answer');
   const pageBg = trainerPageBg(doc);
   const card = trainerCardStyle(el, pageBg);
-  let frameInset = card.pad;
   let paper = null;
   const scale = opts.scale > 0 ? opts.scale : ttCaptureScale();
   let hot = null;
@@ -570,10 +601,7 @@ async function captureTrainerNode(el, task, opts){
       // столбик с ответом под записью — место для решения не нужно
       if (answerSide !== 'right') c.querySelectorAll('.bd-col-blank').forEach(e => e.remove());
       if (task) hot = prepareTaskClone(c, task);
-      if (task || opts.solRow){
-        paper = taskPaperRegions(c);
-        if (!paper && card.own) frameInset = taskFrameInset(c);
-      }
+      if (task || opts.solRow) paper = taskPaperRegions(c);
     },
   };
   // узел шире окна кадра — окно клона раздвигаем, иначе правый край срежется
@@ -638,13 +666,6 @@ async function captureTrainerNode(el, task, opts){
     const p = card.pad, W = wrapped.W, H = wrapped.H;
     solHot = { x: (solHot.x * cw + p) / W, y: (solHot.y * ch + p) / H, w: solHot.w * cw / W, h: solHot.h * ch / H };
   }
-  // Дорисованные строки (например, ответ справа от столбика) тоже могут
-  // занимать край снимка. В этом случае оставляем только внешнюю окантовку.
-  if (baked && !card.pad) frameInset = 0;
-  if (solHot && !card.pad) frameInset = Math.min(frameInset, Math.floor(Math.min(
-    solHot.x * wrapped.W, (1 - solHot.x - solHot.w) * wrapped.W,
-    solHot.y * wrapped.H, (1 - solHot.y - solHot.h) * wrapped.H
-  )));
   if (task && hot && !baked && hot.fields.length && hot.style) {
     // фон поля в тренажёре полупрозрачный (стекло поверх панели) — живое
     // поле с тем же rgba просвечивало бы нарисованный под ним «?». Берём
@@ -663,8 +684,8 @@ async function captureTrainerNode(el, task, opts){
     card: { r: +(wrapped.R / wrapped.W).toFixed(5) },
     // размер карточки в CSS-пикселях тренажёра, поле вокруг содержимого и
     // цвет карточки — для изменения размера на доске (промпт №70)
-    css: { w: wrapped.W, h: wrapped.H, pad: card.pad, bg: card.color, frameInset: Math.max(0, frameInset),
-      ...(paper ? { paperRects: paper.rects } : {}) },
+    css: { w: wrapped.W, h: wrapped.H, pad: card.pad, bg: card.color, frameInset: card.pad,
+      ...(paper ? { paperRects: paper.rects, paperVersion: 2 } : {}) },
     solHot,
   };
 }
