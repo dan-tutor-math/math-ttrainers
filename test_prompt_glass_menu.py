@@ -98,7 +98,9 @@ def run():
             return {n:s.querySelectorAll(':scope > a, :scope > button').length, mi:s.querySelectorAll('.lg-btn > svg').length,
                     left:r.left, top:r.top, emoji:/[\\u{1F300}-\\u{1FAFF}]/u.test(s.textContent)} }""")
         check(side["n"] == 5 and side["mi"] == 5, f"слева капсула из пяти кнопок со значками-SVG ({side})")
-        check(side["left"] == 16 and side["top"] == 16, "капсула в левом верхнем углу")
+        brand = page.locator("#homeBrand").bounding_box()
+        check(side["left"] == 16 and brand["x"] == 16 and side["top"] >= brand["y"] + brand["height"],
+              "капсула инструментов слева под логотипом Mathh")
         # значки контурные: залитая папка закрашена примерно на 63% площади,
         # контурная — на 25%
         page.add_style_tag(content="#tInk{position:fixed;left:0;top:0;width:96px;height:96px;background:#fff;color:#000;z-index:9999}#tInk .mi{width:96px;height:96px}")
