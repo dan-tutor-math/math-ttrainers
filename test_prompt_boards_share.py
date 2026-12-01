@@ -108,7 +108,7 @@ def run_main(browser):
     teacher.locator("#fieldTheme").select_option(before)
     check("A: панель после выбора темы открыта", teacher.locator("#fieldTheme").is_visible())
     teacher.keyboard.press("Escape")
-    teacher.click("#lgMenuToggle")
+    check("A: после закрытия настроек меню остаётся открытым", teacher.get_attribute("#lgMenuToggle", "aria-expanded") == "true")
     teacher.click(".lg-menu .ts-share-btn")
     ok = BS.wait_js(teacher, "() => document.querySelector('.ts-share-pop').classList.contains('open')", 2000)
     check("A: панель открывается", ok)

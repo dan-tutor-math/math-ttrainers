@@ -71,6 +71,33 @@ button.field-settings-trigger[aria-expanded="true"] {
   font: 13px/1.4 var(--font-ui, system-ui);
 }
 
+.lg-menu > .field-settings-from-menu {
+  position: absolute;
+  top: 0;
+  right: calc(100% + 12px);
+  max-width: calc(100vw - var(--lg-menu-w, 48px) - 12px - var(--field-settings-right) - 8px);
+  max-height: calc(100dvh - 32px);
+  pointer-events: auto;
+  container-type: inline-size;
+}
+.lg-menu > .field-settings-from-menu[inert] { pointer-events: none; }
+.lg-menu:has(.field-settings-menu-trigger[aria-expanded="true"]) .lg-label { visibility: hidden; }
+
+@media (max-width: 620px) {
+  /* На телефоне прямо за меню лежат подписи шапки. Собираем тот же цвет стекла
+     на фоне темы, чтобы текст не проступал даже при отключённом размытии. */
+  .lg-menu > .field-settings-icons {
+    background: linear-gradient(var(--glass-strong), var(--glass-strong)) var(--bg);
+  }
+}
+
+@container (max-width: 290px) {
+  .field-settings-from-menu #fieldBackground.field-icon-group {
+    grid-auto-flow: row;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
 .field-settings-panel[hidden],
 .deck-mode .field-settings-paper,
 .deck-show .field-settings-panel,

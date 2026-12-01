@@ -20,6 +20,25 @@ def open_menu_settings(page):
     expect(page.locator("#lgMenuItems #menuFieldSettings")).to_be_visible()
     gear(page).click()
     expect(page.get_by_role("region", name="Настройки")).to_be_visible()
+    expect(page.locator("#lgMenuToggle")).to_have_attribute("aria-expanded", "true")
+    expect_beside_menu(page)
+
+
+def expect_beside_menu(page):
+    page.wait_for_function("""() => {
+        const panel = document.querySelector('.field-settings-from-menu').getBoundingClientRect();
+        const menu = document.querySelector('.lg-menu-glass').getBoundingClientRect();
+        return panel.width > 0 && panel.left >= 0 && Math.abs(menu.left - panel.right - 12) < 1.5
+            && Math.abs(panel.top - menu.top) < 1.5 && panel.bottom <= innerHeight;
+    }""")
+
+
+def close_menu_settings(page):
+    page.keyboard.press("Escape")
+    expect(gear(page)).to_be_focused()
+    expect(page.locator("#lgMenuToggle")).to_have_attribute("aria-expanded", "true")
+    page.keyboard.press("Escape")
+    expect(page.locator("#lgMenuToggle")).to_be_focused()
     expect(page.locator("#lgMenuToggle")).to_have_attribute("aria-expanded", "false")
 
 
@@ -163,13 +182,19 @@ def check_home(context):
     expect(home.locator("html")).to_have_attribute("data-theme", "dark")
     for width in (390, 320):
         home.set_viewport_size({"width": width, "height": 568})
+        expect_beside_menu(home)
+        heading = panel.get_by_role("heading", name="Настройки")
+        visible_brand = heading.screenshot()
+        brand = home.locator("#homeBrand")
+        brand.evaluate("el => el.style.visibility = 'hidden'")
+        assert heading.screenshot() == visible_brand, "Логотип просвечивает под заголовком настроек"
+        brand.evaluate("el => el.style.removeProperty('visibility')")
         bounds = panel.bounding_box()
         assert bounds["x"] >= 0 and bounds["x"] + bounds["width"] <= width
         for radio in panel.get_by_role("radio").all():
             size = radio.bounding_box()
             assert size["width"] >= 44 and size["height"] >= 44, size
-    home.keyboard.press("Escape")
-    expect(home.locator("#lgMenuToggle")).to_be_focused()
+    close_menu_settings(home)
     peer.close()
     home.close()
 
@@ -200,8 +225,7 @@ def check_board(context):
     fx.get_by_role("radio", name="Максимум").check()
     expect(home.locator("html")).to_have_attribute("data-fx", "full")
     shot(home, "home-narrow")
-    home.keyboard.press("Escape")
-    expect(home.locator("#lgMenuToggle")).to_be_focused()
+    close_menu_settings(home)
 
     page, errors = open_board(context)
     page.evaluate("backToList()")
@@ -215,7 +239,7 @@ def check_board(context):
     open_menu_settings(home)
     expect(fx.get_by_role("radio", name="Обычные")).to_be_checked()
     home.close()
-    page.keyboard.press("Escape")
+    close_menu_settings(page)
     page.evaluate("window.openBoard('bA')")
     page.wait_for_function("document.documentElement.classList.contains('bd-workspace')")
     open_menu_settings(page)
@@ -280,7 +304,7 @@ def check_board(context):
     assert peer.evaluate("localStorage.getItem('boards:paper')") == "#2b231e"
     peer.close()
     light.check()
-    page.keyboard.press("Escape")
+    close_menu_settings(page)
     for width in (390, 320):
         page.set_viewport_size({"width": width, "height": 568})
         for selector in ("#lgMenuToggle", "#bdBack", "#bdBasketBtn", "#bdTrainersToggle", "#bdShareBtn", ".bd-topbar .rl-trigger"):
@@ -292,12 +316,13 @@ def check_board(context):
         gear(page).click()
         expect(page.locator(".ts-share-pop")).to_be_hidden()
         expect(paper).to_be_visible()
+        expect_beside_menu(page)
         for choice in paper.get_by_role("radio").all():
             choice.click(trial=True)
             box = choice.bounding_box()
             assert box["width"] >= 44 and box["height"] >= 44, box
         shot(page, f"board-narrow-{width}")
-        page.keyboard.press("Escape")
+        close_menu_settings(page)
     assert not errors, errors
 
 

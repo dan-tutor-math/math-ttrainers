@@ -161,9 +161,11 @@ def run():
 
         # Escape и клик мимо
         page.keyboard.press("Escape"); page.wait_for_timeout(100)
-        check(not page.locator("#fieldTheme").is_visible() and page.evaluate("document.activeElement.id") == "lgMenuToggle",
-              "Escape закрывает настройки и возвращает фокус на «⋯»")
-        page.click("#lgMenuToggle"); page.wait_for_timeout(200)
+        check(not page.locator("#fieldTheme").is_visible() and page.evaluate("document.activeElement.id") == "menuFieldSettings",
+              "Escape закрывает настройки и возвращает фокус на шестерёнку")
+        page.press("#menuFieldSettings", "Enter")
+        check(page.get_attribute("#lgMenuToggle", "aria-expanded") == "true" and page.locator("#fieldTheme").is_visible(),
+              "Enter повторно открывает настройки в раскрытом меню")
         page.click("#subjBar [data-id=math]"); page.wait_for_timeout(200)
         check(not page.evaluate("document.querySelector('.lg-menu').classList.contains('is-open')"), "клик мимо закрывает меню")
 
@@ -185,6 +187,11 @@ def run():
         page.click(".ts-share-pop .ts-share-title"); page.wait_for_timeout(150)
         check(page.evaluate("document.querySelector('.lg-menu').classList.contains('is-open')"),
               "клик внутри панели совместного доступа не закрывает меню")
+        page.click("#menuFieldSettings")
+        page.wait_for_selector(".ts-share-pop", state="hidden")
+        page.press(".lg-menu .ts-share-btn", "Enter")
+        page.wait_for_selector(".field-settings-from-menu", state="hidden")
+        check(page.locator(".ts-share-pop").is_visible(), "между совместным доступом и настройками можно переключаться прямо из меню")
         check(not errors, f"нет ошибок JavaScript ({errors[:2]})")
         ctx.close()
 
@@ -264,6 +271,14 @@ def run():
         mw = page.evaluate("[document.querySelector('#menuFieldSettings').getBoundingClientRect().width, document.querySelector('.lg-menu-glass').getBoundingClientRect().width, document.querySelector('.lg-menu').offsetWidth]")
         check(mw[0] > 48 and abs(mw[1] - mw[2]) < 1.5 and mw[1] >= mw[0] + 6,
               f"стекло меню раздвигается вместе с увеличенной кнопкой ({mw})")
+        page.click("#menuFieldSettings")
+        page.wait_for_function("document.querySelector('.field-settings-from-menu').style.transform.startsWith('scaleX')")
+        page.wait_for_function("!document.querySelector('.field-settings-from-menu').style.clipPath")
+        page.click("#menuFieldSettings")
+        page.wait_for_function("document.querySelector('.field-settings-from-menu').style.transform.startsWith('scaleX')")
+        page.wait_for_selector(".field-settings-from-menu", state="hidden")
+        check(page.get_attribute("#lgMenuToggle", "aria-expanded") == "true",
+              "при максимальных эффектах настройки вытекают из шестерёнки и сворачиваются обратно при открытом меню")
         page.keyboard.press("Escape"); page.mouse.move(640, 500); page.wait_for_timeout(900)
 
         # совместный доступ: панель вытекает из кнопки («джинн») и держит
@@ -326,6 +341,11 @@ def run():
               "при «Уменьшить движение» кнопки не увеличиваются")
         check(page.evaluate("getComputedStyle(document.querySelector('.lg-ambient i')).animationName") == "none",
               "при «Уменьшить движение» подсветка фона не плавает")
+        page.click("#lgMenuToggle")
+        page.click("#menuFieldSettings")
+        check(page.locator(".field-settings-from-menu").evaluate(
+            "p => !p.hidden && !p._genieRaf && !p.getAnimations().length"),
+            "при уменьшенном движении настройки открываются мгновенно")
         ctx.close()
 
         # ── телефон ──

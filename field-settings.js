@@ -232,8 +232,8 @@
       trigger.id = 'menuFieldSettings';
       trigger.classList.add('field-settings-menu-trigger');
       panel.classList.add('field-settings-from-menu');
-      document.body.append(panel);
-      const item = menu.adopt(trigger, { label: 'Настройки', before: menu.el.querySelector('.lg-item') });
+      menu.el.append(panel);
+      const item = menu.adopt(trigger, { label: 'Настройки', keepOpen: true, before: menu.el.querySelector('.lg-item') });
       menu.adoptShare({ before: item.row });
     } else {
       trigger.classList.add('field-settings-trigger');
@@ -304,33 +304,73 @@
       MathhBg.onChange(background.setValue);
     }
 
-    function setOpen(open, returnFocus = false) {
-      panel.hidden = !open;
+    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+    let slide;
+
+    function showPanel(open, animate) {
+      if (!menu) { panel.hidden = !open; return; }
+      panel.hidden = false;
+      panel.inert = !open;
+      const finish = () => { panel.hidden = trigger.getAttribute('aria-expanded') === 'false'; };
+      const glass = window.MathhGlass;
+      const move = animate && !reducedMotion.matches;
+      if (!move || glass?.mode() === 'full') {
+        slide?.cancel();
+        slide = null;
+        if (glass?.genie) glass.genie(panel, move ? trigger : null, open, finish);
+        else finish();
+        return;
+      }
+
+      // Смена режима эффектов возможна прямо в панели. Снимаем предыдущую анимацию «Максимума».
+      glass?.genie(panel, null, open);
+      if (!slide) {
+        slide = panel.animate([
+          { transform: 'translateX(16px)', opacity: 0 },
+          { transform: 'translateX(0)', opacity: 1 }
+        ], { duration: 180, easing: 'cubic-bezier(.23,1,.32,1)' });
+        slide.currentTime = open ? 0 : 180;
+        slide.onfinish = () => { slide = null; finish(); };
+      }
+      slide.playbackRate = open ? 1 : -1;
+      slide.play();
+    }
+
+    function setOpen(open, returnFocus = false, animate = true) {
+      if ((trigger.getAttribute('aria-expanded') === 'true') === open) return;
       trigger.setAttribute('aria-expanded', String(open));
+      if (!open && returnFocus) trigger.focus({ preventScroll: true });
+      showPanel(open, animate);
       if (open) {
         themeChoice = savedTheme();
         theme.setValue(themeChoice);
         const firstControl = restricted() ? effectsControl : theme;
         firstControl?.focus();
-      } else if (returnFocus) {
-        const source = menu ? menu.el.querySelector('.lg-menu-toggle') : trigger;
-        source.focus({ preventScroll: true });
       }
     }
 
     trigger.addEventListener('click', event => {
       // У тренажёров эта же кнопка раньше переключала тему сразу.
       if (!menu) event.stopImmediatePropagation();
-      if (menu || !restricted()) setOpen(panel.hidden, !panel.hidden);
+      const open = trigger.getAttribute('aria-expanded') !== 'true';
+      if (menu || !restricted()) setOpen(open, !open, event.detail !== 0);
     }, true);
-    document.addEventListener('pointerdown', event => {
-      if (!panel.hidden && !panel.contains(event.target) && !trigger.contains(event.target)) setOpen(false);
-    });
+    function closeOutside(event) {
+      if (!panel.contains(event.target) && !trigger.contains(event.target)) setOpen(false);
+    }
+    document.addEventListener('pointerdown', closeOutside);
+    // Клавиатурный выбор соседней команды также закрывает дочернюю панель.
+    if (menu) {
+      menu.el.addEventListener('click', closeOutside, true);
+      new MutationObserver(() => {
+        if (!menu.el.classList.contains('is-open')) setOpen(false);
+      }).observe(menu.el, { attributes: true, attributeFilter: ['class'] });
+    }
     document.addEventListener('keydown', event => {
-      if (event.key === 'Escape' && !panel.hidden) {
+      if (event.key === 'Escape' && trigger.getAttribute('aria-expanded') === 'true') {
         event.preventDefault();
         event.stopPropagation();
-        setOpen(false, true);
+        setOpen(false, true, false);
       }
     }, true);
     let workspace = root.classList.contains('bd-workspace');
