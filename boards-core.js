@@ -1697,12 +1697,13 @@ try {
     themeVarCache.clear();
     // «„скорость досок“»: кеш нарисован цветами прежней темы
     if (typeof boardCacheReset === 'function'){ boardCacheReset('оформление'); if (boardActive) scheduleRedraw(); }
-    if (boardActive) updateCursor();
+    if (boardActive) renderSwatches();
   }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme', 'data-board-paper'] });
 } catch (e) {}
 function resolveColor(tok){
   // Промпт №87: на тёмной подложке слайда перо по умолчанию светлое
   if (tok === '--pencil' && typeof deckInkOnDark !== 'undefined' && deckInkOnDark) return DECK_DARK_INK;
+  if (tok === '--pencil' && !document.documentElement.classList.contains('deck-mode')) return themeVar('--board-pencil') || themeVar(tok);
   if (typeof tok === 'string' && tok.indexOf('--') === 0) return themeVar(tok) || '#000';
   return tok || '#000';
 }
@@ -4410,8 +4411,7 @@ function boardPaperColor(){
   return themeVar('--board-sheet') || themeVar('--paper') || '#fff';
 }
 function drawSheetsAndGrid(c, camv, w, h, region){
-  // свой цвет клетки (настройки листа) — если не выбран, берём цвет по теме
-  const gridColor = B.gridColor ? resolveColor(B.gridColor) : themeVar('--grid');
+  const gridColor = B.gridColor ? resolveColor(B.gridColor) : themeVar('--board-grid') || themeVar('--grid');
   const paperColor = boardPaperColor();
   const tw = totalW(), th = totalH();
 

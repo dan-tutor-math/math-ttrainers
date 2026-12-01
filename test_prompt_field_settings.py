@@ -5,6 +5,7 @@ import re
 
 from playwright.sync_api import expect, sync_playwright
 
+from test_prompt15_works_stage1 import FAKE_SB_JS, handle_db
 from test_prompt_rus_board_check import BASE, BOOT_JS, local_server, open_board
 
 
@@ -162,7 +163,21 @@ def check_home(context):
     home.close()
 
 
+def expect_paper(page, color):
+    rgb = bytes.fromhex(color.lstrip("#"))
+    page.wait_for_function("""([r, g, b]) => {
+      const pixels = document.getElementById('boardCv').getContext('2d').getImageData(120, 140, 20, 20).data;
+      for (let i = 0; i < pixels.length; i += 4) {
+        if (pixels[i] === r && pixels[i + 1] === g && pixels[i + 2] === b && pixels[i + 3] === 255) return true;
+      }
+      return false;
+    }""", arg=list(rgb))
+
+
 def check_board(context):
+    stub = FAKE_SB_JS.replace("https://fakesb.test/db", "/test-settings-db")
+    context.route("**/test-settings-db", handle_db)
+    context.route("**/supabase-js.umd.js", lambda route: route.fulfill(content_type="application/javascript", body=stub))
     home = context.new_page()
     home.set_viewport_size({"width": 320, "height": 568})
     home.goto(f"{BASE}/index.html")
@@ -194,18 +209,42 @@ def check_board(context):
     page.wait_for_function("document.documentElement.classList.contains('bd-workspace')")
     open_menu_settings(page)
     theme = page.get_by_label("Тема", exact=True)
-    paper = page.get_by_label("Цвет холста", exact=True)
+    paper = page.get_by_role("radiogroup", name="Цвет холста")
+    light = paper.get_by_role("radio", name="Светлый")
+    dark = paper.get_by_role("radio", name="Тёмный")
+    auto = paper.get_by_role("radio", name="По теме")
+    custom = paper.get_by_role("radio", name="Свой цвет")
+    picker = page.get_by_label("Выбрать цвет холста")
+    expect(auto).to_be_checked()
     theme.select_option("light")
-    paper.select_option("warm")
-    expect(page.locator("html")).to_have_attribute("data-board-paper", "warm")
-    page.wait_for_function("""([r, g, b]) => {
-      const canvas = document.getElementById('boardCv');
-      const pixels = canvas.getContext('2d').getImageData(120, 140, 20, 20).data;
-      for (let i = 0; i < pixels.length; i += 4) {
-        if (pixels[i] === r && pixels[i + 1] === g && pixels[i + 2] === b && pixels[i + 3] === 255) return true;
-      }
-      return false;
-    }""", arg=[255, 243, 224])
+    expect_paper(page, "#fdfcf7")
+    theme.select_option("dark")
+    expect_paper(page, "#151a2c")
+    light.check()
+    expect_paper(page, "#fdfcf7")
+    assert page.evaluate("resolveColor('--pencil').toLowerCase()") == "#1d1d1f"
+    shot(page, "board-dark-ui-light-paper")
+    theme.select_option("light")
+    expect_paper(page, "#fdfcf7")
+    dark.check()
+    expect_paper(page, "#151a2c")
+    assert page.evaluate("resolveColor('--pencil').toLowerCase()") == "#f2f3f5"
+    assert page.evaluate("resolveColor('#ec4152')") == "#ec4152"
+    theme.select_option("dark")
+    expect_paper(page, "#151a2c")
+    custom.click()
+    expect(custom).to_be_checked()
+    picker.fill("#102040")
+    expect_paper(page, "#102040")
+    picker.fill("#d2ebdf")
+    expect_paper(page, "#d2ebdf")
+    theme.select_option("light")
+    expect_paper(page, "#d2ebdf")
+    assert page.evaluate("resolveColor('--pencil').toLowerCase()") == "#1d1d1f"
+    auto.check()
+    expect_paper(page, "#fdfcf7")
+    custom.click()
+    expect_paper(page, "#d2ebdf")
     initial = int(page.locator("#cellVal").inner_text())
     page.locator("#cellPlus").click()
     expect(page.locator("#cellVal")).to_have_text(str(initial + 4))
@@ -216,9 +255,20 @@ def check_board(context):
     page.wait_for_function("window.getDB().boards.length > 0")
     page.evaluate("window.openBoard('bA')")
     open_menu_settings(page)
-    expect(paper).to_have_value("warm")
+    expect(custom).to_be_checked()
+    expect(picker).to_have_value("#d2ebdf")
+    expect_paper(page, "#d2ebdf")
     theme.select_option("dark")
     expect(page.locator("html")).to_have_attribute("data-theme", "dark")
+    expect_paper(page, "#d2ebdf")
+    peer = context.new_page()
+    peer.goto(f"{BASE}/boards.html")
+    peer.evaluate("localStorage.setItem('boards:paper', 'warm')")
+    expect(picker).to_have_value("#2b231e")
+    expect_paper(page, "#2b231e")
+    assert peer.evaluate("localStorage.getItem('boards:paper')") == "#2b231e"
+    peer.close()
+    light.check()
     page.keyboard.press("Escape")
     for width in (390, 320):
         page.set_viewport_size({"width": width, "height": 568})
@@ -231,7 +281,10 @@ def check_board(context):
         gear(page).click()
         expect(page.locator(".ts-share-pop")).to_be_hidden()
         expect(paper).to_be_visible()
-        paper.click(trial=True)
+        for choice in paper.get_by_role("radio").all():
+            choice.click(trial=True)
+            box = choice.bounding_box()
+            assert box["width"] >= 44 and box["height"] >= 44, box
         shot(page, f"board-narrow-{width}")
         page.keyboard.press("Escape")
     assert not errors, errors

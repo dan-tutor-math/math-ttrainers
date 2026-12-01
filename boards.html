@@ -43,10 +43,13 @@ html.katex-fonts-ready .katex{visibility:visible}
   --hover-1:var(--hl-06);
   --hover-2:var(--hl-10);
   --muted-1:#8E8E93; --muted-2:#6E6E73; --muted-3:#48484A; --muted-6:#8E8E93;
-  --paper:#FDFCF7;
-  --grid:#DCE4F0;
+  --sheet-light:#FDFCF7; --sheet-dark:#151A2C;
+  --grid-light:#DCE4F0; --grid-dark:#232A44;
+  --pencil-light:#1D1D1F; --pencil-dark:#F2F3F5;
+  --paper:var(--sheet-light);
+  --grid:var(--grid-light);
   --ink:#004C99; --ink-active:#003A75;
-  --pencil:#1D1D1F;
+  --pencil:var(--pencil-light);
   --teacher:#FF3B30;
   --ok:#248A3D;
   --moved:#5AC8FA;
@@ -57,10 +60,10 @@ html.katex-fonts-ready .katex{visibility:visible}
 }
 html[data-theme="dark"]{
   --bg:#0B0E1A; --blob-1:rgba(90,110,255,.22); --blob-2:rgba(150,90,220,.18);
-  --paper:#151A2C; --card:rgba(30,37,64,.82); --glass:rgba(40,46,74,.5);
+  --paper:var(--sheet-dark); --card:rgba(30,37,64,.82); --glass:rgba(40,46,74,.5);
   --glass-strong:rgba(46,53,84,.65); --glass-border:rgba(255,255,255,.12); --glass-inset:rgba(255,255,255,.07);
-  --hl:rgba(40,110,214,.26); --grid:#232A44;
-  --ink:#2E7DE0; --ink-active:#4A93F0; --pencil:#F2F3F5; --teacher:#FF6961; --ok:#3E8E5B; --moved:#64D2FF;
+  --hl:rgba(40,110,214,.26); --grid:var(--grid-dark);
+  --ink:#2E7DE0; --ink-active:#4A93F0; --pencil:var(--pencil-dark); --teacher:#FF6961; --ok:#3E8E5B; --moved:#64D2FF;
   --folder:#FFB143;
   --shadow:0 10px 40px rgba(0,0,0,.55);
   --hl-06:rgba(46,125,224,.1); --hl-10:rgba(46,125,224,.16); --hl-14:var(--hl);

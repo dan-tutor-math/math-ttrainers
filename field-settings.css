@@ -193,13 +193,56 @@ html:not(.bd-workspace) #bdSettingsPop > :not(.field-setting-global),
   }
 }
 
-/* Оттенок бумаги меняется в пределах яркости темы, чтобы сохранить контраст пера. */
-[data-board-paper="neutral"] { --board-sheet: #fff; }
-[data-board-paper="warm"] { --board-sheet: #fff3e0; }
-[data-board-paper="cool"] { --board-sheet: #eaf2fa; }
-[data-theme="dark"][data-board-paper="neutral"] { --board-sheet: #22242b; }
-[data-theme="dark"][data-board-paper="warm"] { --board-sheet: #2b231e; }
-[data-theme="dark"][data-board-paper="cool"] { --board-sheet: #162439; }
+[data-board-paper="light"] {
+  --board-sheet: var(--sheet-light);
+  --board-pencil: var(--pencil-light);
+  --board-grid: var(--grid-light);
+}
+[data-board-paper="dark"] {
+  --board-sheet: var(--sheet-dark);
+  --board-pencil: var(--pencil-dark);
+  --board-grid: var(--grid-dark);
+}
+[data-board-paper^="#"] {
+  --board-sheet: var(--custom-sheet);
+  --board-pencil: var(--custom-sheet-pencil);
+  --board-grid: color-mix(in srgb, var(--board-sheet) 82%, var(--board-pencil));
+}
+.field-settings-paper { position: relative; --choice-ink: var(--ink); }
+[data-theme="dark"] .field-settings-paper { --choice-ink: var(--ink-active); }
+.field-settings-paper .field-choice-name { display: none; }
+.field-settings-paper .field-icon-face {
+  height: 51px;
+  align-content: center;
+  gap: 3px;
+}
+.field-settings-paper .field-icon-face small {
+  font: 550 11px/1.2 var(--font-ui, system-ui);
+  white-space: nowrap;
+}
+.field-paper-sample {
+  width: 23px;
+  height: 18px;
+  border: 1px solid color-mix(in srgb, currentColor 50%, transparent);
+  border-radius: 4px;
+}
+.field-paper-sample[data-sample="light"] { background: var(--sheet-light); }
+.field-paper-sample[data-sample="dark"] { background: var(--sheet-dark); }
+.field-paper-sample[data-sample="auto"] { background: linear-gradient(135deg, var(--sheet-light) 50%, var(--sheet-dark) 50%); }
+.field-paper-sample[data-sample="custom"] {
+  background: var(--last-paper, conic-gradient(from 25deg, #edb979, #94cdb0, #8cb4e6, #bc91c6, #edb979));
+}
+.field-paper-picker {
+  position: absolute;
+  right: 12.5%;
+  bottom: 0;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  border: 0;
+  opacity: 0;
+  pointer-events: none;
+}
 
 @media (pointer: coarse) {
   .field-settings-row select { font-size: 16px; }

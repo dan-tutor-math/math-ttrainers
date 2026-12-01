@@ -12,16 +12,17 @@
     { id: 'dark', title: 'Тёмная' }
   ];
   const papers = [
+    { id: 'light', title: 'Светлый' },
+    { id: 'dark', title: 'Тёмный' },
     { id: 'auto', title: 'По теме' },
-    { id: 'neutral', title: 'Нейтральный' },
-    { id: 'warm', title: 'Тёплый' },
-    { id: 'cool', title: 'Холодный' }
+    { id: 'custom', title: 'Свой цвет' }
   ];
   const effects = [
     { id: 'lite', title: 'Обычные' },
     { id: 'full', title: 'Максимум' }
   ];
   const paperKey = 'boards:paper';
+  const customPaperKey = 'boards:paper:custom';
 
   function read(key) {
     try { return localStorage.getItem(key); } catch (error) { return null; }
@@ -69,7 +70,7 @@
     return icon;
   }
 
-  function makeIconGroup(label, id, options, onChange) {
+  function makeIconGroup(label, id, options, onChange, renderIcon = optionIcon) {
     const row = document.createElement('div');
     row.className = 'field-icon-row';
     const header = document.createElement('div');
@@ -99,7 +100,7 @@
       const face = document.createElement('span');
       face.className = 'field-icon-face';
       face.setAttribute('aria-hidden', 'true');
-      face.append(optionIcon(option));
+      face.append(renderIcon(option));
       tile.append(input, face);
       group.append(tile);
     }
@@ -118,6 +119,91 @@
       },
       focus() { group.querySelector('input:checked')?.focus({ preventScroll: true }); }
     };
+  }
+
+  function mountPaper(themeRow) {
+    const picker = document.createElement('input');
+    picker.type = 'color';
+    picker.tabIndex = -1;
+    picker.className = 'field-paper-picker';
+    picker.setAttribute('aria-label', 'Выбрать цвет холста');
+    let lastColor = null;
+    const paper = makeIconGroup('Цвет холста', 'fieldPaper', papers, selectMode, option => {
+      const sample = document.createElement('span');
+      sample.className = 'field-paper-sample';
+      sample.dataset.sample = option.id;
+      const caption = document.createElement('small');
+      caption.textContent = option.title;
+      const content = document.createDocumentFragment();
+      content.append(sample, caption);
+      return content;
+    });
+    paper.row.classList.add('field-settings-paper');
+    paper.row.append(picker);
+    themeRow.after(paper.row);
+    paper.row.querySelector('input[value="custom"]').addEventListener('click', () => {
+      // Палитра открывается тем же нажатием, в том числе при повторном выборе.
+      selectMode('custom');
+      if (picker.showPicker) picker.showPicker();
+      else picker.click();
+    });
+    picker.addEventListener('input', () => choose(picker.value));
+    picker.addEventListener('change', () => choose(picker.value));
+
+    const isColor = value => /^#[0-9a-f]{6}$/i.test(value);
+    function show(value) {
+      if (isColor(value)) {
+        lastColor = value;
+        picker.value = value;
+        const [r, g, b] = value.slice(1).match(/../g).map(pair => {
+          const c = parseInt(pair, 16) / 255;
+          return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+        });
+        const darkInk = 0.2126 * r + 0.7152 * g + 0.0722 * b > 0.18;
+        root.style.setProperty('--custom-sheet', value);
+        root.style.setProperty('--custom-sheet-pencil', darkInk ? 'var(--pencil-light)' : 'var(--pencil-dark)');
+        paper.row.style.setProperty('--last-paper', value);
+        paper.setValue('custom');
+      } else {
+        paper.setValue(value);
+      }
+      if (value === 'auto') delete root.dataset.boardPaper;
+      else if (root.dataset.boardPaper !== value) root.dataset.boardPaper = value;
+    }
+
+    function selectMode(mode) {
+      if (mode !== 'custom') return choose(mode);
+      const style = getComputedStyle(root);
+      const sheet = style.getPropertyValue('--board-sheet') || style.getPropertyValue('--paper');
+      choose(lastColor || sheet.trim());
+    }
+
+    function choose(value) {
+      if (isColor(value)) write(customPaperKey, value);
+      write(paperKey, value === 'auto' ? null : value);
+      show(value);
+    }
+
+    function sync() {
+      const saved = read(paperKey);
+      const remembered = read(customPaperKey);
+      lastColor = isColor(remembered) ? remembered : null;
+      if (lastColor) {
+        picker.value = lastColor;
+        paper.row.style.setProperty('--last-paper', lastColor);
+      } else {
+        paper.row.style.removeProperty('--last-paper');
+      }
+      // Старый оттенок остаётся доступен как свой цвет при первом открытии.
+      const legacy = { neutral: ['#ffffff', '#22242b'], warm: ['#fff3e0', '#2b231e'], cool: ['#eaf2fa', '#162439'] };
+      if (Object.hasOwn(legacy, saved)) {
+        choose(legacy[saved][root.dataset.theme === 'dark' ? 1 : 0]);
+      } else {
+        show(isColor(saved) || saved === 'light' || saved === 'dark' ? saved : 'auto');
+      }
+    }
+    sync();
+    return sync;
   }
 
   function mount() {
@@ -210,22 +296,7 @@
 
     let syncPaper;
     if (board) {
-      const paper = makeSelect('Цвет холста', 'fieldPaper', papers, value => {
-        write(paperKey, value === 'auto' ? null : value);
-        setPaper(value);
-      });
-      paper.row.classList.add('field-settings-paper');
-      theme.row.after(paper.row);
-      syncPaper = () => {
-        const saved = read(paperKey);
-        setPaper(papers.some(preset => preset.id === saved) ? saved : 'auto');
-      };
-      function setPaper(value) {
-        paper.setValue(value);
-        if (value === 'auto') delete root.dataset.boardPaper;
-        else if (root.dataset.boardPaper !== value) root.dataset.boardPaper = value;
-      }
-      syncPaper();
+      syncPaper = mountPaper(theme.row);
     } else if (window.MathhBg) {
       const background = makeControl('Фон страницы', 'fieldBackground', MathhBg.presets, value => MathhBg.set(value));
       theme.row.after(background.row);
@@ -270,7 +341,7 @@
     }).observe(root, { attributes: true, attributeFilter: ['class'] });
     window.addEventListener('storage', event => {
       if (event.key === 'theme' || event.key === null) syncTheme();
-      if (syncPaper && (event.key === paperKey || event.key === null)) syncPaper();
+      if (syncPaper && (event.key === paperKey || event.key === customPaperKey || event.key === null)) syncPaper();
     });
     window.addEventListener('pageshow', event => {
       if (event.persisted) {
