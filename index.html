@@ -418,7 +418,8 @@ html[data-theme="dark"] .vb-toggle{background:var(--tab-accent);color:#111624;}
 /* На широком экране предметы помещаются между знаком Mathh и входом.
    Когда места меньше, у навигации и инструментов своя строка. */
 .home-topbar{position:fixed;top:16px;left:16px;right:80px;height:46px;z-index:200;display:flex;align-items:center;justify-content:space-between;pointer-events:none}
-.home-brand{font-size:23px;font-weight:800;letter-spacing:-1.55px;line-height:1;color:#154674}
+/* Шаг обычной математической клетки — 24px, начало следующей строки и колонки — (24, 24). */
+.home-brand{align-self:flex-start;margin:8px 0 0 8px;font-size:26px;font-weight:800;letter-spacing:-1px;line-height:24px;color:#154674}
 .home-brand-dot{color:#4486d8}
 html[data-theme="dark"] .home-brand{color:#d7e8ff}
 html[data-theme="dark"] .home-brand-dot{color:#80b7ff}
@@ -431,6 +432,20 @@ body .lg-side{top:76px}
 }
 @media(min-width:621px) and (max-width:980px){
   body .lg-side{top:16px;left:50%;transform:translateX(-50%);flex-direction:row}
+  /* Средние кнопки подписываем под рядом, крайние — за его краями. */
+  .lg-side > .lg-btn:not(.boards-toggle):not(.panel-toggle) > .lg-tip{
+    left:50%;top:calc(100% + 8px);transform:translateX(-50%);
+  }
+  .lg-side > .boards-toggle > .lg-tip{left:auto;right:calc(100% + 12px);transform:translateY(-50%)}
+  .lg-side > .panel-toggle > .lg-tip{left:calc(100% + 12px);transform:translateY(-50%)}
+  #ogePrintHome .lg-tip{display:flex;align-items:baseline;gap:8px}
+  .lg-side:has(> .lg-btn:focus-visible) > .lg-btn:not(:focus-visible) > .lg-tip,
+  .lg-side:not(:has(> .lg-btn:focus-visible)):has(> .lg-btn:hover) > .lg-btn:not(:hover) > .lg-tip{visibility:hidden}
+  body{padding-top:120px}
+}
+@media(min-width:621px) and (max-width:920px){
+  /* Между капсулой и входом мало места: подпись остаётся справа, но ниже кнопки входа. */
+  .lg-side > .panel-toggle > .lg-tip{top:calc(100% + 8px);transform:none}
 }
 @media(max-width:620px){
   body{padding-top:130px}
