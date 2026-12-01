@@ -164,7 +164,8 @@ body > #resetProgressBtn, body > #basketToggle{display:none}
 /* шести предметам тесно в колонке 760 px: на широком экране капсула выходит за
    колонку по ширине окна (по центру), а не прячет крайний предмет за край */
 @media (min-width:861px){.subj-row{margin-left:calc(50% - 50vw + 16px);margin-right:calc(50% - 50vw + 16px);}}
-.subj-bar{display:inline-flex;gap:4px;padding:5px;border-radius:999px;background:var(--glass-strong);backdrop-filter:blur(24px) saturate(180%);-webkit-backdrop-filter:blur(24px) saturate(180%);border:1px solid var(--glass-border);box-shadow:var(--shadow);max-width:100%;}
+.subj-bar,.nav-tabs,.nav-subtabs,.field-settings-icons{background:var(--glass-strong);backdrop-filter:blur(24px) saturate(180%);-webkit-backdrop-filter:blur(24px) saturate(180%);}
+.subj-bar{display:inline-flex;gap:4px;padding:5px;border-radius:999px;border:1px solid var(--glass-border);box-shadow:var(--shadow);max-width:100%;}
 .subj-btn{display:inline-flex;align-items:center;gap:7px;min-height:40px;padding:0 13px;border:none;border-radius:999px;background:none;cursor:pointer;font-family:var(--font-ui);font-weight:600;font-size:14px;color:var(--muted-3);white-space:nowrap;}
 .subj-btn:hover{background:var(--hover-1);color:var(--pencil);}
 .subj-btn .dot{width:8px;height:8px;border-radius:50%;flex:0 0 auto;opacity:.55;}
@@ -192,7 +193,7 @@ html[data-theme="dark"] .subj-btn.active{background:rgba(255,255,255,.14);color:
   .subj-bar{flex-wrap:wrap;justify-content:center;border-radius:24px;}
   .subj-btn{padding:0 12px;font-size:13px;min-height:38px;}
 }
-.nav-tabs,.nav-subtabs{display:flex;gap:6px;flex-wrap:wrap;background:var(--glass-strong);backdrop-filter:blur(24px) saturate(180%);-webkit-backdrop-filter:blur(24px) saturate(180%);border:1px solid var(--glass-border);border-radius:18px;padding:7px;box-shadow:inset 0 1px 0 var(--glass-inset), var(--shadow);}
+.nav-tabs,.nav-subtabs{display:flex;gap:6px;flex-wrap:wrap;border:1px solid var(--glass-border);border-radius:18px;padding:7px;box-shadow:inset 0 1px 0 var(--glass-inset), var(--shadow);}
 .nav-row{display:flex;align-items:stretch;gap:12px;}
 .nav-tabs:has(+ .nav-row .nav-subtabs:not([hidden])){margin-bottom:8px;}
 .nav-subtabs{min-width:0;flex:1;padding:6px;border-radius:16px;}

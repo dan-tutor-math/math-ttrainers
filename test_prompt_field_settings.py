@@ -111,6 +111,15 @@ def check_trainers(context):
     expect(page.locator(".field-settings-trigger")).to_have_count(0)
 
 
+def expect_home_surface(home, panel):
+    # Фон панели должен следовать той же теме, что и полоса предметов рядом.
+    surface = """el => {
+        const style = getComputedStyle(el);
+        return [style.backgroundColor, style.backdropFilter || style.webkitBackdropFilter];
+    }"""
+    assert panel.evaluate(surface) == home.locator("#subjBar").evaluate(surface)
+
+
 def check_home(context):
     home = context.new_page()
     home.goto(f"{BASE}/index.html")
@@ -123,8 +132,10 @@ def check_home(context):
     expect(theme.get_by_role("radio", name="Как в системе")).to_be_focused()
     home.keyboard.press("ArrowRight")
     expect(theme.get_by_role("radio", name="Светлая")).to_be_checked()
+    expect_home_surface(home, panel)
     theme.get_by_role("radio", name="Тёмная").check()
     expect(home.locator("html")).to_have_attribute("data-theme", "dark")
+    expect_home_surface(home, panel)
     expect(theme.locator("..").locator(".field-choice-name")).to_have_text("Тёмная")
 
     background = panel.get_by_role("radiogroup", name="Фон страницы")
