@@ -2,14 +2,10 @@
 Главная (index.html): выбор предмета — Математика, Русский, Обществознание, Английский.
 
 Проверяет:
-  1. по умолчанию открыта математика, её дерево разделов прежнее (Экзамены,
-     Классы, Основа; ОГЭ из двух частей, №20–25 в oge_part2.html, НОД и НОК в
-     6 классе) — старые тесты главной на это опираются;
-  2. метка «банк ФИПИ» — у №19–21 математики и у №2–12 русского, больше ни у кого;
-  3. «Русский» перекрашивает страницу в малиновый, показывает ОГЭ: №1–13 со
-     сквозной нумерацией, №2–12 ведут в rus_oge.html?n=…, №1 — в rus_oge01.html, №13 — в rus_oge13.html;
-  4. у каждого предмета своя запомненная вкладка; предмет помнится после
-     перезагрузки; математика хранит вкладку под прежним ключом ogeNav:state;
+  1. на входе только предметы; после выбора математики доступны Экзамены, Классы, Основа;
+  2. номера ОГЭ и тренажёры шестого класса открываются через нужный раздел;
+  3. после выбора русского и ОГЭ видны все номера, ссылки и акцент предмета;
+  4. повторный клик сворачивает раздел, перезагрузка возвращает к предметам;
   5. обществознание — номера ОГЭ (soc_oge.html, подробно — test_prompt_soc_oge.py),
      английский — наборы ОГЭ (eng_oge.html?n=…, подробно — test_prompt_eng_oge.py);
   6. ?subject=… открывает предмет и пропадает из адреса; мусор → математика;
@@ -114,11 +110,12 @@ def main():
         check(pg.evaluate("document.documentElement.dataset.subject") == "math", "по умолчанию — математика")
         btns = pg.eval_on_selector_all(".subj-btn", "els => els.map(e => [e.dataset.id, e.innerText.trim(), e.classList.contains('active')])")
         check([x[1] for x in btns] == ["Математика", "Информатика", "Физика", "Русский", "Обществознание", "Английский"], f"шесть предметов в порядке Даниила: {[x[1] for x in btns]}")
-        check([x[0] for x in btns if x[2]] == ["math"], "активна только «Математика»")
+        check(not any(x[2] for x in btns) and pg.locator("#navBar").is_hidden(), "на входе только предметы")
+        subj(pg, "math")
         check(pg.evaluate(INK) == "#004C99", f"акцент математики прежний синий ({pg.evaluate(INK)})")
         tabs = pg.eval_on_selector_all("#mainTabs .nav-tab", "els => els.map(e => e.dataset.id)")
         check(tabs == ["exams", "grades", "base"], f"вкладки математики: {tabs}")
-        pg.click('.nav-tab[data-id="exams"]')
+        check(pg.locator('.nav-tab.active').get_attribute("data-id") == "exams", "при выборе математики открыт раздел экзаменов")
         pg.click('.nav-subtab[data-id="oge"]')
         pg.wait_for_timeout(150)
         titles = pg.eval_on_selector_all("#topics .section-title", "els => els.map(e => e.textContent)")
@@ -142,6 +139,8 @@ def main():
         subj(pg, "rus")
         check(pg.evaluate("document.documentElement.dataset.subject") == "rus", "data-subject = rus")
         check(pg.evaluate(INK) == "#9E2A47", f"акцент — малиновый ({pg.evaluate(INK)})")
+        check(not pg.locator("#topics").inner_text(), "у русского задания закрыты до выбора экзамена")
+        pg.click('.nav-subtab[data-id="oge"]')
         active_tab_bg = pg.eval_on_selector(".nav-tab.active", "e => getComputedStyle(e).backgroundColor")
         active_line = pg.locator(".nav-tab.active .tab-label").evaluate(
             "e => getComputedStyle(e, '::after').backgroundColor")
@@ -169,20 +168,22 @@ def main():
         check("№27. Сочинение по тексту" in pg.inner_text("#topics"), "ЕГЭ по русскому — номера 1–27 вместо «готовим»")
         go(pg, "/index.html")
         check(pg.evaluate("document.documentElement.dataset.subject") == "rus", "после перезагрузки — снова русский")
-        check(pg.eval_on_selector(".nav-subtab.active", "e => e.dataset.id") == "ege", "и та же подвкладка ЕГЭ")
+        check(pg.locator("#navBar").is_hidden(), "при новом открытии задания свёрнуты")
         subj(pg, "math")
-        act = pg.eval_on_selector_all(".nav-tab.active, .nav-subtab.active", "els => els.map(e => e.dataset.id)")
-        check(act == ["grades", "g6"], f"математика вернулась на свою вкладку (6 класс): {act}")
-        st = pg.evaluate("JSON.parse(localStorage.getItem('ogeNav:state'))")
-        check(st == {"tabId": "grades", "subtabId": "g6"}, f"у математики прежний ключ ogeNav:state: {st}")
-        check(pg.evaluate("JSON.parse(localStorage.getItem('ogeNav:state:rus')).subtabId") == "ege", "у русского свой ключ")
+        check(pg.locator("#subTabs").is_visible() and not pg.locator("#topics a").count(), "математика открывает выбор экзамена")
+        pg.click('.nav-tab[data-id="base"]')
+        check(bool(pg.locator("#topics a").count()), "Основа открывает свои тренажёры")
+        pg.click('.nav-tab[data-id="base"]')
+        check(not pg.locator("#topics a").count(), "повторное нажатие сворачивает Основу")
 
         print("5. обществознание и английский")
         subj(pg, "soc")
+        pg.click('.nav-subtab[data-id="oge"]')
         check(pg.evaluate(INK) == "#17694F", "обществознание — зелёный")
         check("№3. Сходства и различия" in pg.inner_text("#topics"), "обществознание — номера ОГЭ 2027 вместо «готовим»")
         check(pg.locator('a.topic-item[href="soc_oge.html?n=3"]').count() == 1, "№3 ведёт на soc_oge.html?n=3")
         subj(pg, "eng")
+        pg.click('.nav-subtab[data-id="oge"]')
         check(pg.evaluate(INK) == "#5B3596", "английский — фиолетовый")
         check("№20–28. Грамматика" in pg.inner_text("#topics"), "английский — наборы ОГЭ вместо «готовим»")
         check(pg.locator('a.topic-item[href="eng_oge.html?n=20"]').count() == 1, "№20–28 ведёт на eng_oge.html?n=20")
@@ -202,10 +203,9 @@ def main():
         pg.wait_for_timeout(150)
         check("Пока пусто" in pg.inner_text("#topics"), "«Подборка» открылась")
         subj(pg, "math")
-        check(pg.query_selector("#topics .topic-item") is not None and not pg.evaluate("basketOpen"), "клик по текущему предмету закрывает «Подборку»")
+        check(pg.locator("#mainTabs").is_visible() and not pg.evaluate("basketOpen"), "клик по текущему предмету закрывает «Подборку»")
         pg.click("#lgMenuToggle"); pg.wait_for_timeout(250); pg.click("#basketToggle")  # «Подборка» — в меню «⋯»
         subj(pg, "rus")
-        # у русского запомнена подвкладка ЕГЭ (шаг 4) — вместо списка там «готовим»
         check(not pg.evaluate("basketOpen") and "Пока пусто" not in pg.inner_text("#topics")
               and pg.evaluate("document.documentElement.dataset.subject") == "rus", "выбор другого предмета закрывает «Подборку»")
         pg.click('.nav-subtab[data-id="oge"]')

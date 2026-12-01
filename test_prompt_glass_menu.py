@@ -78,7 +78,7 @@ def open_page(browser, width=1280, height=800, fx=None, reduced=False, touch=Fal
     if fx:
         init += f"localStorage.setItem('mathh-fx','{fx}');"
     page.add_init_script(init)
-    page.goto(f"{BASE}/index.html")
+    page.goto(f"{BASE}/index.html?subject=math&exam=oge")
     page.wait_for_timeout(900)
     return ctx, page, errors
 
@@ -164,7 +164,7 @@ def run():
         check(not page.locator("#fieldTheme").is_visible() and page.evaluate("document.activeElement.id") == "lgMenuToggle",
               "Escape закрывает настройки и возвращает фокус на «⋯»")
         page.click("#lgMenuToggle"); page.wait_for_timeout(200)
-        page.click(".subj-btn.active"); page.wait_for_timeout(200)
+        page.click("#subjBar [data-id=math]"); page.wait_for_timeout(200)
         check(not page.evaluate("document.querySelector('.lg-menu').classList.contains('is-open')"), "клик мимо закрывает меню")
 
         # сброс — старый обработчик
@@ -208,7 +208,8 @@ def run():
         check("url(" in topic_bf, "преломляют и панели страницы (список тем)")
         # список тем пересоздаётся при смене вкладки — новые панели тоже стеклянные
         page.keyboard.press("Escape")
-        page.click("#mainTabs .nav-tab:nth-child(2)"); page.wait_for_timeout(500)
+        page.click('#mainTabs [data-id="grades"]')
+        page.click('#subTabs [data-id="g6"]'); page.wait_for_timeout(500)
         check(page.evaluate("[...document.querySelectorAll('.topic')].every(t => t.classList.contains('lg-r'))"),
               "после смены вкладки новые панели тоже преломляют")
 
@@ -302,7 +303,9 @@ def run():
         check(not page.evaluate("document.documentElement.classList.contains('lg-paused')"), "после штриха преломление вернулось")
 
         # выбор сохраняется после перезагрузки
-        page.reload(); page.wait_for_timeout(900)
+        page.reload()
+        page.click('#subjBar [data-id="math"]')
+        page.click('#mainTabs [data-id="base"]'); page.wait_for_timeout(900)
         check(page.evaluate("document.documentElement.getAttribute('data-fx')") == "full", "после перезагрузки остаётся максимум")
         page.click("#lgMenuToggle"); page.wait_for_timeout(300)
         page.click("#menuFieldSettings")

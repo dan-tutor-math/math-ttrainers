@@ -89,10 +89,10 @@ def header(page, width):
     account = page.locator("#homeAccountBtn")
     expect(logo).to_be_visible()
     expect(account).to_have_text("Войти")
-    expect(logo).to_have_text("mathh.")
-    expect(logo.locator("img, svg")).to_have_count(0)
-    expect(logo.locator(".home-brand-dot")).to_have_text(".")
-    selectors = ["#homeBrand", "#homeAccountBtn", ".lg-side", "#lgMenuToggle", "#subjBar", "#mainTabs"]
+    expect(logo).to_have_accessible_name("mathh.")
+    selectors = ["#homeBrand", "#homeAccountBtn", ".lg-side", "#lgMenuToggle", "#subjBar"]
+    if page.locator("#navBar").is_visible():
+        selectors.append("#mainTabs")
     boxes = []
     for selector in selectors:
         element = page.locator(selector)
@@ -106,7 +106,13 @@ def header(page, width):
             assert min(intersect_x, intersect_y) <= 1, (width, selector, previous, rect, other)
         boxes.append((selector, rect))
     brand_box, account_box = boxes[0][1], boxes[1][1]
-    assert brand_box["y"] == 24 and brand_box["height"] == 24, width
+    letters = logo.locator(":scope > :not(.home-brand-dot)").evaluate_all(
+        "letters => letters.map(el => [el.getBoundingClientRect().top, el.getBoundingClientRect().bottom])")
+    assert len(letters) == 5
+    scale = brand_box["width"] / 140
+    assert (0.7 <= scale < 1 if width < 376 else scale == 1), (width, scale)
+    for (top, bottom), height in zip(letters, (24, 24, 32, 32, 32)):
+        assert abs(bottom - top - height * scale) < 1 and abs(bottom - 48) < 1.1, (width, letters)
     tools = page.locator(".lg-side")
     if width >= 1024 or width <= 620:
         tools_box = boxes[2][1]
@@ -149,9 +155,22 @@ def test_home(browser, base):
         page.goto(base + "/index.html", wait_until="domcontentloaded")
         account = page.locator("#homeAccountBtn")
         dialog = page.locator("#homeAccountDialog")
-        for width in (320, 390, 621, 768, 921, 980, 1024, 1440):
+        for width in (320, 360, 390, 524, 621, 740, 741, 768, 921, 980, 1024, 1180, 1181, 1440):
             page.set_viewport_size({"width": width, "height": 850})
             header(page, width)
+            subjects = page.locator("#subjBar")
+            expect(page.locator("#navBar")).to_be_hidden()
+            box = subjects.bounding_box()
+            assert abs(box["y"] + box["height"] / 2 - 425) < 1, width
+            math = subjects.locator('[data-id="math"]')
+            math.click()
+            header(page, width)
+            expect(page.locator('#mainTabs [data-id="exams"]')).to_have_attribute("aria-expanded", "true")
+            expect(page.locator("#subTabs")).to_be_visible()
+            expect(page.locator("#subTabs .tab-label")).to_have_text(["ОГЭ", "ЕГЭ профиль", "ЕГЭ база", "ВПР / МЦКО"])
+            expect(page.locator('#subTabs [aria-expanded="true"]')).to_have_count(0)
+            expect(page.locator("#topics")).to_be_empty()
+            math.click()
             if 621 <= width <= 980:
                 centered_hints(page, width)
             screenshot(page, f"Главная-{width}")
@@ -164,11 +183,28 @@ def test_home(browser, base):
             expect(account).to_be_focused()
 
         # Гость открывает тренажёр и может выбрать первый обычный тип задания.
+        math.click()
+        oge = page.locator('#subTabs [data-id="oge"]')
+        expect(page.locator("#topics")).to_be_empty()
+        oge.focus()
+        oge.press("Enter")
+        expect(oge).to_be_focused()
+        expect(oge).to_have_attribute("aria-expanded", "true")
+        oge.press("Space")
+        expect(oge).to_be_focused()
+        expect(oge).to_have_attribute("aria-expanded", "false")
+        expect(page.locator("#topics")).to_be_empty()
+        oge.click()
         page.locator('#topics a[href="oge10.html"]').click()
         page.wait_for_url("**/oge10.html")
         page.locator("#modesGrid .mode-card:not(.demo):not(.random)").first.click()
         expect(page.locator("#taskArea")).to_be_visible()
         page.go_back(wait_until="domcontentloaded")
+        expect(page.locator('#topics a[href="oge10.html"]')).to_be_visible()
+        page.reload(wait_until="domcontentloaded")
+        expect(page.locator("#navBar")).to_be_hidden()
+        page.goto(base + "/index.html?subject=math&exam=oge", wait_until="domcontentloaded")
+        expect(page.locator('#topics a[href="oge10.html"]')).to_be_visible()
         expect(account).to_have_text("Войти")
 
         account.click()

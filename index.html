@@ -138,6 +138,11 @@ body{
   padding:16px 16px 60px;
 }
 .wrap{max-width:760px;margin:0 auto}
+.catalog-start .subj-row{margin-bottom:0}
+@media(min-height:420px){
+  .catalog-start{position:absolute;inset:0 16px;display:grid;align-content:center}
+}
+#topics:empty ~ .feedback,#topics:empty ~ footer{display:none}
 /* сброс прогресса, совместный доступ и тема живут в меню «⋯» справа сверху
    (mathh-menu.js): раньше это были три отдельные квадратные кнопки в ряд, и
    каждая новая настройка добавила бы ещё одну. Пока скрипт не перенёс кнопки
@@ -419,9 +424,10 @@ html[data-theme="dark"] .vb-toggle{background:var(--tab-accent);color:#111624;}
 /* На широком экране предметы помещаются между знаком Mathh и входом.
    Когда места меньше, у навигации и инструментов своя строка. */
 .home-topbar{position:fixed;top:16px;left:16px;right:80px;height:46px;z-index:200;display:flex;align-items:center;justify-content:space-between;pointer-events:none}
-/* Шаг обычной математической клетки — 24px, начало следующей строки и колонки — (24, 24). */
-.home-brand{align-self:flex-start;margin:8px 0 0 8px;font-size:26px;font-weight:800;letter-spacing:-1px;line-height:24px;color:#154674}
-.home-brand-dot{color:#4486d8}
+/* Базовая линия на y=48: строчные занимают клетку, верхние штрихи выступают ещё на треть клетки.
+   На самых узких экранах знак пропорционально уменьшается, оставляя место входу. */
+.home-brand{align-self:flex-start;flex:none;margin:-4px 0 0 8px;width:clamp(100px,calc(100vw - 236px),140px);height:38px;fill:currentColor;color:#154674}
+.home-brand-dot{color:#4486d8;fill:currentColor}
 html[data-theme="dark"] .home-brand{color:#d7e8ff}
 html[data-theme="dark"] .home-brand-dot{color:#80b7ff}
 .home-account-btn{border:0;border-radius:999px;background:#07539d;color:white;padding:0 20px;min-height:44px;font:700 15px var(--font-ui);cursor:pointer;pointer-events:auto}
@@ -443,6 +449,10 @@ body .lg-side{top:76px}
   .lg-side:has(> .lg-btn:focus-visible) > .lg-btn:not(:focus-visible) > .lg-tip,
   .lg-side:not(:has(> .lg-btn:focus-visible)):has(> .lg-btn:hover) > .lg-btn:not(:hover) > .lg-tip{visibility:hidden}
   body{padding-top:120px}
+}
+@media(min-width:621px) and (max-width:740px){
+  /* Слева от «Досок» мало места для подписи на одной высоте с логотипом. */
+  .lg-side > .boards-toggle > .lg-tip{top:calc(100% + 8px);transform:none}
 }
 @media(min-width:621px) and (max-width:920px){
   /* Между капсулой и входом мало места: подпись остаётся справа, но ниже кнопки входа. */
@@ -472,7 +482,14 @@ body .lg-side{top:76px}
 </head>
 <body>
 <header class="home-topbar" aria-label="Mathh">
-  <span class="home-brand" id="homeBrand">mathh<span class="home-brand-dot">.</span></span>
+  <svg class="home-brand" id="homeBrand" role="img" aria-label="mathh." viewBox="0 0 140 38" preserveAspectRatio="xMinYMax meet" focusable="false">
+    <path d="M0 36V12.4H6.32L6.93 14.97Q7.91 13.65 9.05 13.01Q10.19 12.38 11.29 12.18Q12.39 11.99 13.16 11.99Q15.15 11.99 16.8 12.72Q18.45 13.45 19.5 15.3Q20.48 13.98 21.64 13.27Q22.8 12.56 24.01 12.28Q25.23 11.99 26.41 11.99Q29.22 11.99 30.94 13.15Q32.65 14.3 33.46 16.37Q34.26 18.43 34.26 21.2V36H27.16V22.76Q27.16 22.1 27.09 21.36Q27.01 20.61 26.7 19.96Q26.4 19.3 25.83 18.86Q25.26 18.43 24.23 18.43Q23.19 18.43 22.52 18.86Q21.85 19.28 21.46 19.98Q21.06 20.68 20.9 21.53Q20.74 22.39 20.74 23.26V36H13.64V22.72Q13.64 22.1 13.54 21.38Q13.45 20.65 13.16 19.97Q12.87 19.3 12.25 18.86Q11.62 18.43 10.53 18.43Q8.99 18.43 8.25 19.29Q7.5 20.14 7.3 21.32Q7.1 22.5 7.1 23.44V36Z"/>
+    <path d="M45.1 36.34Q43.45 36.34 41.97 35.9Q40.49 35.45 39.34 34.56Q38.19 33.67 37.51 32.33Q36.84 30.99 36.84 29.18Q36.84 26.62 37.9 25.13Q38.96 23.63 40.77 22.9Q42.58 22.16 44.9 21.93Q47.21 21.7 49.72 21.7H51.97Q51.97 20.61 51.54 19.78Q51.1 18.95 50.26 18.46Q49.42 17.97 48.15 17.97Q47.29 17.97 46.52 18.21Q45.75 18.44 45.24 18.86Q44.73 19.28 44.58 19.91H37.46Q37.74 17.83 38.73 16.33Q39.72 14.83 41.24 13.88Q42.76 12.92 44.6 12.46Q46.44 11.99 48.43 11.99Q51.91 11.99 54.18 13.29Q56.46 14.58 57.59 17.1Q58.73 19.62 58.73 23.31V36H52.26L52.21 32.93Q51.08 34.59 49.64 35.31Q48.2 36.03 46.96 36.18Q45.72 36.34 45.1 36.34ZM46.89 30.83Q48.24 30.83 49.4 30.24Q50.57 29.64 51.31 28.67Q52.04 27.71 52.04 26.61V26.24H47.21Q46.62 26.24 46.01 26.35Q45.41 26.45 44.93 26.7Q44.45 26.95 44.16 27.38Q43.87 27.81 43.87 28.51Q43.87 29.28 44.27 29.79Q44.68 30.3 45.37 30.57Q46.07 30.83 46.89 30.83Z"/>
+    <path d="M72.8 36Q69.76 36 67.78 35.3Q65.81 34.6 64.84 32.88Q63.87 31.16 63.87 28.03V18.73H60.48V12.4H63.87V4H70.97V12.4H75.7V18.73H70.97V26.98Q70.97 28.15 71.37 28.89Q71.78 29.63 73.43 29.63H75.46V36Z"/>
+    <path id="brandStem" d="M77.6 36V4H84.7V14.85Q85.76 13.67 87.05 13.04Q88.33 12.42 89.61 12.19Q90.9 11.96 91.85 11.96Q95.12 11.96 97 13.46Q98.87 14.96 99.66 17.48Q100.45 19.99 100.45 22.98V36H93.35V23.75Q93.35 22.86 93.17 21.93Q92.98 20.99 92.53 20.2Q92.07 19.41 91.26 18.92Q90.45 18.43 89.15 18.43Q87.94 18.43 87.08 18.9Q86.21 19.38 85.69 20.2Q85.17 21.02 84.94 22.02Q84.7 23.01 84.7 24.05V36Z"/>
+    <use href="#brandStem" x="26.27"/>
+    <path class="home-brand-dot" d="M134.36 36.68Q132.62 36.68 131.38 35.6Q130.13 34.51 130.13 32.45Q130.13 30.36 131.41 29.19Q132.7 28.01 134.4 28.01Q136.1 28.01 137.33 29.17Q138.55 30.32 138.55 32.42Q138.55 34.51 137.33 35.6Q136.1 36.68 134.36 36.68Z"/>
+  </svg>
   <button class="home-account-btn" id="homeAccountBtn" type="button" aria-haspopup="dialog" aria-controls="homeAccountDialog">Войти</button>
 </header>
 <dialog class="home-account-dialog" id="homeAccountDialog" aria-labelledby="homeAccountTitle">
@@ -562,9 +579,9 @@ body .lg-side{top:76px}
   // названия у кнопок левой капсулы — при наведении, справа от кнопки
   MathhGlass.tips('.lg-side > a, .lg-side > button', 'right');
 })();</script>
-<main class="wrap" aria-label="Банк заданий">
+<main class="wrap catalog-start" aria-label="Банк заданий">
   <div class="subj-row"><div class="subj-bar" id="subjBar" role="group" aria-label="Предмет"></div></div>
-  <div class="nav-bar" id="navBar">
+  <div class="nav-bar" id="navBar" hidden>
     <div class="nav-tabs" id="mainTabs" role="group" aria-label="Раздел"></div>
     <div class="nav-row">
       <div class="nav-subtabs" id="subTabs" role="group" aria-label="Подраздел" hidden></div>
@@ -1328,19 +1345,6 @@ const SUBJECT_KEY = 'ogeNav:subject';
 let curSubject = document.documentElement.getAttribute('data-subject') || 'math';
 if (!SUBJECTS.some(s => s.id === curSubject)) curSubject = 'math';
 function curNav(){ return SUBJECTS.find(s => s.id === curSubject).nav; }
-// ?subject=rus в адресе (кнопка «домой» в rus_oge.html) уже применён в <head>;
-// запоминаем его и убираем из адреса, чтобы он не перебивал дальнейший выбор
-(function(){
-  try {
-    const url = new URL(location.href);
-    if (url.searchParams.has('subject')) {
-      localStorage.setItem(SUBJECT_KEY, curSubject);
-      url.searchParams.delete('subject');
-      history.replaceState(history.state, '', url.pathname + url.search + url.hash);
-    }
-  } catch(e){}
-})();
-
 // ── полный сброс прогресса: все тренажёры хранят решённые примеры, медали
 // и историю в localStorage под ключами вида 'ogeProg:<файл>:...' — все эти
 // файлы открыты с одного домена/источника, поэтому localStorage у них общий,
@@ -1362,65 +1366,50 @@ document.getElementById('resetProgressBtn').onclick = () => {
   alert('Готово — прогресс по всем тренажёрам сброшен.');
 };
 
-// у математики ключ прежний — открытая вкладка у старых пользователей не сбросится;
-// у остальных предметов свой ключ, чтобы при переключении туда и обратно
-// возвращаться в ту же вкладку
-const NAV_STATE_KEY = 'ogeNav:state';
-function navStateKey(){ return curSubject === 'math' ? NAV_STATE_KEY : NAV_STATE_KEY + ':' + curSubject; }
+// Выбор ветки живёт в записи истории: «Назад» возвращает к списку,
+// а новое открытие банка и перезагрузка начинаются с выбора предмета.
+let subjectOpen = false;
 let curTabId = null, curSubtabId = null;
-// «Подборка» — платформенная функция, не часть предметной навигации,
-// поэтому у неё свой флаг, а не место среди вкладок NAV (см. .basket-toggle)
 let basketOpen = false;
-// подвкладки, которые переименовали или слили: у кого в ogeNav:state осталась
-// старая, открывается та, куда её содержимое переехало, а не первая попавшаяся
-// (сейчас «1 класс» → «1–4 классы»; так же потом сольются 5–9 классы)
-const SUBTAB_MOVED = { g1: 'g1_4' };
-function restoreNavState(){
-  curTabId = null; curSubtabId = null;
-  const nav = curNav();
-  let moved = false;
-  try {
-    const saved = JSON.parse(localStorage.getItem(navStateKey()) || 'null');
-    if (saved && nav.some(t => t.id === saved.tabId)) {
-      curTabId = saved.tabId; curSubtabId = saved.subtabId || null;
-      if (SUBTAB_MOVED[curSubtabId]) { curSubtabId = SUBTAB_MOVED[curSubtabId]; moved = true; }
-    }
-  } catch(e){}
-  if (!curTabId) curTabId = nav[0].id;
-  // перезаписываем сразу, чтобы старый id не жил в хранилище до первого клика
-  if (moved) saveNavState();
-}
-restoreNavState();
-// Из подборки возвращаем к нужному экзамену, даже если раньше открывали другой раздел.
 const catalogUrl = new URL(location.href);
-if (curSubject === 'math' && catalogUrl.searchParams.get('exam') === 'oge') {
-  curTabId = 'exams'; curSubtabId = 'oge';
-  saveNavState();
+function openSubject(open){
+  subjectOpen = open;
+  curTabId = open ? curNav()[0].id : null;
+  curSubtabId = null;
+}
+function rememberCatalog(){
+  history.replaceState({...history.state, catalog: {subject:curSubject, open:subjectOpen, tab:curTabId, sub:curSubtabId}}, '');
+}
+if (catalogUrl.searchParams.has('subject') || catalogUrl.searchParams.has('exam')) {
+  openSubject(true);
+  if (curSubject === 'math' && catalogUrl.searchParams.get('exam') === 'oge') {
+    curTabId = 'exams';
+    curSubtabId = 'oge';
+  }
+  try { localStorage.setItem(SUBJECT_KEY, curSubject); } catch(e){}
+  catalogUrl.searchParams.delete('subject');
   catalogUrl.searchParams.delete('exam');
   history.replaceState(history.state, '', catalogUrl);
+} else if (performance.getEntriesByType('navigation')[0]?.type === 'back_forward' && history.state?.catalog) {
+  const saved = history.state.catalog;
+  if (SUBJECTS.some(s => s.id === saved.subject)) {
+    curSubject = saved.subject;
+    document.documentElement.dataset.subject = curSubject;
+    openSubject(saved.open);
+    const tab = curNav().find(t => t.id === saved.tab);
+    curTabId = tab?.id ?? null;
+    curSubtabId = tab?.subtabs?.find(s => s.id === saved.sub)?.id ?? null;
+  }
 }
-function saveNavState(){
-  try { localStorage.setItem(navStateKey(), JSON.stringify({ tabId: curTabId, subtabId: curSubtabId })); } catch(e){}
-}
+rememberCatalog();
 
 function renderSubjects(){
   const bar = document.getElementById('subjBar');
-  bar.innerHTML = SUBJECTS.map(s =>
-    `<button class="subj-btn${s.id === curSubject ? ' active' : ''}" type="button" data-id="${s.id}" aria-pressed="${s.id === curSubject}">` +
-    `<span class="dot" aria-hidden="true"></span><span>${s.title}</span></button>`).join('');
-  bar.querySelectorAll('.subj-btn').forEach(btn => {
-    btn.addEventListener('click', () => {
-      if (btn.dataset.id === curSubject && !basketOpen) return;
-      curSubject = btn.dataset.id;
-      document.documentElement.setAttribute('data-subject', curSubject);
-      try { localStorage.setItem(SUBJECT_KEY, curSubject); } catch(e){}
-      basketOpen = false;
-      restoreNavState();
-      renderSubjects();
-      renderNav();
-      renderContent();
-    });
-  });
+  bar.innerHTML = SUBJECTS.map(s => {
+    const active = subjectOpen && !basketOpen && s.id === curSubject;
+    return `<button class="subj-btn${active ? ' active' : ''}" type="button" data-id="${s.id}" aria-expanded="${active}" aria-controls="navBar">` +
+      `<span class="dot" aria-hidden="true"></span><span>${s.title}</span></button>`;
+  }).join('');
 }
 
 /* ii — порядковый номер внутри группы; base сдвигает нумерацию, чтобы в
@@ -1465,16 +1454,10 @@ function sectionsCount(sections){
 }
 function defCount(def){ return def.sections ? sectionsCount(def.sections) : groupsCount(def.groups); }
 
-function getCurTab(){ const nav = curNav(); return nav.find(t => t.id === curTabId) || nav[0]; }
-function getCurSubtab(){
-  const tab = getCurTab();
-  if (!tab.subtabs) return null;
-  return tab.subtabs.find(s => s.id === curSubtabId) || tab.subtabs[0];
-}
-// то, что реально сейчас показываем: либо подвкладка, либо сама вкладка (если плоская)
+function getCurTab(){ return curNav().find(t => t.id === curTabId); }
 function getActiveDef(){
   const tab = getCurTab();
-  return tab.subtabs ? getCurSubtab() : tab;
+  return tab?.subtabs ? tab.subtabs.find(s => s.id === curSubtabId) : tab;
 }
 
 function updateBasketToggle(){
@@ -1488,58 +1471,61 @@ function updateBasketToggle(){
 }
 
 function renderNav(){
-  const mainEl = document.getElementById('mainTabs');
-  mainEl.innerHTML = curNav().map(t => {
-    const n = t.subtabs ? t.subtabs.reduce((s,st)=>s+defCount(st),0) : defCount(t);
-    // «· 0» у предмета, который ещё готовим, читается как ошибка — нуль не пишем
-    const active = !basketOpen && t.id === curTabId;
-    return `<button class="nav-tab${active?' active':''}" data-id="${t.id}" aria-pressed="${active}"><span class="tab-label">${t.title}</span>${n ? `<span class="tcount"> · ${n}</span>` : ''}</button>`;
-  }).join('');
-  mainEl.querySelectorAll('.nav-tab').forEach(btn=>{
-    btn.addEventListener('click', ()=>{
-      curTabId = btn.dataset.id;
-      basketOpen = false;
-      const tab = getCurTab();
-      curSubtabId = tab.subtabs ? tab.subtabs[0].id : null;
-      saveNavState();
-      renderNav();
-      renderContent();
-    });
-  });
+  const navBar = document.getElementById('navBar');
+  navBar.hidden = !subjectOpen || basketOpen;
+  document.querySelector('main.wrap').classList.toggle('catalog-start', !subjectOpen && !basketOpen);
   updateBasketToggle();
-
+  const mainEl = document.getElementById('mainTabs');
   const subEl = document.getElementById('subTabs');
   const tab = getCurTab();
-  if (tab.subtabs) {
-    if (!tab.subtabs.some(s=>s.id===curSubtabId)) curSubtabId = tab.subtabs[0].id;
-    subEl.hidden = false;
-    subEl.innerHTML = tab.subtabs.map(s => {
-      const n = defCount(s);
-      const active = !basketOpen && s.id === curSubtabId;
-      return `<button class="nav-subtab${active?' active':''}" data-id="${s.id}" aria-pressed="${active}"><span class="tab-label">${s.title}</span>${s.soon?'':` <span class="tcount"> · ${n}</span>`}</button>`;
-    }).join('');
-    subEl.querySelectorAll('.nav-subtab').forEach(btn=>{
-      btn.addEventListener('click', ()=>{
-        curSubtabId = btn.dataset.id;
-        basketOpen = false;
-        saveNavState();
-        renderNav();
-        renderContent();
-      });
-    });
-  } else {
-    subEl.hidden = true;
-    subEl.innerHTML = '';
-  }
+  mainEl.innerHTML = curNav().map(t => {
+    const n = t.subtabs ? t.subtabs.reduce((sum, sub) => sum + defCount(sub), 0) : defCount(t);
+    return navButton('nav-tab', t, n, t.id === curTabId, t.subtabs ? 'subTabs' : 'topics');
+  }).join('');
+  subEl.hidden = !tab?.subtabs;
+  subEl.innerHTML = (tab?.subtabs || []).map(s =>
+    navButton('nav-subtab', s, defCount(s), s.id === curSubtabId, 'topics')).join('');
 }
+
+function navButton(cls, item, count, active, controls){
+  const total = count ? ` <span class="tcount"> · ${count}</span>` : '';
+  return `<button type="button" class="${cls}${active ? ' active' : ''}" data-id="${item.id}" aria-pressed="${active}" aria-expanded="${active}" aria-controls="${controls}"><span class="tab-label">${item.title}</span>${total}</button>`;
+}
+
+document.querySelector('main.wrap').addEventListener('click', event => {
+  const button = event.target.closest('#subjBar button, #mainTabs button, #subTabs button');
+  if (!button) return;
+  const group = button.parentElement.id;
+  const id = button.dataset.id;
+  const focused = document.activeElement === button;
+  if (group === 'subjBar') {
+    const open = !subjectOpen || basketOpen || curSubject !== id;
+    curSubject = id;
+    document.documentElement.dataset.subject = id;
+    try { localStorage.setItem(SUBJECT_KEY, id); } catch(e){}
+    openSubject(open);
+  } else if (group === 'mainTabs') {
+    curTabId = curTabId === id ? null : id;
+    curSubtabId = null;
+  } else {
+    curSubtabId = curSubtabId === id ? null : id;
+  }
+  basketOpen = false;
+  rememberCatalog();
+  renderSubjects();
+  renderNav();
+  renderContent();
+  if (focused) document.querySelector(`#${group} [data-id="${id}"]`).focus({preventScroll:true});
+});
 
 function renderContent(){
   const el = document.getElementById('topics');
   if (basketOpen) { renderBasketView(); return; }
   const def = getActiveDef();
   if (def && !def.soon && def.sections) { renderSections(el, def.sections); return; }
-  if (!def || def.soon || !(def.groups||[]).length) {
-    const text = (def && def.soonText) || 'Здесь пока нет тренажёров — они появятся в числе первых, когда будут готовы.';
+  if (!def) { el.replaceChildren(); return; }
+  if (def.soon || !(def.groups||[]).length) {
+    const text = def.soonText || 'Здесь пока нет тренажёров — они появятся в числе первых, когда будут готовы.';
     el.innerHTML = `<div class="topic"><div class="coming-soon-tab">🚧 ${text}</div></div>`;
     return;
   }
@@ -1642,6 +1628,7 @@ function renderBasketView(){
 
 document.getElementById('basketToggle').addEventListener('click', () => {
   basketOpen = !basketOpen;
+  renderSubjects();
   renderNav();
   renderContent();
 });

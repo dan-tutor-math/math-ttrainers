@@ -232,7 +232,9 @@ def run():
         ip.evaluate("() => window.VariantSet.clear()")
         ip.evaluate("""() => { localStorage.removeItem('ogeNav:state'); }""")
         ip.reload()
-        # вкладка «Экзамены», подвкладка ОГЭ — первая
+        check("F2 до выбора экзамена сборка скрыта", ip.locator("#vbToggle").is_hidden())
+        ip.click('#subjBar [data-id="math"]')
+        ip.click('#subTabs [data-id="oge"]')
         ip.wait_for_selector("#vbToggle", timeout=5000)
         check("F2 у вошедшего в шапке экзаменационной вкладки «Собрать вариант»", ip.inner_text("#vbToggle") == "Собрать вариант")
         check("F2 банк начинается с выбора предмета", ip.title().startswith("Банк заданий")
@@ -240,6 +242,7 @@ def run():
               and "Банк заданий" not in ip.locator("main").inner_text())
         for subject in ("inf", "phys", "rus", "soc", "eng", "math"):
             ip.locator(f'.subj-btn[data-id="{subject}"]').click()
+            ip.click('#subTabs [data-id="oge"]')
             ip.locator("#vbToggle").wait_for(state="visible")
             row_ok = ip.locator("#vbToggle").evaluate("""button => {
               const action = button.getBoundingClientRect();
@@ -252,6 +255,7 @@ def run():
         ip.click('.nav-tab[data-id="grades"]')
         check("F2 в классах сборка скрыта", ip.locator("#vbToggle").is_hidden())
         ip.click('.nav-tab[data-id="exams"]')
+        ip.click('.nav-subtab[data-id="oge"]')
         ip.click("#vbToggle")
         ip.wait_for_selector("#vbPlate")
         ip.wait_for_function("() => document.querySelectorAll('.topic-item .vb-box').length > 0")
