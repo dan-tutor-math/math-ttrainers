@@ -1583,6 +1583,7 @@
       '<div class="sc-sc-who"><div class="sc-av">' + esc(initials(personName(p))) + '</div><div><div class="sc-sc-name">' + esc(personName(p)) + '</div>' +
         '<div class="hint">' + (p.student_id ? (price != null ? 'По тарифу: ' + esc(P.money(price)) : 'Ставка не задана') : 'Гость без карточки') + '</div></div>' +
         (p.student_id ? '<a class="btn quiet small" href="#/payments/' + esc(p.student_id) + '">К оплатам</a>' : '') + '</div>' +
+      (p.student_id && st.byId[p.student_id] ? api.callButton(st.byId[p.student_id]) : '') +
       '<div class="seg sc-sc-st" role="group" aria-label="Статус">' + Object.entries(SCARD_STATUS).map(([value, label]) => {
         const active = p.status === value;
         return '<button type="button" data-set="' + value + '" class="' + (active ? 'on' : '') + '" aria-pressed="' + active +
@@ -2069,7 +2070,7 @@
       h += '<div class="sc-sp-card"><div class="sc-sp-name">' + esc(s.name) + (s.archived_at ? ' <span class="badge">архив</span>' : '') + '</div>' +
         (meta ? '<div class="hint">' + esc(meta) + '</div>' : '') +
         (s.note ? '<div class="sc-sp-note">' + esc(String(s.note).slice(0, 300)) + (String(s.note).length > 300 ? '…' : '') + '</div>' : '') + '</div>' +
-        '<div class="sc-sp-btns">' +
+        '<div class="sc-sp-btns">' + api.callButton(s) +
           '<a class="btn quiet" id="spCard" href="#/students/' + esc(s.id) + '">Открыть карточку</a>' +
           (board ? '<a class="btn quiet" id="spBoard" href="boards.html#board=' + encodeURIComponent(board) + '" title="' + esc(boardWhere) + '">Открыть доску</a>'
                  : '<button type="button" class="btn quiet" id="spPin" title="К занятию и ученику доска не привязана">Закрепить доску</button>') +
@@ -2101,14 +2102,23 @@
     let h = '<div class="sp-pay" id="spPay"><div class="label">Оплата</div>';
     const sm = sumCache[s.id];
     if (!sm || sm.tok !== st.loadTok) {
-      sumCache[s.id] = { tok: st.loadTok, text: '…' };
+      const entry = sumCache[s.id] = { tok: st.loadTok, text: '…' };
+      const showSummary = text => {
+        if (sumCache[s.id] !== entry) return;
+        entry.text = text;
+        // Ответ по оплате может прийти во время клика по звонку или карточке.
+        for (const panel of panels.values()) {
+          if (panel.sid !== s.id) continue;
+          const link = panel.el.querySelector('#' + panel.idPrefix + 'spSum');
+          if (link) link.textContent = text || 'Оплаты ученика';
+        }
+      };
       P.loadStudent(s).then(d => {
         const c = P.calc(Object.assign({}, d, { settings: settings() }));
         const k = c.current;
-        sumCache[s.id].text = (c.mode === 'pack' ? (k ? 'Абонемент: осталось ' + k.left + ' из ' + k.cap + (k.pay.burn === 'date' ? ' · до ' + P.dm(k.end) : k.until ? ' · до ' + P.dm(k.until) : '') : 'Абонемента нет') : 'Платит за занятие') +
-          (c.debt > 0 ? ' · долг ' + P.money(c.debt) : '');
-        paintPanels();
-      }, () => { sumCache[s.id].text = ''; paintPanels(); });
+        showSummary((c.mode === 'pack' ? (k ? 'Абонемент: осталось ' + k.left + ' из ' + k.cap + (k.pay.burn === 'date' ? ' · до ' + P.dm(k.end) : k.until ? ' · до ' + P.dm(k.until) : '') : 'Абонемента нет') : 'Платит за занятие') +
+          (c.debt > 0 ? ' · долг ' + P.money(c.debt) : ''));
+      }, () => showSummary(''));
     }
     const text = sumCache[s.id].text;
     h += '<div><a href="#/payments/' + esc(s.id) + '" id="spSum">' + esc(text || 'Оплаты ученика') + '</a></div>';

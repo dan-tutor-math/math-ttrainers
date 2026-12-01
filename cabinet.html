@@ -43,6 +43,19 @@ body{
 .empty{text-align:center;color:var(--muted-2);padding:28px 8px;font-size:15px;}
 .cab-password-dialog{width:min(420px,calc(100% - 24px));max-height:calc(100% - 24px);margin:auto;background:var(--cab-bg);}
 .cab-password-dialog::backdrop{background:rgba(9,15,28,.46);}
+cab-student-call{display:flex;align-items:stretch;gap:4px;min-width:0;}
+cab-student-call .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:38px;text-decoration:none;}
+cab-student-call .call-main{flex:1;}
+cab-student-call a.btn.call-main{color:var(--ink-text,var(--ink));background:var(--hl-10);}
+cab-student-call .btn.call-edit{width:38px;padding:0;flex:none;}
+cab-student-call svg{width:16px;height:16px;flex:none;}
+.sc-scard cab-student-call{margin-bottom:10px;}
+.cab-call-dialog{padding:18px;background:var(--cab-window);}
+.cab-call-dialog .row-btns{justify-content:flex-end;}
+.cab-call-dialog .call-remove{margin-right:auto;}
+.cab-call-dialog .form-msg:empty{display:none;}
+.cab-call-dialog .label{display:block;margin-bottom:5px;}
+@media(pointer:coarse){cab-student-call .btn{min-height:44px;}cab-student-call .btn.call-edit{width:44px;}}
 .cab-password-dialog form{display:grid;gap:12px;}
 .cab-password-dialog h2{font-size:18px;}
 .cab-password-dialog .form-msg:empty{display:none;}
@@ -503,6 +516,7 @@ html[data-theme="dark"]{--cab-window:#232940;}
 <script src="cabinet-students.js"></script>
 <script src="schedule-insights.js"></script>
 <script src="cabinet-floating.js?v=window-toggle"></script>
+<script src="cabinet-student-call.js"></script>
 <script src="cabinet-lesson-timing.js"></script>
 <script src="schedule.js?v=lesson-timing"></script>
 <script src="student-memory.js" data-picker></script>
@@ -629,6 +643,7 @@ function paintAccount(){
 function updateUser(next){
   const changed = next?.id !== user?.id;
   user = next;
+  CabinetStudentCall.setOwner(user?.id);
   paintAccount();
   if (changed){
     if (passwordDialog.open) passwordDialog.close();
@@ -639,6 +654,7 @@ function updateUser(next){
 async function boot(){
   if (!C.client()){ show('scrAuth'); $('auMsg').textContent = C.errorText({ message: 'no_config' }); $('auGo').disabled = true; return; }
   user = await C.currentUser();
+  CabinetStudentCall.setOwner(user?.id);
   C.client().auth.onAuthStateChange((ev, session) => updateUser(session?.user || null));
   // синхронизация со старым приложением читает всё расписание (около
   // десяти запросов) — при открытии она отнимала сеть у недели и потом
@@ -886,6 +902,9 @@ function scopeCardIds(box, prefix){
     }
   }
 }
+function callButton(student){
+  return '<cab-student-call data-sid="' + esc(student.id) + '" data-name="' + esc(student.name) + '"></cab-student-call>';
+}
 function sessionButtons(prefix, label, archived, board){
   const disabled = archived ? ' disabled title="Ученик в архиве"' : '';
   const title = 'Начать сессию и открыть доску в новой вкладке';
@@ -930,7 +949,7 @@ function renderCard(s, boards, card){
       (card.fromList === false ? '← Расписание' : '← Ученики') + '</a>' +
       '<h2 id="cName">' + esc(s.name) + '</h2>' +
       (s.archived_at ? '<span class="badge">архив</span>' : '') + '</div>' +
-    '<div class="row-btns" style="margin-bottom:14px">' +
+    '<div class="row-btns" style="margin-bottom:14px">' + callButton(s) +
       sessionButtons('c', 'Начать сессию', s.archived_at, (s.boards || [])[0]) +
       '<span class="hint" id="cSessionHint">Задания, выданные и решённые в сессии, запомнятся за учеником.</span></div>' +
     '<div class="fld"><label class="label" for="cName_in">Имя</label><input class="field" id="cName_in" maxlength="80" value="' + esc(s.name) + '"></div>' +
@@ -1193,7 +1212,7 @@ Schedule.init({
   addStudent: async name => { const s = await C.addStudent({ name }); students = null; return s; },
   settings: () => TS.get(),
   settingsChanged: f => TS.onChange(f),
-  sessionButtons, startOnBoard, toggleStudentWindow,
+  callButton, sessionButtons, startOnBoard, toggleStudentWindow,
   weekHref: mon => '#/schedule' + (mon ? '/' + mon : ''),
   toast,
 });
