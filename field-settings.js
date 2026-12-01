@@ -153,7 +153,7 @@
         return content;
       });
     const row = choices.row;
-    row.classList.add('field-settings-accent');
+    row.classList.add('field-settings-accent', 'field-setting-global');
     const customRadio = row.querySelector('input[value="custom"]');
     customRadio.parentElement.classList.add('field-accent-custom');
     customRadio.addEventListener('click', () => {
@@ -192,7 +192,7 @@
     return sync;
   }
 
-  function mountPaper(themeRow) {
+  function mountPaper(afterRow) {
     const picker = document.createElement('input');
     picker.type = 'color';
     picker.tabIndex = -1;
@@ -211,7 +211,7 @@
     });
     paper.row.classList.add('field-settings-paper');
     paper.row.append(picker);
-    themeRow.after(paper.row);
+    afterRow.after(paper.row);
     paper.row.querySelector('input[value="custom"]').addEventListener('click', () => {
       // Палитра открывается тем же нажатием, в том числе при повторном выборе.
       selectMode('custom');
@@ -366,10 +366,18 @@
     }
 
     let syncPaper;
+    let gridPattern;
     if (board) {
-      syncPaper = mountPaper(theme.row);
-    } else if (window.MathhBg) {
+      const afterRow = effectsControl?.row || theme.row;
+      gridPattern = makeIconGroup('Разметка холста', 'fieldGridPattern',
+        MathhBg.presets.filter(option => BOARD_GRID_PATTERNS.includes(option.id)), setBoardGridPattern);
+      gridPattern.row.classList.add('field-settings-grid-pattern');
+      afterRow.after(gridPattern.row);
+      syncPaper = mountPaper(afterRow);
+    }
+    if (window.MathhBg) {
       const background = makeControl('Фон страницы', 'fieldBackground', MathhBg.presets, value => MathhBg.set(value));
+      background.row.classList.add('field-setting-global');
       theme.row.after(background.row);
       background.setValue(MathhBg.get());
       MathhBg.onChange(background.setValue);
@@ -391,10 +399,12 @@
       showPanel(open, animate);
       if (open) {
         if (syncAccent) syncAccent();
+        if (gridPattern) gridPattern.setValue(boardGridPattern(window.getCurrentBoard()));
         themeChoice = savedTheme();
         theme.setValue(themeChoice);
         const firstControl = restricted() ? effectsControl : theme;
         firstControl?.focus();
+        panel.scrollTop = 0;
       }
     }
 

@@ -263,7 +263,7 @@
       return {
         name: b.name || '', cellSize: b.cellSize, sheetCols: b.sheetCols, sheetRows: b.sheetRows,
         pageOrder: b.pageOrder, gridColor: b.gridColor == null ? null : b.gridColor,
-        showPageNumbers: !!b.showPageNumbers,
+        gridPattern: boardGridPattern(b), showPageNumbers: !!b.showPageNumbers,
       };
     }
     let lastSettings = '';
@@ -910,6 +910,7 @@
       ['cellSize', 'sheetCols', 'sheetRows', 'pageOrder', 'gridColor', 'showPageNumbers'].forEach((k) => {
         if (s[k] !== undefined) VB[k] = s[k];
       });
+      VB.gridPattern = boardGridPattern(s);
       if (s.name) { VB.name = s.name; document.title = s.name + ' — доска учителя'; }
     }
     function fat(o) {

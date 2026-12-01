@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="ru">
+<html lang="ru" data-bg-default="none">
 <head>
 <meta charset="UTF-8">
 <script src="mathh-accent.js"></script>
@@ -15,7 +15,8 @@
 <link rel="preload" href="fonts/onest-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="onest.css">
 <link rel="stylesheet" href="field-settings.css">
-<script src="field-settings.js" defer></script>
+<script src="bg-style.js"></script>
+<script src="field-settings.js" data-icon-choices data-accent-choices defer></script>
 <!-- жидкое стекло (общее с главной): режим «обычный»/«максимум» выбирается
      в меню «⋯» на главной и хранится на устройстве — здесь он тот же -->
 <link rel="stylesheet" href="liquid-glass.css">
@@ -49,7 +50,7 @@ html.katex-fonts-ready .katex{visibility:visible}
   --pencil-light:#1D1D1F; --pencil-dark:#F2F3F5;
   --paper:var(--sheet-light);
   --grid:var(--grid-light);
-  --ink:#004C99; --ink-active:#003A75;
+  --board-blue:#004C99; --ink:var(--board-blue); --ink-active:#003A75;
   --pencil:var(--pencil-light);
   --teacher:#FF3B30;
   --ok:#248A3D;
@@ -64,7 +65,7 @@ html[data-theme="dark"]{
   --paper:var(--sheet-dark); --card:rgba(30,37,64,.82); --glass:rgba(40,46,74,.5);
   --glass-strong:rgba(46,53,84,.65); --glass-border:rgba(255,255,255,.12); --glass-inset:rgba(255,255,255,.07);
   --hl:rgba(40,110,214,.26); --grid:var(--grid-dark);
-  --ink:#2E7DE0; --ink-active:#4A93F0; --pencil:var(--pencil-dark); --teacher:#FF6961; --ok:#3E8E5B; --moved:#64D2FF;
+  --board-blue:#2E7DE0; --ink:var(--board-blue); --ink-active:#4A93F0; --pencil:var(--pencil-dark); --teacher:#FF6961; --ok:#3E8E5B; --moved:#64D2FF;
   --folder:#FFB143;
   --shadow:0 10px 40px rgba(0,0,0,.55);
   --hl-06:rgba(46,125,224,.1); --hl-10:rgba(46,125,224,.16); --hl-14:var(--hl);
@@ -81,6 +82,7 @@ body{
     var(--bg);
   /* html и body высотой 100% — без no-repeat свечение повторяется плиткой
      на каждый экран, и при прокрутке вниз появляется резкая синяя полоса */
+  --bgp-blob-repeat:no-repeat;
   background-repeat:no-repeat;
   font-family:var(--font-ui); color:var(--pencil); min-height:100vh;
   /* это интерфейс инструмента, а не текст для чтения — весь UI (кнопки,
@@ -259,6 +261,11 @@ html[data-theme="dark"] .bl-card-menu:hover{background:rgba(255,255,255,.18);}
   .bd-name{min-width:40px;}
 }
 .bd-set-row{display:flex;align-items:center;justify-content:space-between;gap:10px;}
+.bd-set-format{flex-wrap:wrap;}
+.deck-mode .field-settings-grid-pattern{display:none;}
+@container (max-width:290px){
+  #fieldGridPattern{grid-auto-flow:row;grid-template-columns:repeat(3,minmax(0,1fr));}
+}
 .bd-set-row label{font-size:13px;font-weight:600;color:var(--muted-3);}
 .bd-stepper{display:flex;align-items:center;gap:6px;}
 .bd-stepper button{width:24px;height:24px;border-radius:7px;border:1px solid var(--glass-border);background:var(--glass);color:var(--pencil);cursor:pointer;font-weight:700;}
@@ -1236,7 +1243,6 @@ html.deck-lesson .deck-mode-btn#deckModeLesson[aria-pressed="true"]{color:var(--
 <script src="katex-0.18.5.js"></script>
 <link rel="stylesheet" href="cabinet-nav.css">
 <script defer src="cabinet-nav.js"></script>
-<script defer src="mathh-select.js"></script>
 </head>
 <body>
 <div aria-hidden="true" style="position:absolute;width:0;height:0;overflow:hidden;opacity:0;pointer-events:none;top:0;left:0;">
@@ -1465,12 +1471,12 @@ function resolveBasketTexInHtml(html){
 
   <div class="bd-settings-pop" id="bdSettingsPop" hidden>
     <div class="bd-set-row">
-      <label>Размер клетки</label>
+      <label id="bdGridSizeLabel">Размер клетки</label>
       <div class="bd-stepper">
         <button id="cellMinus">−</button><span id="cellVal">24</span><button id="cellPlus">+</button>
       </div>
     </div>
-    <div class="bd-set-row">
+    <div class="bd-set-row bd-set-format">
       <label>Формат листа</label>
       <div class="bd-set-btnrow">
         <button id="fmtLandscape" class="active">Альбомная</button>
@@ -1478,7 +1484,7 @@ function resolveBasketTexInHtml(html){
       </div>
     </div>
     <div class="bd-set-row bd-set-row-wrap">
-      <label>Цвет клетки</label>
+      <label id="bdGridColorLabel" for="bdGridColorInput">Цвет клетки</label>
       <div class="bd-grid-swatches" id="bdGridSwatches"><span id="bdGridPresets" class="bd-grid-presets"></span><span class="bd-color-hit"><button class="bd-swatch-add" id="bdGridSwatchAdd" title="Свой цвет — выбрать из палитры" tabindex="-1">+</button><input type="color" id="bdGridColorInput" class="bd-color-over" title="Свой цвет — выбрать из палитры"></span></div>
     </div>
     <label class="bd-modal-toggle-row bd-set-pagenum-row">

@@ -291,7 +291,8 @@ def run_main(browser):
     teacher.click("#menuFieldSettings")
     check("3: у учителя на досках настройка темы есть", visible(teacher, "#fieldTheme"))
     before = teacher.evaluate("document.documentElement.dataset.theme")
-    teacher.locator("#fieldTheme").select_option("dark" if before == "light" else "light")
+    other_theme = "dark" if before == "light" else "light"
+    teacher.locator(f'#fieldTheme input[value="{other_theme}"]').check()
     tth = teacher.evaluate("() => document.documentElement.getAttribute('data-theme')")
     ok = wait_js(f, "t => document.documentElement.getAttribute('data-theme') === t", 4000, tth)
     check(f"3: учитель переключил тему ({tth}) — у ученика на сцене та же", ok)
@@ -304,7 +305,7 @@ def run_main(browser):
     check("3: тема у ученика сменилась сама — через миг снова учительская", ok)
     ok = wait_js(late, "t => document.documentElement.getAttribute('data-theme') === t", 2000, tth)
     check("3: (и в обычном режиме)", ok)
-    teacher.locator("#fieldTheme").select_option(before)
+    teacher.locator(f'#fieldTheme input[value="{before}"]').check()
     tth2 = teacher.evaluate("() => document.documentElement.getAttribute('data-theme')")
     ok = wait_js(f, "t => document.documentElement.getAttribute('data-theme') === t", 4000, tth2)
     check("3: учитель вернул тему — и у ученика", ok)

@@ -100,12 +100,13 @@ def run_main(browser):
           order == ["Совместный доступ", "Настройки", "Проверка связи"], str(order))
     before = teacher.evaluate("() => document.documentElement.getAttribute('data-theme') || 'light'")
     teacher.click("#menuFieldSettings")
-    teacher.locator("#fieldTheme").select_option("dark" if before == "light" else "light")
+    other_theme = "dark" if before == "light" else "light"
+    teacher.locator(f'#fieldTheme input[value="{other_theme}"]').check()
     after = teacher.evaluate("() => document.documentElement.getAttribute('data-theme')")
     check("A: тема переключается из меню", before != after, f"{before} → {after}")
     check("A: у настроек значок шестерёнки", teacher.locator("#menuFieldSettings").evaluate(
         "button => getComputedStyle(button, '::after').maskImage.includes('svg')"))
-    teacher.locator("#fieldTheme").select_option(before)
+    teacher.locator(f'#fieldTheme input[value="{before}"]').check()
     check("A: панель после выбора темы открыта", teacher.locator("#fieldTheme").is_visible())
     teacher.keyboard.press("Escape")
     check("A: после закрытия настроек меню остаётся открытым", teacher.get_attribute("#lgMenuToggle", "aria-expanded") == "true")

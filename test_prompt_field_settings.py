@@ -121,7 +121,7 @@ def check_trainers(context):
     pages = sorted(html.name for html in root.glob("*.html") if 'src="bg-style.js"' in html.read_text(encoding="utf8"))
     numbered = {"rus_ege.html": "?n=1", "rus_oge.html": "?n=5"}
     for html in pages:
-        if html not in {"index.html", "work.html"}:
+        if html not in {"index.html", "work.html", "boards.html"}:
             page.goto(f"{BASE}/{html}{numbered.get(html, '')}", wait_until="domcontentloaded")
             check_position(page)
     page.goto(f"{BASE}/addition.html?card=1")
@@ -241,6 +241,48 @@ def expect_paper(page, color):
     }""", arg=list(rgb))
 
 
+def check_canvas_patterns(page):
+    choices = page.get_by_role("radiogroup", name="Разметка холста")
+    expect(choices.get_by_role("radio", name="Клетка", exact=True)).to_be_checked()
+    expect(choices.get_by_role("radio")).to_have_count(5)
+    page.locator("#bdGridColorInput").fill("#124676")
+    # Проверяем узлы сетки и свободные места между ними по пикселям настоящего холста.
+    matches = """expected => {
+        const cv = document.getElementById('boardCv');
+        const ctx = cv.getContext('2d');
+        const points = [[0,0],[0,.5],[.5,0],[1,.5],[.5,1],[1,1],[.5,.5]];
+        return points.every(([dx,dy], i) => {
+            const x = Math.round(((18 + dx) * B.cellSize - cam.x) * cam.zoom * dpr);
+            const y = Math.round(((18 + dy) * B.cellSize - cam.y) * cam.zoom * dpr);
+            const pixels = ctx.getImageData(x-1,y-1,3,3).data;
+            const hasInk = pixels.some((channel, j) => j % 4 === 0 && channel < 210);
+            return hasInk === Boolean(expected[i]);
+        });
+    }"""
+    paper = page.get_by_role("radiogroup", name="Цвет холста")
+    paper.get_by_role("radio", name="Светлый", exact=True).check()
+    patterns = {
+        "Клетка": [1,1,1,1,1,1,0],
+        "Крупная клетка": [1,1,1,0,0,0,0],
+        "Чистый": [0,0,0,0,0,0,0],
+        "Линейка": [1,0,1,0,1,1,0],
+        "Точки": [1,0,0,0,0,1,0],
+    }
+    for zoom, x, y in ((1, 347, 231), (1.5, 283, 317)):
+        page.evaluate("([zoom,x,y]) => { Object.assign(cam,{zoom,x,y}); scheduleRedraw(); }", [zoom,x,y])
+        for title, expected in patterns.items():
+            choices.get_by_role("radio", name=title, exact=True).check()
+            page.wait_for_function(matches, arg=expected, timeout=5000)
+            if title == "Крупная клетка":
+                expect(page.locator("#cellVal")).to_have_text("48")
+            if title == "Точки":
+                expect(page.locator("#bdGridColorLabel")).to_have_text("Цвет точек")
+    expect(page.get_by_role("radiogroup", name="Фон страницы").get_by_role("radio", name="Точки")).to_be_checked()
+    choices.get_by_role("radio", name="Линейка").check()
+    page.wait_for_function(matches, arg=patterns["Линейка"])
+    paper.get_by_role("radio", name="По теме").check()
+
+
 def check_board(context):
     stub = FAKE_SB_JS.replace("https://fakesb.test/db", "/test-settings-db")
     context.route("**/test-settings-db", handle_db)
@@ -261,21 +303,38 @@ def check_board(context):
     page, errors = open_board(context)
     page.evaluate("backToList()")
     open_menu_settings(page)
-    expect(page.get_by_role("radiogroup", name="Цвет оформления")).to_have_count(0)
+    expect(page.get_by_role("radiogroup", name="Цвет оформления")).to_be_visible()
     expect(page.get_by_label("Цвет холста", exact=True)).to_be_hidden()
     expect(page.locator("#cellPlus")).to_be_hidden()
-    expect(page.get_by_label("Эффекты", exact=True)).to_have_value("full")
-    page.get_by_label("Эффекты", exact=True).select_option("lite")
+    effects = page.get_by_role("radiogroup", name="Эффекты")
+    expect(effects.get_by_role("radio", name="Максимум")).to_be_checked()
+    effects.get_by_role("radio", name="Обычные").check()
     expect(home.locator("html")).not_to_have_attribute("data-fx", "full")
     home.reload()
     open_menu_settings(home)
     expect(fx.get_by_role("radio", name="Обычные")).to_be_checked()
-    home.close()
     close_menu_settings(page)
     page.evaluate("window.openBoard('bA')")
     page.wait_for_function("document.documentElement.classList.contains('bd-workspace')")
     open_menu_settings(page)
-    theme = page.get_by_label("Тема", exact=True)
+    panel = page.get_by_role("region", name="Настройки")
+    for group_name in ("Тема", "Цвет оформления", "Фон страницы", "Эффекты"):
+        options = panel.get_by_role("radiogroup", name=group_name).get_by_role("radio")
+        original = home.get_by_role("radiogroup", name=group_name).get_by_role("radio")
+        labels = [r.get_attribute("aria-label") for r in original.all()]
+        assert [r.get_attribute("aria-label") for r in options.all()] == labels
+
+    accent = panel.get_by_role("radiogroup", name="Цвет оформления")
+    home_accent = home.get_by_role("radiogroup", name="Цвет оформления")
+    home_accent.get_by_role("radio", name="Физика").check()
+    expect(accent.get_by_role("radio", name="Физика")).to_be_checked()
+    accent.get_by_role("radio", name="Английский").check()
+    expect(home_accent.get_by_role("radio", name="Английский")).to_be_checked()
+    background = panel.get_by_role("radiogroup", name="Фон страницы")
+    background.get_by_role("radio", name="Точки", exact=True).check()
+    expect(home.get_by_role("radio", name="Точки", exact=True)).to_be_checked()
+    check_canvas_patterns(page)
+    theme = panel.get_by_role("radiogroup", name="Тема")
     paper = page.get_by_role("radiogroup", name="Цвет холста")
     light = paper.get_by_role("radio", name="Светлый")
     dark = paper.get_by_role("radio", name="Тёмный")
@@ -283,21 +342,21 @@ def check_board(context):
     custom = paper.get_by_role("radio", name="Свой цвет")
     picker = page.get_by_label("Выбрать цвет холста")
     expect(auto).to_be_checked()
-    theme.select_option("light")
+    theme.get_by_role("radio", name="Светлая").check()
     expect_paper(page, "#fdfcf7")
-    theme.select_option("dark")
+    theme.get_by_role("radio", name="Тёмная").check()
     expect_paper(page, "#151a2c")
     light.check()
     expect_paper(page, "#fdfcf7")
     assert page.evaluate("resolveColor('--pencil').toLowerCase()") == "#1d1d1f"
     shot(page, "board-dark-ui-light-paper")
-    theme.select_option("light")
+    theme.get_by_role("radio", name="Светлая").check()
     expect_paper(page, "#fdfcf7")
     dark.check()
     expect_paper(page, "#151a2c")
     assert page.evaluate("resolveColor('--pencil').toLowerCase()") == "#f2f3f5"
     assert page.evaluate("resolveColor('#ec4152')") == "#ec4152"
-    theme.select_option("dark")
+    theme.get_by_role("radio", name="Тёмная").check()
     expect_paper(page, "#151a2c")
     custom.click()
     expect(custom).to_be_checked()
@@ -305,27 +364,55 @@ def check_board(context):
     expect_paper(page, "#102040")
     picker.fill("#d2ebdf")
     expect_paper(page, "#d2ebdf")
-    theme.select_option("light")
+    theme.get_by_role("radio", name="Светлая").check()
     expect_paper(page, "#d2ebdf")
     assert page.evaluate("resolveColor('--pencil').toLowerCase()") == "#1d1d1f"
     auto.check()
     expect_paper(page, "#fdfcf7")
     custom.click()
     expect_paper(page, "#d2ebdf")
+    page.locator("#fmtPortrait").click()
+    page.locator("#bdGridColorInput").fill("#789abc")
+    accent.get_by_role("radio", name="Свой цвет").click()
+    accent_picker = panel.get_by_label("Выбрать свой оттенок")
+    blue_ink = page.evaluate("resolveColor('--ink')")
+    assert blue_ink.lower() == "#004c99"
+    for color in ("#215478", "#852f73"):
+        previous_ink = page.evaluate("themeVar('--ink')")
+        accent_picker.fill(color)
+        expect(home.get_by_label("Выбрать свой оттенок")).to_have_value(color)
+        assert page.evaluate("themeVar('--ink')") != previous_ink
+        assert page.evaluate("resolveColor('--ink')") == blue_ink
+        assert page.evaluate("themeVar('--ink') === getComputedStyle(document.documentElement).getPropertyValue('--ink').trim()")
+    expect_paper(page, "#d2ebdf")
     initial = int(page.locator("#cellVal").inner_text())
     page.locator("#cellPlus").click()
     expect(page.locator("#cellVal")).to_have_text(str(initial + 4))
+    theme.get_by_role("radio", name="Светлая").scroll_into_view_if_needed()
     shot(page, "board-desktop")
-    page.keyboard.press("Escape")
+    close_menu_settings(page)
+    page.locator("#bdBack").click()
+    page.wait_for_function("() => !Array.isArray(window.getCurrentBoard()?.objects)")
     page.reload()
     page.evaluate(BOOT_JS)
     page.wait_for_function("window.getDB().boards.length > 0")
     page.evaluate("window.openBoard('bA')")
     open_menu_settings(page)
+    expect(accent.get_by_role("radio", name="Свой цвет")).to_be_checked()
+    expect(accent_picker).to_have_value("#852f73")
+    expect(background.get_by_role("radio", name="Точки", exact=True)).to_be_checked()
+    expect(panel.get_by_role("radiogroup", name="Разметка холста").get_by_role("radio", name="Линейка")).to_be_checked()
+    expect(page.locator("#cellVal")).to_have_text(str(initial + 4))
+    expect(page.locator("#fmtPortrait")).to_have_class(re.compile(r"\bactive\b"))
+    assert page.evaluate("getCurrentBoard().gridColor") == "#789abc"
+    panel.get_by_role("button", name="Вернуть цвет по предмету").click()
+    expect(home_accent.locator("input:checked")).to_have_count(0)
+    expect(panel.get_by_role("button", name="Вернуть цвет по предмету")).to_be_disabled()
+    home.close()
     expect(custom).to_be_checked()
     expect(picker).to_have_value("#d2ebdf")
     expect_paper(page, "#d2ebdf")
-    theme.select_option("dark")
+    theme.get_by_role("radio", name="Тёмная").check()
     expect(page.locator("html")).to_have_attribute("data-theme", "dark")
     expect_paper(page, "#d2ebdf")
     peer = context.new_page()
@@ -349,10 +436,17 @@ def check_board(context):
         expect(page.locator(".ts-share-pop")).to_be_hidden()
         expect(paper).to_be_visible()
         expect_beside_menu(page)
-        for choice in paper.get_by_role("radio").all():
+        assert panel.evaluate("el => el.scrollWidth <= el.clientWidth")
+        for choice in panel.get_by_role("radio").all():
             choice.click(trial=True)
             box = choice.bounding_box()
             assert box["width"] >= 44 and box["height"] >= 44, box
+        page.locator("#fmtLandscape").click()
+        expect(page.locator("#fmtLandscape")).to_have_class(re.compile(r"\bactive\b"))
+        shot(page, f"board-sheet-{width}")
+        close_menu_settings(page)
+        open_menu_settings(page)
+        assert panel.evaluate("el => el.scrollTop") == 0
         shot(page, f"board-narrow-{width}")
         close_menu_settings(page)
     assert not errors, errors

@@ -1694,18 +1694,22 @@ function themeVar(name){
   }
   return v;
 }
-try {
-  new MutationObserver(() => {
-    themeVarCache.clear();
-    // «„скорость досок“»: кеш нарисован цветами прежней темы
-    if (typeof boardCacheReset === 'function'){ boardCacheReset('оформление'); if (boardActive) scheduleRedraw(); }
-    if (boardActive) renderSwatches();
-  }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme', 'data-board-paper'] });
-} catch (e) {}
+function refreshBoardColors(){
+  themeVarCache.clear();
+  // Сохранённые пиксели и образцы инструментов используют прежние цвета.
+  if (typeof boardCacheReset === 'function') boardCacheReset('оформление');
+  if (boardActive) { renderSwatches(); scheduleRedraw(); }
+}
+new MutationObserver(refreshBoardColors).observe(document.documentElement, {
+  attributes: true, attributeFilter: ['data-theme', 'data-board-paper']
+});
+window.addEventListener('mathh-accent-change', refreshBoardColors);
 function resolveColor(tok){
   // Промпт №87: на тёмной подложке слайда перо по умолчанию светлое
   if (tok === '--pencil' && typeof deckInkOnDark !== 'undefined' && deckInkOnDark) return DECK_DARK_INK;
   if (tok === '--pencil' && !document.documentElement.classList.contains('deck-mode')) return themeVar('--board-pencil') || themeVar(tok);
+  // В сохранённых штрихах --ink означает именно синие чернила.
+  if (tok === '--ink') return themeVar('--board-blue');
   if (typeof tok === 'string' && tok.indexOf('--') === 0) return themeVar(tok) || '#000';
   return tok || '#000';
 }
@@ -4193,7 +4197,7 @@ function bcKey(liveFrom){
   let twp = '';
   if (taskWidthPreview.size) taskWidthPreview.forEach((v, id) => { twp += id + JSON.stringify(v); });
   return [B.id, document.documentElement.getAttribute('data-theme') || '', dpr, cssW, cssH, editing, bx, twp,
-    B.gridColor || '', B.cellSize, B.sheetCols, B.sheetRows, B.showPageNumbers ? 1 : 0,
+    B.gridColor || '', boardGridPattern(B), B.cellSize, B.sheetCols, B.sheetRows, B.showPageNumbers ? 1 : 0,
     liveFrom < B.objects.length ? 'L' + liveFrom : ''].join('|');
 }
 // в кеше ровно те объекты, что сейчас в B.objects (до liveFrom), — по ссылкам
@@ -4507,6 +4511,43 @@ function applyTextEditorLiveStyle(){
 // region — прямоугольник мира, которым ограничить линии (частичная
 // перерисовка кеша, шаг 3 «„скорость досок“»): иначе каждый шаг ластика
 // проводил бы все линии сетки по всему кешу, хотя видна лишь его часть
+const BOARD_GRID_PATTERNS = ['none', 'grid', 'big', 'dots', 'lines'];
+function boardGridPattern(board){
+  return BOARD_GRID_PATTERNS.includes(board?.gridPattern) ? board.gridPattern : 'grid';
+}
+function setBoardGridPattern(pattern){
+  if (!boardActive || !B || boardIsDeck(B) || !BOARD_GRID_PATTERNS.includes(pattern) || boardGridPattern(B) === pattern) return;
+  B.gridPattern = pattern;
+  updateSettingsUI();
+  saveDB();
+  scheduleRedraw();
+  rfScheduleRedraw();
+}
+
+// Одна повторяющаяся точка покрывает и большой экран, и лист при выгрузке в PDF.
+let boardDotTile = null;
+let boardDotColor = null;
+function drawBoardDots(c, color, cell, origin, w, h){
+  const size = 48;
+  if (!boardDotTile || boardDotColor !== color){
+    const tile = document.createElement('canvas');
+    tile.width = tile.height = size;
+    const brush = tile.getContext('2d');
+    brush.fillStyle = color;
+    brush.beginPath();
+    brush.arc(size / 2, size / 2, 3, 0, Math.PI * 2);
+    brush.fill();
+    boardDotTile = c.createPattern(tile, 'repeat');
+    boardDotColor = color;
+  }
+  // Центры точек закреплены в координатах доски, в том числе при прокрутке.
+  const scale = cell / size;
+  boardDotTile.setTransform(new DOMMatrix([scale, 0, 0, scale,
+    origin.x % cell - cell / 2, origin.y % cell - cell / 2]));
+  c.fillStyle = boardDotTile;
+  c.fillRect(0, 0, w, h);
+}
+
 function boardPaperColor(){
   return themeVar('--board-sheet') || themeVar('--paper') || '#fff';
 }
@@ -4536,18 +4577,26 @@ function drawSheetsAndGrid(c, camv, w, h, region){
   c.save();
   c.beginPath(); c.rect(p0.x, p0.y, p1.x - p0.x, p1.y - p0.y); c.clip();
 
-  const cell = B.cellSize * camv.zoom;
-  if (cell > 4){
-    c.strokeStyle = gridColor; c.lineWidth = 1; c.globalAlpha = 0.55;
-    const xStart = Math.floor(worldLeft / B.cellSize) * B.cellSize;
-    const yStart = Math.floor(worldTop / B.cellSize) * B.cellSize;
-    for (let x = xStart; x <= worldRight; x += B.cellSize){
-      const sx = worldToScreen({ x, y: 0 }).x;
-      c.beginPath(); c.moveTo(Math.round(sx)+0.5, p0.y); c.lineTo(Math.round(sx)+0.5, p1.y); c.stroke();
+  const pattern = boardGridPattern(B);
+  const step = pattern === 'big' ? B.cellSize * 2 : B.cellSize;
+  const cell = step * camv.zoom;
+  c.strokeStyle = gridColor;
+  c.lineWidth = 1;
+  c.globalAlpha = 0.55;
+  if (cell > 4 && pattern === 'dots'){
+    drawBoardDots(c, gridColor, cell, p0, w, h);
+  } else if (cell > 4 && pattern !== 'none'){
+    if (pattern !== 'lines'){
+      const xStart = Math.floor(worldLeft / step) * step;
+      for (let x = xStart; x <= worldRight; x += step){
+        const sx = Math.round(worldToScreen({ x, y: 0 }).x) + 0.5;
+        c.beginPath(); c.moveTo(sx, p0.y); c.lineTo(sx, p1.y); c.stroke();
+      }
     }
-    for (let y = yStart; y <= worldBottom; y += B.cellSize){
-      const sy = worldToScreen({ x: 0, y }).y;
-      c.beginPath(); c.moveTo(p0.x, Math.round(sy)+0.5); c.lineTo(p1.x, Math.round(sy)+0.5); c.stroke();
+    const yStart = Math.floor(worldTop / step) * step;
+    for (let y = yStart; y <= worldBottom; y += step){
+      const sy = Math.round(worldToScreen({ x: 0, y }).y) + 0.5;
+      c.beginPath(); c.moveTo(p0.x, sy); c.lineTo(p1.x, sy); c.stroke();
     }
   }
 
@@ -10916,7 +10965,12 @@ document.getElementById('bdRadiusInput').addEventListener('input', (e) => {
 
 /* ── настройки листа ── */
 function updateSettingsUI(){
-  document.getElementById('cellVal').textContent = B.cellSize;
+  const pattern = boardGridPattern(B);
+  const sizeLabels = { dots: 'Шаг точек', lines: 'Шаг линий', none: 'Базовый шаг' };
+  const colorLabels = { dots: 'Цвет точек', lines: 'Цвет линий', none: 'Цвет границ листов' };
+  document.getElementById('bdGridSizeLabel').textContent = sizeLabels[pattern] || 'Размер клетки';
+  document.getElementById('bdGridColorLabel').textContent = colorLabels[pattern] || 'Цвет клетки';
+  document.getElementById('cellVal').textContent = pattern === 'big' ? B.cellSize * 2 : B.cellSize;
   document.getElementById('bdPageNumbersToggle').checked = !!B.showPageNumbers;
   const landscape = B.sheetCols >= B.sheetRows;
   document.getElementById('fmtLandscape').classList.toggle('active', landscape);

@@ -406,6 +406,13 @@ def run_main(browser):
     ok = wait_js(f, f"() => ((window.getCurrentBoard().objects.find(o => o.id === 'img1') || {{}}).src || '').length === {img_len}", 12000)
     check("H: и картинка", ok)
 
+    teacher.evaluate("setBoardGridPattern('dots')")
+    check("H: открытая доска ученика перешла на точки", wait_js(f, "() => getCurrentBoard()?.gridPattern === 'dots'"))
+    student.reload()
+    t11.wait_stage(student, timeout=15000)
+    f = frame(student)
+    check("H: после входа ученик сразу видит точки", wait_js(f, "() => getCurrentBoard()?.gridPattern === 'dots'"))
+
     # ── F. список, другая доска, «Выход на главную» ──
     teacher.evaluate("() => backToList()")
     ok = wait_js(f, "() => !document.getElementById('bdViewerWait').classList.contains('hidden')"
@@ -415,6 +422,7 @@ def run_main(browser):
     ok = wait_js(f, "() => { const B = window.getCurrentBoard(); return B && B.objects && B.objects.map(o => o.id).join() === 'q1'"
                     " && document.getElementById('bdViewerWait').classList.contains('hidden'); }", 8000)
     check("F: открыл другую доску — ученик видит её", ok)
+    check("F: на доске без настройки у ученика обычная клетка", f.evaluate("getCurrentBoard().gridPattern === 'grid'"))
     teacher.get_by_role("link", name="Выход на главную", exact=True).click()
     teacher.wait_for_url("**/index.html")
     ok = wait_js(student, """() => { const f = __stageActiveFrame(); try {
