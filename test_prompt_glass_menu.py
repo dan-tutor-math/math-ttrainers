@@ -151,7 +151,11 @@ def run():
         page.mouse.move(640, 500)
 
         # тема и остальные настройки открываются одной шестерёнкой
+        motion = """el => { const anim = el.getAnimations()[0]; if (!anim) return null;
+            const timing = anim.effect.getTiming();
+            return [timing.duration, timing.easing, ...anim.effect.getKeyframes().map(f => [f.transform, f.opacity])]; }"""
         page.click("#menuFieldSettings")
+        settings_motion = page.locator(".field-settings-from-menu").evaluate(motion)
         page.get_by_role("radio", name="Тёмная", exact=True).check()
         check(page.evaluate("document.documentElement.getAttribute('data-theme')") == "dark", "тема переключается из настроек")
         check(page.locator("#fieldTheme").is_visible() and page.locator("#fieldEffects").is_visible(),
@@ -178,7 +182,11 @@ def run():
 
         # совместный доступ: панель слева от капсулы, меню не закрывается
         page.click("#lgMenuToggle"); page.wait_for_timeout(300)
-        page.click(".lg-menu .ts-share-btn"); page.wait_for_timeout(300)
+        page.click(".lg-menu .ts-share-btn")
+        share_motion = page.locator(".ts-share-pop").evaluate(motion)
+        check(bool(settings_motion) and share_motion == settings_motion,
+              "у совместного доступа и настроек совпадают направление, ход и длительность обычной анимации")
+        page.wait_for_timeout(300)
         pop = page.evaluate("""() => { const p=document.querySelector('.ts-share-pop'), m=document.querySelector('.lg-menu-glass');
             return {open:p.classList.contains('open'), right:p.getBoundingClientRect().right, menuLeft:m.getBoundingClientRect().left,
                     menuOpen:document.querySelector('.lg-menu').classList.contains('is-open')} }""")
@@ -187,6 +195,17 @@ def run():
         page.click(".ts-share-pop .ts-share-title"); page.wait_for_timeout(150)
         check(page.evaluate("document.querySelector('.lg-menu').classList.contains('is-open')"),
               "клик внутри панели совместного доступа не закрывает меню")
+        share = page.locator(".lg-menu .ts-share-btn")
+        reversing = share.evaluate("""btn => {
+            const pop = document.querySelector('.ts-share-pop');
+            const click = () => btn.dispatchEvent(new MouseEvent('click', { bubbles:true, detail:1 }));
+            click();
+            const closing = pop.getAnimations()[0];
+            const exiting = pop.inert && closing?.playbackRate < 0;
+            click();
+            return exiting && !pop.inert && pop.getAnimations()[0] === closing && closing.playbackRate > 0;
+        }""")
+        check(reversing, "повторное нажатие разворачивает текущую анимацию совместного доступа")
         page.click("#menuFieldSettings")
         page.wait_for_selector(".ts-share-pop", state="hidden")
         page.press(".lg-menu .ts-share-btn", "Enter")
@@ -346,6 +365,10 @@ def run():
         check(page.locator(".field-settings-from-menu").evaluate(
             "p => !p.hidden && !p._genieRaf && !p.getAnimations().length"),
             "при уменьшенном движении настройки открываются мгновенно")
+        page.click(".lg-menu .ts-share-btn")
+        check(page.locator(".ts-share-pop").evaluate(
+            "p => p.classList.contains('open') && !p._genieRaf && !p.getAnimations().length"),
+            "при уменьшенном движении совместный доступ тоже открывается мгновенно")
         ctx.close()
 
         # ── телефон ──

@@ -55,6 +55,41 @@
      getSessionName() / renameSession(name) — имя сессии этой вкладки
    ═══════════════════════════════════════════════════════════════════════ */
 (function () {
+  // Общая анимация двух панелей. Этот скрипт есть и у тренажёров без меню «⋯».
+  // Регистрируем её до проверки подключения: настройки работают и без совместной сессии.
+  window.MathhFlyout = function (panel, trigger) {
+    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
+    let slide;
+    return function move(open, animate, finish) {
+      const glass = window.MathhGlass;
+      const motion = animate && !reduced.matches;
+      if (!motion || glass?.mode() === 'full') {
+        slide?.cancel();
+        slide = null;
+        if (glass?.genie) glass.genie(panel, motion ? trigger : null, open, finish);
+        else finish();
+        return;
+      }
+
+      // Режим эффектов можно сменить в открытой панели.
+      glass?.genie(panel, null, open);
+      if (!slide) {
+        const menu = trigger.closest('.lg-menu');
+        const gap = menu ? menu.getBoundingClientRect().left - panel.getBoundingClientRect().right : -1;
+        // На узкой доске панель открывается под кнопкой. Сбоку ход ограничен зазором до меню.
+        const offset = gap >= 0 ? 'translateX(' + Math.min(gap, 16) + 'px)' : 'translateY(-16px)';
+        slide = panel.animate([
+          { transform: offset, opacity: 0 },
+          { transform: 'translate(0)', opacity: 1 }
+        ], { duration: 180, easing: 'cubic-bezier(.23,1,.32,1)' });
+        slide.currentTime = open ? 0 : 180;
+      }
+      slide.onfinish = () => { slide = null; finish(); };
+      slide.playbackRate = open ? 1 : -1;
+      slide.play();
+    };
+  };
+
   const cfg = window.SUPABASE_CONFIG || {};
   /* Промпт №68: ?bdgen=1 — страницу открыла доска в невидимом кадре, чтобы
      сделать «ещё такое же задание» (boards-core.js, genFrame). Такому кадру
@@ -2962,7 +2997,7 @@
   function maybeOpenPanel() {
     if (!wantPanelOpen || !uiEls) return;
     wantPanelOpen = false;
-    uiEls.pop.classList.add('open');
+    uiEls.setPanelOpen(true, false);
     renderPanel();
     refreshPresence();
   }
@@ -3292,8 +3327,27 @@
       .ts-share-pop{position:fixed;top:60px;right:16px;z-index:400;background:var(--glass-strong);
         backdrop-filter:blur(20px) saturate(160%);-webkit-backdrop-filter:blur(20px) saturate(160%);
         border:1px solid var(--glass-border);border-radius:16px;box-shadow:var(--shadow);
-        padding:16px;width:290px;display:none;flex-direction:column;gap:10px;
-        max-height:calc(100vh - 76px);overflow-y:auto;box-sizing:border-box;}
+        padding:6px 3px;width:290px;display:none;flex-direction:column;
+        max-width:calc(100vw - 28px);max-height:calc(100vh - 76px);overflow:hidden;box-sizing:border-box;}
+      .ts-share-pop:where(.lg-share-flyout){max-width:calc(100% - var(--lg-menu-w,48px) - 36px);}
+      @media(max-width:620px){
+        /* Как у настроек, на телефоне текст шапки не должен проступать сквозь панель. */
+        .ts-share-pop{background:linear-gradient(var(--glass-strong),var(--glass-strong)) var(--bg);}
+      }
+      /* Прокрутка внутри рамки: даже системная полоса не перекрывает её углы. */
+      .ts-share-scroll{min-height:0;overflow:auto;overscroll-behavior:contain;padding:10px 12px;
+        display:flex;flex-direction:column;gap:10px;--ts-thumb:color-mix(in srgb,var(--muted-2,#777) 48%,transparent);
+        scrollbar-width:thin;scrollbar-color:var(--ts-thumb) transparent;}
+      .ts-share-scroll > *{flex-shrink:0;}
+      .ts-share-scroll:focus-visible{outline:2px solid var(--ink);outline-offset:-3px;border-radius:12px;}
+      @supports selector(::-webkit-scrollbar){
+        .ts-share-scroll{scrollbar-color:auto;scrollbar-width:auto;}
+        .ts-share-scroll::-webkit-scrollbar{width:4px;height:4px;background:transparent;}
+        .ts-share-scroll::-webkit-scrollbar-track{background:transparent;}
+        .ts-share-scroll::-webkit-scrollbar-thumb{background:var(--ts-thumb);border-radius:8px;}
+      }
+      @media(forced-colors:active){.ts-share-scroll{scrollbar-width:thin;scrollbar-color:auto;}}
+      .ts-share-pop.lg-genie-out{display:flex;pointer-events:none;}
       /* Промпт №75: список сессий этого компьютера */
       .ts-sess-head{display:flex;align-items:center;justify-content:space-between;gap:8px;}
       .ts-sess-new{font-size:12px;font-weight:600;padding:6px 10px;border-radius:9px;border:none;
@@ -3416,8 +3470,13 @@
 
     const pop = document.createElement('div');
     pop.className = 'ts-share-pop';
-    pop.innerHTML = `
-      <div class="ts-share-title">Совместный доступ</div>
+    const scroll = document.createElement('div');
+    scroll.className = 'ts-share-scroll';
+    scroll.tabIndex = 0;
+    scroll.setAttribute('role', 'region');
+    scroll.setAttribute('aria-labelledby', 'tsShareTitle');
+    scroll.innerHTML = `
+      <div class="ts-share-title" id="tsShareTitle">Совместный доступ</div>
       <!-- Главное в панели — подключиться по коду: её открывает и ученик, и
            раньше первым он видел крупный СВОЙ код и думал, что этот код надо
            куда-то вписать. Теперь сверху поле для кода от учителя, а свой
@@ -3483,10 +3542,23 @@
         ? 'Поделитесь кодом или ссылкой — ученик увидит доску, которую вы откроете, и всё, что вы на ней пишете, в реальном времени. Перейдёте к тренажёрам — ученик перейдёт следом.'
         : 'Поделитесь кодом или ссылкой — тот, кто откроет её, увидит те же задания и ввод, что и вы, в реальном времени.'}</div>
     `;
+    pop.appendChild(scroll);
     document.body.appendChild(pop);
+    pop.id = 'tsSharePanel';
+    btn.setAttribute('aria-controls', pop.id);
+    btn.setAttribute('aria-expanded', 'false');
+    const movePanel = window.MathhFlyout(pop, btn);
+    function setPanelOpen(open, animate) {
+      if (pop.classList.contains('open') === open) return;
+      pop.classList.toggle('lg-genie-out', !open);
+      pop.classList.toggle('open', open);
+      btn.setAttribute('aria-expanded', String(open));
+      pop.inert = !open;
+      movePanel(open, animate, () => { pop.classList.remove('lg-genie-out'); });
+    }
 
     uiEls = {
-      btn, pop, badge,
+      btn, pop, badge, setPanelOpen,
       codeEl: pop.querySelector('#tsCode'),
       linkEl: pop.querySelector('#tsLink'),
       msgEl: pop.querySelector('#tsMsg'),
@@ -3549,7 +3621,7 @@
 
     btn.addEventListener('click', (e) => {
       e.stopPropagation();
-      pop.classList.toggle('open');
+      setPanelOpen(!pop.classList.contains('open'), e.detail !== 0);
       if (pop.classList.contains('open')) {
         // Промпт №31: не показываем прошлую ошибку подключения при новом
         // открытии панели — иначе «Сессия не найдена» висит и после того,
@@ -3568,8 +3640,16 @@
     setInterval(() => { if (pop.classList.contains('open')) refreshPresence(); }, 2000);
     document.addEventListener('click', (e) => {
       const path = e.composedPath ? e.composedPath() : [];
-      if (!path.includes(pop) && e.target !== btn && !btn.contains(e.target)) pop.classList.remove('open');
+      if (!path.includes(pop) && !path.includes(btn)) setPanelOpen(false, e.detail !== 0);
     });
+    document.addEventListener('keydown', (event) => {
+      // При переименовании свой Escape отменяет ввод и оставляет список открытым.
+      if (event.key !== 'Escape' || !pop.classList.contains('open') || event.target.matches?.('.ts-sess-input')) return;
+      event.preventDefault();
+      event.stopPropagation();
+      setPanelOpen(false, false);
+      btn.focus({ preventScroll: true });
+    }, true);
     // Промпт №21 нового списка: две кнопки — код отдельно и ссылка, обе с
     // коротким «Скопировано». Код нужен, когда его диктуют или ученик уже на
     // сайте и вводит его в «Подключиться»

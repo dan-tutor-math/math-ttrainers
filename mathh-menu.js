@@ -151,25 +151,7 @@
         };
         new MutationObserver(mirror).observe(b, { attributes: true, attributeFilter: ['class'] });
         if (pop) new MutationObserver(mirror).observe(pop, { attributes: true, attributeFilter: ['class'] });
-        // в «максимуме» панель вытекает из своей кнопки и втягивается в неё,
-        // как свёрнутое окно в Dock на Mac. session-share.js прячет панель
-        // мгновенно (снимает .open) — на время втягивания держим её видимой
-        // своим классом .lg-genie-out
-        if (pop && window.MathhGlass && window.MathhGlass.genie) {
-          var wasOpen = pop.classList.contains('open');
-          new MutationObserver(function () {
-            var isOpen = pop.classList.contains('open');
-            if (isOpen === wasOpen) return;
-            wasOpen = isOpen;
-            if (isOpen) {
-              pop.classList.remove('lg-genie-out');
-              window.MathhGlass.genie(pop, b, true);
-            } else if (window.MathhGlass.mode() === 'full') {
-              pop.classList.add('lg-genie-out');
-              window.MathhGlass.genie(pop, b, false, function () { if (!pop.classList.contains('open')) pop.classList.remove('lg-genie-out'); });
-            }
-          }).observe(pop, { attributes: true, attributeFilter: ['class'] });
-        }
+        if (pop) pop.classList.add('lg-share-flyout');
         mirror();
         if (o.onAdopt) o.onAdopt(api);
         return true;

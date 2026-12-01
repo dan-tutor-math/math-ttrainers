@@ -304,36 +304,12 @@
       MathhBg.onChange(background.setValue);
     }
 
-    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
-    let slide;
-
+    const movePanel = menu && window.MathhFlyout?.(panel, trigger);
     function showPanel(open, animate) {
-      if (!menu) { panel.hidden = !open; return; }
+      if (!movePanel) { panel.hidden = !open; return; }
       panel.hidden = false;
       panel.inert = !open;
-      const finish = () => { panel.hidden = trigger.getAttribute('aria-expanded') === 'false'; };
-      const glass = window.MathhGlass;
-      const move = animate && !reducedMotion.matches;
-      if (!move || glass?.mode() === 'full') {
-        slide?.cancel();
-        slide = null;
-        if (glass?.genie) glass.genie(panel, move ? trigger : null, open, finish);
-        else finish();
-        return;
-      }
-
-      // Смена режима эффектов возможна прямо в панели. Снимаем предыдущую анимацию «Максимума».
-      glass?.genie(panel, null, open);
-      if (!slide) {
-        slide = panel.animate([
-          { transform: 'translateX(16px)', opacity: 0 },
-          { transform: 'translateX(0)', opacity: 1 }
-        ], { duration: 180, easing: 'cubic-bezier(.23,1,.32,1)' });
-        slide.currentTime = open ? 0 : 180;
-        slide.onfinish = () => { slide = null; finish(); };
-      }
-      slide.playbackRate = open ? 1 : -1;
-      slide.play();
+      movePanel(open, animate, () => { panel.hidden = trigger.getAttribute('aria-expanded') === 'false'; });
     }
 
     function setOpen(open, returnFocus = false, animate = true) {

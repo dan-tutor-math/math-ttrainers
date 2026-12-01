@@ -41,7 +41,7 @@ errors = t11.errors
 check = t11.check
 
 # вертикальные места блоков панели (в порядке документа и по экрану)
-ORDER = """() => { const pop = document.querySelector('.ts-share-pop');
+ORDER = """() => { const pop = document.querySelector('.ts-share-scroll');
   const y = (sel) => { const e = pop.querySelector(sel); if (!e || !e.offsetParent) return null;
     return e.getBoundingClientRect().top + pop.scrollTop; };
   const hints = [...pop.querySelectorAll(':scope > .ts-share-hint')].filter(e => e.offsetParent && e.id !== 'tsPeers');
@@ -85,6 +85,36 @@ def run_main(browser):
           all(join["fs"] >= s["fs"] and join["h"] >= s["h"] - 0.5 for s in sizes), str(sizes))
     check("A: над кодом — «Ваш код — отправьте его ученику»", teacher.inner_text("#tsCodeTitle").startswith("Ваш код"))
     teacher.locator(".ts-share-pop").screenshot(path="/tmp/join_first_teacher_light.png")
+    scroll = teacher.locator(".ts-share-scroll")
+    geometry = scroll.evaluate("""sc => {
+        const panel = sc.parentElement, outer = panel.getBoundingClientRect(), inner = sc.getBoundingClientRect();
+        const corners = [outer.left + 1, outer.right - 1].flatMap(x =>
+            [outer.top + 1, outer.bottom - 1].map(y => !panel.contains(document.elementFromPoint(x, y))));
+        return { rounded: corners.every(Boolean), narrow: sc.offsetWidth - sc.clientWidth <= 5,
+                 inset: inner.right < outer.right && inner.top > outer.top && inner.bottom < outer.bottom,
+                 overflow: sc.scrollHeight > sc.clientHeight };
+    }""")
+    check("A: полоса узкая и лежит внутри четырёх скруглённых углов", all(geometry.values()), str(geometry))
+    for key in ("End", "Home"):
+        # Следующее нажатие должно начаться после завершения нативной плавной прокрутки.
+        scroll.evaluate("""s => { s.dataset.scrolling = 'yes'; s.addEventListener('scrollend',
+            () => delete s.dataset.scrolling, { once: true }); }""")
+        scroll.press(key)
+        teacher.wait_for_function("!document.querySelector('.ts-share-scroll').dataset.scrolling")
+        at_edge = scroll.evaluate("s => s.scrollHeight - s.clientHeight - s.scrollTop <= 2" if key == "End"
+                                  else "s => s.scrollTop <= 1")
+        check(f"A: прокрутка панели клавишей {key} до края", at_edge)
+
+
+
+    first_name = teacher.locator(".ts-sess-name").first
+    saved_name = first_name.inner_text()
+    first_name.click()
+    editing = teacher.locator(".ts-sess-input")
+    editing.fill("Черновое имя")
+    editing.press("Escape")
+    check("A: Escape отменяет переименование, оставляя панель открытой",
+          first_name.inner_text() == saved_name and teacher.locator(".ts-share-pop.open").is_visible())
 
     # ── B. пустое поле ──
     teacher.fill("#tsJoinInput", "")
