@@ -98,8 +98,16 @@
   };
   // Запрос к базе запускается после завершения обработчика входа Supabase.
   window.SB?.auth?.onAuthStateChange(() => { setTimeout(tick, 0); });
+  function studentBoardChanged(){
+    if (!teacherId()) return;
+    // Плашка сессии предлагает ученика из своего списка при открытии этой же доски.
+    window.StudentMemory?.listStudents().catch(() => {});
+    tick(true);
+  }
+  window.addEventListener('mathh:student-board-change', studentBoardChanged);
   window.addEventListener('storage', e => {
-    if (owner && e.key === 'cabinet:schedule:cache:' + owner) tick(true);
+    if (e.key === 'mathh:student-board-change') studentBoardChanged();
+    else if (owner && e.key === 'cabinet:schedule:cache:' + owner) tick(true);
   });
   document.addEventListener('visibilitychange', () => tick(!document.hidden));
   window.addEventListener('pageshow', () => tick());
