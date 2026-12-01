@@ -42,25 +42,16 @@ function status(label){
   return el;
 }
 
-export async function addBoardStudentAction(menu, anchor, board, owner){
+export async function addBoardStudentAction(menu, board, owner, getAnchor){
   const active = () => menu.isConnected && owner === teacherId() && !board.trashedAt;
   if (!active()) return;
   menu.dataset.studentLinkOwner = owner;
   const slot = document.createElement('div');
   menu.querySelector('[data-act="export"]').before(slot);
-  const rect = anchor.getBoundingClientRect();
-  const fit = () => {
-    menu.style.position = 'fixed';
-    menu.style.maxWidth = 'calc(100vw - 16px)';
-    menu.style.maxHeight = 'calc(100dvh - 16px)';
-    menu.style.overflowY = 'auto';
-    menu.style.left = Math.max(8, Math.min(rect.left, innerWidth - menu.offsetWidth - 8)) + 'px';
-    menu.style.top = Math.max(8, Math.min(rect.bottom + 4, innerHeight - menu.offsetHeight - 8)) + 'px';
-  };
 
   function dismiss(){
     menu.remove();
-    if (anchor.isConnected) anchor.focus();
+    getAnchor()?.focus({ preventScroll:true });
   }
   menu.addEventListener('keydown', e => { if (e.key === 'Escape'){ e.stopPropagation(); dismiss(); } });
 
@@ -82,13 +73,12 @@ export async function addBoardStudentAction(menu, anchor, board, owner){
         return button(s.name + (grade ? ' · ' + grade : ''), () => choose(s));
       }));
       if (!matches.length) list.append(status(choices.length ? 'Ученик не найден' : 'Активных учеников пока нет'));
-      fit();
     }
     menu.style.width = '245px';
     menu.replaceChildren(status('Закрепить за учеником'), search, list, button('Отмена', dismiss));
     search.addEventListener('input', filter);
     filter();
-    search.focus();
+    search.focus({ preventScroll:true });
   }
 
   function choose(student){
@@ -99,14 +89,12 @@ export async function addBoardStudentAction(menu, anchor, board, owner){
     menu.replaceChildren(status(student.name), status(previous + names.join(', ')),
       status('Заменить на «' + board.name + '»?'),
       button('Заменить доску', () => save(student)), button('Назад', showPicker));
-    fit();
-    menu.querySelector('button').focus();
+    menu.querySelector('button').focus({ preventScroll:true });
   }
 
   async function save(student){
     if (!active() || !board.cloudBoardId) return;
     menu.replaceChildren(status('Сохраняем…'));
-    fit();
     try {
       // Не перезаписываем выбор в кабинете и не закрепляем за только что архивированным учеником.
       // Меню могло оставаться открытым в двух вкладках. Перепроверяем связь перед записью.
@@ -124,21 +112,18 @@ export async function addBoardStudentAction(menu, anchor, board, owner){
       notifyStudentBoard(student.id);
       if (menu.isConnected){
         menu.replaceChildren(status('Закреплена за учеником · ' + student.name), button('Готово', dismiss));
-        fit();
-        menu.querySelector('button').focus();
+        menu.querySelector('button').focus({ preventScroll:true });
       }
     } catch (e) {
       if (!active()) return;
       menu.replaceChildren(status(e instanceof Error ? e.message : 'Не удалось сохранить привязку.'),
         button('Обновить список', () => load(true)), button('Закрыть', dismiss));
-      fit();
     }
   }
 
   async function load(picker = false){
     const target = picker ? menu : slot;
     target.replaceChildren(status('Проверяем привязку…'));
-    fit();
     try {
       students = await readStudents(owner);
       if (!active()) return;
@@ -150,7 +135,6 @@ export async function addBoardStudentAction(menu, anchor, board, owner){
     } catch {
       if (active()) target.replaceChildren(button('Повторить загрузку учеников', () => load(picker)));
     }
-    if (active()) fit();
   }
 
   await load();

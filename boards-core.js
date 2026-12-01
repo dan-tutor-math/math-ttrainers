@@ -2262,6 +2262,7 @@ function renderList(){
       : (listKind === 'decks' && !DB.boards.some(boardIsDeck))
         ? `<div class="bl-empty" style="grid-column:1/-1">Презентаций пока нет — создайте первую кнопкой выше. Раздел в бете: что-то может работать не так.</div>`
         : `<div class="bl-empty" style="grid-column:1/-1">Здесь пока пусто — создайте первую доску или папку кнопками выше.</div>`;
+    positionCardMenu();
     blSyncSelection();
     return;
   }
@@ -2307,6 +2308,7 @@ function renderList(){
     else boardHtml += card;
   });
   grid.innerHTML = lessonHtml + folderHtml + boardHtml;
+  positionCardMenu();
 
   initCardDnd(grid);   // перетаскивание карточек мышью
 
@@ -2808,7 +2810,36 @@ function blShowBlockedTabs(base, ids, total){
   });
 })();
 
-function closeAnyMenu(){ document.querySelectorAll('.bl-menu-pop').forEach(m => m.remove()); }
+function cardMenuAnchor(menu){
+  return document.querySelector('#blGrid .bl-card-menu[data-menu="' + CSS.escape(menu.dataset.anchor) + '"]');
+}
+
+function positionCardMenu(){
+  const pop = document.getElementById('blCardPop');
+  if (!pop) return;
+  const anchor = cardMenuAnchor(pop);
+  if (!anchor){
+    pop.remove();
+    cardMenuSize?.disconnect();
+    return;
+  }
+  // Меню и сетка прокручиваются вместе. После пересортировки ищем новую кнопку той же карточки.
+  const button = anchor.getBoundingClientRect();
+  const area = pop.parentElement.getBoundingClientRect();
+  const height = pop.offsetHeight;
+  const above = button.bottom + 4 + height > window.innerHeight - 8 && button.top >= height + 12;
+  const top = above ? button.top - height - 4 : button.bottom + 4;
+  const left = Math.max(8, Math.min(button.left, document.documentElement.clientWidth - pop.offsetWidth - 8));
+  pop.style.top = (top - area.top) + 'px';
+  pop.style.left = (left - area.left) + 'px';
+}
+const cardMenuSize = window.ResizeObserver ? new ResizeObserver(positionCardMenu) : null;
+window.addEventListener('resize', positionCardMenu);
+
+function closeAnyMenu(){
+  cardMenuSize?.disconnect();
+  document.querySelectorAll('.bl-menu-pop').forEach(m => m.remove());
+}
 document.addEventListener('click', (e) => {
   if (!e.target.closest('.bl-card-menu') && !e.target.closest('.bl-menu-pop')) closeAnyMenu();
 });
@@ -2818,6 +2849,8 @@ function openCardMenu(btn){
   const [kind, id] = btn.dataset.menu.split(':');
   const pop = document.createElement('div');
   pop.className = 'bl-menu-pop';
+  pop.id = 'blCardPop';
+  pop.dataset.anchor = btn.dataset.menu;
   const trashed = kind === 'board' && isTrashed(DB.boards.find(x => x.id === id));
   pop.innerHTML = trashed ? `
     <button data-act="restore">Восстановить</button>
@@ -2828,15 +2861,16 @@ function openCardMenu(btn){
     ${kind==='board' ? `<button data-act="export">Экспортировать в файл</button>` : ''}
     <button data-act="delete" class="danger">Удалить</button>
   `;
-  document.body.appendChild(pop);
-  const r = btn.getBoundingClientRect();
-  pop.style.top = (r.bottom + 4 + window.scrollY) + 'px';
-  pop.style.left = Math.min(r.left + window.scrollX, window.innerWidth - 170) + 'px';
+  const area = document.getElementById('blCardArea');
+  area.appendChild(pop);
+  positionCardMenu();
+  cardMenuSize?.observe(area);
+  cardMenuSize?.observe(pop);
   const item = kind === 'board' && DB.boards.find(b => b.id === id);
   const role = window.mathhRole?.();
   if (item && !trashed && !boardIsDeck(item) && (role === 'teacher' || role === 'owner')){
     const owner = window.CURRENT_USER?.id;
-    import('./board-student-link.js').then(m => m.addBoardStudentAction(pop, btn, item, owner))
+    import('./board-student-link.js').then(m => m.addBoardStudentAction(pop, item, owner, () => cardMenuAnchor(pop)))
       .catch(() => { if (pop.isConnected) pop.insertAdjacentText('beforeend', 'Не удалось загрузить список учеников'); });
   }
   pop.addEventListener('click', (e) => {
