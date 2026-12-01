@@ -151,6 +151,11 @@ body > #themeToggle{display:none;}
 .bl-card-body{padding:11px 13px 13px;}
 .bl-card-name{font-weight:700;font-size:14px;color:var(--pencil);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
 .bl-card-meta{font-size:11.5px;color:var(--muted-1);margin-top:3px;}
+.bl-card[data-lesson="soon"]{border-color:color-mix(in srgb,var(--ink) 44%,var(--glass-border));}
+.bl-card[data-lesson="now"]{border-color:var(--ink);}
+.bl-card[data-lesson="soon"] .bl-card-icon{background:color-mix(in srgb,var(--ink) 10%,transparent);}
+.bl-card[data-lesson="now"] .bl-card-icon{background:color-mix(in srgb,var(--ink) 19%,transparent);}
+.bl-lesson-time{color:var(--ink);font-weight:600;}
 .bl-card-menu{position:absolute;top:8px;right:8px;width:24px;height:24px;border-radius:8px;border:none;background:rgba(0,0,0,.06);color:var(--muted-2);display:flex;align-items:center;justify-content:center;cursor:pointer;font-weight:900;font-size:14px;line-height:1;}
 .bl-card-menu:hover{background:rgba(0,0,0,.14);}
 html[data-theme="dark"] .bl-card-menu{background:rgba(255,255,255,.1);}
@@ -1405,9 +1410,10 @@ function resolveBasketTexInHtml(html){
       <div class="bl-sort">
         <button class="bl-btn" id="blSortBtn">
           <svg viewBox="0 0 24 24" fill="none"><path d="M7 4v16M7 4l-3 3M7 4l3 3M17 20V4M17 20l3-3M17 20l-3-3" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
-          <span id="blSortLabel">Сначала новые</span>
+          <span id="blSortLabel">По расписанию</span>
         </button>
         <div class="bl-sort-pop" id="blSortPop">
+          <button data-sort="schedule">По расписанию</button>
           <button data-sort="my">Мой порядок</button>
           <button data-sort="work">По дате работы</button>
           <button data-sort="new">Сначала новые</button>
@@ -2254,6 +2260,7 @@ window.__boardViewer = /[?&]s=[^&#]/.test(location.search);</script>
 <!-- №94: «Проверка связи» — пункт в «⋯» и кнопка в плашке о связи на доске -->
 <script src="net-check.js"></script>
 <script src="boards-cloud.js"></script>
+<script src="board-lesson-schedule.js"></script>
 <!-- №89: картинки досок — файлами в хранилище Supabase, в доске ссылка -->
 <script src="image-store.js"></script>
 <!-- №90: все доски — на сервер (облачные), браузер — копия -->
