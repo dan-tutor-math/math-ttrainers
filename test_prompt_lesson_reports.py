@@ -65,12 +65,16 @@ def check_board_and_history(browser):
     shot(page, "offer.png")
     offer.click()
     panel = report_panel(page)
+    expect(panel.get_by_text("Предыдущих отчётов пока нет.")).to_be_visible()
     exam = panel.get_by_role("combobox", name="Экзамен")
     for key, count in [("oge", 25), ("ege_base", 21), ("ege_prof", 19), ("rus_oge", 13),
                        ("rus_ege", 27), ("soc_oge", 20), ("soc_ege", 25), ("eng_oge", 35),
                        ("eng_oge_oral", 3), ("eng_ege", 38), ("eng_ege_oral", 4),
                        ("phys_oge", 22), ("phys_ege", 26), ("inf_oge", 16), ("inf_ege", 27)]:
         exam.select_option(key)
+        expect(panel.locator('[data-lr="choose"]')).to_have_count(min(count, 12))
+        if count > 12:
+            choose(panel, f"Показать ещё ({count - 12})")
         expect(panel.locator('[data-lr="choose"]')).to_have_count(count)
         expect(panel.get_by_role("button", name=f"№{count}", exact=True)).to_be_visible()
     exam.select_option("oge")
@@ -78,6 +82,11 @@ def check_board_and_history(browser):
     panel.get_by_role("button", name="В мои темы: ОГЭ №9", exact=True).click()
     choose(panel, "По классам")
     panel.get_by_role("combobox", name="Класс").select_option("8")
+    expect(panel.locator('[data-lr="choose"]')).to_have_count(4)
+    panel.get_by_role("button", name="Показать ещё").click()
+    expect(panel.get_by_role("button", name="Теорема Пифагора", exact=True)).to_be_visible()
+    choose(panel, "Свернуть список")
+    expect(panel.get_by_role("button", name="Теорема Пифагора", exact=True)).to_have_count(0)
     search = panel.get_by_role("searchbox")
     search.fill("квадратные уравнения")
     choose(panel, "Квадратные уравнения")
@@ -124,6 +133,7 @@ def check_board_and_history(browser):
     history.get_by_role("button", name="Продолжить").click()
     resumed = report_panel(cabinet)
     expect(resumed.get_by_role("textbox", name="Комментарий")).to_have_value("Решили два задания. Повторить замену переменной.")
+    choose(resumed, "Мои темы")
     custom = resumed.get_by_role("textbox", name="Название своей темы")
     custom.fill("Ещё не добавленная тема")
     resumed.locator("form").evaluate("form => form.requestSubmit(form.querySelector('.lr-save'))")
@@ -178,7 +188,7 @@ def check_rating(browser):
     page.keyboard.press("Tab")
     expect(scale).to_be_focused()
     rating.select_option("1")
-    expect(save).to_have_css("background-color", blue)
+    expect(save).to_be_enabled()
     scale.select_option("10")
     expect(rating).to_have_value("1")
     expect(rating.locator("option")).to_have_count(11)
@@ -280,13 +290,14 @@ def check_mobile(browser):
     assert bounds["y"] > 0 and bounds["y"] + bounds["height"] < 700
     rail = page.locator("#bdRail").bounding_box()
     assert bounds["x"] >= rail["x"] + rail["width"]
+    choose(panel, "Мои темы")
     custom = panel.get_by_role("textbox", name="Название своей темы")
     custom.fill("Незаконченная тема")
     rating = panel.get_by_role("combobox", name="Оценка", exact=True)
     rating.select_option("5")
     rating.scroll_into_view_if_needed()
     expect(page.locator("#smBar")).to_have_css("background-color", "rgb(35, 97, 164)")
-    expect(panel.locator(".lr-save")).to_have_css("background-color", "rgb(35, 97, 164)")
+    expect(panel.locator(".lr-save")).to_be_enabled()
     shot(page, "mobile.png")
     page.set_viewport_size({"width": 320, "height": 640})
     rating.scroll_into_view_if_needed()

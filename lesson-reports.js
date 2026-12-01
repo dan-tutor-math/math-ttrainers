@@ -11,6 +11,7 @@
   const normalize = text => text.trim().toLocaleLowerCase('ru').replaceAll('ё', 'е');
   const dateFormat = new Intl.DateTimeFormat('ru-RU', { dateStyle:'medium', timeStyle:'short' });
   const dayFormat = new Intl.DateTimeFormat('ru-RU', { dateStyle:'medium' });
+  const shortDay = new Intl.DateTimeFormat('ru-RU', { day:'numeric', month:'short' });
   const reportDate = report => (report.dateOnly ? dayFormat : dateFormat).format(report.startedAt);
   const scoped = owner => prefix + owner + ':';
   const keyFor = c => scoped(c.owner) + 'report:' + c.studentId + ':' + (c.reportId || c.startedAt);
@@ -217,8 +218,8 @@
     if (active?.key === key) { expand(); return; }
     const token = ++opening;
     const stored = read(key);
-    const first = stored?.topics[0]?.id || '';
-    const topicExam = stored?.topics[0]?.exam;
+    const first = stored?.topics?.[0]?.id || '';
+    const topicExam = stored?.topics?.[0]?.exam;
     const schoolGrade = /^math:school:(\d+):/.exec(first)?.[1];
     const topicGrade = Number(schoolGrade || context.grade);
     const exam = topicExam || context.exam;
@@ -226,7 +227,7 @@
       key, report:stored || blank(context), trigger,
       tab:first.startsWith('own:') ? 'own' : schoolGrade ? 'school' : exam ? 'exam' : 'school',
       exam:exam || 'oge', grade:topicGrade >= 5 && topicGrade <= 11 ? topicGrade : 9, query:'', topics:null,
-      customText:'', minimized:false, storageError:false,
+      customText:'', minimized:false, storageError:false, showAll:false, historyOpen:true, openComment:null,
     };
     pending.delete(key);
     renderOffers();
@@ -271,9 +272,66 @@
   function renderMeta(){
     const meta = panel?.querySelector('.lr-meta');
     if (!meta || !active) return;
-    const { studentName, endedAt } = active.report;
+    const { studentName, grade, endedAt } = active.report;
+    const gradeLabel = /^\d+$/.test(grade) ? grade + ' класс' : grade;
     const time = endedAt ? reportDate(active.report) : 'Текущий урок';
-    meta.textContent = [studentName, time].filter(Boolean).join(' · ');
+    meta.textContent = [studentName, gradeLabel, time].filter(Boolean).join(' · ');
+  }
+
+  function recentReports(current){
+    const earlier = scan(scoped(current.owner) + 'report:' + current.studentId + ':')
+      .filter(row => row.owner === current.owner && row.studentId === current.studentId && row.savedAt &&
+        Number.isFinite(row.startedAt) && row.startedAt < current.startedAt && keyFor(row) !== active.key)
+      .sort((a, b) => b.startedAt - a.startedAt || b.savedAt - a.savedAt);
+    const seen = new Set(current.lessonId ? [current.lessonId] : []);
+    const result = [];
+    for (const row of earlier){
+      if (row.lessonId && seen.has(row.lessonId)) continue;
+      if (row.lessonId) seen.add(row.lessonId);
+      result.push(row);
+      if (result.length === 6) break;
+    }
+    return result;
+  }
+
+  function topicSummary(row){
+    const parts = [], exams = new Map();
+    for (const topic of row.topics || []){
+      const label = topic.label || topic.name || '';
+      const numbered = topic.exam && label.match(/^(.+?)\s*№\s*(\d+)$/);
+      if (numbered){
+        if (!exams.has(topic.exam)){
+          const group = [numbered[1] + ' №' + numbered[2]];
+          exams.set(topic.exam, group);
+          parts.push(group);
+        } else exams.get(topic.exam).push(numbered[2]);
+      } else if (label) parts.push([label]);
+    }
+    return parts.map(group => group.join(', ')).join(' · ') ||
+      (row.rating ? 'Оценка ' + row.rating + '/' + (row.ratingScale || 5) : 'Темы не указаны');
+  }
+
+  function renderRecent(){
+    const section = panel.querySelector('.lr-recent');
+    const { report, historyOpen, openComment } = active;
+    const rows = recentReports(report);
+    const year = new Date(report.startedAt).getFullYear();
+    section.innerHTML = '<button type="button" class="lr-history-toggle" data-lr="history" aria-expanded="' + historyOpen +
+      '" aria-controls="lrPast">Предыдущие занятия <span class="lr-count">' + rows.length + '</span></button>' +
+      '<div id="lrPast"' + (historyOpen ? '' : ' hidden') + '>' + (rows.length
+        ? '<div class="lr-past-columns" aria-hidden="true"><span>Дата</span><span>Пройденные темы</span></div>'
+        : '<p class="lr-empty">Предыдущих отчётов пока нет.</p>') + rows.map((row, i) => {
+        const date = new Date(row.startedAt), label = esc(reportDate(row)), summary = esc(topicSummary(row));
+        const content = '<time datetime="' + date.toISOString() + '" title="' + label + '">' +
+          esc((date.getFullYear() === year ? shortDay : dayFormat).format(date)) + '</time><span>' + summary + '</span>';
+        const note = row.note?.trim();
+        if (!note) return '<div class="lr-past-row">' + content + '</div>';
+        const key = keyFor(row), expanded = key === openComment;
+        return '<button type="button" class="lr-past-row" data-lr="comment" data-record="' + esc(key) +
+          '" aria-label="' + label + ' · ' + summary + ' · Комментарий" aria-expanded="' + expanded +
+          '" aria-controls="lrPastNote' + i + '">' + content + '<span class="lr-bubble" aria-hidden="true"></span></button>' +
+          '<p class="lr-past-note" id="lrPastNote' + i + '"' + (expanded ? '' : ' hidden') + '>' + esc(note) + '</p>';
+      }).join('') + '</div>';
   }
 
   function expand(){
@@ -295,14 +353,16 @@
     }
     box.innerHTML = '<header class="lr-head"><div><h2 id="lrTitle" tabindex="-1">Отчёт об уроке</h2><p class="lr-meta"></p></div>' +
       controls() + '</header>' +
-      '<form class="lr-form"><div class="lr-body"><div class="lr-selected"></div>' +
+      '<form class="lr-form"><div class="lr-body"><section class="lr-recent" aria-label="История занятий"></section>' +
+      '<h3 class="lr-current-title">Это занятие</h3><div class="lr-selected"></div>' +
       '<div class="lr-tabs" role="group" aria-label="Источник тем">' +
       '<button type="button" data-lr="tab" data-tab="exam">Экзамены</button>' +
       '<button type="button" data-lr="tab" data-tab="school">По классам</button>' +
       '<button type="button" data-lr="tab" data-tab="own">Мои темы</button></div>' +
       '<div class="lr-filters"><label class="lr-select"></label>' +
       '<input class="lr-search" name="search" type="search" aria-label="Поиск по темам" placeholder="Найти тему" maxlength="140" autocomplete="off"></div>' +
-      '<div class="lr-results" aria-label="Темы для выбора"></div>' +
+      '<div><div class="lr-results" id="lrOptions" aria-label="Темы для выбора"></div>' +
+      '<button type="button" class="lr-more" data-lr="more" aria-controls="lrOptions" hidden></button></div>' +
       '<div class="lr-custom"><input name="custom" aria-label="Название своей темы" placeholder="Своя тема" maxlength="140" autocomplete="off">' +
       '<button type="submit" value="custom">Добавить</button></div>' +
       '<div class="lr-rating"><label for="lrRating">Оценка</label>' +
@@ -315,6 +375,7 @@
     box.querySelector('textarea').value = report.note;
     box.querySelector('[name="custom"]').value = active.customText;
     renderMeta();
+    renderRecent();
     renderFilters();
     renderSelected();
   }
@@ -322,6 +383,7 @@
   function renderFilters(){
     if (active.minimized) return;
     const { topics, tab, exam, grade, query } = active;
+    panel.querySelector('.lr-custom').hidden = tab !== 'own';
     panel.querySelectorAll('[data-tab]').forEach(button => button.setAttribute('aria-pressed', String(button.dataset.tab === tab)));
     const select = panel.querySelector('.lr-select'), search = panel.querySelector('.lr-search');
     select.hidden = !topics || tab === 'own';
@@ -353,14 +415,23 @@
   function renderResults(keepPosition = false){
     const { tab, topics, report, query } = active;
     const list = panel.querySelector('.lr-results');
-    const scroll = keepPosition ? list.scrollTop : 0;
+    const body = list.closest('.lr-body');
+    const scroll = body.scrollTop;
     list.classList.toggle('lr-numbers', tab === 'exam');
     if (!topics && tab !== 'own') { list.textContent = 'Загружаем темы…'; return; }
     const saved = new Set(scan(topicPrefix(report.owner)).map(topic => topic.id));
     const selected = new Set(report.topics.map(topic => topic.id));
     const q = normalize(query).replace(/^№\s*/, '');
     const visible = options().filter(topic => normalize(topic.name).includes(q));
-    list.innerHTML = visible.map(topic => {
+    const limit = tab === 'exam' ? 12 : 4;
+    const more = panel.querySelector('.lr-more');
+    more.hidden = visible.length <= limit;
+    if (!more.hidden){
+      more.setAttribute('aria-expanded', String(active.showAll));
+      more.textContent = active.showAll ? 'Свернуть список' : 'Показать ещё (' + (visible.length - limit) + ')';
+    }
+    const shown = active.showAll ? visible : visible.slice(0, limit);
+    list.innerHTML = shown.map(topic => {
       const checked = selected.has(topic.id);
       const favorite = tab === 'school' && !saved.has(topic.id)
         ? '<button type="button" class="lr-favorite" data-lr="favorite" data-topic="' + esc(topic.id) +
@@ -370,7 +441,7 @@
     }).join('');
     if (!visible.length) list.innerHTML = '<p class="lr-empty">' +
       (q ? 'Ничего не найдено' : 'Добавьте свою тему или сохраните тему из каталога.') + '</p>';
-    list.scrollTop = scroll;
+    if (keepPosition) body.scrollTop = scroll;
   }
 
   function renderRating(report){
@@ -394,7 +465,7 @@
           '" aria-label="В мои темы: ' + label + '" title="В мои темы"></button>' : '';
       return '<div class="lr-chip-row"><button type="button" class="lr-chip" data-lr="remove" data-topic="' + id +
         '" aria-label="Убрать тему: ' + label + '">' + label + '</button>' + favorite + '</div>';
-    }).join('') + '</div>' : '<p class="lr-empty">Выберите темы урока</p>';
+    }).join('') + '</div>' : '';
     renderRating(report);
     const save = panel.querySelector('.lr-save');
     save.disabled = !report.topics.length && !report.rating;
@@ -442,7 +513,29 @@
     if (action === 'close') { close(); return; }
     if (action === 'expand') { expand(); return; }
     if (action === 'minimize') { active.minimized = true; render(); panel.querySelector('.lr-restore').focus(); return; }
-    if (action === 'tab') { active.tab = button.dataset.tab; active.query = ''; renderFilters(); return; }
+    if (action === 'history'){
+      active.historyOpen = !active.historyOpen;
+      button.setAttribute('aria-expanded', String(active.historyOpen));
+      panel.querySelector('#lrPast').hidden = !active.historyOpen;
+      return;
+    }
+    if (action === 'comment'){
+      active.openComment = active.openComment === button.dataset.record ? null : button.dataset.record;
+      for (const row of panel.querySelectorAll('[data-lr="comment"]')){
+        const expanded = active.openComment === row.dataset.record;
+        row.setAttribute('aria-expanded', String(expanded));
+        document.getElementById(row.getAttribute('aria-controls')).hidden = !expanded;
+      }
+      return;
+    }
+    if (action === 'more'){
+      const previousCount = panel.querySelectorAll('[data-lr="choose"]').length;
+      active.showAll = !active.showAll;
+      renderResults(true);
+      if (active.showAll) panel.querySelectorAll('[data-lr="choose"]')[previousCount]?.focus();
+      return;
+    }
+    if (action === 'tab') { active.tab = button.dataset.tab; active.query = ''; active.showAll = false; renderFilters(); return; }
     const id = button.dataset.topic;
     if (action === 'favorite-selected') {
       const topic = active.report.topics.find(item => item.id === id);
@@ -486,12 +579,13 @@
     if (event.target.name === 'grade') active.grade = Number(event.target.value);
     else if (event.target.name === 'exam') active.exam = event.target.value;
     else return;
+    active.showAll = false;
     renderResults();
   }
 
   function handleInput(event){
     if (!active || !allowed(active.report)) return;
-    if (event.target.name === 'search') { active.query = event.target.value; renderResults(); }
+    if (event.target.name === 'search') { active.query = event.target.value; active.showAll = false; renderResults(); }
     if (event.target.name === 'note') updateReport(report => ({ ...report, note:event.target.value, savedAt:null }));
     if (event.target.name === 'custom') active.customText = event.target.value;
   }
@@ -564,6 +658,12 @@
       window.removeEventListener('lessonreportownerchange', render);
     };
   }
+
+  window.addEventListener('storage', event => {
+    if (!active || active.minimized || !allowed(active.report) || event.key === active.key) return;
+    const { owner, studentId } = active.report;
+    if (event.key === null || event.key.startsWith(scoped(owner) + 'report:' + studentId + ':')) renderRecent();
+  });
 
   window.LessonReports = { open, openScheduled, offer, mountHistory, accountChanged };
 })();
