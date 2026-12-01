@@ -3711,8 +3711,9 @@ function openBoardReady(b, id){
   // теперь (окно могли сузить, а старые версии пускали док за край экрана)
   clampDockOffset(); layoutOptbar();
   boardActive = true;
+  window.MathhThemeProfile?.setBoard(b);
   linkFollowBoard();   // код и устройства панели тренажёров — этой доски
-  document.title = b.name + ' — Доски';
+  updateBoardTab();
   document.getElementById('bdName').value = b.name;
   location.hash = 'board=' + id;
 
@@ -3784,6 +3785,8 @@ function backToList(){
   rememberView(true);
   clearTimeout(viewSaveTimer); viewSaveTimer = null;
   boardActive = false;
+  window.MathhThemeProfile?.setBoard(null);
+  updateBoardTab();
   linkFollowBoard();
   viewReady = false;
   screenBoard.style.display = 'none';
@@ -3834,9 +3837,19 @@ document.getElementById('bdBack').addEventListener('click', (e) => {
 document.getElementById('bdName').addEventListener('input', (e) => {
   if (!B) return;
   B.name = e.target.value || 'Доска без названия';
-  document.title = B.name + ' — Доски';
+  updateBoardTab();
   saveDB();
 });
+
+function updateBoardTab(){
+  if (window.__boardViewer) return;
+  const name = boardActive && B ? B.name : '';
+  const student = name && window.MathhThemeProfile?.info().studentName;
+  const label = student && name !== student ? student + ' · ' + name : name;
+  document.title = label ? label + ' — Доски' : 'Доски — Тренажёры';
+  window.MathhLinkedTheme?.tab(document, label, window.MathhThemeProfile?.get());
+}
+window.addEventListener('mathh:theme-profile', updateBoardTab);
 
 /* ── подгонка размера холста под окно ── */
 function resizeCanvas(){
@@ -7782,6 +7795,18 @@ const trainersCollapseBtn = document.getElementById('bdTrainersCollapse');
 const trainersStripEl = document.getElementById('bdTrainersStrip');
 const trainersStripText = document.getElementById('bdTrainersStripText');
 
+function linkedTrainerTheme(){
+  const root = document.documentElement;
+  const canReadProfile = !window.__boardViewer && !root.classList.contains('ts-follower');
+  const profile = canReadProfile ? window.MathhThemeProfile?.get() : null;
+  // В режиме «как в системе» телефон показывает тот же фон, что и доска учителя.
+  const mode = root.dataset.theme === 'dark' ? 'dark' : 'light';
+  return { mode, accent: profile ? profile.accent : window.MathhAccent?.get() || null };
+}
+function themeTrainerFrame(){
+  if (trainersOpenId && trainersIframe.contentDocument) window.MathhLinkedTheme?.apply(trainersIframe.contentDocument, linkedTrainerTheme());
+}
+
 // ширина панели — предпочтение зрителя (как масштаб/тема), не часть
 // содержимого доски, поэтому хранится не в B, а в localStorage
 const TRAINERS_PANEL_W_KEY = 'bdTrainersPanel:w';
@@ -7862,6 +7887,7 @@ trainersIframe.addEventListener('load', () => {
   if (trainersFrameIsHome(loc) || !syncTrainersFrame()){ closeTrainerFrame(); return; }
   let doc = null;
   try { doc = trainersIframe.contentDocument; } catch (e) {}
+  themeTrainerFrame();
   // стрелка «Ко всем тренажёрам», подъём клавиатуры над рядом кнопок и
   // «Добавить теорию на доску» (ОГЭ №1–5) — общие со вкладкой-панелью
   ttHookTrainerFrameDoc(doc, { onHome: closeTrainerFrame, onTheory: addTheoryToBoard });
@@ -8717,7 +8743,8 @@ function boardLinkState(){
   }
   // плотность снимка — как у встроенной панели этой доски: задание с
   // телефона не должно весить больше такого же отсюда
-  return { ref, board: B ? (B.name || '') : '', variants: !!B && B.kind !== 'deck' && boardAccess !== 'view', scale: ttCaptureScale() };
+  return { ref, board: B ? (B.name || '') : '', student: window.MathhThemeProfile?.info().studentName || '',
+    theme: linkedTrainerTheme(), variants: !!B && B.kind !== 'deck' && boardAccess !== 'view', scale: ttCaptureScale() };
 }
 function boardLinkAsk(dev){
   return new Promise(resolve => {
@@ -8809,6 +8836,17 @@ const boardLink = (window.BoardLink && !window.__boardViewer) ? BoardLink.create
   onChange: renderBoardLink,
 }) : null;
 linkFollowBoard();
+function refreshTrainerTheme(){
+  themeTrainerFrame();
+  // При переходе между досками профиль уже сменился, а канал прежней доски
+  // закрывается следующим шагом. Её панели сохраняют только собственную тему.
+  if (boardActive && B && boardLink?.boardId === B.id) boardLink.stateChanged();
+}
+window.addEventListener('mathh:theme-profile', refreshTrainerTheme);
+// При показе доски ученику оформление может прийти прямо из совместной сессии.
+new MutationObserver(() => {
+  if (window.__boardViewer || document.documentElement.classList.contains('ts-follower')) refreshTrainerTheme();
+}).observe(document.documentElement, {attributes:true, attributeFilter:['data-theme', 'data-mathh-accent']});
 function openLinkModal(){
   linkModalEl.classList.add('open');
   if (boardLink) boardLink.setPairingVisible(true);   // телефон подключают, глядя на это окно
@@ -8841,7 +8879,7 @@ function openPanelElsewhere(asWindow){
   const url = window.StudentMemory?.handoffUrl(href) || href;
   // окно — компьютерного размера: на широком панель показывает тренажёр
   // «по-компьютерному» (boards-panel.html, DESKTOP_MIN_W)
-  if (asWindow) window.open(url, 'bdTrainersPanelWin', 'popup=yes,width=1100,height=900');
+  if (asWindow) window.open(url, 'bdTrainersPanelWin-' + B.id, 'popup=yes,width=1100,height=900');
   else window.open(url, '_blank');
   closeLinkModal();
 }

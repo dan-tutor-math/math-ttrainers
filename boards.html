@@ -3,6 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <script src="mathh-accent.js"></script>
+<script src="mathh-linked-theme.js"></script>
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="icon" href="favicon.ico" sizes="any">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -2158,6 +2159,7 @@ function resolveBasketTexInHtml(html){
 window.__boardViewer = /[?&]s=[^&#]/.test(location.search);</script>
 <!-- Промпт №84: презентации — до boards-core.js, доска может открыться сразу по #board= -->
 <!-- deck-core.js подгружается по требованию, когда открывают презентацию (№96, ensureDeckModule в boards-core.js) -->
+<script src="mathh-theme-profile.js"></script>
 <script src="boards-core.js"></script>
 <!-- сигнал «есть обновление платформы»: сверяет ETag boards-core.js, плашку ставит placeTopBanner из boards-core.js -->
 <script src="update-check.js"></script>
@@ -2201,6 +2203,7 @@ window.__boardViewer = /[?&]s=[^&#]/.test(location.search);</script>
 <!-- №94: «Проверка связи» — пункт в «⋯» и кнопка в плашке о связи на доске -->
 <script src="net-check.js"></script>
 <script src="boards-cloud.js"></script>
+<script src="cabinet-cloud.js"></script>
 <script src="board-lesson-schedule.js"></script>
 <script src="board-follow.js"></script>
 <!-- №89: картинки досок — файлами в хранилище Supabase, в доске ссылка -->

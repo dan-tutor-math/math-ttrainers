@@ -98,6 +98,15 @@ button.field-settings-trigger[aria-expanded="true"] {
   }
 }
 
+[data-readonly-theme] .field-settings-theme,
+[data-readonly-theme] .field-settings-accent,
+[data-mathh-linked-theme] .field-settings-theme,
+[data-mathh-linked-theme] .field-settings-accent,
+[data-mathh-linked-theme] .field-theme-scope,
+.ts-follower .field-theme-scope,
+.field-theme-scope[hidden],
+.field-theme-scope [hidden],
+.field-profile-error:empty,
 .field-settings-panel[hidden],
 .deck-mode .field-settings-paper,
 .deck-show .field-settings-panel,
@@ -113,6 +122,29 @@ html:not(.bd-workspace) #bdSettingsPop > :not(.field-setting-global),
   color: inherit;
   font: 650 15px/1.25 var(--font-ui, system-ui);
 }
+
+.field-theme-scope {
+  display: grid;
+  gap: 5px;
+  min-width: 0;
+}
+.field-theme-scope .field-settings-row select {
+  flex: 1;
+  min-width: 0;
+  max-width: 68%;
+}
+#fieldThemeScopeSource, .field-profile-error {
+  font-size: 12px;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+#fieldThemeScopeSource { color: var(--muted-2); }
+.field-theme-scope .field-accent-reset {
+  justify-self: start;
+  margin-top: 0;
+  text-align: start;
+}
+.field-profile-error { color: var(--pencil); }
 
 .field-settings-row {
   display: flex;

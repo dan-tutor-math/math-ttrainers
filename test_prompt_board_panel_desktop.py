@@ -142,11 +142,15 @@ def run():
             return { x: fr.left + h.left + h.width / 2, y: fr.top + h.top + Math.min(h.height / 2, 60) }; }""")
         e8.mouse.move(hr["x"], hr["y"])
         e8.mouse.down()
-        e8.mouse.move(hr["x"] - 150, hr["y"], steps=8)
+        # Начальная ширина равна минимуму: ручкой её можно расширить.
+        e8.mouse.move(hr["x"] + 150, hr["y"], steps=8)
         e8.mouse.up()
         e8.wait_for_timeout(300)
         b8 = e8.evaluate(SNAP_JS)
-        check("2. сузили рабочую зону ручкой тренажёра — снимок уже", b8["css"]["w"] < a8["css"]["w"] - 150, f"{a8['css']['w']} → {b8['css']['w']}")
+        visible_w = e8.frame_locator("#bpIframe").locator("#questionPanel").bounding_box()["width"]
+        check("2. расширили рабочую зону ручкой тренажёра — снимок той же ширины, что условие",
+              b8["css"]["w"] > a8["css"]["w"] and abs(b8["css"]["w"] - visible_w) < 1,
+              f"{a8['css']['w']} → {b8['css']['w']}, на экране {visible_w}")
         check("2. и то же задание", a8["text"] == b8["text"], f"{a8['text']!r} / {b8['text']!r}")
         ctx_8.close()
 

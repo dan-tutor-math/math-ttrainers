@@ -25,6 +25,17 @@ def settled(page):
     page.evaluate("() => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done)))")
 
 
+def set_board_theme(page, *, mode=None, accent=None):
+    page.wait_for_function("() => MathhThemeProfile.info().board && MathhThemeProfile.info().canWrite")
+    patch = {}
+    if mode:
+        patch["mode"] = mode
+    if accent:
+        patch["accent"] = {"id": accent}
+    page.evaluate("patch => MathhThemeProfile.write('board', patch)", patch)
+    settled(page)
+
+
 def photo(locator):
     return Image.open(io.BytesIO(locator.screenshot(animations="disabled"))).convert("RGB")
 
@@ -169,8 +180,7 @@ def check_card(page, ident, label, layout, legacy=False):
     blue_check = photo(check)
     field.fill("2")
     field.focus()
-    page.evaluate("MathhAccent.set('soc')")
-    settled(page)
+    set_board_theme(page, accent="soc")
     expect(field).to_be_focused()
     expect(field).to_have_value("2")
     field.blur()
@@ -184,8 +194,7 @@ def check_card(page, ident, label, layout, legacy=False):
     expect(solution).to_have_text("Скрыть решение и ответ")
     expect(root.locator(".bd-task-sol img")).to_be_visible()
     expect_green(solution)
-    page.evaluate("document.documentElement.dataset.theme='dark'")
-    settled(page)
+    set_board_theme(page, mode="dark")
     expect_green(check)
     expect_green(solution)
     expect(field).to_have_value("2")
@@ -202,8 +211,7 @@ def check_card(page, ident, label, layout, legacy=False):
     field.fill("20")
     field.press("Enter")
     expect(field).to_have_class(re.compile(r"\bgood\b"))
-    page.evaluate("MathhAccent.set('math')")
-    page.evaluate("document.documentElement.dataset.theme='light'")
+    set_board_theme(page, mode="light", accent="math")
     expect(field).to_have_value("20")
     expect(field).to_have_class(re.compile(r"\bgood\b"))
 
@@ -243,8 +251,7 @@ def check_rotated_scan(page, ident, layout):
     root = center_card(page, ident)
     # Место на экране, где теперь хорошо видны и линии, и бумага чертежа.
     light = region(photo(root), box)
-    page.evaluate("document.documentElement.dataset.theme = 'dark'")
-    settled(page)
+    set_board_theme(page, mode="dark")
     dark = region(photo(root), box)
     assert not ImageChops.difference(light, dark).getbbox(), "Тема испортила повёрнутый чертёж"
     hist = dark.convert("L").histogram()
@@ -283,10 +290,9 @@ def run():
                     assert not ImageChops.difference(light_scan, dark_scan).getbbox(), "При добавлении из другой темы чертёж изменился"
                     root = center_card(dark_page, dark_card)
                     verify_body(root, layout, dark=True)
-                    dark_page.evaluate("MathhAccent.set('soc')")
+                    set_board_theme(dark_page, accent="soc")
                     screen_if_requested(dark_page, engine + "-добавлено-в-тёмной")
-                    dark_page.evaluate("document.documentElement.dataset.theme='light'")
-                    settled(dark_page)
+                    set_board_theme(dark_page, mode="light")
                     verify_body(root, layout, dark=False)
                     check_rotated_scan(dark_page, dark_card, layout)
                     assert not dark_errors, dark_errors

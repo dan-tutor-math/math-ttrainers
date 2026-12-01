@@ -70,10 +70,7 @@ def check_paper(page, tid, obj, probe, engine, generation):
     pad = css["pad"]
     samples = []
     for accent, theme in (("math", "light"), ("soc", "light"), ("soc", "dark")):
-        page.evaluate("""([accent,theme]) => {
-            MathhAccent.set(accent); document.documentElement.dataset.theme = theme; boardsRedraw();
-        }""", [accent, theme])
-        cards.settled(page)
+        cards.set_board_theme(page, accent=accent, mode=theme)
         image = cards.photo(root)
         sx, sy = image.width/css["w"], image.height/css["h"]
 
@@ -118,7 +115,7 @@ def check_paper(page, tid, obj, probe, engine, generation):
 
 
 def old_rhombi(page, engine):
-    page.evaluate("MathhAccent.set('math'); document.documentElement.dataset.theme='light'")
+    cards.set_board_theme(page, mode="light", accent="math")
     ident, _, layout = cards.add_rhombus(page, [], engine, "light")
     obj = page.evaluate("id => getCurrentBoard().objects.find(o => o.id === id)", ident)
     root = cards.center_card(page, ident)
@@ -139,10 +136,7 @@ def check_old_rhombi(page, objects, reference, layout):
     for index, obj in enumerate(objects):
         root = cards.center_card(page, obj["id"])
         for theme, accent in (("light", "math"), ("dark", "soc")):
-            page.evaluate("""([theme, accent]) => {
-                document.documentElement.dataset.theme = theme; MathhAccent.set(accent); boardsRedraw();
-            }""", [theme, accent])
-            cards.settled(page)
+            cards.set_board_theme(page, accent=accent, mode=theme)
             assert not ImageChops.difference(reference, cards.diagram(root, layout["diagram"])).getbbox(), "Изменился исходный скан"
             image = cards.photo(root)
             outer = image.getpixel((image.width//2, round(.025*image.height)))
@@ -165,8 +159,7 @@ def check_rotated_text(page, ident):
     page.evaluate("selectedId=null; updateContextMenu(); boardsRedraw()")
     root = cards.center_card(page, ident)
     for theme in ("light", "dark"):
-        page.evaluate("theme => {document.documentElement.dataset.theme = theme; boardsRedraw()}", theme)
-        cards.settled(page)
+        cards.set_board_theme(page, mode=theme)
         area = cards.region(cards.photo(root), (.47, .015, .53, .028)).convert("L")
         bg = ImageStat.Stat(area).median[0]
         assert (bg > 160 if theme == "light" else bg < 100), (theme, bg, "фон повёрнутых дробей")
@@ -193,7 +186,7 @@ def run():
         for engine in os.getenv("MATHH_TASK_COLOR_BROWSERS", "chromium,webkit").split(","):
             with getattr(pw, engine).launch() as browser, browser.new_context(color_scheme="light") as ctx:
                 page, _ = board.open_board(ctx)
-                page.evaluate("MathhAccent.set('math')")
+                cards.set_board_theme(page, accent="math")
                 examples = capture_examples(page)
                 objects = page.evaluate("getCurrentBoard().objects")
                 for (tid, ident, probe), obj in zip(examples, objects, strict=True):

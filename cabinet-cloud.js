@@ -13,6 +13,7 @@
   const cfg = window.SUPABASE_CONFIG || {};
   let sb = null;
   function client(){
+    if (window.SB) return window.SB;
     if (sb) return sb;
     if (!cfg.url || !cfg.anonKey || !window.supabase) return null;
     sb = (window.rtGuard || (c => c))(window.supabase.createClient(cfg.url, cfg.anonKey));
@@ -196,6 +197,6 @@
     client, errorText, codeOf, CabinetError,
     currentUser, signIn, signOut, setPassword,
     listStudents, getStudent, addStudent, updateStudent, setArchived, listBoards,
-    getSettings, saveSettings, saveStudentCall,
+    getSettings, changeSettings, saveSettings, saveStudentCall,
   };
 })();

@@ -287,7 +287,8 @@ def run():
         # у нового устройства своего ключа нет — убираем ключ панели A из
         # общего localStorage (сама A держит его в памяти и остаётся в сети)
         panel_b.evaluate("() => { localStorage.removeItem('bdPanel:link'); }")
-        panel_b.reload()
+        # У нового устройства ещё нет сохранённого адреса с доской панели А.
+        panel_b.goto(f"{BASE}/boards-panel.html")
         panel_b.wait_for_function("() => window.__boardPanel")
         board.wait_for_timeout(4200)
         panel_b.evaluate(f"() => {{ window.__oldPair = __boardPanel.client.pair({json.dumps(code)}, 'Планшет'); }}")

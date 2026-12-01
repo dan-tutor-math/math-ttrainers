@@ -82,6 +82,16 @@
   function forgetPanelLink(key){
     lsSet(LS_PANEL_LINKS, panelLinks().filter(x => x.key !== key));
   }
+  function updatePanelLink(link){
+    // Ответ старой вкладке не должен назначать её доску последней выбранной.
+    const list = panelLinks();
+    const index = list.findIndex(item => item.key === link.key);
+    if (index >= 0){
+      list[index] = link;
+      lsSet(LS_PANEL_LINKS, list);
+    }
+    if (lsGet(LS_PANEL, null)?.key === link.key) lsSet(LS_PANEL, link);
+  }
   function lsGet(k, def){ try { const v = localStorage.getItem(k); return v == null ? def : JSON.parse(v); } catch (e) { return def; } }
   function lsSet(k, v){ try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
 
@@ -507,7 +517,8 @@
     function stateMsg(){
       let st = {};
       try { st = opts.state() || {}; } catch (e) {}
-      return { variants: !!st.variants, ref: st.ref || null, board: st.board || '', scale: st.scale || null, queue: queue.length + (working ? 1 : 0),
+      return { variants: !!st.variants, ref: st.ref || null, board: st.board || '', student: st.student || '', theme: st.theme || null,
+        scale: st.scale || null, queue: queue.length + (working ? 1 : 0),
         pending: queue.map(q => q.m.id).concat(working ? [working.m.id] : []) };
     }
     function onWork(key, ch, m){
@@ -680,7 +691,8 @@
           d = { id: newId(), name: 'Вкладка этого браузера', key: b64url(randBytes(32)), addedAt: Date.now(), local: true };
           devices.push(d); saveDevices();
         }
-        const link = { key: d.key, devId: d.id, name: d.name, at: Date.now(), local: true, boardId, board: boardName() };
+        const state = stateMsg();
+        const link = { key: d.key, devId: d.id, name: d.name, at: Date.now(), local: true, boardId, board: state.board, student: state.student, theme: state.theme };
         lsSet(LS_PANEL, link);
         rememberPanelLink(link);
         syncChannels(); change();
@@ -727,7 +739,8 @@
     // ключ с этапа 1 (до списка досок) — в список, чтобы не потерялся
     if (link && !panelLinks().some(x => x.key === link.key)) rememberPanelLink(link);
     let chan = null;
-    let lastPong = 0, board = { ref: null, board: '', queue: 0 };
+    const lastKnownBoard = () => ({ ref: null, board: link?.board || '', student: link?.student || '', theme: link?.theme || null, queue: 0 });
+    let lastPong = 0, board = lastKnownBoard();
     let revokedFlag = false;
     const outbox = [];   // { id, t, p, sentAt, heardAt, state, resolve, pos, total }
     let timer = null;
@@ -753,11 +766,12 @@
       if (m.t === 'pong'){
         const was = online();
         lastPong = Date.now();
-        board = { variants: !!m.variants, ref: m.ref || null, board: m.board || '', scale: m.scale || null, queue: m.queue || 0 };
-        // доску переименовали — в списке досок панели тоже
-        if (link && m.board && link.board !== m.board){
-          link.board = m.board;
-          lsSet(LS_PANEL, link); rememberPanelLink(link);
+        board = { variants: !!m.variants, ref: m.ref || null, board: m.board || '', student: m.student || '', theme: m.theme || null, scale: m.scale || null, queue: m.queue || 0 };
+        if (link && ((m.board && link.board !== m.board) || (link.student || '') !== board.student || JSON.stringify(link.theme || null) !== JSON.stringify(board.theme))){
+          link.board = m.board || link.board;
+          link.student = board.student;
+          link.theme = board.theme;
+          updatePanelLink(link);
         }
         (m.pending || []).forEach(id => { const o = outbox.find(x => x.id === id); if (o) o.heardAt = Date.now(); });
         if (!was) flush();
@@ -787,7 +801,12 @@
       if (chan) chan.close();
       // ключ от вкладки этого же браузера (доска положила его в общий
       // localStorage) — доска рядом, Supabase не нужен
-      chan = link ? openChannel(workName(link.key), onWork, { remote: !link.local, secret: link.key }) : null;
+      lastPong = 0;
+      board = lastKnownBoard();
+      const key = link?.key;
+      chan = key ? openChannel(workName(key), m => {
+        if (link?.key === key) onWork(m);
+      }, { remote: !link.local, secret: key }) : null;
     }
     function flush(){
       if (!chan || !online()) return;
@@ -816,6 +835,7 @@
       const gone = link ? link.key : null;
       if (link) forgetPanelLink(link.key);
       link = null;
+      board = lastKnownBoard();
       if (chan){ chan.close(); chan = null; }
       lastPong = 0;
       // доска нас больше не примет — недоставленное честно отменяем
@@ -888,8 +908,7 @@
       use(key){
         const x = panelLinks().find(l => l.key === key);
         if (!x) return false;
-        link = x; revokedFlag = false; lastPong = 0;
-        board = { ref: null, board: x.board || '', queue: 0 };
+        link = x; revokedFlag = false;
         lsSet(LS_PANEL, link);
         rememberPanelLink(link);
         openWork(); tick();
@@ -899,11 +918,42 @@
     };
   }
 
+  // Панель и конструктор получают оформление из одного и того же ответа доски.
+  // Каждый новый документ в кадре (включая переход к соседнему номеру)
+  // получает последний выбор без ожидания очередного ответа.
+  function bindPanelTheme(frame, title){
+    let theme = null, signature = '', label = '';
+    function paint(doc){
+      if (!doc) return;
+      if (theme) window.MathhLinkedTheme?.apply(doc, theme);
+      else window.MathhLinkedTheme?.clear(doc);
+    }
+    frame.addEventListener('load', () => { if (theme) paint(frame.contentDocument); });
+    return state => {
+      const next = state.paired ? state.board.theme : null;
+      const nextSignature = JSON.stringify(next || null);
+      const student = state.board.student;
+      const name = state.boardName;
+      const nextLabel = state.paired ? (student && name && student !== name ? student + ' · ' + name : name || student) : '';
+      if (nextSignature !== signature){
+        if (next || theme){
+          theme = next;
+          paint(document);
+          paint(frame.contentDocument);
+        }
+        signature = nextSignature;
+      } else if (label === nextLabel) return;
+      label = nextLabel;
+      document.title = label ? label + ' — ' + title : title;
+      window.MathhLinkedTheme?.tab(document, label, theme);
+    };
+  }
+
   window.BoardLink = {
     CODE_ALPHABET, CODE_LEN, PROMPT_GAP_MS, PING_MS, ONLINE_TTL_MS, RESEND_MS,
     newCode, normCode, formatCode, cleanName, cryptoOk,
     REMOTE_SAFE_BYTES, BLOB_BUCKET,
-    openChannel, transports, createHost, createClient,
+    openChannel, transports, createHost, createClient, bindPanelTheme,
     // для теста размеров и формата (test_prompt_board_link_remote.py)
     shrinkPayload, toWebp, jsonBytes, sealJson, openJson,
   };

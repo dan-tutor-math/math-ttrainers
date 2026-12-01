@@ -371,7 +371,7 @@
   // не выполняется заново, и страница оставалась в старой теме. Ученик
   // держит тему учителя (followerThemeTick), его не трогаем
   function syncLocalTheme() {
-    if (IN_STAGE || (!isLeaderFlag && code)) return;
+    if (IN_STAGE || (!isLeaderFlag && code) || window.mathhLinkedAppearance || window.MathhThemeProfile) return;
     let t = null;
     try { t = localStorage.getItem('theme'); } catch (e) {}
     if (t === 'dark' || t === 'light') applyRemoteTheme(t);
@@ -379,11 +379,12 @@
   window.addEventListener('pageshow', e => { if (e.persisted) syncLocalTheme(); });
   window.addEventListener('storage', e => { if (e.key === 'theme') syncLocalTheme(); });
   function applyRemoteTheme(theme) {
-    if (!theme) return;
+    if (!theme || window.mathhLinkedAppearance) return;
     try {
       if (document.documentElement.getAttribute('data-theme') === theme) return;
       document.documentElement.setAttribute('data-theme', theme);
-      localStorage.setItem('theme', theme);
+      // Тема открытого занятия и его просмотра действует внутри этой вкладки.
+      if (!window.__boardViewer && !window.MathhThemeProfile && !IN_STAGE) localStorage.setItem('theme', theme);
       const btn = document.getElementById('themeToggle');
       if (btn) btn.textContent = theme === 'dark' ? '☀️' : '🌙';
     } catch (e) {}

@@ -3,6 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <script src="mathh-accent.js"></script>
+<script src="mathh-linked-theme.js"></script>
 <!-- Щипок (pinch-zoom) не запрещаем: на телефоне задание удобно рассмотреть
      крупнее. На доску это не влияет — снимок делается в кадре постоянной
      ширины (PANEL_FRAME_W ниже), а размер на доске выбирает доска. На
@@ -186,8 +187,18 @@ body.bp-desktop .bp-frame-resize{display:block;}
     return 'Устройство';
   }
   let st = null;
+  const updateTheme = BoardLink.bindPanelTheme(iframe, document.title);
   function renderStatus(s){
+    if ((s.paired && s.boardId) || (st?.paired && !s.paired)){
+      const url = new URL(location.href);
+      if (url.searchParams.get('board') !== s.boardId){
+        if (s.boardId) url.searchParams.set('board', s.boardId);
+        else url.searchParams.delete('board');
+        history.replaceState(history.state, '', url);
+      }
+    }
     st = s;
+    updateTheme(s);
     $('bpBuild').hidden = !s.paired || !s.boardId || (s.online && !s.board.variants);
     const dot = $('bpDot'), txt = $('bpStatusText');
     dot.className = 'bp-dot' + (s.paired ? (s.online ? ' on' : ' off') : '');

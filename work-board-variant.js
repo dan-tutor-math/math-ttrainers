@@ -87,6 +87,7 @@
   function connect(editor) {
     const boardId = new URLSearchParams(location.search).get('board');
     if (!boardId) return null;
+    const updateTheme = BoardLink.bindPanelTheme(byId('trFrame'), document.title);
     const client = BoardLink.createClient({boardId, onChange: refresh});
     const button = byId('wkBoardActions');
     button.hidden = false;
@@ -94,6 +95,7 @@
     const sessions = new WeakMap();
     function destination(s) { return s.boardName ? 'Доска «' + s.boardName + '»' : 'Исходная доска'; }
     function refresh(s) {
+      updateTheme(s);
       const label = destination(s) + (s.online ? '' : ' · нет связи');
       byId('wkBoardName').textContent = label;
       const target = byId('wbDestination');

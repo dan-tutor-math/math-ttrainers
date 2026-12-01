@@ -424,8 +424,9 @@ def run():
         browser.close()
 
 
-with servers():
-    run()
-print(f"\n   Ретранслятор: сообщений {R['n']}, самое крупное {R['max']/1024:.0f} КБ, отклонено по лимиту {R['rejected']}, файлов залито {R['puts']}")
-print("\nИТОГ: " + ("всё прошло" if not FAILS else f"упало {len(FAILS)}: " + "; ".join(FAILS)))
-sys.exit(1 if FAILS else 0)
+if __name__ == "__main__":
+    with servers():
+        run()
+    print(f"\n   Ретранслятор: сообщений {R['n']}, самое крупное {R['max']/1024:.0f} КБ, отклонено по лимиту {R['rejected']}, файлов залито {R['puts']}")
+    print("\nИТОГ: " + ("всё прошло" if not FAILS else f"упало {len(FAILS)}: " + "; ".join(FAILS)))
+    sys.exit(1 if FAILS else 0)

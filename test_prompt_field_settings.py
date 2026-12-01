@@ -329,7 +329,8 @@ def check_board(context):
     home_accent.get_by_role("radio", name="Физика").check()
     expect(accent.get_by_role("radio", name="Физика")).to_be_checked()
     accent.get_by_role("radio", name="Английский").check()
-    expect(home_accent.get_by_role("radio", name="Английский")).to_be_checked()
+    expect(accent.get_by_role("radio", name="Английский")).to_be_checked()
+    expect(home_accent.get_by_role("radio", name="Физика")).to_be_checked()
     background = panel.get_by_role("radiogroup", name="Фон страницы")
     background.get_by_role("radio", name="Точки", exact=True).check()
     expect(home.get_by_role("radio", name="Точки", exact=True)).to_be_checked()
@@ -380,7 +381,8 @@ def check_board(context):
     for color in ("#215478", "#852f73"):
         previous_ink = page.evaluate("themeVar('--ink')")
         accent_picker.fill(color)
-        expect(home.get_by_label("Выбрать свой оттенок")).to_have_value(color)
+        expect(accent_picker).to_have_value(color)
+        expect(home_accent.get_by_role("radio", name="Физика")).to_be_checked()
         assert page.evaluate("themeVar('--ink')") != previous_ink
         assert page.evaluate("resolveColor('--ink')") == blue_ink
         assert page.evaluate("themeVar('--ink') === getComputedStyle(document.documentElement).getPropertyValue('--ink').trim()")
@@ -406,7 +408,8 @@ def check_board(context):
     expect(page.locator("#fmtPortrait")).to_have_class(re.compile(r"\bactive\b"))
     assert page.evaluate("getCurrentBoard().gridColor") == "#789abc"
     panel.get_by_role("button", name="Вернуть цвет по предмету").click()
-    expect(home_accent.locator("input:checked")).to_have_count(0)
+    expect(accent.locator("input:checked")).to_have_count(0)
+    expect(home_accent.get_by_role("radio", name="Физика")).to_be_checked()
     expect(panel.get_by_role("button", name="Вернуть цвет по предмету")).to_be_disabled()
     home.close()
     expect(custom).to_be_checked()
@@ -417,10 +420,11 @@ def check_board(context):
     expect_paper(page, "#d2ebdf")
     peer = context.new_page()
     peer.goto(f"{BASE}/boards.html")
+    expect(peer.locator("html")).to_have_attribute("data-theme", "light")
     peer.evaluate("localStorage.setItem('boards:paper', 'warm')")
-    expect(picker).to_have_value("#2b231e")
-    expect_paper(page, "#2b231e")
-    assert peer.evaluate("localStorage.getItem('boards:paper')") == "#2b231e"
+    expect(picker).to_have_value("#fff3e0")
+    expect_paper(page, "#fff3e0")
+    assert peer.evaluate("localStorage.getItem('boards:paper')") == "#fff3e0"
     peer.close()
     light.check()
     close_menu_settings(page)

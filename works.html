@@ -3,6 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <script src="mathh-accent.js"></script>
+<script src="mathh-linked-theme.js"></script>
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="icon" href="favicon.ico" sizes="any">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -21,6 +22,7 @@
    текущее задание картинкой (общий trainer-tasks.js), справа — лист
    работы. Ученик получает ссылку на work.html. */
 .wrap{max-width:1040px;margin:0 auto;}
+html[data-mathh-linked-theme] #themeToggle{display:none;}
 body.editing .wrap{max-width:1440px;}
 /* в конструкторе круглые кнопки в углах уезжают вместе со страницей: иначе
    они ложатся поверх прилипшей панели тренажёра и листа работы */
@@ -637,7 +639,15 @@ function applyTheme(t, persist){
   if (persist) { try { localStorage.setItem('theme', t); } catch (e) {} }
 }
 applyTheme(curTheme(), false);
-themeBtn.addEventListener('click', () => { applyTheme(curTheme() === 'dark' ? 'light' : 'dark', true); if (!$('scrEdit').hidden) renderTasks(); });
+themeBtn.addEventListener('click', () => {
+  if (window.mathhLinkedAppearance) return;
+  applyTheme(curTheme() === 'dark' ? 'light' : 'dark', true);
+  if (!$('scrEdit').hidden) renderTasks();
+});
+window.addEventListener('mathh:linked-theme', () => {
+  applyTheme(curTheme(), false);
+  if (!$('scrEdit').hidden) renderTasks();
+});
 
 function toast(msg, ms){
   const t = $('toast'); t.textContent = msg; t.classList.remove('act'); t.classList.add('show');
@@ -1462,7 +1472,7 @@ async function shootThemes(win, el, info, opts){
       shots[t] = await captureTrainerNode(el, info, opts);
     }
   } finally {
-    try { await setFrameTheme(win, was); } catch (e) {}
+    try { await setFrameTheme(win, win.mathhLinkedAppearance?.mode || was); } catch (e) {}
     noAnim.remove();
   }
   return shots;

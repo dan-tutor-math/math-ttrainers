@@ -127,7 +127,88 @@
     };
   }
 
-  function mountAccent(themeRow) {
+  function mountThemeProfile(heading, boardPage, syncChoices) {
+    const profile = window.MathhThemeProfile;
+    const group = document.createElement('div');
+    group.className = 'field-theme-scope';
+    heading.after(group);
+    const target = makeSelect('Изменять тему', 'fieldThemeScope', [
+      { id: 'board', title: 'Только для этой доски' },
+      { id: 'student', title: 'Для ученика' }
+    ], () => {
+      error.textContent = '';
+      syncChoices();
+    });
+    const select = target.row.querySelector('select');
+    const source = document.createElement('div');
+    source.id = 'fieldThemeScopeSource';
+    const reset = document.createElement('button');
+    reset.id = 'fieldThemeScopeReset';
+    reset.className = 'field-accent-reset';
+    reset.type = 'button';
+    const useStudent = document.createElement('button');
+    useStudent.className = 'field-accent-reset';
+    useStudent.type = 'button';
+    useStudent.textContent = 'Использовать тему ученика на этой доске';
+    group.append(target.row, source, reset, useStudent);
+    const error = document.createElement('div');
+    error.className = 'field-profile-error field-setting-global';
+    error.setAttribute('role', 'status');
+    group.after(error);
+
+    let boardId;
+    let studentId;
+    let revision = 0;
+    function scope() {
+      const info = profile.info();
+      if (!info.board) return 'home';
+      return select.value === 'student' && info.studentId ? 'student' : 'board';
+    }
+    function refresh() {
+      const info = profile.info();
+      if (boardId !== info.boardId || studentId !== info.studentId) {
+        select.value = 'board';
+        error.textContent = '';
+        revision++;
+      }
+      boardId = info.boardId;
+      studentId = info.studentId;
+      heading.parentElement.toggleAttribute('data-readonly-theme', info.canWrite === false);
+      group.hidden = !boardPage || !info.board || !!window.mathhLinkedAppearance;
+      if (group.hidden) return;
+      target.row.hidden = !studentId || !info.canWrite;
+      select.options[1].textContent = info.studentName ? 'Для ученика · ' + info.studentName : 'Для ученика';
+      const editingStudent = scope() === 'student';
+      source.textContent = info.scope === 'board' ? 'У этой доски своя тема.'
+        : info.scope === 'student' ? 'На доске тема ученика.' : 'На доске тема с главной.';
+      reset.hidden = !info.canWrite || !(editingStudent ? info.hasStudent : info.hasBoard);
+      reset.textContent = editingStudent ? 'Вернуть ученику тему с главной'
+        : info.hasStudent ? 'Использовать тему ученика' : 'Использовать тему с главной';
+      useStudent.hidden = !info.canWrite || !editingStudent || !info.hasBoard;
+    }
+
+    async function save(change) {
+      // Ошибка от прежней доски не должна всплывать поверх настроек нового занятия.
+      const current = ++revision;
+      error.textContent = '';
+      try { await change(); }
+      catch (reason) {
+        if (current === revision) {
+          error.textContent = 'Не удалось сохранить тему. ' + (reason?.message || 'Попробуйте ещё раз.');
+          syncChoices();
+        }
+      }
+    }
+    reset.addEventListener('click', () => save(() => profile.reset(scope())));
+    useStudent.addEventListener('click', () => save(() => profile.reset('board')));
+    return {
+      refresh, scope, get:() => profile.get(scope()),
+      write:patch => save(() => profile.write(scope(), patch)),
+      open() { select.value = 'board'; }
+    };
+  }
+
+  function mountAccent(themeRow, editProfile) {
     const accent = window.MathhAccent;
     const customKey = 'mathh:accent:lastCustom';
     const picker = document.createElement('input');
@@ -135,10 +216,18 @@
     picker.className = 'field-accent-picker';
     picker.tabIndex = -1;
     picker.setAttribute('aria-label', 'Выбрать свой оттенок');
+    function setAccent(id, color) {
+      if (window.mathhLinkedAppearance || window.MathhThemeProfile?.info().canWrite === false) return;
+      if (editProfile) {
+        editProfile.write({ accent:id ? { id, color:color || accent.colors[id] } : null });
+      } else {
+        accent.set(id, color);
+      }
+    }
     const custom = { id: 'custom', title: 'Свой цвет' };
     const choices = makeIconGroup('Цвет оформления', 'fieldAccent',
       [...MathhCatalog.subjects, custom],
-      id => accent.set(id, id === 'custom' ? picker.value : undefined),
+      id => setAccent(id, id === 'custom' ? picker.value : undefined),
       option => {
         const sample = document.createElement('span');
         sample.className = 'field-accent-sample';
@@ -161,22 +250,30 @@
       else picker.click();
     });
     function applyCustom() {
-      write(customKey, picker.value);
-      accent.set('custom', picker.value);
+      if (window.mathhLinkedAppearance || window.MathhThemeProfile?.info().canWrite === false) return;
+      if (!editProfile || editProfile.scope() === 'home') write(customKey, picker.value);
+      setAccent('custom', picker.value);
     }
-    picker.addEventListener('input', applyCustom);
+    // Пипетка генерирует много input при одном движении. В аккаунт сохраняем
+    // выбранный оттенок один раз, когда пользователь закончил выбор.
+    picker.addEventListener('input', () => {
+      if (editProfile) row.style.setProperty('--last-accent', picker.value);
+      else applyCustom();
+    });
     picker.addEventListener('change', applyCustom);
     const reset = document.createElement('button');
     reset.className = 'field-accent-reset';
     reset.type = 'button';
     reset.textContent = 'Вернуть цвет по предмету';
-    reset.addEventListener('click', () => accent.set(null));
+    reset.addEventListener('click', () => setAccent(null));
     row.append(picker, reset);
     themeRow.after(row);
 
     function sync() {
-      const current = accent.get();
-      const last = current?.id === 'custom' ? current.color : read(customKey);
+      const appearance = window.mathhLinkedAppearance || editProfile?.get();
+      const current = appearance ? appearance.accent : accent.get();
+      const last = current?.id === 'custom' ? current.color
+        : (!editProfile || editProfile.scope() === 'home') && read(customKey);
       if (/^#[0-9a-f]{6}$/i.test(last)) {
         picker.value = last;
         row.style.setProperty('--last-accent', last);
@@ -268,7 +365,11 @@
       // Старый оттенок остаётся доступен как свой цвет при первом открытии.
       const legacy = { neutral: ['#ffffff', '#22242b'], warm: ['#fff3e0', '#2b231e'], cool: ['#eaf2fa', '#162439'] };
       if (Object.hasOwn(legacy, saved)) {
-        choose(legacy[saved][root.dataset.theme === 'dark' ? 1 : 0]);
+        // Цвет бумаги хранится на устройство. При первом открытии старое значение
+        // должно превратиться в один оттенок и на тёмной, и на светлой доске.
+        const mode = window.MathhThemeProfile?.get('home').mode || read('theme') || 'system';
+        const dark = mode === 'dark' || (mode === 'system' && systemTheme.matches);
+        choose(legacy[saved][dark ? 1 : 0]);
       } else {
         show(isColor(saved) || saved === 'light' || saved === 'dark' ? saved : 'auto');
       }
@@ -321,11 +422,16 @@
     const heading = document.createElement('h2');
     heading.id = 'fieldSettingsTitle';
     heading.textContent = 'Настройки';
+    let editProfile;
     let themeChoice = savedTheme();
     const theme = makeControl('Тема', 'fieldTheme', themes, choice => {
+      if (window.mathhLinkedAppearance || window.MathhThemeProfile?.info().canWrite === false) return;
       themeChoice = choice;
-      write('theme', choice === 'system' ? null : choice);
-      applyTheme(choice);
+      if (editProfile) editProfile.write({ mode:choice });
+      else {
+        write('theme', choice === 'system' ? null : choice);
+        applyTheme(choice);
+      }
     });
     theme.setValue(themeChoice);
     heading.classList.add('field-setting-global');
@@ -352,17 +458,21 @@
     }
 
     function savedTheme() {
+      const appearance = window.mathhLinkedAppearance || editProfile?.get();
+      if (appearance) return appearance.mode;
       const value = read('theme');
       return value === 'light' || value === 'dark' ? value : 'system';
     }
 
     systemTheme.addEventListener('change', () => {
-      if (themeChoice === 'system') applyTheme(themeChoice);
+      if (!editProfile && !window.mathhLinkedAppearance && themeChoice === 'system') applyTheme(themeChoice);
     });
     function syncTheme() {
       themeChoice = savedTheme();
       theme.setValue(themeChoice);
-      applyTheme(themeChoice);
+      // Эффективную тему доски вычисляет профиль. В настройках можно тем временем
+      // редактировать тему ученика, даже если у этой доски своё оформление.
+      if (!editProfile && !window.mathhLinkedAppearance) applyTheme(themeChoice);
     }
 
     let syncPaper;
@@ -383,7 +493,16 @@
       MathhBg.onChange(background.setValue);
     }
 
-    const syncAccent = accentChoices && mountAccent(theme.row);
+    if (window.MathhThemeProfile) editProfile = mountThemeProfile(heading, board, syncChoices);
+    const syncAccent = accentChoices && mountAccent(theme.row, editProfile);
+    function syncChoices() {
+      editProfile?.refresh();
+      syncTheme();
+      if (syncAccent) syncAccent();
+    }
+    syncChoices();
+    window.addEventListener('mathh:theme-profile', syncChoices);
+    window.addEventListener('mathh:linked-theme', syncChoices);
     const movePanel = menu && window.MathhFlyout?.(panel, trigger);
     function showPanel(open, animate) {
       if (!movePanel) { panel.hidden = !open; return; }
@@ -398,11 +517,10 @@
       if (!open && returnFocus) trigger.focus({ preventScroll: true });
       showPanel(open, animate);
       if (open) {
-        if (syncAccent) syncAccent();
+        editProfile?.open();
+        syncChoices();
         if (gridPattern) gridPattern.setValue(boardGridPattern(window.getCurrentBoard()));
-        themeChoice = savedTheme();
-        theme.setValue(themeChoice);
-        const firstControl = restricted() ? effectsControl : theme;
+        const firstControl = restricted() || window.mathhLinkedAppearance ? effectsControl : theme;
         firstControl?.focus();
         panel.scrollTop = 0;
       }
