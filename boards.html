@@ -1287,7 +1287,9 @@ function resolveBasketTexInHtml(html){
   const tmp = document.createElement('div');
   tmp.innerHTML = html;
   resolveBasketTex(tmp);
-  return tmp.innerHTML;
+  // Снимок читается XML-парсером SVG: у img и br тоже должен быть закрывающий тег.
+  const xml = new XMLSerializer();
+  return Array.from(tmp.childNodes, node => xml.serializeToString(node)).join('');
 }
 </script>
 <!-- ═══════════════ экран 1: список папок и досок ═══════════════ -->

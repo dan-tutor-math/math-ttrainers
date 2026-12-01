@@ -231,6 +231,33 @@
     return { text: '', html: '<img class="basket-img" src="' + escapeHtml(src) + '" alt="' + escapeHtml(alt) + '">' };
   }
 
+  // Чертежи с этой меткой нужны для решения. Доска заново открывает карточку
+  // как отдельное SVG-изображение, в котором относительные ссылки не загружаются.
+  function walkFigure(node){
+    const vector = node.localName === 'svg';
+    const width = vector ? node.viewBox.baseVal.width : node.naturalWidth;
+    const height = vector ? node.viewBox.baseVal.height : node.naturalHeight;
+    if (!width || !height) return walkImg(node);
+    const img = document.createElement('img');
+    if (vector) {
+      const svg = node.cloneNode(true);
+      svg.removeAttribute('class');
+      img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(new XMLSerializer().serializeToString(svg));
+    } else {
+      const canvas = document.createElement('canvas');
+      canvas.width = width;
+      canvas.height = height;
+      canvas.getContext('2d').drawImage(node, 0, 0);
+      img.src = canvas.toDataURL('image/png');
+    }
+    const scale = Math.min(240 / width, 270 / height);
+    img.width = Math.round(width * scale);
+    img.height = Math.round(height * scale);
+    img.alt = node.getAttribute('aria-label') || node.getAttribute('alt') || '';
+    img.style.cssText = 'display:block;max-width:100%;height:auto;margin:10px auto;background:white;';
+    return { text:'', html:new XMLSerializer().serializeToString(img) };
+  }
+
   // достаёт LaTeX-исходник из mathml-аннотации внутри узла .katex и
   // оборачивает его в «отложенный» плейсхолдер — сам текст формулы в HTML
   // ещё не появится, его дорисует KaTeX на странице показа/печати/доски
@@ -251,6 +278,7 @@
     }
     if (node.nodeType !== 1) return { text: '', html: '' };
 
+    if (node.matches('img[data-basket-figure],svg[data-basket-figure]')) return walkFigure(node);
     if (matchesAny(node, TEX_SELECTORS)) return texFromKatexNode(node);
 
     if (matchesAny(node, STRIP_SELECTORS) || matchesAny(node, GRAPHIC_STRIP_SELECTORS)) {
@@ -274,6 +302,10 @@
     // становилось «log28». В HTML остаются sub/sup, в тексте — юникодные
     // индексы, а если внутри не только цифры — «_(…)» и «^(…)»
     if (node.tagName === 'SUB' || node.tagName === 'SUP') return walkScript(node, node.tagName === 'SUP');
+    if (node.tagName === 'VAR') {
+      const label = walkChildren(node);
+      return { text:label.text, html:'<var>' + label.html + '</var>' };
+    }
     if (node.tagName === 'TABLE') return walkTable(node);
     if (node.tagName === 'IMG') return walkImg(node);
 

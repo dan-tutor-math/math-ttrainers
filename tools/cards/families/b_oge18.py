@@ -39,7 +39,9 @@ def collect(page, slug, limit=None):
                 raw["err"] = "нет в банке OGE18_FIPI"
             else:
                 raw["bank"] = {"ans": t["ans"], "checked": t.get("checked")}
-                c = conv(page, flatten_tables(t["prompt"]))
+                # Формат карточек сохраняет курсив через i.
+                prompt = t["prompt"].replace("<var>", "<i>").replace("</var>", "</i>")
+                c = conv(page, flatten_tables(prompt))
                 # условие — из банка, а не с живой страницы (там кнопки и поле ответа)
                 raw.update(html=c["html"], figs=c["figs"], tables=c["tables"], tex=c["tex"])
                 raw["solution"] = [conv(page, s)["html"] for s in t["sol"]]
@@ -52,6 +54,8 @@ def normalize(raw):
     card["n"], card["slug"] = 18, "oge18"
     if not card["figs"]:
         raise Skip("в условии нет рисунка")
+    for figure in card["figs"]:
+        figure["maxw"] = min(240, round(270 * figure["w"] / figure["h"]))
     a = card["answer"]
     if a["kind"] != "fields" or abs(float(a["fields"][0]["value"]) - float(raw["bank"]["ans"])) > 1e-9:
         raise Skip("ответ страницы %s не совпал с банком %s" % (a.get("value"), raw["bank"]["ans"]))

@@ -332,9 +332,9 @@ function taskPaperRegions(root){
     }
     // У живого поля и кнопки доска сама рисует фон и подпись.
     if (el.matches('input.answer-input, button.check-btn, [data-bd-check]')) return;
-    const plain = el.matches('p,b,strong,i,em,span,br,sub,sup') && !el.className &&
+    const plain = el.matches('p,b,strong,i,em,var,span,br,sub,sup') && !el.className &&
       !el.style.color && !el.style.backgroundColor && root.ownerDocument.defaultView.getComputedStyle(el).backgroundImage === 'none';
-    if (plain || el.matches('#questionPromptText, #sourceNote, .input-answer-row')){
+    if (plain || el.matches('#questionPromptText, #sourceNote, .input-answer-row, .oge18-paper')){
       Array.from(el.children).forEach(visit);
       return;
     }

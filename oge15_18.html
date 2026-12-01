@@ -395,6 +395,11 @@ html.katex-fonts-ready .katex{visibility:visible}
 .fipi-fig{display:block;max-width:min(100%,360px);margin:10px auto 0;border-radius:10px;background:#fff;}
 :root[data-theme="dark"] .fipi-fig{filter:invert(.88) hue-rotate(180deg);}
 .geom-figure{display:block;max-width:min(100%,360px);height:auto;margin:10px auto 0;color:var(--pencil);font:600 14px var(--font-ui);}
+.oge18-paper{display:flex;justify-content:center;margin:12px 0 2px;}
+.oge18-paper > :is(img,svg){display:block;width:min(240px,100%);height:auto;max-height:270px;object-fit:contain;margin:0;background:#fff;border:0;border-radius:0;}
+:root[data-theme="dark"] .oge18-paper > :is(img,svg){filter:none;}
+.prompt:has(.oge18-paper) var,.example-history-prompt:has(.oge18-paper) var{font-family:Georgia,"Times New Roman",serif;}
+
 
 /* ─── ввод числового ответа ─── */
 .input-answer-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap;}
@@ -897,15 +902,11 @@ function gen_demo17(){
   };
 }
 function gen_demo18(){
-  const C = 30, cols = 6, rows = 5, W = cols * C, H = rows * C;
-  let grid = '';
-  for (let i = 0; i <= cols; i++) grid += `M${i * C} 0V${H}`;
-  for (let j = 0; j <= rows; j++) grid += `M0 ${j * C}H${W}`;
-  // точки на узлах: (1; 1) и (5; 4), если считать клетки от левого нижнего угла
-  const svg = `<svg viewBox="-2 -2 ${W + 4} ${H + 4}" width="${W + 4}" height="${H + 4}" style="${DEMO_FIG_STYLE}" role="img" aria-label="две точки на клетчатой бумаге">
-    <path d="${grid}" stroke="var(--muted-2)" stroke-width="1" fill="none"/>
-    <circle cx="${1 * C}" cy="${H - 1 * C}" r="3.6" fill="var(--pencil)"/>
-    <circle cx="${5 * C}" cy="${H - 4 * C}" r="3.6" fill="var(--pencil)"/>
+  // Контуры из оригинала ФИПИ, ОГЭ 2027, математика, с. 13. Сохраняем их
+  // векторными, чтобы две точки и тонкие линии выдерживали увеличение на доске.
+  const svg = `<svg viewBox="-2 -2 115 97" width="230" height="194" role="img" aria-label="Две точки на клетчатой бумаге">
+    <path d="M-0.000,0.000L110.812,0.000M-0.000,18.379L110.812,18.379M-0.000,36.965L110.812,36.965M-0.000,55.551L110.812,55.551M-0.000,73.930L110.812,73.930M-0.000,92.516L110.812,92.516M36.841,0.000L36.841,92.515M18.297,0.000L18.297,92.515M55.385,0.000L55.385,92.515M73.930,0.000L73.930,92.515M110.812,0.000L110.812,92.515M92.267,0.000L92.267,92.515M0.000,0.000L0.000,92.515" fill="none" stroke="black" stroke-width=".34"/>
+    <path d="M20.159,73.930C20.159,74.965 19.331,75.793 18.296,75.793C17.510,75.793 16.682,74.965 16.682,73.930C16.682,73.144 17.510,72.316 18.296,72.316C19.331,72.316 20.159,73.144 20.159,73.930Z M94.089,18.379C94.089,19.414 93.261,20.242 92.268,20.242C91.440,20.242 90.612,19.414 90.612,18.379C90.612,17.593 91.440,16.765 92.268,16.765C93.261,16.765 94.089,17.593 94.089,18.379Z" fill="black" stroke="black" stroke-width=".142"/>
   </svg>`;
   return {
     prompt: `На клетчатой бумаге с размером клетки 1×1 изображены две точки. Найдите расстояние между ними.${svg}`,
@@ -923,7 +924,7 @@ function gen_grid_area(){
   for (let j = 0; j <= rows; j++) gridLines += `<line x1="0" y1="${j * cell}" x2="${W}" y2="${j * cell}" stroke="var(--grid)" stroke-width="1"/>`;
   const x0 = cell, y0 = H - cell;
   const p1 = [x0, y0], p2 = [x0 + w * cell, y0], p3 = [x0, y0 - h * cell];
-  const tri = `<polygon points="${p1.join(',')} ${p2.join(',')} ${p3.join(',')}" fill="var(--hl-14)" stroke="var(--ink)" stroke-width="2"/>`;
+  const tri = `<polygon points="${p1.join(',')} ${p2.join(',')} ${p3.join(',')}" fill="none" stroke="var(--ink)" stroke-width="2"/>`;
   const svg = `<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" style="${DEMO_FIG_STYLE}">${gridLines}${tri}</svg>`;
   return {
     prompt: `На клетчатой бумаге с размером клетки 1×1 изображён треугольник. Найдите его площадь.${svg}`,
@@ -972,9 +973,26 @@ function bankGeometry(k, t){
   if (t.img || k.n !== 16) return geomTask(k, t.a, t.img);
   return geomTask(k, t.a, bankFigures.get(figureKey(k.id, t.a)), GF.schematic(k.id, t.a));
 }
+function isGridMode(id){
+  return id === 'grid' || id === 'demo18' || !!id?.startsWith('fipi18_');
+}
+function compactGridTask(){
+  return isGridMode(curMode) && matchMedia('(max-width:720px)').matches;
+}
+function gridPrompt(id, prompt, fipi){
+  if (!isGridMode(id)) return prompt;
+  if (prompt.includes('class="oge18-paper"')) return prompt;
+  // В истории и старых снимках урока ещё встречается табличная вёрстка банка.
+  if (prompt.includes('<table')) {
+    const src = prompt.match(/class="fipi-fig" src="([^"]+)"/)?.[1];
+    const entry = FIPI18_BANK?.tasks.find(t => t.fipi === fipi || (src && t.prompt.includes(src)));
+    return entry?.prompt || prompt;
+  }
+  return GF.gridPaper(prompt);
+}
 function restoredBankPrompt(mode, task){
   // В сохранённом задании ФИПИ мог остаться старый текст без чертежа.
-  if (mode?.kind?.n !== 16 || !task.fipi || /class="(?:fipi-fig|geom-figure)"/.test(task.prompt)) return task.prompt;
+  if (mode?.kind?.n !== 16 || !task.fipi || /class="(?:fipi-fig|geom-figure)"/.test(task.prompt)) return gridPrompt(mode?.id, task.prompt, task.fipi);
   const t = FIPI_BANK?.tasks.find(t => t.fipi === task.fipi && t.k === mode.id);
   return t ? bankGeometry(mode.kind, t).prompt : task.prompt;
 }
@@ -1025,7 +1043,7 @@ if (FIPI_BANK && window.FipiMix && GK) {
 const FIPI18_BANK=window.OGE18_FIPI || null;
 function fipiTask(t){return Object.assign({prompt:t.prompt,correctValue:t.ans,explain:sol(t.sol)},t.checked?{}:{unchecked:true});}
 if(FIPI18_BANK && window.FipiMix){
- const titles={triangle_ratio:'Отношение отрезков треугольника',parallelogram_area:'Площадь параллелограмма',trapezoid_area:'Площадь трапеции',triangle_midline:'Средняя линия треугольника',figure_length:'Длина отрезка',rhombus_area:'Площадь ромба',triangle_area:'Площадь треугольника',triangle_long_leg:'Больший катет',circle_ratio:'Радиус и диаметр окружности',trapezoid_midline:'Средняя линия трапеции',rhombus_diagonal:'Диагональ ромба',point_distance:'Расстояние между точками'};
+ const titles={triangle_ratio:'Отношение отрезков треугольника',parallelogram_area:'Площадь параллелограмма',trapezoid_area:'Площадь трапеции',triangle_midline:'Средняя линия треугольника',figure_length:'Длина отрезка',rhombus_area:'Площадь ромба',triangle_area:'Площадь треугольника',triangle_long_leg:'Больший катет',circle_ratio:'Отношение площадей кругов',trapezoid_midline:'Средняя линия трапеции',rhombus_diagonal:'Диагональ ромба',point_distance:'Расстояние между точками'};
  const group=GROUPS.find(g=>g.title==='№18. Клетчатая бумага');
  Object.entries(titles).forEach(([kind,title])=>{
   const list=FIPI18_BANK.tasks.filter(t=>t.kind===kind && (t.checked||FIPI_ALL));if(!list.length)return;
@@ -1206,7 +1224,7 @@ function renderExampleHistory() {
     body.className = 'example-history-body';
     const prompt = document.createElement('span');
     prompt.className = 'example-history-prompt';
-    prompt.innerHTML = h.prompt;
+    prompt.innerHTML = gridPrompt(curMode, h.prompt);
     body.appendChild(prompt);
     if (h.answer) {
       const answer = document.createElement('span');
@@ -1437,7 +1455,13 @@ els.refreshBtn.onclick = () => { if (curSubMode !== 'learn') newTask(); };
 if (window.TaskNav) TaskNav.mount({ key: () => curMode, next: () => newTask(), current: () => curTask });
 
 els.basketAddBtn = document.getElementById('basketAddBtn');
-els.basketAddBtn.onclick = () => {
+els.basketAddBtn.onclick = async () => {
+  const img = els.questionPromptText.querySelector('img[data-basket-figure]');
+  if (img && !img.naturalWidth) {
+    try { await img.decode(); }
+    catch { alert('Не удалось загрузить чертёж. Попробуйте добавить задание ещё раз.'); return; }
+    if (!els.questionPromptText.contains(img)) return;
+  }
   const rich = window.Basket ? window.Basket.extractFromSelectorsRich(['#questionPanel']) : null;
   if (!rich || !rich.text) return;
   window.Basket.add({ trainerId: 'oge15_18', modeTitle: els.taskTitle.textContent, text: rich.text, html: rich.html });
@@ -1496,7 +1520,8 @@ function renderCurrentTask() {
   els.answerInput.classList.remove('good', 'bad', 'shake');
   els.answerInput.disabled = false;
   els.checkAnswerBtn.disabled = false;
-  setTimeout(() => els.answerInput.focus(), 30);
+  // На узком экране сначала нужен весь чертёж. Поле открывает клавиатуру по касанию.
+  if (!compactGridTask()) setTimeout(() => els.answerInput.focus(), 30);
 
   els.mainPanel.style.display = 'none';
   els.explainBox.style.display = 'none';
@@ -1634,7 +1659,7 @@ function finishTask(isFreshSolve, solvedOk) {
 els.nextBtn.onclick = newTask;
 
 /* ───────── плавающая клавиатура ───────── */
-let keypadOpen = true;
+let keypadOpen;
 function setupFloatingKeypad(){
   // раскладка одна на все тренажёры — keypad.js
   const kb = document.getElementById('keypadButtons');
@@ -1703,8 +1728,9 @@ function syncKeypadVisibility(){
   const needsInput = els.taskArea.style.display !== 'none' &&
     els.questionPanel.style.display !== 'none' &&
     !els.answerInput.disabled;
-  document.getElementById('keypadFloat').style.display = (needsInput && keypadOpen) ? 'block' : 'none';
-  document.getElementById('kpToggle').style.display = (needsInput && !keypadOpen) ? 'flex' : 'none';
+  const showKeys = keypadOpen ?? !compactGridTask();
+  document.getElementById('keypadFloat').style.display = (needsInput && showKeys) ? 'block' : 'none';
+  document.getElementById('kpToggle').style.display = (needsInput && !showKeys) ? 'flex' : 'none';
 }
 setupFloatingKeypad();
 

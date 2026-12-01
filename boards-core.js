@@ -4849,8 +4849,7 @@ function renderImageObject(c, obj, camv){
   // Вне основной камеры живых элементов нет (PDF, миниатюры, кеш холста).
   // Перекрываем старые кнопки только по сохранённым координатам.
   if (activeCam !== cam && (obj.task || obj.sol)){
-    drawTaskFace(c, obj, p0.x, p0.y, w, h);
-    if (obj.task) drawTaskStateForExport(c, obj, p0.x, p0.y, w, h);
+    drawTaskFace(c, obj, p0.x, p0.y, w, h, true);
   }
   c.restore();
 }
@@ -9298,6 +9297,7 @@ function taskLayer(){
        сразу над холстом и под любой панелью */
     #bdTaskLayer{position:absolute;inset:0;left:var(--bd-inset,0px);z-index:1;pointer-events:none;overflow:hidden;}
     .bd-task{position:absolute;pointer-events:none;}
+    .bd-task-face{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);}
     .bd-task-in{position:absolute;box-sizing:border-box;pointer-events:auto;margin:0;padding:0 .35em;
       border:2px solid color-mix(in srgb,var(--pencil) 27%,var(--bg));background:var(--bg);color:var(--pencil);text-align:center;outline:none;
       font-weight:600;font-family:inherit;font-size:inherit;line-height:1;min-width:0;}
@@ -9383,7 +9383,10 @@ function buildTaskOverlay(obj){
   const root = document.createElement('div');
   root.className = 'bd-task';
   root.dataset.id = obj.id;
-  const rec = { root, inputs: [], opts: [], check: null, msg: null, sig: null };
+  const face = document.createElement('div');
+  face.className = 'bd-task-face';
+  root.appendChild(face);
+  const rec = { root, face, inputs: [], opts: [], check: null, msg: null, sig: null };
   const id = obj.id;
   if (obj.gen) buildMoreButton(rec, id);
   if (obj.sol) buildSolutionToggle(rec, obj);
@@ -9421,7 +9424,7 @@ function buildTaskOverlay(obj){
       // №108: своя клавиатура с √ / ± ; — системной цифровой этих знаков
       // нет, а «да/нет» и слова набирают буквами, им она не нужна
       if (window.BoardAnswerPad && !isText) BoardAnswerPad.attach(inp, { onCheck: () => taskCheck(id) });
-      root.appendChild(inp);
+      face.appendChild(inp);
       rec.inputs.push(inp);
     });
   } else {
@@ -9431,7 +9434,7 @@ function buildTaskOverlay(obj){
       b.title = t.kind === 'multi' ? 'Отметить' : 'Выбрать этот вариант';
       taskPlace(b, r);
       b.addEventListener('click', () => taskPick(id, i));
-      root.appendChild(b);
+      face.appendChild(b);
       rec.opts.push(b);
     });
   }
@@ -9440,7 +9443,7 @@ function buildTaskOverlay(obj){
     b.type = 'button'; b.className = 'bd-task-btn'; b.textContent = hot.checkText || 'Проверить';
     taskPlace(b, hot.check);
     b.addEventListener('click', () => taskCheck(id));
-    root.appendChild(b);
+    face.appendChild(b);
     rec.check = b;
   }
   const reset = document.createElement('button');
@@ -9479,11 +9482,11 @@ function buildSolutionToggle(rec, obj){
   img.draggable = false;
   setImgSrc(img, obj.sol.src);
   panel.appendChild(img);
-  rec.root.appendChild(btn);
+  rec.face.appendChild(btn);
   rec.root.appendChild(panel);
   rec.solBtn = btn; rec.solPanel = panel; rec.solOpen = null;
 }
-function syncSolutionToggle(rec, o, sw, sh){
+function syncSolutionToggle(rec, o, sw, sh, cardHeight){
   if (!rec.solBtn) return;
   const open = !!o.sol.open;
   if (rec.solOpen !== open){
@@ -9501,7 +9504,7 @@ function syncSolutionToggle(rec, o, sw, sh){
     const pw = o.sol.css.w * k;
     rec.solPanel.style.width = pw + 'px';
     rec.solPanel.style.borderRadius = ((o.sol.card && o.sol.card.r ? o.sol.card.r : 0.02) * pw) + 'px';
-    rec.solPanel.style.top = (sh + Math.max(4, 10 * k)) + 'px';
+    rec.solPanel.style.top = (cardHeight + Math.max(4, 10 * k)) + 'px';
   }
 }
 function taskToggleSolution(id){
@@ -10100,17 +10103,23 @@ function syncTaskOverlays(){
       root.style.visibility = taskWidthPreview.has(o.id) ? 'hidden' : '';
       root.style.width = sw + 'px'; root.style.height = sh + 'px';
       if (o.gen) root.classList.toggle('more-in', taskMoreBlocked(o));
-      if (hasSol) syncSolutionToggle(rec, o, sw, sh);
+      // Места ответа и проверки заданы в координатах исходного снимка.
+      // При повороте вместе с ним вращается только этот слой, меню остаётся прямым.
+      const turns = o.css?.quarterTurns || 0;
+      const fw = turns % 2 ? sh : sw, fh = turns % 2 ? sw : sh;
+      rec.face.style.width = fw + 'px'; rec.face.style.height = fh + 'px';
+      rec.face.style.transform = turns ? 'translate(-50%,-50%) rotate(' + (turns * 90) + 'deg)' : '';
+      if (hasSol) syncSolutionToggle(rec, o, fw, fh, sh);
       if (window.BoardMemory) window.BoardMemory.markTask(rec.root, o);
       // шрифт и скругления — в масштабе картинки: сколько экранных пикселей
       // приходится на один CSS-пиксель тренажёра
       if (!live) continue;
-      const k = sw / (o.task.hot.w || sw);
+      const k = fw / (o.task.hot.w || fw);
       const sty = o.task.hot.style || {};
-      const fh = (rec.inputs[0] && o.task.hot.fields[0]) ? o.task.hot.fields[0].h * sh : 0;
-      root.style.fontSize = Math.max(6, fh ? fh * 0.46 : 16 * k) + 'px';
+      const inputH = (rec.inputs[0] && o.task.hot.fields[0]) ? o.task.hot.fields[0].h * fh : 0;
+      root.style.fontSize = Math.max(6, inputH ? inputH * 0.46 : 16 * k) + 'px';
       rec.inputs.forEach(inp => { inp.style.borderRadius = ((sty.inRadius != null ? sty.inRadius : 10) * k) + 'px'; inp.style.borderWidth = Math.max(1, 2 * k) + 'px'; });
-      if (rec.check){ rec.check.style.borderRadius = ((sty.btnRadius != null ? sty.btnRadius : 10) * k) + 'px'; rec.check.style.fontSize = Math.max(6, (o.task.hot.check.h * sh) * 0.4) + 'px'; }
+      if (rec.check){ rec.check.style.borderRadius = ((sty.btnRadius != null ? sty.btnRadius : 10) * k) + 'px'; rec.check.style.fontSize = Math.max(6, (o.task.hot.check.h * fh) * 0.4) + 'px'; }
       rec.opts.forEach(b => { b.style.borderRadius = (12 * k) + 'px'; b.style.borderWidth = Math.max(1.5, 2.5 * k) + 'px'; });
     }
   }
@@ -10132,15 +10141,22 @@ function syncTaskOverlays(){
 
 // Для рисунка используем ту же палитру, что и у живых кнопок и полей.
 // Рисуем только поверх сохранённых мест управления в снимке задания.
-function drawTaskFace(c, obj, x, y, w, h){
+function drawTaskFace(c, obj, x, y, w, h, withState = false){
   const hot = obj.task && obj.task.hot;
   const sol = obj.sol && obj.sol.hot;
   if (!hot && !sol) return;
+  c.save();
+  const turns = obj.css?.quarterTurns || 0;
+  if (turns){
+    c.translate(x + w / 2, y + h / 2);
+    c.rotate(turns * Math.PI / 2);
+    if (turns % 2) [w, h] = [h, w];
+    x = -w / 2; y = -h / 2;
+  }
   const sty = hot?.style || {};
   const k = w / (hot?.w || w);
   const font = sty.font || UI_FONT_FAMILY;
   const accent = themeVar('--ink'), surface = themeVar('--bg');
-  c.save();
   c.textAlign = 'center'; c.textBaseline = 'middle';
   if (hot && hot.check && obj.task.kind !== 'choice'){
     const q = hot.check, qx = x + q.x * w, qy = y + q.y * h, qw = q.w * w, qh = q.h * h;
@@ -10176,6 +10192,7 @@ function drawTaskFace(c, obj, x, y, w, h){
       c.fillText(val || '?', qx + qw / 2, qy + qh / 2, qw * 0.92);
     });
   }
+  if (withState && hot) drawTaskStateForExport(c, obj, x, y, w, h);
   c.restore();
 }
 // выгрузка PNG/PDF: живых элементов там нет — рисуем состояние на холсте
@@ -11958,7 +11975,9 @@ async function rotateSelectedImage(dir){
   const cx = p.x + obj.w / 2, cy = p.y + obj.h / 2;
   const nw = obj.h, nh = obj.w;
   obj.src = res.src;
-  if ((obj.task || obj.sol) && obj.css){
+  if (obj.task || obj.sol){
+    obj.css ??= {};
+    obj.css.quarterTurns = ((obj.css.quarterTurns || 0) + dir + 4) % 4;
     // После физического поворота PNG чертёж уже находится в других координатах.
     // До новой компоновки безопасна только внешняя рамка.
     delete obj.css.paperRects;

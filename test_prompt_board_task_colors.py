@@ -35,19 +35,20 @@ def region(image, box):
     return image.crop((round(x1*w), round(y1*h), round(x2*w), round(y2*h)))
 
 
-def diagram(card):
+def diagram(card, box):
     # В этой области CFCA33 целиком видны бумага, сетка и четыре вершины ромба.
-    image = region(photo(card), (.24, .12, .76, .365))
+    image = region(photo(card), box)
     assert sum(image.convert("L").histogram()[:85]) > 12, "Чёрные линии чертежа не найдены"
     assert image.convert("L").point(lambda x: 255 if x >= 238 else 0).getbbox(), "Белый фон чертежа потерян"
     return image
 
 
-def verify_body(card, dark):
+def verify_body(card, layout, dark):
     image = photo(card)
-    # Свободная поверхность справа от кнопки и строки самого вопроса.
-    area = region(image, (.76, .62, .91, .69)).convert("L")
-    text = region(image, (.07, .407, .88, .554)).convert("L")
+    # Поле рядом с чертежом должно менять цвет вместе с текстовой частью.
+    left, top, _, bottom = layout["diagram"]
+    area = region(image, (left / 3, top, left * 2 / 3, bottom)).convert("L")
+    text = region(image, layout["question"]).convert("L")
     background = ImageStat.Stat(area).median[0]
     histogram = text.histogram()
     if dark:
@@ -65,7 +66,12 @@ def source_scan(page, ident):
         const doc = document.getElementById('bdTrainersIframe').contentDocument;
         const panel = doc.querySelector('#questionPanel'), img = panel.querySelector('img.fipi-fig');
         const p = panel.getBoundingClientRect(), i = img.getBoundingClientRect();
-        return {src: getCurrentBoard().objects.find(o => o.id === id).src,
+        const text = doc.createRange();
+        text.selectNodeContents(panel.querySelector('#questionPromptText'));
+        text.setEndBefore(img.closest('.oge18-paper'));
+        const t = text.getBoundingClientRect();
+        return {question:[t.left-p.left, t.top-p.top, t.right-p.left, t.bottom-p.top],
+          src: getCurrentBoard().objects.find(o => o.id === id).src,
           width: p.width, x: i.left-p.left, y:i.top-p.top, w:i.width, h:i.height,
           radius:parseFloat(doc.defaultView.getComputedStyle(img).borderTopLeftRadius) || 0};
     }""", ident)
@@ -78,7 +84,14 @@ def source_scan(page, ident):
                                            fill=255)
     scan = Image.composite(scan, Image.new("RGB", scan.size), mask)
     assert sum(scan.convert("L").histogram()[245:]) > w*h/3, "Бумага скана изменила цвет"
-    return scan
+    def normalized(box):
+        return tuple(v * scale / size for v, size in zip(box, (image.width, image.height) * 2))
+
+    # Пиксельный край маски может сглаживаться с окружающей темой.
+    left, top = data["x"], data["y"]
+    layout = {"question": normalized(data["question"]),
+              "diagram": normalized((left + 2, top + 2, left + data["w"] - 2, top + data["h"] - 2))}
+    return scan, layout
 
 
 def expect_green(button):
@@ -143,15 +156,15 @@ def center_card(page, ident):
     return page.locator(f'.bd-task[data-id="{ident}"]')
 
 
-def check_card(page, ident, label, legacy=False):
+def check_card(page, ident, label, layout, legacy=False):
     root = center_card(page, ident)
     check = root.get_by_role("button", name="Проверить")
     solution = root.locator('.bd-task-solbtn')
     field = root.locator('input').first
     expect(solution).to_have_text("Показать решение и ответ")
-    original_graph = diagram(root)
+    original_graph = diagram(root, layout["diagram"])
     if not legacy:
-        verify_body(root, dark=False)
+        verify_body(root, layout, dark=False)
     light_shell = shell_pixel(page, ident, legacy)
     blue_check = photo(check)
     field.fill("2")
@@ -165,7 +178,7 @@ def check_card(page, ident, label, legacy=False):
     expect_green(check)
     expect_green(solution)
     assert ImageChops.difference(blue_check, photo(check)).getbbox()
-    assert not ImageChops.difference(original_graph, diagram(root)).getbbox(), "Акцент изменил чертёж"
+    assert not ImageChops.difference(original_graph, diagram(root, layout["diagram"])).getbbox(), "Акцент изменил чертёж"
     screen_if_requested(page, f"{label}-зелёная")
     solution.click()
     expect(solution).to_have_text("Скрыть решение и ответ")
@@ -176,9 +189,9 @@ def check_card(page, ident, label, legacy=False):
     expect_green(check)
     expect_green(solution)
     expect(field).to_have_value("2")
-    assert not ImageChops.difference(original_graph, diagram(root)).getbbox(), "Тёмная тема изменила чертёж"
+    assert not ImageChops.difference(original_graph, diagram(root, layout["diagram"])).getbbox(), "Тёмная тема изменила чертёж"
     if not legacy:
-        verify_body(root, dark=True)
+        verify_body(root, layout, dark=True)
     solution.click()
     page.mouse.move(10, 540)
     expect(solution).to_have_text("Показать решение и ответ")
@@ -204,12 +217,12 @@ def add_rhombus(page, errors, engine, theme):
     assert page.evaluate(f"{board.FRAME}.contentWindow.__trainerCatalog.current().fipi") == "CFCA33"
     assert page.evaluate(f"{board.FRAME}.contentDocument.documentElement.dataset.theme") == theme
     ident = board.add(page)[0]["id"]
-    scan = source_scan(page, ident)
+    scan, layout = source_scan(page, ident)
     board.close_panel(page)
-    return ident, scan
+    return ident, scan, layout
 
 
-def check_rotated_scan(page, ident):
+def check_rotated_scan(page, ident, layout):
     def bitmap():
         src = page.evaluate("id => getCurrentBoard().objects.find(o => o.id === id).src", ident)
         return Image.open(io.BytesIO(base64.b64decode(src.split(",", 1)[1]))).convert("RGB")
@@ -220,22 +233,32 @@ def check_rotated_scan(page, ident):
     page.wait_for_function("id => !('paperRects' in getCurrentBoard().objects.find(o => o.id === id).css)", arg=ident)
     assert page.evaluate("id => getCurrentBoard().objects.find(o => o.id === id).css.frameInset", ident) == 0
     after = bitmap()
-    # После поворота исходный ромб перемещается вправо и становится вертикальным.
+    # При повороте вправо (x, y) переходит в (1 − y, x).
     expected = before.transpose(Image.Transpose.ROTATE_270)
     assert expected.size == after.size
-    box = (.635, .24, .88, .76)
+    x1, y1, x2, y2 = layout["diagram"]
+    box = (1 - y2, x1, 1 - y1, x2)
     assert not ImageChops.difference(region(expected, box), region(after, box)).getbbox()
     page.evaluate("selectedId = null; updateContextMenu(); boardsRedraw()")
     root = center_card(page, ident)
     # Место на экране, где теперь хорошо видны и линии, и бумага чертежа.
-    middle = (.68, .31, .855, .55)
-    light = region(photo(root), middle)
+    light = region(photo(root), box)
     page.evaluate("document.documentElement.dataset.theme = 'dark'")
     settled(page)
-    dark = region(photo(root), middle)
+    dark = region(photo(root), box)
     assert not ImageChops.difference(light, dark).getbbox(), "Тема испортила повёрнутый чертёж"
     hist = dark.convert("L").histogram()
     assert sum(hist[:85]) > 50 and sum(hist[238:]) > 200, "Ромб после поворота не читается"
+    field = root.locator("input").first
+    check = root.get_by_role("button", name="Проверить")
+    expect_green(check)
+    field.fill("20")
+    field.blur()
+    check.click()
+    expect(field).to_have_class(re.compile(r"\bgood\b"))
+    solution = root.locator(".bd-task-solbtn")
+    solution.click()
+    expect(root.locator(".bd-task-sol img")).to_be_visible()
 
 
 def run():
@@ -246,26 +269,26 @@ def run():
         for engine in os.getenv("MATHH_TASK_COLOR_BROWSERS", "chromium,webkit").split(","):
             with getattr(pw, engine).launch() as browser, browser.new_context(color_scheme="light") as ctx:
                 page, errors = board.open_board(ctx)
-                first, light_scan = add_rhombus(page, errors, engine, "light")
+                first, light_scan, layout = add_rhombus(page, errors, engine, "light")
                 # Постоянная белая бумага исключает ложное срабатывание теста кромки.
                 page.evaluate("document.documentElement.dataset.boardPaper='light'")
                 legacy = add_legacy_copy(page, first)
-                check_card(page, first, engine + "-новая")
-                check_card(page, legacy, engine + "-сохранённая", legacy=True)
+                check_card(page, first, engine + "-новая", layout)
+                check_card(page, legacy, engine + "-сохранённая", layout, legacy=True)
                 assert not errors, errors
                 with browser.new_context(color_scheme="dark") as dark_ctx:
                     dark_page, dark_errors = board.open_board(dark_ctx)
-                    dark_card, dark_scan = add_rhombus(dark_page, dark_errors, engine, "dark")
+                    dark_card, dark_scan, layout = add_rhombus(dark_page, dark_errors, engine, "dark")
                     assert light_scan.size == dark_scan.size
                     assert not ImageChops.difference(light_scan, dark_scan).getbbox(), "При добавлении из другой темы чертёж изменился"
                     root = center_card(dark_page, dark_card)
-                    verify_body(root, dark=True)
+                    verify_body(root, layout, dark=True)
                     dark_page.evaluate("MathhAccent.set('soc')")
                     screen_if_requested(dark_page, engine + "-добавлено-в-тёмной")
                     dark_page.evaluate("document.documentElement.dataset.theme='light'")
                     settled(dark_page)
-                    verify_body(root, dark=False)
-                    check_rotated_scan(dark_page, dark_card)
+                    verify_body(root, layout, dark=False)
+                    check_rotated_scan(dark_page, dark_card, layout)
                     assert not dark_errors, dark_errors
             print(engine, "— карточки, кнопки, решение, чертёж и ответ: готово", flush=True)
 

@@ -192,5 +192,26 @@
     },
   };
 
-  window.GeometryFigures = { schematic, gridGenerators };
+  function gridPaper(prompt){
+    const box = document.createElement('template');
+    box.innerHTML = prompt;
+    const figure = box.content.querySelector('svg');
+    if (!figure) return prompt;
+    // Снимок на доске рисует SVG отдельно от страницы. Центрируем контейнер,
+    // а цвета и шрифт задаём внутри самого SVG, включая старые сохранённые задания.
+    const paper = document.createElement('span');
+    paper.className = 'oge18-paper';
+    figure.replaceWith(paper);
+    paper.append(figure);
+    figure.setAttribute('data-basket-figure', '');
+    figure.setAttribute('role', 'img');
+    if (!figure.hasAttribute('aria-label')) figure.setAttribute('aria-label', 'Треугольник на клетчатой бумаге');
+    figure.setAttribute('style', 'color:#000;--grid:#000;--muted-2:#000;--pencil:#000;--ink:#000;font:600 14px Arial,sans-serif;background:white');
+    // Тонкая сетка оставляет контур фигуры различимым при показе экрана.
+    figure.querySelectorAll('line, path[stroke="var(--muted-2)"]').forEach(line => line.setAttribute('stroke-width', '.55'));
+    figure.querySelector('polygon[fill="var(--hl-14)"]')?.setAttribute('fill', 'none');
+    return box.innerHTML;
+  }
+
+  window.GeometryFigures = { schematic, gridGenerators, gridPaper };
 })();
