@@ -31,12 +31,21 @@
 .cabinet-link--left { left: 16px; }
 .cabinet-link--corner span, .cabinet-link--left span { display: none; }
 .corner-nav .cabinet-link { justify-content: flex-start; min-height: 40px; border-radius: 14px; }
-.bd-topbar .cabinet-link { min-height: 32px; padding: 5px 8px; }
+:where(.bl-head, .bd-topbar) .cabinet-link {
+  width: 36px;
+  aspect-ratio: 1;
+  min-height: 0;
+  padding: 0;
+  border-color: color-mix(in srgb, currentColor 22%, transparent);
+  border-radius: 9px;
+}
+.bd-topbar .cabinet-link { width: 32px; }
+.bl-head .cabinet-link span, .bd-topbar .cabinet-link span { display: none; }
 body.editing > .cabinet-link, html.ts-follower .cabinet-link { display: none; }
 .ag-card .cabinet-link { margin-top: 12px; }
 @media (max-width: 760px) {
-  .bd-topbar .cabinet-link, .bp-head .cabinet-link { width: 32px; padding: 0; }
-  .bd-topbar .cabinet-link span, .bp-head .cabinet-link span { display: none; }
+  .bp-head .cabinet-link { width: 32px; padding: 0; }
+  .bp-head .cabinet-link span { display: none; }
 }
 .dtb-show-bar .cabinet-link { color: inherit; background: transparent; border: 0; padding: 0 8px; }
 @media (max-width: 760px) {

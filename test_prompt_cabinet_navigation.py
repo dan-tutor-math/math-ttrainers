@@ -34,10 +34,16 @@ def clickable(control):
     assert not problem, f"Кнопка за краем или перекрыта: {control}, {problem}"
 
 
-def check_link(page, base):
+def check_link(page, base, icon_size=None):
     link = page.get_by_role("link", name="Кабинет", exact=True)
     expect(link).to_have_count(1)
     clickable(link)
+    if icon_size is not None:
+        expect(link.locator("svg")).to_be_visible()
+        expect(link.locator("span")).to_be_hidden()
+        expect(link).to_have_attribute("title", "Открыть кабинет в новой вкладке")
+        box = link.bounding_box()
+        assert box["width"] == box["height"] == icon_size, box
     source = page.url
     with page.expect_popup() as opened:
         link.click()
@@ -55,16 +61,16 @@ def check_boards(page, base):
     page.reload()
     page.evaluate(BOOT_JS)
     page.locator("#blGrid .bl-card").filter(has_text="Обычная").wait_for()
-    check_link(page, base)
+    check_link(page, base, icon_size=36)
     page.locator("#blGrid .bl-card").filter(has_text="Обычная").click()
     expect(page.locator("#bdName")).to_have_value("Обычная")
-    check_link(page, base)
+    check_link(page, base, icon_size=32)
     page.locator("#bdBack").click()
     page.locator('#blKindSwitch [data-kind="decks"]').click()
-    check_link(page, base)
+    check_link(page, base, icon_size=36)
     page.locator("#blGrid .bl-card").filter(has_text="Урок слайдами").click()
     expect(page.locator("#deckImpBtn")).to_be_visible()
-    check_link(page, base)
+    check_link(page, base, icon_size=32)
     for button in ["#bdBack", "#deckImpBtn", "#bdShareBtn", ".bd-topbar .rl-trigger", "#lgMenuToggle"]:
         clickable(page.locator(button))
     page.click("#lgMenuToggle")
