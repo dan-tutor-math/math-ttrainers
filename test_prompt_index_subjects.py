@@ -141,11 +141,10 @@ def main():
         check(pg.evaluate(INK) == "#9E2A47", f"акцент — малиновый ({pg.evaluate(INK)})")
         check(not pg.locator("#topics").inner_text(), "у русского задания закрыты до выбора экзамена")
         pg.click('.nav-subtab[data-id="oge"]')
-        active_tab_bg = pg.eval_on_selector(".nav-tab.active", "e => getComputedStyle(e).backgroundColor")
-        active_line = pg.locator(".nav-tab.active .tab-label").evaluate(
-            "e => getComputedStyle(e, '::after').backgroundColor")
-        check(active_tab_bg == "rgba(0, 0, 0, 0)" and active_line == "rgb(158, 42, 71)",
-              f"малиновое подчёркивание на прозрачной вкладке ({active_line}, {active_tab_bg})")
+        active_tab = pg.locator("#mainTabs button.active")
+        check(active_tab.evaluate("el => getComputedStyle(el).color") == "rgb(158, 42, 71)"
+              and pg.locator("#mainTabs .catalog-indicator.is-visible").is_visible(),
+              "выбранные «Экзамены» отмечены капсулой с малиновой подписью")
         check(pg.eval_on_selector_all("#mainTabs .nav-tab", "els => els.map(e => e.dataset.id)") == ["exams"], "у русского пока одна вкладка — «Экзамены»")
         subs = pg.eval_on_selector_all("#subTabs .nav-subtab", "els => els.map(e => [e.dataset.id, e.classList.contains('active')])")
         check(subs == [["oge", True], ["ege", False]], f"ОГЭ и ЕГЭ, открыт ОГЭ: {subs}")
@@ -157,9 +156,6 @@ def main():
         check(not any(i["soon"] for i in items), "у русского ОГЭ «скоро» больше нет")
         check(not any(i["chip"] for i in items), "у русского меток «банк ФИПИ» тоже нет (промпт №22)")
         check(items[4]["name"] == "№5. Расстановка запятых", f"названия как в rus_oge.html: {items[4]['name']}")
-        cnt = pg.inner_text(".nav-tab.active")
-        # ЕГЭ по русскому выложен (62a53bc): в счётчике вкладки 13 номеров ОГЭ + 27 ЕГЭ
-        check("40" in cnt, f"счётчик вкладки — 13 ОГЭ + 27 ЕГЭ ({cnt.strip()})")
         check(pg.evaluate("localStorage.getItem('ogeNav:subject')") == "rus", "предмет запомнен")
 
         print("4. вкладки у каждого предмета свои")
@@ -237,11 +233,56 @@ def main():
 
         ctx = new_ctx(390, 844)
         pg = new_page(ctx)
-        for s in ("math", "rus", "soc", "eng"):
+        for s in ("math", "inf", "phys", "rus", "soc", "eng"):
             go(pg, f"/index.html?subject={s}")
+            nav = pg.locator("#mainTabs button, #subTabs button")
+            labels = nav.all_inner_texts()
+            titles = nav.locator(".tab-label").all_inner_texts()
+            check(labels == titles and bool(titles), f"{s}: на вкладках только названия {labels}")
             sw = pg.evaluate("document.documentElement.scrollWidth")
             r = pg.eval_on_selector("#subjBar", "e => { const b = e.getBoundingClientRect(); return [b.left, b.right]; }")
             check(sw <= 390 and r[0] >= 0 and r[1] <= 390, f"{s}: 390 px без прокрутки, капсула в экране ({sw}, {r})")
+        go(pg, "/index.html?subject=math&exam=oge")
+        for group, target in (("subTabs", "vpr"), ("mainTabs", "grades")):
+            bar = pg.locator("#" + group)
+            indicator = bar.locator(".catalog-indicator").element_handle()
+            # Поставим переход на половину пути: капсула уже сдвинулась, но ещё
+            # не достигла цели. Так проверка не зависит от скорости записи кадров.
+            result = bar.evaluate("""(bar, id) => {
+              const pill = bar.querySelector('.catalog-indicator');
+              const position = () => new DOMMatrix(getComputedStyle(pill).transform);
+              const from = position();
+              const target = bar.querySelector('[data-id="' + id + '"]');
+              target.dispatchEvent(new MouseEvent('click', {bubbles:true, detail:1}));
+              getComputedStyle(pill).transform;
+              const move = pill.getAnimations().find(a => a.transitionProperty === 'transform');
+              if (!move) return false;
+              move.pause();
+              move.currentTime = move.effect.getTiming().duration / 2;
+              const midway = position();
+              const between = (start, pos, end) => start === end ||
+                (Math.min(start,end) < pos && pos < Math.max(start,end));
+              const ok = (from.e !== target.offsetLeft || from.f !== target.offsetTop) &&
+                between(from.e, midway.e, target.offsetLeft) && between(from.f, midway.f, target.offsetTop);
+              move.finish();
+              return ok;
+            }""", target)
+            check(result and indicator.evaluate("el => el.isConnected"),
+                  f"{group}: та же капсула проходит промежуточную позицию к {target}")
+        pg.emulate_media(reduced_motion="reduce")
+        pg.click('.nav-subtab[data-id="g5"]')
+        pg.click('.nav-subtab[data-id="g11"]')
+        instant = pg.locator("#subTabs").evaluate("""bar => {
+          const btn = bar.querySelector('button.active');
+          const pill = bar.querySelector('.catalog-indicator');
+          const pos = new DOMMatrix(getComputedStyle(pill).transform);
+          return pos.e === btn.offsetLeft && pos.f === btn.offsetTop &&
+            !pill.getAnimations().some(a => a.transitionProperty === 'transform');
+        }""")
+        check(instant, "без анимации капсула сразу занимает выбранный 11 класс")
+        pg.click('.nav-subtab[data-id="g11"]')
+        check(not pg.locator("#subTabs .catalog-indicator.is-visible").count(),
+              "при сворачивании класса капсула исчезает")
         subjects_top = pg.eval_on_selector("#subjBar", "e => e.getBoundingClientRect().top")
         side_bottom = pg.eval_on_selector(".lg-side", "e => e.getBoundingClientRect().bottom")
         check(subjects_top >= side_bottom, f"выбор предмета ниже кнопок инструментов ({subjects_top} ≥ {side_bottom})")

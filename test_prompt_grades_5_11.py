@@ -13,11 +13,11 @@ index.html — тест сверяет страницу с ней, а не да�
   3. каждый живой тренажёр класса открывается из его плашки (страница
      грузится без ошибок JS); percent, frac_mul, frac_div — из 5 и 6 класса,
      trig_equations и logarithms — из 10 и 11 класса;
-  4. счётчики подвкладок — только живые (7, 7, 1, 1, 4, 2, 2), «Классы · 25»;
+  4. названия вкладки «Классы» и всех классов без счётчиков;
   5. «1–4 классы» не изменились (88 тем, 4 подзаголовка, состав числа);
   6. заглушек нет в «Основе», во вкладках экзаменов (ОГЭ, ЕГЭ профиль,
      ЕГЭ база, ВПР) и в панели досок (TRAINERS_PANEL_GROUPS);
-  7. сохранённая подвкладка (g6, g10) открывается после перезагрузки;
+  7. перезагрузка после выбора класса возвращает к предметам;
   8. тёмная тема и телефон 375/320 px — без прокрутки вбок, «скоро» не
      наезжает на название;
   9. ошибок JavaScript нет.
@@ -456,7 +456,6 @@ SPEC = """
 
 GRADES = ["g5", "g6", "g7", "g8", "g9", "g10", "g11"]
 TITLES = {g: g[1:] + " класс" for g in GRADES}
-LIVE_COUNTS = {"g5": 7, "g6": 7, "g7": 1, "g8": 1, "g9": 4, "g10": 2, "g11": 2}
 
 
 def parse_spec():
@@ -530,7 +529,7 @@ def main():
         b = p.chromium.launch()
 
         def new_ctx(w=1100, h=900, theme="light", nav_state=None):
-            ctx = b.new_context(viewport={"width": w, "height": h})
+            ctx = b.new_context(viewport={"width": w, "height": h}, reduced_motion="reduce")
             ctx.route("https://**/*", lambda r: r.abort())
             init = f"try{{if(!localStorage.getItem('theme'))localStorage.setItem('theme','{theme}');"
             if nav_state is not None:
@@ -545,13 +544,15 @@ def main():
             pg.on("pageerror", lambda e: errs.append(f"{pg.url}: {e}"))
             return pg
 
-        def go(pg, path="/index.html"):
+        def go(pg, path="/index.html?subject=math"):
             pg.goto(BASE + path, wait_until="domcontentloaded")
             pg.wait_for_selector("#mainTabs .nav-tab")
             pg.wait_for_timeout(150)
 
         def open_sub(pg, sid):
-            pg.click('.nav-tab[data-id="grades"]')
+            grades = pg.locator('.nav-tab[data-id="grades"]')
+            if grades.get_attribute("aria-expanded") != "true":
+                grades.click()
             pg.click(f'.nav-subtab[data-id="{sid}"]')
             pg.wait_for_timeout(120)
 
@@ -565,7 +566,7 @@ def main():
         for g in GRADES:
             open_sub(pg, g)
             label = pg.inner_text(f'.nav-subtab[data-id="{g}"]').replace(" ", " ")
-            check(label == f"{TITLES[g]} · {LIVE_COUNTS[g]}", f"{g}: подвкладка «{label}»")
+            check(label == TITLES[g], f"{g}: подвкладка «{label}»")
             secs = pg.evaluate(SECTIONS)
             check(len(secs) == 1 and secs[0]["heads"] == 0, f"{g}: одна секция без подзаголовка класса")
             blocks = secs[0]["blocks"] if secs else []
@@ -622,10 +623,10 @@ def main():
               "trig_equations и logarithms открыты и из 10, и из 11 класса")
         check(trainers["trig_equations"] == "trig_equations.html", "слаг trig_equations с подчёркиванием")
 
-        print("4–5. счётчики и «1–4 классы»")
+        print("4–5. подписи вкладок и «1–4 классы»")
         go(pg)
         grades_tab = pg.inner_text('.nav-tab[data-id="grades"]').replace(" ", " ")
-        check(grades_tab == "Классы · 25", f"вкладка «{grades_tab}»")
+        check(grades_tab == "Классы", f"вкладка «{grades_tab}»")
         open_sub(pg, "g1_4")
         heads = pg.eval_on_selector_all("#topics .grade-head", "els => els.map(e => e.textContent.trim())")
         items = pg.evaluate(ITEMS)
@@ -658,13 +659,14 @@ def main():
             ctx = new_ctx(nav_state={"tabId": "grades", "subtabId": g})
             pg = new_page(ctx)
             go(pg)
+            open_sub(pg, g)
             act = pg.eval_on_selector_all(".nav-tab.active, .nav-subtab.active", "els => els.map(e => e.dataset.id)")
             n = pg.locator("#topics .topic").count()
-            check(act == ["grades", g] and n == len(spec[g]), f"сохранённая {g} открылась ({act}, блоков {n})")
+            check(act == ["grades", g] and n == len(spec[g]), f"{g} открылась ({act}, блоков {n})")
             pg.reload(wait_until="domcontentloaded")
             pg.wait_for_timeout(150)
             act = pg.eval_on_selector_all(".nav-tab.active, .nav-subtab.active", "els => els.map(e => e.dataset.id)")
-            check(act == ["grades", g], f"{g} и после перезагрузки")
+            check(pg.locator("#navBar").is_hidden() and not act, f"после {g} перезагрузка возвращает к предметам")
             ctx.close()
 
         print("8. тёмная тема и телефон")

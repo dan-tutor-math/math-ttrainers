@@ -5,6 +5,7 @@
   const root = document.documentElement;
   const styles = new URL('field-settings.css', document.currentScript.src).href;
   const iconChoices = document.currentScript.hasAttribute('data-icon-choices');
+  const accentChoices = document.currentScript.hasAttribute('data-accent-choices');
   const systemTheme = window.matchMedia('(prefers-color-scheme: dark)');
   const themes = [
     { id: 'system', title: 'Как в системе' },
@@ -111,14 +112,84 @@
     row.append(header, group);
     return {
       row,
-      setValue(value) {
+      setValue(value, emptyLabel) {
         const input = Array.from(group.querySelectorAll('input')).find(choice => choice.value === value);
-        if (!input) return;
-        input.checked = true;
-        valueLabel.textContent = input.getAttribute('aria-label');
+        if (input) {
+          input.checked = true;
+          valueLabel.textContent = input.getAttribute('aria-label');
+        } else if (emptyLabel) {
+          const previous = group.querySelector('input:checked');
+          if (previous) previous.checked = false;
+          valueLabel.textContent = emptyLabel;
+        }
       },
       focus() { group.querySelector('input:checked')?.focus({ preventScroll: true }); }
     };
+  }
+
+  function mountAccent(themeRow) {
+    const accent = window.MathhAccent;
+    const customKey = 'mathh:accent:lastCustom';
+    const picker = document.createElement('input');
+    picker.type = 'color';
+    picker.className = 'field-accent-picker';
+    picker.tabIndex = -1;
+    picker.setAttribute('aria-label', 'Выбрать свой оттенок');
+    const custom = { id: 'custom', title: 'Свой цвет' };
+    const choices = makeIconGroup('Цвет оформления', 'fieldAccent',
+      [...MathhCatalog.subjects, custom],
+      id => accent.set(id, id === 'custom' ? picker.value : undefined),
+      option => {
+        const sample = document.createElement('span');
+        sample.className = 'field-accent-sample';
+        if (option.id !== 'custom') {
+          sample.style.backgroundColor = accent.colors[option.id];
+          return sample;
+        }
+        const label = document.createElement('span');
+        label.textContent = option.title;
+        const content = document.createDocumentFragment();
+        content.append(sample, label);
+        return content;
+      });
+    const row = choices.row;
+    row.classList.add('field-settings-accent');
+    const customRadio = row.querySelector('input[value="custom"]');
+    customRadio.parentElement.classList.add('field-accent-custom');
+    customRadio.addEventListener('click', () => {
+      if (picker.showPicker) picker.showPicker();
+      else picker.click();
+    });
+    function applyCustom() {
+      write(customKey, picker.value);
+      accent.set('custom', picker.value);
+    }
+    picker.addEventListener('input', applyCustom);
+    picker.addEventListener('change', applyCustom);
+    const reset = document.createElement('button');
+    reset.className = 'field-accent-reset';
+    reset.type = 'button';
+    reset.textContent = 'Вернуть цвет по предмету';
+    reset.addEventListener('click', () => accent.set(null));
+    row.append(picker, reset);
+    themeRow.after(row);
+
+    function sync() {
+      const current = accent.get();
+      const last = current?.id === 'custom' ? current.color : read(customKey);
+      if (/^#[0-9a-f]{6}$/i.test(last)) {
+        picker.value = last;
+        row.style.setProperty('--last-accent', last);
+      } else {
+        picker.value = current?.color || accent.colors[root.dataset.subject] || accent.colors.math;
+        row.style.removeProperty('--last-accent');
+      }
+      choices.setValue(current?.id, 'По предмету');
+      reset.disabled = !current;
+    }
+    window.addEventListener('mathh-accent-change', sync);
+    sync();
+    return sync;
   }
 
   function mountPaper(themeRow) {
@@ -304,6 +375,7 @@
       MathhBg.onChange(background.setValue);
     }
 
+    const syncAccent = accentChoices && mountAccent(theme.row);
     const movePanel = menu && window.MathhFlyout?.(panel, trigger);
     function showPanel(open, animate) {
       if (!movePanel) { panel.hidden = !open; return; }
@@ -318,6 +390,7 @@
       if (!open && returnFocus) trigger.focus({ preventScroll: true });
       showPanel(open, animate);
       if (open) {
+        if (syncAccent) syncAccent();
         themeChoice = savedTheme();
         theme.setValue(themeChoice);
         const firstControl = restricted() ? effectsControl : theme;

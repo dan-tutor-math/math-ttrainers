@@ -147,6 +147,144 @@ def centered_hints(page, width):
     page.mouse.move(0, 0)
 
 
+def chooser_center(page):
+    subjects = page.locator("#subjBar").bounding_box()
+    exams = page.locator("#subTabs").bounding_box()
+    assert exams["y"] >= subjects["y"] + subjects["height"]
+    return (subjects["y"] + exams["y"] + exams["height"]) / 2
+
+
+def subject_indicator(page):
+    page.set_viewport_size({"width": 800, "height": 846})
+    page.reload()
+    subjects = page.locator("#subjBar")
+    subjects.locator('[data-id="math"]').click()
+    indicator = page.locator("#subjectIndicator").element_handle()
+    aligned = """id => {
+        const pill = document.querySelector('#subjectIndicator').getBoundingClientRect();
+        const button = document.querySelector('#subjBar [data-id="' + id + '"]').getBoundingClientRect();
+        return ['left', 'right', 'top', 'bottom'].every(edge => Math.abs(pill[edge] - button[edge]) < 2);
+    }"""
+    page.wait_for_function(aligned, arg="math")
+    # Координаты относительно капсулы предметов исключают движение всего каталога.
+    # Перенаправляем индикатор в момент, когда виден промежуточный кадр по обеим осям.
+    subjects.evaluate("""bar => {
+        const pill = bar.querySelector('#subjectIndicator');
+        const center = el => {
+            const box = el.getBoundingClientRect(), parent = bar.getBoundingClientRect();
+            return [box.x - parent.x + box.width / 2, box.y - parent.y + box.height / 2];
+        };
+        const start = center(pill);
+        window.pillTurnDistance = null;
+        bar.addEventListener('click', () => {
+            const deadline = performance.now() + 2000;
+            function sample() {
+                const current = center(pill), target = center(bar.querySelector('[data-id="eng"]'));
+                const between = current.every((value, i) =>
+                    value > Math.min(start[i], target[i]) + 3 && value < Math.max(start[i], target[i]) - 3);
+                if (between) {
+                    bar.querySelector('[data-id="phys"]').dispatchEvent(new MouseEvent('click', {bubbles:true, detail:1}));
+                    const next = center(pill);
+                    window.pillTurnDistance = Math.hypot(next[0] - current[0], next[1] - current[1]);
+                } else if (performance.now() < deadline) requestAnimationFrame(sample);
+            }
+            requestAnimationFrame(sample);
+        }, {once:true});
+    }""")
+    subjects.locator('[data-id="eng"]').click()
+    page.wait_for_function("() => pillTurnDistance !== null", timeout=3000)
+    assert page.evaluate("pillTurnDistance") < 6
+    page.wait_for_function(aligned, arg="phys")
+    assert indicator.evaluate("el => el === document.querySelector('#subjectIndicator')")
+    # После переноса «Физики» на вторую строку индикатор занимает новые границы.
+    for width in (390, 800):
+        page.set_viewport_size({"width": width, "height": 846})
+        page.wait_for_function(aligned, arg="phys")
+    page.emulate_media(reduced_motion="reduce")
+    subjects.locator('[data-id="soc"]').click()
+    assert page.evaluate(aligned, "soc")
+
+
+def catalog_motion(browser, base):
+    ctx = browser.new_context(viewport={"width": 1400, "height": 846}, reduced_motion="no-preference")
+    try:
+        mock_cloud(ctx)
+        page = ctx.new_page()
+        page.goto(base + "/index.html")
+        # У второго предмета своё дерево разделов. Выбор предмета сам по себе
+        # не должен сдвигать его к шапке, даже когда у предмета один раздел.
+        for subject in ("phys", "math"):
+            page.locator(f'#subjBar [data-id="{subject}"]').click()
+            expect(page.locator("#subTabs")).to_be_visible()
+            page.locator('#subTabs button').first.wait_for(state="visible")
+            page.wait_for_function("""() => {
+                const top = document.querySelector('#subjBar').getBoundingClientRect().top;
+                const bottom = document.querySelector('#subTabs').getBoundingClientRect().bottom;
+                return Math.abs((top + bottom - innerHeight) / 2) < innerHeight * 0.13;
+            }""")
+
+        # Снимаем координату на кадрах браузера: скачок сразу к шапке дал бы
+        # верное конечное положение, но ни одного промежуточного кадра.
+        page.evaluate("""() => {
+            window.subjectFrames = [];
+            document.querySelector('#subTabs').addEventListener('click', () => {
+                const bar = document.querySelector('#subjBar');
+                function sample() {
+                    subjectFrames.push(bar.getBoundingClientRect().top);
+                    if (subjectFrames.at(-1) > 60) requestAnimationFrame(sample);
+                }
+                requestAnimationFrame(sample);
+            }, {once: true});
+        }""")
+        oge = page.locator('#subTabs [data-id="oge"]')
+        before = page.locator("#subjBar").bounding_box()["y"]
+        oge.click()
+        expect(page.locator('#topics a[href="oge10.html"]')).to_be_visible()
+        page.wait_for_function("() => subjectFrames.length > 0 && subjectFrames.at(-1) <= 60")
+        frames = page.evaluate("subjectFrames")
+        assert any(65 < top < before - 4 for top in frames), frames
+        oge.click()
+        expect(page.locator("#topics")).to_be_empty()
+        page.wait_for_function("() => document.querySelector('#subjBar').getBoundingClientRect().top > 250")
+        assert abs(chooser_center(page) - 423) < 110
+        subject_indicator(page)
+    finally:
+        ctx.close()
+
+
+def subject_accents(page):
+    for theme in ("light", "dark"):
+        page.evaluate("theme => localStorage.setItem('theme', theme)", theme)
+        page.reload()
+        expect(page.locator("html")).to_have_attribute("data-theme", theme)
+        samples = []
+        for button in page.locator("#subjBar button").all():
+            button.click()
+            colors, contrast = page.evaluate("""() => {
+                const account = getComputedStyle(document.querySelector('#homeAccountBtn'));
+                const svg = [...document.querySelector('#homeBrand').children].map(el => getComputedStyle(el).fill);
+                const tab = getComputedStyle(document.querySelector('#mainTabs .active'));
+                // Canvas приводит цвет темы и color-mix к одним и тем же каналам sRGB.
+                const ctx = document.createElement('canvas').getContext('2d');
+                function luminance(css) {
+                    ctx.fillStyle = css;
+                    ctx.fillRect(0, 0, 1, 1);
+                    const rgb = [...ctx.getImageData(0, 0, 1, 1).data].slice(0, 3).map(x => x / 255)
+                        .map(x => x <= 0.04045 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4);
+                    return rgb[0] * 0.2126 + rgb[1] * 0.7152 + rgb[2] * 0.0722;
+                }
+                const bg = luminance(account.backgroundColor), fg = luminance(account.color);
+                return [[...svg, account.backgroundColor, tab.color],
+                    (Math.max(bg, fg) + 0.05) / (Math.min(bg, fg) + 0.05)];
+            }""")
+            assert contrast >= 4.5, (theme, button.get_attribute("data-id"), contrast)
+            samples.append(colors)
+        assert len(samples) == 6 and len(samples[0]) == 8
+        for colors in zip(*samples):
+            assert len(set(colors)) == 6, (theme, colors)
+    return page.locator("#homeAccountBtn").evaluate("el => getComputedStyle(el).backgroundColor")
+
+
 def test_home(browser, base):
     ctx = browser.new_context(viewport={"width": 1440, "height": 900}, reduced_motion="reduce")
     try:
@@ -170,6 +308,8 @@ def test_home(browser, base):
             expect(page.locator("#subTabs .tab-label")).to_have_text(["ОГЭ", "ЕГЭ профиль", "ЕГЭ база", "ВПР / МЦКО"])
             expect(page.locator('#subTabs [aria-expanded="true"]')).to_have_count(0)
             expect(page.locator("#topics")).to_be_empty()
+            # В режиме уменьшенного движения блок сразу находится у середины.
+            assert abs(chooser_center(page) - 425) < 110, width
             math.click()
             if 621 <= width <= 980:
                 centered_hints(page, width)
@@ -207,6 +347,7 @@ def test_home(browser, base):
         expect(page.locator('#topics a[href="oge10.html"]')).to_be_visible()
         expect(account).to_have_text("Войти")
 
+        guest_color = subject_accents(page)
         account.click()
         dialog.locator("#homeEmail").fill("absent@example.test")
         dialog.locator("#homeAccountSubmit").click()
@@ -222,6 +363,7 @@ def test_home(browser, base):
         expect(account).to_be_focused()
         page.reload(wait_until="domcontentloaded")
         expect(account).to_have_text("Аккаунт")
+        expect(account).to_have_css("background-color", guest_color)
         saved_session = page.evaluate("""() => {
             const key = Object.keys(localStorage).find(k => /^sb-.*-auth-token$/.test(k));
             return [key, JSON.parse(localStorage.getItem(key))];
@@ -256,6 +398,7 @@ if __name__ == "__main__":
     with site() as base, sync_playwright() as pw:
         browser = getattr(pw, os.environ.get("MATHH_BROWSER", "chromium")).launch()
         try:
+            catalog_motion(browser, base)
             test_home(browser, base)
         finally:
             browser.close()

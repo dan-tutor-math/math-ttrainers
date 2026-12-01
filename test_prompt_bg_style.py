@@ -113,11 +113,11 @@ with server(), sync_playwright() as pw:
     page.goto(f"{BASE}/index.html"); page.evaluate("MathhBg.set('auto')")
     page.click("#lgMenuToggle"); page.wait_for_timeout(500)
     page.click("#menuFieldSettings")
-    background = page.get_by_label("Фон страницы", exact=True)
-    presets = background.locator("option").evaluate_all("options => options.map(option => option.value)")
+    background = page.get_by_role("radiogroup", name="Фон страницы")
+    presets = background.get_by_role("radio").evaluate_all("inputs => inputs.map(input => input.value)")
     check(presets == ["auto", "none", "grid", "big", "dots", "lines"], "в настройках 6 пресетов")
     for preset in presets[1:]:
-        background.select_option(preset)
+        background.locator(f'input[value="{preset}"]').check()
         check(kind(page) == preset, f"из настроек применяется {preset}")
 
     print("5. тёмная тема")

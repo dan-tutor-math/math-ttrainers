@@ -249,9 +249,9 @@ def run():
               const tabs = document.getElementById('subTabs').getBoundingClientRect();
               return action.left > tabs.right && Math.abs(action.top - tabs.top) < 1;
             }""")
-            marks = ip.locator('#navBar [aria-pressed=true] .tab-label').evaluate_all("""labels =>
-              labels.map(label => getComputedStyle(label, '::after').height)""")
-            check(f"F2 {subject}: сборка справа и подчёркнуты обе вкладки", row_ok and marks == ["2px", "2px"])
+            marks = ip.locator('#navBar .catalog-indicator.is-visible').count()
+            check(f"F2 {subject}: сборка справа и обе выбранные вкладки выделены капсулами",
+                  row_ok and marks == 2)
         ip.click('.nav-tab[data-id="grades"]')
         check("F2 в классах сборка скрыта", ip.locator("#vbToggle").is_hidden())
         ip.click('.nav-tab[data-id="exams"]')

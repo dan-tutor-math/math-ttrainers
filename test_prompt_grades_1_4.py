@@ -10,11 +10,10 @@
   3. заглушки — не ссылки, подписаны «скоро», приглушены, не ловят нажатие:
      щелчок по заглушке никуда не ведёт;
   4. «Состав числа» живой: стоит третьим в «1 класс → Числа и величины»,
-     открывает sostav.html; счётчик подвкладки — · 1 (заглушки не считаются);
+     открывает sostav.html; вкладка подписана «1–4 классы»;
   5. «Основа» не изменилась, заглушек в ней нет; в панели досок
      (TRAINERS_PANEL_GROUPS из trainer-tasks.js) заглушек нет;
-  6. сохранённая старая вкладка g1 открывает «1–4 классы» и перезаписывается;
-     мусорный subtabId не ломает загрузку;
+  6. старая запись g1 или неизвестный класс не мешает начать с выбора предмета;
   7. тёмная тема — подзаголовок класса светлый на тёмном; телефон 375 и
      320 px — без прокрутки вбок, «скоро» не наезжает на название;
   8. ошибок JavaScript нет.
@@ -106,7 +105,7 @@ def main():
         b = p.chromium.launch()
 
         def new_ctx(w=1100, h=900, theme="light", nav_state=None):
-            ctx = b.new_context(viewport={"width": w, "height": h})
+            ctx = b.new_context(viewport={"width": w, "height": h}, reduced_motion="reduce")
             # шрифты и CDN из песочницы не грузятся — не ждём их
             ctx.route("https://**/*", lambda r: r.abort())
             init = f"try{{if(!localStorage.getItem('theme'))localStorage.setItem('theme','{theme}');"
@@ -123,13 +122,15 @@ def main():
             pg.on("pageerror", lambda e: errors.append(str(e)))
             return pg
 
-        def go(pg, path="/index.html"):
+        def go(pg, path="/index.html?subject=math"):
             pg.goto(BASE + path, wait_until="domcontentloaded")
             pg.wait_for_selector("#mainTabs .nav-tab")
             pg.wait_for_timeout(150)
 
         def open_sub(pg, sid):
-            pg.click('.nav-tab[data-id="grades"]')
+            grades = pg.locator('.nav-tab[data-id="grades"]')
+            if grades.get_attribute("aria-expanded") != "true":
+                grades.click()
             pg.click(f'.nav-subtab[data-id="{sid}"]')
             pg.wait_for_timeout(120)
 
@@ -142,7 +143,7 @@ def main():
         pg.wait_for_timeout(120)
         subs = pg.eval_on_selector_all("#subTabs .nav-subtab", "els => els.map(e => [e.dataset.id, e.innerText.trim()])")
         check([s[0] for s in subs] == ["g1_4", "g5", "g6", "g7", "g8", "g9", "g10", "g11"], f"порядок подвкладок: {[s[0] for s in subs]}")
-        check(subs[0][1].replace(" ", " ") == "1–4 классы · 1", f"первая — «1–4 классы · 1»: {subs[0][1]!r}")
+        check(subs[0][1].replace(" ", " ") == "1–4 классы", f"первая — «1–4 классы»: {subs[0][1]!r}")
         check(pg.locator('.nav-subtab[data-id="g1"]').count() == 0, "отдельной «1 класс» больше нет")
         # с правки «5–11 класс» там тоже заглушки программы — содержимое
         # сверяет test_prompt_grades_5_11.py; здесь — что живые на месте
@@ -151,7 +152,7 @@ def main():
             label = pg.inner_text(f'.nav-subtab[data-id="{sid}"]')
             items = pg.evaluate(ITEMS)
             live = sorted(i["href"] for i in items if not i["soon"])
-            check(label.startswith(title) and live == sorted(hrefs), f"{title}: живые тренажёры на месте ({live})")
+            check(label == title and live == sorted(hrefs), f"{title}: живые тренажёры на месте ({live})")
             check(pg.locator("#topics .grade-head").count() == 0, f"{title}: подзаголовков классов нет")
 
         print("2. «1–4 классы»: четыре класса, блоки, темы")
@@ -207,32 +208,23 @@ def main():
         check(not any(i["name"] in stub_names for i in panel), "заглушек в панели досок нет")
         ctx.close()
 
-        print("6. сохранённая старая вкладка g1")
-        ctx = new_ctx(nav_state={"tabId": "grades", "subtabId": "g1"})
-        pg = new_page(ctx)
-        go(pg)
-        act = pg.eval_on_selector_all(".nav-tab.active, .nav-subtab.active", "els => els.map(e => e.dataset.id)")
-        check(act == ["grades", "g1_4"], f"открылись «1–4 классы»: {act}")
-        check(pg.locator("#topics .grade-head").count() == 4, "четыре подзаголовка на месте")
-        stv = pg.evaluate("JSON.parse(localStorage.getItem('ogeNav:state'))")
-        check(stv == {"tabId": "grades", "subtabId": "g1_4"}, f"в хранилище уже новый id: {stv}")
-        pg.reload(wait_until="domcontentloaded")
-        pg.wait_for_timeout(200)
-        act = pg.eval_on_selector_all(".nav-tab.active, .nav-subtab.active", "els => els.map(e => e.dataset.id)")
-        check(act == ["grades", "g1_4"], f"после перезагрузки тоже: {act}")
-        ctx.close()
-        ctx = new_ctx(nav_state={"tabId": "grades", "subtabId": "zzz"})
-        pg = new_page(ctx)
-        go(pg)
-        act = pg.eval_on_selector_all(".nav-tab.active, .nav-subtab.active", "els => els.map(e => e.dataset.id)")
-        check(act == ["grades", "g1_4"], f"мусорный subtabId → первая подвкладка: {act}")
-        ctx.close()
+        print("6. совместимость со старой записью класса")
+        for legacy_id in ("g1", "zzz"):
+            ctx = new_ctx(nav_state={"tabId": "grades", "subtabId": legacy_id})
+            pg = new_page(ctx)
+            pg.goto(BASE + "/index.html")
+            check(pg.locator("#navBar").is_hidden(), f"после {legacy_id} открыт выбор предмета")
+            pg.click('.subj-btn[data-id="math"]')
+            open_sub(pg, "g1_4")
+            check(pg.locator("#topics .grade-head").count() == 4, "можно открыть все четыре класса")
+            ctx.close()
 
         print("7. тёмная тема и телефон")
         for theme in ("light", "dark"):
-            ctx = new_ctx(theme=theme, nav_state={"tabId": "grades", "subtabId": "g1_4"})
+            ctx = new_ctx(theme=theme)
             pg = new_page(ctx)
             go(pg)
+            open_sub(pg, "g1_4")
             col = pg.eval_on_selector(".grade-head", "e => getComputedStyle(e).color")
             rgb = [int(x) for x in col[col.index("(") + 1:col.index(")")].split(",")[:3]]
             lum = sum(rgb) / 3
@@ -240,9 +232,10 @@ def main():
             ctx.close()
         for w in (375, 320):
             for theme in ("light", "dark"):
-                ctx = new_ctx(w=w, h=800, theme=theme, nav_state={"tabId": "grades", "subtabId": "g1_4"})
+                ctx = new_ctx(w=w, h=800, theme=theme)
                 pg = new_page(ctx)
                 go(pg)
+                open_sub(pg, "g1_4")
                 sw = pg.evaluate("document.documentElement.scrollWidth")
                 check(sw <= w, f"{w}px {theme}: без прокрутки вбок ({sw})")
                 bad = pg.evaluate("""() => [...document.querySelectorAll('#topics .topic-item.soon')].filter(e => {
@@ -263,9 +256,10 @@ def main():
                 ctx = new_ctx(w=w, h=h, theme=theme)
                 pg = new_page(ctx)
                 go(pg)
+                pg.click('.nav-subtab[data-id="oge"]')
                 clip = {"x": 0, "y": 0, "width": min(140, w // 4), "height": 60}
                 oge = pg.screenshot(clip=clip)
-                pg.click('.nav-tab[data-id="grades"]')
+                open_sub(pg, "g1_4")
                 pg.wait_for_timeout(200)
                 tall = pg.evaluate("document.body.offsetHeight")
                 g14 = pg.screenshot(clip=clip)

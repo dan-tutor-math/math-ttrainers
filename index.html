@@ -8,6 +8,7 @@
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#0B0E1A">
 <script>(function(){try{var t=localStorage.getItem('theme');if(!t){t=window.matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';}document.documentElement.setAttribute('data-theme',t);}catch(e){}})();</script>
+<script src="mathh-accent.js"></script>
 <script src="bg-style.js"></script>
 <!-- предмет ставим на <html> до первого кадра, как тему: от него зависит цвет
      всей страницы, и без этого русский на мгновение мигал бы синим -->
@@ -24,7 +25,7 @@
 <script src="liquid-glass.js"></script>
 <script src="mathh-menu.js"></script>
 <link rel="stylesheet" href="field-settings.css">
-<script src="field-settings.js" data-icon-choices defer></script>
+<script src="field-settings.js" data-icon-choices data-accent-choices defer></script>
 <style>
 .katex{visibility:hidden}
 html.katex-fonts-ready .katex{visibility:visible}
@@ -117,6 +118,21 @@ html[data-theme="dark"][data-subject="phys"]{--ink:#D9773A;--ink-active:#E58C52;
 html[data-theme="dark"][data-subject="inf"]{--ink:#2FA3B5;--ink-active:#4DB8C8;--hl-06:rgba(47,163,181,.10);--hl-10:rgba(47,163,181,.16);--blob-1:rgba(47,163,181,.22)}
 html[data-theme="dark"][data-subject="eng"]{--ink:#8462C8;--ink-active:#9878D6;--hl-06:rgba(148,116,208,.10);--hl-10:rgba(148,116,208,.16);--blob-1:rgba(148,116,208,.22)}
 
+/* Второе пятно и линии бумаги получают тот же оттенок, что и выбранный предмет. */
+html[data-subject]:not([data-subject="math"]){
+  --bg:color-mix(in srgb,var(--ink) 4%,#f5f6f8);
+  --blob-2:color-mix(in srgb,var(--ink) 8%,transparent);
+}
+html[data-theme="dark"][data-subject]:not([data-subject="math"]){
+  --bg:color-mix(in srgb,var(--ink) 7%,#090b13);
+  --glass:color-mix(in srgb,var(--ink) 12%,rgba(28,31,37,.62));
+  --glass-strong:color-mix(in srgb,var(--ink) 16%,rgba(33,36,43,.78));
+  --hover-1:var(--hl-06);
+  --hover-2:var(--hl-10);
+}
+html[data-subject]:not([data-subject="math"]) body{
+  --bgp-line:color-mix(in srgb,var(--ink) 12%,var(--bg));
+}
 *{box-sizing:border-box;margin:0;padding:0}
 body{
   background:
@@ -138,9 +154,15 @@ body{
   padding:16px 16px 60px;
 }
 .wrap{max-width:760px;margin:0 auto}
-.catalog-start .subj-row{margin-bottom:0}
+.catalog-centered:has(#navBar[hidden]) .subj-row,.catalog-centered .nav-bar{margin-bottom:0}
 @media(min-height:420px){
-  .catalog-start{position:absolute;inset:0 16px;display:grid;align-content:center}
+  /* Одинаковые поля сохраняют центр окна, а на низком экране шапке остаётся место. */
+  .catalog-centered{
+    position:absolute;inset:var(--home-top-space,16px) var(--home-inline-space,16px) auto;
+    min-height:calc(100svh - 2 * var(--home-top-space,16px));
+    display:grid;grid-template-columns:minmax(0,1fr);align-content:center;
+  }
+  .catalog-centered .nav-bar{position:static}
 }
 #topics:empty ~ .feedback,#topics:empty ~ footer{display:none}
 /* сброс прогресса, совместный доступ и тема живут в меню «⋯» справа сверху
@@ -170,13 +192,27 @@ body > #resetProgressBtn, body > #basketToggle{display:none}
    колонку по ширине окна (по центру), а не прячет крайний предмет за край */
 @media (min-width:861px){.subj-row{margin-left:calc(50% - 50vw + 16px);margin-right:calc(50% - 50vw + 16px);}}
 .subj-bar,.nav-tabs,.nav-subtabs,.field-settings-icons{background:var(--glass-strong);backdrop-filter:blur(24px) saturate(180%);-webkit-backdrop-filter:blur(24px) saturate(180%);}
-.subj-bar{display:inline-flex;gap:4px;padding:5px;border-radius:999px;border:1px solid var(--glass-border);box-shadow:var(--shadow);max-width:100%;}
-.subj-btn{display:inline-flex;align-items:center;gap:7px;min-height:40px;padding:0 13px;border:none;border-radius:999px;background:none;cursor:pointer;font-family:var(--font-ui);font-weight:600;font-size:14px;color:var(--muted-3);white-space:nowrap;}
-.subj-btn:hover{background:var(--hover-1);color:var(--pencil);}
+.subj-bar{position:relative;isolation:isolate;display:inline-flex;gap:4px;padding:5px;border-radius:999px;border:1px solid var(--glass-border);box-shadow:var(--shadow);max-width:100%;}
+.catalog-indicator{
+  position:absolute;top:0;left:0;pointer-events:none;border-radius:999px;
+  background:#fff;box-shadow:0 2px 10px rgba(20,30,60,.10);opacity:0;
+  transition:opacity 180ms ease;
+}
+.catalog-indicator.is-visible{opacity:1}
+.catalog-indicator.is-moving{
+  transition:transform 370ms cubic-bezier(.32,.72,0,1),width 370ms cubic-bezier(.32,.72,0,1),
+    height 370ms cubic-bezier(.32,.72,0,1),opacity 180ms ease;
+}
+@media(prefers-reduced-motion:reduce){
+  .catalog-indicator,.catalog-indicator.is-moving{transition:none}
+}
+.subj-btn{position:relative;display:inline-flex;align-items:center;gap:7px;min-height:40px;padding:0 13px;border:none;border-radius:999px;background:none;cursor:pointer;font-family:var(--font-ui);font-weight:600;font-size:14px;color:var(--muted-3);white-space:nowrap;}
+.subj-btn:not(.active):hover{background:var(--hover-1);color:var(--pencil);}
 .subj-btn .dot{width:8px;height:8px;border-radius:50%;flex:0 0 auto;opacity:.55;}
-.subj-btn.active{background:#fff;color:var(--ink);font-weight:700;box-shadow:0 2px 10px rgba(20,30,60,.10);}
+.subj-btn.active{color:var(--ink);font-weight:700;}
 .subj-btn.active .dot{opacity:1;}
-html[data-theme="dark"] .subj-btn.active{background:rgba(255,255,255,.14);color:#fff;}
+html[data-theme="dark"] .catalog-indicator{background:rgba(255,255,255,.14)}
+html[data-theme="dark"] .subj-btn.active{color:#fff}
 /* точки — цвета самих предметов, а не текущего акцента: по ним предмет
    узнаётся ещё до того, как прочитано название */
 .subj-btn[data-id="math"] .dot{background:#1E6FC2}
@@ -198,13 +234,13 @@ html[data-theme="dark"] .subj-btn.active{background:rgba(255,255,255,.14);color:
   .subj-bar{flex-wrap:wrap;justify-content:center;border-radius:24px;}
   .subj-btn{padding:0 12px;font-size:13px;min-height:38px;}
 }
-.nav-tabs,.nav-subtabs{display:flex;gap:6px;flex-wrap:wrap;border:1px solid var(--glass-border);border-radius:18px;padding:7px;box-shadow:inset 0 1px 0 var(--glass-inset), var(--shadow);}
+.nav-tabs,.nav-subtabs{position:relative;isolation:isolate;display:flex;gap:6px;flex-wrap:wrap;border:1px solid var(--glass-border);border-radius:18px;padding:7px;box-shadow:inset 0 1px 0 var(--glass-inset), var(--shadow);}
 .nav-row{display:flex;align-items:stretch;gap:12px;}
 .nav-tabs:has(+ .nav-row .nav-subtabs:not([hidden])){margin-bottom:8px;}
 .nav-subtabs{min-width:0;flex:1;padding:6px;border-radius:16px;}
 .nav-subtabs[hidden],.vb-toggle[hidden]{display:none;}
 @media (min-width:621px) and (max-width:920px){
-  body{padding-inline:72px;}
+  body{--home-inline-space:72px;padding-inline:var(--home-inline-space);}
   .subj-row{margin-inline:0;}
   .subj-bar{display:grid;grid-template-columns:repeat(3,auto);border-radius:24px;}
   .subj-btn{justify-content:center;}
@@ -217,18 +253,16 @@ html[data-theme="dark"] .subj-btn.active{background:rgba(255,255,255,.14);color:
 @media (max-width:480px){
   .nav-tabs{gap:2px;}
   .nav-tabs .nav-tab{font-size:clamp(12px,3.55vw,15px);padding-inline:3px;min-height:40px;}
-  .nav-row .nav-subtabs:has(> .nav-subtab:nth-child(4):last-child){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));}
+  .nav-row .nav-subtabs:has(> .nav-subtab:nth-of-type(4):last-of-type){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));}
 }
-.nav-tab,.nav-subtab{flex:1 1 auto;text-align:center;font-family:var(--font-ui);color:var(--muted-3);background:none;border:none;border-radius:12px;padding:11px 12px;cursor:pointer;transition:background .15s,color .15s;white-space:nowrap;}
+.nav-tab,.nav-subtab{position:relative;flex:1 1 auto;text-align:center;font-family:var(--font-ui);color:var(--muted-3);background:none;border:none;border-radius:999px;padding:11px 12px;cursor:pointer;transition:background .15s,color .15s;white-space:nowrap;}
 .nav-tab{font-weight:700;font-size:15px;}
 .nav-subtab{font-weight:600;font-size:13px;padding:8px 10px;}
-.nav-tab:hover,.nav-subtab:hover{background:var(--hover-1);color:var(--pencil);}
+.nav-tab:not(.active):hover,.nav-subtab:not(.active):hover{background:var(--hover-1);color:var(--pencil);}
 .nav-tab.active,.nav-subtab.active{background:none;color:var(--ink);font-weight:700;}
 html[data-theme="dark"] .nav-bar{--tab-accent:color-mix(in srgb,var(--ink) 65%,white);}
+html[data-theme="dark"][data-mathh-accent] .nav-bar{--tab-accent:color-mix(in srgb,var(--mathh-accent-text) 68%,white);}
 .nav-bar .active{color:var(--tab-accent,var(--ink));}
-.nav-bar .active .tab-label{position:relative;}
-.nav-bar .active .tab-label::after{content:"";position:absolute;left:0;right:0;bottom:-4px;height:2px;border-radius:2px;background:currentColor;}
-.nav-tab .tcount,.nav-subtab .tcount{color:var(--muted-2);font-weight:500;}
 .section-title{font-family:var(--font-ui);font-weight:700;font-size:14px;color:var(--muted-2);text-transform:uppercase;letter-spacing:.04em;padding:14px 22px 8px;}
 .section-title:first-child{padding-top:18px;}
 .section-title .count{font-family:var(--font-ui);font-weight:500;font-size:12px;color:var(--muted-1);text-transform:none;letter-spacing:0;margin-left:6px;}
@@ -426,15 +460,22 @@ html[data-theme="dark"] .vb-toggle{background:var(--tab-accent);color:#111624;}
 .home-topbar{position:fixed;top:16px;left:16px;right:80px;height:46px;z-index:200;display:flex;align-items:center;justify-content:space-between;pointer-events:none}
 /* Базовая линия на y=48: строчные занимают клетку, верхние штрихи выступают ещё на треть клетки.
    На самых узких экранах знак пропорционально уменьшается, оставляя место входу. */
-.home-brand{align-self:flex-start;flex:none;margin:-4px 0 0 8px;width:clamp(100px,calc(100vw - 236px),140px);height:38px;fill:currentColor;color:#154674}
-.home-brand-dot{color:#4486d8;fill:currentColor}
-html[data-theme="dark"] .home-brand{color:#d7e8ff}
-html[data-theme="dark"] .home-brand-dot{color:#80b7ff}
-.home-account-btn{border:0;border-radius:999px;background:#07539d;color:white;padding:0 20px;min-height:44px;font:700 15px var(--font-ui);cursor:pointer;pointer-events:auto}
-.home-account-btn:hover{background:#063f79}
+.home-brand{align-self:flex-start;flex:none;margin:-4px 0 0 8px;width:clamp(100px,calc(100vw - 236px),140px);height:38px;fill:currentColor;color:var(--ink-active)}
+.home-brand-dot{color:color-mix(in srgb,var(--ink) 72%,white);fill:currentColor}
+html[data-theme="dark"] .home-brand{color:color-mix(in srgb,var(--ink) 40%,white)}
+html[data-theme="dark"] .home-brand-dot{color:var(--mathh-accent-text,var(--ink-active))}
+.home-account-btn{border:0;border-radius:999px;background:var(--ink);color:white;padding:0 20px;min-height:44px;font:700 15px var(--font-ui);cursor:pointer;pointer-events:auto}
+.home-account-btn:hover{background:var(--ink-active)}
+/* Светлые акценты тёмной темы затемняем под белой надписью кнопки. */
+html[data-theme="dark"]:not([data-mathh-accent]) .home-account-btn{background:color-mix(in srgb,var(--ink) 74%,var(--bg))}
+html[data-theme="dark"]:not([data-mathh-accent]) .home-account-btn:hover{background:color-mix(in srgb,var(--ink) 66%,var(--bg))}
+@media(prefers-reduced-motion:no-preference){
+  .home-brand,.home-brand-dot{transition:color 240ms ease}
+  .home-account-btn{transition:background-color 240ms ease}
+}
 body .lg-side{top:76px}
 @media(min-width:621px) and (max-width:1180px){
-  body{padding-top:80px}
+  body{--home-top-space:80px;padding-top:var(--home-top-space)}
   .wrap .nav-bar{top:74px}
 }
 @media(min-width:621px) and (max-width:980px){
@@ -448,7 +489,7 @@ body .lg-side{top:76px}
   #ogePrintHome .lg-tip{display:flex;align-items:baseline;gap:8px}
   .lg-side:has(> .lg-btn:focus-visible) > .lg-btn:not(:focus-visible) > .lg-tip,
   .lg-side:not(:has(> .lg-btn:focus-visible)):has(> .lg-btn:hover) > .lg-btn:not(:hover) > .lg-tip{visibility:hidden}
-  body{padding-top:120px}
+  body{--home-top-space:120px;padding-top:var(--home-top-space)}
 }
 @media(min-width:621px) and (max-width:740px){
   /* Слева от «Досок» мало места для подписи на одной высоте с логотипом. */
@@ -459,7 +500,7 @@ body .lg-side{top:76px}
   .lg-side > .panel-toggle > .lg-tip{top:calc(100% + 8px);transform:none}
 }
 @media(max-width:620px){
-  body{padding-top:130px}
+  body{--home-top-space:130px;padding-top:var(--home-top-space)}
   body .lg-side{top:70px}
   .wrap .nav-bar{top:126px}
 }
@@ -579,12 +620,12 @@ body .lg-side{top:76px}
   // названия у кнопок левой капсулы — при наведении, справа от кнопки
   MathhGlass.tips('.lg-side > a, .lg-side > button', 'right');
 })();</script>
-<main class="wrap catalog-start" aria-label="Банк заданий">
-  <div class="subj-row"><div class="subj-bar" id="subjBar" role="group" aria-label="Предмет"></div></div>
+<main class="wrap catalog-centered" aria-label="Банк заданий">
+  <div class="subj-row"><div class="subj-bar" id="subjBar" role="group" aria-label="Предмет"><span class="catalog-indicator" id="subjectIndicator" aria-hidden="true"></span></div></div>
   <div class="nav-bar" id="navBar" hidden>
-    <div class="nav-tabs" id="mainTabs" role="group" aria-label="Раздел"></div>
+    <div class="nav-tabs" id="mainTabs" role="group" aria-label="Раздел"><span class="catalog-indicator" aria-hidden="true"></span></div>
     <div class="nav-row">
-      <div class="nav-subtabs" id="subTabs" role="group" aria-label="Подраздел" hidden></div>
+      <div class="nav-subtabs" id="subTabs" role="group" aria-label="Подраздел" hidden><span class="catalog-indicator" aria-hidden="true"></span></div>
       <button type="button" class="vb-toggle" id="vbToggle" aria-pressed="false" aria-controls="topics" hidden>
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20H5.8A1.8 1.8 0 0 1 4 18.2V4.8A1.8 1.8 0 0 1 5.8 3H14l4 4v3M13.5 3.2v4.3h4.2M7.5 10.5h5.3M7.5 14h3M17.5 13v8m-4-4h8"/></svg>
         <span>Собрать вариант</span>
@@ -651,8 +692,8 @@ const TRAINERS = MathhCatalog.trainers;
    с неизвестным id просто не нарисуется, это заметно сразу.
    Так же разложены 5–11 класс (g5 … g11): новая подвкладка — ключ здесь и
    sections у подвкладки в NAV, код рендера общий.
-   Заглушки живут только тут: «Основа», панель досок (TRAINERS_PANEL_GROUPS
-   в trainer-tasks.js) и счётчики вкладок берут лишь тренажёры с href. */
+   Заглушки живут только тут: «Основа» и панель досок (TRAINERS_PANEL_GROUPS
+   в trainer-tasks.js) берут лишь тренажёры с href. */
 const CURRICULUM = {
   g1_4: [
     { id: 'c1', title: '1 класс', groups: [
@@ -1403,14 +1444,48 @@ if (catalogUrl.searchParams.has('subject') || catalogUrl.searchParams.has('exam'
 }
 rememberCatalog();
 
-function renderSubjects(){
-  const bar = document.getElementById('subjBar');
-  bar.innerHTML = SUBJECTS.map(s => {
-    const active = subjectOpen && !basketOpen && s.id === curSubject;
-    return `<button class="subj-btn${active ? ' active' : ''}" type="button" data-id="${s.id}" aria-expanded="${active}" aria-controls="navBar">` +
-      `<span class="dot" aria-hidden="true"></span><span>${s.title}</span></button>`;
-  }).join('');
+const subjectBar = document.getElementById('subjBar');
+subjectBar.insertAdjacentHTML('beforeend', SUBJECTS.map(s =>
+  `<button class="subj-btn" type="button" data-id="${s.id}" aria-controls="navBar">` +
+  `<span class="dot" aria-hidden="true"></span><span>${s.title}</span></button>`
+).join(''));
+const subjectButtons = subjectBar.querySelectorAll('button');
+
+function placeIndicator(bar, glide = false){
+  const indicator = bar.firstElementChild;
+  const button = bar.querySelector('button.active');
+  if (!button?.offsetParent) {
+    indicator.classList.remove('is-moving','is-visible');
+    return;
+  }
+  // Координаты внутри панели не зависят от её подъёма или эффекта нажатой кнопки.
+  const transform = `translate(${button.offsetLeft}px, ${button.offsetTop}px)`;
+  const width = button.offsetWidth + 'px';
+  const height = button.offsetHeight + 'px';
+  const style = indicator.style;
+  const visible = indicator.classList.contains('is-visible');
+  if (visible && style.transform === transform && style.width === width && style.height === height) return;
+  indicator.classList.toggle('is-moving', glide && visible);
+  Object.assign(style, {transform, width, height});
+  indicator.classList.add('is-visible');
 }
+
+function renderSubjects(glide = false){
+  for (const button of subjectButtons) {
+    const active = subjectOpen && !basketOpen && button.dataset.id === curSubject;
+    button.classList.toggle('active', active);
+    button.setAttribute('aria-expanded', String(active));
+  }
+  placeIndicator(subjectBar, glide);
+}
+
+// Шрифты, перенос на другую строку и кнопка «Собрать вариант» меняют размеры вкладок.
+const indicatorLayout = new ResizeObserver(entries => {
+  const bars = new Set(entries.map(({target}) => target.closest('[role="group"]')));
+  for (const bar of bars) placeIndicator(bar);
+});
+indicatorLayout.observe(subjectBar);
+for (const button of subjectButtons) indicatorLayout.observe(button);
 
 /* ii — порядковый номер внутри группы; base сдвигает нумерацию, чтобы в
    разделе, разбитом на несколько групп подряд (ЕГЭ: часть 1 и часть 2),
@@ -1435,9 +1510,6 @@ function itemHTML(it, ii, base){
   `;
 }
 
-function groupsCount(groups){
-  return (groups||[]).reduce((sum,g)=>sum + g.items.filter(id=>TRAINERS[id] && TRAINERS[id].href).length, 0);
-}
 /* тема программы (CURRICULUM) → то же, что запись TRAINERS: у заглушки нет
    href, и itemHTML рисует её «скоро» тем же путём, что и неготовые номера
    русского. Неизвестный id → null: выпадает из списка, а не становится
@@ -1446,14 +1518,6 @@ function curriculumItem(x){
   if (typeof x === 'string') return { name: x, href: null };
   return (x && TRAINERS[x.id]) || null;
 }
-// в счётчик « · N» идут только живые тренажёры: сотня заглушек иначе
-// раздула бы цифру у «Классов», а там считают именно готовое
-function sectionsCount(sections){
-  return (sections||[]).reduce((sum,s)=>sum + (s.groups||[]).reduce((n,g)=>
-    n + g.items.filter(x => typeof x !== 'string' && TRAINERS[x.id] && TRAINERS[x.id].href).length, 0), 0);
-}
-function defCount(def){ return def.sections ? sectionsCount(def.sections) : groupsCount(def.groups); }
-
 function getCurTab(){ return curNav().find(t => t.id === curTabId); }
 function getActiveDef(){
   const tab = getCurTab();
@@ -1470,34 +1534,96 @@ function updateBasketToggle(){
   else { badge.style.display = 'none'; }
 }
 
-function renderNav(){
+function makeTabRow(bar, buttonClass){
+  let previousItems;
+  indicatorLayout.observe(bar);
+  return function(items, selected, glide){
+    if (items !== previousItems) {
+      // Сам ползунок остаётся на месте при смене набора кнопок.
+      for (const old of bar.querySelectorAll('button')) {
+        indicatorLayout.unobserve(old);
+        old.remove();
+      }
+      for (const item of items || []) {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = buttonClass;
+        button.dataset.id = item.id;
+        button.setAttribute('aria-controls', item.subtabs ? 'subTabs' : 'topics');
+        const label = document.createElement('span');
+        label.className = 'tab-label';
+        label.textContent = item.title;
+        button.append(label);
+        bar.append(button);
+        indicatorLayout.observe(button);
+      }
+      previousItems = items;
+    }
+    for (const button of bar.querySelectorAll('button')) {
+      const active = button.dataset.id === selected;
+      button.classList.toggle('active', active);
+      button.setAttribute('aria-pressed', String(active));
+      button.setAttribute('aria-expanded', String(active));
+    }
+    placeIndicator(bar, glide);
+  };
+}
+const renderMainTabs = makeTabRow(document.getElementById('mainTabs'), 'nav-tab');
+const subTabs = document.getElementById('subTabs');
+const renderSubTabs = makeTabRow(subTabs, 'nav-subtab');
+
+function renderNav(glide = false){
   const navBar = document.getElementById('navBar');
   navBar.hidden = !subjectOpen || basketOpen;
-  document.querySelector('main.wrap').classList.toggle('catalog-start', !subjectOpen && !basketOpen);
+  const def = getActiveDef();
+  const hasTasks = def && !def.soon && (def.sections?.length || def.groups?.length);
+  document.querySelector('main.wrap').classList.toggle('catalog-centered', !basketOpen && !hasTasks);
   updateBasketToggle();
-  const mainEl = document.getElementById('mainTabs');
-  const subEl = document.getElementById('subTabs');
   const tab = getCurTab();
-  mainEl.innerHTML = curNav().map(t => {
-    const n = t.subtabs ? t.subtabs.reduce((sum, sub) => sum + defCount(sub), 0) : defCount(t);
-    return navButton('nav-tab', t, n, t.id === curTabId, t.subtabs ? 'subTabs' : 'topics');
-  }).join('');
-  subEl.hidden = !tab?.subtabs;
-  subEl.innerHTML = (tab?.subtabs || []).map(s =>
-    navButton('nav-subtab', s, defCount(s), s.id === curSubtabId, 'topics')).join('');
+  subTabs.hidden = !tab?.subtabs;
+  renderMainTabs(curNav(), curTabId, glide);
+  renderSubTabs(tab?.subtabs, curSubtabId, glide);
 }
 
-function navButton(cls, item, count, active, controls){
-  const total = count ? ` <span class="tcount"> · ${count}</span>` : '';
-  return `<button type="button" class="${cls}${active ? ' active' : ''}" data-id="${item.id}" aria-pressed="${active}" aria-expanded="${active}" aria-controls="${controls}"><span class="tab-label">${item.title}</span>${total}</button>`;
+const catalog = document.querySelector('main.wrap');
+const subjectRow = catalog.querySelector('.subj-row');
+const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+let catalogAnimations = [];
+
+function stopCatalogMotion(){
+  for (const animation of catalogAnimations) animation.cancel();
+  catalogAnimations = [];
+}
+reducedMotion.addEventListener('change', stopCatalogMotion);
+
+function animateCatalog(previousTop, group){
+  // Начинаем с видимой позиции, даже если предыдущий переход прерван новым нажатием.
+  const shift = previousTop - subjectRow.getBoundingClientRect().top;
+  const easing = 'cubic-bezier(.25,.65,.25,1)';
+  if (Math.abs(shift) > 1) {
+    catalogAnimations.push(catalog.animate([
+      {transform:`translateY(${shift}px)`}, {transform:'none'}
+    ], {duration:400, easing}));
+  }
+
+  function reveal(element, delay){
+    catalogAnimations.push(element.animate([
+      {opacity:0, transform:'translateY(-12px)'}, {opacity:1, transform:'none'}
+    ], {duration:320, delay, easing, fill:'backwards'}));
+  }
+  if (subjectOpen && group === 'subjBar') reveal(document.getElementById('mainTabs'), 0);
+  if (subjectOpen && group !== 'subTabs' && getCurTab()?.subtabs) reveal(catalog.querySelector('.nav-row'), 55);
+  if (getActiveDef()) reveal(document.getElementById('topics'), Math.abs(shift) > 50 ? 200 : 0);
 }
 
-document.querySelector('main.wrap').addEventListener('click', event => {
+catalog.addEventListener('click', event => {
   const button = event.target.closest('#subjBar button, #mainTabs button, #subTabs button');
   if (!button) return;
   const group = button.parentElement.id;
   const id = button.dataset.id;
   const focused = document.activeElement === button;
+  const previousTop = Math.max(0, subjectRow.getBoundingClientRect().top);
+  stopCatalogMotion();
   if (group === 'subjBar') {
     const open = !subjectOpen || basketOpen || curSubject !== id;
     curSubject = id;
@@ -1512,9 +1638,11 @@ document.querySelector('main.wrap').addEventListener('click', event => {
   }
   basketOpen = false;
   rememberCatalog();
-  renderSubjects();
-  renderNav();
+  renderSubjects(event.detail > 0);
+  renderNav(event.detail > 0);
   renderContent();
+  if (window.scrollY) window.scrollTo(0, 0);
+  if (!reducedMotion.matches && event.detail > 0) animateCatalog(previousTop, group);
   if (focused) document.querySelector(`#${group} [data-id="${id}"]`).focus({preventScroll:true});
 });
 
@@ -1627,6 +1755,7 @@ function renderBasketView(){
 }
 
 document.getElementById('basketToggle').addEventListener('click', () => {
+  stopCatalogMotion();
   basketOpen = !basketOpen;
   renderSubjects();
   renderNav();

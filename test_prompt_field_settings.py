@@ -139,14 +139,43 @@ def expect_home_surface(home, panel):
     assert panel.evaluate(surface) == home.locator("#subjBar").evaluate(surface)
 
 
+def check_accent(home, panel):
+    colors = panel.get_by_role("radiogroup", name="Цвет оформления")
+    reset = panel.get_by_role("button", name="Вернуть цвет по предмету")
+    expect(colors.get_by_role("radio")).to_have_count(7)
+    expect(reset).to_be_disabled()
+    for subject in ("Математика", "Информатика", "Физика", "Русский", "Обществознание", "Английский"):
+        radio = colors.get_by_role("radio", name=subject, exact=True)
+        radio.check()
+        expect(radio).to_be_checked()
+        expect(colors.locator("..").locator(".field-choice-name")).to_have_text(subject)
+    custom = colors.get_by_role("radio", name="Свой цвет")
+    picker = panel.get_by_label("Выбрать свой оттенок")
+    custom.click()
+    picker.fill("#852f73")
+    expect(custom).to_be_checked()
+    assert home.evaluate("MathhAccent.get()") == {"id": "custom", "color": "#852f73"}
+    home.reload()
+    open_menu_settings(home)
+    expect(custom).to_be_checked()
+    expect(picker).to_have_value("#852f73")
+    colors.get_by_role("radio", name="Математика").check()
+    custom.click()
+    expect(picker).to_have_value("#852f73")
+    reset.click()
+    expect(colors.locator("input:checked")).to_have_count(0)
+    expect(colors.locator("..").locator(".field-choice-name")).to_have_text("По предмету")
+    expect(reset).to_be_disabled()
+
+
 def check_home(context):
     home = context.new_page()
     home.goto(f"{BASE}/index.html")
     open_menu_settings(home)
     panel = home.get_by_role("region", name="Настройки")
     expect(panel.get_by_role("combobox")).to_have_count(0)
-    expect(panel.get_by_role("radiogroup")).to_have_count(3)
-    expect(panel.get_by_role("radio")).to_have_count(11)
+    expect(panel.get_by_role("radiogroup")).to_have_count(4)
+    expect(panel.get_by_role("radio")).to_have_count(18)
     theme = panel.get_by_role("radiogroup", name="Тема")
     expect(theme.get_by_role("radio", name="Как в системе")).to_be_focused()
     home.keyboard.press("ArrowRight")
@@ -156,6 +185,8 @@ def check_home(context):
     expect(home.locator("html")).to_have_attribute("data-theme", "dark")
     expect_home_surface(home, panel)
     expect(theme.locator("..").locator(".field-choice-name")).to_have_text("Тёмная")
+
+    check_accent(home, panel)
 
     background = panel.get_by_role("radiogroup", name="Фон страницы")
     for title, effective in [("Чистый", "none"), ("Клетка", "grid"), ("Крупная клетка", "big"),
@@ -230,6 +261,7 @@ def check_board(context):
     page, errors = open_board(context)
     page.evaluate("backToList()")
     open_menu_settings(page)
+    expect(page.get_by_role("radiogroup", name="Цвет оформления")).to_have_count(0)
     expect(page.get_by_label("Цвет холста", exact=True)).to_be_hidden()
     expect(page.locator("#cellPlus")).to_be_hidden()
     expect(page.get_by_label("Эффекты", exact=True)).to_have_value("full")

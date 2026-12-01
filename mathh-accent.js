@@ -1,0 +1,202 @@
+/* Общий цвет интерфейса хранится на этом устройстве. Страницы сохраняют свои
+   исходные стили, чтобы возврат к выбору по предмету работал и в открытой вкладке. */
+(function () {
+  'use strict';
+  if (window.MathhAccent) return;
+
+  const key = 'mathh:accent:v1';
+  const root = document.documentElement;
+  const colors = Object.freeze({
+    math: '#1e6fc2', inf: '#1592a5', phys: '#c8621f',
+    rus: '#c2405f', soc: '#24896a', eng: '#7a52b8'
+  });
+  const buttonColors = {
+    math: '#004c99', inf: '#0b6577', phys: '#a3480f',
+    rus: '#9e2a47', soc: '#17694f', eng: '#5b3596'
+  };
+
+  function choice(id, color) {
+    if (Object.hasOwn(colors, id)) return {id, color: colors[id]};
+    if (id === 'custom' && typeof color === 'string' && /^#[0-9a-f]{6}$/i.test(color)) {
+      return {id, color: color.toLowerCase()};
+    }
+    return null;
+  }
+
+  function read() {
+    try {
+      const value = JSON.parse(localStorage.getItem(key));
+      return value && choice(value.id, value.color);
+    } catch { return null; }
+  }
+
+  function channels(color) {
+    return [1, 3, 5].map(i => parseInt(color.slice(i, i + 2), 16));
+  }
+
+  function mix(color, base, portion) {
+    const target = channels(base);
+    return '#' + channels(color).map((value, i) =>
+      Math.round(value + (target[i] - value) * portion).toString(16).padStart(2, '0')).join('');
+  }
+
+  function brightness(color) {
+    return channels(color).reduce((sum, channel, i) => {
+      const c = channel / 255;
+      const linear = c <= .04045 ? c / 12.92 : ((c + .055) / 1.055) ** 2.4;
+      return sum + linear * [.2126, .7152, .0722][i];
+    }, 0);
+  }
+
+  function legible(color, background, direction, target = 4.65) {
+    const surface = brightness(background);
+    for (let i = 0; i <= 100; i += 2) {
+      const result = mix(color, direction, i / 100);
+      const value = brightness(result);
+      if ((Math.max(value, surface) + .05) / (Math.min(value, surface) + .05) >= target) return result;
+    }
+    return direction;
+  }
+
+  const style = document.createElement('style');
+  style.id = 'mathh-accent-colors';
+  document.head.append(style);
+  const scope = 'html[data-mathh-accent]';
+  const board = /\/boards(?:\.html)?\/?$/.test(location.pathname);
+  function variables(selected, dark) {
+    const color = selected.color;
+    const source = buttonColors[selected.id] || color;
+    // У выбранного пользователем оттенка может быть любая яркость. Заливка
+    // рассчитана под белую надпись, а цвет ссылки — под поверхность интерфейса.
+    const bg = mix(color, dark ? '#0c0e13' : '#f5f6f7', dark ? .94 : .96);
+    const onWhite = legible(dark ? mix(color, '#ffffff', .12) : source, '#ffffff', '#000000');
+    // Чёрная кнопка с белыми буквами читается, но теряет границу на тёмном фоне.
+    const fill = dark ? legible(onWhite, bg, '#ffffff', 3.25) : onWhite;
+    const pressed = mix(fill, '#000000', .16);
+    const active = dark ? legible(pressed, bg, '#ffffff', 3.05) : pressed;
+    const card = mix(color, dark ? '#20232a' : '#ffffff', dark ? .88 : .985);
+    const text = legible(dark ? color : source, dark ? card : '#e5e7e9', dark ? '#ffffff' : '#000000');
+    // Белый оттенок на светлом фоне и чёрный на тёмном тоже должны
+    // различаться в сетке, наведении и индикаторах.
+    const tint = mix(color, text, .55);
+    const grid = mix(tint, bg, dark ? .78 : .86);
+    const rgb = channels(tint).join(',');
+    const soft = opacity => 'rgba(' + rgb + ',' + opacity + ')';
+    const vars = {
+      '--ink': fill, '--ink-active': active, '--ink-2': legible(mix(fill, color, .4), '#ffffff', '#000000'),
+      '--mathh-accent-text': text, '--ink-text': text, '--subject-color': color,
+      '--accent': fill, '--lesson-action-bg': fill,
+      '--bg': bg, '--bgp-line': grid, '--card': card,
+      '--glass': softSurface(color, dark, .66), '--glass-strong': softSurface(color, dark, .88),
+      '--blob-1': soft(dark ? .20 : .15), '--blob-2': soft(dark ? .12 : .08),
+      '--hl': soft(dark ? .26 : .14), '--hl-06': soft(dark ? .10 : .06),
+      '--hl-10': soft(dark ? .16 : .10), '--hl-14': soft(dark ? .26 : .14),
+      '--hl-18': soft(dark ? .29 : .18), '--hl-28': soft(dark ? .45 : .28), '--hl-35': soft(dark ? .5 : .35),
+      '--hover-1': soft(dark ? .10 : .06), '--hover-2': soft(dark ? .16 : .10),
+      '--ej-ink': text, '--ej-soft': soft(dark ? .14 : .08), '--ej-dot': tint,
+      '--cab-window': card, '--cab-bg': bg, '--mathh-accent-grid': grid,
+      '--stage-bg': mix(color, '#1b1d22', .90),
+      '--bar-bg': mix(color, '#181a1f', .88), '--bar-active': soft(.48)
+    };
+    // Доска и слайды читают --grid как цвет бумаги в редакторе и при экспорте.
+    if (!board) vars['--grid'] = grid;
+    return Object.entries(vars).map(([name,value]) => name + ':' + value + '!important').join(';');
+  }
+
+  function softSurface(color, dark, opacity) {
+    const tint = mix(color, dark ? '#22252c' : '#ffffff', dark ? .88 : .98);
+    return 'rgba(' + channels(tint).join(',') + ',' + opacity + ')';
+  }
+
+  // В старых стилях один --ink задаёт и заливку кнопки, и цвет ссылки.
+  // Разводим эти роли у текстовых правил, сохраняя исходное значение для «По предмету».
+  const processed = new WeakSet();
+  function adjustText(rules) {
+    for (const rule of rules) {
+      if (rule.cssRules?.length) adjustText(rule.cssRules);
+      if (!rule.selectorText || !rule.style) continue;
+      const color = rule.style.getPropertyValue('color').trim();
+      if (!/^var\(\s*--ink\s*(?:,[^)]*)?\)$/.test(color)) continue;
+      rule.style.setProperty('color', 'var(--mathh-accent-text,' + color + ')', rule.style.getPropertyPriority('color'));
+    }
+  }
+
+  function adjustSheet(sheet) {
+    if (!selected || !sheet || processed.has(sheet) || sheet.ownerNode === style) return;
+    if (sheet.href && new URL(sheet.href).origin !== location.origin) return;
+    try {
+      adjustText(sheet.cssRules);
+      processed.add(sheet);
+    } catch { /* У внешних таблиц и ещё загружаемых стилей cssRules недоступны. */ }
+  }
+
+  function adjustSheets() {
+    if (selected) Array.from(document.styleSheets).forEach(adjustSheet);
+  }
+
+  // В редакторе досок, презентаций и в панели сессии стили появляются по мере открытия.
+  const sheetObserver = new MutationObserver(records => {
+    for (const record of records) {
+      for (const node of record.addedNodes) {
+        if (node.nodeName === 'STYLE') adjustSheet(node.sheet);
+      }
+    }
+  });
+  function watchStyles() {
+    sheetObserver.disconnect();
+    if (!selected) return;
+    sheetObserver.observe(document.head, {childList:true});
+    if (document.body) sheetObserver.observe(document.body, {childList:true});
+    adjustSheets();
+  }
+
+  let selected = read();
+  function paint() {
+    if (!selected) {
+      delete root.dataset.mathhAccent;
+      style.textContent = '';
+    } else {
+      root.dataset.mathhAccent = selected.id;
+      style.textContent = scope + '{' + variables(selected, false) + '}' +
+        scope + '[data-theme="dark"]{' + variables(selected, true) + '}' +
+        // Кабинет задаёт --cab-subject прямо на body; после сброса снова
+        // применяется его сохранённый локальный цвет. У меню экзамена тоже свои токены.
+        scope + ' body{--cab-subject:' + selected.color + '!important;--bgp-line:var(--mathh-accent-grid)!important}' +
+        scope + ' #examJumpMenu{--ej-ink:var(--mathh-accent-text)!important;--ej-soft:var(--hl-10)!important;' +
+          '--ej-dot:var(--mathh-accent-text)!important;background:var(--card)}' +
+        scope + ' #examJumpMenu .exam-jump-subjects{background:var(--hover-1)}' +
+        scope + ' .exam-vb-pop{background:var(--card)}';
+    }
+    watchStyles();
+  }
+
+  function apply(next) {
+    if (selected?.id === next?.id && selected?.color === next?.color) return;
+    selected = next;
+    paint();
+    window.dispatchEvent(new CustomEvent('mathh-accent-change'));
+  }
+
+  window.MathhAccent = {
+    colors,
+    get: () => selected ? {...selected} : null,
+    set(id, color) {
+      const next = choice(id, color);
+      if (id !== null && !next) return;
+      try {
+        if (next) localStorage.setItem(key, JSON.stringify(next));
+        else localStorage.removeItem(key);
+      } catch { /* Выбор работает в текущей вкладке и при выключенном хранилище. */ }
+      apply(next);
+    }
+  };
+  window.addEventListener('storage', event => {
+    if (event.key === key || event.key === null) apply(read());
+  });
+  window.addEventListener('pageshow', event => { if (event.persisted) apply(read()); });
+  document.addEventListener('load', event => {
+    if (event.target.tagName === 'LINK') adjustSheet(event.target.sheet);
+  }, true);
+  document.addEventListener('DOMContentLoaded', watchStyles, {once:true});
+  paint();
+})();

@@ -201,6 +201,49 @@ html:not(.bd-workspace) #bdSettingsPop > :not(.field-setting-global),
 @media (hover: hover) {
   .field-icon-option:hover input:not(:checked) + .field-icon-face { background: var(--hover-1); }
 }
+.field-settings-accent { position: relative; }
+.field-settings-accent .field-icon-heading { flex-wrap: wrap; gap: 1px 6px; }
+#fieldAccent {
+  grid-auto-flow: row;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.field-accent-sample {
+  width: 23px;
+  height: 23px;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, currentColor 16%, transparent);
+}
+.field-accent-custom { grid-column: span 2; }
+.field-accent-custom .field-icon-face {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 6px;
+  font: 550 12px/1.2 var(--font-ui, system-ui);
+}
+.field-accent-custom .field-accent-sample {
+  background: var(--last-accent, conic-gradient(#4e8bd0, #9b65bb, #c55a64, #dbae66, #4a9f91, #4e8bd0));
+}
+.field-accent-picker {
+  position: absolute;
+  right: 20%;
+  bottom: 25px;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  pointer-events: none;
+}
+.field-accent-reset {
+  margin-top: 5px;
+  padding: 4px 2px;
+  border: none;
+  background: transparent;
+  color: var(--choice-ink);
+  font: 550 12px/1.4 var(--font-ui, system-ui);
+  cursor: pointer;
+}
+.field-accent-reset:disabled { color: var(--muted-2); cursor: default; }
+.ts-follower .field-settings-accent { display: none; }
 .field-pattern {
   --bgp-line: color-mix(in srgb, currentColor 77%, transparent);
   width: 25px;
@@ -214,6 +257,7 @@ html:not(.bd-workspace) #bdSettingsPop > :not(.field-setting-global),
 .field-pattern[data-pattern="big"] { background-size: 12px 12px; }
 .field-pattern[data-pattern="lines"] { background-size: 7px 7px; }
 @media (max-width: 356px) {
+  .field-settings-icons:has(.field-settings-accent) { padding: 14px; gap: 12px; }
   .field-settings-icons #fieldBackground {
     grid-auto-flow: row;
     grid-template-columns: repeat(3, minmax(0, 1fr));
