@@ -393,11 +393,71 @@ body .ts-share-pop{top:16px;right:calc(16px + var(--lg-menu-w, 48px) + 12px);max
   .vb-plate{bottom:calc(12px + env(safe-area-inset-bottom,0px))}
   body.vb-pick-on{padding-bottom:calc(150px + env(safe-area-inset-bottom,0px))}
 }
+/* На широком экране предметы помещаются между знаком Mathh и входом.
+   Когда места меньше, у навигации и инструментов своя строка. */
+.home-topbar{position:fixed;top:16px;left:16px;right:80px;height:46px;z-index:200;display:flex;align-items:center;justify-content:space-between;pointer-events:none}
+.home-brand{font-size:23px;font-weight:800;letter-spacing:-1.55px;line-height:1;color:#154674}
+.home-brand-dot{color:#4486d8}
+html[data-theme="dark"] .home-brand{color:#d7e8ff}
+html[data-theme="dark"] .home-brand-dot{color:#80b7ff}
+.home-account-btn{border:0;border-radius:999px;background:#07539d;color:white;padding:0 20px;min-height:44px;font:700 15px var(--font-ui);cursor:pointer;pointer-events:auto}
+.home-account-btn:hover{background:#063f79}
+body .lg-side{top:76px}
+@media(min-width:621px) and (max-width:1180px){
+  body{padding-top:80px}
+  .wrap .nav-bar{top:74px}
+}
+@media(min-width:621px) and (max-width:980px){
+  body .lg-side{top:16px;left:50%;transform:translateX(-50%);flex-direction:row}
+}
+@media(max-width:620px){
+  body{padding-top:130px}
+  body .lg-side{top:70px}
+  .wrap .nav-bar{top:126px}
+}
+.home-account-dialog{color:var(--pencil);background:var(--paper);border:1px solid var(--glass-border);border-radius:20px;box-shadow:0 20px 70px rgba(8,18,42,.22);padding:26px;width:min(380px,calc(100% - 32px));max-height:calc(100dvh - 32px);overflow:auto;margin:auto}
+.home-account-dialog::backdrop{background:rgba(13,23,42,.38)}
+.home-account-dialog [hidden]{display:none}
+.home-account-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:20px}
+.home-account-heading h2{font-size:24px;line-height:1.2;margin:0}
+.home-account-close{display:grid;place-items:center;flex:none;width:40px;height:40px;border-radius:50%;background:var(--hover-1);color:var(--pencil);border:0;cursor:pointer}
+.home-account-dialog form,.home-account-dialog section{display:grid;gap:14px}
+.home-account-dialog label{display:grid;gap:5px;font-weight:600;font-size:14px}
+.home-account-dialog input{width:100%;height:44px;box-sizing:border-box;font:inherit;font-size:16px;border:1px solid var(--muted-7);border-radius:10px;padding:8px 12px;color:var(--pencil);background:var(--bg)}
+.home-account-dialog button:disabled{opacity:.6;cursor:wait}
+#homeAccountError{font-size:14px;line-height:1.45;margin:12px 0 0;color:var(--pencil)}
+#homeAccountError:empty{display:none}
+#homeAccountEmail{overflow-wrap:anywhere;margin:0}
 </style>
 <link rel="stylesheet" href="katex-0.18.5.css" id="katexCss">
 <script src="katex-0.18.5.js"></script>
 </head>
 <body>
+<header class="home-topbar" aria-label="Mathh">
+  <span class="home-brand" id="homeBrand">mathh<span class="home-brand-dot">.</span></span>
+  <button class="home-account-btn" id="homeAccountBtn" type="button" aria-haspopup="dialog" aria-controls="homeAccountDialog">Войти</button>
+</header>
+<dialog class="home-account-dialog" id="homeAccountDialog" aria-labelledby="homeAccountTitle">
+  <div class="home-account-heading">
+    <h2 id="homeAccountTitle">Вход в Mathh</h2>
+    <button class="home-account-close" id="homeAccountClose" type="button" aria-label="Закрыть"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
+  </div>
+  <form id="homeSignInForm">
+    <label>Почта<input type="email" id="homeEmail" autocomplete="username" required></label>
+    <label>Пароль, если задан<input type="password" id="homePassword" autocomplete="current-password"></label>
+    <button class="home-account-btn" id="homeAccountSubmit" type="submit">Войти</button>
+  </form>
+  <section id="homeSignedIn" hidden>
+    <p id="homeAccountEmail"></p>
+    <button class="home-account-btn" id="homeAccountOut" type="button">Выйти</button>
+  </section>
+  <form id="homeSetPasswordForm" hidden>
+    <label>Новый пароль<input type="password" id="homeNewPassword" autocomplete="new-password" minlength="6" required></label>
+    <label>Повторите пароль<input type="password" id="homeRepeatPassword" autocomplete="new-password" required></label>
+    <button class="home-account-btn" id="homePasswordSave" type="submit">Сохранить пароль</button>
+  </form>
+  <p id="homeAccountError" role="status" aria-live="polite"></p>
+</dialog>
 <div aria-hidden="true" style="position:absolute;width:0;height:0;overflow:hidden;opacity:0;pointer-events:none;top:0;left:0;">
 <span style="font-family:KaTeX_Main;font-weight:400;font-style:normal;">x</span><span style="font-family:KaTeX_Main;font-weight:700;font-style:normal;">x</span><span style="font-family:KaTeX_Main;font-weight:400;font-style:italic;">x</span><span style="font-family:KaTeX_Main;font-weight:700;font-style:italic;">x</span><span style="font-family:KaTeX_Math;font-weight:400;font-style:italic;">x</span><span style="font-family:KaTeX_Math;font-weight:700;font-style:italic;">x</span><span style="font-family:KaTeX_Size1;">x</span><span style="font-family:KaTeX_Size2;">x</span><span style="font-family:KaTeX_Size3;">x</span><span style="font-family:KaTeX_Size4;">x</span><span style="font-family:KaTeX_AMS;">x</span><span style="font-family:KaTeX_Caligraphic;font-weight:400;">x</span><span style="font-family:KaTeX_Caligraphic;font-weight:700;">x</span><span style="font-family:KaTeX_Fraktur;font-weight:400;">x</span><span style="font-family:KaTeX_Fraktur;font-weight:700;">x</span><span style="font-family:KaTeX_SansSerif;font-weight:400;font-style:normal;">x</span><span style="font-family:KaTeX_SansSerif;font-weight:700;font-style:normal;">x</span><span style="font-family:KaTeX_SansSerif;font-weight:400;font-style:italic;">x</span><span style="font-family:KaTeX_Script;">x</span><span style="font-family:KaTeX_Typewriter;">x</span>
 </div>
@@ -561,6 +621,7 @@ body .ts-share-pop{top:16px;right:calc(16px + var(--lg-menu-w, 48px) + 12px);max
 <script src="basket-core.js"></script>
 <script src="supabase-config.js"></script>
 <script src="supabase-js.umd.js"></script>
+<script src="cabinet-cloud.js"></script>
 <script src="session-share.js"></script>
 <script>
 /* формулы, отложенные Подборкой (basket-core.js) — сама Подборка не рисует
@@ -1659,7 +1720,7 @@ document.getElementById('topics').addEventListener('click', function (e) {
 (function(){
   if (!window.VariantSet || !window.ExamSpec) return;
   const PICK = new Map();            // 'exam|slug|n' → { exam, slug, n, count }
-  let on = false, authed = false, catIdx = null, sb = null;
+  let on = false, authed = false, catIdx = null, bankUser = null;
   const VB_MAX = 30;
   const keyOf = (exam, slug, n) => exam + '|' + slug + '|' + (n == null ? '' : n);
   function specOfHref(href){
@@ -1667,27 +1728,13 @@ document.getElementById('topics').addEventListener('click', function (e) {
     return m ? ExamSpec.find(m[1], m[2] ? Number(m[2]) : null) : null;
   }
   const hasCat = sp => !!(catIdx && catIdx[sp.slug + '|' + (sp.n == null ? '' : sp.n)]);
-  function client(){
-    if (sb) return sb;
-    try { if (window.CabinetCloud && CabinetCloud.client && CabinetCloud.client()) return (sb = CabinetCloud.client()); } catch(e){}
-    const cfg = window.SUPABASE_CONFIG || {};
-    if (!cfg.url || !cfg.anonKey || !window.supabase || !window.supabase.createClient) return null;
-    // общий клиент страницы — тот же, что у student-memory.js (два клиента спорят при обновлении входа)
-    if (window.__mathhSb) return (sb = window.__mathhSb);
-    try { sb = (window.rtGuard || (c => c))(window.supabase.createClient(cfg.url, cfg.anonKey)); } catch(e){ sb = null; }
-    if (sb) window.__mathhSb = sb;
-    return sb;
-  }
   function follower(){
     try { if (window.StudentMemory && StudentMemory.isFollower) return !!StudentMemory.isFollower(); } catch(e){}
     try { if (sessionStorage.getItem('tsTab:role') === 'follower' || new URLSearchParams(location.search).get('s')) return true; } catch(e){}
     return false;
   }
-  async function refreshAuth(){
-    const c = client();
-    let ok = false;
-    if (c) { try { const r = await c.auth.getSession(); ok = !!(r && r.data && r.data.session); } catch(e){} }
-    ok = ok && !follower();
+  function refreshAuth(){
+    const ok = !!bankUser && bankUser.app_metadata?.mathh_role !== 'student' && !follower();
     if (ok !== authed) { authed = ok; if (!ok) on = false; renderContent(); }
   }
   function loadCat(){
@@ -1794,9 +1841,19 @@ document.getElementById('topics').addEventListener('click', function (e) {
   const baseRender = renderContent;
   renderContent = function(){ baseRender(); try { decorate(); } catch(e){ console.error(e); } };
   window.addEventListener('focus', refreshAuth);
-  refreshAuth();
+  window.addEventListener('mathh:home-account', event => {
+    const next = event.detail;
+    if (bankUser?.id !== next?.id && (on || PICK.size)){
+      PICK.clear();
+      on = false;
+      renderContent();
+    }
+    bankUser = next;
+    refreshAuth();
+  });
 })();
 </script>
 <script src="student-memory.js"></script>
+<script src="home-account.js"></script>
 </body>
 </html>
