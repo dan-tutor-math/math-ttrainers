@@ -545,6 +545,7 @@ function hasLocalOnlyAtRisk(ids){
 function enterCloudOnly(why){
   if (cloudOnly) return;
   cloudOnly = true;
+  if (!boardActive) refreshLocalCopyLabels();
   console.info('[boards] облачные доски работают без копии в браузере (' + why + ')');
   clearSaveFailedWarning();
   // кэш облачных досок, которые сейчас не в памяти, — освобождаем: это
@@ -996,6 +997,7 @@ function idbSaveDB(){
 const DB_PING = 'boardsDbPing';
 let lastPingSent = 0;
 function pingOtherTabs(){
+  if (boardActive && cloudLoadComplete(B)) confirmFirstCloudLoad(B);
   const now = Date.now();
   if (now - lastPingSent < 400) return;     // не частим
   lastPingSent = now;
@@ -1763,6 +1765,64 @@ function isSpecialNav(v){ return v === '__recent' || v === '__trash' || v === '_
 function isFromServerUnopened(b){
   return !!(b && b.cloudBoardId && b.cloudRole === 'owner' && !b.lastOpenedAt && !b.trashedAt && !b.cloudPendingId);
 }
+function serverCopyLabel(b){
+  if (!isFullyCloud(b) || isTrashed(b)) return '';
+  const local = b.lastOpenedAt ? '<span class="bl-local-copy" hidden>, <span>сохранена локально</span></span>' : '';
+  return ' · <span class="bl-from-server"><span>с сервера</span>' + local + '</span>';
+}
+
+// При первом входе даже часть ответа может попасть на диск. Незавершённую
+// загрузку запоминаем отдельно от данных урока, в том числе при перезагрузке.
+const firstCloudLoads = new Set();
+const firstCloudLoadKey = 'boards:awaiting-copy:';
+function awaitingFirstCloudLoad(id){
+  if (firstCloudLoads.has(id)) return true;
+  try { return localStorage.getItem(firstCloudLoadKey + id) === '1'; }
+  catch (e) { return false; }
+}
+function trackFirstCloudLoad(b){
+  if (!isFullyCloud(b)) return;
+  const openedWithContent = b.lastOpenedAt && (b.objects?.length || b.imageLib?.length);
+  if (openedWithContent && !awaitingFirstCloudLoad(b.id)) return;
+  firstCloudLoads.add(b.id);
+  try { localStorage.setItem(firstCloudLoadKey + b.id, '1'); } catch (e) {}
+}
+function cloudLoadComplete(b){
+  return b && firstCloudLoads.has(b.id) && window.__cloudDiffTest?.loadState?.() === 'done';
+}
+function confirmFirstCloudLoad(b){
+  if (cloudOnly || boardsStorageLocked || saveFailedWarned || dirtyBoardIds.has(b.id)) return;
+  firstCloudLoads.delete(b.id);
+  try { localStorage.removeItem(firstCloudLoadKey + b.id); } catch (e) {}
+}
+window.addEventListener('storage', e => {
+  if (!e.key?.startsWith(firstCloudLoadKey)) return;
+  if (e.newValue === null) firstCloudLoads.delete(e.key.slice(firstCloudLoadKey.length));
+  if (!boardActive) refreshLocalCopyLabels();
+});
+
+let copyLabelRequest = 0;
+async function refreshLocalCopyLabels(){
+  const request = ++copyLabelRequest;
+  const labels = document.querySelectorAll('#blGrid .bl-local-copy');
+  if (!labels.length) return;
+  let keys;
+  if (!cloudOnly && !boardsStorageLocked && !saveFailedWarned) {
+    try {
+      // Читаем только ключи сохранённых полотен, без картинок и штрихов всех уроков.
+      const range = IDBKeyRange.bound(IDB_BOARD_PREFIX, IDB_BOARD_PREFIX + '\uffff');
+      const db = await idbOpen();
+      keys = new Set(await rawIdbReq(db, 'readonly', store => store.getAllKeys(range)));
+    } catch (e) { /* Без подтверждения на карточке остаётся только «с сервера». */ }
+  }
+  if (request !== copyLabelRequest) return;
+  for (const label of labels){
+    const id = label.closest('[data-board]').dataset.board;
+    const saved = keys?.has(IDB_BOARD_PREFIX + id) && !awaitingFirstCloudLoad(id)
+      && !dirtyBoardIds.has(id) && !cloudOnly && !boardsStorageLocked && !saveFailedWarned;
+    label.hidden = !saved;
+  }
+}
 function fromServerView(){ return curFolderId === '__fromServer' && !searchQuery; }
 
 /* ═══ №113: доски и презентации — два разных раздела ═══
@@ -2276,11 +2336,12 @@ function renderList(){
         <div class="bl-card-icon">${boardIsDeck(b) ? deckIcon() : boardIcon()}</div>
         <div class="bl-card-body">
           <div class="bl-card-name">${escHtml(b.name)}</div>
-          <div class="bl-card-meta">${isTrashed(b) ? trashLeftText(b) : `${boardIsDeck(b) ? 'Презентация · бета · с' : 'С'}оздана ${fmtDate(b.createdAt)}`}${isFromServerUnopened(b) ? '<span class="bl-from-server"> · с сервера, здесь не открывалась</span>' : ''}</div>
+          <div class="bl-card-meta">${isTrashed(b) ? trashLeftText(b) : `${boardIsDeck(b) ? 'Презентация · бета · с' : 'С'}оздана ${fmtDate(b.createdAt)}`}${serverCopyLabel(b)}</div>
         </div>
       </div>`;
   });
   grid.innerHTML = html;
+  refreshLocalCopyLabels();
 
   initCardDnd(grid);   // перетаскивание карточек мышью
 
@@ -3553,6 +3614,7 @@ function openBoardReady(b, id){
   flushPendingView();
   boardContact = finishedContactId = null;
   viewReady = false;   // «Вставка и вид доски»: пока вид не восстановлен, камера чужая
+  trackFirstCloudLoad(b);
   b.lastOpenedAt = nowTs();
   B = b;
   B.objects = B.objects || [];
@@ -3705,13 +3767,20 @@ function backToList(){
   // idbSaveDB здесь, а не идём дальше сразу же), иначе при сбое записи
   // выгрузка удалит из памяти то, что ещё не успело сохраниться
   const leaving = B;
+  const completedFirstLoad = cloudLoadComplete(leaving);
   idbSaveDB()
     .catch(() => false)
     // Промпт №54: idbSaveDB при сбое не бросает, а возвращает false — и
     // раньше доска выгружалась всё равно, унося из памяти несохранённые
     // штрихи. При сбое она остаётся подгруженной и «грязной»: следующее
     // сохранение попробует ещё раз, а «Выгрузить в файл» возьмёт её из памяти
-    .then(ok => { if (ok !== false) unloadBoard(leaving); });
+    .then(ok => {
+      if (ok !== false) {
+        if (completedFirstLoad) confirmFirstCloudLoad(leaving);
+        unloadBoard(leaving);
+      }
+      if (!boardActive) refreshLocalCopyLabels();
+    });
   renderList();
   if (window.onBoardClosed) window.onBoardClosed();
 }

@@ -101,7 +101,7 @@ BOOT_JS = """
 
 # boards — [id, name, extra], deleted — следы удаления
 SEED_JS = """
-({ boards, deleted }) => new Promise((resolve, reject) => {
+({ boards, deleted, payloads = {} }) => new Promise((resolve, reject) => {
   const req = indexedDB.open('ogeBoardsDB', 1);
   req.onupgradeneeded = () => req.result.createObjectStore('state');
   req.onsuccess = () => {
@@ -112,7 +112,7 @@ SEED_JS = """
       lastOpenedAt: null, rev: 1, cellSize: 24, sheetCols: 76, sheetRows: 54, pageOrder: 'h',
       recentColors: [], colorUsage: {}, view: { x: 0, y: 0, zoom: 1 } }, extra || {}));
     st.put({ __v: 2, folders: [], boards: list, deleted, sortMode: 'my' }, 'db');
-    list.forEach(b => st.put({ objects: [], imageLib: [] }, 'boarddata:' + b.id));
+    list.forEach(b => st.put(payloads[b.id] || { objects: [], imageLib: [] }, 'boarddata:' + b.id));
     tx.oncomplete = () => resolve(true);
     tx.onerror = () => reject(tx.error);
   };
@@ -185,6 +185,7 @@ def run():
         # ── A. гонка импорта с загрузкой списка ──
         now = int(time.time() * 1000)
         seed_a = {
+            "payloads": {"keep": {"objects": [{"id": "p1", "type": "pen", "points": [{"x": 4, "y": 8}]}], "imageLib": []}},
             "boards": [
                 ["keep", "Открытая облачная", {"cloudBoardId": "cb_keep", "cloudRole": "owner", "lastOpenedAt": now - DAY}],
                 ["tr", "В корзине", {"cloudBoardId": "cb_tr", "cloudRole": "owner", "trashedAt": now - DAY, "trashSource": "", "cloudTrashPending": True}],
@@ -235,10 +236,17 @@ def run():
               page.is_visible(nav) and page.inner_text(nav + " .cnt") == "1")
         new_id = cards_of("cb_new")[0]["id"]
         new_card = f'#blGrid .bl-card[data-board="{new_id}"]'
-        check("D: на карточке метка «с сервера, здесь не открывалась»",
-              "здесь не открывалась" in page.inner_text(new_card))
-        check("D: у открытой доски метки нет",
-              "здесь не открывалась" not in page.inner_text('#blGrid .bl-card[data-board="keep"]'))
+        label = page.locator(new_card + " .bl-from-server")
+        check("D: на карточке короткая метка «с сервера»", label.inner_text() == "с сервера")
+        for theme in ("dark", "light"):
+            page.evaluate("(theme) => document.documentElement.dataset.theme = theme", theme)
+            title_color = page.locator(new_card + " .bl-card-name").evaluate("el => getComputedStyle(el).color")
+            check(f"D: обычный цвет текста у метки в теме {theme}",
+                  label.evaluate("el => getComputedStyle(el).color") == title_color)
+        kept = page.locator('#blGrid .bl-card[data-board="keep"] .bl-from-server')
+        kept.locator(".bl-local-copy").wait_for()
+        check("D: сохранённая на устройстве доска помечена в списке",
+              kept.inner_text() == "с сервера, сохранена локально")
         page.click(nav)
         page.wait_for_selector(new_card)
         shown = page.evaluate("() => [...document.querySelectorAll('#blGrid .bl-card[data-board]')].map(c => c.dataset.board)")
