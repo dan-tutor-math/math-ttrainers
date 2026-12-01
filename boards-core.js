@@ -1726,7 +1726,7 @@ const UI_FONT_FAMILY = getComputedStyle(document.documentElement).getPropertyVal
 const screenList = document.getElementById('screenList');
 const screenBoard = document.getElementById('screenBoard');
 let curFolderId = null;   // null = «Все доски» (корень), '__recent' = «Недавние», иначе id папки
-let sortMode = 'new';     // 'my' | 'work' | 'new' | 'old' | 'az'
+let sortMode = 'schedule';   // при загрузке восстанавливаем явный выбор преподавателя
 // 'my' — порядок, который пользователь выставил сам, перетаскивая карточки.
 // Это просто порядок элементов в самих массивах DB.folders/DB.boards, поэтому
 // он переживает перезагрузку вместе с досками и не требует отдельных полей.
@@ -1956,6 +1956,11 @@ function renderNav(){
 
 function escHtml(s){ return String(s || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
 
+function boardLesson(b){
+  const lesson = window.BoardLessonSchedule?.mark(b);
+  return lesson && !isTrashed(b) && !boardIsDeck(b) ? lesson : null;
+}
+
 function currentBoardsAndFolders(){
   // доски из корзины видны только в самой корзине — ни в поиске, ни в
   // «Недавних», ни в папках, из которых их удалили
@@ -1983,7 +1988,8 @@ function currentBoardsAndFolders(){
     return { folders: [], boards: live };
   }
   if (curFolderId === null){
-    return { folders: DB.folders, boards: live.filter(b => !b.folderId) };
+    // Вынесенная к уроку карточка по-прежнему принадлежит своей папке.
+    return { folders: DB.folders, boards: live.filter(b => !b.folderId || sortMode === 'schedule' && boardLesson(b)) };
   }
   return { folders: [], boards: live.filter(b => b.folderId === curFolderId) };
 }
@@ -1993,7 +1999,15 @@ function sortBoards(list){
   if (sortMode === 'my') return arr;   // как расставил пользователь — не трогаем
   // «по дате работы» — когда доску последний раз открывали или правили;
   // для повседневной работы это куда полезнее даты создания
-  if (sortMode === 'work') arr.sort((a,b) => workedAt(b) - workedAt(a));
+  if (sortMode === 'schedule') {
+    arr.sort((a, b) => {
+      const x = boardLesson(a), y = boardLesson(b);
+      if (x && y) return x.rank - y.rank || x.start - y.start;
+      if (x || y) return x ? -1 : 1;
+      return (b.createdAt || 0) - (a.createdAt || 0);
+    });
+  }
+  else if (sortMode === 'work') arr.sort((a,b) => workedAt(b) - workedAt(a));
   else if (sortMode === 'new') arr.sort((a,b) => (b.createdAt||0) - (a.createdAt||0));
   else if (sortMode === 'old') arr.sort((a,b) => (a.createdAt||0) - (b.createdAt||0));
   else arr.sort((a,b) => a.name.localeCompare(b.name, 'ru'));
@@ -2310,13 +2324,13 @@ function renderList(){
     return;
   }
 
-  let html = '';
+  let folderHtml = '', lessonHtml = '', boardHtml = '';
   folders.forEach(f => {
     const n = kindBoards().filter(b => b.folderId === f.id).length;
     const nWord = listKind === 'decks' ? blPlural(n, 'презентация', 'презентации', 'презентаций')
       : listKind === 'all' ? blPlural(n, 'элемент', 'элемента', 'элементов')
       : blPlural(n, 'доска', 'доски', 'досок');
-    html += `
+    folderHtml += `
       <div class="bl-card folder" data-folder="${f.id}">
         <span class="bl-check" aria-hidden="true"></span>
         <button class="bl-card-menu" data-menu="folder:${f.id}">⋯</button>
@@ -2328,19 +2342,29 @@ function renderList(){
       </div>`;
   });
   sortedBoards.forEach(b => {
-    html += `
-      <div class="bl-card" data-board="${b.id}">
+    const lesson = boardLesson(b);
+    let lessonLabel = '';
+    if (lesson && (lesson.highlight || sortMode === 'schedule')){
+      const time = new Date(lesson.start).toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' });
+      const prefix = ['Идёт урок ·', 'Урок в', 'Урок прошёл ·'][lesson.rank];
+      lessonLabel = `<div class="bl-card-meta bl-lesson-time">${prefix} ${time}</div>`;
+    }
+    const card = `
+      <div class="bl-card" data-board="${b.id}"${lesson?.highlight ? ` data-lesson="${lesson.highlight}"` : ''}>
         <span class="bl-check" aria-hidden="true"></span>
         ${b.pairMissing ? `<span class="bl-pair-dot" title="При последнем переносе пары для этой доски не нашлось — возможно, её удалили на другом устройстве или она создана только здесь"></span>` : ''}
         <button class="bl-card-menu" data-menu="board:${b.id}">⋯</button>
         <div class="bl-card-icon">${boardIsDeck(b) ? deckIcon() : boardIcon()}</div>
         <div class="bl-card-body">
           <div class="bl-card-name">${escHtml(b.name)}</div>
+          ${lessonLabel}
           <div class="bl-card-meta">${isTrashed(b) ? trashLeftText(b) : `${boardIsDeck(b) ? 'Презентация · бета · с' : 'С'}оздана ${fmtDate(b.createdAt)}`}${serverCopyLabel(b)}</div>
         </div>
       </div>`;
+    if (lesson && sortMode === 'schedule') lessonHtml += card;
+    else boardHtml += card;
   });
-  grid.innerHTML = html;
+  grid.innerHTML = lessonHtml + folderHtml + boardHtml;
   refreshLocalCopyLabels();
 
   initCardDnd(grid);   // перетаскивание карточек мышью
@@ -2966,7 +2990,7 @@ document.getElementById('blImportFile').addEventListener('change', (e) => {
   // одной доски — разбираемся по содержимому, а не по названию
   if (file) importAnyBoardsFile(file);
 });
-const sortLabels = { my: 'Мой порядок', work: 'По дате работы', new: 'Сначала новые', old: 'Сначала старые', az: 'По названию (А—Я)' };
+const sortLabels = { schedule: 'По расписанию', my: 'Мой порядок', work: 'По дате работы', new: 'Сначала новые', old: 'Сначала старые', az: 'По названию (А—Я)' };
 document.getElementById('blSortBtn').addEventListener('click', (e) => {
   e.stopPropagation();   // поэтому соседнее меню «Ещё» закрываем сами
   setMoreMenu(false);
