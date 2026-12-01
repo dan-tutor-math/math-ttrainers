@@ -250,6 +250,8 @@ select.cs-in{cursor:pointer;-webkit-appearance:none;appearance:none;}
 :is(.sc-side,.sc-scard).cab-float{inset:0 auto auto 0;width:min(320px,calc(100vw - 20px));padding:0;
   border-radius:18px;background:var(--cab-window);backdrop-filter:none;}
 .cab-window-scroll{flex:1;min-height:0;min-width:0;overflow:auto;overscroll-behavior:contain;padding:12px 14px;}
+.sc-scard > .cab-window-scroll{scrollbar-width:none;}
+.sc-scard > .cab-window-scroll::-webkit-scrollbar{display:none;}
 :root{--cab-window:#fcfdff;}
 html[data-theme="dark"]{--cab-window:#232940;}
 .cab-float :is(.sc-ed-head,.sc-sc-top){gap:8px;position:sticky;top:-12px;z-index:2;background:var(--cab-window);}

@@ -110,7 +110,17 @@ def check(browser, base, width):
         next_name.evaluate("el => el.scrollIntoView({block:'center', inline:'center'})")
         next_name.click()
         expect(link(quick)).to_have_attribute("href", second)
-        quick.get_by_role("button", name="Открыть занятие").click()
+        scroll = quick.locator(".cab-window-scroll")
+        resize = quick.get_by_role("button", name="Изменить размер окна стрелками")
+        for _ in range(4):
+            resize.press("Shift+ArrowUp")
+        assert scroll.evaluate("el => el.scrollHeight > el.clientHeight")
+        expect(scroll).to_have_css("scrollbar-width", "none")
+        expect(scroll).to_have_css("overflow-y", "auto")
+        open_button = quick.get_by_role("button", name="Открыть занятие")
+        open_button.scroll_into_view_if_needed()
+        assert scroll.evaluate("el => el.scrollTop > 0")
+        open_button.click()
         expect(link(panel)).to_have_attribute("href", second)
         if width > 600:
             shot(panel, "окно-занятия")
