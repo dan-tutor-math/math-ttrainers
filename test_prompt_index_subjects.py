@@ -143,7 +143,10 @@ def main():
         check(pg.evaluate("document.documentElement.dataset.subject") == "rus", "data-subject = rus")
         check(pg.evaluate(INK) == "#9E2A47", f"акцент — малиновый ({pg.evaluate(INK)})")
         active_tab_bg = pg.eval_on_selector(".nav-tab.active", "e => getComputedStyle(e).backgroundColor")
-        check(active_tab_bg == "rgb(158, 42, 71)", f"активная вкладка малиновая ({active_tab_bg})")
+        active_line = pg.locator(".nav-tab.active .tab-label").evaluate(
+            "e => getComputedStyle(e, '::after').backgroundColor")
+        check(active_tab_bg == "rgba(0, 0, 0, 0)" and active_line == "rgb(158, 42, 71)",
+              f"малиновое подчёркивание на прозрачной вкладке ({active_line}, {active_tab_bg})")
         check(pg.eval_on_selector_all("#mainTabs .nav-tab", "els => els.map(e => e.dataset.id)") == ["exams"], "у русского пока одна вкладка — «Экзамены»")
         subs = pg.eval_on_selector_all("#subTabs .nav-subtab", "els => els.map(e => [e.dataset.id, e.classList.contains('active')])")
         check(subs == [["oge", True], ["ege", False]], f"ОГЭ и ЕГЭ, открыт ОГЭ: {subs}")
@@ -239,9 +242,9 @@ def main():
             sw = pg.evaluate("document.documentElement.scrollWidth")
             r = pg.eval_on_selector("#subjBar", "e => { const b = e.getBoundingClientRect(); return [b.left, b.right]; }")
             check(sw <= 390 and r[0] >= 0 and r[1] <= 390, f"{s}: 390 px без прокрутки, капсула в экране ({sw}, {r})")
-        top_h1 = pg.eval_on_selector("h1", "e => e.getBoundingClientRect().top")
+        subjects_top = pg.eval_on_selector("#subjBar", "e => e.getBoundingClientRect().top")
         side_bottom = pg.eval_on_selector(".lg-side", "e => e.getBoundingClientRect().bottom")
-        check(top_h1 >= side_bottom - 2, f"заголовок не под капсулой кнопок ({top_h1} ≥ {side_bottom})")
+        check(subjects_top >= side_bottom, f"выбор предмета ниже кнопок инструментов ({subjects_top} ≥ {side_bottom})")
         ctx.close()
         b.close()
     check(not errors, f"ошибок JavaScript нет {errors[:3]}")

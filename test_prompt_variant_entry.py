@@ -84,11 +84,19 @@ def run():
 
         fol = new_context(browser, viewport={"width": 1440, "height": 950})
         login(fol)
-        fol.add_init_script("try { sessionStorage.setItem('tsTab:role', 'follower'); } catch (e) {}")
+        # Сцена сама задаёт роль ученика. Один ключ с ролью без кода занятия
+        # страница при запуске заменяет собственной сессией ведущего.
+        host = ctx.new_page()
+        host.goto(f"{BASE}/oge9.html")
+        host.wait_for_function("() => window.TrainerSession?.getCode()")
+        code = host.evaluate("TrainerSession.getCode()")
         fp = fol.new_page(); watch_errors(fp, errors, "follower")
-        fp.goto(f"{BASE}/oge9.html")
-        check("A3 у ученика совместной сессии кнопки нет", not btn_visible(fp))
-        fp.close(); fol.close()
+        fp.goto(f"{BASE}/stage.html?s={code}&to=oge9.html")
+        fp.wait_for_selector('iframe[name="tsStageFrame"]', state="attached")
+        student = fp.frame(name="tsStageFrame")
+        student.wait_for_function("() => location.pathname.endsWith('/oge9.html') && window.StudentMemory?.isFollower()")
+        check("A3 у ученика совместной сессии кнопки нет", not btn_visible(student))
+        fp.close(); fol.close(); host.close()
 
         # ═══ B–D. oge9 ═══
         print("\n— B. current() и добавление (oge9)")
@@ -216,7 +224,7 @@ def run():
         ip = anon.new_page(); watch_errors(ip, errors, "index-anon")
         ip.goto(f"{BASE}/index.html")
         ip.wait_for_timeout(700)
-        check("F1 без входа «Собрать вариант» нет", ip.locator("#vbToggle").count() == 0)
+        check("F1 без входа «Собрать вариант» нет", ip.locator("#vbToggle").is_hidden())
         ip.close(); anon.close()
 
         ip = ctx.new_page(); watch_errors(ip, errors, "index")
@@ -227,6 +235,23 @@ def run():
         # вкладка «Экзамены», подвкладка ОГЭ — первая
         ip.wait_for_selector("#vbToggle", timeout=5000)
         check("F2 у вошедшего в шапке экзаменационной вкладки «Собрать вариант»", ip.inner_text("#vbToggle") == "Собрать вариант")
+        check("F2 банк начинается с выбора предмета", ip.title().startswith("Банк заданий")
+              and ip.locator("main > :first-child #subjBar").is_visible()
+              and "Банк заданий" not in ip.locator("main").inner_text())
+        for subject in ("inf", "phys", "rus", "soc", "eng", "math"):
+            ip.locator(f'.subj-btn[data-id="{subject}"]').click()
+            ip.locator("#vbToggle").wait_for(state="visible")
+            row_ok = ip.locator("#vbToggle").evaluate("""button => {
+              const action = button.getBoundingClientRect();
+              const tabs = document.getElementById('subTabs').getBoundingClientRect();
+              return action.left > tabs.right && Math.abs(action.top - tabs.top) < 1;
+            }""")
+            marks = ip.locator('#navBar [aria-pressed=true] .tab-label').evaluate_all("""labels =>
+              labels.map(label => getComputedStyle(label, '::after').height)""")
+            check(f"F2 {subject}: сборка справа и подчёркнуты обе вкладки", row_ok and marks == ["2px", "2px"])
+        ip.click('.nav-tab[data-id="grades"]')
+        check("F2 в классах сборка скрыта", ip.locator("#vbToggle").is_hidden())
+        ip.click('.nav-tab[data-id="exams"]')
         ip.click("#vbToggle")
         ip.wait_for_selector("#vbPlate")
         ip.wait_for_function("() => document.querySelectorAll('.topic-item .vb-box').length > 0")

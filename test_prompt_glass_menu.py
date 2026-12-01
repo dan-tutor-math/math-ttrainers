@@ -95,9 +95,9 @@ def run():
         ctx, page, errors = open_page(b)
         check(page.evaluate("!document.documentElement.hasAttribute('data-fx')"), "по умолчанию — обычный режим")
         side = page.evaluate("""() => { const s=document.querySelector('.lg-side'); const r=s.getBoundingClientRect();
-            return {n:s.querySelectorAll(':scope > a, :scope > button').length, mi:s.querySelectorAll('svg.mi').length,
+            return {n:s.querySelectorAll(':scope > a, :scope > button').length, mi:s.querySelectorAll('.lg-btn > svg').length,
                     left:r.left, top:r.top, emoji:/[\\u{1F300}-\\u{1FAFF}]/u.test(s.textContent)} }""")
-        check(side["n"] == 4 and side["mi"] == 4, f"слева капсула из четырёх кнопок со значками-SVG ({side})")
+        check(side["n"] == 5 and side["mi"] == 5, f"слева капсула из пяти кнопок со значками-SVG ({side})")
         check(side["left"] == 16 and side["top"] == 16, "капсула в левом верхнем углу")
         # значки контурные: залитая папка закрашена примерно на 63% площади,
         # контурная — на 25%
@@ -134,9 +134,9 @@ def run():
         check(ops == [0, 1, 0, 0],
               f"видна подпись только у кнопки под курсором ({ops})")
         page.mouse.move(640, 500)
-        top = "[...document.querySelectorAll('.lg-side .lg-tip')].map(e=>[e.textContent, +getComputedStyle(e).opacity])"
+        top = "[...document.querySelectorAll('.lg-side .lg-tip')].map(e=>[e.firstChild.textContent, +getComputedStyle(e).opacity])"
         tips0 = page.evaluate(top)
-        check([t[0] for t in tips0] == ["Доски", "Работы", "Кабинет", "Панель для доски"] and all(t[1] == 0 for t in tips0),
+        check([t[0] for t in tips0] == ["Доски", "Работы", "Подборка для печати", "Кабинет", "Панель для доски"] and all(t[1] == 0 for t in tips0),
               f"у левой капсулы есть названия, спрятанные до наведения ({tips0})")
         page.hover(".works-toggle"); page.wait_for_timeout(400)
         tips1 = page.evaluate(top)
@@ -162,7 +162,7 @@ def run():
         check(not page.locator("#fieldTheme").is_visible() and page.evaluate("document.activeElement.id") == "lgMenuToggle",
               "Escape закрывает настройки и возвращает фокус на «⋯»")
         page.click("#lgMenuToggle"); page.wait_for_timeout(200)
-        page.click("h1"); page.wait_for_timeout(200)
+        page.click(".subj-btn.active"); page.wait_for_timeout(200)
         check(not page.evaluate("document.querySelector('.lg-menu').classList.contains('is-open')"), "клик мимо закрывает меню")
 
         # сброс — старый обработчик
@@ -274,7 +274,7 @@ def run():
         end = page.evaluate("(()=>{const p=document.querySelector('.ts-share-pop'); return [p.style.clipPath, p.style.transform, getComputedStyle(p).display]})()")
         check(end == ["", "", "flex"], f"после анимации панель обычная, без обрезки ({end})")
         gaps = []
-        for target in ["#menuFieldSettings", ".lg-menu .ts-share-btn", "h1"]:
+        for target in ["#menuFieldSettings", ".lg-menu .ts-share-btn", ".subj-btn.active"]:
             page.hover(target); page.wait_for_timeout(120)
             for _ in range(4):
                 gaps.append(page.evaluate("(()=>{const p=document.querySelector('.ts-share-pop').getBoundingClientRect(), g=document.querySelector('.lg-menu-glass').getBoundingClientRect(); return g.left-p.right})()"))
@@ -333,9 +333,9 @@ def run():
         check(lmin >= 0, f"подписи меню помещаются на экране телефона (левый край {lmin:.0f})")
         check(min(page.evaluate("[...document.querySelectorAll('.lg-menu .lg-label')].map(e=>+getComputedStyle(e).opacity)")) == 1,
               "на телефоне (без наведения) в открытом меню видны все подписи")
-        h1 = page.evaluate("document.querySelector('h1').getBoundingClientRect().top")
+        subjects_top = page.evaluate("document.querySelector('#subjBar').getBoundingClientRect().top")
         side_bottom = page.evaluate("document.querySelector('.lg-side').getBoundingClientRect().bottom")
-        check(side_bottom <= h1, "капсула не налезает на заголовок")
+        check(side_bottom <= subjects_top, "капсула не налезает на выбор предмета")
         check(not errors, f"нет ошибок JavaScript на телефоне ({errors[:2]})")
         ctx.close()
         b.close()
