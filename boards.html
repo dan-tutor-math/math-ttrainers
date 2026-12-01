@@ -1916,7 +1916,8 @@ function resolveBasketTexInHtml(html){
       <button class="bd-trainers-back" id="bdTrainersBack" title="К списку тренажёров" style="display:none">
         <svg viewBox="0 0 24 24" fill="none"><path d="M15 5l-7 7 7 7" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
       </button>
-      <div class="bd-trainers-title" id="bdTrainersTitle">Тренажёры</div>
+      <div class="bd-trainers-title" id="bdTrainersTitle">Банк заданий</div>
+      <select class="bank-subject" aria-label="Предмет"></select>
       <!-- сопряжение: панель в отдельной вкладке, окне или на телефоне (board-link.js) -->
       <button class="bd-trainers-collapse" id="bdTrainersLinkBtn" title="Панель в отдельной вкладке или на телефоне / планшете">
         <svg viewBox="0 0 24 24" fill="none"><rect x="7" y="3" width="10" height="18" rx="2" stroke="currentColor" stroke-width="2"/><path d="M11 17.5h2" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
@@ -1926,10 +1927,13 @@ function resolveBasketTexInHtml(html){
       </button>
       <button class="bd-trainers-close" id="bdTrainersClose" title="Закрыть панель">✕</button>
     </div>
+    <nav class="bank-nav" aria-label="Навигация по банку">
+      <div class="bank-exams" role="group" aria-label="Раздел предмета"></div>
+    </nav>
     <div class="bd-trainers-list" id="bdTrainersList">
-      <input type="text" class="bd-trainers-search" id="bdTrainersSearch" placeholder="Поиск тренажёра…">
-      <button type="button" class="bd-tire-add" id="bdAddTire3D">3D-модель шины</button>
+      <input type="text" class="bd-trainers-search" id="bdTrainersSearch" aria-label="Поиск по всем предметам" placeholder="Поиск по всем предметам">
       <div class="bd-trainers-groups" id="bdTrainersGroups"></div>
+      <button type="button" class="bd-tire-add" id="bdAddTire3D">3D-модель шины</button>
     </div>
     <div class="bd-trainers-frame-wrap" id="bdTrainersFrameWrap">
       <iframe class="bd-trainers-iframe" id="bdTrainersIframe"></iframe>
@@ -1946,7 +1950,7 @@ function resolveBasketTexInHtml(html){
        тренажёр в панели при сворачивании не выгружается -->
   <button class="bd-trainers-strip" id="bdTrainersStrip" title="Развернуть панель тренажёров">
     <svg viewBox="0 0 24 24" fill="none"><path d="M11 6l6 6-6 6M5 6l6 6-6 6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
-    <span class="bd-trainers-strip-text" id="bdTrainersStripText">Тренажёры</span>
+    <span class="bd-trainers-strip-text" id="bdTrainersStripText">Банк заданий</span>
   </button>
 
   <div class="bd-access-note" id="bdAccessNote"></div>

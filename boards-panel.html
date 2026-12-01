@@ -10,7 +10,7 @@
      широком экране (компьютер, отдельное окно) тренажёр показан во всю
      ширину и снимается таким, как виден, — с растянутой рабочей зоной -->
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Тренажёры → доска</title>
+<title>Банк заданий → доска</title>
 <script>(function(){try{var t=localStorage.getItem('theme');if(!t){t=window.matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';}document.documentElement.setAttribute('data-theme',t);}catch(e){}})();</script>
 <link rel="stylesheet" href="onest.css">
 <link rel="stylesheet" href="trainers-list.css">
@@ -104,7 +104,7 @@ body.bp-desktop .bp-frame-resize{display:block;}
   <button class="bp-back" id="bpBack" title="К списку тренажёров">
     <svg viewBox="0 0 24 24" fill="none"><path d="M15 5l-7 7 7 7" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
   </button>
-  <div class="bp-title" id="bpTitle" data-cabinet-after="">Тренажёры</div>
+  <div class="bp-title" id="bpTitle" data-cabinet-after="">Банк заданий</div>
   <button class="bp-status" id="bpStatus" title="Связь с доской"><span class="bp-dot" id="bpDot"></span><span class="bp-status-text" id="bpStatusText">Не подключено</span></button>
 </div>
 <div class="bp-pending" id="bpPending"></div>
@@ -125,22 +125,37 @@ body.bp-desktop .bp-frame-resize{display:block;}
   <button class="bp-link" id="bpPairBack" style="display:none">Вернуться к тренажёрам</button>
 </div>
 
-<div class="bp-list" id="bpList">
-  <button class="bp-btn" id="bpBuild" hidden>Собрать вариант</button>
-  <input type="text" class="bd-trainers-search" id="bpSearch" placeholder="Поиск тренажёра…">
-  <div class="bd-trainers-groups" id="bpGroups"></div>
-  <button class="bp-link" id="bpSwitch" style="display:none">Другая доска…</button>
-  <button class="bp-link" id="bpUnpair" style="display:none">Отключить это устройство от доски</button>
-  <a class="bp-link" href="index.html">← На главную</a>
-</div>
+<div class="bp-bank" id="bpBank">
+  <nav class="bank-subjects" aria-label="Предметы">
+    <a class="bank-home" href="index.html" aria-label="Mathh — на главную">mathh<span>.</span></a>
+  </nav>
+  <div class="bp-bank-main">
+    <nav class="bank-nav" aria-label="Навигация по банку">
+      <select class="bank-subject" aria-label="Предмет"></select>
+      <div class="bank-exams" role="group" aria-label="Раздел предмета"></div>
+    </nav>
+    <div class="bp-list" id="bpList">
+      <div class="bp-bank-tools">
+        <input type="text" class="bd-trainers-search" id="bpSearch" aria-label="Поиск по всем предметам" placeholder="Поиск по всем предметам">
+        <button class="bp-btn" id="bpBuild" hidden>Собрать вариант</button>
+      </div>
+      <div class="bd-trainers-groups" id="bpGroups"></div>
+      <div class="bp-bank-links">
+        <button class="bp-link" id="bpSwitch" style="display:none">Другая доска…</button>
+        <button class="bp-link" id="bpUnpair" style="display:none">Отключить это устройство от доски</button>
+        <a class="bp-link" href="index.html">← На главную</a>
+      </div>
+    </div>
 
-<div class="bp-frame-wrap" id="bpFrameWrap">
-  <div class="bp-stage" id="bpStage"><iframe class="bp-iframe" id="bpIframe"></iframe><div class="bp-frame-resize" id="bpFrameResize" title="Потяните — ширина тренажёра и задания. Двойной щелчок — во всю ширину"></div></div>
-  <div class="bp-actions">
-    <div class="bp-mem" id="bpMem" style="display:none"></div>
-    <button class="bp-btn" id="bpAddBtn">📥 Добавить<span class="bp-long"> на доску</span></button>
-    <button class="bp-btn2" id="bpManualBtn" title="Добавить вручную — место и размер выбрать на доске">✥ <span class="bp-long">Добавить </span>вручную</button>
-    <button class="bp-btn2" id="bpRefreshBtn" title="Обновить пример — то же, что ⟳ в самом тренажёре">⟳ Обновить<span class="bp-long"> пример</span></button>
+    <div class="bp-frame-wrap" id="bpFrameWrap">
+      <div class="bp-stage" id="bpStage"><iframe class="bp-iframe" id="bpIframe"></iframe><div class="bp-frame-resize" id="bpFrameResize" title="Потяните — ширина тренажёра и задания. Двойной щелчок — во всю ширину"></div></div>
+      <div class="bp-actions">
+        <div class="bp-mem" id="bpMem" style="display:none"></div>
+        <button class="bp-btn" id="bpAddBtn">📥 Добавить<span class="bp-long"> на доску</span></button>
+        <button class="bp-btn2" id="bpManualBtn" title="Добавить вручную — место и размер выбрать на доске">✥ <span class="bp-long">Добавить </span>вручную</button>
+        <button class="bp-btn2" id="bpRefreshBtn" title="Обновить пример — то же, что ⟳ в самом тренажёре">⟳ Обновить<span class="bp-long"> пример</span></button>
+      </div>
+    </div>
   </div>
 </div>
 <div class="bp-toast" id="bpToast"></div>
@@ -296,10 +311,13 @@ body.bp-desktop .bp-frame-resize{display:block;}
   if (!client.state().paired) showPair(false);
 
   /* ── список и кадр тренажёра ── */
-  function renderList(){ ttRenderTrainersList($('bpGroups'), $('bpSearch').value, openTrainer); }
-  $('bpSearch').addEventListener('input', renderList);
-  renderList();
+  const bank = ttMountTrainerBank($('bpBank'), $('bpGroups'), $('bpSearch'), {
+    open: openTrainer,
+    toList: () => { if (openId) closeTrainer(); },
+    busy: () => busy
+  });
   function openTrainer(id, href, name){
+    bank.showItem(id);
     openId = id; openHref = href;
     $('bpTitle').textContent = name;
     document.body.classList.add('bp-in-frame');
@@ -308,7 +326,7 @@ body.bp-desktop .bp-frame-resize{display:block;}
   }
   function closeTrainer(){
     openId = null; openHref = null;
-    $('bpTitle').textContent = 'Тренажёры';
+    $('bpTitle').textContent = 'Банк заданий';
     document.body.classList.remove('bp-in-frame');
     iframe.src = 'about:blank';
   }
@@ -325,7 +343,7 @@ body.bp-desktop .bp-frame-resize{display:block;}
   function fitFrame(){
     const w = stage.clientWidth, h = stage.clientHeight;
     if (!w || !h) return;
-    const desktop = w >= DESKTOP_MIN_W;
+    const desktop = window.innerWidth >= DESKTOP_MIN_W;
     document.body.classList.toggle('bp-desktop', desktop);
     if (desktop){
       const fw = frameW ? Math.max(FRAME_MIN_W, Math.min(w, frameW)) : w;
@@ -381,7 +399,7 @@ body.bp-desktop .bp-frame-resize{display:block;}
     try { loc = iframe.contentWindow.location; } catch (e) {}
     const it = ttPanelItemForLocation(loc);
     if (!it) return false;
-    if (it.id !== openId){ openId = it.id; openHref = it.href; $('bpTitle').textContent = it.name; }
+    if (it.id !== openId){ bank.showItem(it.id); openId = it.id; openHref = it.href; $('bpTitle').textContent = it.name; }
     return true;
   }
   iframe.addEventListener('load', () => {

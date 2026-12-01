@@ -7817,14 +7817,14 @@ const TRAINERS_PANEL_W_KEY = 'bdTrainersPanel:w';
   } catch(e){}
 })();
 
-// разметка списка — общая со вкладкой-панелью (trainer-capture.js)
-function renderTrainersList(filterText){
-  ttRenderTrainersList(trainersGroupsEl, filterText, openTrainerInPanel);
-}
-renderTrainersList('');
-trainersSearchEl.addEventListener('input', () => renderTrainersList(trainersSearchEl.value));
+const trainersBank = ttMountTrainerBank(trainersPanelEl, trainersGroupsEl, trainersSearchEl, {
+  open: openTrainerInPanel,
+  toList: () => { if (trainersOpenId) closeTrainerFrame(); },
+  busy: () => trainersAddBtn.disabled
+});
 
 function openTrainerInPanel(id, href, name){
+  trainersBank.showItem(id);
   trainersOpenId = id;
   trainersOpenHref = href;
   trainersInsertOffset = 0;
@@ -7838,8 +7838,8 @@ function openTrainerInPanel(id, href, name){
 function closeTrainerFrame(){
   trainersOpenId = null;
   trainersOpenHref = null;
-  trainersTitleEl.textContent = 'Тренажёры';
-  trainersStripText.textContent = 'Тренажёры';
+  trainersTitleEl.textContent = 'Банк заданий';
+  trainersStripText.textContent = 'Банк заданий';
   trainersBackBtn.style.display = 'none';
   trainersPanelEl.classList.remove('bd-trainers-in-frame');
   trainersIframe.src = 'about:blank';
@@ -7871,6 +7871,7 @@ function syncTrainersFrame(){
   const it = ttPanelItemForLocation(loc);
   if (!it) return false;
   if (it.id !== trainersOpenId){
+    trainersBank.showItem(it.id);
     trainersOpenId = it.id;
     trainersOpenHref = it.href;
     trainersTitleEl.textContent = it.name;

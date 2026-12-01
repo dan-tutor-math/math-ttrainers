@@ -1,15 +1,99 @@
-/* Список тренажёров в панели: поиск, группы, строки.
-   Общий у встроенной панели на доске (boards.html, #bdTrainersPanel) и у
-   вкладки-панели (boards-panel.html), чтобы список выглядел одинаково и
-   правился в одном месте. Переменные цвета (--card, --pencil, --muted-2,
-   --hover-1, --glass-border, --font-ui, --font-mono) задаёт сама страница. */
-.bd-trainers-search{border:1px solid var(--glass-border);border-radius:9px;background:var(--card);padding:7px 10px;font-family:var(--font-ui);font-size:13px;color:var(--pencil);outline:none;flex:none;}
-.bd-trainers-search::placeholder{color:var(--muted-2);}
-.bd-trainers-groups{flex:1 1 auto;overflow-y:auto;display:flex;flex-direction:column;gap:12px;}
-.bd-trainers-group-title{font-family:var(--font-ui);font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.03em;color:var(--muted-2);padding:0 2px 4px;}
-.bd-trainers-item{display:flex;align-items:center;gap:8px;width:100%;text-align:left;border:none;background:none;padding:7px 8px;border-radius:9px;cursor:pointer;color:var(--pencil);font-family:var(--font-ui);font-size:12.5px;}
-.bd-trainers-item:hover{background:var(--hover-1);}
-.bd-trainers-item-num{flex:none;width:20px;height:20px;border-radius:6px;background:var(--hover-1);display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:700;color:var(--muted-2);}
-.bd-trainers-item-name{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
-.bd-trainers-item-eq{flex:none;font-family:var(--font-mono);font-size:10.5px;color:var(--muted-2);max-width:88px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
-.bd-trainers-empty{padding:10px 4px;color:var(--muted-2);font-family:var(--font-ui);font-size:12.5px;}
+/* Панель доски и отдельное окно используют один каталог с одним набором состояний. */
+/* В режиме «По предмету» у выдачи каждого предмета свой цвет. Выбранная
+   палитра доски задаёт общий контрастный цвет текста сразу в обеих панелях. */
+.bank-nav, .bank-subjects, .bd-trainers-item-num {
+  --bank-tone: var(--mathh-accent-text, var(--bank-subject-color, var(--ink)));
+}
+html[data-theme="dark"] :is(.bank-nav, .bank-subjects, .bd-trainers-item-num) {
+  --bank-tone: var(--mathh-accent-text, color-mix(in srgb, var(--bank-subject-color, var(--ink)) 42%, white));
+}
+.bank-nav {
+  flex: none; display: flex; flex-wrap: wrap; align-items: center; gap: 5px 16px;
+  padding: 8px 12px 0; border-bottom: 1px solid var(--glass-border);
+}
+.bank-subject {
+  min-width: 0; max-width: 100%; padding: 6px 8px; border: 1px solid var(--glass-border);
+  border-radius: 7px; color: var(--pencil); background: var(--card); font: 600 13px var(--font-ui);
+}
+.bank-exams {display: flex; flex-wrap: wrap; align-items: stretch; gap: 2px 6px;}
+.bank-exams > * {
+  padding: 8px 3px; border: 0; border-bottom: 3px solid transparent;
+  background: transparent; color: var(--muted-2); font: 550 13px/1.3 var(--font-ui); white-space: nowrap;
+}
+.bank-exams button, .bank-subjects button {cursor: pointer;}
+.bank-exams button:hover, .bank-subjects button:hover {color: var(--pencil); background: var(--hover-1);}
+.bank-exams [aria-pressed="true"], .bank-exams > span {
+  border-bottom-color: var(--bank-tone); color: var(--bank-tone); font-weight: 700;
+}
+.bd-trainers-search {
+  flex: none; min-width: 0; width: 100%; border: 1px solid var(--glass-border); border-radius: 8px;
+  background: var(--card); padding: 9px 12px; font: 14px var(--font-ui); color: var(--pencil);
+}
+.bd-trainers-search::placeholder {color: var(--muted-2); opacity: 1;}
+.bd-trainers-groups {flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain;}
+.bd-trainers-group-title {padding: 15px 3px 4px; font: 650 12px var(--font-ui); color: var(--muted-2);}
+.bd-trainers-item {
+  display: flex; align-items: baseline; gap: 8px; width: 100%; text-align: left;
+  border: 0; border-bottom: 1px solid var(--glass-border); background: transparent;
+  padding: 10px 4px; color: var(--pencil); cursor: pointer; font: 14px/1.35 var(--font-ui);
+}
+.bd-trainers-item:last-child {border-bottom: 0;}
+.bd-trainers-item:hover {background: var(--hover-1);}
+.bd-trainers-item-num {
+  flex: none; min-width: 4.2em; font-weight: 650; font-size: 13px; font-variant-numeric: tabular-nums;
+  color: var(--bank-tone);
+}
+.bd-trainers-item-name {min-width: 0; flex: 1; overflow-wrap: anywhere;}
+.bd-trainers-item::after {
+  content: ''; width: 5px; height: 5px; flex: none; align-self: center; margin: 0 5px;
+  border: solid var(--muted-2); border-width: 1.5px 1.5px 0 0; transform: rotate(45deg);
+}
+.bd-trainers-empty {padding: 12px 2px; color: var(--muted-2); font: 14px/1.45 var(--font-ui);}
+:is(.bank-nav, .bank-subjects) :focus-visible, .bd-trainers-item:focus-visible, .bd-trainers-search:focus-visible {
+  outline: 2px solid var(--pencil); outline-offset: -2px;
+}
+#bdTrainersPanel .bd-tire-add {flex: none; width: 100%; margin: 0; padding: 8px 10px; font-size: 13px;}
+.bp-bank {flex: 1; min-height: 0; display: flex; background: var(--card);}
+body.bp-pairing .bp-bank {display: none;}
+.bp-bank-main {flex: 1; min-width: 0; display: flex; flex-direction: column;}
+.bank-subjects {display: none;}
+.bp-bank .bp-list {max-width: none; padding: 12px; gap: 10px;}
+.bp-bank #bpBuild {align-self: flex-start; font-size: 13px; padding: 8px 12px;}
+.bp-bank-tools, .bp-bank-links {display: flex; align-items: center; flex-wrap: wrap; gap: 8px 14px;}
+.bp-bank-tools .bd-trainers-search {flex: 1 1 180px;}
+.bp-bank-links .bp-link {font-size: 12px;}
+#bdTrainersPanel {background: linear-gradient(var(--card), var(--card)), var(--bg); container: trainer-bank / inline-size;}
+#bdTrainersPanel:not(.bd-trainers-in-frame) .bd-trainers-title {white-space: normal;}
+@container trainer-bank (max-width: 360px) {
+  .bd-trainers-panel .bd-trainers-head {gap: 4px; padding-inline: 8px;}
+  .bd-trainers-head .bd-trainers-title {line-height: 1.15;}
+}
+.bp-bank-links .bp-link {color: var(--pencil);}
+html[data-theme="dark"] #bdTrainersPanel .bd-tire-add {color: var(--pencil);}
+.bd-trainers-head .bank-subject {flex: 0 1 auto; max-width: 39%;}
+.bank-home {align-self: flex-start; margin: 0 10px 12px; text-decoration: none; color: var(--pencil); font: 750 24px/1.1 var(--font-ui); letter-spacing: -.04em;}
+.bank-home span {color: var(--ink);}
+.bank-subject:focus-visible {outline: 2px solid var(--pencil); outline-offset: -2px;}
+@media (min-width: 700px) {
+  .bank-subjects {
+    display: flex; flex-direction: column; flex: 0 0 168px; align-items: stretch; gap: 3px;
+    padding: 18px 10px; overflow-y: auto; background: var(--bg); border-right: 1px solid var(--glass-border);
+  }
+  .bank-subjects button {
+    border: 0; border-radius: 7px; background: transparent; color: var(--pencil);
+    padding: 10px 12px; text-align: left; font: 550 14px/1.35 var(--font-ui);
+  }
+  .bank-subjects button[aria-pressed="true"] {
+    background: var(--card); color: var(--bank-tone); box-shadow: inset 3px 0 var(--bank-tone); font-weight: 700;
+  }
+  .bp-bank .bank-subject, .bp-bank-links a {display: none;}
+  .bp-bank .bank-nav {padding: 10px 24px 0;}
+  .bp-bank .bank-exams {gap: 16px;}
+  .bp-bank .bank-exams > * {font-size: 14px;}
+  .bp-bank .bp-list {max-width: 860px; padding: 16px 24px; margin: 0;}
+  .bp-bank .bd-trainers-item {padding: 12px 6px; font-size: 15px;}
+}
+@media (pointer: coarse) {
+  .bank-exams button, .bank-subject, .bd-trainers-item, .bank-subjects button {min-height: 44px;}
+  .bd-trainers-search {font-size: 16px;}
+}

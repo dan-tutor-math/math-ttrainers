@@ -18,7 +18,7 @@
    - ttSnapTheory — снять теорию ОГЭ №1–5 отдельной картинкой;
    - ttWidthLike / ttCwForCard — какой ширины карточку снимать (продолжение
      стопки на доске) и какая для этого нужна ширина узла;
-   - ttRenderTrainersList — список тренажёров (TRAINERS_PANEL_GROUPS);
+   - ttMountTrainerBank — навигация банка (TRAINERS_PANEL_GROUPS);
    - ttHookTrainerFrameDoc — что панель подкладывает в кадр тренажёра.
 
    Подключается обычным <script> ПОСЛЕ trainer-tasks.js и ДО boards-core.js.
@@ -135,26 +135,164 @@ async function ttSnapTheory(doc, scale){
   }
 }
 
-// список тренажёров панели с поиском; onPick(id, href, name). Над списком —
-// переключатель предмета (ttSubjectTabsHtml в trainer-tasks.js); при поиске
-// ищем по всем предметам
-function ttRenderTrainersList(container, filterText, onPick){
-  const groups = ttPanelView(filterText);
-  const html = groups.map(g => `
-      <div>
-        <div class="bd-trainers-group-title">${g.title}</div>
-        ${g.items.map((it, ii) => `
-          <button class="bd-trainers-item" data-id="${it.id}" data-href="${it.href}" data-name="${it.name.replace(/"/g,'&quot;')}">
-            <span class="bd-trainers-item-num">${String(ii+1).padStart(2,'0')}</span>
-            <span class="bd-trainers-item-name">${it.name}</span>
-            <span class="bd-trainers-item-eq">${it.eq}</span>
-          </button>`).join('')}
-      </div>`).join('');
-  container.innerHTML = ttSubjectTabsHtml() + (html || `<div class="bd-trainers-empty">Ничего не нашлось</div>`);
-  ttBindSubjectTabs(container, () => ttRenderTrainersList(container, filterText, onPick));
-  container.querySelectorAll('.bd-trainers-item').forEach(btn => {
-    btn.addEventListener('click', () => onPick(btn.dataset.id, btn.dataset.href, btn.dataset.name));
+// Навигация остаётся снаружи iframe, поэтому предмет и экзамен доступны и внутри задания.
+function ttMountTrainerBank(root, list, search, actions){
+  const subjects = ttPanelSubjects();
+  const select = root.querySelector('.bank-subject');
+  const sidebar = root.querySelector('.bank-subjects');
+  const exams = root.querySelector('.bank-exams');
+  const remembered = new Map();
+  const groups = TRAINERS_PANEL_GROUPS;
+  let subject = ttPanelSubject();
+  let section = lastSection(subject);
+
+  function lastSection(id){
+    const choices = groups.filter(group => group.subject === id);
+    let last = remembered.get(id);
+    if (!last){
+      try { last = localStorage.getItem('ttPanel:section:' + id); } catch (e) {}
+    }
+    return choices.find(group => group.title === last) || choices[0];
+  }
+
+  function remember(group){
+    subject = group.subject;
+    section = group;
+    remembered.set(subject, group.title);
+    ttSetPanelSubject(subject);
+    try { localStorage.setItem('ttPanel:section:' + subject, group.title); } catch (e) {}
+  }
+
+  function control(label, key, value){
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.textContent = label;
+    button.dataset[key] = value;
+    return button;
+  }
+  for (const item of subjects){
+    select.add(new Option(item.title, item.id));
+    if (sidebar) sidebar.append(control(item.title, 'subj', item.id));
+  }
+  function drawNav(){
+    select.value = subject;
+    const current = subjects.find(item => item.id === subject);
+    if (current) root.style.setProperty('--bank-subject-color', current.color);
+    for (const button of sidebar?.querySelectorAll('button[data-subj]') || []){
+      button.setAttribute('aria-pressed', String(button.dataset.subj === subject));
+    }
+    const choices = groups.filter(group => group.subject === subject);
+    exams.replaceChildren(...choices.map(group => {
+      if (choices.length === 1){
+        const label = document.createElement('span');
+        label.textContent = group.title;
+        return label;
+      }
+      const button = control(group.title, 'section', group.title);
+      button.setAttribute('aria-pressed', String(group === section));
+      return button;
+    }));
+  }
+
+  // Устная часть английского имеет свою нумерацию. Сохраняем её подпись,
+  // а совмещённые позиции оставляем диапазонами, как в каталоге.
+  function rowParts(name){
+    const match = /^(.*?)№\s*(\d+(?:[–—-]\d+)?)\.\s*(.+)$/.exec(name);
+    if (!match) return {number: '', title: name};
+    const prefix = match[1].replace(/[,\s]+$/, '');
+    return {number: match[2], title: (prefix ? prefix + '. ' : '') + match[3]};
+  }
+  function matches(words, number, text){
+    const [first, last = first] = number.split(/[–—-]/).map(Number);
+    return words.every(word => {
+      if (/^№?\d+$/.test(word)){
+        const n = Number(word.replace('№', ''));
+        return number && n >= first && n <= last;
+      }
+      return text.includes(word);
+    });
+  }
+  function drawList(){
+    const words = search.value.toLowerCase().trim().replace(/№\s+/g,'№').split(/\s+/).filter(Boolean);
+    const results = document.createDocumentFragment();
+    for (const group of groups){
+      if (!words.length && group !== section) continue;
+      const subjectInfo = subjects.find(item => item.id === group.subject);
+      const path = subjectInfo.title + ' · ' + group.title;
+      const block = document.createElement('div');
+      for (const item of group.items){
+        const {number, title} = rowParts(item.name);
+        if (!matches(words, number, (path + ' ' + item.name).toLowerCase())) continue;
+        const row = control('', 'id', item.id);
+        row.className = 'bd-trainers-item';
+        if (number){
+          const num = document.createElement('span');
+          num.className = 'bd-trainers-item-num';
+          num.textContent = '№' + number;
+          row.append(num, ' ');
+        }
+        const label = document.createElement('span');
+        label.className = 'bd-trainers-item-name';
+        label.textContent = title;
+        row.append(label);
+        block.append(row);
+      }
+      if (!block.childElementCount) continue;
+      if (words.length){
+        const heading = document.createElement('div');
+        heading.className = 'bd-trainers-group-title';
+        heading.textContent = path;
+        block.prepend(heading);
+      }
+      block.style.setProperty('--bank-subject-color', subjectInfo.color);
+      results.append(block);
+    }
+    if (!results.childElementCount){
+      const empty = document.createElement('p');
+      empty.className = 'bd-trainers-empty';
+      empty.textContent = 'Ничего не нашлось. Попробуйте другой номер или тему.';
+      results.append(empty);
+    }
+    list.replaceChildren(results);
+    list.scrollTop = 0;
+  }
+  function navigate(group){
+    if (!group || actions.busy()){ select.value = subject; return; }
+    remember(group);
+    search.value = '';
+    actions.toList();
+    drawNav();
+    drawList();
+  }
+  select.addEventListener('change', () => navigate(lastSection(select.value)));
+  sidebar?.addEventListener('click', event => {
+    const button = event.target.closest('button[data-subj]');
+    if (button) navigate(lastSection(button.dataset.subj));
   });
+  exams.addEventListener('click', event => {
+    const button = event.target.closest('button[data-section]');
+    if (!button) return;
+    navigate(groups.find(group => group.subject === subject && group.title === button.dataset.section));
+    exams.querySelector('[aria-pressed="true"]')?.focus({preventScroll:true});
+  });
+  search.addEventListener('input', drawList);
+  list.addEventListener('click', event => {
+    const row = event.target.closest('button[data-id]');
+    if (!row || actions.busy()) return;
+    const item = TT_CATALOG.trainers[row.dataset.id];
+    actions.open(row.dataset.id, item.href, item.name);
+  });
+  drawNav();
+  drawList();
+  return {
+    showItem(id){
+      const group = groups.find(entry => entry.items.some(item => item.id === id));
+      if (!group || group === section) return;
+      remember(group);
+      drawNav();
+      if (!search.value.trim()) drawList();
+    }
+  };
 }
 
 // главная сайта в кадре — значит, из тренажёра вышли
