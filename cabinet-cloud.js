@@ -148,20 +148,54 @@
   }
 
   /* ── настройки: одна строка на преподавателя ── */
-  async function getSettings(){
-    const row = await run(need().from('teacher_settings').select('settings').maybeSingle());
+  async function getSettings(owner){
+    let query = need().from('teacher_settings').select('settings');
+    if (owner) query = query.eq('owner', owner);
+    const row = await run(query.maybeSingle());
     return row ? row.settings : null;
+  }
+  // Окна расписания и настройки пишут в одну строку. Если другая вкладка
+  // успела записать изменения, перечитываем строку и повторяем только свою правку.
+  async function changeSettings(owner, change){
+    const table = () => need().from('teacher_settings');
+    for (let attempt = 0; attempt < 4; attempt++){
+      const row = await run(table().select('settings,updated_at').eq('owner', owner).maybeSingle());
+      const settings = change(row?.settings || {});
+      if (row){
+        const saved = await run(table().update({ settings }).eq('owner', owner)
+          .eq('updated_at', row.updated_at).select('owner').maybeSingle());
+        if (saved) return settings;
+      } else {
+        try {
+          await run(table().insert({ owner, settings }));
+          return settings;
+        } catch (e) {
+          if (e.raw?.code !== '23505') throw e;
+        }
+      }
+    }
+    throw new Error('Настройки изменились в другом окне. Попробуйте сохранить ещё раз.');
   }
   async function saveSettings(settings){
     const user = await currentUser();
     if (!user) throw new CabinetError({ message: 'not signed in' });
-    return run(need().from('teacher_settings').upsert({ owner: user.id, settings }, { onConflict: 'owner' }));
+    return changeSettings(user.id, current => ({ ...current, ...settings }));
+  }
+  async function saveStudentCall(owner, id, url, previous){
+    return changeSettings(owner, current => {
+      const calls = { ...current.studentCallLinks };
+      if ((calls[id] || '') !== previous && (calls[id] || '') !== url)
+        throw new Error('Ссылка изменилась в другом окне. Закройте редактор и откройте снова.');
+      if (url) calls[id] = url;
+      else delete calls[id];
+      return { ...current, studentCallLinks:calls };
+    });
   }
 
   window.CabinetCloud = {
     client, errorText, codeOf, CabinetError,
     currentUser, signIn, signOut, setPassword,
     listStudents, getStudent, addStudent, updateStudent, setArchived, listBoards,
-    getSettings, saveSettings,
+    getSettings, saveSettings, saveStudentCall,
   };
 })();

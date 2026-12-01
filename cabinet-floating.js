@@ -284,7 +284,12 @@
 
     function put(left, top){
       x = clamp(left, GAP, document.documentElement.clientWidth - el.offsetWidth - GAP);
-      y = clamp(top, GAP, innerHeight - el.offsetHeight - GAP);
+      // Панель открытых окон не должна закрывать нижние кнопки карточки занятия.
+      const dock = !placed && scroll && tray?.getBoundingClientRect();
+      const bottom = dock && x < dock.right && x + el.offsetWidth > dock.left ? dock.top : innerHeight;
+      if (el.offsetHeight > bottom - 2 * GAP && bottom < innerHeight)
+        el.style.setProperty('--cab-float-limit', Math.floor(bottom - 2 * GAP) + 'px');
+      y = clamp(top, GAP, bottom - el.offsetHeight - GAP);
       el.style.transform = 'translate3d(' + x + 'px,' + y + 'px,0)';
     }
 
@@ -461,8 +466,8 @@
 
     windows.push(item);
     el.style.zIndex = STACK + windows.length - 1;
-    place();
     updateTray();
+    place();
     if (motion) animate(item, rectOf(anchor()), false, shown);
     else shown();
     return item;
