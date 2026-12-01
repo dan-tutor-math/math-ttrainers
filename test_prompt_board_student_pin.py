@@ -12,6 +12,9 @@ def run(browser, url, mobile=False):
     account = TEACHER
     ctx = browser.new_context(timezone_id="Europe/Moscow", viewport={"width": 390 if mobile else 1100, "height": 780})
     board_names = {"lera": "Лера", "new": "Уравнения", "first": "Алгебра", "second": "Геометрия", "free": "Резерв"}
+    # Карточка начинается в середине длинного списка, а закрепление поднимает её к уроку.
+    board_names = {**{f"before-{i}": f"Материалы {i}" for i in range(15)}, **board_names,
+                   **{f"after-{i}": f"Занятия {i}" for i in range(35)}}
     students = [
         {"id": sid, "name": name, "boards": boards, "archived_at": archived,
          "grade": "9", "exam": None, "note": "", "dur_min": 60, "updated_at": "v1"}
@@ -82,8 +85,37 @@ def run(browser, url, mobile=False):
         return page.locator('#blGrid [data-board]').filter(has=page.get_by_text(title, exact=True))
 
     def menu(title):
-        card(title).locator(".bl-card-menu").click()
-        return page.locator(".bl-menu-pop")
+        pop = page.locator(".bl-menu-pop")
+        if pop.count():
+            page.locator("#blTitle").click()
+        anchor = card(title).locator(".bl-card-menu")
+        anchor.evaluate("el => el.scrollIntoView({block: 'center'})")
+        anchor.click()
+        return pop
+
+    def scroll_with_menu(title, pop):
+        anchor = card(title).locator(".bl-card-menu")
+        def offsets():
+            a, m = anchor.bounding_box(), pop.bounding_box()
+            assert a and m
+            return a["y"], m["y"], min(abs(m["y"] - (a["y"] + a["height"] + 4)),
+                                      abs(m["y"] + m["height"] - (a["y"] - 4)))
+        def scroll_to(y):
+            page.evaluate("""y => new Promise(resolve => {
+                window.scrollTo(0, y);
+                requestAnimationFrame(() => requestAnimationFrame(resolve));
+            })""", y)
+        y = page.evaluate("window.scrollY")
+        before, top, gap = offsets()
+        assert gap < 4, ("меню должно быть у кнопки", title, gap)
+        scroll_to(y + 460)
+        after, moved, gap = offsets()
+        assert before - after > 200, ("список не прокрутился", before, after)
+        assert abs((moved - top) - (after - before)) < 4 and gap < 4, (
+            "меню отстало от карточки при прокрутке", title, before, after, top, moved)
+        scroll_to(y)
+        back, restored, gap = offsets()
+        assert abs(back - before) < 4 and abs(restored - top) < 4 and gap < 4
 
     def pick(title, name):
         pop = menu(title)
@@ -93,9 +125,12 @@ def run(browser, url, mobile=False):
         return pop
 
     pop = menu("Лера")
+    expect(pop.get_by_role("button", name="Закрепить за учеником", exact=True)).to_be_visible()
+    scroll_with_menu("Лера", pop)
     pop.get_by_role("button", name="Закрепить за учеником", exact=True).click()
     expect(pop.get_by_role("button", name="Из архива", exact=False)).to_have_count(0)
     expect(pop.get_by_role("button", name="Лера · 9 кл.")).to_be_visible()
+    scroll_with_menu("Лера", pop)
     bounds = pop.bounding_box()
     assert bounds["x"] >= 0 and bounds["x"] + bounds["width"] <= page.viewport_size["width"] + 1
     if not mobile and os.getenv("MATHH_PIN_SCREENSHOT"):
@@ -108,6 +143,7 @@ def run(browser, url, mobile=False):
     expect(pop.get_by_role("status")).to_contain_text("Закреплена за учеником")
     assert lera["boards"] == ["lera"]
     expect(card("Лера")).to_have_attribute("data-lesson", "soon")
+    scroll_with_menu("Лера", pop)
     expect(cabinet.locator('#cBoards input[value="lera"]')).to_be_checked()
     expect(cabinet.locator("#cNote")).to_have_value("Несохранённая заметка")
     pop.get_by_role("button", name="Готово").click()
@@ -116,6 +152,7 @@ def run(browser, url, mobile=False):
     expect(pop.get_by_role("button", name="Закрепить за учеником", exact=True)).to_have_count(0)
     pop = pick("Уравнения", "Лера")
     expect(pop.get_by_text("Закреплена доска «Лера»", exact=True)).to_be_visible()
+    scroll_with_menu("Уравнения", pop)
     pop.get_by_role("button", name="Назад").click()
     assert lera["boards"] == ["lera"]
     pop.get_by_role("button", name="Лера · 9 кл.").click()
@@ -177,6 +214,8 @@ def run(browser, url, mobile=False):
     expect(pop.get_by_role("button", name="Переименовать")).to_be_visible()
     assert not pop.locator('[role=status]').count()
     assert not pop.get_by_role("button", name="Закрепить за учеником").count()
+    page.locator("#blSearch").fill("Несуществующее название доски")
+    expect(pop).to_have_count(0)
     ctx.close()
 
 
@@ -185,5 +224,5 @@ if __name__ == "__main__":
         for engine in [pw.chromium, pw.webkit]:
             with engine.launch() as browser:
                 run(browser, url, mobile=engine.name == "webkit")
-                print(engine.name, "— меню, закрепление и замена, архив, ошибки и обе вкладки проверены")
+                print(engine.name, "— прокрутка меню и закрепления, пересортировка, архив, ошибки и обе вкладки проверены")
     print("готово")
