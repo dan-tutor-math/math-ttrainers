@@ -309,7 +309,8 @@ html[data-theme="dark"][data-schedule-palette="custom"] .sc-days .rw-row:not(.ed
 .seg.sc-sc-st button:focus-visible{outline:2px solid var(--ink);outline-offset:1px;}
 @media(pointer:coarse){.seg.sc-sc-st button{min-height:44px;}}
 .sc-sc-pay,.sc-sc-why{margin-bottom:8px;}
-.sc-sc-foot{display:flex;justify-content:flex-end;}
+.sc-sc-foot{display:flex;flex-wrap:wrap;justify-content:flex-end;align-items:center;gap:6px;}
+.sc-sc-foot a{margin-right:auto;text-decoration:none;}
 
 .sc-ask{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;padding:8px 10px;border-radius:12px;background:var(--warn-tint);margin-top:6px;font-size:14px;}
 .sc-ask.done{background:var(--hl-10);}

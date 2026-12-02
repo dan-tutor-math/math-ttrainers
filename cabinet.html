@@ -536,7 +536,7 @@ html[data-theme="dark"]{--cab-window:#232940;}
 <script src="cabinet-floating.js?v=window-toggle"></script>
 <script src="cabinet-student-call.js"></script>
 <script src="cabinet-lesson-timing.js"></script>
-<script src="schedule.js?v=lesson-timing"></script>
+<script src="schedule.js?v=student-board-shortcut"></script>
 <script src="student-memory.js" data-picker></script>
 <script src="lesson-report-topics.js"></script>
 <script src="lesson-reports.js"></script>
@@ -1196,10 +1196,14 @@ CabinetStats.init({ students: () => loadStudents(true), settings: () => TS.get()
   save: patch => TS.set(patch).catch(e => toast('Не сохранилось на сервере: ' + e.message)), toast });
 TS.onChange(() => CabinetStats.repaint());
 
-window.addEventListener('storage', e => {
-  if (!user || e.key !== 'mathh:student-board-change') return;
+function refreshStudentBoards(){
+  if (!user) return;
   students = null;
   if (!$('tabSchedule').hidden) Schedule.reload();
+}
+window.addEventListener('mathh:student-board-change', refreshStudentBoards);
+window.addEventListener('storage', e => {
+  if (e.key === 'mathh:student-board-change') refreshStudentBoards();
 });
 
 /* ── синхронизация со старым приложением (schedule-sync.js, В5) ── */

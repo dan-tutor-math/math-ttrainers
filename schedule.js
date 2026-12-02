@@ -1570,6 +1570,8 @@
     const c = curSCard(card);
     if (!c) { card.dismiss(); return; }
     const { l, p } = c, P = window.Payments;
+    const student = p.student_id && st.byId[p.student_id];
+    const board = student?.boards?.[0];
     const gone = p.status === 'skip' || p.status === 'move';
     const price = P && p.student_id ? P.rateOn(st.pay.rates[p.student_id], l.day, l.format) : null;
     const paid = paidBtn(p, l);
@@ -1583,7 +1585,7 @@
       '<div class="sc-sc-who"><div class="sc-av">' + esc(initials(personName(p))) + '</div><div><div class="sc-sc-name">' + esc(personName(p)) + '</div>' +
         '<div class="hint">' + (p.student_id ? (price != null ? 'По тарифу: ' + esc(P.money(price)) : 'Ставка не задана') : 'Гость без карточки') + '</div></div>' +
         (p.student_id ? '<a class="btn quiet small" href="#/payments/' + esc(p.student_id) + '">К оплатам</a>' : '') + '</div>' +
-      (p.student_id && st.byId[p.student_id] ? api.callButton(st.byId[p.student_id]) : '') +
+      (student ? api.callButton(student) : '') +
       '<div class="seg sc-sc-st" role="group" aria-label="Статус">' + Object.entries(SCARD_STATUS).map(([value, label]) => {
         const active = p.status === value;
         return '<button type="button" data-set="' + value + '" class="' + (active ? 'on' : '') + '" aria-pressed="' + active +
@@ -1591,7 +1593,9 @@
       }).join('') + '</div>' +
       (paid ? '<div class="sc-sc-pay">' + paid.replace('class="sc-paid', 'data-paidc class="sc-paid') + '</div>' : '') +
       (isAbsent(p) && P ? '<button type="button" class="btn quiet small sc-sc-why" data-whyc>' + esc(whyText(p, l)) + '</button>' : '') +
-      '<div class="sc-sc-foot"><button type="button" class="btn quiet small" data-openl>Открыть занятие</button></div>';
+      '<div class="sc-sc-foot">' +
+        (board ? '<a class="btn quiet small" href="boards.html#board=' + encodeURIComponent(board) + '">Открыть доску</a>' : '') +
+        '<button type="button" class="btn quiet small" data-openl>Открыть занятие</button></div>';
     if (focus) box.querySelector('[data-set="' + CSS.escape(focus) + '"]')?.focus({ preventScroll:true });
   }
 
