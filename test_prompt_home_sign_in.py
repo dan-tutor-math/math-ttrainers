@@ -78,6 +78,13 @@ def site():
             thread.join()
 
 
+def wallpaper(page):
+    return page.evaluate("""() => {
+        const image = document.querySelector('#homeSceneBackdrop img');
+        return image?.getClientRects().length ? image.getAttribute('src') : 'none';
+    }""")
+
+
 def screenshot(page, name):
     folder = os.environ.get("MATHH_HOME_SCREENSHOTS")
     if folder:
@@ -357,19 +364,16 @@ def exam_subject_switch(browser, base):
                 expect(page.locator("#topics a.topic-item")).to_have_count(count)
                 expect(page.locator(f'#topics a[href="{href}"]')).to_be_visible()
 
-            def wallpaper():
-                return page.locator("body").evaluate("body => getComputedStyle(body, '::before').backgroundImage")
-
             subject("math")
             subject("inf")
             expect(page.locator("#topics")).to_be_empty()
             subject("math")
             exam("oge")
             selected("oge", "oge10.html", 18)
-            before = wallpaper()
+            before = wallpaper(page)
             subject("inf")
             selected("oge", "inf_oge.html?n=1", 10)
-            assert wallpaper() == before
+            assert wallpaper(page) == before
             if landscape:
                 period = "landscape-winter.webp" if root.get_attribute("data-theme") == "dark" else "landscape-winter-day.webp"
                 assert period in before

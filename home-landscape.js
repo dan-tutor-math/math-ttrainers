@@ -22,6 +22,55 @@
     return (sector*60+360)%360;
   }
 
+  let scene = palettes.math.scene;
+  let backdrop;
+  let notice;
+  let pendingPhoto;
+
+  function clearSceneNotice() {
+    pendingPhoto = null;
+    notice.hidden = true;
+  }
+
+  async function loadScene() {
+    if (!backdrop) return;
+    if (!root.hasAttribute('data-home-landscape')) {
+      clearSceneNotice();
+      return;
+    }
+    const night = root.dataset.theme === 'dark';
+    const file = 'landscape-' + scene + (night ? '' : '-day') + '.webp';
+    if (backdrop.firstElementChild?.getAttribute('src') === file) {
+      clearSceneNotice();
+      return;
+    }
+    if (pendingPhoto?.getAttribute('src') === file) return;
+
+    const photo = new Image();
+    photo.alt = '';
+    pendingPhoto = photo;
+    notice.classList.add('is-loading');
+    notice.querySelector('button').hidden = true;
+    notice.querySelector('[role=status]').textContent = 'Загружается пейзаж';
+    notice.hidden = false;
+    photo.src = file;
+    try {
+      await photo.decode();
+    } catch {
+      if (pendingPhoto !== photo) return;
+      pendingPhoto = null;
+      notice.classList.remove('is-loading');
+      notice.querySelector('[role=status]').textContent = 'Пейзаж не загрузился';
+      notice.querySelector('button').hidden = false;
+      return;
+    }
+    // Пользователь мог выбрать другой пейзаж или выключить режим, пока шла загрузка.
+    if (pendingPhoto !== photo) return;
+    backdrop.replaceChildren(photo);
+    backdrop.toggleAttribute('data-night', night);
+    clearSceneNotice();
+  }
+
   function syncPalette() {
     const accent = window.MathhAccent?.get();
     let id = accent?.id;
@@ -36,12 +85,13 @@
       }
     }
     const preset = palettes[id] || palettes.math;
-    root.style.setProperty('--landscape-day', 'url("landscape-'+preset.scene+'-day.webp")');
-    root.style.setProperty('--landscape-evening', 'url("landscape-'+preset.scene+'.webp")');
+    scene = preset.scene;
     root.style.setProperty('--landscape-ink', preset.ink);
     root.style.setProperty('--landscape-selection', preset.selected);
+    loadScene();
   }
   syncPalette();
+  new MutationObserver(loadScene).observe(root, {attributes:true, attributeFilter:['data-theme']});
   window.addEventListener('mathh-accent-change', syncPalette);
 
   const glassKey = key + ':transparency';
@@ -99,6 +149,7 @@
   function apply(enabled) {
     if (!enabled) window.MathhLandscapePanel?.stop();
     root.toggleAttribute('data-home-landscape', enabled);
+    loadScene();
     window.dispatchEvent(new Event('mathh-home-landscape-change'));
     if (item) {
       item.el.setAttribute('aria-pressed', String(enabled));
@@ -211,6 +262,9 @@
   window.addEventListener('resize', window.MathhLandscapePanel.stop);
 
   document.addEventListener('DOMContentLoaded', () => {
+    backdrop = document.getElementById('homeSceneBackdrop');
+    notice = document.getElementById('homeSceneNotice');
+    notice.querySelector('button').addEventListener('click', loadScene);
     const menu = MathhMenu.mount();
     item = menu.add({
       id: 'homeLandscapeToggle',

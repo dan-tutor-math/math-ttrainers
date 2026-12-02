@@ -11,7 +11,7 @@
 <script src="mathh-accent.js"></script>
 <script src="mathh-theme-profile.js"></script>
 <script src="bg-style.js"></script>
-<script src="home-landscape.js"></script>
+<script src="home-landscape.js?v=2"></script>
 <!-- предмет ставим на <html> до первого кадра, как тему: от него зависит цвет
      всей страницы, и без этого русский на мгновение мигал бы синим -->
 <script>(function(){var s='math';try{var q=new URLSearchParams(location.search).get('subject');s=q||localStorage.getItem('ogeNav:subject')||'math';}catch(e){}if(!/^(math|rus|soc|eng|phys|inf)$/.test(s))s='math';document.documentElement.setAttribute('data-subject',s);})();</script>
@@ -608,11 +608,16 @@ body .lg-side{top:76px}
 #homeAccountError:empty{display:none}
 #homeAccountEmail{overflow-wrap:anywhere;margin:0}
 </style>
-<link rel="stylesheet" href="home-landscape.css">
+<link rel="stylesheet" href="home-landscape.css?v=2">
 <link rel="stylesheet" href="katex-0.18.5.css" id="katexCss">
 <script src="katex-0.18.5.js"></script>
 </head>
 <body>
+<div id="homeSceneBackdrop" aria-hidden="true"></div>
+<div id="homeSceneNotice" hidden>
+  <span role="status"></span>
+  <button type="button" hidden>Повторить</button>
+</div>
 <header class="home-topbar" aria-label="Mathh">
   <svg class="home-brand" id="homeBrand" role="img" aria-label="mathh." viewBox="0 0 140 38" preserveAspectRatio="xMinYMax meet" focusable="false">
     <path d="M0 36V12.4H6.32L6.93 14.97Q7.91 13.65 9.05 13.01Q10.19 12.38 11.29 12.18Q12.39 11.99 13.16 11.99Q15.15 11.99 16.8 12.72Q18.45 13.45 19.5 15.3Q20.48 13.98 21.64 13.27Q22.8 12.56 24.01 12.28Q25.23 11.99 26.41 11.99Q29.22 11.99 30.94 13.15Q32.65 14.3 33.46 16.37Q34.26 18.43 34.26 21.2V36H27.16V22.76Q27.16 22.1 27.09 21.36Q27.01 20.61 26.7 19.96Q26.4 19.3 25.83 18.86Q25.26 18.43 24.23 18.43Q23.19 18.43 22.52 18.86Q21.85 19.28 21.46 19.98Q21.06 20.68 20.9 21.53Q20.74 22.39 20.74 23.26V36H13.64V22.72Q13.64 22.1 13.54 21.38Q13.45 20.65 13.16 19.97Q12.87 19.3 12.25 18.86Q11.62 18.43 10.53 18.43Q8.99 18.43 8.25 19.29Q7.5 20.14 7.3 21.32Q7.1 22.5 7.1 23.44V36Z"/>

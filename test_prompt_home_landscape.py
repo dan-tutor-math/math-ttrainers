@@ -1,11 +1,13 @@
 """Локальный режим главной, возврат к исходному фону и гостевые действия."""
 from playwright.sync_api import expect, sync_playwright
 
-from test_prompt_home_sign_in import INVITED, mock_cloud, screenshot, site
+from test_prompt_home_sign_in import INVITED, mock_cloud, screenshot, site, wallpaper
 
 
-def wallpaper(page):
-    return page.locator("body").evaluate("el => getComputedStyle(el, '::before').backgroundImage")
+def expect_photo(page, file):
+    image = page.locator("#homeSceneBackdrop img")
+    expect(image).to_have_attribute("src", file)
+    expect(image).to_be_visible()
 
 
 def appearance(page):
@@ -298,7 +300,7 @@ def check_transparency(page):
     page.locator('#lgMenuToggle').click()
     page.locator('#menuFieldSettings').click()
     expect(slider).to_have_value('65')
-    assert 'landscape-winter-day.webp' in wallpaper(page)
+    expect_photo(page, 'landscape-winter-day.webp')
     expect(page.locator('.home-glass-control output')).to_have_text('65%')
     page.keyboard.press('Escape')
     page.keyboard.press('Escape')
@@ -308,6 +310,90 @@ def check_transparency(page):
     expect(slider).to_have_count(0)
     assert wallpaper(page)=='none'
 
+
+
+def check_loading(browser, base, width):
+    with browser.new_context(viewport={'width': width, 'height': 850}, color_scheme='light') as context:
+        mock_cloud(context)
+        page = context.new_page()
+        # Отдельно задерживаем декодирование: готовый сетевой ответ ещё не гарантирует готовый кадр.
+        page.add_init_script("""(() => {
+            const decode = HTMLImageElement.prototype.decode;
+            HTMLImageElement.prototype.decode = async function () {
+                await decode.call(this);
+                if (this.src.endsWith('/landscape-lagoon-day.webp')) {
+                    await new Promise(resolve => { window.finishLagoonDecode = resolve; });
+                }
+            };
+        })()""")
+        held = {}
+        def hold(route):
+            held[route.request.url.split('/')[-1]] = route
+        page.route('**/landscape-*.webp', hold)
+        page.goto(base + '/index.html')
+        toggle = page.locator('#homeLandscapeToggle')
+        notice = page.locator('#homeSceneNotice')
+        settings = page.locator('#menuFieldSettings')
+        winter, lagoon = 'landscape-winter-day.webp', 'landscape-lagoon-day.webp'
+        canyon, autumn = 'landscape-canyon-day.webp', 'landscape-autumn-day.webp'
+
+        def request(file, action):
+            with page.expect_request('**/' + file):
+                action()
+            expect(notice).to_be_visible()
+            assert notice.evaluate("el => el.classList.contains('is-loading')")
+            assert file in held
+
+        def choose(name):
+            page.get_by_role('radio', name=name, exact=True).check()
+
+        page.locator('#lgMenuToggle').click()
+        request(winter, toggle.click)
+        assert wallpaper(page) == 'none'
+        held.pop(winter).continue_()
+        expect_photo(page, winter)
+        expect(notice).to_be_hidden()
+        settings.click()
+
+        request(lagoon, lambda: choose('Лагуна'))
+        assert wallpaper(page) == winter
+        spinner = notice.bounding_box()
+        assert 0 < spinner['width'] <= 44 and spinner['x'] + spinner['width'] <= width
+        assert notice.evaluate("el=>getComputedStyle(el,'::before').animationName") == 'home-scene-spin'
+        screenshot(page, f'{browser.browser_type.name}-Загрузка-{width}')
+        held.pop(lagoon).continue_()
+        page.wait_for_function('typeof window.finishLagoonDecode === "function"')
+        expect(notice).to_be_visible()
+        assert wallpaper(page) == winter
+        request(canyon, lambda: choose('Терракота'))
+        page.evaluate('window.finishLagoonDecode()')
+        assert wallpaper(page) == winter
+        expect(notice).to_be_visible()
+        held.pop(canyon).continue_()
+        expect_photo(page, canyon)
+        expect(notice).to_be_hidden()
+
+        request(autumn, lambda: choose('Багряная'))
+        held.pop(autumn).abort()
+        retry = notice.get_by_role('button', name='Повторить')
+        expect(retry).to_be_visible()
+        assert wallpaper(page) == canyon
+        request(autumn, retry.click)
+        held.pop(autumn).continue_()
+        expect_photo(page, autumn)
+        expect(notice).to_be_hidden()
+
+        page.locator('#lgMenuToggle').click()
+        settings.click()
+        request('landscape-autumn.webp', lambda: page.locator('#fieldTheme input[value=dark]').check())
+        assert wallpaper(page) == autumn
+        assert page.locator('#homeSceneBackdrop').get_attribute('data-night') is None
+        page.keyboard.press('Escape')
+        toggle.click()
+        expect(notice).to_be_hidden()
+        held.pop('landscape-autumn.webp').continue_()
+        assert wallpaper(page) == 'none'
+        expect(toggle).to_have_attribute('aria-pressed', 'false')
 
 
 def check_day_and_evening(browser, base):
@@ -325,7 +411,7 @@ def check_day_and_evening(browser, base):
         for theme, file in [('dark', 'landscape-winter.webp'), ('light', 'landscape-winter-day.webp')]:
             page.locator(f'#fieldTheme input[value={theme}]').check()
             expect(page.locator('html')).to_have_attribute('data-theme',theme)
-            assert file in wallpaper(page)
+            expect_photo(page, file)
             ink = 'rgb(16, 56, 73)' if theme == 'light' else 'rgb(255, 255, 255)'
             expect(page.locator('#mainTabs button:not(.active)').first).to_have_css('color', ink)
             for name, scene in [('Лагуна','lagoon'), ('Терракота','canyon'), ('Багряная','autumn'),
@@ -333,18 +419,17 @@ def check_day_and_evening(browser, base):
                 page.get_by_role('radio', name=name, exact=True).check()
                 suffix = '-day.webp' if theme == 'light' else '.webp'
                 filename = 'landscape-' + scene + suffix
-                assert filename in wallpaper(page), (theme, name, wallpaper(page))
-                page.evaluate("async file=>{const img=new Image();img.src=file;await img.decode()}", filename)
+                expect_photo(page, filename)
                 expect(page.locator('#mainTabs button.active')).to_have_css('color','rgb(255, 255, 255)')
             expect(page.locator('#topics .item-num').first).to_have_css('color', ink)
         page.get_by_role('radio', name='Багряная', exact=True).check()
         page.keyboard.press('Escape')
         page.keyboard.press('Escape')
         page.locator('#subjBar [data-id=inf]').click()
-        assert 'landscape-autumn-day.webp' in wallpaper(page)
+        expect_photo(page, 'landscape-autumn-day.webp')
         page.reload()
         expect(page.locator('html')).to_have_attribute('data-mathh-accent','rus')
-        assert 'landscape-autumn-day.webp' in wallpaper(page)
+        expect_photo(page, 'landscape-autumn-day.webp')
         page.locator('#subjBar [data-id=inf]').click()
         page.locator('#subTabs [data-id=oge]').click()
         page.locator('#lgMenuToggle').click()
@@ -353,7 +438,7 @@ def check_day_and_evening(browser, base):
         page.locator('#fieldTheme input[value=system]').check()
         page.emulate_media(color_scheme='dark')
         expect(page.locator('html')).to_have_attribute('data-theme','dark')
-        assert 'landscape-winter.webp' in wallpaper(page)
+        expect_photo(page, 'landscape-winter.webp')
         check_transparency(page)
 
 
@@ -399,14 +484,9 @@ def check(browser, base, mobile):
             mode.focus()
             mode.press("Space")
         expect(mode).to_have_attribute("aria-pressed", "true")
-        assert expected in wallpaper(page)
+        expect_photo(page, expected)
         assert normal == appearance(page)
-        page.wait_for_function("""async file => {
-            const image = new Image();
-            image.src = file;
-            await image.decode();
-            return image.naturalWidth >= 1000;
-        }""", arg=expected)
+        assert page.locator('#homeSceneBackdrop img').evaluate('image => image.complete && image.naturalWidth >= 1000')
         assert any(response.ok for response in requests)
         assert all(response.url.endswith(expected) for response in requests)
 
@@ -429,7 +509,7 @@ def check(browser, base, mobile):
         page.locator(".lg-menu .ts-share-btn").click()
         page.keyboard.press("Escape")
         page.reload()
-        assert expected in wallpaper(page)
+        expect_photo(page, expected)
         screenshot(page, f"{prefix}-Главная-{width}")
         page.locator("#homeAccountBtn").click()
         expect(page.locator("#homeAccountDialog")).to_be_visible()
@@ -469,7 +549,7 @@ def check(browser, base, mobile):
         assert wallpaper(page) == "none"
         page.go_back()
         expect(task).to_be_visible()
-        assert expected in wallpaper(page)
+        expect_photo(page, expected)
         # Отключение в соседней вкладке действует и на уже открытом каталоге.
         other = context.new_page()
         other.goto(base + "/index.html")
@@ -496,6 +576,7 @@ if __name__ == "__main__":
             with engine.launch(**options) as browser:
                 check_motion(browser, base)
                 check_subject_switches(browser, base)
+                check_loading(browser, base, 390 if engine.name == "webkit" else 1440)
                 check_day_and_evening(browser, base)
                 for mobile in (False, True):
                     check(browser, base, mobile)
