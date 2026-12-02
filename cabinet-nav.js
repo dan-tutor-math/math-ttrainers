@@ -28,7 +28,7 @@
     link.rel = 'noopener';
     link.title = 'Открыть кабинет в новой вкладке';
     link.setAttribute('aria-label', 'Кабинет');
-    link.innerHTML = '<svg viewBox="0 0 56 56" fill="none" stroke="currentColor" stroke-width="3.6" aria-hidden="true"><circle cx="28" cy="18" r="9.5"/><path d="M9 50c1.2-10 8.6-16 19-16s17.8 6 19 16" stroke-linecap="round"/></svg><span>Кабинет</span>';
+    link.innerHTML = '<svg viewBox="0 0 56 56" fill="none" stroke="currentColor" stroke-width="3.6" aria-hidden="true"><circle cx="28" cy="18" r="9.5"/><path d="M9 50c1.2-10 8.6-16 19-16s17.8 6 19 16" stroke-linecap="round"/></svg>';
     return link;
   }
 
@@ -36,7 +36,15 @@
   for (const anchor of anchors) anchor.after(cabinetLink(anchor.dataset.cabinetAfter));
   if (!anchors.length) {
     const home = document.querySelector('a.home-btn');
-    if (home) home.after(cabinetLink(home.closest('.corner-nav') ? '' : 'corner'));
+    if (home?.closest('.corner-nav')) {
+      // «Все типы» остаётся отдельной кнопкой при перестройке угла на телефоне.
+      const row = document.createElement('div');
+      row.className = 'workspace-links';
+      home.before(row);
+      row.append(home, cabinetLink());
+    } else if (home) {
+      home.after(cabinetLink('corner'));
+    }
   }
   const gate = document.querySelector('#authGate .ag-card');
   if (gate) {

@@ -53,17 +53,25 @@ def go_home(page, base):
     expect(page).to_have_url(re.compile(re.escape(base) + r"/index\.html(?:[?#].*)?$"))
 
 
-def check_link(page, base, icon_size=None):
-    check_home(page)
+def check_icon_pair(page, icon_size=None):
+    home = check_home(page)
     link = page.get_by_role("link", name="Кабинет", exact=True)
     expect(link).to_have_count(1)
     clickable(link)
+    expect(link).to_have_text("")
+    expect(link.locator("svg")).to_be_visible()
+    expect(link).to_have_attribute("title", "Открыть кабинет в новой вкладке")
+    first, second = home.bounding_box(), link.bounding_box()
+    gap = second["x"] - (first["x"] + first["width"])
+    assert abs(first["y"] - second["y"]) <= 1 and 0 <= gap <= 26, (page.url, first, second)
+    assert first["width"] == first["height"] == second["width"] == second["height"], (page.url, first, second)
     if icon_size is not None:
-        expect(link.locator("svg")).to_be_visible()
-        expect(link.locator("span")).to_be_hidden()
-        expect(link).to_have_attribute("title", "Открыть кабинет в новой вкладке")
-        box = link.bounding_box()
-        assert box["width"] == box["height"] == icon_size, box
+        assert second["width"] == icon_size, second
+    return link
+
+
+def check_link(page, base, icon_size=None):
+    link = check_icon_pair(page, icon_size)
     source = page.url
     with page.expect_popup() as opened:
         link.click()
@@ -165,6 +173,7 @@ def check_page_coverage(page, base):
         expect(link).to_have_attribute("href", "cabinet.html#/schedule")
         clickable(link)
         if name != "index.html":
+            check_icon_pair(page)
             go_home(page, base)
     print(f"Кнопка доступна на {len(pages)} страницах, включая старые ссылки.")
 
