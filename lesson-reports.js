@@ -278,10 +278,10 @@
     meta.textContent = [studentName, gradeLabel, time].filter(Boolean).join(' · ');
   }
 
-  function recentReports(current){
+  function recentReports(current, currentKey = keyFor(current)){
     const earlier = scan(scoped(current.owner) + 'report:' + current.studentId + ':')
       .filter(row => row.owner === current.owner && row.studentId === current.studentId && row.savedAt &&
-        Number.isFinite(row.startedAt) && row.startedAt < current.startedAt && keyFor(row) !== active.key)
+        Number.isFinite(row.startedAt) && row.startedAt < current.startedAt && keyFor(row) !== currentKey)
       .sort((a, b) => b.startedAt - a.startedAt || b.savedAt - a.savedAt);
     const seen = new Set(current.lessonId ? [current.lessonId] : []);
     const result = [];
@@ -314,7 +314,7 @@
   function renderRecent(){
     const section = panel.querySelector('.lr-recent');
     const { report, historyOpen, openComment } = active;
-    const rows = recentReports(report);
+    const rows = recentReports(report, active.key);
     const year = new Date(report.startedAt).getFullYear();
     section.innerHTML = '<button type="button" class="lr-history-toggle" data-lr="history" aria-expanded="' + historyOpen +
       '" aria-controls="lrPast">Предыдущие занятия <span class="lr-count">' + rows.length + '</span></button>' +
@@ -665,5 +665,10 @@
     if (event.key === null || event.key.startsWith(scoped(owner) + 'report:' + studentId + ':')) renderRecent();
   });
 
-  window.LessonReports = { open, openScheduled, offer, mountHistory, accountChanged };
+  // На карточке занятия нужен последний сохранённый отчёт до его начала.
+  function previousScheduled(owner, studentId, lesson){
+    if (!allowed({owner}) || !studentId) return null;
+    return recentReports({owner,studentId,lessonId:lesson.id,startedAt:scheduledTimes(lesson).startedAt})[0] || null;
+  }
+  window.LessonReports = { open, openScheduled, previousScheduled, offer, mountHistory, accountChanged };
 })();

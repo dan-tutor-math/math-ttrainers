@@ -137,7 +137,7 @@
   }
 
   function mountGlassControl() {
-    const themeRow = document.querySelector('#trainerFieldSettings .field-settings-theme');
+    const themeRow = document.querySelector(cabinet ? '#cabAppearance .field-settings-theme' : '#trainerFieldSettings .field-settings-theme');
     if (!themeRow || glassControl) return;
     glassControl = document.createElement('div');
     glassControl.className = 'home-glass-control';
@@ -158,7 +158,7 @@
   reducedGlass.addEventListener('change', () => setGlass(glass));
   // Настройки создаются общим меню, в том числе после отложенной загрузки его модулей.
   document.addEventListener('click', event => {
-    if (event.target.closest?.('#menuFieldSettings')) mountGlassControl();
+    if (event.target.closest?.('#menuFieldSettings, .ex-scene-toggle, [data-look]')) mountGlassControl();
   }, true);
 
   function apply(enabled) {

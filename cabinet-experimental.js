@@ -7,10 +7,85 @@
   const nav = document.createElement('header');
   nav.className = 'ex-head';
   nav.hidden = true;
-  nav.innerHTML = '<div class="ex-bar"><a class="ex-brand" href="index.html" aria-label="Mathh, на главную">mathh<span>.</span></a>' +
-    '<nav aria-label="Разделы экспериментального кабинета">' + Object.entries(sections).map(([k,v]) => '<a href="#/'+k+'">'+v+'</a>').join('') + '</nav></div>' +
-    '<div class="ex-bar ex-account"><a href="#/payments">Оплаты</a><a href="#/settings" aria-label="Настройки и аккаунт" title="Настройки и аккаунт">⋯</a></div>';
+  const paths={
+    today:'<circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/>',
+    schedule:'<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3v4m10-4v4M3 11h18"/>',
+    students:'<circle cx="10" cy="8" r="4"/><path d="M2 21c0-5 3-8 8-8s8 3 8 8m-2-17c5 0 6 6 2 8m1 3c2 1 3 3 3 6"/>',
+    boards:'<path d="M2 4h20M4 5v12h16V5M9 17l-3 5m9-5 3 5"/>',
+    materials:'<path d="M3 4h4v16H3zm6 0h4v16H9zm5 1 4-1 5 15-4 1z"/>',
+    stats:'<path d="M4 20v-6m6 6V3m6 17V9m5 11v-4"/>',
+    account:'<circle cx="12" cy="12" r="10"/><circle cx="12" cy="9" r="3.5"/><path d="M5 19c1-6 13-6 14 0"/>',
+    search:'<circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/>',
+    add:'<circle cx="10" cy="8" r="4"/><path d="M2 21c0-5 3-8 8-8m8 1v8m-4-4h8"/>',
+    landscape:'<rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="9" cy="8" r="1.5"/><path d="m4 18 7-7 4 4 3-3 3 3"/>',
+    clock:'<circle cx="12" cy="12" r="9"/><path d="M12 6v6l4 2"/>'
+  };
+  const icon = key => '<svg class="ex-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+paths[key]+'</svg>';
+  nav.innerHTML = '<div class="ex-bar"><a class="ex-brand" href="index.html" aria-label="Mathh, на главную">mathh<span>.</span></a>'+
+    '<nav aria-label="Разделы экспериментального кабинета">'+Object.entries(sections).map(([k,v])=>'<a href="#/'+k+'">'+icon(k)+v+'</a>').join('')+'</nav></div>'+
+    '<div class="ex-bar ex-account"><button type="button" data-pop="account" aria-expanded="false" aria-controls="exPopover">'+icon('account')+'Преподаватель</button>'+
+    '<button type="button" data-pop="options" aria-label="Общие настройки" aria-expanded="false" aria-controls="exPopover">⋯</button></div>'+
+    '<div id="exPopover" class="ex-popover" role="region" hidden></div>';
+  nav.querySelector('.ex-brand').replaceChildren(document.getElementById('exBrand').content.cloneNode(true));
+  const pop=nav.querySelector('#exPopover');
+  let popTrigger=null;
+  function closeMenu(focus=false){
+    if (!popTrigger) return;
+    pop.hidden=true;popTrigger.setAttribute('aria-expanded','false');
+    if(focus) popTrigger.focus();
+    popTrigger=null;
+  }
+  nav.addEventListener('click',e=>{
+    const trigger=e.target.closest('[data-pop]');
+    if(!trigger){if(e.target.closest('a,button')) closeMenu();return;}
+    const same=trigger===popTrigger;
+    closeMenu();
+    if(same) return;
+    popTrigger=trigger;
+    trigger.setAttribute('aria-expanded','true');
+    const account=trigger.dataset.pop==='account';
+    pop.setAttribute('aria-label',account?'Аккаунт преподавателя':'Общие настройки');
+    pop.innerHTML=account ? '<strong>Преподаватель</strong><p>'+esc(document.getElementById('acctEmail').textContent)+'</p><a href="#/settings">Настройки аккаунта</a><button type="button" data-signout>Выйти</button>' :
+      '<a href="#/student-tools">Таблица учеников</a><a href="#/payments">Оплаты</a><a href="#/settings">Настройки кабинета</a><button type="button" data-look>Оформление</button><a href="cabinet.html#/schedule">Обычный кабинет</a>';
+    pop.hidden=false;
+    pop.querySelector('a,button')?.focus({preventScroll:true});
+  });
+  pop.addEventListener('click',e=>{
+    if(e.target.closest('[data-signout]')) document.getElementById('auOut').click();
+    if(e.target.closest('[data-look]')) setAppearance(true);
+  });
+  document.addEventListener('click',e=>{if(!nav.contains(e.target)) closeMenu();});
+  document.addEventListener('keydown',e=>{if(e.key==='Escape' && popTrigger){e.preventDefault();closeMenu(true);}});
   document.querySelector('.cab-head').after(nav);
+  const footer=document.createElement('div');
+  footer.className='ex-footer';
+  footer.innerHTML='<button class="ex-scene-toggle" type="button" aria-expanded="false" aria-controls="exAppearance">'+icon('landscape')+'<span>Пейзаж</span> ⌃</button>'+
+    '<section class="ex-appearance" id="exAppearance" aria-label="Оформление кабинета" hidden><header><strong>Оформление</strong><button type="button" aria-label="Закрыть оформление">×</button></header></section>';
+  document.getElementById('scrMain').after(footer);
+  const sceneButton=footer.querySelector('.ex-scene-toggle'), appearancePanel=footer.querySelector('section');
+  const nativeAppearance=document.getElementById('cabAppearance'), appearanceParent=nativeAppearance.parentElement;
+  function setAppearance(open,focus=false){
+    if(open===!appearancePanel.hidden) return;
+    if(open) closeMenu();
+    appearancePanel.hidden=!open;
+    sceneButton.setAttribute('aria-expanded',String(open));
+    // Переносим готовые настройки с их обработчиками. Тема, область действия и сохранение общие с кабинетом.
+    (open?appearancePanel:appearanceParent).append(nativeAppearance);
+    if(open) appearancePanel.querySelector('button').focus({preventScroll:true});
+    else if(focus) sceneButton.focus({preventScroll:true});
+  }
+  sceneButton.onclick=()=>setAppearance(appearancePanel.hidden);
+  appearancePanel.querySelector('header button').onclick=()=>setAppearance(false,true);
+  document.addEventListener('pointerdown',e=>{if(!footer.contains(e.target)) setAppearance(false);});
+  document.addEventListener('keydown',e=>{if(e.key==='Escape' && !appearancePanel.hidden){setAppearance(false,true);e.preventDefault();}});
+  const sceneNames={winter:'Зимний лес',lagoon:'Ледниковая лагуна',canyon:'Песчаный каньон',autumn:'Осенний лес',river:'Речная долина',heather:'Вересковые холмы'};
+  const background=document.getElementById('homeSceneBackdrop');
+  function labelScene(){
+    const scene=background.firstElementChild?.getAttribute('src')?.match(/landscape-(\w+)/)?.[1];
+    sceneButton.querySelector('span').textContent=sceneNames[scene] || 'Пейзаж';
+  }
+  new MutationObserver(labelScene).observe(background,{childList:true});
+  labelScene();
   const esc = value => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const href = id => 'boards.html#board='+encodeURIComponent(id);
   const link = (url, label) => '<a class="ex-button" href="'+esc(url)+'">'+esc(label)+'</a>';
@@ -32,10 +107,14 @@
     return (c.members || []).includes(String(s.id));
   }
   let generation = 0, ownerId, model, selectedStudent, selectedBoard, filter = '', query = '';
+  const phoneRoster=matchMedia('(max-width:740px)');
+  phoneRoster.addEventListener('change',()=>{if(model?.view==='students') rosterRows();});
   let detailRequest = 0, releaseReports, boardOrder = 'schedule';
   function detachReports(){releaseReports?.();releaseReports=null;}
   const allowed = user => !!user?.id && (!!user.app_metadata?.is_owner || user.app_metadata?.mathh_role === 'teacher');
   function leave(owner){
+    closeMenu();
+    setAppearance(false);
     generation++;
     detailRequest++;
     detachReports();
@@ -55,7 +134,7 @@
     }
   }
   function title(view, extra=''){
-    return '<div class="ex-title"><div><p>Кабинет преподавателя</p><h1>'+sections[view]+'</h1></div>'+extra+'</div>';
+    return '<div class="ex-title"><div><h1>'+sections[view]+'</h1></div>'+extra+'</div>';
   }
   function split(main, side){
     return '<div class="ex-split"><section class="ex-glass ex-main">'+main+'</section><aside class="ex-aside">'+side+'</aside></div>';
@@ -83,12 +162,6 @@
         (l.people.length>1 && !l.board_id && s.boards?.[0] ? link(href(s.boards[0]),'Доска ученика') : '')+'</div>';
     }).join('');
   }
-  function lessonInfo(l,s){
-    const board = boardFor(l,s);
-    return '<h3>К занятию</h3>'+(l ? '<h2>'+esc(pretty(l.day)+' · '+time(l.start_min))+'</h2><p>'+esc(l.title || lessonName(l))+'</p>' : empty(s ? 'Предстоящих занятий нет.' : model.view==='today' ? 'На ближайшую неделю занятий нет.' : 'На этой неделе занятий нет.'))+
-      (board ? link(href(board),'Открыть доску') : link('#/boards','Выбрать доску'))+
-      (l ? ' '+link('#/planner/'+l.day,'В расписание') : '')+(!s ? peopleLinks(l) : '');
-  }
   function materials(){
     host.innerHTML = title('materials')+'<div class="ex-materials">'+[
       ['works.html','Работы','Домашние, самостоятельные и контрольные'],
@@ -97,16 +170,96 @@
       ['index.html','Тренажёры','Предметы и экзамены']
     ].map(([url,name,desc])=>'<a class="ex-glass ex-tile" href="'+url+'"><h2>'+name+'</h2><p>'+desc+'</p></a>').join('')+'</div>';
   }
+  const weekdays=['Пн','Вт','Ср','Чт','Пт','Сб','Вс'];
+  const actualLessons = rows=>rows.filter(l=>!l.is_event);
+  const completed = l=>l.people.some(p=>p.status==='done');
+  const planned = l=>l.people.some(p=>!p.status || p.status==='plan') || !l.people.length;
+  const topic = l=>l.title?.trim() || l.note?.trim() || '';
+  const dayName = day=>day===P.today()?'Сегодня':day===P.addDays(P.today(),1)?'Завтра':pretty(day);
+  function lessonStatus(l){
+    if(l.is_event) return 'Событие';
+    if(completed(l) && planned(l)) return 'Частично проведено';
+    if(completed(l)) return 'Проведено';
+    if(planned(l)) return 'По плану';
+    return l.people.some(p=>p.status==='move')?'Перенесено':'Пропуск';
+  }
+  function sectionHead(title,url,label){
+    return '<header class="ex-card-head"><h2>'+esc(title)+'</h2>'+(url?'<a href="'+esc(url)+'">'+esc(label)+' ↗</a>':'')+'</header>';
+  }
+  function boardAction(l,s){
+    const board=boardFor(l,s);
+    return '<a class="ex-button ex-primary" href="'+(board?href(board):'#/boards')+'">'+icon('boards')+(board?'Открыть доску':'Выбрать доску')+'</a>';
+  }
+  function summaryReport(l){
+    return l.people.map(person=>{
+      if(!person.student_id) return '';
+      const report=window.LessonReports.previousScheduled(ownerId,person.student_id,l);
+      const content=report?.topics?.map(t=>t.label || t.name).filter(Boolean).join(', ') || report?.note;
+      const name=model.people.get(person.student_id)?.name;
+      return '<div><dt>Фактически прошли на прошлом уроке'+(l.people.length>1 && name?' · '+esc(name):'')+'</dt><dd>'+
+        (report ? esc(new Date(report.startedAt).toLocaleDateString('ru-RU',{day:'numeric',month:'short'})+' · '+(content||'Отчёт сохранён')) : 'Предыдущего отчёта пока нет')+'</dd></div>';
+    }).join('');
+  }
+  function lessonDetails(l){
+    if(!l) return '';
+    return '<article class="ex-lesson-details"><header class="ex-card-head"><h2>'+esc(lessonName(l))+'</h2><time>'+time(l.start_min)+'</time></header><dl><div><dt>Тема этого занятия</dt><dd>'+esc(topic(l)||'Пока не указана')+'</dd></div>'+summaryReport(l)+'</dl>'+boardAction(l)+peopleLinks(l)+'</article>';
+  }
+  function recentIds(){
+    try{const ids=JSON.parse(localStorage.getItem('mathh:recent-cabinet-boards:'+ownerId)||'[]');return Array.isArray(ids)?ids:[];}catch{return [];}
+  }
+  function rememberBoard(id){
+    if(!ownerId || !id) return;
+    try{localStorage.setItem('mathh:recent-cabinet-boards:'+ownerId,JSON.stringify([id,...recentIds().filter(x=>x!==id)].slice(0,12)));}catch{}
+  }
+  function recentMaterials(){
+    const items=recentIds().map(id=>model.boards.find(b=>b.id===id)).filter(Boolean).slice(0,2);
+    return sectionHead('Недавно открыты','#/materials','Все материалы')+(items.length?'<div class="ex-recent">'+items.map(b=>'<a href="'+esc(href(b.id))+'"><i>'+icon('boards')+'</i><span>'+esc(b.title)+'<small>Доска урока</small></span></a>').join('')+'</div>':empty('Здесь появятся доски, которые вы открыли из кабинета.'));
+  }
+  function weekSummary(){
+    const days=weekdays.map((label,i)=>{
+      const day=P.addDays(model.mon,i);
+      return {day,label,count:actualLessons(model.lessons).filter(l=>l.day===day && completed(l)).length};
+    });
+    const peak=Math.max(1,...days.map(d=>d.count));
+    return sectionHead('Эта неделя','#/stats','Статистика')+'<div class="ex-summary"><div><strong>'+days.reduce((s,d)=>s+d.count,0)+'</strong><small>уроков проведено</small></div><div class="ex-spark">'+
+      days.map(d=>'<a href="#/today/'+d.day+'" aria-label="'+esc(pretty(d.day)+', проведено '+d.count)+'" '+(d.day===model.day?'aria-current="date"':'')+'><i style="height:'+Math.max(2,Math.round(39*d.count/peak))+'px"></i>'+d.label+'</a>').join('')+'</div></div>';
+  }
+  function topicIllustration(l){
+    const label=topic(l);
+    let drawing;
+    if(/квадрат.*функци|парабол/i.test(label)) drawing='<path d="M25 14Q100 295 177 14"/>';
+    else if(/линейн.*функци|график.*прям/i.test(label)) drawing='<path d="M12 150 184 21"/>';
+    else if(/треугольник|пифагор/i.test(label)) drawing='<path d="M33 35v104h135z M33 125h14v14"/>';
+    else return '<div class="ex-hero-art ex-art-clock" aria-hidden="true">'+icon('clock')+'</div>';
+    return '<div class="ex-hero-art" aria-hidden="true"><svg viewBox="0 0 200 170" fill="none" stroke="currentColor" stroke-width="2"><path opacity=".5" stroke-width="1" d="M5 109h188m-6-4 6 4-6 4M100 164V7m-4 6 4-6 4 6"/>'+drawing+'</svg></div>';
+  }
   function lessonRows(rows){
-    return rows.map(l=>'<button class="ex-row" type="button" data-lesson="'+esc(l.id)+'" aria-pressed="'+(l.id===model.picked)+'"><time>'+time(l.start_min)+'</time><span>'+esc(lessonName(l))+'</span></button>').join('');
+    return rows.map(l=>'<button class="ex-row ex-agenda-row" type="button" data-lesson="'+esc(l.id)+'" aria-pressed="'+(l.id===model.picked)+'"><time>'+time(l.start_min)+'</time><i class="ex-pin"></i><span>'+esc(lessonName(l))+(topic(l)?'<small>'+esc(topic(l))+'</small>':'')+'</span><small class="ex-status">'+esc(l.id===model.nearest?'Ближайшее':lessonStatus(l))+'</small></button>').join('');
+  }
+  async function loadIncome(state){
+    const rows=state.lessons.filter(l=>l.day===state.day);
+    try {
+      const [rates,totals]=await Promise.all([P.weekInfo(rows.flatMap(l=>l.people.map(p=>p.student_id))),P.listDayTotals(state.day,state.day)]);
+      if(model!==state) return;
+      const data={lessons:rows,people:rows.flatMap(l=>l.people),rates:Object.values(rates.rates).flat(),payments:[]};
+      const dayTotals=Object.fromEntries(totals.map(row=>[row.day,row.amount]));
+      state.income=CabinetStats.compute(data,{from:state.day,to:state.day,settings:state.settings,totals:dayTotals}).income;
+      today();
+    } catch { /* При недоступной сумме показываем прочерк. */ }
   }
   function today(){
-    const rows = model.lessons.filter(l=>l.day===P.today());
-    const next = model.lessons.find(l=>l.id===model.picked) || model.lessons.find(upcoming);
-    model.picked = next?.id;
-    host.innerHTML = title('today')+split('<header class="ex-tools"><h2>'+esc(pretty(P.today()))+'</h2>'+link('#/schedule','Вся неделя')+'</header><div class="ex-scroll">'+(lessonRows(rows)||empty('На сегодня занятий нет.'))+'</div>',
-      tile(lessonInfo(next))+tile('<h3>За сегодня</h3><h2>'+esc(P.plural(rows.filter(l=>!l.is_event).length,'занятие','занятия','занятий'))+'</h2><p>'+
-      esc(P.plural(new Set(rows.flatMap(l=>l.people.map(p=>p.student_id).filter(Boolean))).size,'ученик','ученика','учеников'))+'</p>'+link('#/students','Открыть список')));
+    const day=model.day, rows=model.lessons.filter(l=>l.day===day);
+    const now=day===P.today();
+    const next=model.lessons.find(l=>l.id===model.picked) || (now?model.lessons.find(l=>l.id===model.nearest):null);
+    const dayLabel=date(day,{weekday:'long',day:'numeric',month:'long'});
+    const hero=next ? topicIllustration(next)+'<div class="ex-hero-copy"><h3>'+icon('clock')+(next.id===model.nearest?'Ближайший урок':'Выбранное занятие')+'</h3><div class="ex-hero-meta">'+
+      esc([next.day!==day?dayName(next.day):'',next.start_min==null?'Без времени':time(next.start_min)+' – '+time(next.start_min+next.dur_min),
+        ...new Set(next.people.map(p=>model.people.get(p.student_id)).filter(Boolean).map(grade).filter(Boolean))].filter(Boolean).join(' · '))+'</div><h2>'+esc(lessonName(next))+'</h2>'+
+      (topic(next)?'<p>'+esc(topic(next))+'</p>':'')+boardAction(next)+'</div>' :
+      (now?sectionHead('Ближайший урок')+empty('На ближайшую неделю занятий нет.') : sectionHead('Итоги дня')+'<div class="ex-day-totals"><div><strong>'+actualLessons(rows).filter(completed).length+'</strong><small>Проведено занятий</small></div><div><strong>'+esc(model.income==null?'—':P.money(model.income))+'</strong><small>Начислено за день</small></div></div>');
+    host.innerHTML='<header class="ex-title"><div><label class="ex-datepick">'+icon('schedule')+esc(dayLabel)+'<input type="date" value="'+day+'" aria-label="Выбрать дату"></label><h1>'+esc(now?'Сегодня':date(day,{day:'numeric',month:'long',year:'numeric'}))+'</h1></div>'+(!now?link('#/today','Сегодня'):'')+'</header>'+
+      '<div class="ex-dashboard"><div class="ex-dash-col"><section class="ex-glass ex-hero">'+hero+'</section>'+tile(recentMaterials())+'</div>'+
+      '<div class="ex-dash-col">'+tile(sectionHead(now?'Занятия сегодня':'Занятия на день','#/schedule/'+day,'Расписание')+'<div class="ex-day-list ex-scroll">'+(lessonRows(rows)||empty('Занятий нет.'))+'</div>')+tile(weekSummary())+'</div></div>';
   }
   function roster(){
     const saved = model.settings.studentCats || [];
@@ -114,24 +267,32 @@
       (x.kind==='exam' && x.kind===c.kind && c.v===x.v)))];
     model.cats = cats;
     if (!cats.some(c=>c.id===filter)) filter='';
-    host.innerHTML = title('students',link('#/student-tools','Таблица учеников'))+split('<header class="ex-tools"><input id="exSearch" type="search" aria-label="Найти ученика" placeholder="Найти ученика по имени">'+
-      '<button type="button" class="ex-button" data-new-student aria-label="Добавить ученика">＋ Ученик</button>'+'</header><div class="ex-filters" aria-label="Сортировки">'+[{id:'',name:'Все'},...cats].map(c=>
+    host.innerHTML = title('students')+split('<header class="ex-tools"><label class="ex-search">'+icon('search')+'<input id="exSearch"  type="search" aria-label="Найти ученика" placeholder="Найти ученика по имени"></label>'+
+      '<button type="button" class="ex-button" data-new-student aria-label="Добавить ученика">'+icon('add')+'<span>Добавить ученика</span></button>'+'</header><div class="ex-filters" aria-label="Сортировки">'+[{id:'',name:'Все'},...cats].map(c=>
       '<button data-category="'+esc(c.id)+'" aria-pressed="'+(filter===c.id)+'">'+esc(c.name)+'</button>').join('')+
-      '<button data-new-category title="Добавить сортировку" aria-label="Добавить сортировку">＋</button></div><div class="ex-scroll" id="exRoster"></div>','');
+      '<button data-new-category title="Добавить сортировку" aria-label="Добавить сортировку">＋</button></div><div class="ex-colheads"><span>Ученик</span><span>Ближайшее занятие</span></div><div class="ex-scroll" id="exRoster"></div>','');
     host.querySelector('#exSearch').value = query;
     rosterRows();
   }
   function rosterRows(){
     const visible = model.students.filter(s=>active(s) && matches(s,model.cats.find(c=>c.id===filter)) && s.name.toLocaleLowerCase('ru').includes(query.trim().toLocaleLowerCase('ru')));
+    visible.sort((a,b)=>(model.nextOrder.get(a.id)??Infinity)-(model.nextOrder.get(b.id)??Infinity)||byName(a,b));
     if (!visible.some(s=>s.id===selectedStudent)) selectedStudent=visible[0]?.id;
-    host.querySelector('#exRoster').innerHTML = visible.map(s=>'<button type="button" class="ex-row" data-student="'+esc(s.id)+'" aria-pressed="'+(s.id===selectedStudent)+'"><span class="ex-initial">'+esc(s.name.trim().split(/\s+/).slice(0,2).map(p=>p[0]).join(''))+'</span><span>'+esc(s.name)+'<small>'+esc(grade(s))+'</small></span><small class="ex-next">'+esc(model.next.get(s.id) || '')+'</small><i>›</i></button>').join('') || empty('Ученики не найдены.');
+    host.querySelector('#exRoster').innerHTML = visible.map(s=>'<button type="button" class="ex-row" data-student="'+esc(s.id)+'" aria-pressed="'+(s.id===selectedStudent)+'"><span class="ex-initial">'+esc(s.name.trim().split(/\s+/).filter(p=>p.toLowerCase()!=='и').slice(0,2).map(p=>p[0]).join(''))+'</span><span>'+esc(s.name)+'<small>'+esc(grade(s))+'</small></span><small class="ex-next">'+(model.next.has(s.id) ? esc(model.next.get(s.id).split(' · ')[0])+'<b>'+esc(model.next.get(s.id).split(' · ')[1])+'</b>' : 'Нет занятий')+'</small><i>›</i></button>').join('') || empty('Ученики не найдены.');
     studentDetail(model.people.get(selectedStudent));
   }
   async function studentDetail(s){
     detachReports();
-    const aside = host.querySelector('.ex-aside'), request = ++detailRequest;
+    let aside=host.querySelector('.ex-aside');
+    const request=++detailRequest;
+    if(phoneRoster.matches && s){
+      aside.replaceChildren();
+      aside=document.createElement('div');aside.className='ex-inline-profile';
+      host.querySelector('[data-student][aria-pressed=true]')?.after(aside);
+    }
     if (!s){aside.replaceChildren(); return;}
-    const summary = '<h2>'+esc(s.name)+'</h2><p>'+esc([grade(s),model.exams[s.exam]].filter(Boolean).join(' · '))+'</p>';
+    const cardUrl='#/students/'+encodeURIComponent(s.id);
+    const summary = '<h2><a class="ex-profile-link" href="'+cardUrl+'" title="Полная карточка">'+esc(s.name)+'</a></h2><p>'+esc([grade(s),model.exams[s.exam]].filter(Boolean).join(' · '))+'</p>';
     aside.innerHTML = tile(summary+empty('Загружаем карточку…'));
     try {
       const account = await P.loadStudent(s).catch(()=>null);
@@ -143,14 +304,16 @@
       const per=rate?.per_week ?? (slots.length || null);
       const mins=rate?.per_week != null ? per*(s.dur_min || model.settings.lessonMin || 60) : slots.reduce((n,slot)=>n+(slot.dur_min || 60),0);
       const duration=per==null ? null : [Math.floor(mins/60) ? Math.floor(mins/60)+' ч' : '', mins%60 ? Math.round(mins%60)+' мин' : ''].filter(Boolean).join(' ') || '0 ч';
+      const next=lessons.find(upcoming);
       const payer=account?.payments.filter(p=>p.payer && !p.archived_at).sort((a,b)=>String(b.paid_on).localeCompare(String(a.paid_on)))[0]?.payer;
-      aside.innerHTML=tile(summary+'<dl>'+field('За занятие',rate && P.money(rate.price))+field('В неделю',duration)+
-        field(amount.how==='manual' ? 'В месяц по ставке' : 'За четыре недели',amount.sum==null ? null : P.money(amount.sum))+'</dl>'+
+      aside.innerHTML=tile(summary+'<dl class="ex-fees">'+field('За занятие',rate && P.money(rate.price))+'<div><dt>Часов в неделю</dt><dd>'+esc(duration||'—')+'</dd>'+(per ? '<small>'+esc(per)+' × '+esc(rate?.per_week!=null ? (s.dur_min || model.settings.lessonMin || 60)+' мин' : 'по шаблону')+'</small>' : '')+'</div>'+
+
+        '<div class="ex-month"><dt><a class="ex-profile-link" aria-label="Оплаты ученика" title="Оплаты ученика" href="#/payments/'+encodeURIComponent(s.id)+'">'+(amount.how==='manual'?'В месяц по ставке':'За четыре недели')+' ↗</a></dt><dd>'+esc(amount.sum==null?'—':P.money(amount.sum))+'</dd><small>'+esc(amount.text)+'</small></div></dl>'+
         (account==null ? empty('Не удалось загрузить ставки.') : '')+
-        '<h3>Контакты</h3><dl>'+field('Ученик',s.account_email)+field('Подпись родителя в оплатах',payer)+'</dl>'+
+        '<h3>Контакты</h3><dl class="ex-contacts"><div><dt>Ученик</dt><dd>'+(s.account_email?'<a href="mailto:'+esc(encodeURIComponent(s.account_email))+'">'+esc(s.account_email)+'</a>':'—')+'</dd></div>'+field(payer?'Плательщик':'Родитель',payer)+'</dl>'+
         (s.note ? '<p class="ex-note">'+esc(s.note)+'</p>' : '')+
-        link('#/students/'+encodeURIComponent(s.id),'Полная карточка')+' '+link('#/payments/'+encodeURIComponent(s.id),'Оплаты'))+
-        tile(lessonInfo(lessons.find(upcoming),s)+'<details class="ex-reports"><summary>Отчёты об уроках</summary><div></div></details>');
+        (phoneRoster.matches?link(cardUrl,'Полная карточка'):''))+
+        tile('<header class="ex-card-head"><h3>К занятию</h3>'+(next?'<small>'+esc(dayName(next.day)+', '+time(next.start_min))+'</small>':'')+'</header><div class="ex-prep"><div><h3>'+esc(next?(topic(next)||'Занятие по расписанию'):'Занятий пока нет')+'</h3><small>'+esc(s.name)+'</small></div>'+boardAction(next,s)+'</div><details class="ex-reports"><summary>Отчёты об уроках</summary><div></div></details>');
       const reports=aside.querySelector('.ex-reports');
       reports.addEventListener('toggle',()=>{
         if (request!==detailRequest) return;
@@ -245,20 +408,28 @@
   }
   function schedule(){
     const mon=model.mon, end=P.addDays(mon,6), lessons=model.lessons;
-    const current=lessons.find(l=>l.id===model.picked) || lessons.find(upcoming) || lessons[0];
+    const isDay=model.mode==='day', day=model.day;
+    const visible=isDay?lessons.filter(l=>l.day===day):lessons;
+    const current=visible.find(l=>l.id===model.picked) || visible.find(upcoming) || visible[0];
     model.picked=current?.id;
-    const weekLink=(delta,label)=>link('#/schedule/'+P.addDays(mon,delta),label);
-    const top='<header class="ex-tools ex-week">'+weekLink(-7,'‹')+'<h2>'+esc(pretty(mon)+' — '+pretty(end))+'</h2>'+weekLink(7,'›')+link('#/schedule','Сегодня')+'</header>';
-    const days=Array.from({length:7},(_,i)=>{
-      const day=P.addDays(mon,i);
+    const weekLink=(delta,label)=>'<a class="ex-button" href="#/schedule/'+P.addDays(day,delta)+'" aria-label="'+(delta<0?'Предыдущая неделя':'Следующая неделя')+'">'+label+'</a>';
+    const top='<header class="ex-tools ex-week"><div class="ex-switch">'+['day','week'].map(key=>'<button type="button" data-mode="'+key+'" aria-pressed="'+(isDay===(key==='day'))+'">'+(key==='day'?'День':'Неделя')+'</button>').join('')+'</div><div class="ex-weeknav">'+weekLink(-7,'‹')+'<strong>'+esc(pretty(mon)+' — '+pretty(end))+'</strong>'+weekLink(7,'›')+(Schedule.mondayOf(P.today())!==mon?link('#/schedule','Эта неделя'):'')+'</div></header>';
+    const rail=isDay?'<div class="ex-dayrail">'+weekdays.map((name,i)=>{
+      const d=P.addDays(mon,i);
+      return '<button data-day="'+d+'" aria-pressed="'+(d===day)+'"><small>'+name+'</small><b>'+Number(d.slice(-2))+'</b><i>'+('•'.repeat(Math.min(4,lessons.filter(l=>l.day===d).length)))+'</i></button>';
+    }).join('')+'</div>':'';
+    const days=(isDay?[day]:weekdays.map((_,i)=>P.addDays(mon,i))).map(day=>{
       const rows=lessons.filter(l=>l.day===day).map(l=>{
         const half=l.start_min!=null && l.start_min%60!==0;
         return '<div class="ex-slot'+(half?' ex-half':'')+'">'+lessonRows([l])+'<div class="ex-shifts">'+[-30,30].map(d=>
-          '<button aria-label="'+(d<0?'На полчаса раньше':'На полчаса позже')+'" data-shift="'+d+'" data-id="'+esc(l.id)+'" '+(l.start_min==null || l.start_min+d<0 || l.start_min+d+l.dur_min>1440?'disabled':'')+'>'+(d<0?'←':'→')+'</button>').join('')+'</div></div>';
+          '<button aria-label="'+(d<0?'На полчаса раньше':'На полчаса позже')+'" data-shift="'+d+'" data-id="'+esc(l.id)+'" '+(l.start_min==null || l.start_min+d<0 || l.start_min+d+l.dur_min>1440?'disabled':'')+'>'+(d<0?'←':'→')+'</button>').join('')+'</div></div>'+(current?.id===l.id?'<div class="ex-inline-lesson">'+lessonDetails(l)+'</div>':'');
       }).join('');
-      return '<section class="ex-day"><header><h3>'+esc(date(day,{weekday:'long',day:'numeric',month:'short'}))+'</h3><button data-add="'+day+'" aria-label="Добавить строку на '+esc(pretty(day))+'">＋ Строка</button></header>'+rows+'</section>';
+      return '<section class="ex-day"><header><h3>'+esc(date(day,{weekday:'long'}))+'</h3><time>'+esc(pretty(day)+(day===P.today()?' · Сегодня':''))+'</time><button data-add="'+day+'" aria-label="Добавить строку на '+esc(pretty(day))+'">＋ Строка</button></header>'+(rows||empty('Занятий нет'))+'</section>';
     }).join('');
-    host.innerHTML=title('schedule',link('#/planner/'+mon,'Полное расписание'))+split(top+'<div class="ex-scroll">'+days+'</div>',tile(lessonInfo(current))+tile('<h3>За неделю</h3><h2>'+esc(P.plural(lessons.filter(l=>!l.is_event).length,'занятие','занятия','занятий'))+'</h2>'));
+    const count=actualLessons(visible), done=count.filter(completed).length;
+    const stats=sectionHead(isDay?pretty(day):'Неделя в цифрах')+'<div class="ex-summary"><div><strong>'+count.length+'</strong><small>занятий в расписании</small></div></div><progress value="'+done+'" max="'+Math.max(1,count.length)+'"></progress><dl class="ex-week-totals">'+field('Проведено',done+' из '+count.length)+field('Ещё по плану',count.filter(planned).length)+'</dl>';
+    const more='<div class="ex-week-links">'+link('#/stats','Статистика')+link('#/planner/'+day,'Полное расписание')+'</div>';
+    host.innerHTML=title('schedule')+split(top+rail+'<div class="ex-scroll">'+days+'</div>',tile(stats+lessonDetails(current)+more));
   }
   function addRow(day){
     const dialog=document.createElement('dialog');
@@ -315,10 +486,18 @@
   function rememberSelection(){
     if(!model || !ownerId) return;
     const selection={owner:ownerId,view:model.view,student:selectedStudent,board:selectedBoard,filter,picked:model.picked,
-      scroll:host.querySelector('.ex-scroll')?.scrollTop || 0};
+      mode:model.mode,day:model.day,scroll:host.querySelector('.ex-scroll')?.scrollTop || 0};
     history.replaceState({...history.state,expSelection:selection},'');
   }
-  host.addEventListener('click',e=>{if(e.target.closest('a')) rememberSelection();},true);
+  host.addEventListener('click',e=>{
+    const a=e.target.closest('a');
+    if(!a) return;
+    if(a.getAttribute('href')?.startsWith('boards.html#board=')) rememberBoard(decodeURIComponent(a.hash.slice(7)));
+    rememberSelection();
+  },true);
+  host.addEventListener('change',e=>{
+    if(e.target.matches('.ex-datepick input') && validDay(e.target.value)) location.hash='#/today/'+e.target.value;
+  });
   host.addEventListener('input', e=>{if(e.target.id==='exSearch'){ query=e.target.value; rosterRows(); }});
   host.addEventListener('click', e=>{
     const button=e.target.closest('button');
@@ -326,40 +505,54 @@
     const d=button.dataset;
     if ('category' in d){filter=d.category;roster();}
     else if ('newStudent' in d || 'newCategory' in d) rosterForm('newStudent' in d);
-    else if (d.student){selectedStudent=d.student;rosterRows();}
+    else if (d.student){
+      selectedStudent=d.student;rosterRows();
+      if(phoneRoster.matches) host.querySelector('[data-student][aria-pressed=true]')?.scrollIntoView({block:'nearest'});
+    }
     else if (d.order){boardOrder=d.order;redraw(boards);}
     else if (d.board){selectedBoard=d.board;redraw(boards);}
     else if (d.lesson){model.picked=d.lesson;redraw(model.view==='today'?today:schedule);}
+    else if(d.mode){
+      model.mode=d.mode;
+      try{sessionStorage.setItem('mathh:experimental-week:'+ownerId,d.mode);}catch{}
+      schedule();
+    } else if(d.day){location.hash='#/schedule/'+d.day;}
     else if (d.add) addRow(d.add);
     else if (d.shift) shift(button);
     else if ('retry' in d) model.refresh();
   });
   async function show(view,id,owner,{exams,refresh,notify,studentsChanged}){
-    const version=generation, day=P.today(), mon=Schedule.mondayOf(validDay(id)?id:day);
-    host.hidden=false;
+    const version=generation, day=validDay(id)?id:P.today(), mon=Schedule.mondayOf(day);
+    host.hidden=false;host.dataset.view=view;
     host.innerHTML=title(view)+empty('Загружаем…');
     if(view==='materials'){materials();return;}
     try {
       const [students,settings,lessons,boardList,templates] = await Promise.all([
         C.listStudents(), C.getSettings(owner),
-        view==='schedule' ? SC.listRange(mon,P.addDays(mon,6)) : ['today','students','boards'].includes(view) ? SC.listRange(day,P.addDays(day,view==='students'?27:7)) : [],
-        view==='boards' ? C.listBoards() : [],view==='students' ? SC.listTemplates().catch(()=>[]) : []
+        view==='today' ? SC.listRange(mon,day===P.today()?P.addDays(day,7):P.addDays(mon,6)) : view==='schedule' ? SC.listRange(mon,P.addDays(mon,6)) : ['today','students','boards'].includes(view) ? SC.listRange(day,P.addDays(day,view==='students'?27:7)) : [],
+        view==='boards' ? C.listBoards() : view==='today' && recentIds().length ? C.listBoards().catch(()=>[]) : [],view==='students' ? SC.listTemplates().catch(()=>[]) : []
       ]);
       if(version!==generation) return;
-      model={view,mon,exams,refresh,notify,studentsChanged,next:new Map(),boardTimes:new Map(),settings:settings||{},students:students.slice().sort(byName),people:new Map(students.map(s=>[s.id,s])),lessons,
+      model={view,mode:'week',day,mon,exams,refresh,notify,studentsChanged,next:new Map(),nextOrder:new Map(),boardTimes:new Map(),settings:settings||{},students:students.slice().sort(byName),people:new Map(students.map(s=>[s.id,s])),lessons,
         boards:boardList.sort((a,b)=>a.title.localeCompare(b.title,'ru')),tpl:templates.find(t=>t.is_active),moving:new Set()};
+      if(view==='schedule'){
+        try{model.mode=sessionStorage.getItem('mathh:experimental-week:'+owner)==='day'?'day':'week';}catch{}
+      }
       const saved=history.state?.expSelection;
       const restoring=saved?.owner===owner && saved.view===view;
       if(restoring){selectedStudent=saved.student;selectedBoard=saved.board;filter=saved.filter || '';model.picked=saved.picked;}
       sortLessons();
+      model.nearest=model.lessons.find(l=>!l.is_event && upcoming(l))?.id;
+      if(view==='today' && day===P.today() && !model.picked) model.picked=model.nearest;
+      if(view==='today' && day!==P.today()) loadIncome(model);
       if(view==='boards' || view==='students'){
         for(const [index,lesson] of lessons.filter(upcoming).entries()){
-          const when=pretty(lesson.day)+' · '+time(lesson.start_min);
+          const when=dayName(lesson.day)+' · '+time(lesson.start_min);
           const ids=lesson.board_id ? [lesson.board_id] : lesson.people.filter(p=>!p.status || p.status==='plan').map(p=>model.people.get(p.student_id)?.boards?.[0]);
           for(const board of ids) if(board && !model.boardTimes.has(board)) model.boardTimes.set(board,{index,when});
           for(const person of lesson.people){
             if(person.student_id && (!person.status || person.status==='plan') && !model.next.has(person.student_id))
-              model.next.set(person.student_id,when);
+              {model.next.set(person.student_id,when);model.nextOrder.set(person.student_id,index);}
           }
         }
       }
