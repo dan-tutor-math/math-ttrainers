@@ -105,8 +105,9 @@ html,body{margin:0;height:100%;background:var(--stage-bg);overflow:hidden;touch-
   left:50%;bottom:calc(8px + env(safe-area-inset-bottom));transform:translateX(-50%);}
 /* панель висит поверх сцены (полей по краям нет) — делаем её тише, чтобы не
    спорила с заданием; при наведении и нажатии возвращаем полную яркость */
-#bar.over{opacity:.5;transition:opacity .15s;}
-#bar.over:hover,#bar.over:focus-within,#bar.over.show{opacity:1;}
+/* Ослабляем фон над сценой, сохраняя читаемость масштаба на белом листе. */
+#bar.over{background:color-mix(in srgb,var(--bar-bg) 92%,transparent);transition:background .15s;}
+#bar.over:hover,#bar.over:focus-within,#bar.over.show{background:var(--bar-bg);}
 #bar.vertical{flex-direction:column;left:auto;bottom:auto;top:50%;right:calc(8px + env(safe-area-inset-right));transform:translateY(-50%);}
 #bar button{appearance:none;border:0;background:none;color:inherit;font:inherit;font-size:13px;font-weight:600;
   min-width:34px;height:34px;padding:0 9px;border-radius:10px;cursor:pointer;display:inline-flex;

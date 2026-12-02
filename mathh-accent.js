@@ -62,6 +62,15 @@
   style.id = 'mathh-accent-colors';
   document.head.append(style);
   const scope = 'html[data-mathh-accent]';
+  // У кабинета и панели ученика свои поверхности и правила контраста.
+  const sharedText = !/\/(?:cabinet|stage)(?:\.html)?\/?$/.test(location.pathname);
+  if (sharedText) {
+    const sheet = document.createElement('link');
+    sheet.rel = 'stylesheet';
+    sheet.href = new URL('mathh-dark-text.css', document.currentScript.src).href;
+    sheet.media = 'screen';
+    document.head.append(sheet);
+  }
   const board = /\/boards(?:\.html)?\/?$/.test(location.pathname);
   function variables(selected, dark) {
     const color = selected.color;
@@ -79,7 +88,9 @@
     // Белый оттенок на светлом фоне и чёрный на тёмном тоже должны
     // различаться в сетке, наведении и индикаторах.
     const tint = mix(color, text, .55);
-    const grid = mix(tint, bg, dark ? .78 : .86);
+    // На белом акценте свечение и две линии сетки могут накладываться под подписью.
+    const softDark = dark && sharedText;
+    const grid = mix(tint, bg, softDark ? .9 : dark ? .78 : .86);
     const rgb = channels(tint).join(',');
     const soft = opacity => 'rgba(' + rgb + ',' + opacity + ')';
     const vars = {
@@ -88,7 +99,7 @@
       '--accent': fill, '--lesson-action-bg': fill,
       '--bg': bg, '--bgp-line': grid, '--card': card,
       '--glass': softSurface(color, dark, .66), '--glass-strong': softSurface(color, dark, .88),
-      '--blob-1': soft(dark ? .20 : .15), '--blob-2': soft(dark ? .12 : .08),
+      '--blob-1': soft(softDark ? .12 : dark ? .20 : .15), '--blob-2': soft(softDark ? .07 : dark ? .12 : .08),
       '--hl': soft(dark ? .26 : .14), '--hl-06': soft(dark ? .10 : .06),
       '--hl-10': soft(dark ? .16 : .10), '--hl-14': soft(dark ? .26 : .14),
       '--hl-18': soft(dark ? .29 : .18), '--hl-28': soft(dark ? .45 : .28), '--hl-35': soft(dark ? .5 : .35),
@@ -109,7 +120,7 @@
   }
 
   // В старых стилях один --ink задаёт и заливку кнопки, и цвет ссылки.
-  // Разводим эти роли у текстовых правил, сохраняя исходное значение для «По предмету».
+  // При отсутствии текстового цвета остаётся исходная заливка страницы.
   const processed = new WeakSet();
   function adjustText(rules) {
     for (const rule of rules) {
@@ -117,12 +128,16 @@
       if (!rule.selectorText || !rule.style) continue;
       const color = rule.style.getPropertyValue('color').trim();
       if (!/^var\(\s*--ink\s*(?:,[^)]*)?\)$/.test(color)) continue;
-      rule.style.setProperty('color', 'var(--mathh-accent-text,' + color + ')', rule.style.getPropertyPriority('color'));
+      const personalText = 'var(--mathh-accent-text,' + color + ')';
+      rule.style.setProperty('color', sharedText ? 'var(--mathh-control-text,' + personalText + ')' : personalText,
+        rule.style.getPropertyPriority('color'));
     }
   }
 
+  function needsTextRules() { return selected || (sharedText && root.dataset.theme === 'dark'); }
+
   function adjustSheet(sheet) {
-    if (!selected || !sheet || processed.has(sheet) || sheet.ownerNode === style) return;
+    if (!needsTextRules() || !sheet || processed.has(sheet) || sheet.ownerNode === style) return;
     if (sheet.href && new URL(sheet.href).origin !== location.origin) return;
     try {
       adjustText(sheet.cssRules);
@@ -131,7 +146,7 @@
   }
 
   function adjustSheets() {
-    if (selected) Array.from(document.styleSheets).forEach(adjustSheet);
+    if (needsTextRules()) Array.from(document.styleSheets).forEach(adjustSheet);
   }
 
   // В редакторе досок, презентаций и в панели сессии стили появляются по мере открытия.
@@ -144,7 +159,7 @@
   });
   function watchStyles() {
     sheetObserver.disconnect();
-    if (!selected) return;
+    if (!needsTextRules()) return;
     sheetObserver.observe(document.head, {childList:true});
     if (document.body) sheetObserver.observe(document.body, {childList:true});
     adjustSheets();
@@ -153,6 +168,9 @@
   let personal = read();
   let selected = personal;
   let previewing = false;
+  if (sharedText) {
+    new MutationObserver(watchStyles).observe(root, {attributes:true, attributeFilter:['data-theme']});
+  }
   function paint() {
     if (!selected) {
       delete root.dataset.mathhAccent;

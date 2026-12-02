@@ -1,0 +1,73 @@
+/* Сохраняем исходный предметный оттенок корня. Заливка кнопки и её надпись
+   требуют разной светлоты, особенно на полупрозрачных панелях. */
+html[data-theme="dark"] {
+  --mathh-text-hue: var(--subject-color, var(--ink, #2e7de0));
+}
+html[data-theme="dark"] body {
+  --mathh-control-text: color-mix(in srgb, var(--mathh-text-hue) 31%, #fff);
+  --muted-1: #cdd7dc;
+  --muted-2: #cbd5da;
+  --muted-3: #d4dce1;
+  --muted-4: #d7dfe3;
+  --muted: var(--muted-1);
+  --muted-6: var(--muted-1);
+  --muted-8: var(--muted-2);
+}
+html[data-theme="dark"][data-mathh-accent] body {
+  --mathh-accent-text: var(--mathh-control-text);
+  --ink-text: var(--mathh-control-text);
+}
+html[data-theme="dark"]:not([data-mathh-accent]) body {
+  --ink: color-mix(in srgb, var(--mathh-text-hue) 72%, #101823);
+  --ink-2: color-mix(in srgb, var(--mathh-text-hue) 65%, #192130);
+  --ink-active: color-mix(in srgb, var(--mathh-text-hue) 63%, #101823);
+}
+html[data-theme="dark"] :is(input,textarea):not([disabled])::placeholder {
+  color: #d0dbe0;
+  opacity: 1;
+}
+
+/* Тематические плашки сохраняют цвет предмета и статуса. */
+html[data-theme="dark"] .tile.on {
+  background: color-mix(in srgb, var(--ink) 22%, var(--bg));
+}
+html[data-theme="dark"] :is(.tile-tag,.tile-lvl) { color: color-mix(in srgb, var(--acc) 36%, white); }
+html[data-theme="dark"] .lvl-num {
+  background: linear-gradient(135deg, color-mix(in srgb, var(--acc) 68%, #151822), color-mix(in srgb, var(--acc) 52%, #151822));
+}
+html[data-theme="dark"] :is(.tcheck,.tag.t-c,.tile-done) { color: #a4dfb6; }
+html[data-theme="dark"] .ttrap { color: #ffb6b1; }
+html[data-theme="dark"] .roof { --roof-text: white; }
+html[data-theme="dark"] .roof.ok { background-color: #347149; }
+html[data-theme="dark"] .roof.bad { background-color: #913f48; }
+html[data-theme="dark"] .exl { color: var(--mathh-control-text); }
+
+html[data-theme="dark"] :is(.nav-tab,.nav-subtab).active .tab-label,
+html[data-theme="dark"] .bl-nav-item.active { color: var(--mathh-control-text); }
+
+html[data-theme="dark"] .field-settings-icons { --choice-ink: var(--mathh-control-text); }
+html[data-theme="dark"] .btn.danger { color: #ffaba4; }
+html[data-theme="dark"] #wkTime .own {
+  color-scheme: dark;
+  color: var(--pencil);
+  background: var(--glass);
+  border: 1px solid var(--glass-border);
+  border-radius: 12px;
+}
+
+html[data-theme="dark"] :is(.go.secondary,.learn-link) { background-color: #347149; }
+html[data-theme="dark"] :is(.sb:not(.on) .exl,.dv-row.dim) { opacity: .9; }
+html[data-theme="dark"] .pk-chip.active .cnt { color: #fff; }
+html[data-theme="dark"] .nl-plabel { color: #ffb6b1; }
+
+html[data-theme="dark"][data-material] button[aria-pressed="true"] {
+  color: #fff;
+  background: color-mix(in srgb, var(--ink) 76%, #172030);
+}
+html[data-theme="dark"] .mark-pills button b,
+html[data-theme="dark"] #marking button,
+html[data-theme="dark"] .size-readout b,
+html[data-theme="dark"] #formulas .katex-html [style*="--dimension"] {
+  /* KaTeX записывает исходный цвет буквы в style. */
+  color: color-mix(in srgb, var(--dimension) 35%, white) !important;
+}

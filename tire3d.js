@@ -338,7 +338,7 @@
         ? 'Потяните за букву, чтобы переместить мерку'
         : 'Поверните шину · приблизьте колёсиком или щипком';
     }
-    const readings = t => Object.entries(M.values(t)).sort(([a],[b]) => ['B','H','d','D'].indexOf(a)-['B','H','d','D'].indexOf(b)).map(([key,value]) => `<span><b style="color:${COLORS[key]}">${key}</b> ${n(value)} <small>мм</small></span>`).join('');
+    const readings = t => Object.entries(M.values(t)).sort(([a],[b]) => ['B','H','d','D'].indexOf(a)-['B','H','d','D'].indexOf(b)).map(([key,value]) => `<span><b style="--dimension:${COLORS[key]};color:var(--dimension)">${key}</b> ${n(value)} <small>мм</small></span>`).join('');
     $('sizeReadout').innerHTML = `<div>${isCompare()?`<strong>${state.measure==='radius'?'Исходная':'Заводская'}</strong>`:''}${readings(a)}</div>${isCompare()?`<div><strong>Новая</strong>${readings(state.tire2)}</div>`:''}`;
     $('stepTitle').textContent = info.title; $('stepText').textContent = info.text;
     $('stepCount').textContent = `${state.step + 1} из ${steps().length}`;
@@ -372,14 +372,17 @@
           event.preventDefault();
           el.click();
         };
-        el.querySelectorAll('.katex-html [style*="color"]').forEach(term => {
-          const key = QUANTITY_BY_COLOR[term.style.color];
-          if (key) {
-            term.dataset.quantity = key;
-            term.style.setProperty('--quantity-tint', COLORS[key] + '26');
-          }
-        });
       }
+      el.querySelectorAll('.katex-html [style*="color"]').forEach(term => {
+        const key = QUANTITY_BY_COLOR[term.style.color];
+        if (!key) return;
+        // Буква на листе и мерка на колесе имеют один оттенок, но разные фоны.
+        term.style.setProperty('--dimension', COLORS[key]);
+        if (solutionOpen()) {
+          term.dataset.quantity = key;
+          term.style.setProperty('--quantity-tint', COLORS[key] + '26');
+        }
+      });
       $('formulas').append(el);
     });
     syncFormulaFocus();
