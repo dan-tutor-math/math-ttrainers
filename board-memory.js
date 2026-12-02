@@ -42,6 +42,14 @@
     const b = curBoard();
     return b ? String(b.cloudBoardId || b.id || '') : '';
   }
+  // У ФИПИ номер определяет условие, у генератора ключ определяет только тип.
+  // Ссылка на карточку различает примеры, в том числе в двух копиях одной доски.
+  function cardRef(key, obj){
+    if (!key?.startsWith('gen:') || !obj.id) return null;
+    const ref = 'card:' + encodeURIComponent(boardRef()) + '/' + encodeURIComponent(obj.id);
+    // В журнал помещается 300 символов. Усечённая ссылка могла бы совпасть у двух карточек.
+    return ref.length <= 300 ? ref : null;
+  }
   function rec(obj, event){
     const key = keyOf(obj);
     const m = SM();
@@ -49,7 +57,7 @@
     // Некоторые школьные генераторы имеют рецепт, но не имеют ключа экзамена.
     if (!key && (obj.gen || obj.task) && m.rememberBoardRecipe) return m.rememberBoardRecipe(obj, event);
     if (!key) return null;
-    try { return m.record(key, event, { source: 'board', srcRef: boardRef(), recipe:obj.gen, objectId:obj.id, answer:m.lessonAnswer?.(obj.task) }); } catch (e) { return null; }
+    try { return m.record(key, event, { source: 'board', srcRef: cardRef(key, obj) || boardRef(), recipe:obj.gen, objectId:obj.id, answer:m.lessonAnswer?.(obj.task) }); } catch (e) { return null; }
   }
 
   function taskAdded(obj){
@@ -153,6 +161,11 @@
     };
     return [part('hw', 'в ДЗ'), part('board', 'на доске'), solveChain(s.events, opt)].filter(Boolean).join(' · ');
   }
+  function panelText(m, key, name, opt){
+    const summary = m.summary(key);
+    const text = labelText(summary, name, opt);
+    return key.startsWith('gen:') && summary?.total ? 'По этому типу: ' + text : text;
+  }
   let labelEl = null, labelSig = '';
   function renderLabel(){
     const row = document.getElementById('bdTrainersActions');
@@ -162,7 +175,7 @@
     const cur = m && !m.isFollower() ? m.current() : null;
     if (cur && labelsMode().labels !== 'off'){
       key = frameTaskKey();
-      if (key) text = labelText(m.summary(key), cur.name || 'ученика', labelsMode());
+      if (key) text = panelText(m, key, cur.name || 'ученика', labelsMode());
     }
     const sig = key + '|' + text;
     if (sig === labelSig) return;
@@ -199,7 +212,7 @@
         const cur = m && !m.isFollower() ? m.current() : null;
         if (cur && labelsMode().labels !== 'off'){
           key = frameTaskKey(o.tid(), o.win());
-          if (key) text = labelText(m.summary(key), cur.name || 'ученика', labelsMode());
+          if (key) text = panelText(m, key, cur.name || 'ученика', labelsMode());
         }
       } catch (e) {}
       const s2 = key + '|' + text;
@@ -263,11 +276,12 @@
     const key = marksOn() ? keyOf(obj) : null;
     const m = SM();
     const cur = key && m ? m.current() : null;
-    const s = cur ? m.summary(key) : null;
+    const ref = key && cardRef(key, obj);
+    const s = cur && (!key.startsWith('gen:') || ref) ? m.summary(key, { cardRef:ref }) : null;
     if (!s || !s.total){ if (el) el.remove(); return; }
     // пока открыт вопрос «забыть?», не перерисовываем
-    if (el && el.dataset.ask) return;
-    const sig = memVer + '|' + key + '|' + cur.id;
+    if (el?.dataset.ask && el.dataset.studentId === cur.id && el.dataset.key === key && el.dataset.cardRef === (ref || '')) return;
+    const sig = memVer + '|' + key + '|' + cur.id + '|' + (ref || '');
     if (el && el.dataset.sig === sig) return;
     markCss();
     if (!el){
@@ -279,7 +293,10 @@
       root.appendChild(el);
     }
     el.dataset.sig = sig;
+    delete el.dataset.ask;
     el.dataset.key = key;
+    el.dataset.studentId = cur.id;
+    el.dataset.cardRef = ref || '';
     const last = s.events.length ? s.events[s.events.length - 1].event : '';
     el.dataset.last = last;
     const name = cur.name || 'ученика';
@@ -299,7 +316,7 @@
     yes.onclick = async e => {
       e.stopPropagation();
       yes.disabled = true;
-      try { await SM().forget([el.dataset.key]); done(); }
+      try { await SM().forget([el.dataset.key], { studentId:el.dataset.studentId, cardRef:el.dataset.cardRef }); done(); }
       catch (err) { yes.disabled = false; yes.textContent = 'Не вышло — ещё раз'; }
     };
   }

@@ -240,8 +240,11 @@ def new_context(browser, signed_in=True, bind="tab", bar_open=True):
     return ctx
 
 
-def open_page(ctx, path, errors):
+def open_page(ctx, path, errors, without_sdk=False):
     p = ctx.new_page()
+    if without_sdk:
+        # Страница может подключать SDK сама. Здесь проверяем работу очереди при его отсутствии.
+        p.route("**/supabase-js.umd.js", lambda r: r.fulfill(content_type="application/javascript", body=""))
     p.on("pageerror", lambda e: errors.append(path + ": " + str(e)))
     p.goto(f"{BASE}/{path}")
     p.wait_for_function("() => !!window.StudentMemory", timeout=10000)
@@ -387,7 +390,7 @@ def main():
         # страница без Supabase (neg_pos) пишет в очередь, отправляет кабинет
         a.evaluate("() => TeacherSettings.set({sessionBind:'browser'})")
         a.evaluate("StudentMemory.start({id:%s, name:'Ваня'})" % json.dumps(VANYA))
-        r_page = open_page(ctx, "neg_pos.html", errors)
+        r_page = open_page(ctx, "neg_pos.html", errors, without_sdk=True)
         r_page.wait_for_load_state("load")
         r = r_page.evaluate("() => [StudentMemory.record('fipi:rus:900', 'hw'), !!window.supabase, location.pathname]")
         check("C9а страница осталась neg_pos.html и без Supabase", r[1] is False and r[2].endswith("neg_pos.html"), str(r))

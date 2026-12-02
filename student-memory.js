@@ -410,7 +410,10 @@
     if (o && typeof o === 'object'){
       data.at = o.at || 0; data.full = !!o.full;
       Object.keys(o.k || {}).forEach(key => {
-        data.k[key] = String(o.k[key]).split(',').filter(Boolean).map(t => ({ e: EV_BACK[t[0]], t: parseInt(t.slice(1), 36) * 1000 }))
+        data.k[key] = String(o.k[key]).split(',').filter(Boolean).map(token => {
+          const [eventTime, cardRef] = token.split('@');
+          return { e: EV_BACK[eventTime[0]], t: parseInt(eventTime.slice(1), 36) * 1000, cardRef };
+        })
           .filter(x => x.e && x.t > 0);
       });
     }
@@ -421,7 +424,7 @@
     const k = {};
     Object.keys(data.k).forEach(key => {
       const list = data.k[key];
-      if (list && list.length) k[key] = list.map(x => EV[x.e] + Math.floor(x.t / 1000).toString(36)).join(',');
+      if (list && list.length) k[key] = list.map(x => EV[x.e] + Math.floor(x.t / 1000).toString(36) + (x.cardRef ? '@' + x.cardRef : '')).join(',');
     });
     const raw = JSON.stringify({ at: data.at, full: data.full, used: Date.now(), k });
     if (!lsSet(LS_LOG + sid, raw)) { pruneLogs(sid, 0); lsSet(LS_LOG + sid, raw); }
@@ -440,9 +443,9 @@
       }
     } catch (e) {}
   }
-  function addToLog(sid, key, e, t){
+  function addToLog(sid, key, e, t, cardRef){
     const data = readLog(sid);
-    (data.k[key] = data.k[key] || []).push({ e, t });
+    (data.k[key] = data.k[key] || []).push({ e, t, cardRef });
     data.k[key].sort((a, b) => a.t - b.t);
     writeLog(sid, data);
   }
@@ -471,7 +474,8 @@
   function summary(key, opts){
     const sid = sidOf(opts);
     if (!sid || !key) return null;
-    const s = sumOf([readLog(sid).k[key] || []]);
+    const events = readLog(sid).k[key] || [];
+    const s = sumOf([opts?.cardRef ? events.filter(x => x.cardRef === opts.cardRef) : events]);
     s.key = key;
     return s;
   }
@@ -600,6 +604,11 @@
     if (!lsSet(storageKey, JSON.stringify(batch))) lsSet(prefix + 'partial', 'true');
   }
 
+  // У старых строк src_ref содержит только доску. Их нельзя приписать отдельному примеру.
+  function boardCardRef(key, source, ref){
+    return source === 'board' && key.startsWith('gen:') && ref?.startsWith('card:') ? ref : undefined;
+  }
+
   // { ok: true, id } или { ok: false, reason: no_session | paused | follower | throttled | bad_key | bad_event }
   function record(key, event, opts){
     opts = opts || {};
@@ -620,15 +629,17 @@
       rememberLessonTask(key, event, opts);
     } catch {}
     const now = Date.now();
-    const prev = (readLog(s.id).k[key] || []).filter(x => x.e === event);
-    if (prev.length && now - prev[prev.length - 1].t < THROTTLE_MS) return { ok: false, reason: 'throttled' };
     const source = SOURCES.indexOf(opts.source) >= 0 ? opts.source : pageSource();
     let ref = opts.srcRef != null ? String(opts.srcRef) : (location.pathname.split('/').pop() || '');
     if (ref.length > 300) ref = ref.slice(0, 300);
+    const cardRef = boardCardRef(key, source, ref);
+    // В течение десяти минут ученик может решить несколько разных примеров одного типа.
+    const prev = (readLog(s.id).k[key] || []).filter(x => x.e === event && x.cardRef === cardRef);
+    if (prev.length && now - prev[prev.length - 1].t < THROTTLE_MS) return { ok: false, reason: 'throttled' };
     const row = { id: uuid(), student_id: s.id, task_key: key, event, source, src_ref: ref || null,
                   at: new Date(now).toISOString(), lesson_id: opts.lessonId || s.lessonId || null };
     const q = readQueue(); q.push(row); writeQueue(q);
-    addToLog(s.id, key, event, now);
+    addToLog(s.id, key, event, now, cardRef);
     emit(true);
     scheduleFlush(0);
     return { ok: true, id: row.id };
@@ -751,16 +762,16 @@
     const rows = suppliedRows || await fetchLog(sid);
     const data = { at: Date.now(), full: true, k: {} };
     const seen = new Set();
-    rows.forEach(r => {
+    function append(r){
+      if (seen.has(r.id)) return;
       seen.add(r.id);
       const t = Date.parse(r.at);
       if (!EV[r.event] || !(t > 0)) return;
-      (data.k[r.task_key] = data.k[r.task_key] || []).push({ e: r.event, t });
-    });
-    readQueue().forEach(r => {
-      if (r.student_id !== sid || seen.has(r.id)) return;
-      (data.k[r.task_key] = data.k[r.task_key] || []).push({ e: r.event, t: Date.parse(r.at) });
-    });
+      const cardRef = boardCardRef(r.task_key, r.source, r.src_ref);
+      (data.k[r.task_key] ||= []).push({ e:r.event, t, cardRef });
+    }
+    rows.forEach(append);
+    readQueue().filter(r => r.student_id === sid).forEach(append);
     Object.keys(data.k).forEach(k => data.k[k].sort((a, b) => a.t - b.t));
     writeLog(sid, data);
     pruneLogs(sid, LOG_KEEP_MS);
@@ -780,26 +791,38 @@
     keyList = (Array.isArray(keyList) ? keyList : [keyList]).map(String).filter(Boolean);
     if (!keyList.length) return 0;
     const hit = k => keyList.some(p => k === p || (opts.prefix && k.indexOf(p + ':') === 0));
-    writeQueue(readQueue().filter(r => !(r.student_id === sid && hit(r.task_key))));
+    const cardRef = opts.cardRef;
+    const matchesCard = ref => !cardRef || cardRef === ref;
+    writeQueue(readQueue().filter(r => !(r.student_id === sid && hit(r.task_key) &&
+      matchesCard(boardCardRef(r.task_key, r.source, r.src_ref)))));
     const c = client();
     if (c){
+      const deletion = () => {
+        const query = c.from('student_task_log').delete().eq('student_id', sid);
+        return cardRef ? query.eq('source', 'board').eq('src_ref', cardRef) : query;
+      };
       if (opts.prefix){
         for (const p of keyList){
-          const a = await c.from('student_task_log').delete().eq('student_id', sid).eq('task_key', p);
+          const a = await deletion().eq('task_key', p);
           if (a.error) throw new Error(errText(a.error));
-          const b = await c.from('student_task_log').delete().eq('student_id', sid).like('task_key', likeEscape(p) + ':%');
+          const b = await deletion().like('task_key', likeEscape(p) + ':%');
           if (b.error) throw new Error(errText(b.error));
         }
       } else {
         for (let i = 0; i < keyList.length; i += 100){
-          const r = await c.from('student_task_log').delete().eq('student_id', sid).in('task_key', keyList.slice(i, i + 100));
+          const r = await deletion().in('task_key', keyList.slice(i, i + 100));
           if (r.error) throw new Error(errText(r.error));
         }
       }
     }
     const data = readLog(sid);
     let n = 0;
-    Object.keys(data.k).forEach(k => { if (hit(k)) { n += data.k[k].length; delete data.k[k]; } });
+    for (const k of Object.keys(data.k).filter(hit)){
+      const kept = data.k[k].filter(x => !matchesCard(x.cardRef));
+      n += data.k[k].length - kept.length;
+      if (kept.length) data.k[k] = kept;
+      else delete data.k[k];
+    }
     writeLog(sid, data);
     emit(true);
     return n;

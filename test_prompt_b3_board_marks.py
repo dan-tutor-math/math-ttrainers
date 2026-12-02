@@ -54,7 +54,9 @@ def main():
         br = p.chromium.launch()
         ctx = br.new_context()
         ctx.add_init_script("try{if(!localStorage.getItem('smBarMini:v1'))localStorage.setItem('smBarMini:v1','1')}catch(e){}")
-        ctx.add_init_script(STUB_JS)
+        # Доска подключает кабинет отдельным скриптом, поэтому подменяем сам модуль.
+        ctx.route("**/cabinet-cloud.js", lambda route: route.fulfill(
+            content_type="application/javascript", body=STUB_JS))
         page, errors = R.open_board(ctx)
         page.wait_for_timeout(1500)
 
