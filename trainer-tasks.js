@@ -345,6 +345,43 @@ function taskLegacyPaperRects(html, oldRects){
   return regions.every(Boolean) ? oldRects : oldRects.filter((r, i) => regions[i]);
 }
 
+// Для смены листа сохраняем пары цветов, которые назначает сам тренажёр.
+// Измеряем в копии html2canvas: видимая страница и настройки пользователя не меняются.
+function trainerPaperColors(root, card, taskMode){
+  const doc = root.ownerDocument, html = doc.documentElement, win = doc.defaultView;
+  const original = html.getAttribute('data-theme');
+  const hex = rgb => rgb.match(/\d+/g).map(n => (+n).toString(16).padStart(2, '0')).join('');
+  const nodes = [root, ...root.querySelectorAll('b, strong, .mcq-title, .mcq-btn, .mlabel, .stmt, #sourceNote, .numline-wrap, .nl-line, .nl-dot, .nl-plabel, .nl-ticklabel, .expr-display, .katex')];
+  const sample = mode => {
+    html.dataset.theme = mode;
+    const bg = trainerCardStyle(root, trainerPageBg(doc)).color;
+    const colors = [bg];
+    const opaque = (value, behind) => {
+      if (!parseCssColor(value)) value = cssColorToRgba(value);
+      return flattenColor(value, behind);
+    };
+    for (const node of nodes.slice(0, 100)){
+      const style = win.getComputedStyle(node);
+      const surface = opaque(style.backgroundColor, bg);
+      colors.push(surface, opaque(style.color, surface), opaque(style.borderTopColor, surface));
+    }
+    return colors;
+  };
+  try {
+    const source = sample(taskMode), other = sample(taskMode === 'dark' ? 'light' : 'dark');
+    // Готовая бумага может включать полупрозрачную панель-предка.
+    source[0] = card.color;
+    const pairs = new Map();
+    for (let i=0; i<source.length; i++){
+      const from = hex(source[i]);
+      if (!pairs.has(from)) pairs.set(from, hex(other[i]));
+    }
+    return {mode:taskMode, pairs:[...pairs]};
+  } finally {
+    if (original === null) html.removeAttribute('data-theme'); else html.dataset.theme = original;
+  }
+}
+
 // Только сами иллюстрации переносятся со своим фоном. Контейнер может
 // занимать всю строку даже у короткой дроби или единственной картинки.
 function taskPaperRegions(root){
@@ -361,7 +398,7 @@ function taskPaperRegions(root){
     if (el.matches('input, button.check-btn, [data-bd-check]')) return;
     const style = win.getComputedStyle(el);
     if (style.display === 'none') return;
-    if (el.matches(TASK_ARTWORK) || style.backgroundImage.includes('url(')){
+    if (el.matches(TASK_MEDIA + ', svg, [role="img"]') || style.backgroundImage.includes('url(')){
       const r = el.getBoundingClientRect();
       if (r.width && r.height && style.visibility === 'visible'){
         rects.push([Math.floor(r.left - box.left), Math.floor(r.top - box.top),
@@ -369,9 +406,6 @@ function taskPaperRegions(root){
       }
       return;
     }
-    // Вариант ответа остаётся кнопкой с контуром. Фон под его текстом
-    // общий с карточкой, а выбранное состояние рисует живая кнопка доски.
-    if (el.matches('.stmt, .mcq-btn, [data-bd-opt]')) el.style.setProperty('background', 'transparent', 'important');
     for (const child of el.children) visit(child);
   }
   visit(root);
@@ -545,7 +579,7 @@ async function captureTrainerNode(el, task, opts){
   const answerSide = opts.answer || el.getAttribute('data-bd-answer');
   const pageBg = trainerPageBg(doc);
   const card = trainerCardStyle(el, pageBg);
-  let paper = null;
+  let paper = null, colors = null;
   const scale = opts.scale > 0 ? opts.scale : ttCaptureScale();
   let hot = null;
   const mark = 'c' + ttUid();
@@ -583,6 +617,16 @@ async function captureTrainerNode(el, task, opts){
         c.style.setProperty('min-height', '0', 'important');
         c.style.setProperty('max-height', 'none', 'important');
       }
+      if ((task || opts.solRow) && !opts.printPaper) {
+        const mode = cloneDoc.documentElement.dataset.theme === 'dark' ? 'dark' : 'light';
+        colors = trainerPaperColors(c, card, mode);
+        // У копии документа нет запущенных скриптов страницы.
+        colors.accent = doc.defaultView.MathhAccent?.get()?.color || '';
+        const ink = cloneDoc.defaultView.getComputedStyle(c).getPropertyValue('--mathh-accent-text')
+          || cloneDoc.defaultView.getComputedStyle(c).getPropertyValue('--ink');
+        const rgb = parseCssColor(cssColorToRgba(ink));
+        colors.ink = [rgb.r, rgb.g, rgb.b].map(n => n.toString(16).padStart(2, '0')).join('');
+      }
       cleanCloneForCard(c, card);
       // Прозрачная бумага скана тоже должна оставаться белой в ночной теме.
       c.querySelectorAll('img.fipi-fig, img.fipi-inline').forEach(img => {
@@ -601,7 +645,12 @@ async function captureTrainerNode(el, task, opts){
       // столбик с ответом под записью — место для решения не нужно
       if (answerSide !== 'right') c.querySelectorAll('.bd-col-blank').forEach(e => e.remove());
       if (task) hot = prepareTaskClone(c, task);
-      if (task || opts.solRow) paper = taskPaperRegions(c);
+      if (task || opts.solRow) {
+        paper = taskPaperRegions(c);
+        // Некоторые тёмные темы задают текст через color-mix. html2canvas
+        // принимает только обычный rgb, в том числе после замера второй палитры.
+        flattenModernColors(c);
+      }
     },
   };
   // узел шире окна кадра — окно клона раздвигаем, иначе правый край срежется
@@ -685,7 +734,7 @@ async function captureTrainerNode(el, task, opts){
     // размер карточки в CSS-пикселях тренажёра, поле вокруг содержимого и
     // цвет карточки — для изменения размера на доске (промпт №70)
     css: { w: wrapped.W, h: wrapped.H, pad: card.pad, bg: card.color, frameInset: card.pad,
-      ...(paper ? { paperRects: paper.rects, paperVersion: 2 } : {}) },
+      ...(paper ? { paperRects: paper.rects, paperVersion: 3, ...(colors && {colors}) } : {}) },
     solHot,
   };
 }

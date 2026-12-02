@@ -925,7 +925,7 @@
     let theme = null, signature = '', label = '';
     function paint(doc){
       if (!doc) return;
-      if (theme) window.MathhLinkedTheme?.apply(doc, theme);
+      if (theme) window.MathhLinkedTheme?.apply(doc, doc === document ? theme : {...theme, mode:theme.taskMode || theme.mode});
       else window.MathhLinkedTheme?.clear(doc);
     }
     frame.addEventListener('load', () => { if (theme) paint(frame.contentDocument); });

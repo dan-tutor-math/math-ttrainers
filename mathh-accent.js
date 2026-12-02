@@ -181,6 +181,7 @@
         scope + '[data-theme="dark"]{' + variables(selected, true) + '}' +
         // Кабинет задаёт --cab-subject прямо на body; после сброса снова
         // применяется его сохранённый локальный цвет. У меню экзамена тоже свои токены.
+        (board ? '#bdTaskLayer{' + variables(selected, false) + '}#bdTaskLayer[data-theme="dark"]{' + variables(selected, true) + '}' : '') +
         scope + ' body{--cab-subject:' + selected.color + '!important;--bgp-line:var(--mathh-accent-grid)!important}' +
         scope + ' #examJumpMenu{--ej-ink:var(--mathh-accent-text)!important;--ej-soft:var(--hl-10)!important;' +
           '--ej-dot:var(--mathh-accent-text)!important;background:var(--card)}' +

@@ -4,6 +4,19 @@
   'use strict';
   const bindings = new WeakMap();
 
+  function paperMode(root) {
+    const paper = root.dataset.boardPaper;
+    if (paper === 'light' || paper === 'dark') return paper;
+    if (/^#[0-9a-f]{6}$/i.test(paper || '')) {
+      const [r, g, b] = paper.slice(1).match(/../g).map(pair => {
+        const c = parseInt(pair, 16) / 255;
+        return c <= .04045 ? c / 12.92 : ((c + .055) / 1.055) ** 2.4;
+      });
+      return .2126 * r + .7152 * g + .0722 * b > .18 ? 'light' : 'dark';
+    }
+    return root.dataset.theme === 'dark' ? 'dark' : 'light';
+  }
+
   function apply(doc, theme) {
     const win = doc?.defaultView;
     if (!win || !theme || !['light', 'dark', 'system'].includes(theme.mode)) return;
@@ -63,5 +76,5 @@
     icon.dataset.boardThemeIcon = color;
     icon.href = 'data:image/svg+xml,' + encodeURIComponent(svg);
   }
-  window.MathhLinkedTheme = {apply, clear, tab};
+  window.MathhLinkedTheme = {apply, clear, tab, paperMode};
 })();

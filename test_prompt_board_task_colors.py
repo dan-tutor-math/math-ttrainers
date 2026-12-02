@@ -277,8 +277,7 @@ def run():
             with getattr(pw, engine).launch() as browser, browser.new_context(color_scheme="light") as ctx:
                 page, errors = board.open_board(ctx)
                 first, light_scan, layout = add_rhombus(page, errors, engine, "light")
-                # Постоянная белая бумага исключает ложное срабатывание теста кромки.
-                page.evaluate("document.documentElement.dataset.boardPaper='light'")
+                # В этом сценарии лист следует за интерфейсом.
                 legacy = add_legacy_copy(page, first)
                 check_card(page, first, engine + "-новая", layout)
                 check_card(page, legacy, engine + "-сохранённая", layout, legacy=True)

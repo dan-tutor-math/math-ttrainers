@@ -121,6 +121,7 @@ def old_rhombi(page, engine):
     root = cards.center_card(page, ident)
     reference = cards.diagram(root, layout["diagram"])
     del obj["css"]["paperVersion"]
+    obj["css"].pop("colors", None)
     assert len(obj["css"]["paperRects"]) == 1
     # Отличается только сохранённая разметка и ширина защищённой области.
     # Исходный снимок, текст, координаты скана и поля ответа те же.
@@ -195,6 +196,7 @@ def run():
                     assert obj["gen"]["html"]
                     css = obj["css"]
                     css.pop("paperVersion", None)
+                    css.pop("colors", None)
                     css["paperRects"] = [[edge+css["pad"] for edge in rect] for rect in probe["rects"]]
                 check_rotated_text(page, next(ident for tid, ident, _ in examples if tid == "oge6"))
                 with browser.new_context(viewport=view) as saved_ctx:

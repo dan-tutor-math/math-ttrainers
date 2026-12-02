@@ -25,6 +25,7 @@
   ];
   const changeId = () => Array.from(crypto.getRandomValues(new Uint32Array(4))).join('-');
   const paperKey = 'boards:paper';
+  const taskModeKey = 'boards:paper:tasks';
   const customPaperKey = 'boards:paper:custom';
 
   function read(key) {
@@ -402,7 +403,12 @@
     });
     paper.row.classList.add('field-settings-paper');
     paper.row.append(picker);
-    afterRow.after(paper.row);
+    const taskMode = makeIconGroup('Цвет добавляемых заданий', 'fieldTaskMode', papers.slice(0, 2), mode => {
+      write(taskModeKey, mode);
+      syncTaskMode();
+    }, option => document.createTextNode(option.title));
+    taskMode.row.classList.add('field-settings-task-mode');
+    afterRow.after(paper.row, taskMode.row);
     paper.row.querySelector('input[value="custom"]').addEventListener('click', () => {
       // Палитра открывается тем же нажатием, в том числе при повторном выборе.
       selectMode('custom');
@@ -413,17 +419,19 @@
     picker.addEventListener('change', () => choose(picker.value));
 
     const isColor = value => /^#[0-9a-f]{6}$/i.test(value);
+    function syncTaskMode() {
+      const mode = read(taskModeKey) || window.MathhLinkedTheme.paperMode(root);
+      if (root.dataset.taskTheme !== mode) root.dataset.taskTheme = mode;
+      taskMode.setValue(mode);
+    }
+    new MutationObserver(syncTaskMode).observe(root, {attributes:true, attributeFilter:['data-theme', 'data-board-paper']});
     function show(value) {
       if (isColor(value)) {
         lastColor = value;
         picker.value = value;
-        const [r, g, b] = value.slice(1).match(/../g).map(pair => {
-          const c = parseInt(pair, 16) / 255;
-          return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
-        });
-        const darkInk = 0.2126 * r + 0.7152 * g + 0.0722 * b > 0.18;
         root.style.setProperty('--custom-sheet', value);
-        root.style.setProperty('--custom-sheet-pencil', darkInk ? 'var(--pencil-light)' : 'var(--pencil-dark)');
+        if (root.dataset.boardPaper !== value) root.dataset.boardPaper = value;
+        root.style.setProperty('--custom-sheet-pencil', window.MathhLinkedTheme.paperMode(root) === 'light' ? 'var(--pencil-light)' : 'var(--pencil-dark)');
         paper.row.style.setProperty('--last-paper', value);
         paper.setValue('custom');
       } else {
@@ -431,6 +439,7 @@
       }
       if (value === 'auto') delete root.dataset.boardPaper;
       else if (root.dataset.boardPaper !== value) root.dataset.boardPaper = value;
+      syncTaskMode();
     }
 
     function selectMode(mode) {
@@ -441,6 +450,10 @@
     }
 
     function choose(value) {
+      // Новый лист начинает с собственного режима. При перетаскивании палитры
+      // сохраняем ручной выбор, сделанный для своего цвета.
+      const previous = read(paperKey) || 'auto';
+      if (value !== previous && !(isColor(previous) && isColor(value))) write(taskModeKey, null);
       if (isColor(value)) write(customPaperKey, value);
       write(paperKey, value === 'auto' ? null : value);
       show(value);
@@ -564,7 +577,7 @@
     window.addEventListener('mathh:linked-theme', syncChoices);
     window.addEventListener('storage', event => {
       if (event.key === 'theme' || event.key === null) syncTheme();
-      if (syncPaper && (event.key === paperKey || event.key === customPaperKey || event.key === null)) syncPaper();
+      if (syncPaper && (event.key === paperKey || event.key === customPaperKey || event.key === taskModeKey || event.key === null)) syncPaper();
     });
     window.addEventListener('pageshow', event => {
       if (event.persisted) {

@@ -31,7 +31,7 @@
 <style>
 .katex{visibility:hidden}
 html.katex-fonts-ready .katex{visibility:visible}
-:root{
+:root, #bdTaskLayer{
   --font-ui:'Onest',-apple-system,BlinkMacSystemFont,'Helvetica Neue',Arial,sans-serif;
   --font-mono:ui-monospace,-apple-system,'SF Mono',SFMono-Regular,Menlo,Consolas,monospace;
   --bg:#EEF1F7;
@@ -61,7 +61,7 @@ html.katex-fonts-ready .katex{visibility:visible}
   --hl-06:rgba(0,76,153,.06); --hl-10:rgba(0,76,153,.10); --hl-14:var(--hl);
   --gold-accent:#D9A94A;
 }
-html[data-theme="dark"]{
+html[data-theme="dark"], #bdTaskLayer[data-theme="dark"]{
   --bg:#0B0E1A; --blob-1:rgba(90,110,255,.22); --blob-2:rgba(150,90,220,.18);
   --paper:var(--sheet-dark); --card:rgba(30,37,64,.82); --glass:rgba(40,46,74,.5);
   --glass-strong:rgba(46,53,84,.65); --glass-border:rgba(255,255,255,.12); --glass-inset:rgba(255,255,255,.07);
@@ -2164,6 +2164,7 @@ window.__boardViewer = /[?&]s=[^&#]/.test(location.search);</script>
 <!-- Промпт №84: презентации — до boards-core.js, доска может открыться сразу по #board= -->
 <!-- deck-core.js подгружается по требованию, когда открывают презентацию (№96, ensureDeckModule в boards-core.js) -->
 <script src="mathh-theme-profile.js"></script>
+<script src="board-task-paper.js"></script>
 <script src="boards-core.js"></script>
 <!-- сигнал «есть обновление платформы»: сверяет ETag boards-core.js, плашку ставит placeTopBanner из boards-core.js -->
 <script src="update-check.js"></script>

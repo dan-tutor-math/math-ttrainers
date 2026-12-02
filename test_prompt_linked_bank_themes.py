@@ -103,9 +103,17 @@ def run(browser):
         seen(other, "dark", "rus")
         seen(second_phone_tab, "dark", "rus")
         seen(home, "light", "math")
+        # У интерфейса банка остаётся режим доски. Тренажёр в кадре показывает
+        # именно то оформление, с которым задание ляжет на светлый лист.
+        kostya.evaluate("document.querySelector('#fieldPaper input[value=light]').click()")
+        assert_frame(kostya, "#bdTrainersIframe", "light", "eng")
+        assert_frame(phone, "#bpIframe", "light", "eng")
+        seen(phone, "dark", "eng")
         phone.locator("#bpAddBtn").click()
         wait_count(kostya, 1)
         wait_count(lera, 0)
+        assert kostya.evaluate("getCurrentBoard().objects.at(-1).css.colors.mode") == "light"
+        kostya.evaluate("document.querySelector('#fieldPaper input[value=auto]').click()")
         open_trainer(other, "oge6", "oge6.html")
         other.locator("#bpAddBtn").click()
         wait_count(lera, 1)

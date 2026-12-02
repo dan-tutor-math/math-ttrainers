@@ -1694,14 +1694,25 @@ function themeVar(name){
   }
   return v;
 }
+const taskVarCache = new Map();
+function taskVar(name){
+  if (!taskVarCache.has(name)) {
+    const layer = taskLayer();
+    layer.dataset.theme = boardTaskMode();
+    taskVarCache.set(name, getComputedStyle(layer).getPropertyValue(name).trim());
+  }
+  return taskVarCache.get(name);
+}
 function refreshBoardColors(){
   themeVarCache.clear();
+  taskVarCache.clear();
+  if (taskLayerEl) taskLayerEl.dataset.theme = boardTaskMode();
   // Сохранённые пиксели и образцы инструментов используют прежние цвета.
   if (typeof boardCacheReset === 'function') boardCacheReset('оформление');
   if (boardActive) { renderSwatches(); scheduleRedraw(); }
 }
 new MutationObserver(refreshBoardColors).observe(document.documentElement, {
-  attributes: true, attributeFilter: ['data-theme', 'data-board-paper']
+  attributes: true, attributeFilter: ['data-theme', 'data-board-paper', 'data-task-theme']
 });
 window.addEventListener('mathh-accent-change', refreshBoardColors);
 function resolveColor(tok){
@@ -4812,13 +4823,13 @@ function paintTaskPaper(c, im, css, x, y, w, h){
   c.globalCompositeOperation = 'difference';
   c.fillStyle = css.bg;
   c.fillRect(x, y, w, h);
-  const dark = document.documentElement.dataset.theme === 'dark';
+  const dark = boardTaskMode() === 'dark';
   if (!dark){
     c.fillStyle = '#fff';
     c.fillRect(x, y, w, h);
   }
   c.globalCompositeOperation = dark ? 'screen' : 'multiply';
-  c.fillStyle = themeVar('--bg');
+  c.fillStyle = taskVar('--bg');
   c.fillRect(x, y, w, h);
   if (css.paperRects.length){
     c.globalCompositeOperation = 'source-over';
@@ -4848,11 +4859,17 @@ function renderImageObject(c, obj, camv){
     // картинкой и старых вкладок)
     const pv = activeCam === cam ? taskWidthPreview.get(obj.id) : null;
     const isTaskCard = obj.task?.hot || obj.sol?.hot;
-    const frameColor = isTaskCard && (themeVar('--mathh-accent-grid') || themeVar('--bg'));
+    const frameColor = isTaskCard && (taskVar('--mathh-accent-grid') || taskVar('--bg'));
     const css = obj.css;
     const hasPaper = isTaskCard && css?.bg && css.w > 0 && css.h > 0 && Array.isArray(css.paperRects) &&
       (css.paperVersion >= 2 || !css.paperRects.length) &&
       css.paperRects.every(r => Array.isArray(r) && r.length === 4 && r.every(Number.isFinite));
+    const native = hasPaper && typeof BoardTaskPaper !== 'undefined' && BoardTaskPaper.themed(im, obj, boardTaskMode(), window.MathhAccent?.get()?.color || '', taskVar);
+    function drawPicture(x, y){
+      if (native && native !== im) BoardTaskPaper.draw(c, im, native, obj, x, y, w, h);
+      else c.drawImage(im, x, y, w, h);
+      if (hasPaper && !native) paintTaskPaper(c, im, css, x, y, w, h);
+    }
     c.imageSmoothingEnabled = true;
     c.imageSmoothingQuality = 'high';
     if (pv){
@@ -4863,10 +4880,9 @@ function renderImageObject(c, obj, camv){
       const R = (obj.card ? obj.card.r * w : 0);
       c.save();
       roundRectPath(c, px, py, pw, ph, R);
-      c.fillStyle = (hasPaper && themeVar('--bg')) || css?.bg || '#fff'; c.fill();
+      c.fillStyle = (hasPaper && taskVar('--bg')) || css?.bg || '#fff'; c.fill();
       c.clip();
-      c.drawImage(im,px,py,w,h);
-      if (hasPaper) paintTaskPaper(c, im, css, px, py, w, h);
+      drawPicture(px, py);
       if (isTaskCard) drawTaskFace(c, obj, px, py, w, h);
       c.restore();
       c.save();
@@ -4895,8 +4911,7 @@ function renderImageObject(c, obj, camv){
         roundRectPath(c, p0.x, p0.y, w, h, obj.card.r * w);
         c.clip();
       }
-      c.drawImage(im, p0.x, p0.y, w, h);
-      if (hasPaper) paintTaskPaper(c, im, css, p0.x, p0.y, w, h);
+      drawPicture(p0.x, p0.y);
     }
   } else {
     c.fillStyle = themeVar('--glass-strong') || '#eee';
@@ -7829,16 +7844,25 @@ const trainersCollapseBtn = document.getElementById('bdTrainersCollapse');
 const trainersStripEl = document.getElementById('bdTrainersStrip');
 const trainersStripText = document.getElementById('bdTrainersStripText');
 
+function boardTaskMode(){
+  const root = document.documentElement;
+  if (B?.kind === 'deck' || root.classList.contains('deck-mode')) return root.dataset.theme === 'dark' ? 'dark' : 'light';
+  return root.dataset.taskTheme || window.MathhLinkedTheme.paperMode(root);
+}
 function linkedTrainerTheme(){
   const root = document.documentElement;
   const canReadProfile = !window.__boardViewer && !root.classList.contains('ts-follower');
   const profile = canReadProfile ? window.MathhThemeProfile?.get() : null;
   // В режиме «как в системе» телефон показывает тот же фон, что и доска учителя.
   const mode = root.dataset.theme === 'dark' ? 'dark' : 'light';
-  return { mode, accent: profile ? profile.accent : window.MathhAccent?.get() || null };
+  return { mode, taskMode: boardTaskMode(), accent: profile ? profile.accent : window.MathhAccent?.get() || null };
+}
+function applyTrainerTaskTheme(doc){
+  const theme = linkedTrainerTheme();
+  window.MathhLinkedTheme?.apply(doc, {...theme, mode:theme.taskMode});
 }
 function themeTrainerFrame(){
-  if (trainersOpenId && trainersIframe.contentDocument) window.MathhLinkedTheme?.apply(trainersIframe.contentDocument, linkedTrainerTheme());
+  if (trainersOpenId && trainersIframe.contentDocument) applyTrainerTaskTheme(trainersIframe.contentDocument);
 }
 
 // ширина панели — предпочтение зрителя (как масштаб/тема), не часть
@@ -8880,8 +8904,8 @@ function refreshTrainerTheme(){
 window.addEventListener('mathh:theme-profile', refreshTrainerTheme);
 // При показе доски ученику оформление может прийти прямо из совместной сессии.
 new MutationObserver(() => {
-  if (window.__boardViewer || document.documentElement.classList.contains('ts-follower')) refreshTrainerTheme();
-}).observe(document.documentElement, {attributes:true, attributeFilter:['data-theme', 'data-mathh-accent']});
+  refreshTrainerTheme();
+}).observe(document.documentElement, {attributes:true, attributeFilter:['data-theme', 'data-mathh-accent', 'data-task-theme']});
 function openLinkModal(){
   linkModalEl.classList.add('open');
   if (boardLink) boardLink.setPairingVisible(true);   // телефон подключают, глядя на это окно
@@ -9215,6 +9239,7 @@ function makeSimilarTask(srcId, dir){
     const boardAtStart = B;
     const frame = await genFrameFor(g.href, g.vw);
     const win = frame.contentWindow;
+    applyTrainerTaskTheme(win.document);
     await genNewTaskInFrame(win, g);
     const nodes = collectTrainerCaptureNodes(win.document, g.tid);
     const main = nodes.filter(n => n.el.id !== 'theoryContent' && !(n.el.closest && n.el.closest('.added-task-card')));
@@ -9282,6 +9307,7 @@ function taskCwFor(css, s, worldW){
 async function shotTaskAtWidth(g, task, withSol, cw){
   const frame = await genFrameFor(g.href, g.vw);
   const win = frame.contentWindow;
+  applyTrainerTaskTheme(win.document);
   await genShowSameInFrame(win, g);
   const nodes = collectTrainerCaptureNodes(win.document, g.tid);
   const main = nodes.filter(n => n.el.id !== 'theoryContent' && !(n.el.closest && n.el.closest('.added-task-card')));
@@ -9387,6 +9413,11 @@ function taskLayer(){
     .bd-task-in{position:absolute;box-sizing:border-box;pointer-events:auto;margin:0;padding:0 .35em;
       border:2px solid color-mix(in srgb,var(--pencil) 27%,var(--bg));background:var(--bg);color:var(--pencil);text-align:center;outline:none;
       font-weight:600;font-family:inherit;font-size:inherit;line-height:1;min-width:0;}
+    .bd-task[data-source-colors] .bd-task-in:not(.good):not(.bad):not(:focus){
+      background:var(--task-input-bg,var(--bg));color:var(--task-input-fg,var(--pencil));
+      border-color:var(--task-input-border,var(--muted-2));}
+    .bd-task[data-source-colors] .bd-task-btn{
+      background:var(--task-check-bg,var(--ink));color:var(--task-check-fg,#fff);}
     .bd-task-in:focus{border-color:var(--ink);}
     .bd-task-in.good{border-color:var(--ok);background:color-mix(in srgb,var(--ok) 12%,var(--bg));color:var(--ok);}
     .bd-task-in.bad{border-color:var(--teacher);background:color-mix(in srgb,var(--teacher) 10%,var(--bg));color:var(--teacher);}
@@ -9442,6 +9473,7 @@ function taskLayer(){
   document.head.appendChild(st);
   taskLayerEl = document.createElement('div');
   taskLayerEl.id = 'bdTaskLayer';
+  taskLayerEl.dataset.theme = boardTaskMode();
   canvas.insertAdjacentElement('afterend', taskLayerEl);
   // клик по полю или кнопке карточки поднимает её целиком (capture — до
   // обработчиков самих полей, фокус и ввод это не ломает)
@@ -9487,6 +9519,10 @@ function buildTaskOverlay(obj){
     return rec;
   }
   const t = obj.task, hot = t.hot, sty = hot.style || {};
+  for (const [prop,value] of Object.entries({'--task-input-bg':sty.inBg,'--task-input-fg':sty.inFg,
+      '--task-input-border':sty.inBorder,'--task-check-bg':sty.btnBg,'--task-check-fg':sty.btnFg})){
+    if (value) root.style.setProperty(prop,value);
+  }
   if (sty.font) root.style.fontFamily = sty.font;
   if (t.kind === 'fields'){
     t.fields.forEach((f, i) => {
@@ -10155,6 +10191,9 @@ function syncTaskOverlays(){
       const p0 = worldToScreen(o.points[0]);
       const sw = o.w * cam.zoom, sh = o.h * cam.zoom;
       const root = rec.root;
+      const source = o.css?.colors;
+      root.toggleAttribute('data-source-colors', !!source && source.mode === boardTaskMode() &&
+        source.accent === (window.MathhAccent?.get()?.color || ''));
       // задания внахлёст: живые элементы верхнего (позже добавленного) — сверху;
       // раскрытый разбор лежит под карточкой поверх соседних заданий стопки —
       // он выше всех
@@ -10241,7 +10280,7 @@ function drawTaskFace(c, obj, x, y, w, h, withState = false){
   const sty = hot?.style || {};
   const k = w / (hot?.w || w);
   const font = sty.font || UI_FONT_FAMILY;
-  const accent = themeVar('--ink'), surface = themeVar('--bg');
+  const accent = taskVar('--ink'), surface = taskVar('--bg');
   c.textAlign = 'center'; c.textBaseline = 'middle';
   if (hot && hot.check && obj.task.kind !== 'choice'){
     const q = hot.check, qx = x + q.x * w, qy = y + q.y * h, qw = q.w * w, qh = q.h * h;
@@ -10255,7 +10294,7 @@ function drawTaskFace(c, obj, x, y, w, h, withState = false){
     const qx = x + sol.x * w, qy = y + sol.y * h, qw = sol.w * w, qh = sol.h * h;
     roundRectPath(c, qx, qy, qw, qh, qh * 0.3);
     c.fillStyle = 'color-mix(in srgb,' + accent + ' 10%,' + surface + ')'; c.fill();
-    c.fillStyle = themeVar('--mathh-accent-text') || accent;
+    c.fillStyle = taskVar('--mathh-accent-text') || accent;
     c.font = '600 ' + Math.max(5, qh * 0.375) + 'px ' + UI_FONT_FAMILY;
     c.fillText('Показать решение и ответ', qx + qw / 2, qy + qh / 2, qw * 0.94);
   }
@@ -10270,9 +10309,9 @@ function drawTaskFace(c, obj, x, y, w, h, withState = false){
       roundRectPath(c, qx + line / 2, qy + line / 2, qw - line, qh - line, Math.max(0, radius - line / 2));
       c.fillStyle = surface; c.fill();
       c.lineWidth = line;
-      c.strokeStyle = 'color-mix(in srgb,' + themeVar('--pencil') + ' 27%,' + surface + ')'; c.stroke();
+      c.strokeStyle = 'color-mix(in srgb,' + taskVar('--pencil') + ' 27%,' + surface + ')'; c.stroke();
       const val = d && d.vals && d.vals[f.id];
-      c.fillStyle = val ? themeVar('--pencil') : themeVar('--muted-2');
+      c.fillStyle = val ? taskVar('--pencil') : taskVar('--muted-2');
       c.font = '600 ' + Math.max(4, qh * 0.46) + 'px ' + font;
       c.fillText(val || '?', qx + qw / 2, qy + qh / 2, qw * 0.92);
     });
@@ -10285,8 +10324,8 @@ function drawTaskStateForExport(c, obj, x, y, w, h){
   const t = obj.task, st = t.st, hot = t.hot;
   if (!st || !hot) return;
   const R = r => ({ x: x + r.x * w, y: y + r.y * h, w: r.w * w, h: r.h * h });
-  const OK = themeVar('--ok'), BAD = themeVar('--teacher');
-  const surface = themeVar('--bg'), accent = themeVar('--ink');
+  const OK = taskVar('--ok'), BAD = taskVar('--teacher');
+  const surface = taskVar('--bg'), accent = taskVar('--ink');
   c.save();
   if (t.kind === 'fields'){
     t.fields.forEach((f, i) => {

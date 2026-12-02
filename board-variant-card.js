@@ -112,7 +112,7 @@
     try {
       await Promise.all(Array.from(body.querySelectorAll('img'),im=>im.decode()));
       if (document.fonts) await document.fonts.ready;
-      const render=()=>captureTrainerNode(el,task,{width,scale:2});
+      const render=()=>captureTrainerNode(el,task,{width,scale:2,printPaper:true});
       let result=await render();
       // При увеличении высоты оставляем место под решение. Размер букв
       // остаётся прежним, а кнопка проверки переезжает вместе с полем.

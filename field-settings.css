@@ -151,6 +151,7 @@ button.field-settings-trigger[aria-expanded="true"] {
 .field-profile-error:empty,
 .field-settings-panel[hidden],
 .deck-mode .field-settings-paper,
+.deck-mode .field-settings-task-mode,
 .deck-show .field-settings-panel,
 html:not(.bd-workspace) #bdSettingsScroll > :not(.field-setting-global),
 .ts-follower .field-settings-trigger,
@@ -365,6 +366,8 @@ html:not(.bd-workspace) #bdSettingsScroll > :not(.field-setting-global),
   font: 550 11px/1.2 var(--font-ui, system-ui);
   white-space: nowrap;
 }
+.field-settings-task-mode .field-choice-name { display: none; }
+.field-settings-task-mode .field-icon-face { min-height: 44px; font-size: 13px; font-weight: 600; }
 .field-paper-sample {
   width: 23px;
   height: 18px;
