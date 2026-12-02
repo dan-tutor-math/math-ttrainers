@@ -3993,32 +3993,43 @@ async function openLesson(id, token){
     }
     const env = await lessonEnv(report);
     if (!current()) return;
+    const isNew = !stored?.editor;
     let editor = stored?.editor;
-    if (!editor){
-      const blocks = [];
-      for (const item of env.items){
-        if (!current()) return;
-        const slot = { id:'t' + ttUid(), type:'lesson-slot', name:sourceName(item, env), _lessonItem:item, optional:!item.worked };
-        let chosen = null;
-        if (item.worked) {
-          try { chosen = await chooseLessonBlock(slot, env, blocks); } catch { slot._lessonNote = 'Не удалось загрузить замену'; }
-        }
-        blocks.push(chosen || slot);
-      }
+    if (isNew){
+      const blocks = env.items.map(item => ({ id:'t' + ttUid(), type:'lesson-slot',
+        name:sourceName(item, env), _lessonItem:item, optional:!item.worked }));
       editor = { title:'Домашняя по уроку · ' + fmtDate(report.startedAt), kind:'hw', cur:0,
         settings:{ feedback:'each', attempts:2, view:'one', viewSwitch:true, pickFor:[report.studentId] },
         variants:[{ id:null, code:null, num:1, blocks }] };
+    }
+    const blocks = editor.variants[0].blocks;
+    let changed = isNew;
+    for (const [i, slot] of blocks.entries()){
       if (!current()) return;
+      if (slot.type !== 'lesson-slot' || slot.optional) continue;
+      // В старом черновике №13 мог остаться пустым из-за совпадения номера ответа.
+      if (!isNew && env.groupFor(slot._lessonItem)?.slug !== 'oge13') continue;
       try {
-        const creationId = crypto.randomUUID();
-        stored = { creationId, version:await HW.writeDraft(key, 0, { editor, creationId }) };
+        const chosen = await chooseLessonBlock(slot, env, blocks);
+        if (chosen) { blocks[i] = chosen; changed = true; }
+      } catch {
+        if (isNew) slot._lessonNote = 'Не удалось загрузить замену';
+      }
+    }
+    if (!current()) return;
+    if (changed){
+      const version = stored?.version || 0;
+      const creationId = stored?.creationId || crypto.randomUUID();
+      try {
+        stored = { creationId, version:await HW.writeDraft(key, version, { editor, creationId }) };
       }
       catch (err){
-        // Два входа могли впервые собрать один урок одновременно.
+        // В другой вкладке могли собрать, отредактировать или уже выдать эту работу.
         stored = await HW.draft(key);
         if (!stored) throw err;
         if (stored.workId) { if (current()) go('#/edit/' + stored.workId); return; }
         editor = stored.editor;
+        if (stored.version === version && current()) toast('Не удалось сохранить замены. Открыт прежний черновик.', 6000);
       }
     }
     if (!current()) return;

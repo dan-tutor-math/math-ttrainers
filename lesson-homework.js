@@ -155,14 +155,15 @@
         catch { break; }
         if (!block || excluded.has(norm(block.tkey)) && block.tkey?.startsWith('fipi:')) continue;
         const sig = block._lessonSig;
-        const answerSig = StudentMemory.homeworkSignature(StudentMemory.lessonAnswer(block.task));
+        // У выбора ответа одинаковый номер кнопки встречается у разных условий.
+        // Для таких примеров сверяем само задание по sig, включая старые записи урока.
+        const answerSig = block.task?.kind === 'choice' ? '' : StudentMemory.homeworkSignature(StudentMemory.lessonAnswer(block.task));
         if (!sig || signatures.has(sig) || signatures.has(answerSig)) continue;
         const last = env.pastSignatures.get(sig);
         if (last){
           if (!generatedRepeat || last < generatedRepeat.at) generatedRepeat = { at:last, block };
           continue;
         }
-        // Только ответ (старый снимок доски) не доказывает совпадение условий.
         if (env.pastSignatures.has(answerSig)) continue;
         if (block.tkey?.startsWith('fipi:') && prior.has(norm(block.tkey))) continue;
         const typeSeen = prior.has(norm(block.tkey));
