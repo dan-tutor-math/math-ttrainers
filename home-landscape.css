@@ -1,0 +1,273 @@
+/* Каталог прокручивается по-прежнему. Длинный экзамен не меняет ширину окна. */
+@media screen {
+  html[data-home-landscape] { scrollbar-width: none; }
+  html[data-home-landscape]::-webkit-scrollbar { display: none; }
+}
+
+#homeLandscapeToggle {
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}
+#homeLandscapeToggle .lg-label {
+  max-width: min(320px, calc(100vw - 90px));
+  width: max-content;
+  white-space: normal;
+  line-height: 1.25;
+  text-align: left;
+}
+.lg-menu.is-open:not(.has-pop) #homeLandscapeToggle .lg-label {
+  opacity: 1;
+  transform: translateY(-50%);
+  pointer-events: auto;
+}
+
+@media screen {
+  html[data-home-landscape] body {
+    isolation: isolate;
+    --home-glass-alpha: calc(1 - var(--home-glass-transparency, .47));
+    --home-glass-rgb: 245 247 249;
+    --glass: rgb(var(--home-glass-rgb) / var(--home-glass-alpha));
+    --glass-strong: var(--glass);
+    --glass-border: rgba(244, 253, 255, .60);
+    --glass-inset: rgba(255, 255, 255, .44);
+    --shadow: 0 8px 26px rgba(11, 34, 50, .15);
+    --landscape-scene: var(--landscape-day, url("landscape-winter-day.webp"));
+    --landscape-shade: rgba(36, 44, 40, .025);
+    --catalog-selected: rgb(var(--landscape-selection, 24 76 90) / calc(.8 + .2 * var(--home-glass-alpha)));
+    --catalog-ink: var(--landscape-ink, #103849);
+    --catalog-secondary-ink: var(--catalog-ink);
+    --catalog-letter-shadow: none;
+    --home-meta-ink: #122831;
+    --landscape-blur: blur(13px) saturate(125%);
+    --landscape-detail: rgba(250, 254, 255, .41);
+    --landscape-rim-tail: rgb(64 96 111 / .32);
+    --landscape-well: rgba(214, 233, 243, .30);
+    --landscape-action: #245771;
+    --muted-1: #273f4a;
+    --muted-2: #253b46;
+    --muted-3: #21323d;
+    --muted-8: #273f4a;
+  }
+  html[data-home-landscape][data-theme="dark"] body {
+    --home-glass-rgb: 32 48 59;
+    --home-meta-ink: #f0f7fa;
+    --catalog-ink: #fff;
+    --glass-border: rgba(215, 241, 250, .43);
+    --glass-inset: rgba(241, 252, 255, .22);
+    --landscape-scene: var(--landscape-evening, url("landscape-winter.webp"));
+    --landscape-shade: rgba(4, 17, 27, .25);
+    --landscape-detail: rgba(212, 237, 247, .16);
+    --landscape-rim-tail: rgb(172 202 220 / .14);
+    --landscape-well: rgba(3, 21, 33, .24);
+    --muted-1: #d3e2e8;
+    --muted-2: #c9dbe3;
+    --muted-3: #eff8fb;
+    --muted-8: #d3e2e8;
+  }
+  html[data-home-landscape][data-mathh-accent] body { --landscape-action: var(--ink); }
+  /* В режиме по умолчанию цвет инструментов принадлежит Полярной теме. */
+  html[data-home-landscape]:not([data-mathh-accent]) body {
+    --ink: #245771;
+    --ink-active: #184259;
+  }
+  html[data-home-landscape][data-theme="dark"]:not([data-mathh-accent]) body {
+    --ink: #a9dbff;
+    --ink-active: #c6e7ff;
+  }
+  html[data-home-landscape] #subjBar .subj-btn {
+    justify-content: center;
+    text-align: center;
+  }
+  html[data-home-landscape] :is(#mainTabs, #subTabs) {
+    --row-height: 40px;
+    --row-padding: 6px;
+    padding: var(--row-padding);
+    border-radius: calc(var(--row-height) / 2 + var(--row-padding) + 1px);
+  }
+  html[data-home-landscape] #subTabs { --row-height: 36px; --row-padding: 5px; }
+  html[data-home-landscape] :is(#mainTabs, #subTabs) button {
+    height: var(--row-height);
+    min-height: var(--row-height);
+    padding-block: 0;
+  }
+  /* На переносе внешний радиус считается от высоты одной внутренней капсулы. */
+  html[data-home-landscape] :is(#mainTabs, #subTabs) .catalog-indicator {
+    border-radius: calc(var(--row-height) / 2);
+  }
+  /* Место в раскладке остаётся стабильным, пока внешнее стекло и его кнопки
+     движутся между двумя измеренными состояниями сетки. */
+  html[data-home-landscape] .subj-row.is-morphing {
+    position: relative;
+    height: var(--subject-row-height);
+  }
+  html[data-home-landscape] .subj-row.is-morphing #subjBar {
+    position: absolute;
+    left: var(--subject-panel-left);
+    top: 0;
+    display: block;
+    max-width: none;
+  }
+  html[data-home-landscape] .subj-row.is-morphing .subj-btn {
+    position: absolute;
+    top: 0;
+    left: 0;
+    min-height: 0;
+    padding: 0;
+  }
+  /* Фон закреплён отдельным слоем: на iPhone background-attachment: fixed
+     привязывается к длине списка. Тот же слой остаётся под раскрытым каталогом. */
+  html[data-home-landscape] body::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    background: linear-gradient(180deg, rgba(7, 24, 39, .38), transparent 22%),
+      linear-gradient(var(--landscape-shade), var(--landscape-shade)),
+      #325368 var(--landscape-scene) center / cover no-repeat;
+  }
+  html[data-home-landscape] .lg-ambient { display: none; }
+  html[data-home-landscape] #homeBrand,
+  html[data-home-landscape] #homeBrand .home-brand-dot {
+    color: #f5fafb;
+    filter: drop-shadow(0 1px 3px rgba(9, 25, 40, .38));
+  }
+  html[data-home-landscape] #homeBrand .home-brand-dot {
+    color: color-mix(in srgb, var(--ink) 24%, white);
+  }
+  html[data-home-landscape] .grade-head,
+  html[data-home-landscape] footer {
+    width: fit-content;
+    max-width: 100%;
+    background: var(--glass);
+    padding: .35em .8em;
+    border-radius: 12px;
+  }
+  html[data-home-landscape] footer { margin-inline: auto; border: 1px solid var(--glass-border); }
+  html[data-home-landscape] .feedback :is(.feedback-title, .feedback-btn),
+  html[data-home-landscape] footer {
+    color: var(--home-meta-ink);
+    text-shadow: 0 0 2px rgb(var(--home-glass-rgb) / .95);
+  }
+  /* Команды и каталог пропускают пейзаж, под условиями и формами стекло гуще. */
+  html[data-home-landscape][data-subject][data-theme] body
+    :is(.lg-glass, .lg-menu-glass, .lg-label, .lg-tip, .subj-bar, .nav-tabs, .nav-subtabs,
+        .topic, .feedback, footer, .field-settings-panel, .ts-share-pop, .home-account-dialog, .vb-plate) {
+    background: var(--glass-strong);
+    -webkit-backdrop-filter: var(--landscape-blur);
+    backdrop-filter: var(--landscape-blur);
+  }
+  html[data-home-landscape][data-subject][data-theme] body
+    :is(.topic, .feedback, .field-settings-panel, .ts-share-pop, .home-account-dialog, .vb-plate) {
+    background: var(--glass);
+  }
+  html[data-home-landscape] :is(#subjBar, #mainTabs, #subTabs) button,
+  html[data-home-landscape] :is(#topics, .catalog-exit) :is(.topic-item, .topic-header, .group-header, .section-title, .grade-head, .coming-soon-tab) {
+    color: var(--catalog-ink);
+    text-shadow: var(--catalog-letter-shadow);
+  }
+  html[data-home-landscape] :is(#topics, .catalog-exit) {
+    --pencil: var(--catalog-ink);
+    --muted-1: var(--catalog-secondary-ink);
+    --muted-2: var(--catalog-ink);
+    --muted-3: var(--catalog-ink);
+  }
+  html[data-home-landscape] :is(#subjBar, #mainTabs, #subTabs) button.active { color: #fff; }
+  @media not (prefers-reduced-transparency: reduce) {
+    html[data-home-landscape][data-theme="light"] :is(#subjBar, #mainTabs, #subTabs, #topics, .catalog-exit) {
+      --landscape-blur: blur(13px) saturate(115%) contrast(.52) brightness(1.43);
+    }
+    html[data-home-landscape][data-theme="dark"] :is(#subjBar, #mainTabs, #subTabs, #topics, .catalog-exit) {
+      --landscape-blur: blur(13px) saturate(115%) brightness(.78);
+    }
+  }
+  html[data-home-landscape] :is(.field-icon-group, .home-account-dialog input, .ts-share-pop input) {
+    background: var(--landscape-well);
+  }
+  /* Скользящая капсула получает собственную отражающую грань поверх первого стекла. */
+  html[data-home-landscape][data-theme] .catalog-indicator,
+  html[data-home-landscape] .field-icon-option input:checked + .field-icon-face {
+    --landscape-face: linear-gradient(155deg, rgba(255, 255, 255, .22), transparent 55%);
+    --landscape-shine: 1;
+    background: var(--landscape-face), var(--landscape-detail);
+    border: 1px solid transparent;
+    box-shadow: 0 1px 5px rgba(2, 20, 32, .25);
+    -webkit-backdrop-filter: blur(6px);
+    backdrop-filter: blur(6px);
+  }
+  html[data-home-landscape] :is(#subjBar, #mainTabs, #subTabs) .catalog-indicator {
+    --landscape-face: linear-gradient(145deg, rgb(255 255 255 / .10), transparent 58%);
+    background-color: var(--catalog-selected);
+  }
+  html[data-home-landscape][data-theme] body .home-account-btn,
+  html[data-home-landscape][data-theme] body .home-account-btn:hover {
+    color: #fff;
+    background-color: color-mix(in srgb, var(--landscape-action) 78%, transparent);
+    border: 1px solid var(--glass-border);
+    box-shadow: inset 0 1px 0 var(--glass-inset);
+    -webkit-backdrop-filter: var(--landscape-blur);
+    backdrop-filter: var(--landscape-blur);
+  }
+  @media (hover: hover) {
+    html[data-home-landscape][data-theme] body .home-account-btn:hover {
+      background-color: color-mix(in srgb, var(--landscape-action) 91%, transparent);
+    }
+  }
+  /* Свет приходит сверху слева. Градиент ограничен шириной обводки, в том числе при движении капсулы. */
+  html[data-home-landscape][data-subject][data-theme] body
+    :is(.lg-glass, .lg-menu-glass, .lg-label, .lg-tip, .subj-bar, .nav-tabs, .nav-subtabs,
+        .catalog-indicator, .topic, .feedback, footer, .field-settings-panel, .ts-share-pop, .home-account-dialog,
+        .home-account-btn, :where(.field-icon-option input:checked) + .field-icon-face, .vb-plate) {
+    --glass-inset: transparent;
+    border-color: rgb(249 253 255 / .78) rgb(192 216 230 / .25)
+      var(--landscape-rim-tail) rgb(235 248 255 / .52);
+    @supports (background-clip: border-area) {
+      border-color: transparent;
+      background-image:
+        radial-gradient(ellipse 79% 107% at 9% 0%,
+          rgb(255 255 255 / var(--landscape-shine, .95)) 0%,
+          rgb(245 252 255 / .73) 23%, rgb(216 237 246 / .36) 53%, var(--landscape-rim-tail) 100%),
+        var(--landscape-face, linear-gradient(transparent, transparent));
+      background-origin: border-box;
+      background-clip: border-area, padding-box;
+    }
+  }
+  @media (forced-colors: active) {
+    html[data-home-landscape][data-subject][data-theme] body .catalog-indicator.is-visible {
+      background-image: none;
+      border: 1px solid Highlight;
+    }
+  }
+  html[data-home-landscape] .home-account-dialog::backdrop { background: rgba(7, 23, 36, .31); }
+  /* WebKit иногда убирает размытие под диалогом системного верхнего слоя.
+     Размываем сам каталог и инструменты, чтобы их надписи не читались в полях. */
+  html[data-home-landscape] body:has(.home-account-dialog[open]) > :is(.wrap, .home-topbar, .lg-side, .lg-menu) {
+    filter: blur(8px);
+  }
+  @media (max-aspect-ratio: 1/1) {
+    html[data-home-landscape] body::before { background-position: 40% center; }
+  }
+  @media (prefers-reduced-transparency: reduce) {
+    html[data-home-landscape][data-theme] body {
+      --home-glass-alpha: 1;
+      --landscape-blur: none;
+      --landscape-well: var(--bg);
+      --landscape-detail: var(--bg);
+    }
+    html[data-home-landscape][data-theme] body .home-account-btn { background: var(--landscape-action); }
+  }
+}
+
+
+.home-glass-control { display: none; }
+html[data-home-landscape] .home-glass-control {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: baseline;
+  gap: 4px 8px;
+  font: 600 13px var(--font-ui);
+  color: var(--home-meta-ink);
+}
+.home-glass-control output { font-variant-numeric: tabular-nums; }
+.home-glass-control input, .home-glass-control small { grid-column: 1 / -1; }
+.home-glass-control input { width: 100%; height: 28px; margin: 0; accent-color: var(--ink); }

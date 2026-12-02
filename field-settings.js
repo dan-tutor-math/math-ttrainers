@@ -367,6 +367,15 @@
     function sync() {
       const appearance = window.mathhLinkedAppearance || editProfile?.get();
       const current = appearance ? appearance.accent : accent.get();
+      const landscapes = root.hasAttribute('data-home-landscape') && window.MathhLandscapePalette;
+      for (const option of MathhCatalog.subjects) {
+        const radio = row.querySelector('input[value="' + option.id + '"]');
+        const name = landscapes?.[option.id]?.name || option.title;
+        radio.setAttribute('aria-label', name);
+        radio.parentElement.title = name;
+      }
+      row.querySelector('#fieldAccentLabel').textContent = landscapes ? 'Палитра и пейзаж' : 'Цвет оформления';
+      reset.textContent = landscapes ? 'Вернуть Полярную тему' : 'Вернуть цвет по предмету';
       const last = current?.id === 'custom' ? current.color
         : (!editProfile || editProfile.scope() === 'home') && read(customKey);
       if (/^#[0-9a-f]{6}$/i.test(last)) {
@@ -376,10 +385,11 @@
         picker.value = current?.color || accent.colors[root.dataset.subject] || accent.colors.math;
         row.style.removeProperty('--last-accent');
       }
-      choices.setValue(current?.id, 'По предмету');
+      choices.setValue(current?.id || (landscapes ? 'math' : null), 'По предмету');
       reset.disabled = !current;
     }
     window.addEventListener('mathh-accent-change', sync);
+    window.addEventListener('mathh-home-landscape-change', sync);
     sync();
     return sync;
   }

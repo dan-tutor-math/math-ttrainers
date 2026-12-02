@@ -334,6 +334,101 @@ def catalog_motion(browser, base):
         ctx.close()
 
 
+def exam_subject_switch(browser, base):
+    for landscape in (False, True):
+        with browser.new_context(viewport={"width": 390, "height": 844}, reduced_motion="reduce") as ctx:
+            mock_cloud(ctx)
+            page = ctx.new_page()
+            page.goto(base + "/index.html")
+            if landscape:
+                page.locator("#lgMenuToggle").click()
+                page.locator("#homeLandscapeToggle").click()
+            root = page.locator("html")
+            assert (root.get_attribute("data-home-landscape") is not None) == landscape
+
+            def subject(name):
+                page.locator(f'#subjBar button[data-id="{name}"]').click()
+
+            def exam(name):
+                page.locator(f'#subTabs button[data-id="{name}"]').click()
+
+            def selected(name, href, count):
+                expect(page.locator("#subTabs button.active")).to_have_attribute("data-id", name)
+                expect(page.locator("#topics a.topic-item")).to_have_count(count)
+                expect(page.locator(f'#topics a[href="{href}"]')).to_be_visible()
+
+            def wallpaper():
+                return page.locator("body").evaluate("body => getComputedStyle(body, '::before').backgroundImage")
+
+            subject("math")
+            subject("inf")
+            expect(page.locator("#topics")).to_be_empty()
+            subject("math")
+            exam("oge")
+            selected("oge", "oge10.html", 18)
+            before = wallpaper()
+            subject("inf")
+            selected("oge", "inf_oge.html?n=1", 10)
+            assert wallpaper() == before
+            if landscape:
+                period = "landscape-winter.webp" if root.get_attribute("data-theme") == "dark" else "landscape-winter-day.webp"
+                assert period in before
+            page.locator('#topics a[href="inf_oge.html?n=1"]').click()
+            page.wait_for_url("**/inf_oge.html?n=1")
+            page.go_back(wait_until="domcontentloaded")
+            selected("oge", "inf_oge.html?n=1", 10)
+            subject("math")
+            selected("oge", "oge10.html", 18)
+            exam("ege_base")
+            subject("rus")
+            selected("ege", "rus_ege.html?n=1", 27)
+            subject("math")
+            selected("ege_base", "ege_base.html?n=1", 21)
+            subject("soc")
+            selected("ege", "soc_ege.html?n=1", 25)
+            subject("eng")
+            selected("oge", "eng_oge.html?n=1", 11)
+            exam("ege")
+            expect(page.locator(".coming-soon-tab")).to_be_visible()
+            subject("rus")
+            expect(page.locator("#topics")).to_be_empty()
+
+            # Новая ветка открывается без заданий. Память используется лишь при переходе из открытого экзамена.
+            page.reload()
+            expect(page.locator("#navBar")).to_be_hidden()
+            subject("rus")
+            expect(page.locator("#topics")).to_be_empty()
+            exam("ege")
+            page.evaluate("localStorage.removeItem('ogeNav:exam:math')")
+            page.evaluate("localStorage.setItem('ttPanel:section:math','ЕГЭ база')")
+            subject("math")
+            selected("ege_prof", "ege_prof.html?n=1", 19)
+            page.evaluate("localStorage.setItem('ogeProg:demo', '1')")
+            page.on("dialog", lambda dialog: dialog.accept())
+            page.locator("#lgMenuToggle").click()
+            page.locator("#resetProgressBtn").click()
+            assert page.evaluate("localStorage.getItem('ogeProg:demo')") is None
+            selected("ege_prof", "ege_prof.html?n=1", 19)
+            assert page.evaluate("localStorage.getItem('ttPanel:section:math')") == "ЕГЭ база"
+            subject("math")
+            expect(page.locator("#navBar")).to_be_hidden()
+            subject("math")
+            expect(page.locator("#topics")).to_be_empty()
+            exam("oge")
+            page.locator('#mainTabs button[data-id="grades"]').click()
+            page.locator('#subTabs button[data-id="g7"]').click()
+            subject("phys")
+            expect(page.locator("#topics")).to_be_empty()
+            exam("oge")
+
+            # Пока все реальные предметы имеют ОГЭ. Подставляем будущий пустой раздел только в этой вкладке браузера.
+            page.evaluate("SUBJECTS.find(s=>s.id==='inf').nav[0].subtabs.forEach(e=>e.soon=true)")
+            subject("inf")
+            expect(page.locator("#subTabs")).to_be_visible()
+            expect(page.locator("#subTabs button.active")).to_have_count(0)
+            expect(page.locator("#topics")).to_be_empty()
+
+
 def subject_accents(page):
     for theme in ("light", "dark"):
         page.evaluate("theme => localStorage.setItem('theme', theme)", theme)
@@ -528,6 +623,7 @@ if __name__ == "__main__":
         browser = getattr(pw, os.environ.get("MATHH_BROWSER", "chromium")).launch()
         try:
             catalog_motion(browser, base)
+            exam_subject_switch(browser, base)
             test_home(browser, base)
         finally:
             browser.close()

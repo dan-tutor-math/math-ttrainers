@@ -1,0 +1,227 @@
+// Это выбор устройства. В профиле оформления хранятся собственные фоны разделов.
+(() => {
+  const key = 'mathh:experimental-landscape';
+  const root = document.documentElement;
+  let item;
+  const palettes = {
+    math: {name:'Полярная', scene:'winter', ink:'#103849', selected:'24 76 90'},
+    inf: {name:'Лагуна', scene:'lagoon', ink:'#0d3741', selected:'17 76 83'},
+    phys: {name:'Терракота', scene:'canyon', ink:'#462a1e', selected:'109 54 28'},
+    rus: {name:'Багряная', scene:'autumn', ink:'#492333', selected:'111 42 65'},
+    soc: {name:'Луговая', scene:'river', ink:'#17382c', selected:'35 76 53'},
+    eng: {name:'Сумерки', scene:'heather', ink:'#342741', selected:'78 54 103'}
+  };
+  window.MathhLandscapePalette = palettes;
+
+  function hue(hex) {
+    const [r,g,b] = [1,3,5].map(i => parseInt(hex.slice(i,i+2),16) / 255);
+    const high = Math.max(r,g,b);
+    const delta = high - Math.min(r,g,b);
+    if (delta < .08) return null;
+    const sector = high === r ? (g-b)/delta : high === g ? (b-r)/delta+2 : (r-g)/delta+4;
+    return (sector*60+360)%360;
+  }
+
+  function syncPalette() {
+    const accent = window.MathhAccent?.get();
+    let id = accent?.id;
+    if (id === 'custom') {
+      const target = hue(accent.color);
+      let closest = Infinity;
+      id = 'math';
+      if (target !== null) for (const [option, color] of Object.entries(MathhAccent.colors)) {
+        const diff = Math.abs(hue(color)-target);
+        const distance = Math.min(diff,360-diff);
+        if (distance < closest) { id = option; closest = distance; }
+      }
+    }
+    const preset = palettes[id] || palettes.math;
+    root.style.setProperty('--landscape-day', 'url("landscape-'+preset.scene+'-day.webp")');
+    root.style.setProperty('--landscape-evening', 'url("landscape-'+preset.scene+'.webp")');
+    root.style.setProperty('--landscape-ink', preset.ink);
+    root.style.setProperty('--landscape-selection', preset.selected);
+  }
+  syncPalette();
+  window.addEventListener('mathh-accent-change', syncPalette);
+
+  const glassKey = key + ':transparency';
+  const glassDefault = 47;
+  const glassMax = 65;
+  const reducedGlass = matchMedia('(prefers-reduced-transparency: reduce)');
+  let glass = glassDefault;
+  let glassControl;
+
+  function setGlass(value) {
+    glass = Number.isFinite(value) ? Math.min(glassMax, Math.max(0, Math.round(value))) : glassDefault;
+    root.style.setProperty('--home-glass-transparency', String(glass / 100));
+    if (!glassControl) return;
+    const displayed = reducedGlass.matches ? 0 : glass;
+    const input = glassControl.querySelector('input');
+    input.disabled = reducedGlass.matches;
+    input.value = String(displayed);
+    input.setAttribute('aria-valuetext', displayed + '%');
+    glassControl.querySelector('output').value = displayed + '%';
+    glassControl.querySelector('small').hidden = !reducedGlass.matches;
+  }
+
+  function restoreGlass() {
+    try {
+      const saved = localStorage.getItem(glassKey);
+      setGlass(saved?.trim() ? Number(saved) : glassDefault);
+    } catch { setGlass(glassDefault); }
+  }
+
+  function mountGlassControl() {
+    const themeRow = document.querySelector('#trainerFieldSettings .field-settings-theme');
+    if (!themeRow || glassControl) return;
+    glassControl = document.createElement('div');
+    glassControl.className = 'home-glass-control';
+    glassControl.innerHTML = '<label for="homeGlassSlider">Прозрачность стекла</label>' +
+      '<output for="homeGlassSlider" aria-hidden="true"></output>' +
+      '<input id="homeGlassSlider" type="range" min="0" max="' + glassMax + '" step="1">' +
+      '<small hidden>В системе включено уменьшение прозрачности.</small>';
+    themeRow.after(glassControl);
+    const input = glassControl.querySelector('input');
+    input.addEventListener('input', () => setGlass(input.valueAsNumber));
+    input.addEventListener('change', () => {
+      try { localStorage.setItem(glassKey, String(glass)); } catch {}
+    });
+    setGlass(glass);
+  }
+
+  restoreGlass();
+  reducedGlass.addEventListener('change', () => setGlass(glass));
+  // Настройки создаются общим меню, в том числе после отложенной загрузки его модулей.
+  document.addEventListener('click', event => {
+    if (event.target.closest?.('#menuFieldSettings')) mountGlassControl();
+  }, true);
+
+  function apply(enabled) {
+    if (!enabled) window.MathhLandscapePanel?.stop();
+    root.toggleAttribute('data-home-landscape', enabled);
+    window.dispatchEvent(new Event('mathh-home-landscape-change'));
+    if (item) {
+      item.el.setAttribute('aria-pressed', String(enabled));
+      item.setActive(enabled);
+    }
+  }
+
+  function toggleMode() {
+    const enabled = !root.hasAttribute('data-home-landscape');
+    apply(enabled);
+    try {
+      if (enabled) localStorage.setItem(key, 'on');
+      else localStorage.removeItem(key);
+    } catch {}
+  }
+
+  function restore() {
+    try { apply(localStorage.getItem(key) === 'on'); } catch {}
+  }
+
+  // Восстанавливаем до появления фона, в том числе при возврате из истории.
+  restore();
+  window.addEventListener('pageshow', event => {
+    if (event.persisted) { restore(); restoreGlass(); }
+  });
+  window.addEventListener('storage', event => {
+    if (!event.key || event.key === key) restore();
+    if (!event.key || event.key === glassKey) restoreGlass();
+  });
+
+  // Снимаем реальные текущие размеры, включая прерванный на полпути переход.
+  let stopMorph;
+  function capturePanel(bar) {
+    if (!root.hasAttribute('data-home-landscape')) return null;
+    const box = bar.getBoundingClientRect();
+    const style = getComputedStyle(bar);
+    const parts = Array.from(bar.querySelectorAll('button'), button => {
+      const label = button.querySelector('span');
+      return {button, box: button.getBoundingClientRect(), label, text: label.getBoundingClientRect()};
+    });
+    return {
+      box, parts, centered: bar.closest('main').classList.contains('catalog-centered'),
+      moving: !!stopMorph, radius: Math.min(parseFloat(style.borderTopLeftRadius), box.height / 2),
+      indicator: bar.querySelector('.catalog-indicator.is-visible')?.getBoundingClientRect()
+    };
+  }
+
+  function morphPanel(bar, before, shift, timing, alignIndicator) {
+    if (!before) return;
+    const after = capturePanel(bar);
+    if (!after || (!before.moving && before.centered === after.centered)) return;
+    const row = bar.parentElement;
+    const rowBox = row.getBoundingClientRect();
+    const border = bar.clientLeft;
+    const frames = [];
+    row.style.setProperty('--subject-row-height', rowBox.height + 'px');
+    row.style.setProperty('--subject-panel-left', after.box.left - rowBox.left + 'px');
+    row.classList.add('is-morphing');
+
+    function panelFrame(state, dy) {
+      return {
+        width: state.box.width + 'px', height: state.box.height + 'px',
+        borderRadius: state.radius + 'px',
+        transform: 'translate(' + (state.box.left - after.box.left) + 'px,' + dy + 'px)'
+      };
+    }
+    function localFrame(rect, parent) {
+      return {
+        transform: 'translate(' + (rect.left - parent.left - border) + 'px,' +
+          (rect.top - parent.top - border) + 'px)',
+        width: rect.width + 'px', height: rect.height + 'px'
+      };
+    }
+    const surface = bar.animate([
+      panelFrame(before, before.box.top - rowBox.top - shift),
+      panelFrame(after, after.box.top - rowBox.top)
+    ], timing);
+    frames.push(surface);
+    after.parts.forEach((next, index) => {
+      const prev = before.parts[index];
+      frames.push(next.button.animate([
+        localFrame(prev.box, before.box), localFrame(next.box, after.box)
+      ], timing));
+      // Масштабируем подпись целиком, чтобы браузер не округлял ширину букв на каждом кадре.
+      frames.push(next.label.animate([
+        {transform: 'scale(' + prev.text.width / next.text.width + ',' + prev.text.height / next.text.height + ')'},
+        {transform: 'none'}
+      ], timing));
+    });
+    const selected = after.parts.find(part => part.button.classList.contains('active'));
+    if (before.indicator && selected) {
+      frames.push(bar.firstElementChild.animate([
+        localFrame(before.indicator, before.box), localFrame(selected.box, after.box)
+      ], timing));
+    }
+    const finish = () => {
+      if (stopMorph !== finish) return;
+      stopMorph = null;
+      row.classList.remove('is-morphing');
+      row.style.removeProperty('--subject-row-height');
+      row.style.removeProperty('--subject-panel-left');
+      frames.forEach(animation => animation.cancel());
+      bar.firstElementChild.classList.remove('is-moving');
+      alignIndicator();
+    };
+    stopMorph = finish;
+    surface.onfinish = finish;
+  }
+  window.MathhLandscapePanel = { capture: capturePanel, animate: morphPanel, stop: () => stopMorph?.() };
+  window.addEventListener('resize', window.MathhLandscapePanel.stop);
+
+  document.addEventListener('DOMContentLoaded', () => {
+    const menu = MathhMenu.mount();
+    item = menu.add({
+      id: 'homeLandscapeToggle',
+      icon: 'effects',
+      label: 'Экспериментальный режим отображения',
+      before: document.getElementById('resetProgressBtn').closest('.lg-item'),
+      keepOpen: true,
+      onClick: toggleMode
+    });
+    // Надпись внутри кнопки тоже принимает нажатие, особенно это важно на телефоне.
+    item.el.append(item.row.querySelector('.lg-label'));
+    apply(root.hasAttribute('data-home-landscape'));
+  }, {once: true});
+})();

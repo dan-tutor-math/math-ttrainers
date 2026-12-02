@@ -11,6 +11,7 @@
 <script src="mathh-accent.js"></script>
 <script src="mathh-theme-profile.js"></script>
 <script src="bg-style.js"></script>
+<script src="home-landscape.js"></script>
 <!-- предмет ставим на <html> до первого кадра, как тему: от него зависит цвет
      всей страницы, и без этого русский на мгновение мигал бы синим -->
 <script>(function(){var s='math';try{var q=new URLSearchParams(location.search).get('subject');s=q||localStorage.getItem('ogeNav:subject')||'math';}catch(e){}if(!/^(math|rus|soc|eng|phys|inf)$/.test(s))s='math';document.documentElement.setAttribute('data-subject',s);})();</script>
@@ -172,7 +173,10 @@ body{
   }
   .catalog-centered .nav-bar{position:static}
 }
-#topics:empty ~ .feedback,#topics:empty ~ footer{display:none}
+.catalog-window{position:relative}
+.catalog-window.is-opening,.catalog-exit{overflow:clip}
+.catalog-exit{position:absolute;inset:0 0 auto;pointer-events:none}
+.catalog-window:has(#topics:empty) ~ :is(.feedback,footer){display:none}
 /* сброс прогресса, совместный доступ и тема живут в меню «⋯» справа сверху
    (mathh-menu.js): раньше это были три отдельные квадратные кнопки в ряд, и
    каждая новая настройка добавила бы ещё одну. Пока скрипт не перенёс кнопки
@@ -319,6 +323,11 @@ html[data-theme="dark"] .subj-btn.active{color:#fff}
 .nav-subtab{font-weight:600;font-size:13px;padding:8px 10px;}
 .nav-tab:not(.active):hover,.nav-subtab:not(.active):hover{background:var(--hover-1);color:var(--pencil);}
 .nav-tab.active,.nav-subtab.active{background:none;color:var(--ink);font-weight:700;}
+.tab-label{display:inline-block}
+.tab-leaving{position:absolute;pointer-events:none;white-space:nowrap;line-height:1}
+@media(prefers-reduced-motion:reduce){
+  .subj-btn,.nav-tab,.nav-subtab{transition:none}
+}
 html[data-theme="dark"] .nav-bar{--tab-accent:color-mix(in srgb,var(--ink) 65%,white);}
 html[data-theme="dark"][data-mathh-accent] .nav-bar{--tab-accent:color-mix(in srgb,var(--mathh-accent-text) 68%,white);}
 .nav-bar .active{color:var(--tab-accent,var(--ink));}
@@ -599,6 +608,7 @@ body .lg-side{top:76px}
 #homeAccountError:empty{display:none}
 #homeAccountEmail{overflow-wrap:anywhere;margin:0}
 </style>
+<link rel="stylesheet" href="home-landscape.css">
 <link rel="stylesheet" href="katex-0.18.5.css" id="katexCss">
 <script src="katex-0.18.5.js"></script>
 </head>
@@ -714,7 +724,7 @@ body .lg-side{top:76px}
     </div>
   </div>
   <p class="vb-hint" id="vbHint" hidden>Отметьте номера и укажите, сколько заданий взять из каждого.</p>
-  <div class="topics" id="topics"></div>
+  <div class="catalog-window"><div class="topics" id="topics"></div></div>
 
   <div class="feedback">
     <span class="feedback-title">Нашли ошибку или есть идея?</span>
@@ -1499,6 +1509,30 @@ function openSubject(open){
   curTabId = open ? curNav()[0].id : null;
   curSubtabId = null;
 }
+const lastCatalogExams = new Map();
+function hasExamTasks(exam){
+  return !exam?.soon && exam?.groups?.some(group => group.items.some(id => TRAINERS[id]?.href));
+}
+function openExamId(){
+  const exam = getActiveDef();
+  return subjectOpen && !basketOpen && curTabId === 'exams' && hasExamTasks(exam) ? exam.id : null;
+}
+function rememberExam(id){
+  lastCatalogExams.set(curSubject, id);
+  try { localStorage.setItem('ogeNav:exam:' + curSubject, id); } catch {}
+}
+function matchingExam(previousId){
+  const available = (getCurTab()?.subtabs || []).filter(hasExamTasks);
+  const exact = available.find(exam => exam.id === previousId);
+  if (exact) return exact.id;
+  let last = lastCatalogExams.get(curSubject);
+  try { last ||= localStorage.getItem('ogeNav:exam:' + curSubject); } catch {}
+  const preferred = choices => choices.find(exam => exam.id === last) || choices[0];
+  // У математики у ЕГЭ два уровня. Обычный ЕГЭ другого предмета подходит к обоим.
+  const isEge = id => id === 'ege' || id === 'ege_base' || id === 'ege_prof';
+  const family = isEge(previousId) ? available.filter(exam => isEge(exam.id)) : [];
+  return (preferred(family) || preferred(available))?.id ?? null;
+}
 function rememberCatalog(){
   history.replaceState({...history.state, catalog: {subject:curSubject, open:subjectOpen, tab:curTabId, sub:curSubtabId}}, '');
 }
@@ -1533,6 +1567,7 @@ subjectBar.insertAdjacentHTML('beforeend', SUBJECTS.map(s =>
 const subjectButtons = subjectBar.querySelectorAll('button');
 
 function placeIndicator(bar, glide = false){
+  if (bar.parentElement.classList.contains('is-morphing')) return;
   const indicator = bar.firstElementChild;
   const button = bar.querySelector('button.active');
   if (!button?.offsetParent) {
@@ -1620,23 +1655,29 @@ function makeTabRow(bar, buttonClass){
   indicatorLayout.observe(bar);
   return function(items, selected, glide){
     if (items !== previousItems) {
-      // Сам ползунок остаётся на месте при смене набора кнопок.
-      for (const old of bar.querySelectorAll('button')) {
+      const existing = new Map(Array.from(bar.querySelectorAll('button'), b => [b.dataset.id, b]));
+      let anchor = bar.firstElementChild;
+      for (const item of items || []) {
+        let button = existing.get(item.id);
+        if (!button) {
+          button = document.createElement('button');
+          button.type = 'button';
+          button.className = buttonClass;
+          button.dataset.id = item.id;
+          const label = document.createElement('span');
+          label.className = 'tab-label';
+          button.append(label);
+          indicatorLayout.observe(button);
+        }
+        existing.delete(item.id);
+        button.setAttribute('aria-controls', item.subtabs ? 'subTabs' : 'topics');
+        if (button.firstElementChild.textContent !== item.title) button.firstElementChild.textContent = item.title;
+        if (anchor.nextElementSibling !== button) anchor.after(button);
+        anchor = button;
+      }
+      for (const old of existing.values()) {
         indicatorLayout.unobserve(old);
         old.remove();
-      }
-      for (const item of items || []) {
-        const button = document.createElement('button');
-        button.type = 'button';
-        button.className = buttonClass;
-        button.dataset.id = item.id;
-        button.setAttribute('aria-controls', item.subtabs ? 'subTabs' : 'topics');
-        const label = document.createElement('span');
-        label.className = 'tab-label';
-        label.textContent = item.title;
-        button.append(label);
-        bar.append(button);
-        indicatorLayout.observe(button);
       }
       previousItems = items;
     }
@@ -1670,31 +1711,123 @@ const catalog = document.querySelector('main.wrap');
 const subjectRow = catalog.querySelector('.subj-row');
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 let catalogAnimations = [];
+const tabRows = [document.getElementById('mainTabs'), subTabs];
+// Координаты внутри ряда не зависят от того, движется ли весь каталог по вертикали.
+function measureTabLabels(bar){
+  const origin = bar.getBoundingClientRect();
+  if (!origin.width) return null;
+  const labels = new Map();
+  for (const label of bar.querySelectorAll('.tab-label, .tab-leaving')) {
+    const box = label.getBoundingClientRect();
+    const style = getComputedStyle(label);
+    labels.set(label.dataset.leaving || label.parentElement.dataset.id, {
+      label, text:label.textContent, x:box.left-origin.left, y:box.top-origin.top,
+      opacity:Number(style.opacity), color:style.color, font:style.font
+    });
+  }
+  return labels;
+}
+
+function moveTabLabels(bar, before){
+  if (!before) return;
+  const after = measureTabLabels(bar);
+  if (!after) return;
+  const timing = {duration:220, easing:'cubic-bezier(.23,1,.32,1)', fill:'backwards'};
+  for (const [id, current] of after) {
+    const old = before.get(id);
+    const dx = old ? old.x-current.x : 6;
+    const dy = old ? old.y-current.y : 0;
+    if (old && Math.abs(dx)<.5 && Math.abs(dy)<.5 && old.opacity===1) continue;
+    catalogAnimations.push(current.label.animate([
+      {transform:`translate(${dx}px,${dy}px)`, opacity:old?.opacity ?? 0},
+      {transform:'none', opacity:1}
+    ], timing));
+  }
+  for (const [id, old] of before) {
+    if (after.has(id) || old.opacity===0) continue;
+    // Уходящая подпись сохраняется только для рисунка и не участвует в раскладке и фокусе.
+    const echo = document.createElement('span');
+    echo.className = 'tab-leaving';
+    echo.dataset.leaving = id;
+    echo.setAttribute('aria-hidden','true');
+    echo.textContent = old.text;
+    Object.assign(echo.style, {left:(old.x-bar.clientLeft)+'px', top:(old.y-bar.clientTop)+'px',
+      font:old.font, color:old.color});
+    bar.append(echo);
+    const animation = echo.animate([{opacity:old.opacity}, {opacity:0}], {duration:140, fill:'forwards'});
+    animation.onfinish = () => echo.remove();
+    catalogAnimations.push(animation);
+  }
+}
+const topicList = document.getElementById('topics');
+const topicWindow = topicList.parentElement;
+const catalogNav = document.getElementById('navBar');
+let topicAnimation;
+function stopTopicMotion(){
+  if (topicAnimation) topicAnimation.cancel();
+  topicAnimation = null;
+  topicWindow.classList.remove('is-opening');
+  topicWindow.querySelector('.catalog-exit')?.remove();
+}
+
+// Двигается край окна. Текст, размытие и цвет стекла всё время отрисованы вместе.
+function animateTopicWindow(exit, previous, timing){
+  const element = exit || topicWindow;
+  if (!exit && !topicList.firstElementChild) return;
+  if (!exit) topicWindow.classList.add('is-opening');
+  const limit = window.innerHeight + 24;
+  const from = exit ? Math.min(previous.box.height, limit) : Math.min(previous.resumeHeight, limit);
+  const to = exit ? 0 : Math.min(topicList.getBoundingClientRect().height, limit);
+  const offset = previous.box.top - element.getBoundingClientRect().top;
+  topicAnimation = element.animate([
+    {height:from+'px', transform:'translateY('+offset+'px)'},
+    {height:to+'px', transform:'none'}
+  ], timing);
+  topicAnimation.onfinish = event => { if (topicAnimation === event.target) stopTopicMotion(); };
+}
 
 function stopCatalogMotion(){
+  stopTopicMotion();
+  window.MathhLandscapePanel?.stop();
   for (const animation of catalogAnimations) animation.cancel();
   catalogAnimations = [];
+  for (const bar of tabRows) bar.querySelectorAll('.tab-leaving').forEach(el => el.remove());
 }
 reducedMotion.addEventListener('change', stopCatalogMotion);
 
-function animateCatalog(previousTop, group){
+function animateCatalog(previousTop, group, previousPanel, exit, previous){
   // Начинаем с видимой позиции, даже если предыдущий переход прерван новым нажатием.
   const shift = previousTop - subjectRow.getBoundingClientRect().top;
-  const easing = 'cubic-bezier(.25,.65,.25,1)';
+  const easing = previousPanel ? 'cubic-bezier(.34,.08,.23,1)' : 'cubic-bezier(.25,.65,.25,1)';
+  const timing = {duration: previousPanel ? 445 : 400, easing};
+  window.MathhLandscapePanel?.animate(subjectBar, previousPanel, shift, timing, () => placeIndicator(subjectBar));
   if (Math.abs(shift) > 1) {
     catalogAnimations.push(catalog.animate([
       {transform:`translateY(${shift}px)`}, {transform:'none'}
-    ], {duration:400, easing}));
+    ], timing));
+  }
+
+  if (previous.navTop !== null && !catalogNav.hidden) {
+    const navShift = previous.navTop - catalogNav.getBoundingClientRect().top;
+    if (Math.abs(navShift) > 1) catalogAnimations.push(catalogNav.animate([
+      {transform:`translateY(${navShift}px)`}, {transform:'none'}
+    ], timing));
   }
 
   function reveal(element, delay){
     catalogAnimations.push(element.animate([
-      {opacity:0, transform:'translateY(-12px)'}, {opacity:1, transform:'none'}
-    ], {duration:320, delay, easing, fill:'backwards'}));
+      {transform:'translateY(-8px)'}, {transform:'none'}
+    ], {duration:previousPanel ? 340 : 320, delay, easing, fill:'backwards'}));
   }
-  if (subjectOpen && group === 'subjBar') reveal(document.getElementById('mainTabs'), 0);
-  if (subjectOpen && group !== 'subTabs' && getCurTab()?.subtabs) reveal(catalog.querySelector('.nav-row'), 55);
-  if (getActiveDef()) reveal(document.getElementById('topics'), Math.abs(shift) > 50 ? 200 : 0);
+  if (subjectOpen && group === 'subjBar' && previous.navTop === null) reveal(tabRows[0], 0);
+  if (subjectOpen && !previous.subVisible && getCurTab()?.subtabs) reveal(catalog.querySelector('.nav-row'), 55);
+  if (previous.labels) tabRows.forEach((bar, i) => moveTabLabels(bar, previous.labels[i]));
+  if (previous.replacing) {
+    catalogAnimations.push(topicList.animate([{transform:'translateY(3px)'},{transform:'none'}],
+      {duration:180, easing:'cubic-bezier(.23,1,.32,1)'}));
+  } else if (exit || !previous.hadContent) {
+    animateTopicWindow(exit, previous, timing);
+  }
 }
 
 catalog.addEventListener('click', event => {
@@ -1704,26 +1837,58 @@ catalog.addEventListener('click', event => {
   const id = button.dataset.id;
   const focused = document.activeElement === button;
   const previousTop = Math.max(0, subjectRow.getBoundingClientRect().top);
+  const animate = !reducedMotion.matches;
+  const previousPanel = animate ? window.MathhLandscapePanel?.capture(subjectBar) : null;
+  const pendingExit = topicWindow.querySelector('.catalog-exit');
+  const before = (pendingExit || topicWindow).getBoundingClientRect();
+  const previous = {box:before, resumeHeight:pendingExit ? before.height : 0,
+    navTop:catalogNav.hidden ? null : catalogNav.getBoundingClientRect().top,
+    subVisible:!catalogNav.hidden && !subTabs.hidden, hadContent:!!topicList.firstElementChild, fromBasket:basketOpen};
+  if (animate && group === 'subjBar' && subjectOpen && !basketOpen && curSubject !== id) {
+    previous.labels = tabRows.map(measureTabLabels);
+  }
+  const previousDef = getActiveDef();
   stopCatalogMotion();
   if (group === 'subjBar') {
+    const previousExam = curSubject !== id ? openExamId() : null;
+    if (previousExam) rememberExam(previousExam);
     const open = !subjectOpen || basketOpen || curSubject !== id;
     curSubject = id;
     document.documentElement.dataset.subject = id;
     try { localStorage.setItem(SUBJECT_KEY, id); } catch(e){}
     openSubject(open);
+    if (previousExam) curSubtabId = matchingExam(previousExam);
   } else if (group === 'mainTabs') {
     curTabId = curTabId === id ? null : id;
     curSubtabId = null;
   } else {
     curSubtabId = curSubtabId === id ? null : id;
+    const exam = openExamId();
+    if (exam) rememberExam(exam);
   }
   basketOpen = false;
   rememberCatalog();
   renderSubjects(event.detail > 0);
   renderNav(event.detail > 0);
-  renderContent();
+  let exit;
+  if (animate && previousDef && !getActiveDef() && topicList.firstElementChild) {
+    exit = document.createElement('div');
+    exit.className = 'catalog-exit';
+    exit.inert = true;
+    exit.setAttribute('aria-hidden','true');
+    const oldList = document.createElement('div');
+    oldList.className = 'topics';
+    oldList.append(...topicList.children);
+    exit.append(oldList);
+    topicWindow.append(exit);
+  }
+  const nextDef = getActiveDef();
+  previous.replacing = previous.hadContent && !!nextDef && nextDef !== previousDef;
+  if (previousDef !== nextDef || previous.fromBasket) renderContent();
+  // «Собрать вариант» может изменить ширину строки после отрисовки заданий.
+  placeIndicator(subTabs, event.detail > 0);
   if (window.scrollY) window.scrollTo(0, 0);
-  if (!reducedMotion.matches && event.detail > 0) animateCatalog(previousTop, group);
+  if (animate) animateCatalog(previousTop, group, previousPanel, exit, previous);
   if (focused) document.querySelector(`#${group} [data-id="${id}"]`).focus({preventScroll:true});
 });
 
