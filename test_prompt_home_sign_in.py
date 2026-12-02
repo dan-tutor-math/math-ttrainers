@@ -159,7 +159,7 @@ def toolbar_sizes(browser, base):
                 page.locator("#homeLandscapeToggle").click()
                 page.keyboard.press("Escape")
             buttons = page.locator(".lg-side > .lg-btn")
-            expect(buttons).to_have_count(5)
+            expect(buttons).to_have_count(6)
             previous = 0
             for width in (390, 620, 621, 768, 980, 981, 1024, 1180, 1280, 1440, 1650, 1799, 1800, 1920, 2560):
                 page.set_viewport_size({"width": width, "height": 900})
@@ -487,7 +487,7 @@ def subject_accents(page):
                 }
                 const bg = luminance(account.backgroundColor), fg = luminance(account.color);
                 const icons = document.querySelectorAll('.lg-side > .lg-btn > svg, #lgMenuToggle > svg');
-                const iconColorsMatch = icons.length === 6 && [...icons].every(icon => {
+                const iconColorsMatch = icons.length === 7 && [...icons].every(icon => {
                     const actual = luminance(getComputedStyle(icon).color);
                     const original = luminance(getComputedStyle(icon.parentElement).color);
                     return document.documentElement.dataset.theme === 'dark' ? actual > original : actual === original;

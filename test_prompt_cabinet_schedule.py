@@ -530,7 +530,7 @@ def main():
         page.click("#scLook")
         page.wait_for_selector(".gm-menu.on")
         check("D15 «Вид» — своё меню с примерами плашек (не select)",
-              page.locator(".gm-menu .sc-lookpv").count() >= 6 and page.locator("select").count() == 0)
+              page.locator(".gm-menu .sc-lookpv").count() >= 6 and page.locator(".gm-menu.on select").count() == 0)
         page.click(".gm-menu .gm-item:has-text('Начало и конец')")
         page.wait_for_function(f"() => document.querySelector(\".sc-plate[data-id='{wid}'] .sc-pt\").textContent === '17:30–19:15'")
         page.click(".gm-menu .gm-item:has-text('Число')")

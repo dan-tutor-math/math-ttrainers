@@ -449,7 +449,7 @@ def main():
         page2.goto(f"{BASE}/index.html")
         page2.wait_for_selector(".lg-side")
         labels = page2.eval_on_selector_all(".lg-side > a, .lg-side > button", "els => els.map(e => e.getAttribute('aria-label'))")
-        check("F1 порядок ссылок в боковом меню главной", labels[:5] == ["Доски", "Работы", "Подборка для печати", "Кабинет", "Панель для доски"], str(labels))
+        check("F1 порядок ссылок в боковом меню главной", labels[:6] == ["Доски", "Работы", "Подборка для печати", "Кабинет", "Экспериментальный кабинет", "Панель для доски"], str(labels))
         check("F2 значок кабинета нарисован", page2.evaluate("() => !!document.getElementById('mi-cabinet')"))
         boards_icon = page2.locator(".boards-toggle use").get_attribute("href")
         page2.click(".cabinet-toggle")

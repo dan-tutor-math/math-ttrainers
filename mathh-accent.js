@@ -245,7 +245,7 @@
   // берём сохранённый вид того же окна, чтобы не показывать промежуточную тему.
   const prefix = 'mathh:theme-profile:v1:';
   const page = location.pathname.split('/').pop().replace(/\.html$/, '');
-  const section = ({'':'home', index:'home', cabinet:'cabinet', works:'works', work:'works',
+  const section = ({'':'home', index:'home', cabinet:root.hasAttribute('data-experimental-cabinet') ? 'home' : 'cabinet', works:'works', work:'works',
     'deck-guide':'decks', boards:'boardList'})[page] || 'trainers';
   let mobile = /iPhone|iPod|Android.+Mobile/i.test(navigator.userAgent) || navigator.userAgentData?.mobile === true;
   try {

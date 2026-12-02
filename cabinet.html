@@ -7,6 +7,7 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta name="theme-color" content="#0B0E1A">
 <script>(function(){try{var t=localStorage.getItem('theme');if(!t){t=window.matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';}document.documentElement.setAttribute('data-theme',t);}catch(e){}})();</script>
+<script>if (new URLSearchParams(location.search).get('view') === 'new') document.documentElement.setAttribute('data-experimental-cabinet', '');</script>
 <script src="mathh-accent.js"></script>
 <script src="mathh-theme-profile.js"></script>
 <script src="bg-style.js"></script>
@@ -358,9 +359,13 @@ html[data-theme="dark"]{--cab-window:#232940;}
 <script defer src="mathh-select.js"></script>
 <link rel="stylesheet" href="cabinet-nav.css">
 <script defer src="mathh-icons.js"></script>
+<link rel="stylesheet" href="home-landscape.css">
+<link rel="stylesheet" href="cabinet-experimental.css">
 <script defer src="cabinet-nav.js"></script>
 </head>
 <body>
+<div id="homeSceneBackdrop" aria-hidden="true"></div>
+<div id="homeSceneNotice" hidden><span role="status"></span><button type="button" hidden>Повторить</button></div>
 <div class="wrap">
   <header class="cab-head">
     <a class="btn quiet" data-workspace-home href="index.html">На главную</a>
@@ -396,6 +401,7 @@ html[data-theme="dark"]{--cab-window:#232940;}
   </section>
 
   <div id="scrMain" hidden>
+    <section id="expView" hidden></section>
     <section id="tabStudents" hidden>
       <div class="panel" id="stuHost"></div>
     </section>
@@ -545,6 +551,8 @@ html[data-theme="dark"]{--cab-window:#232940;}
 <script src="cabinet-exam-mocks.js"></script>
 <script src="cabinet-log.js?v=lesson-timing"></script>
 <script src="schedule-sync.js"></script>
+<script src="home-landscape.js"></script>
+<script src="cabinet-experimental.js"></script>
 <script>
 (function(){
 'use strict';
@@ -606,14 +614,22 @@ function paintAccount(){
   $('auPassword').textContent = hasPassword() ? 'Сменить пароль' : 'Задать пароль';
 }
 function updateUser(next){
-  const changed = next?.id !== user?.id;
+  const changed = next?.id !== user?.id || (window.CabinetExperiment && CabinetExperiment.allowed(next) !== CabinetExperiment.allowed(user));
+  const previous = user;
   user = next;
+  if (changed && previous && window.CabinetExperiment){
+    // Полные формы статистики и оплат держат данные в памяти до закрытия страницы.
+    CabinetExperiment.leave();
+    show('scrLoading');
+    location.reload();
+    return;
+  }
   CabinetStudentCall.setOwner(user?.id);
   paintAccount();
   if (changed){
     if (passwordDialog.open) passwordDialog.close();
     route();
-    if (user) loadSettings();
+    if (user && (!window.CabinetExperiment || CabinetExperiment.allowed(user))) loadSettings();
   }
 }
 async function boot(){
@@ -625,8 +641,8 @@ async function boot(){
   // десяти запросов) — при открытии она отнимала сеть у недели и потом
   // перегружала её второй раз. Теперь — после того как неделя загрузилась
   const first = route();
-  if (user) loadSettings();
-  if (user) Promise.resolve(first).catch(() => {}).then(() => setTimeout(() => { if (user) SY.syncAuto(); }, 1500));
+  if (user && (!window.CabinetExperiment || CabinetExperiment.allowed(user))) loadSettings();
+  if (user) Promise.resolve(first).catch(() => {}).then(() => setTimeout(() => { if (user && (!window.CabinetExperiment || CabinetExperiment.allowed(user))) SY.syncAuto(); }, 1500));
 }
 document.addEventListener('click', e => {
   if (account.open && !account.contains(e.target)) account.open = false;
@@ -791,10 +807,30 @@ async function route(){
   unmountCard(directCard);
   account.open = false;
   paintAccount();
+  const experiment = window.CabinetExperiment;
+  experiment?.leave(user?.id);
   if (!user){ window.Schedule?.hide(); show('scrAuth'); return; }
   const [tab, id] = location.hash.replace(/^#\/?/, '').split('/');
+  if (experiment){
+    show('scrMain');
+    $('tabs').hidden = true;
+    for (const section of $('scrMain').children) section.hidden = true;
+    if (!experiment.allowed(user)){
+      window.Schedule?.hide();
+      experiment.denied();
+      return;
+    }
+    const view = tab || 'today';
+    experiment.header(view);
+    if (experiment.owns(view) && !(view === 'students' && id)){
+      window.Schedule?.hide();
+      await experiment.show(view, id, user.id, {exams:EXAMS, refresh:route, notify:toast, studentsChanged:() => { students = null; Schedule.invalidateWeek(); }});
+      return;
+    }
+    // Полная карточка, оплаты и аналитика используют действующие формы и расчёты кабинета.
+  }
   // без вкладки в адресе — «Расписание»: в кабинет заходят прежде всего за ним (просьба Даниила 14.11)
-  const t = ['students', 'schedule', 'payments', 'stats', 'settings'].indexOf(tab) >= 0 ? tab : 'schedule';
+  const t = experiment && tab === 'student-tools' ? 'students' : experiment && tab === 'planner' ? 'schedule' : ['students', 'schedule', 'payments', 'stats', 'settings'].indexOf(tab) >= 0 ? tab : 'schedule';
   show('scrMain');
   // Классы режима оставляем у внешней обёртки для расписания и списка.
   document.querySelector('.wrap').classList.toggle('sc-wide', t === 'schedule');
@@ -1176,7 +1212,7 @@ Schedule.init({
   settings: () => TS.get(),
   settingsChanged: f => TS.onChange(f),
   callButton, sessionButtons, startOnBoard, toggleStudentWindow,
-  weekHref: mon => '#/schedule' + (mon ? '/' + mon : ''),
+  weekHref: mon => (window.CabinetExperiment ? '#/planner' : '#/schedule') + (mon ? '/' + mon : ''),
   toast,
 });
 
@@ -1199,7 +1235,8 @@ TS.onChange(() => CabinetStats.repaint());
 function refreshStudentBoards(){
   if (!user) return;
   students = null;
-  if (!$('tabSchedule').hidden) Schedule.reload();
+  if (!$('expView').hidden && window.CabinetExperiment?.allowed(user)) route();
+  else if (!$('tabSchedule').hidden) Schedule.reload();
 }
 window.addEventListener('mathh:student-board-change', refreshStudentBoards);
 window.addEventListener('storage', e => {
@@ -1213,7 +1250,8 @@ SY.init({
   onChanged: () => {
     students = null;
     const t = location.hash.replace(/^#\/?/, '').split('/')[0];
-    if (t === 'schedule' || !t) Schedule.reload();
+    if (!$('expView').hidden && window.CabinetExperiment?.allowed(user)) route();
+    else if (t === 'schedule' || t === 'planner' || !t) Schedule.reload();
     // Строки списка можно обновить отдельно от открытых поверх него карточек.
     else if (t === 'students') {
       if ($('tabStudents').hidden) route();

@@ -564,11 +564,13 @@ html[data-theme="dark"]:not([data-mathh-accent]) .home-account-btn:hover{backgro
   .home-brand,.home-brand-dot{transition:color 240ms ease}
   .home-account-btn{transition:background-color 240ms ease}
 }
+.lg-side .experimental-cabinet > svg{translate:0 -10%}
+.lg-side .experimental-cabinet > small{position:absolute;bottom:2%;left:0;right:0;text-align:center;font:700 clamp(8px,calc(var(--lg-btn-size) * .19),11px)/1 var(--font-ui);color:inherit;pointer-events:none}
 /* Значки и капсула растут вместе. В низком окне оставляем место под
-   логотипом для всех пяти инструментов и их увеличения при наведении. */
+   логотипом для всех инструментов и их увеличения при наведении. */
 body .lg-side{
   top:calc(76px + var(--home-safe-top));left:calc(16px + var(--home-safe-left));
-  --lg-btn-size:clamp(40px, min(20px + 3.2vw, (100dvh - 92px - var(--home-safe-top) - var(--home-safe-bottom)) / 6.6), 60px);
+  --lg-btn-size:clamp(40px, min(20px + 3.2vw, (100dvh - 92px - var(--home-safe-top) - var(--home-safe-bottom)) / 6.7), 60px);
   --lg-icon-size:calc(var(--lg-btn-size) / 2);
   gap:calc(var(--lg-btn-size) / 10);
   padding:calc(var(--lg-btn-size) * .075);
@@ -591,11 +593,11 @@ body .lg-side{
   .lg-side:not(:has(> .lg-btn:focus-visible)):has(> .lg-btn:hover) > .lg-btn:not(:hover) > .lg-tip{visibility:hidden}
   body{--home-top-space:120px;padding-top:calc(var(--home-top-space) + var(--home-safe-top))}
 }
-@media(min-width:621px) and (max-width:740px) and (min-height:501px){
+@media(min-width:621px) and (max-width:850px) and (min-height:501px){
   /* Слева от «Досок» мало места для подписи на одной высоте с логотипом. */
   .lg-side > .boards-toggle > .lg-tip{top:calc(100% + 8px);transform:none}
 }
-@media(min-width:621px) and (max-width:920px) and (min-height:501px){
+@media(min-width:621px) and (max-width:980px) and (min-height:501px){
   /* Между капсулой и входом мало места: подпись остаётся справа, но ниже кнопки входа. */
   .lg-side > .panel-toggle > .lg-tip{top:calc(100% + 8px);transform:none}
 }
@@ -610,6 +612,9 @@ body .lg-side{
   .wrap .nav-bar{top:calc(var(--home-top-space) + var(--home-safe-top))}
   .lg-side .lg-tip{left:calc(100% + 12px);top:50%;transform:translateY(-50%)}
   .lg-side :is(:hover,:focus-visible) > .lg-tip{transform:translateY(-50%)}
+}
+@media (min-width:520px) and (max-width:980px) and (max-height:350px) and (orientation:landscape){
+  body .lg-side{gap:0;max-height:calc(100dvh - 68px - var(--home-safe-top) - var(--home-safe-bottom));overflow-y:auto;scrollbar-width:none}
 }
 @media (min-width:1800px) and (min-height:900px){
   body{--home-action-height:66px}
@@ -710,6 +715,10 @@ body .lg-side{
   </a>
   <a class="cabinet-toggle lg-btn" href="cabinet.html#/schedule" title="Кабинет: ученики, расписание, настройки" aria-label="Кабинет">
     <svg class="mi" viewBox="0 0 56 56" aria-hidden="true"><use href="#mi-cabinet"/></svg>
+  </a>
+  <a class="experimental-cabinet lg-btn" href="cabinet.html?view=new#/today" title="Экспериментальный кабинет" aria-label="Экспериментальный кабинет">
+    <svg class="mi" viewBox="0 0 56 56" aria-hidden="true"><use href="#mi-cabinet"/></svg>
+    <small aria-hidden="true">new</small>
   </a>
   <!-- панель тренажёров для доски (boards-panel.html): подбирать задания на
        телефоне или во второй вкладке и отправлять на доску. Обычная ссылка,

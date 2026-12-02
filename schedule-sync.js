@@ -1611,7 +1611,7 @@
   }
   function init(o){
     opts = o || {};
-    wrap(SC, ['addLesson', 'updateLesson', 'deleteLesson', 'addPeople', 'setStatus', 'removePerson', 'addGroup', 'updateGroup', 'setGroupMembers', 'deleteGroup',
+    wrap(SC, ['addLesson', 'updateLesson', 'applyEdits', 'deleteLesson', 'addPeople', 'setStatus', 'removePerson', 'addGroup', 'updateGroup', 'setGroupMembers', 'deleteGroup',
       'addTemplate', 'renameTemplate', 'deleteTemplate', 'setActiveTemplate', 'addSlot', 'updateSlot', 'deleteSlot', 'addSlotPeople', 'removeSlotPerson', 'setSlotPeople', 'duplicateTemplate']);
     wrap(C, ['addStudent', 'updateStudent', 'setArchived', 'saveSettings']);
     // оплаты, ставки, способ оплаты, флаги участника (В4(в))

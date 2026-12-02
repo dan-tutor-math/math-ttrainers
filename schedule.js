@@ -2534,5 +2534,5 @@
     return load();
   }
 
-  window.Schedule = { init, show, changeTiming, hide: () => { rows.parkDraft(); closePanels(); closeStudentCards(); R.closeMenu(); if (INS()) INS().closePop(); const c = document.getElementById('scClip'); if (c) c.remove(); }, parseQuick, matchName, mondayOf, _st: st, reload: () => load(), clearCache: () => { rows.cancel(); cacheClear(); undoHistory.length = 0; st.week = null; st.shown = null; st.shownWin = null; st.win = null; st.lessons = []; }, setMode: m => { st.mode = m; render(); } };
+  window.Schedule = { init, show, changeTiming, hide: () => { rows.parkDraft(); closePanels(); closeStudentCards(); R.closeMenu(); if (INS()) INS().closePop(); const c = document.getElementById('scClip'); if (c) c.remove(); }, parseQuick, matchName, mondayOf, _st: st, reload: () => load(), invalidateWeek: () => { st.week = null; st.shownWin = null; }, clearCache: () => { rows.cancel(); cacheClear(); undoHistory.length = 0; st.week = null; st.shown = null; st.shownWin = null; st.win = null; st.lessons = []; }, setMode: m => { st.mode = m; render(); } };
 })();
