@@ -1475,28 +1475,30 @@ function resolveBasketTexInHtml(html){
   </div>
 
   <div class="bd-settings-pop" id="bdSettingsPop" hidden>
-    <div class="bd-set-row">
-      <label id="bdGridSizeLabel">Размер клетки</label>
-      <div class="bd-stepper">
-        <button id="cellMinus">−</button><span id="cellVal">24</span><button id="cellPlus">+</button>
+    <div id="bdSettingsScroll">
+      <div class="bd-set-row">
+        <label id="bdGridSizeLabel">Размер клетки</label>
+        <div class="bd-stepper">
+          <button id="cellMinus">−</button><span id="cellVal">24</span><button id="cellPlus">+</button>
+        </div>
       </div>
-    </div>
-    <div class="bd-set-row bd-set-format">
-      <label>Формат листа</label>
-      <div class="bd-set-btnrow">
-        <button id="fmtLandscape" class="active">Альбомная</button>
-        <button id="fmtPortrait">Портретная</button>
+      <div class="bd-set-row bd-set-format">
+        <label>Формат листа</label>
+        <div class="bd-set-btnrow">
+          <button id="fmtLandscape" class="active">Альбомная</button>
+          <button id="fmtPortrait">Портретная</button>
+        </div>
       </div>
+      <div class="bd-set-row bd-set-row-wrap">
+        <label id="bdGridColorLabel" for="bdGridColorInput">Цвет клетки</label>
+        <div class="bd-grid-swatches" id="bdGridSwatches"><span id="bdGridPresets" class="bd-grid-presets"></span><span class="bd-color-hit"><button class="bd-swatch-add" id="bdGridSwatchAdd" title="Свой цвет — выбрать из палитры" tabindex="-1">+</button><input type="color" id="bdGridColorInput" class="bd-color-over" title="Свой цвет — выбрать из палитры"></span></div>
+      </div>
+      <label class="bd-modal-toggle-row bd-set-pagenum-row">
+        <span><b>Нумерация страниц</b></span>
+        <input type="checkbox" id="bdPageNumbersToggle">
+      </label>
+      <div class="bd-set-note">Доска — сплошное полотно на 200×200 листов; страницы — лишь условная разметка, а не отдельные карточки. Средний лист, с которого всё начинается, — координата 0,0; вправо и вверх — числа растут, влево и вниз — уменьшаются.</div>
     </div>
-    <div class="bd-set-row bd-set-row-wrap">
-      <label id="bdGridColorLabel" for="bdGridColorInput">Цвет клетки</label>
-      <div class="bd-grid-swatches" id="bdGridSwatches"><span id="bdGridPresets" class="bd-grid-presets"></span><span class="bd-color-hit"><button class="bd-swatch-add" id="bdGridSwatchAdd" title="Свой цвет — выбрать из палитры" tabindex="-1">+</button><input type="color" id="bdGridColorInput" class="bd-color-over" title="Свой цвет — выбрать из палитры"></span></div>
-    </div>
-    <label class="bd-modal-toggle-row bd-set-pagenum-row">
-      <span><b>Нумерация страниц</b></span>
-      <input type="checkbox" id="bdPageNumbersToggle">
-    </label>
-    <div class="bd-set-note">Доска — сплошное полотно на 200×200 листов; страницы — лишь условная разметка, а не отдельные карточки. Средний лист, с которого всё начинается, — координата 0,0; вправо и вверх — числа растут, влево и вниз — уменьшаются.</div>
   </div>
 
   <!-- Промпт №84: листание презентации (deck-core.js); у обычной доски скрыто -->

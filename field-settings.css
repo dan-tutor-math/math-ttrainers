@@ -83,6 +83,32 @@ button.field-settings-trigger[aria-expanded="true"] {
 .lg-menu > .field-settings-from-menu[inert] { pointer-events: none; }
 .lg-menu:has(.field-settings-menu-trigger[aria-expanded="true"]) .lg-label { visibility: hidden; }
 
+#bdSettingsPop { overflow: hidden; }
+/* Оставляем дорожку внутри скруглений, сохраняя исходные отступы у настроек. */
+#bdSettingsScroll {
+  display: flex;
+  flex-direction: column;
+  gap: inherit;
+  min-height: 0;
+  margin: 0 -12px -4px -8px;
+  padding: 0 12px 4px 8px;
+  overflow: auto;
+  overscroll-behavior: contain;
+  --field-scroll-thumb: color-mix(in srgb, var(--choice-ink) 76%, transparent);
+  scrollbar-width: thin;
+  scrollbar-color: var(--field-scroll-thumb) transparent;
+}
+#bdSettingsScroll > * { flex-shrink: 0; }
+@supports selector(::-webkit-scrollbar) {
+  @media (forced-colors: none) {
+    #bdSettingsScroll { scrollbar-width: auto; scrollbar-color: auto; }
+    #bdSettingsScroll::-webkit-scrollbar { width: 5px; height: 5px; background: transparent; }
+    #bdSettingsScroll::-webkit-scrollbar-track { background: transparent; }
+    #bdSettingsScroll::-webkit-scrollbar-thumb { background: var(--field-scroll-thumb); border-radius: 5px; }
+    #bdSettingsScroll::-webkit-scrollbar-thumb:hover { background: var(--choice-ink); }
+  }
+}
+
 @media (max-width: 620px) {
   /* На телефоне прямо за меню лежат подписи шапки. Собираем тот же цвет стекла
      на фоне темы, чтобы текст не проступал даже при отключённом размытии. */
@@ -110,7 +136,7 @@ button.field-settings-trigger[aria-expanded="true"] {
 .field-settings-panel[hidden],
 .deck-mode .field-settings-paper,
 .deck-show .field-settings-panel,
-html:not(.bd-workspace) #bdSettingsPop > :not(.field-setting-global),
+html:not(.bd-workspace) #bdSettingsScroll > :not(.field-setting-global),
 .ts-follower .field-settings-trigger,
 .ts-follower .field-settings-panel:not(.field-settings-from-menu),
 .ts-follower .field-settings-theme {

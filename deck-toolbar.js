@@ -1774,7 +1774,7 @@ function dtbSvTick(){
    но пока показывается одна строка. Вид меняет только раскладку, не данные
    доски, поэтому ученик и совместная сессия от него не зависят */
 function dtbBuildSettings(){
-  const pop = document.getElementById('bdSettingsPop');
+  const pop = document.getElementById('bdSettingsScroll');
   if (!pop || document.getElementById('dtbStyleRow')) return;
   const row = document.createElement('div');
   row.className = 'bd-set-row bd-set-row-wrap dtb-set';

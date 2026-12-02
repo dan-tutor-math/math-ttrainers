@@ -61,6 +61,28 @@ def shot(page, name):
         page.screenshot(path=Path(folder) / f"{name}.png")
 
 
+def check_scroll_frame(scroller):
+    # Во время открытия панель движется. Обе границы измеряем в одном кадре.
+    top, right, bottom = scroller.evaluate("""el => {
+        const area = el.getBoundingClientRect();
+        const frame = el.parentElement.getBoundingClientRect();
+        return [area.top - frame.top, frame.right - area.right, frame.bottom - area.bottom];
+    }""")
+    assert 15 <= round(top) <= 19, top
+    assert 3 <= round(right) <= 7, right
+    assert bottom >= 8, bottom
+    assert scroller.evaluate("el => el.scrollHeight > el.clientHeight && el.scrollWidth <= el.clientWidth")
+    assert scroller.evaluate("""el => {
+        const style = pseudo => getComputedStyle(el, '::-webkit-scrollbar' + pseudo);
+        const width = parseFloat(style('').width);
+        return width > 0 && width <= 6 && style('-track').backgroundColor === 'rgba(0, 0, 0, 0)';
+    }""")
+
+
+def thumb_color(scroller):
+    return scroller.evaluate("el => getComputedStyle(el, '::-webkit-scrollbar-thumb').backgroundColor")
+
+
 def check_trainers(context):
     page = context.new_page()
     page.set_viewport_size({"width": 1280, "height": 800})
@@ -318,6 +340,8 @@ def check_board(context):
     page.wait_for_function("document.documentElement.classList.contains('bd-workspace')")
     open_menu_settings(page)
     panel = page.get_by_role("region", name="Настройки")
+    scroller = panel.locator("#bdSettingsScroll")
+    check_scroll_frame(scroller)
     for group_name in ("Тема", "Цвет оформления", "Фон страницы", "Эффекты"):
         options = panel.get_by_role("radiogroup", name=group_name).get_by_role("radio")
         original = home.get_by_role("radiogroup", name=group_name).get_by_role("radio")
@@ -328,8 +352,10 @@ def check_board(context):
     home_accent = home.get_by_role("radiogroup", name="Цвет оформления")
     home_accent.get_by_role("radio", name="Физика").check()
     expect(accent.get_by_role("radio", name="Физика")).to_be_checked()
+    physics_thumb = thumb_color(scroller)
     accent.get_by_role("radio", name="Английский").check()
     expect(accent.get_by_role("radio", name="Английский")).to_be_checked()
+    assert thumb_color(scroller) != physics_thumb
     expect(home_accent.get_by_role("radio", name="Физика")).to_be_checked()
     background = panel.get_by_role("radiogroup", name="Фон страницы")
     background.get_by_role("radio", name="Точки", exact=True).check()
@@ -345,8 +371,10 @@ def check_board(context):
     expect(auto).to_be_checked()
     theme.get_by_role("radio", name="Светлая").check()
     expect_paper(page, "#fdfcf7")
+    light_thumb = thumb_color(scroller)
     theme.get_by_role("radio", name="Тёмная").check()
     expect_paper(page, "#151a2c")
+    assert thumb_color(scroller) != light_thumb
     light.check()
     expect_paper(page, "#fdfcf7")
     assert page.evaluate("resolveColor('--pencil').toLowerCase()") == "#1d1d1f"
@@ -440,17 +468,18 @@ def check_board(context):
         expect(page.locator(".ts-share-pop")).to_be_hidden()
         expect(paper).to_be_visible()
         expect_beside_menu(page)
-        assert panel.evaluate("el => el.scrollWidth <= el.clientWidth")
+        check_scroll_frame(scroller)
         for choice in panel.get_by_role("radio").all():
             choice.click(trial=True)
             box = choice.bounding_box()
             assert box["width"] >= 44 and box["height"] >= 44, box
         page.locator("#fmtLandscape").click()
         expect(page.locator("#fmtLandscape")).to_have_class(re.compile(r"\bactive\b"))
+        assert scroller.evaluate("el => el.scrollTop > 0")
         shot(page, f"board-sheet-{width}")
         close_menu_settings(page)
         open_menu_settings(page)
-        assert panel.evaluate("el => el.scrollTop") == 0
+        assert scroller.evaluate("el => el.scrollTop") == 0
         shot(page, f"board-narrow-{width}")
         close_menu_settings(page)
     assert not errors, errors

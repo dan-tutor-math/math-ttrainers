@@ -393,6 +393,7 @@
     }
 
     const panel = board ? document.getElementById('bdSettingsPop') : document.createElement('section');
+    const scrollArea = board ? document.getElementById('bdSettingsScroll') : panel;
     if (!board) panel.id = 'trainerFieldSettings';
     panel.classList.add('field-settings-panel');
     panel.dataset.tsNomirror = '';
@@ -436,7 +437,7 @@
     theme.setValue(themeChoice);
     heading.classList.add('field-setting-global');
     theme.row.classList.add('field-setting-global', 'field-settings-theme');
-    panel.prepend(heading, theme.row);
+    scrollArea.prepend(heading, theme.row);
 
     let effectsControl;
     if (menu && window.MathhGlass) {
@@ -522,7 +523,7 @@
         if (gridPattern) gridPattern.setValue(boardGridPattern(window.getCurrentBoard()));
         const firstControl = restricted() || window.mathhLinkedAppearance ? effectsControl : theme;
         firstControl?.focus();
-        panel.scrollTop = 0;
+        scrollArea.scrollTop = 0;
       }
     }
 
