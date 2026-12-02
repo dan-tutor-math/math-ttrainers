@@ -1,0 +1,61 @@
+/* Светлота текста общая для кабинета, оттенок действий берём из текущей палитры.
+   Заливки кнопок и плашек используют свои прежние цвета. */
+html[data-theme="dark"] body {
+  --muted-1: #a7b9ba;
+  --muted-2: #b8c5c6;
+  --muted-3: #bdc8c8;
+  --muted-6: var(--muted-1);
+  --muted: var(--muted-1);
+  --cab-positive-text: #87d5a4;
+  --cab-accent-hue: var(--subject-color, var(--cab-subject, var(--ink)));
+  --cab-action-text: color-mix(in srgb, var(--cab-accent-hue) 34%, white);
+  --cab-time-text: color-mix(in srgb, var(--cab-accent-hue) 25%, white);
+  --mathh-accent-text: var(--cab-action-text);
+  --ink-text: var(--cab-action-text);
+}
+
+/* Под белой надписью нужен чуть более тёмный синий. У выбранной палитры
+   заливка уже рассчитана в mathh-accent.js. */
+html[data-theme="dark"]:not([data-mathh-accent]) { --ink: #2972cd; }
+
+@supports (color: oklch(from red .8 min(c, .05) h)) {
+  html[data-theme="dark"] body {
+    --cab-action-text: oklch(from var(--cab-accent-hue) .807 min(c, .055) h);
+    --cab-time-text: oklch(from var(--cab-accent-hue) .88 min(c, .055) h);
+  }
+}
+
+html[data-theme="dark"] {
+  /* Эти элементы используют цвет заливки как цвет букв и при стандартной палитре. */
+  .btn.quiet:not(:where(.danger,.on)), .corner-btn, .cs-sort.on,
+  .sc-day.today .sc-dh :is(b,span), .sc-gday.today > b + span,
+  .sc-dacts .sc-da:is([data-dact="copy"],[data-dact="paste"]), .sc-step.run,
+  .rw-add.rw-add-visible, .si-who, .cst-d.st-plan,
+  .pay-overdue-list a, .pay-remind-row .nm, .pay-archive .nm {
+    color: var(--cab-action-text);
+  }
+
+  .sc-plate:not(.st-skip,.st-move) .sc-pt, .rw-time, .rw-in-time,
+  .sc-hv, .cab-timing-time button {
+    color: var(--cab-time-text);
+  }
+  .sc-plate:is(.st-skip,.st-move) :is(.sc-pt,.sc-n.x) { color: #c6ced5; }
+  .sc-dzero, .sc-wkh .sc-wsum.none { color: var(--muted-1); }
+  .btn.ok { background-color: #347d50; }
+  /* Недоступность показываем приглушённой подписью без повторного затухания. */
+  .btn.quiet:disabled, #scUndo:disabled, .sc-dacts .sc-da:disabled {
+    color: #91a6a6;
+    opacity: 1;
+    background-color: transparent;
+  }
+  .sc-step.err { color: var(--st-no-c); }
+
+  .sc-wsum:not(.none), .sc-dsum:not(.man), .cs-total b, #payGot b,
+  .pay-adv, .pay-chip.good, .pay-line.in :is(.pay-ls,.pay-lt),
+  .sc-paid.on, .st-d.up, .st-calc-ok { color: var(--cab-positive-text); }
+
+  :is(.field,.cs-in)::placeholder { color: var(--muted-1); opacity: 1; }
+  .cs-in:disabled, .cst-d.out { color: var(--muted-1); opacity: .9; }
+  .pay-pack.closed, .pay-row.arch { opacity: .9; }
+  .lr-dock { --lr-muted: var(--muted-2); }
+}

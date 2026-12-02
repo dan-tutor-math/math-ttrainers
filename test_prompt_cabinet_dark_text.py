@@ -1,0 +1,128 @@
+"""Контраст текста на настоящих поверхностях пяти разделов кабинета, с тестовой базой."""
+import io
+import json
+import os
+from functools import partial
+from http.server import ThreadingHTTPServer
+from pathlib import Path
+from threading import Thread
+
+from PIL import Image
+from playwright.sync_api import expect, sync_playwright
+
+from test_prompt_cabinet_exam_grid import QuietHandler
+from test_prompt_cabinet_payments import B1, FIXED_NOW_JS, STATE, VANYA, seed
+
+
+def luminance(rgb):
+    channels = [v / 255 for v in rgb[:3]]
+    linear = [v / 12.92 if v <= .04045 else ((v + .055) / 1.055) ** 2.4 for v in channels]
+    return sum(value * weight for value, weight in zip(linear, (.2126, .7152, .0722)))
+
+
+def check_text(page, selector, expected=None):
+    item = page.locator(selector).filter(visible=True).first
+    expect(item).to_be_visible()
+    # Canvas приводит oklch и color-mix к sRGB одинаково в обоих движках.
+    rgb = item.evaluate("""el => {
+      const ctx = document.createElement('canvas').getContext('2d');
+      ctx.fillStyle = getComputedStyle(el).color;
+      ctx.fillRect(0, 0, 1, 1);
+      return Array.from(ctx.getImageData(0, 0, 1, 1).data).slice(0, 3);
+    }""")
+    if expected:
+        assert max(abs(a - b) for a, b in zip(rgb, bytes.fromhex(expected))) <= 3, (selector, rgb, expected)
+    # Снимаем фон под буквами, чтобы учесть стекло, градиент и наложение карточек.
+    image = Image.open(io.BytesIO(item.screenshot(style="*{-webkit-text-fill-color:transparent!important;text-shadow:none!important}"))).convert("RGB")
+    w, h = image.size
+    points = [image.getpixel((int(w*x), int(h*.5))) for x in (.25, .5, .75)]
+    fg = luminance(rgb)
+    worst = min((max(fg, bg) + .05) / (min(fg, bg) + .05) for bg in map(luminance, points))
+    assert worst >= 4.5, (selector, rgb, points, round(worst, 2))
+    return rgb
+
+
+def shot(page, name):
+    if folder := os.environ.get("MATHH_CONTRAST_SHOTS"):
+        path = Path(folder) / (name + ".png")
+        path.parent.mkdir(parents=True, exist_ok=True)
+        page.evaluate("window.scrollTo(0,0)")
+        page.screenshot(path=path, animations="disabled")
+
+
+def run(browser, base, width):
+    data = seed()
+    next(p for p in data["lesson_students"] if p["id"] == "v20")["status"] = "move"
+    STATE["db"] = json.dumps(data)
+    with B1.new_context(browser, bar_open=False) as ctx:
+        ctx.add_init_script(FIXED_NOW_JS)
+        ctx.add_init_script("localStorage.setItem('cabinet:schedule:view','grid')")
+        page = ctx.new_page()
+        page.set_viewport_size({"width":width, "height":840})
+        page.emulate_media(color_scheme="dark", reduced_motion="reduce")
+        page.goto(base + "/cabinet.html#/schedule/2026-11-18")
+        page.evaluate("MathhAccent.set('soc')")
+        planned = '[data-id="L18"] .sc-pt'
+        time_color = check_text(page, planned)
+        assert time_color[1] > time_color[0] + 30, time_color
+        check_text(page, '[data-id="L17"] .sc-pt', bytes(time_color).hex())
+        check_text(page, '[data-id="L20"] .sc-pt', "c6ced5")
+        expect(page.locator('[data-id="L20"] .sc-pt')).to_have_css("text-decoration-line", "line-through")
+        check_text(page, "#scWeekSum", "87d5a4")
+        check_text(page, "#scSteps .sc-step.ok", "a7b9ba")
+        check_text(page, "#scUndo:disabled", "91a6a6")
+        expect(page.locator("#scUndo")).to_be_disabled()
+        expect(page.locator("#scUndo")).to_have_css("opacity", "1")
+        if width > 620:
+            page.locator(planned).scroll_into_view_if_needed()
+            shot(page, "Расписание")
+        for palette, custom in [(None, None), ("custom", "#070707"), ("custom", "#fffde6"), ("eng", None)]:
+            page.evaluate("([id, color]) => MathhAccent.set(id, color)", [palette, custom])
+            check_text(page, planned)
+            check_text(page, "#scLook")
+        page.evaluate("MathhAccent.set('soc')")
+        page.locator('[data-id="L18"] [data-p]').first.click()
+        check_text(page, ".sc-scard .cab-timing-time button", bytes(time_color).hex())
+        page.locator('.sc-scard [data-cab-close]').click()
+        page.locator('.sc-views [data-v="list"]').click()
+        check_text(page, '.rw-row[data-id="L18"] .rw-time', bytes(time_color).hex())
+        for mode in ("tpl", "groups"):
+            page.locator(f'[data-mode="{mode}"]').click()
+            check_text(page, '.sc-modes button:not(.on)', "bdc8c8")
+
+        def visit(tab):
+            page.locator(f'.tabs [data-tab="{tab}"]').click()
+
+        visit("students")
+        check_text(page, ".cs-tbl th", "b8c5c6")
+        check_text(page, ".cs-total b", "87d5a4")
+        check_text(page, "#csAdd")
+        page.goto(base + "/cabinet.html#/students/" + VANYA)
+        check_text(page, 'label[for="cName_in"]', "bdc8c8")
+        check_text(page, "#lesBox .cab-timing-time button", bytes(time_color).hex())
+        visit("payments")
+        check_text(page, "#payGot b", "87d5a4")
+        check_text(page, ".pay-remind-head small", "b8c5c6")
+        if width > 620:
+            shot(page, "Оплаты")
+        visit("stats")
+        check_text(page, "#stIncome small", "b8c5c6")
+        check_text(page, "#stIncome .st-d.up", "87d5a4")
+        visit("settings")
+        check_text(page, "#setBoardHint", "b8c5c6")
+        check_text(page, '#segMin button:not(.on)', "bdc8c8")
+        page.emulate_media(color_scheme="light")
+        expect(page.locator("html")).to_have_attribute("data-theme","light")
+        expect(page.locator("#setBoardHint")).to_have_css("color", "rgb(110, 110, 115)")
+        page.emulate_media(color_scheme="dark")
+        expect(page.locator("html")).to_have_attribute("data-theme","dark")
+        check_text(page, "#setBoardHint", "b8c5c6")
+
+
+if __name__ == "__main__":
+    with ThreadingHTTPServer(("127.0.0.1", 0), partial(QuietHandler, directory=Path(__file__).parent)) as server, sync_playwright() as pw:
+        Thread(target=server.serve_forever, daemon=True).start()
+        for engine, width in [(pw.chromium, 1360), (pw.webkit, 390)]:
+            with engine.launch() as browser:
+                run(browser, f"http://127.0.0.1:{server.server_port}", width)
+                print(f"{engine.name}, {width} px — готово")

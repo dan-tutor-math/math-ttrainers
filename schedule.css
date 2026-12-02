@@ -171,7 +171,7 @@ button.rw-ic:hover{filter:brightness(1.08);border-color:var(--ink);}
 [data-schedule-palette="custom"] .sc-days .rw-row.st-move{--rw-tone:var(--pl-move);}
 [data-schedule-palette="custom"] .sc-days .rw-row:not(.editing,.ev){background-color:color-mix(in srgb,var(--rw-tone,transparent) 60%,transparent);}
 [data-schedule-palette="custom"] .sc-days .rw-row:not(.editing,.ev):hover{background-color:color-mix(in srgb,var(--rw-tone,transparent) 64%,var(--hover-1));}
-html[data-theme="dark"][data-schedule-palette="custom"] .sc-days .rw-row:not(.editing,.ev) .rw-time{color:color-mix(in srgb,var(--ink) 55%,var(--pencil));}
+html[data-theme="dark"][data-schedule-palette="custom"] .sc-days .rw-row:not(.editing,.ev) .rw-time{color:var(--cab-time-text,color-mix(in srgb,var(--ink) 55%,var(--pencil)));}
 
 /* перетаскивание */
 .rw-ghost{position:fixed;left:0;top:0;z-index:300;pointer-events:none;background:var(--pl-open);border-radius:13px;
