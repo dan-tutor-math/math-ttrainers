@@ -6,16 +6,19 @@
 <link rel="icon" href="favicon.ico" sizes="any">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.json">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="theme-color" content="#0B0E1A">
 <script>(function(){try{var t=localStorage.getItem('theme');if(!t){t=window.matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';}document.documentElement.setAttribute('data-theme',t);}catch(e){}})();</script>
 <script src="mathh-accent.js"></script>
 <script src="mathh-theme-profile.js"></script>
 <script src="bg-style.js"></script>
-<script src="home-landscape.js?v=2"></script>
+<script src="home-landscape.js?v=3"></script>
 <!-- предмет ставим на <html> до первого кадра, как тему: от него зависит цвет
      всей страницы, и без этого русский на мгновение мигал бы синим -->
 <script>(function(){var s='math';try{var q=new URLSearchParams(location.search).get('subject');s=q||localStorage.getItem('ogeNav:subject')||'math';}catch(e){}if(!/^(math|rus|soc|eng|phys|inf)$/.test(s))s='math';document.documentElement.setAttribute('data-subject',s);})();</script>
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>Банк заданий — Mathh</title>
 <link rel="preload" href="fonts/onest-cyrillic.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="fonts/montserrat-cyrillic-variable.woff2" as="font" type="font/woff2" crossorigin>
@@ -39,6 +42,11 @@
 .katex{visibility:hidden}
 html.katex-fonts-ready .katex{visibility:visible}
 :root{
+  /* Фон доходит до границ окна, элементы управления остаются внутри вырезов. */
+  --home-safe-top:env(safe-area-inset-top,0px);
+  --home-safe-bottom:env(safe-area-inset-bottom,0px);
+  --home-safe-left:env(safe-area-inset-left,0px);
+  --home-safe-right:env(safe-area-inset-right,0px);
   --font-ui:'Onest',-apple-system,BlinkMacSystemFont,'Helvetica Neue',Arial,sans-serif;
   --font-mono:ui-monospace,-apple-system,'SF Mono',SFMono-Regular,Menlo,Consolas,monospace;
   --bg:#EEF1F7;
@@ -160,15 +168,18 @@ body{
   font-family:var(--font-ui);
   color:var(--pencil);
   min-height:100vh;
-  padding:16px 16px 60px;
+  padding:calc(16px + var(--home-safe-top)) calc(16px + var(--home-safe-right))
+    calc(60px + var(--home-safe-bottom)) calc(16px + var(--home-safe-left));
 }
 .wrap{max-width:760px;margin:0 auto}
 .catalog-centered:has(#navBar[hidden]) .subj-row,.catalog-centered .nav-bar{margin-bottom:0}
 @media(min-height:420px), (min-width:520px) and (max-width:980px) and (orientation:landscape){
   /* Одинаковые поля сохраняют центр окна, а на низком экране шапке остаётся место. */
   .catalog-centered{
-    position:absolute;inset:var(--home-top-space,16px) var(--home-inline-space,16px) auto;
-    min-height:calc(100svh - 2 * var(--home-top-space,16px));
+    position:absolute;inset:calc(var(--home-top-space,16px) + var(--home-safe-top))
+      calc(var(--home-inline-space,16px) + var(--home-safe-right)) auto
+      calc(var(--home-inline-space,16px) + var(--home-safe-left));
+    min-height:calc(100svh - 2 * var(--home-top-space,16px) - var(--home-safe-top) - var(--home-safe-bottom));
     display:grid;grid-template-columns:minmax(0,1fr);align-content:center;
   }
   .catalog-centered .nav-bar{position:static}
@@ -242,7 +253,7 @@ html[data-theme="dark"] .subj-btn.active{color:#fff}
 .nav-subtabs{min-width:0;flex:1;padding:6px;border-radius:16px;}
 .nav-subtabs[hidden],.vb-toggle[hidden]{display:none;}
 @media (min-width:621px) and (max-width:920px){
-  body{--home-inline-space:72px;padding-inline:var(--home-inline-space);}
+  body{--home-inline-space:72px;padding-inline:calc(var(--home-inline-space) + var(--home-safe-left)) calc(var(--home-inline-space) + var(--home-safe-right));}
   .subj-row{margin-inline:0;}
   .subj-bar{display:grid;grid-template-columns:repeat(3,auto);border-radius:24px;}
   .subj-btn{justify-content:center;}
@@ -416,7 +427,7 @@ footer{text-align:center;font-family:var(--font-ui);font-weight:500;color:var(--
 /* панель совместного доступа открывается слева от капсулы меню, а не под
    ней: капсула со списком кнопок занимает правый край сверху вниз.
    body — чтобы перебить стиль, который session-share.js вставляет позже */
-body .ts-share-pop{top:16px;right:calc(16px + var(--lg-menu-w, 48px) + 12px);max-height:calc(100vh - 32px);}
+body .ts-share-pop{top:var(--home-header-top);right:calc(28px + var(--home-safe-right) + var(--lg-menu-w,48px));max-height:calc(100dvh - 32px - var(--home-safe-top) - var(--home-safe-bottom));}
 
 /* ───────── подборка ───────── */
 .basket-toolbar{margin-bottom:14px;}
@@ -526,8 +537,12 @@ html[data-theme="dark"] .vb-toggle{background:var(--tab-accent);color:#111624;}
 }
 /* На широком экране предметы помещаются между знаком Mathh и входом.
    Когда места меньше, у навигации и инструментов своя строка. */
-body{--home-action-height:44px;--home-action-gap:6px}
-.home-topbar{position:fixed;top:16px;left:16px;right:calc(16px + var(--home-action-height) + var(--home-action-gap));height:var(--home-action-height);z-index:200;display:flex;align-items:center;justify-content:space-between;pointer-events:none}
+body{--home-header-top:calc(16px + var(--home-safe-top));--home-action-height:44px;--home-action-gap:6px}
+.home-topbar{position:fixed;top:var(--home-header-top);left:calc(16px + var(--home-safe-left));right:calc(16px + var(--home-safe-right) + var(--home-action-height) + var(--home-action-gap));height:var(--home-action-height);z-index:200;display:flex;align-items:center;justify-content:space-between;pointer-events:none}
+/* Положение метки сессии задаётся в скрипте относительно нижнего края окна. */
+body #smBar{margin-left:var(--home-safe-left);margin-bottom:var(--home-safe-bottom)}
+body .lg-menu{top:var(--home-header-top);right:calc(16px + var(--home-safe-right))}
+body .lg-menu > .field-settings-from-menu{max-height:calc(100dvh - 32px - var(--home-safe-top) - var(--home-safe-bottom));max-width:calc(100vw - var(--lg-menu-w,48px) - 36px - var(--home-safe-left) - var(--home-safe-right))}
 body .lg-menu:not(.is-open){width:var(--home-action-height)}
 body .lg-menu-toggle{width:var(--home-action-height);height:var(--home-action-height);margin:0}
 #homeAccountBtn{height:var(--home-action-height)}
@@ -549,13 +564,22 @@ html[data-theme="dark"]:not([data-mathh-accent]) .home-account-btn:hover{backgro
   .home-brand,.home-brand-dot{transition:color 240ms ease}
   .home-account-btn{transition:background-color 240ms ease}
 }
-body .lg-side{top:76px}
+/* Значки и капсула растут вместе. В низком окне оставляем место под
+   логотипом для всех пяти инструментов и их увеличения при наведении. */
+body .lg-side{
+  top:calc(76px + var(--home-safe-top));left:calc(16px + var(--home-safe-left));
+  --lg-btn-size:clamp(40px, min(20px + 3.2vw, (100dvh - 92px - var(--home-safe-top) - var(--home-safe-bottom)) / 6.6), 60px);
+  --lg-icon-size:calc(var(--lg-btn-size) / 2);
+  gap:calc(var(--lg-btn-size) / 10);
+  padding:calc(var(--lg-btn-size) * .075);
+  border-radius:999px;
+}
 @media(min-width:621px) and (max-width:1180px){
-  body{--home-top-space:80px;padding-top:var(--home-top-space)}
-  .wrap .nav-bar{top:74px}
+  body{--home-top-space:80px;padding-top:calc(var(--home-top-space) + var(--home-safe-top))}
+  .wrap .nav-bar{top:calc(74px + var(--home-safe-top))}
 }
 @media(min-width:621px) and (max-width:980px) and (min-height:501px){
-  body .lg-side{top:16px;left:50%;transform:translateX(-50%);flex-direction:row}
+  body .lg-side{top:var(--home-header-top);left:calc(50% + (var(--home-safe-left) - var(--home-safe-right)) / 2);transform:translateX(-50%);flex-direction:row}
   /* Средние кнопки подписываем под рядом, крайние — за его краями. */
   .lg-side > .lg-btn:not(.boards-toggle):not(.panel-toggle) > .lg-tip{
     left:50%;top:calc(100% + 8px);transform:translateX(-50%);
@@ -565,7 +589,7 @@ body .lg-side{top:76px}
   #ogePrintHome .lg-tip{display:flex;align-items:baseline;gap:8px}
   .lg-side:has(> .lg-btn:focus-visible) > .lg-btn:not(:focus-visible) > .lg-tip,
   .lg-side:not(:has(> .lg-btn:focus-visible)):has(> .lg-btn:hover) > .lg-btn:not(:hover) > .lg-tip{visibility:hidden}
-  body{--home-top-space:120px;padding-top:var(--home-top-space)}
+  body{--home-top-space:120px;padding-top:calc(var(--home-top-space) + var(--home-safe-top))}
 }
 @media(min-width:621px) and (max-width:740px) and (min-height:501px){
   /* Слева от «Досок» мало места для подписи на одной высоте с логотипом. */
@@ -576,21 +600,20 @@ body .lg-side{top:76px}
   .lg-side > .panel-toggle > .lg-tip{top:calc(100% + 8px);transform:none}
 }
 @media(max-width:620px){
-  body{--home-top-space:130px;padding-top:var(--home-top-space)}
-  body .lg-side{top:70px}
-  .wrap .nav-bar{top:126px}
+  body{--home-top-space:130px;padding-top:calc(var(--home-top-space) + var(--home-safe-top))}
+  body .lg-side{top:calc(70px + var(--home-safe-top))}
+  .wrap .nav-bar{top:calc(126px + var(--home-safe-top))}
 }
 @media (min-width:520px) and (max-width:980px) and (max-height:500px) and (orientation:landscape){
-  body{--home-inline-space:72px;--home-top-space:68px;padding:var(--home-top-space) var(--home-inline-space) 32px}
-  body .lg-side{top:68px;flex-direction:column}
-  .wrap .nav-bar{top:var(--home-top-space)}
+  body{--home-inline-space:72px;--home-top-space:68px;padding:calc(var(--home-top-space) + var(--home-safe-top)) calc(var(--home-inline-space) + var(--home-safe-right)) calc(32px + var(--home-safe-bottom)) calc(var(--home-inline-space) + var(--home-safe-left))}
+  body .lg-side{top:calc(68px + var(--home-safe-top));flex-direction:column}
+  .wrap .nav-bar{top:calc(var(--home-top-space) + var(--home-safe-top))}
   .lg-side .lg-tip{left:calc(100% + 12px);top:50%;transform:translateY(-50%)}
   .lg-side :is(:hover,:focus-visible) > .lg-tip{transform:translateY(-50%)}
 }
 @media (min-width:1800px) and (min-height:900px){
   body{--home-action-height:66px}
   #homeAccountBtn{font-size:22.5px;padding-inline:30px}
-  body .lg-side{--lg-btn-size:60px;--lg-icon-size:30px;padding:4.5px;gap:6px;border-radius:36px}
   body .lg-menu-toggle{--lg-icon-size:30px}
   body .lg-menu-glass,body .lg-menu-shadow{border-radius:33px}
 }
@@ -608,7 +631,7 @@ body .lg-side{top:76px}
 #homeAccountError:empty{display:none}
 #homeAccountEmail{overflow-wrap:anywhere;margin:0}
 </style>
-<link rel="stylesheet" href="home-landscape.css?v=2">
+<link rel="stylesheet" href="home-landscape.css?v=3">
 <link rel="stylesheet" href="katex-0.18.5.css" id="katexCss">
 <script src="katex-0.18.5.js"></script>
 </head>

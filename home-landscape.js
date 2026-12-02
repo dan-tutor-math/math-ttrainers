@@ -3,13 +3,14 @@
   const key = 'mathh:experimental-landscape';
   const root = document.documentElement;
   let item;
+  // Оттенки неба и земли взяты у верхнего и нижнего краёв дневного и вечернего кадров.
   const palettes = {
-    math: {name:'Полярная', scene:'winter', ink:'#103849', selected:'24 76 90'},
-    inf: {name:'Лагуна', scene:'lagoon', ink:'#0d3741', selected:'17 76 83'},
-    phys: {name:'Терракота', scene:'canyon', ink:'#462a1e', selected:'109 54 28'},
-    rus: {name:'Багряная', scene:'autumn', ink:'#492333', selected:'111 42 65'},
-    soc: {name:'Луговая', scene:'river', ink:'#17382c', selected:'35 76 53'},
-    eng: {name:'Сумерки', scene:'heather', ink:'#342741', selected:'78 54 103'}
+    math: {name:'Полярная', scene:'winter', sky:['#36505b','#10293c'], ground:['#9dabb8','#3f5a71'], ink:'#103849', selected:'24 76 90'},
+    inf: {name:'Лагуна', scene:'lagoon', sky:['#5a7c98','#5c6369'], ground:['#02394a','#021e27'], ink:'#0d3741', selected:'17 76 83'},
+    phys: {name:'Терракота', scene:'canyon', sky:['#4a6e93','#4f4746'], ground:['#5d5946','#22201c'], ink:'#462a1e', selected:'109 54 28'},
+    rus: {name:'Багряная', scene:'autumn', sky:['#6b7f90','#535b69'], ground:['#52211a','#2c1614'], ink:'#492333', selected:'111 42 65'},
+    soc: {name:'Луговая', scene:'river', sky:['#6183a3','#666154'], ground:['#5c7c21','#2e3117'], ink:'#17382c', selected:'35 76 53'},
+    eng: {name:'Сумерки', scene:'heather', sky:['#41678f','#4f4666'], ground:['#61473d','#2d1924'], ink:'#342741', selected:'78 54 103'}
   };
   window.MathhLandscapePalette = palettes;
 
@@ -22,7 +23,16 @@
     return (sector*60+360)%360;
   }
 
-  let scene = palettes.math.scene;
+  const barColor = document.querySelector('meta[name="theme-color"]');
+  const defaultBarColor = barColor.content;
+  const standalone = matchMedia('(display-mode: standalone)');
+  let palette = palettes.math;
+  function syncBarColor() {
+    const sky = root.style.getPropertyValue('--home-sky');
+    const useSky = (standalone.matches || navigator.standalone) && root.hasAttribute('data-home-landscape') && sky;
+    barColor.content = useSky ? sky : defaultBarColor;
+  }
+  standalone.addEventListener('change', syncBarColor);
   let backdrop;
   let notice;
   let pendingPhoto;
@@ -39,7 +49,7 @@
       return;
     }
     const night = root.dataset.theme === 'dark';
-    const file = 'landscape-' + scene + (night ? '' : '-day') + '.webp';
+    const file = 'landscape-' + palette.scene + (night ? '' : '-day') + '.webp';
     if (backdrop.firstElementChild?.getAttribute('src') === file) {
       clearSceneNotice();
       return;
@@ -68,6 +78,10 @@
     if (pendingPhoto !== photo) return;
     backdrop.replaceChildren(photo);
     backdrop.toggleAttribute('data-night', night);
+    // Системный цвет меняется вместе с готовой фотографией, в том числе после повтора.
+    root.style.setProperty('--home-sky', palette.sky[night ? 1 : 0]);
+    root.style.setProperty('--home-ground', palette.ground[night ? 1 : 0]);
+    syncBarColor();
     clearSceneNotice();
   }
 
@@ -84,10 +98,9 @@
         if (distance < closest) { id = option; closest = distance; }
       }
     }
-    const preset = palettes[id] || palettes.math;
-    scene = preset.scene;
-    root.style.setProperty('--landscape-ink', preset.ink);
-    root.style.setProperty('--landscape-selection', preset.selected);
+    palette = palettes[id] || palettes.math;
+    root.style.setProperty('--landscape-ink', palette.ink);
+    root.style.setProperty('--landscape-selection', palette.selected);
     loadScene();
   }
   syncPalette();
@@ -149,6 +162,7 @@
   function apply(enabled) {
     if (!enabled) window.MathhLandscapePanel?.stop();
     root.toggleAttribute('data-home-landscape', enabled);
+    syncBarColor();
     loadScene();
     window.dispatchEvent(new Event('mathh-home-landscape-change'));
     if (item) {

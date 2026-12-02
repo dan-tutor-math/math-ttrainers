@@ -396,6 +396,59 @@ def check_loading(browser, base, width):
         expect(toggle).to_have_attribute('aria-pressed', 'false')
 
 
+def check_phone_edges(browser, base):
+    with browser.new_context(is_mobile=True, has_touch=True, viewport={'width':390, 'height':844},
+                             reduced_motion='reduce', color_scheme='light') as context:
+        mock_cloud(context)
+        # Playwright запускает вкладку. Для проверки системного цвета моделируем запуск с иконки.
+        context.add_init_script("Object.defineProperty(navigator,'standalone',{value:true})")
+        page = context.new_page()
+        page.goto(base + '/index.html')
+        assert 'viewport-fit=cover' in page.locator('meta[name=viewport]').get_attribute('content')
+        expect(page.locator('meta[name=apple-mobile-web-app-status-bar-style]')).to_have_attribute('content','black-translucent')
+        theme_bar = page.locator('meta[name=theme-color]')
+        original = theme_bar.get_attribute('content')
+        page.locator('#lgMenuToggle').click()
+        toggle = page.locator('#homeLandscapeToggle')
+        toggle.click()
+        expect_photo(page, 'landscape-winter-day.webp')
+        page.locator('#menuFieldSettings').click()
+        page.get_by_role('radio', name='Сумерки', exact=True).check()
+        expect_photo(page, 'landscape-heather-day.webp')
+        expect(theme_bar).to_have_attribute('content', '#41678f')
+        page.keyboard.press('Escape')
+        page.keyboard.press('Escape')
+        cdp = context.new_cdp_session(page) if browser.browser_type.name == 'chromium' else None
+        for w,h,top,right,bottom,left in ((390,844,47,0,34,0), (412,915,26,0,24,0), (844,390,0,47,21,47)):
+            page.set_viewport_size({'width':w,'height':h})
+            insets = dict(top=top,right=right,bottom=bottom,left=left)
+            if cdp:
+                cdp.send('Emulation.setSafeAreaInsetsOverride', {'insets':insets})
+            else:
+                page.evaluate("""insets=>{for(const [edge,n] of Object.entries(insets))
+                    document.documentElement.style.setProperty('--home-safe-'+edge,n+'px')}""", insets)
+            assert page.locator('#homeSceneBackdrop img').bounding_box() == dict(x=0,y=0,width=w,height=h)
+            for sel in ('#homeBrand','#homeAccountBtn','#lgMenuToggle','.lg-side','#subjBar'):
+                b = page.locator(sel).bounding_box()
+                assert b['x'] >= left and b['y'] >= top and b['x']+b['width'] <= w-right+1 and b['y']+b['height'] <= h-bottom+1, (sel,b,insets)
+            page.locator('#lgMenuToggle').click()
+            page.locator('#menuFieldSettings').click()
+            panel = page.get_by_role('region',name='Настройки')
+            b = panel.bounding_box()
+            assert b['x'] >= left and b['y'] >= top and b['y']+b['height'] <= h-bottom
+            page.locator('#fieldTheme input[value=dark]').check()
+            expect_photo(page, 'landscape-heather.webp')
+            expect(theme_bar).to_have_attribute('content', '#4f4666')
+            page.locator('#fieldTheme input[value=light]').check()
+            expect_photo(page, 'landscape-heather-day.webp')
+            page.keyboard.press('Escape')
+            page.keyboard.press('Escape')
+            screenshot(page, f'{browser.browser_type.name}-Края-{w}x{h}')
+        page.locator('#lgMenuToggle').click()
+        toggle.click()
+        expect(theme_bar).to_have_attribute('content', original)
+
+
 def check_day_and_evening(browser, base):
     with browser.new_context(color_scheme='light', reduced_motion='reduce') as context:
         mock_cloud(context)
@@ -577,6 +630,7 @@ if __name__ == "__main__":
                 check_motion(browser, base)
                 check_subject_switches(browser, base)
                 check_loading(browser, base, 390 if engine.name == "webkit" else 1440)
+                check_phone_edges(browser, base)
                 check_day_and_evening(browser, base)
                 for mobile in (False, True):
                     check(browser, base, mobile)

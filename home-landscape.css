@@ -22,6 +22,9 @@
 }
 
 @media screen {
+  html[data-home-landscape] {
+    background: var(--home-sky, var(--bg)) linear-gradient(var(--home-sky, var(--bg)), var(--home-ground, var(--bg))) fixed;
+  }
   html[data-home-landscape] body {
     isolation: isolate;
     --home-glass-alpha: calc(1 - var(--home-glass-transparency, .47));

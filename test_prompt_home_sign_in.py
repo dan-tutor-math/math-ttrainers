@@ -148,6 +148,37 @@ def header(page, width, account_label="Войти"):
     assert min(brand_box["y"] + brand_box["height"], account_box["y"] + account_box["height"]) > max(brand_box["y"], account_box["y"]), width
 
 
+def toolbar_sizes(browser, base):
+    with browser.new_context(reduced_motion="reduce") as ctx:
+        mock_cloud(ctx)
+        page = ctx.new_page()
+        page.goto(base + "/index.html")
+        for landscape in (False, True):
+            if landscape:
+                page.locator("#lgMenuToggle").click()
+                page.locator("#homeLandscapeToggle").click()
+                page.keyboard.press("Escape")
+            buttons = page.locator(".lg-side > .lg-btn")
+            expect(buttons).to_have_count(5)
+            previous = 0
+            for width in (390, 620, 621, 768, 980, 981, 1024, 1180, 1280, 1440, 1650, 1799, 1800, 1920, 2560):
+                page.set_viewport_size({"width": width, "height": 900})
+                sizes = buttons.evaluate_all("""items => items.map(b => [
+                    b.getBoundingClientRect().width, b.querySelector('svg').getBoundingClientRect().width
+                ])""")
+                side, icon = sizes[0]
+                assert all(size == sizes[0] for size in sizes) and abs(icon * 2 - side) < .1, sizes
+                assert previous <= side <= 60 and (not previous or side - previous <= 7), (width, sizes)
+                assert side == 60 if width >= 1280 else side >= 40
+                previous = side
+            for width, height in ((1800, 899), (1650, 1000), (1440, 500), (1024, 400), (844, 390), (568, 320)):
+                page.set_viewport_size({"width": width, "height": height})
+                box = page.locator(".lg-side").bounding_box()
+                assert box['y'] >= 0 and box['y'] + box['height'] <= height
+                if width >= 1440:
+                    expect(buttons.first).to_have_css('width', '60px')
+
+
 def centered_hints(page, width):
     buttons = page.locator(".lg-side > .lg-btn")
     obstacles = page.locator(".lg-side > .lg-btn, #homeBrand, #homeAccountBtn, #lgMenuToggle, #subjBar")
@@ -626,6 +657,7 @@ if __name__ == "__main__":
     with site() as base, sync_playwright() as pw:
         browser = getattr(pw, os.environ.get("MATHH_BROWSER", "chromium")).launch()
         try:
+            toolbar_sizes(browser, base)
             catalog_motion(browser, base)
             exam_subject_switch(browser, base)
             test_home(browser, base)
