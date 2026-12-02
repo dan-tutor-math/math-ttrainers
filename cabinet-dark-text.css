@@ -31,9 +31,17 @@ html[data-theme="dark"] {
   .sc-day.today .sc-dh :is(b,span), .sc-gday.today > b + span,
   .sc-dacts .sc-da:is([data-dact="copy"],[data-dact="paste"]), .sc-step.run,
   .rw-add.rw-add-visible, .si-who, .cst-d.st-plan,
-  .pay-overdue-list a, .pay-remind-row .nm, .pay-archive .nm {
+  .sp-pay a, .pay-overdue-list a, .pay-remind-row .nm, .pay-archive .nm {
     color: var(--cab-action-text);
   }
+
+  /* Непрозрачный фон ограничивает яркость плашки и на белом акценте. */
+  #scToday[aria-current] {
+    background: color-mix(in srgb, var(--cab-accent-hue) 6%, var(--card));
+    color: var(--cab-time-text);
+  }
+  .sc-av { color: #bed6ff; }
+  .btn.danger { color: #ffaba4; }
 
   .sc-plate:not(.st-skip,.st-move) .sc-pt, .rw-time, .rw-in-time,
   .sc-hv, .cab-timing-time button {

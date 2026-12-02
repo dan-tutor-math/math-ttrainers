@@ -76,14 +76,21 @@ def run(browser, base, width):
         if width > 620:
             page.locator(planned).scroll_into_view_if_needed()
             shot(page, "Расписание")
-        for palette, custom in [(None, None), ("custom", "#070707"), ("custom", "#fffde6"), ("eng", None)]:
+        for palette, custom in ([(None, None)] + [(key, None) for key in ("math", "inf", "phys", "rus", "soc", "eng")]
+                                + [("custom", shade) for shade in ("#000000", "#ffffff", "#ffff00", "#902bbd")]):
             page.evaluate("([id, color]) => MathhAccent.set(id, color)", [palette, custom])
             check_text(page, planned)
             check_text(page, "#scLook")
+            check_text(page, "#scToday[aria-current]")
         page.evaluate("MathhAccent.set('soc')")
         page.locator('[data-id="L18"] [data-p]').first.click()
         check_text(page, ".sc-scard .cab-timing-time button", bytes(time_color).hex())
-        page.locator('.sc-scard [data-cab-close]').click()
+        page.evaluate("MathhAccent.set('custom', '#ffffff')")
+        check_text(page, ".sc-av")
+        page.locator('.sc-scard [data-openl]').click()
+        check_text(page, ".sp-pay a")
+        page.keyboard.press("Escape")
+        page.evaluate("MathhAccent.set('soc')")
         page.locator('.sc-views [data-v="list"]').click()
         check_text(page, '.rw-row[data-id="L18"] .rw-time', bytes(time_color).hex())
         for mode in ("tpl", "groups"):
@@ -100,6 +107,9 @@ def run(browser, base, width):
         page.goto(base + "/cabinet.html#/students/" + VANYA)
         check_text(page, 'label[for="cName_in"]', "bdc8c8")
         check_text(page, "#lesBox .cab-timing-time button", bytes(time_color).hex())
+        page.evaluate("MathhAccent.set('custom', '#ffffff')")
+        check_text(page, "#cArch")
+        page.evaluate("MathhAccent.set('soc')")
         visit("payments")
         check_text(page, "#payGot b", "87d5a4")
         check_text(page, ".pay-remind-head small", "b8c5c6")
