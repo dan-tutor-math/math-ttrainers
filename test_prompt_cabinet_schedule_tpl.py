@@ -558,6 +558,23 @@ def main():
         pp.on("pageerror", lambda e: errors.append("phone: " + str(e)))
         signed_in(pp)
         open_schedule(pp)
+        for width in (320, 375, 390):
+            pp.set_viewport_size({"width": width, "height": 800})
+            check(f"G {width}: обе строки меню помещаются, у вкладок компактная высота", pp.evaluate("""() => {
+              const modes = [...document.querySelectorAll('.sc-modes button')];
+              const tabs = [...document.querySelectorAll('#tabs a:not(.cab-settings-link)')];
+              const fits = buttons => buttons.every(b => {
+                const r = b.getBoundingClientRect();
+                const label = document.createRange();
+                label.selectNodeContents(b);
+                const t = label.getBoundingClientRect();
+                return r.top === buttons[0].getBoundingClientRect().top && r.left >= 0 && r.right <= innerWidth &&
+                  t.left >= r.left && t.right <= r.right && label.getClientRects().length === 1;
+              });
+              return modes.length === 3 && fits(modes) && tabs.length === 4 && fits(tabs) &&
+                tabs.every(b => b.getBoundingClientRect().height === 36);
+            }"""))
+        pp.set_viewport_size({"width": 375, "height": 800})
         for m_ in ("tpl", "groups"):
             pp.click(f".sc-modes button[data-mode={m_}]")
             pp.wait_for_timeout(150)

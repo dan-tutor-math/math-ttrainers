@@ -1351,6 +1351,8 @@ function dtbShowBuildBar(){
     '<button type="button" data-sh="exit" class="txt" title="Выйти из показа (Esc)">Выйти</button>';
   const cabinet = document.querySelector('.bd-topbar .cabinet-link');
   if (cabinet) bar.prepend(cabinet.cloneNode(true));
+  const home = document.querySelector('.bd-topbar [data-board-home]');
+  if (home) bar.prepend(home.cloneNode(true));
   (document.getElementById('screenBoard') || document.body).appendChild(bar);
   bar.addEventListener('click', (e) => {
     const b = e.target.closest('button');

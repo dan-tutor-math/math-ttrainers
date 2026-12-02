@@ -951,7 +951,17 @@
   }
   $('edBoard').onclick = saveAsBoard;
 
-  $('edBack').onclick = async () => { commitText(); await flushSave(); location.href = 'notes.html'; };
+  async function leaveEditor(url) {
+    commitText();
+    await flushSave();
+    location.href = url;
+  }
+  $('edBack').onclick = () => leaveEditor('notes.html');
+  $('edHome').onclick = (event) => {
+    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    event.preventDefault();
+    leaveEditor(event.currentTarget.href);
+  };
 
   async function openEditor(id) {
     session = await NS.getSession(id);

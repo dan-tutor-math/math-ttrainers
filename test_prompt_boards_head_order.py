@@ -53,11 +53,11 @@ def main():
         assert page.get_attribute('#blKindSwitch [data-kind="boards"]', "aria-selected") == "true"
         print("ok переключатель работает")
         page.click("#blCreateBoard")
-        home = page.get_by_role("link", name="Выход на главную", exact=True)
+        home = page.get_by_role("link", name="На главную", exact=True)
         for width in (1200, 390):
             page.set_viewport_size({"width": width, "height": H})
             home.click(trial=True)
-            assert home.get_attribute("title") == "Выход на главную"
+            assert home.get_attribute("title") == "На главную"
             assert page.locator("#bdBack + [data-board-home]").is_visible()
         page.click("#bdBack")
         page.get_by_role("link", name="На главную", exact=True).click()

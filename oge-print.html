@@ -26,7 +26,8 @@
 .print-set header,.task-heading{display:flex;align-items:center;gap:12px;justify-content:space-between;flex-wrap:wrap}
 .print-set header{padding:0 0 20px;border-bottom:1px solid var(--grid)}
 .print-set h1{text-align:left;margin:0}
-.print-set .back{display:inline-block;margin:0 0 22px;color:var(--ink);text-decoration:none;font-weight:600;font-size:14px}
+.print-nav{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:22px}
+.print-set .back{display:inline-block;color:var(--ink);text-decoration:none;font-weight:600;font-size:14px}
 .print-set .back:hover{text-decoration:underline}
 .print-set .scope,.print-set .summary{color:var(--muted-3);font-size:14px}
 .print-set .scope{margin:5px 0 0}
@@ -42,10 +43,15 @@
   #printList>li{padding:14px}
 }
 </style>
+<link rel="stylesheet" href="cabinet-nav.css">
+<script defer src="cabinet-nav.js"></script>
 </head>
 <body>
 <main class="print-set">
-<a class="back" href="index.html?subject=math&amp;exam=oge">← К заданиям ОГЭ</a>
+<nav class="print-nav" aria-label="Навигация">
+  <a data-cabinet-after="" data-workspace-home href="index.html">На главную</a>
+  <a class="back" href="index.html?subject=math&amp;exam=oge">← К заданиям ОГЭ</a>
+</nav>
 <header>
   <div><h1>Подборка для печати</h1><p class="scope">ОГЭ по математике · №6–19</p></div>
   <button class="btn" id="openPrint" disabled>Скачать PDF</button>

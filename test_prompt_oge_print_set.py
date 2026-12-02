@@ -72,7 +72,7 @@ def main():
         home.goto(works.BASE + '/index.html?subject=math&exam=oge')
         home.click('#ogePrintHome')
         assert home.locator('#openPrint').is_disabled()
-        assert home.locator('#printNote').is_visible()
+        home.locator('#printNote').wait_for(state='visible')
         home.locator('.back').click()
         home.locator('#ogePrintHome').wait_for(state='visible')
         home.click('.subj-btn[data-id="rus"]')

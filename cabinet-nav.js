@@ -1,8 +1,23 @@
-/* Переход из рабочих разделов Mathh в личный кабинет. */
+/* Общая навигация рабочих разделов Mathh. */
 (() => {
   const query = new URLSearchParams(location.search);
   // У встроенного задания своя внешняя панель. На сцене ученика показывается только урок.
-  if (window !== window.top || query.get('embed') === '1' || query.get('card') === '1' || window.__boardViewer) return;
+  if (window !== window.top || query.get('embed') === '1' || query.get('card') === '1' || window.__boardViewer) {
+    for (const link of document.querySelectorAll('[data-workspace-home]')) link.hidden = true;
+    return;
+  }
+
+  function showHomeIcon(link) {
+    // Обработчики совместного урока привязаны к самой ссылке.
+    link.classList.add('workspace-home');
+    link.title = 'На главную';
+    link.setAttribute('aria-label', link.title);
+    link.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><use href="workspace-home.svg#door"/></svg>';
+  }
+
+  for (const link of document.querySelectorAll('a.home-btn, [data-board-home], [data-workspace-home], a[data-cabinet-after][href="index.html"]')) {
+    showHomeIcon(link);
+  }
 
   function cabinetLink(position = '') {
     const link = document.createElement('a');
@@ -23,5 +38,11 @@
     const home = document.querySelector('a.home-btn');
     if (home) home.after(cabinetLink(home.closest('.corner-nav') ? '' : 'corner'));
   }
-  document.querySelector('#authGate .ag-card')?.append(cabinetLink());
+  const gate = document.querySelector('#authGate .ag-card');
+  if (gate) {
+    const home = document.createElement('a');
+    home.href = 'index.html';
+    showHomeIcon(home);
+    gate.append(home, cabinetLink());
+  }
 })();

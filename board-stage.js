@@ -158,13 +158,12 @@
     TS.mountShareButton();
 
     // «На главную» — через сессию, чтобы ученики вернулись следом
-    for (const link of document.querySelectorAll('[data-board-home]')) {
-      link.addEventListener('click', (e) => {
-        if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
-        e.preventDefault();
-        TS.navigateTo('index.html');
-      });
-    }
+    // Панель показа слайдов создаётся уже после подключения к сессии.
+    document.addEventListener('click', (e) => {
+      if (!e.target.closest('[data-board-home]') || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+      e.preventDefault();
+      TS.navigateTo('index.html');
+    });
 
     // Части доски и картинок — по одной, в темпе сети (см. вверху файла);
     // живое (штрих, вид, правки) идёт мимо этой очереди, сразу: оно мелкое.

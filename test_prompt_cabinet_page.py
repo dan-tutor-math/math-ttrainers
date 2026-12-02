@@ -19,7 +19,7 @@ localStorage, доказывает хранение на сервере. Пра�
   D. настройки: привязка сессии, подписи, даты/счётчик, длительность (в т.ч.
      своя) — после перезагрузки с пустым localStorage значения те же (с сервера);
   E. «Расписание» открывается (подробно — test_prompt_cabinet_schedule.py);
-  F. главная: четвёртой в капсуле кнопка «Кабинет» ведёт на кабинет;
+  F. переходы с главной в кабинет и из кабинета к доскам;
   G. на узком экране вкладки в одну строку, палитры разделены по аккаунтам;
   H. первый вход по почте из списка, установка общего пароля и один вход с досками.
 
@@ -343,7 +343,11 @@ def main():
         page.click(".seg[data-set=sessionBind] button[data-v=tab]")
         page.click(".seg[data-set=labels] button[data-v=hide_solved]")
         page.uncheck("#setDates")
-        page.click("#segMin button[data-v='90']")
+        # «Сохранено» может ещё относиться к предыдущему переключателю.
+        with page.expect_response(lambda r: r.url == "https://fakesb.test/db" and r.request.method == "POST"
+                                  and any(row["settings"].get("lessonMin") == 90 for row in
+                                          json.loads(r.request.post_data)["teacher_settings"])):
+            page.click("#segMin button[data-v='90']")
         page.wait_for_function("() => document.getElementById('saveNote').textContent === 'Сохранено'", timeout=5000)
         srv = [r for r in db()["teacher_settings"] if r["owner"] == TEACHER["id"]]
         check("D2 настройки на сервере одной строкой",
@@ -417,11 +421,25 @@ def main():
         page2.goto(f"{BASE}/index.html")
         page2.wait_for_selector(".lg-side")
         labels = page2.eval_on_selector_all(".lg-side > a, .lg-side > button", "els => els.map(e => e.getAttribute('aria-label'))")
-        check("F1 «Кабинет» четвёртой в капсуле (после Подборки, Досок, Работ)", labels[:4] == ["Доски", "Работы", "Кабинет", "Панель для доски"], str(labels))
+        check("F1 порядок ссылок в боковом меню главной", labels[:5] == ["Доски", "Работы", "Подборка для печати", "Кабинет", "Панель для доски"], str(labels))
         check("F2 значок кабинета нарисован", page2.evaluate("() => !!document.getElementById('mi-cabinet')"))
+        boards_icon = page2.locator(".boards-toggle use").get_attribute("href")
         page2.click(".cabinet-toggle")
         page2.wait_for_url("**/cabinet.html**")
         check("F3 кнопка ведёт на кабинет — в расписание", page2.url.endswith("cabinet.html#/schedule"), page2.url)
+
+        settings = page2.get_by_role("link", name="Настройки", exact=True)
+        check("F3а на компьютере настройки подписаны в общей строке",
+              settings.locator("span").is_visible() and not settings.locator("svg").is_visible() and
+              settings.bounding_box()["y"] == page2.locator('#tabs [data-tab="schedule"]').bounding_box()["y"])
+        boards = page2.get_by_role("link", name="Доски", exact=True)
+        check("F4 у досок тот же значок, что на главной", boards.locator("use").get_attribute("href") == boards_icon and
+              boards.locator("use").evaluate("icon => icon.getBBox().width > 0"))
+        boards.click()
+        page2.wait_for_url(f"{BASE}/boards.html")
+        page2.locator("#blKindSwitch").wait_for(state="visible")
+        page2.go_back()
+        check("F5 после перехода к доскам можно вернуться в расписание", page2.url.endswith("cabinet.html#/schedule"))
 
         # ── G. телефон без прокрутки вбок
         ph = new_context(browser, viewport={"width": 375, "height": 800})
@@ -437,14 +455,22 @@ def main():
         pp.wait_for_selector("#cSave")
         check("G1 телефон 375: карточка без прокрутки вбок", pp.evaluate("() => document.documentElement.scrollWidth <= window.innerWidth"))
         pp.set_viewport_size({"width": 320, "height": 800})
-        check("G2 телефон 320: все вкладки и стрелка видны в одной строке", pp.evaluate("""() => {
+        check("G2 телефон 320: шестерёнка справа вверху, четыре равные вкладки ниже", pp.evaluate("""() => {
           const nav = document.querySelector('#tabs');
-          const links = [...nav.querySelectorAll('a')];
-          return nav.scrollWidth === nav.clientWidth &&
-            links.every(link => link.getBoundingClientRect().top === links[0].getBoundingClientRect().top &&
-              link.getBoundingClientRect().right <= innerWidth);
+          const settings = nav.querySelector('[data-tab=settings]');
+          const home = document.querySelector('[data-workspace-home]').getBoundingClientRect();
+          const gear = settings.getBoundingClientRect();
+          const row = [...nav.querySelectorAll('a:not([data-tab=settings])')].map(a => a.getBoundingClientRect());
+          return settings.querySelector('svg').getBoundingClientRect().width > 0 &&
+            !settings.querySelector('span').getClientRects().length && gear.top === home.top &&
+            Math.abs(gear.right - nav.getBoundingClientRect().right) <= 1 &&
+            row.length === 4 && row.every(r => r.top > gear.bottom && r.top === row[0].top &&
+              Math.abs(r.width - row[0].width) < 1 && r.right <= innerWidth);
         }"""))
-        pp.click("#tabs a[data-tab=settings]")
+        pp.get_by_role("link", name="Настройки", exact=True).click()
+        pp.locator("#tabSettings").wait_for(state="visible")
+        check("G2а шестерёнка открыла настройки и отмечена как текущий раздел",
+              pp.is_visible("#tabSettings") and pp.get_attribute("#tabs a[data-tab=settings]", "aria-current") == "page")
         pp.wait_for_function("() => document.querySelector('#cabPalettes button[data-palette=phys]').ariaPressed === 'true'")
         pp.click("#cabAccount summary")
         check("G3 телефон 320: аккаунт и настройки без прокрутки вбок",

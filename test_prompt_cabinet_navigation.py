@@ -1,5 +1,6 @@
-"""Переход в кабинет из рабочих разделов, на компьютере и узком экране."""
+"""Общие переходы на главную и в кабинет из рабочих зон, на компьютере и телефоне."""
 import json
+import re
 from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -34,7 +35,26 @@ def clickable(control):
     assert not problem, f"Кнопка за краем или перекрыта: {control}, {problem}"
 
 
+def check_home(page):
+    link = page.get_by_role("link", name="На главную", exact=True)
+    expect(link).to_have_count(1)
+    clickable(link)
+    expect(link).to_have_attribute("title", "На главную")
+    icon = link.locator("svg use")
+    expect(icon).to_have_attribute("href", "workspace-home.svg#door")
+    # getBBox у use пуст, если браузер не смог загрузить сам рисунок.
+    page.wait_for_function("""() => [...document.querySelectorAll('a.workspace-home use')].some(icon =>
+        icon.getBoundingClientRect().width > 0 && icon.getBBox().height > 0)""")
+    return link
+
+
+def go_home(page, base):
+    check_home(page).click()
+    expect(page).to_have_url(re.compile(re.escape(base) + r"/index\.html(?:[?#].*)?$"))
+
+
 def check_link(page, base, icon_size=None):
+    check_home(page)
     link = page.get_by_role("link", name="Кабинет", exact=True)
     expect(link).to_have_count(1)
     clickable(link)
@@ -50,6 +70,7 @@ def check_link(page, base, icon_size=None):
     cabinet = opened.value
     expect(cabinet).to_have_url(base + "/cabinet.html#/schedule")
     expect(cabinet.locator("#auGo")).to_be_visible()
+    check_home(cabinet)
     cabinet.close()
     assert page.url == source
 
@@ -79,6 +100,7 @@ def check_boards(page, base):
     page.evaluate("dtbShowStart()")
     expect(page.locator("#dtbShowBar")).to_be_visible()
     check_link(page, base)
+    go_home(page, base)
 
 
 def check_sections(page, base):
@@ -97,6 +119,18 @@ def check_sections(page, base):
     page.locator("#slNew").click()
     expect(page.locator("#edBack")).to_be_visible()
     check_link(page, base)
+    editor_url = page.url
+    if page.viewport_size["width"] == 1280:
+        page.locator("#pgAdd").click()
+        page.locator('[data-tool="text"]').click()
+        point = page.evaluate("window.__notesEditor.toScreen({x:1200, y:1000})")
+        page.mouse.click(point["x"], point["y"])
+        page.locator(".txt-edit").fill("Текст перед выходом")
+    go_home(page, base)
+    if page.viewport_size["width"] == 1280:
+        page.goto(editor_url)
+        page.wait_for_function("""() => window.__notesEditor?.state().pages.some(p =>
+          p.objects.some(o => o.content === 'Текст перед выходом'))""")
 
 
 def check_teacher_schedule(browser, base):
@@ -111,6 +145,10 @@ def check_teacher_schedule(browser, base):
     cabinet = opened.value
     expect(cabinet.locator("#tabSchedule")).to_be_visible()
     expect(cabinet.locator('.rw-row[data-id="L17"]')).to_be_visible()
+    for tab in ["students", "settings", "schedule"]:
+        cabinet.locator(f'#tabs [data-tab="{tab}"]').click()
+        check_home(cabinet)
+    go_home(cabinet, base)
     ctx.close()
     print("Готово — у вошедшего преподавателя открылось расписание с тестовым занятием.")
 
@@ -126,14 +164,18 @@ def check_page_coverage(page, base):
         expect(link).to_have_count(1)
         expect(link).to_have_attribute("href", "cabinet.html#/schedule")
         clickable(link)
+        if name != "index.html":
+            go_home(page, base)
     print(f"Кнопка доступна на {len(pages)} страницах, включая старые ссылки.")
 
 
 def check_embedded(page, base):
     page.goto(base + "/addition_embed.html?embed=1")
-    expect(page.locator(".cabinet-link")).to_have_count(0)
+    expect(page.locator(".cabinet-link, .workspace-home")).to_have_count(0)
+    page.goto(base + "/work.html?embed=1")
+    expect(page.locator("[data-workspace-home]")).to_be_hidden()
     page.goto(base + "/boards.html?s=TEST")
-    expect(page.locator(".cabinet-link")).to_have_count(0)
+    expect(page.locator(".cabinet-link, .workspace-home")).to_have_count(0)
     page.goto(base + "/notes.html")
     with page.expect_event("framenavigated", predicate=lambda frame: frame.url.endswith("/oge6.html")):
         page.evaluate("""() => {
@@ -142,7 +184,7 @@ def check_embedded(page, base):
         }""")
     frame = page.frames[1]
     frame.wait_for_load_state()
-    expect(frame.locator(".cabinet-link")).to_have_count(0)
+    expect(frame.locator(".cabinet-link, .workspace-home")).to_have_count(0)
 
 
 def run():

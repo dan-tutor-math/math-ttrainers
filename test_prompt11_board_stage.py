@@ -423,7 +423,7 @@ def run_main(browser):
                     " && document.getElementById('bdViewerWait').classList.contains('hidden'); }", 8000)
     check("F: открыл другую доску — ученик видит её", ok)
     check("F: на доске без настройки у ученика обычная клетка", f.evaluate("getCurrentBoard().gridPattern === 'grid'"))
-    teacher.get_by_role("link", name="Выход на главную", exact=True).click()
+    teacher.get_by_role("link", name="На главную", exact=True).click()
     teacher.wait_for_url("**/index.html")
     ok = wait_js(student, """() => { const f = __stageActiveFrame(); try {
         return f.contentWindow.location.pathname.endsWith('/index.html') && !f.classList.contains('waiting'); } catch (e) { return false; } }""", 10000)

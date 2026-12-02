@@ -91,7 +91,6 @@
     if (countEl) countEl.textContent = on ? 'задание ' + (Math.max(rec().pos, 0) + 1) : '';
   }
 
-  const ICON_HOME = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="M16 17l-5-5 5-5"/><path d="M11 12h10"/></svg>';
   const ICON_BACK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5"/><path d="M12 19l-7-7 7-7"/></svg>';
   // те же правила, что у угла в oge1_5.html; position:relative вместо static
   // на узком экране — чтобы холст доски (z-index:2) не накрывал кнопки
@@ -147,7 +146,7 @@
     nav.id = 'cornerNav';
     home.before(nav);
     nav.appendChild(home);
-    home.innerHTML = ICON_HOME + 'Все задания';
+    if (!home.classList.contains('workspace-home')) home.textContent = 'Все задания';
     const types = document.createElement('button');
     types.type = 'button';
     types.className = 'back-btn';

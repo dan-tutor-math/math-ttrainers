@@ -2,7 +2,7 @@
 Задача 54: экран задания в тренажёрах ОГЭ математики — как в русском.
 
 Для каждой страницы из аргументов (без аргументов — все из PAGES):
-  1. в левом верхнем углу «Все задания» и «Все типы»; «Все типы» видна только
+  1. в левом верхнем углу «На главную» и «Все типы»; «Все типы» видна только
      на экране задания и ведёт к выбору типов, как «← все типы» в шапке;
   2. в шапке «◀ Предыдущее задание / Следующее задание ▶» рядом с типами;
      «◀» недоступна, пока листать назад некуда;
@@ -105,7 +105,7 @@ def run_page(browser, slug):
     open_first_type(page, slug)
 
     # 1. угол
-    check(f"{slug}: угол есть, «Все задания» в нём", page.evaluate(
+    check(f"{slug}: угол есть, «На главную» в нём", page.evaluate(
         "!!document.querySelector('#cornerNav #homeBtn')"))
     types_sel = "#cornerTypesBtn" if slug != "oge1_5" else "#cornerNav #backBtn"
     check(f"{slug}: «Все типы» в углу видна на экране задания", visible(page, types_sel))
@@ -263,8 +263,8 @@ def run_1_5(browser):
             page.locator('.mode-card[data-id="tire_set1"]').click()
             nav = page.locator("#taskArea .type-nav #tasksetNav")
             nav.wait_for()
-            check(f"oge1_5/{width}: угол «Все задания / Все типы»",
-                  page.inner_text("#homeBtn").strip() == "Все задания"
+            check(f"oge1_5/{width}: угол «На главную / Все типы»",
+                  page.get_attribute("#homeBtn", "aria-label") == "На главную"
                   and page.inner_text("#backBtn").strip() == "Все типы")
             check(f"oge1_5/{width}: кнопки заданий рядом с кнопками типов",
                   nav.locator("#prevTaskBtn").is_visible() and nav.locator("#nextTaskBtn").is_visible()
