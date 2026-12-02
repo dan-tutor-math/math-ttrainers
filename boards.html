@@ -2148,8 +2148,7 @@ function resolveBasketTexInHtml(html){
      до boards-core.js, который заводит сторону доски -->
 <script src="board-link.js"></script>
 <script src="qr-mini.js"></script>
-<!-- №108: клавиатура ответа у живых заданий (√ / ± ;) и строка «читается так»;
-     до boards-core.js — тот цепляет её к каждому полю ответа -->
+<!-- Панель ответа загружается до первого поля живого задания. -->
 <script src="board-answer-pad.js"></script>
 <!-- Промпт №16: «Сохранить как доску» из конспекта — доска ждёт в ogeNotesDB, забираем её при запуске -->
 <script src="notes-store.js"></script>

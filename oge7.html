@@ -321,23 +321,7 @@ h1{font-family:var(--font-ui);font-weight:700;letter-spacing:-.02em;font-size:cl
 .back-btn:hover{border-color:var(--ink)}
 .task-title{font-family:var(--font-ui);font-weight:600;font-size:15px;color:var(--muted-3)}
 .corner{font-family:var(--font-ui);font-weight:500;display:flex;flex-wrap:wrap;row-gap:6px;align-items:center;gap:10px;}
-/* ─── плавающая клавиатура ─── */
-.keypad{display:grid;grid-template-columns:repeat(3, 44px);gap:6px;}
-.keypad button{width:44px;height:40px;border:1px solid var(--glass-border);border-radius:12px;background:var(--glass);backdrop-filter:blur(14px) saturate(160%);-webkit-backdrop-filter:blur(14px) saturate(160%);color:var(--ink);font-family:var(--font-mono);font-size:18px;cursor:pointer;touch-action:manipulation;}
-.keypad button:active{background:var(--hl);}
-.keypad button.kp-minus{color:var(--teacher);font-weight:700;}
-.keypad button.kp-back{font-size:15px;color:var(--muted-6);}
-.keypad button.kp-comma{font-weight:700;color:var(--ink);}
 /* запятая встала слева от «Ввод» (как в ОГЭ №10), поэтому «Ввод» теперь на две колонки */
-.keypad button.kp-enter{grid-column:span 2;width:auto;height:38px;font-family:var(--font-ui);font-weight:600;font-size:14px;background:var(--ink);color:#fff;border-color:var(--ink);}
-.keypad button.kp-enter:active{background:var(--ink-active);}
-.keypad-float{position:fixed;top:160px;right:16px;background:var(--glass-strong);backdrop-filter:blur(24px) saturate(180%);-webkit-backdrop-filter:blur(24px) saturate(180%);border:1px solid var(--glass-border);border-radius:20px;padding:12px;box-shadow:inset 0 1px 0 var(--glass-inset), var(--shadow);z-index:50;}
-.keypad-close{position:absolute;top:-11px;right:-11px;width:26px;height:26px;border-radius:50%;background:var(--teacher);color:#fff;border:2px solid #fff;font-size:14px;line-height:1;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:transform .15s;}
-.keypad-close:active{transform:scale(.9)}
-.keypad-drag-handle{position:absolute;top:-11px;left:-11px;width:26px;height:26px;border-radius:50%;background:var(--ink);color:#fff;border:2px solid #fff;font-size:12px;line-height:1;cursor:grab;display:flex;align-items:center;justify-content:center;touch-action:none;}
-.keypad-drag-handle:active{cursor:grabbing;}
-.keypad-toggle{position:fixed;top:160px;right:16px;width:40px;height:40px;border-radius:14px;border:1px solid var(--glass-border);background:var(--glass-strong);backdrop-filter:blur(20px) saturate(180%);-webkit-backdrop-filter:blur(20px) saturate(180%);color:var(--ink);font-size:18px;cursor:pointer;align-items:center;justify-content:center;box-shadow:var(--shadow);z-index:50;transition:transform .15s;}
-.keypad-toggle:active{transform:scale(.92)}
 @media(max-width:720px){.keypad-float{top:auto;bottom:16px;right:16px}}
 .refresh-btn{width:28px;height:28px;flex:0 0 auto;border:1px solid var(--glass-border);border-radius:50%;background:var(--glass-strong);backdrop-filter:blur(14px) saturate(160%);-webkit-backdrop-filter:blur(14px) saturate(160%);color:var(--ink);font-size:15px;line-height:1;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;transition:transform .18s, border-color .12s;}
 .refresh-btn:hover{border-color:var(--ink);transform:rotate(80deg)}
@@ -814,12 +798,6 @@ button.go:disabled{opacity:.5;cursor:not-allowed;transform:none;box-shadow:none}
 <div class="medal-tray" id="medalTray" aria-hidden="true"></div>
 <div id="boardSpace" aria-hidden="true"></div></div>
 
-<button class="keypad-toggle" id="kpToggle" title="Показать клавиатуру" style="display:none">⌨</button>
-<div class="keypad-float" id="keypadFloat" style="display:none">
-  <button class="keypad-drag-handle" id="kpDragHandle" title="Перетащить клавиатуру" aria-label="Переместить клавиатуру">✋</button>
-  <button class="keypad-close" id="kpClose" title="Скрыть клавиатуру">✕</button>
-  <div class="keypad" id="keypadButtons"></div>
-</div>
 
 <script src="basket-core.js"></script>
 <script src="no-repeat.js"></script>
@@ -827,6 +805,8 @@ button.go:disabled{opacity:.5;cursor:not-allowed;transform:none;box-shadow:none}
 <script src="supabase-js.umd.js"></script>
 <script src="session-share.js"></script>
 <script src="mode-card-keys.js"></script>
+<script src="board-answer-pad.js"></script>
+<script src="trainer-answer-layout.js"></script>
 <script src="keypad.js"></script>
 <script src="exam-spec.js"></script>
 <script src="variant-set.js"></script>
@@ -912,6 +892,7 @@ function parseRuNumberWords(raw){
 
 /* ═══════════════ виджет: деление в столбик ═══════════════ */
 function createDivWidget(sheetEl, qaPanelEls, spec, onDone){
+  qaPanelEls.input.dataset.answerFormat = 'digits';
   // spec: {dividend:string, divisor:number, decimal:bool, maxDecimalDigits:number, question:string}
   qaPanelEls.inrow.style.display='flex';
   qaPanelEls.mixedFill.style.display='none';
@@ -1122,7 +1103,10 @@ function createDivWidget(sheetEl, qaPanelEls, spec, onDone){
 
 /* ═══════════════ виджет: простой вопрос-ответ ═══════════════ */
 function createQAWidget(qaPanelEls, spec, onDone){
-  // spec: {question, answer, tries}
+  // В шагах на координатной прямой отвечают также буквой точки или знаком.
+  const answer = String(spec.answer);
+  qaPanelEls.input.dataset.answerFormat = spec.answerFormat || (/^[a-zа-яё]+$/i.test(answer) ? 'text'
+    : /^[+−-]$/.test(answer) ? 'sign' : 'plain');
   let errStep = 0;
   qaPanelEls.inrow.style.display='flex';
   qaPanelEls.mixedFill.style.display='none';
@@ -1545,11 +1529,11 @@ function n7FipiTask(g,d){
   let steps=[];
   if(g.startsWith('point_on_line_'))steps=[{type:'choice',question:'Выбери дробь: разделим её в столбик и сопоставим с положением точки A.',candidates:d.values.map(([p,q])=>({num:p,den:q,ip:Math.floor(p/q),rem:p%q})),decimal:g==='point_on_line_decimal',maxDecimalDigits:2}];
   else if(g==='point_value_at_letter'){const [p,q]=d.target;steps=[{type:'div',dividend:String(p),divisor:q,decimal:false,question:'Разделим числитель на знаменатель в столбик.'},{type:'mixed',question:'Запиши смешанное число: целая часть указывает единичный отрезок.',sourceNum:p,sourceDen:q,whole:Math.floor(p/q),num:p%q,den:q}];}
-  else if(g==='sqrt_choice'){const [lo,hi]=d.point_A_interval.map(val);steps=[{type:'qa',question:`Возведи левую границу ${f(lo)} в квадрат.`,answer:lo*lo},{type:'qa',question:`Возведи правую границу ${f(hi)} в квадрат.`,answer:hi*hi}];}
-  else if(g==='sqrt_point_at_letter'){const k=Math.floor(Math.sqrt(d.radicand));steps=[{type:'qa',question:`Чему равно ${k}²?`,answer:k*k},{type:'qa',question:`Чему равно ${k+1}²?`,answer:(k+1)*(k+1)}];}
+  else if(g==='sqrt_choice'){const [lo,hi]=d.point_A_interval.map(val);steps=[{type:'qa',question:`Возведи левую границу ${f(lo)} в квадрат.`,answerFormat:'unsigned', answer:lo*lo},{type:'qa',question:`Возведи правую границу ${f(hi)} в квадрат.`,answerFormat:'unsigned', answer:hi*hi}];}
+  else if(g==='sqrt_point_at_letter'){const k=Math.floor(Math.sqrt(d.radicand));steps=[{type:'qa',question:`Чему равно ${k}²?`,answerFormat:'digits', answer:k*k},{type:'qa',question:`Чему равно ${k+1}²?`,answerFormat:'digits', answer:(k+1)*(k+1)}];}
   else if(g==='decimal_order')steps=[{type:'qa',question:'Какое из данных чисел наименьшее?',answer:f(Math.min(...d.values.map(val)))}];
   else if(g.startsWith('sign_diff_'))steps=[{type:'qa',question:'Какая буква расположена правее всех?',answer:d.order[d.order.length-1]}];
-  else {if(g==='ineq_single')steps.push({type:'qa',question:'Между какими целыми числами находится a? Введи меньшее.',answer:Math.floor(val(d.point_a_interval[0]))});else steps.push({type:'qa',question:'Какой знак у произведения двух отмеченных чисел? Введи «-» или «+».',answer:Object.values(d.signs).reduce((a,b)=>a*b,1)>0?'+':'-'});steps.push(...options.map((text,i)=>({type:'qa',question:`Вариант ${i+1}: ${text}. Верно — 1, неверно — 0.`,answer:truth[i]?1:0})));}
+  else {if(g==='ineq_single')steps.push({type:'qa',question:'Между какими целыми числами находится a? Введи меньшее.',answerFormat:'integer', answer:Math.floor(val(d.point_a_interval[0]))});else steps.push({type:'qa',question:'Какой знак у произведения двух отмеченных чисел? Введи «-» или «+».',answer:Object.values(d.signs).reduce((a,b)=>a*b,1)>0?'+':'-'});steps.push(...options.map((text,i)=>({type:'qa',question:`Вариант ${i+1}: ${text}. Верно — 1, неверно — 0.`,answerFormat:'digits', answer:truth[i]?1:0})));}
   return {prompt,numline,options,correctIndex,plan,steps,explain:'<div class="sol">'+lines.map(s=>'<div class="sol-line">'+s+'</div>').join('')+'</div>'};
 }
 
@@ -1811,14 +1795,14 @@ function build_ineq_single(data){
   const optionSteps = shuffled.map((optText,i)=>({
     type:'qa',
     question:`Вариант <b>${i+1}) ${optText}</b> — верно ли это утверждение для нашего a? Введи 1, если верно, и 0, если неверно.`,
-    answer: i===correctIndex ? 1 : 0
+    answerFormat:'digits', answer: i===correctIndex ? 1 : 0
   }));
 
   return {
     prompt: `На координатной прямой отмечено число <b>a</b>. Какое из утверждений для этого числа является верным?`,
     plan: `Точное значение a нам не дано и не нужно — достаточно понять, между какими соседними целыми числами оно находится. Этого хватит, чтобы определить знак («плюс» или «минус») каждого выражения из вариантов. Проверим по очереди все четыре варианта, а затем выберем верный.`,
     steps: [
-      {type:'qa', question:`Определим, между какими целыми числами лежит a — это ключ ко всему решению. Введи меньшее из этих двух чисел.`, answer: IP},
+      {type:'qa', question:`Определим, между какими целыми числами лежит a — это ключ ко всему решению. Введи меньшее из этих двух чисел.`, answerFormat:'integer', answer: IP},
       ...optionSteps,
     ],
     numline,
@@ -1888,7 +1872,7 @@ function build_ineq_double(data){
   const optionSteps = shuffled.map((optText,i)=>({
     type:'qa',
     question:`Вариант <b>${i+1}) ${optText}</b> — верно ли это неравенство при таком расположении чисел? Введи 1, если верно, и 0, если неверно.`,
-    answer: i===correctIndex ? 1 : 0
+    answerFormat:'digits', answer: i===correctIndex ? 1 : 0
   }));
 
   return {
@@ -1968,8 +1952,8 @@ function build_sqrt_bracket(n, pairs){
     prompt: `Между какими числами заключено число <b>${sqrtStr(n)}</b>?`,
     plan: `Найдём два соседних целых числа, квадраты которых расположены по разные стороны от ${n} — они и будут искомыми границами для √${n}.`,
     steps: [
-      {type:'qa', question:`Начнём с одного из целых чисел и возведём его в квадрат — сравним результат с ${n}. Чему равно ${k}²?`, answer: k*k},
-      {type:'qa', question:`Теперь проверим соседнее целое число, чтобы получить вторую границу. Чему равно ${k+1}²?`, answer:(k+1)*(k+1)},
+      {type:'qa', question:`Начнём с одного из целых чисел и возведём его в квадрат — сравним результат с ${n}. Чему равно ${k}²?`, answerFormat:'digits', answer: k*k},
+      {type:'qa', question:`Теперь проверим соседнее целое число, чтобы получить вторую границу. Чему равно ${k+1}²?`, answerFormat:'digits', answer:(k+1)*(k+1)},
     ],
     numline:null,
     options: opts, correctIndex,
@@ -1992,8 +1976,8 @@ function build_sqrt_segment(nums, n){
     prompt: `Какое из чисел ${listRu(opts)} принадлежит промежутку <b>[${n};${n+1}]</b>?`,
     plan: `Возведём границы промежутка [${n};${n+1}] в квадрат — тогда останется сравнить число под корнем в каждом варианте с этими квадратами и найти единственное подходящее.`,
     steps: [
-      {type:'qa', question:`Возведём левую границу промежутка в квадрат. Чему равно ${n}²?`, answer:n*n},
-      {type:'qa', question:`Теперь возведём в квадрат правую границу промежутка. Чему равно ${n+1}²?`, answer:(n+1)*(n+1)},
+      {type:'qa', question:`Возведём левую границу промежутка в квадрат. Чему равно ${n}²?`, answerFormat:'digits', answer:n*n},
+      {type:'qa', question:`Теперь возведём в квадрат правую границу промежутка. Чему равно ${n+1}²?`, answerFormat:'digits', answer:(n+1)*(n+1)},
     ],
     numline:null,
     options: opts, correctIndex,
@@ -2020,8 +2004,8 @@ function build_sqrt_point_at_letter(data){
     prompt: `На координатной прямой отмечены точки A, B, C, D. Одна из них соответствует числу <b>${sqrtStr(n)}</b>. Какая это точка?`,
     plan: `Сначала найдём, между какими соседними целыми числами лежит √${n}, — это укажет нужный участок прямой. Затем сравним, к какому концу этого участка корень ближе, чтобы выбрать точку.`,
     steps: [
-      {type:'qa', question:`Найдём границы: возведём в квадрат одно из целых чисел и сравним с ${n}. Чему равно ${k}²?`, answer:k*k},
-      {type:'qa', question:`Теперь проверим соседнее целое число. Чему равно ${k+1}²?`, answer:(k+1)*(k+1)},
+      {type:'qa', question:`Найдём границы: возведём в квадрат одно из целых чисел и сравним с ${n}. Чему равно ${k}²?`, answerFormat:'digits', answer:k*k},
+      {type:'qa', question:`Теперь проверим соседнее целое число. Чему равно ${k+1}²?`, answerFormat:'digits', answer:(k+1)*(k+1)},
     ],
     numline: numberLineHTML(k,k+1,[k,k+1], cands),
     options, correctIndex,
@@ -2057,8 +2041,8 @@ function build_sqrt_choice(data){
     prompt: `Одно из чисел ${listRu(opts)} отмечено на прямой точкой <b>A</b>. Какое это число?`,
     plan: `Возведём границы отрезка [${n};${n+1}] в квадрат, чтобы понять, какие из чисел под корнем в него попадают, — остальные варианты сразу отпадут. Затем по положению точки A определим, какой из оставшихся подходит.`,
     steps: [
-      {type:'qa', question:`Возведём в квадрат левую границу отрезка. Чему равно ${n}²?`, answer:n*n},
-      {type:'qa', question:`Теперь возведём в квадрат правую границу. Чему равно ${n+1}²?`, answer:(n+1)*(n+1)},
+      {type:'qa', question:`Возведём в квадрат левую границу отрезка. Чему равно ${n}²?`, answerFormat:'digits', answer:n*n},
+      {type:'qa', question:`Теперь возведём в квадрат правую границу. Чему равно ${n+1}²?`, answerFormat:'digits', answer:(n+1)*(n+1)},
     ],
     numline: numberLineHTML(n,n+1,[n,n+1], [{frac, label:'A'}]),
     options: opts, correctIndex,
@@ -2097,9 +2081,9 @@ function gen_demo2027(){
     prompt: `На координатной прямой отмечены точки A, B, C, D. Одна из них соответствует числу <b>${sqrtStr(77)}</b>. Какая это точка?`,
     plan: `Сначала найдём, между какими соседними целыми числами лежит √77, — это укажет нужный участок прямой. Затем сравним корень с серединой этого участка, чтобы выбрать одну из двух точек.`,
     steps: [
-      {type:'qa', question:`Найдём границы: возведём в квадрат одно из целых чисел и сравним с 77. Чему равно 8²?`, answer:64},
-      {type:'qa', question:`Теперь проверим соседнее целое число. Чему равно 9²?`, answer:81},
-      {type:'qa', question:`Значит, 8 < √77 < 9 — подходят только точки C и D. Середина между 8 и 9 — это 8,5. Чему равно 8,5²?`, answer:'72,25'},
+      {type:'qa', question:`Найдём границы: возведём в квадрат одно из целых чисел и сравним с 77. Чему равно 8²?`, answerFormat:'digits', answer:64},
+      {type:'qa', question:`Теперь проверим соседнее целое число. Чему равно 9²?`, answerFormat:'digits', answer:81},
+      {type:'qa', question:`Значит, 8 < √77 < 9 — подходят только точки C и D. Середина между 8 и 9 — это 8,5. Чему равно 8,5²?`, answerFormat:'unsigned', answer:'72,25'},
     ],
     numline: numberLineHTML(7, 9, [7, 8, 9], pts),
     options: ['точка A', 'точка B', 'точка C', 'точка D'], correctIndex: 3,
@@ -2325,7 +2309,6 @@ function applyModeView(){
     }
   }
   syncSolutionUI();
-  syncKeypadVisibility();
 }
 // решение по шагам — с начала. Шаги, которые вставил выбор дроби (fromChoice),
 // выбрасываем: иначе при повторном прохождении они задвоились бы
@@ -2581,7 +2564,6 @@ els.backBtn.onclick = ()=>{
   els.taskArea.style.display='none';
   els.picker.style.display='block';
   window.scrollTo(0,0);
-  syncKeypadVisibility();
   renderPicker();
 };
 function navigateType(delta){
@@ -2855,7 +2837,6 @@ function runStep(){
     // вызов из виджета шага, если режим сменили, пока он ждал своей очереди
     els.sheetArea.style.display='none';
     els.qaPanel.style.display='none';
-    syncKeypadVisibility();
     return;
   }
   const steps = curTask.steps;
@@ -2953,7 +2934,6 @@ function runStep(){
       stepIdx++; setTimeout(runStep, 400);
     });
   }
-  syncKeypadVisibility();
 }
 
 function finishTask(isFreshSolve, solvedOk){
@@ -2978,7 +2958,6 @@ function finishTask(isFreshSolve, solvedOk){
     els.qaPanel.style.display='none';
     els.planPanel.style.display='none';
     fading.forEach(el=>el.classList.remove('fade-out'));
-    syncKeypadVisibility();
 
     els.mainPanel.style.display='block';
     els.explainBox.style.display='block';
@@ -2993,98 +2972,9 @@ function finishTask(isFreshSolve, solvedOk){
 
 els.nextBtn.onclick = newTask;
 
-/* ───────── плавающая клавиатура ───────── */
-let keypadOpen = true;
-function setupFloatingKeypad(){
-  // раскладка одна на все тренажёры — keypad.js
-  const kb = document.getElementById('keypadButtons');
-  kb.innerHTML = Keypad.keys([]);
-  Keypad.bind(kb, keypadPress);
-  document.getElementById('kpClose').onclick = ()=>{ keypadOpen=false; syncKeypadVisibility(); };
-  document.getElementById('kpToggle').onclick = ()=>{ keypadOpen=true; syncKeypadVisibility(); };
-  makeKeypadDraggable(document.getElementById('keypadFloat'), document.getElementById('kpDragHandle'));
-}
-function makeKeypadDraggable(floatEl, handleEl){
-  if(!floatEl || !handleEl || floatEl._dragReady) return;
-  floatEl._dragReady = true;
-  let dragging = false, offsetX = 0, offsetY = 0;
-  function clamp(x, y){
-    const w = floatEl.offsetWidth, h = floatEl.offsetHeight;
-    const maxX = Math.max(4, window.innerWidth - w - 4);
-    const maxY = Math.max(4, window.innerHeight - h - 4);
-    return { x: Math.min(Math.max(x, 4), maxX), y: Math.min(Math.max(y, 4), maxY) };
-  }
-  function onPointerDown(e){
-    dragging = true;
-    const rect = floatEl.getBoundingClientRect();
-    floatEl.style.left = rect.left + 'px';
-    floatEl.style.top = rect.top + 'px';
-    floatEl.style.right = 'auto';
-    // На телефоне CSS прижимает клавиатуру к низу (bottom:16px). Если его не
-    // сбросить, при заданном top панель растягивается до низа экрана и за ней
-    // остаётся пустой «хвост».
-    floatEl.style.bottom = 'auto';
-    offsetX = e.clientX - rect.left;
-    offsetY = e.clientY - rect.top;
-    try{ handleEl.setPointerCapture(e.pointerId); }catch(err){}
-    e.preventDefault();
-  }
-  function onPointerMove(e){
-    if(!dragging) return;
-    const pos = clamp(e.clientX - offsetX, e.clientY - offsetY);
-    floatEl.style.left = pos.x + 'px';
-    floatEl.style.top = pos.y + 'px';
-  }
-  function onPointerUp(e){
-    dragging = false;
-    try{ handleEl.releasePointerCapture(e.pointerId); }catch(err){}
-  }
-  handleEl.addEventListener('pointerdown', onPointerDown);
-  handleEl.addEventListener('pointermove', onPointerMove);
-  handleEl.addEventListener('pointerup', onPointerUp);
-  handleEl.addEventListener('pointercancel', onPointerUp);
-  window.addEventListener('resize', ()=>{
-    if(floatEl.style.left && floatEl.style.left!=='auto'){
-      const rect = floatEl.getBoundingClientRect();
-      const pos = clamp(rect.left, rect.top);
-      floatEl.style.left = pos.x + 'px';
-      floatEl.style.top = pos.y + 'px';
-    }
-  });
-}
-let activeStepInput = null;
-document.addEventListener('focusin', e=>{
-  const t = e.target;
-  if(t && t.tagName==='INPUT' && els.qaPanel.contains(t)) activeStepInput = t;
-});
-function keypadPress(ch){
-  let inp = activeStepInput;
-  if(!inp || inp.disabled || !els.qaPanel.contains(inp)) inp = els.stepInput;
-  if(!inp || inp.disabled) return;
-  if(ch==='enter'){
-    if(inp.classList.contains('mixed-box')){
-      const group = inp.closest('.frac-fill-line') || els.mixedFill;
-      const boxes = [...group.querySelectorAll('.mixed-box')];
-      const idx = boxes.indexOf(inp);
-      if(idx>=0 && idx<boxes.length-1){ boxes[idx+1].focus({preventScroll:true}); return; }
-      const okBtn = group.querySelector('.mixed-ok-btn');
-      if(okBtn && !okBtn.disabled){ okBtn.click(); return; }
-      return;
-    }
-    els.stepGo.click(); return;
-  }
-  // в место курсора и с событием input — набранное видит собеседник в сессии
-  Keypad.press(inp, ch);
-}
-function syncKeypadVisibility(){
-  const active = els.taskArea.style.display!=='none' && els.qaPanel.style.display!=='none';
-  document.getElementById('keypadFloat').style.display = (active && keypadOpen) ? 'block' : 'none';
-  document.getElementById('kpToggle').style.display = (active && !keypadOpen) ? 'flex' : 'none';
-}
 
 renderPicker();
 if (window.FipiMix && FIPI_BANK) FipiMix.mountFilter(document.getElementById('fipiFilter'), () => renderPicker());
-setupFloatingKeypad();
 
 /* ═══ Промпт №54: совместная работа над самим заданием, а не только доской ═══
    В промптах №32–33 мост состояния получили все тренажёры с выбором типа,
@@ -3206,7 +3096,6 @@ function tsApplyState(state){
     if (els.picker.style.display === 'none') {
       els.taskArea.style.display = 'none';
       els.picker.style.display = 'block';
-      syncKeypadVisibility();
       renderPicker();
     }
     return;

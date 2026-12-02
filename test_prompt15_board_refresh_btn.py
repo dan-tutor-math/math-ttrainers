@@ -201,8 +201,11 @@ def test_layout(browser):
         ctx, page, errors = open_board(browser)
         page.evaluate(f"() => document.getElementById('bdTrainersPanel').style.setProperty('--tp-w', '{w}px')")
         open_trainer(page, "oge6", "oge6.html", "document.querySelectorAll('.mode-card:not(.soon):not(.demo)')[1].click()")
+        frame = next(f for f in page.frames if 'oge6.html' in f.url)
+        frame.locator('#answerInput').click()
+        frame.locator('#bdAnsPad.open').wait_for()
         r = page.evaluate(f"""() => {{ const f = {FRAME}; const fr = f.getBoundingClientRect();
-          const kp = f.contentDocument.getElementById('keypadFloat');
+          const kp = f.contentDocument.getElementById('bdAnsPad');
           const k = kp.getBoundingClientRect(); const row = document.getElementById('bdTrainersActions').getBoundingClientRect();
           return {{ shown: getComputedStyle(kp).display !== 'none', kpBottom: fr.top + k.bottom, rowTop: row.top }}; }}""")
         check(f"1. {w} px: клавиатура тренажёра в кадре — над кнопками, «Ввод» не закрыт",

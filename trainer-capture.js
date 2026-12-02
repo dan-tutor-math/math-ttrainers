@@ -307,9 +307,7 @@ function ttFrameIsHome(loc){
    opts.onHome() — из тренажёра ушли на главную (стрелка «Ко всем
    тренажёрам», любая ссылка на index.html): панель показывает свой список,
    а не обычную главную внутри кадра.
-   opts.onTheory(btn) — нажата «Добавить теорию на доску» (ОГЭ №1–5).
-   opts.kpLift — на сколько поднять плавающую клавиатуру тренажёра над рядом
-   кнопок панели. */
+   opts.onTheory(btn) — нажата «Добавить теорию на доску» (ОГЭ №1–5). */
 function ttHookTrainerFrameDoc(doc, opts){
   if (!doc || !doc.head) return;
   if (!doc.__bdHomeHook && opts.onHome){
@@ -328,16 +326,6 @@ function ttHookTrainerFrameDoc(doc, opts){
       e.stopImmediatePropagation();
       opts.onHome();
     }, true);
-  }
-  // В узкой панели тренажёр живёт в «телефонной» вёрстке, и его плавающая
-  // клавиатура прижата к низу кадра справа — ровно туда, где ряд кнопок
-  // панели. Поднимаем её над рядом: margin у fixed-панели с bottom сдвигает
-  // её вверх, а на широкой вёрстке (там top) ничего не меняет
-  if (!doc.getElementById('bdPanelKpLift')){
-    const st = doc.createElement('style');
-    st.id = 'bdPanelKpLift';
-    st.textContent = '.keypad-float,.keypad-toggle{margin-bottom:' + (opts.kpLift || 58) + 'px !important;}';
-    doc.head.appendChild(st);
   }
   // Браузеры iPhone сами укрупняют мелкий текст в узких блоках (text
   // autosizing), а кадр тренажёра на телефоне уже экрана и вписан масштабом.

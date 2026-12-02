@@ -6,7 +6,7 @@
 Проверяем на странице с теми же двумя файлами, что и на досках
 (liquid-glass.css + board-answer-pad.js):
   1. «−» и «0» в одном ряду имеют одинаковую ширину и высоту.
-  2. «−» по-прежнему красная и именно она вставляет дефис в поле.
+  2. Клавиша подписана «−» и вставляет в поле дефис.
   3. Ни у одной кнопки панели нет класса «mi» (иначе вернётся та же беда).
 
 Запуск: python3 test_prompt110_pad_minus_width.py (сервер поднимается сам).
@@ -28,9 +28,7 @@ HARNESS = """<!doctype html><meta charset="utf-8">
 <body style="margin:0;padding:200px 40px"><input id="a" style="width:260px;height:40px">
 <script src="board-answer-pad.js"></script>
 <script>
-  // полная раскладка с цифрами — как у ученика на планшете
-  try { localStorage.setItem('bdPadFull', '1'); } catch (e) {}
-  BoardAnswerPad.attach(document.getElementById('a'), { onCheck() {} });
+  BoardAnswerPad.attach(document.getElementById('a'), { extras: ['-'] });
 </script>"""
 
 
@@ -76,8 +74,7 @@ with local_server(), sync_playwright() as p:
     check(f"1. «−» шириной с «0» ({g['minus']['w']} против {g['zero']['w']})", g["minus"]["w"] == g["zero"]["w"])
     check("1. «−» той же высоты, что «0»", g["minus"]["h"] == g["zero"]["h"])
     check("3. у кнопок панели нет класса «mi»", g["mi"] == 0)
-    color = page.evaluate("() => getComputedStyle(document.querySelector('#bdAnsPad button[data-k=\"-\"]')).color")
-    check(f"2. «−» красная ({color})", color.startswith("rgb(255, 59, 48)"))
+    check("2. подпись клавиши — математический минус", page.locator('#bdAnsPad [data-k="-"]').inner_text() == "−")
     page.click('#bdAnsPad button[data-k="-"]')
     check("2. «−» вставляет дефис в поле", page.input_value("#a") == "-")
     br.close()

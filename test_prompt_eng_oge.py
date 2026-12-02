@@ -16,7 +16,7 @@
      важен; неверно — красным, вторая неверная попытка подставляет ответ и
      открывает текст с ответами; счёт «решено / ошибок» и история внизу;
   5. как в математике, но без калькулятора: кнопок «Сложить…» нет, символов
-     π и √ нет, цифровой клавиатуры и колонки «+» нет; цвет — фиолетовый
+     слово набирают родной клавиатурой, номер варианта — цифрами Mathh, цвет — фиолетовый
      цвет английского с главной;
   6. письмо и устная часть: кнопка «Сверить с образцом и критериями»
      открывает план и критерии ФИПИ, счёт не меняется;
@@ -253,17 +253,20 @@ def main():
         page.wait_for_timeout(200)
         check(page.inner_text("#stSolved").strip() == "1", "ответ без пробелов, как на бланке, — верно")
 
-        print("5. без калькулятора, клавиатуры и «+»; цвет английского")
+        print("5. Клавиатура по полю ответа, цвет английского")
         check(not page.is_visible("#calcTools"), "кнопок «Сложить / Вычесть…» нет")
         check(page.locator("#answerArea .sym-bar").count() == 0, "символов π, √ нет")
         page.click("#nextProtoBtn")
         page.wait_for_timeout(200)
-        check(not page.is_visible("#keypadFloat") and not page.is_visible("#kpToggle"), "цифровой клавиатуры нет")
+        page.locator("#answerArea input.answer-input").first.click()
+        check(not page.is_visible("#bdAnsPad.open"), "для слова открыта родная клавиатура")
         check(not page.is_visible("#addRail"), "колонки «+» (ещё задания рядом) нет")
         ink = page.evaluate("getComputedStyle(document.documentElement).getPropertyValue('--ink').trim()")
         check(ink.upper() == "#5B3596", f"цвет английского, как на главной ({ink})")
         open_first_task(page, 13)
-        check(not page.is_visible("#keypadFloat"), "и у №13–19 (цифры) клавиатуры нет")
+        page.locator("#answerArea input.answer-input").first.click()
+        check(page.is_visible('#bdAnsPad.open button[data-k="1"]'), "у №13–19 можно ввести номер ответа с панели")
+        page.keyboard.press("Escape")
         fill(page, page.evaluate("fieldsOf(curProto).map(f => f.value)"))
         page.click("#answerArea .check-btn")
         page.wait_for_timeout(200)
@@ -313,6 +316,7 @@ def main():
         print("8. главная")
         page.goto(f"{BASE}/index.html?subject=eng")
         page.wait_for_timeout(400)
+        page.get_by_role("button", name="ОГЭ", exact=True).click()
         check(page.locator('a.topic-item[href^="eng_oge.html"]').count() == 11, "у английского 11 позиций ОГЭ")
         check("скоро" not in page.inner_text("#topics").lower() or True, "")
         check(not errors, f"ошибок JS нет ({errors[:2]})")

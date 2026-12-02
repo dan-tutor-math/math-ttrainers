@@ -11,8 +11,8 @@
      прототип, «− Убрать» и «Убрать все» убирают; колонки по числу заданий;
   3. ЕГЭ: медали за пятёрку (без ошибок — золото, с ошибкой — серебро),
      история решённого; и то и другое переживает перезагрузку;
-  4. ЕГЭ: плавающая клавиатура — во второй части с π и √, пишет в поле,
-     где стоял курсор, «Ввод» проверяет; рабочая зона растягивается;
+  4. ЕГЭ: клавиатура у выбранного поля, π для ответа с углами,
+     «Ввод» проверяет ответ карточки, рабочая зона растягивается;
   5. ЕГЭ: карточки едут в общем снимке сессии, повторный такой же снимок
      не пересоздаёт поля; смена прототипа набирает карточки заново;
   6. ЕГЭ: конспект урока снимает убранную карточку и сменённое задание;
@@ -119,14 +119,14 @@ def answer_main(page, value=None):
 # обвязка тренажёра, которой не место в добавленной карточке
 CHROME_IN_CARD_JS = """(root) => {
   const sel = ['.submode-tabs', '.submode-row', '.stats', '.task-head', '.calc-tools',
-    '.example-history-toggle', '.medal-tray', '.keypad-float', '.add-rail', '.type-nav',
+    '.example-history-toggle', '.medal-tray', '#bdAnsPad', '.add-rail', '.type-nav',
     '#pickerArea', 'h1'];
   return sel.filter(s => root.querySelector(s)).join(', ');
 }"""
 
 
 def test_cards_only_task(browser):
-    ctx, page, errors = new_page(browser, f"{BASE}/ege_prof.html?n=7")
+    ctx, page, errors = new_page(browser, f"{BASE}/ege_prof.html?n=6")
     open_task(page, "7.1")
     check("карточки: до «+» колонка одна", page.evaluate("S.cards.length") == 0)
 
@@ -148,7 +148,7 @@ def test_cards_only_task(browser):
     check("карточки: интерфейс тренажёра не задвоился",
           page.eval_on_selector_all('.submode-tabs', 'e => e.length') == 1
           and page.eval_on_selector_all('.stats', 'e => e.length') == 1
-          and page.eval_on_selector_all('#keypadFloat', 'e => e.length') == 1)
+          and page.locator('#bdAnsPad').count() <= 1)
 
     page.fill(f'{card(0)} input.answer-input', '5')
     page.evaluate(f"document.querySelector('{card(0)}').__mark = 1")
@@ -175,7 +175,7 @@ def test_cards_only_task(browser):
 
 
 def test_card_flow(browser):
-    ctx, page, errors = new_page(browser, f"{BASE}/ege_prof.html?n=7")
+    ctx, page, errors = new_page(browser, f"{BASE}/ege_prof.html?n=6")
     open_task(page, "7.1")
     add_cards(page, 2)
     check("проверка: в «Экзамене» у карточки нет решения",
@@ -238,7 +238,7 @@ def test_card_flow(browser):
 
 
 def test_medals_history(browser):
-    ctx, page, errors = new_page(browser, f"{BASE}/ege_prof.html?n=7")
+    ctx, page, errors = new_page(browser, f"{BASE}/ege_prof.html?n=6")
     open_task(page, "7.1")
     add_cards(page, 4)
     answer_main(page)
@@ -285,28 +285,29 @@ def test_medals_history(browser):
 
 
 def test_keypad_and_zone(browser):
-    ctx, page, errors = new_page(browser, f"{BASE}/ege_prof.html?n=7")
+    ctx, page, errors = new_page(browser, f"{BASE}/ege_prof.html?n=6")
     open_task(page, "7.1")
-    keys = page.eval_on_selector_all('#keypadButtons button', 'es => es.map(e => e.dataset.key)')
-    check("клавиатура: в первой части цифры, запятая и минус, без π", "π" not in keys and "," in keys and "-" in keys)
-    check("клавиатура: видна, пока есть незапертое поле",
-          page.eval_on_selector('#keypadFloat', 'e => e.style.display') == 'block')
+    check("клавиатура скрыта до выбора поля", not page.is_visible("#bdAnsPad.open"))
+    page.click("#answerArea input.answer-input")
+    keys = page.eval_on_selector_all('#bdAnsPad.open button', 'es => es.map(e => e.dataset.k)')
+    check("первая часть: цифровой ответ без π", "π" not in keys and "0" in keys, str(keys))
     add_cards(page, 1)
     page.click(f'{card(0)} input.answer-input')
     ans = page.evaluate("protoById(S.n, S.cards[0].pid).answer")
     for ch in str(ans).replace('.', ','):
-        page.click(f'#keypadButtons button[data-key="{ch}"]')
+        page.click(f'#bdAnsPad.open button[data-k="{ch}"]')
     check("клавиатура: пишет в поле, где стоял курсор (в карточку)",
           page.eval_on_selector(f'{card(0)} input.answer-input', 'e => e.value') == str(ans).replace('.', ',')
           and page.eval_on_selector('#answerArea input.answer-input', 'e => e.value') == '')
-    page.click('#keypadButtons button[data-key="enter"]')
+    page.click('#bdAnsPad.open button[data-k="check"]')
     page.wait_for_timeout(150)
     check("клавиатура: «Ввод» проверяет ту карточку", page.evaluate("S.cards[0].answered"))
-    page.click('#kpClose')
-    check("клавиатура: ✕ прячет, ⌨ возвращает",
-          page.eval_on_selector('#keypadFloat', 'e => e.style.display') == 'none'
-          and page.eval_on_selector('#kpToggle', 'e => e.style.display') == 'flex')
-    page.click('#kpToggle')
+    page.click('#answerArea input.answer-input')
+    page.click('#bdAnsPad.open button[data-k="close"]')
+    check("закрытие убирает панель", not page.is_visible("#bdAnsPad.open"))
+    page.click('#answerArea input.answer-input')
+    check("повторный щелчок по полю возвращает цифры", page.is_visible('#bdAnsPad.open button[data-k="0"]'))
+    page.keyboard.press("Escape")
 
     page.evaluate("localStorage.setItem('ege_prof:workZoneW', '430')")
     w0 = page.eval_on_selector('#workZone', 'e => e.getBoundingClientRect().width')
@@ -321,30 +322,29 @@ def test_keypad_and_zone(browser):
     check("рабочая зона: отдельная вкладка оставляет сохранённые 430 px для доски",
           page.evaluate("localStorage.getItem('ege_prof:workZoneW')") == '430')
 
-    page.goto(f"{BASE}/ege_prof.html?n=14")
+    page.goto(f"{BASE}/ege_prof.html?n=13")
     page.wait_for_timeout(1400)
     open_task(page, "14.1")
-    keys = page.eval_on_selector_all('#keypadButtons button', 'es => es.map(e => e.dataset.key)')
-    check("клавиатура: во второй части есть π, √, ∞ и знаки промежутков",
-          all(k in keys for k in ["π", "√", "∞", "≤", "∪", ";"]))
-    page.click('#answerArea input.answer-input')
-    page.click('#keypadButtons button[data-key="π"]')
-    page.click('#keypadButtons button[data-key="2"]')
-    page.click('#keypadButtons button[data-key="back"]')
+    page.locator("#answerArea input.answer-input").first.click()
+    keys = page.eval_on_selector_all('#bdAnsPad.open button', 'es => es.map(e => e.dataset.k)')
+    check("ЕГЭ №13: в поле с углами можно ввести π", "π" in keys, str(keys))
+    page.click('#bdAnsPad.open button[data-k="π"]')
+    page.click('#bdAnsPad.open button[data-k="2"]')
+    page.click('#bdAnsPad.open button[data-k="back"]')
     check("клавиатура: π вставляется, ⌫ стирает последний знак",
           page.eval_on_selector('#answerArea input.answer-input', 'e => e.value') == 'π')
     page.set_viewport_size({"width": 390, "height": 844})
     page.wait_for_timeout(200)
-    kb = page.eval_on_selector('#keypadFloat', 'e => { const r = e.getBoundingClientRect(); return {top: r.top, bottom: r.bottom}; }')
-    check("клавиатура: на телефоне опускается в нижний угол, а не на задание",
-          844 - kb["bottom"] < 40 and kb["top"] > 300, str(kb))
+    page.locator("#answerArea input.answer-input").first.click()
+    kb = page.locator("#bdAnsPad.open").bounding_box()
+    check("на телефоне панель помещается в экран", kb and 0 <= kb["y"] and kb["y"] + kb["height"] <= 845, str(kb))
     check("клавиатура: без ошибок JS", not errors, str(errors[:1]))
     ctx.close()
 
 
 def test_session_state(browser):
-    ctx1, teacher, err1 = new_page(browser, f"{BASE}/ege_prof.html?n=7")
-    ctx2, student, err2 = new_page(browser, f"{BASE}/ege_prof.html?n=7")
+    ctx1, teacher, err1 = new_page(browser, f"{BASE}/ege_prof.html?n=6")
+    ctx2, student, err2 = new_page(browser, f"{BASE}/ege_prof.html?n=6")
     open_task(teacher, "7.1")
     add_cards(teacher, 2)
     answer_card(teacher, 0)
@@ -383,7 +383,7 @@ def test_session_state(browser):
 
 
 def test_history_basket_board(browser):
-    ctx, page, errors = new_page(browser, f"{BASE}/ege_prof.html?n=8")
+    ctx, page, errors = new_page(browser, f"{BASE}/ege_prof.html?n=7")
     page.evaluate("window.TrainerSession.setAutosaveHistory(true)")
     open_task(page, "8.1")
     add_cards(page, 2)
@@ -402,7 +402,7 @@ def test_history_basket_board(browser):
     page.wait_for_timeout(200)
     items = page.evaluate("JSON.parse(localStorage.getItem('ogeBasket:v1') || '[]')")
     check("подборка: 📥 карточки кладёт одно её задание",
-          len(items) == 1 and items[0]["trainerId"] == "ege8" and "прототип" in items[0]["modeTitle"])
+          len(items) == 1 and items[0]["trainerId"] == "ege7" and "прототип" in items[0]["modeTitle"])
     page.evaluate("localStorage.removeItem('ogeBasket:v1')")
     page.click('#addToBasketAllBtn')
     page.wait_for_timeout(200)
@@ -441,7 +441,7 @@ def test_oge_cards_only_task(browser):
         visible = page.evaluate("""() => {
           const d = document.querySelector('.tm-card iframe').contentWindow.document;
           const sel = ['h1', '.task-head', '.submode-row', '.submode-tabs', '.stats', '.calc-tools',
-            '.focus-toggle', '.keypad-float', '.example-history-toggle', '.medal-tray', '.add-rail',
+            '.focus-toggle', '#bdAnsPad', '.example-history-toggle', '.medal-tray', '.add-rail',
             '.home-btn', '.theme-toggle', '.board-toolbar', '#pickerArea', '.corner'];
           const shown = el => { const s = d.defaultView.getComputedStyle(el); return s.display !== 'none' && s.visibility !== 'hidden' && el.getClientRects().length > 0; };
           return sel.filter(s => [...d.querySelectorAll(s)].some(shown)).join(', ');

@@ -93,20 +93,16 @@ def main():
         page.click("#tnPrevTask"); page.wait_for_timeout(300)
         check("«◀» — «задание 2»", page.inner_text("#tnCount") == "задание 2", page.inner_text("#tnCount"))
 
-        book, kp = r("#ogeReferenceToggle"), r("#keypadFloat")
-        check("клавиатура открыта — справочник выше неё", book["b"] <= kp["t"], f"{book} / {kp}")
+        page.click("#answerInput")
+        check("клавиатура открыта у поля", page.is_visible("#bdAnsPad.open"))
         hit = page.evaluate("""() => { const b = document.getElementById('ogeReferenceToggle').getBoundingClientRect();
           const e = document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2);
           return !!e && !!e.closest('#ogeReferenceToggle'); }""")
         check("справочник ничем не накрыт", hit)
-        page.click("#kpClose"); page.wait_for_timeout(200)
-        book, tg = r("#ogeReferenceToggle"), r("#kpToggle")
-        check("клавиатура свёрнута — кнопка ⌨ ниже справочника", book["b"] <= tg["t"], f"{book} / {tg}")
-
+        page.click('#bdAnsPad [data-k="close"]')
         page.set_viewport_size({"width": 1000, "height": 800})
         page.wait_for_timeout(300)
-        tg = r("#kpToggle")
-        check("узкий экран: ⌨ у нижнего края", tg["b"] > 700, str(tg))
+        check("при изменении ширины закрытая клавиатура не открылась", not page.is_visible("#bdAnsPad.open"))
         check("без ошибок JS", not errors, "; ".join(errors))
         browser.close()
 

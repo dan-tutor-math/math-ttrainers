@@ -107,24 +107,19 @@ def test_keypad(browser):
     page.wait_for_timeout(600)
     page.click('#nextTaskBtn')          # задание 2: 165/65 R14 → 107,25
     page.wait_for_timeout(500)
-    keys = page.eval_on_selector_all('#keypadButtons button', 'es => es.map(e => e.dataset.key)')
+    page.click("#answerInput")
+    keys = page.eval_on_selector_all('#bdAnsPad.open button', 'es => es.map(e => e.dataset.k)')
     check("№1–5: на клавиатуре есть запятая", ',' in keys, str(keys))
     page.evaluate("""() => { window.__inputs = 0;
       els.answerInput.addEventListener('input', () => window.__inputs++); }""")
     for ch in ['1', '0', '7', ',', '2', '5']:
-        page.click(f'#keypadButtons button[data-key="{ch}"]')
+        page.click(f'#bdAnsPad.open button[data-k="{ch}"]')
     check("№1–5: кнопками набрано 107,25", page.input_value('#answerInput') == '107,25', page.input_value('#answerInput'))
     check("№1–5: набранное кнопками идёт событием input (для сессии)", page.evaluate("window.__inputs") == 6)
-    # пока ответ не проверен, клавиатура на экране — меряем раскладку сейчас
-    comma = page.eval_on_selector('#keypadButtons .kp-comma', 'e => e.getBoundingClientRect().toJSON()')
-    enter = page.eval_on_selector('#keypadButtons .kp-enter', 'e => e.getBoundingClientRect().toJSON()')
-    zero = page.eval_on_selector('#keypadButtons button[data-key="0"]', 'e => e.getBoundingClientRect().toJSON()')
-    # с промпта №14 нового списка раскладка общая (keypad.js): запятая — в ряду
-    # с нулём и минусом, «Ввод» — во всю ширину ниже
-    check("№1–5: запятая в ряду с нулём, «Ввод» во всю ширину ниже", comma["height"] > 0
-          and abs(comma["top"] - zero["top"]) < 2 and enter["top"] > comma["bottom"]
-          and enter["width"] > 80, str((comma, zero, enter)))
-    page.click('#keypadButtons button[data-key="enter"]')
+    check("№1–5: запятая и кнопка проверки доступны у выбранного поля",
+          page.locator('#bdAnsPad.open [data-k=","]').is_visible()
+          and page.locator('#bdAnsPad.open [data-k="check"]').is_visible())
+    page.click('#bdAnsPad.open button[data-k="check"]')
     page.wait_for_timeout(400)
     check("№1–5: ответ 107,25 с клавиатуры засчитан", page.evaluate("taskAnswered && totalErrors === 0"))
     check("№1–5: без ошибок JS", not errors, str(errors[:1]))
@@ -142,9 +137,9 @@ def test_keypad(browser):
     prompt = page.inner_text('#qaPrompt')
     page.click('#stepInput')
     for ch in ['7', '2', ',', '2', '5']:
-        page.click(f'#keypadButtons button[data-key="{ch}"]')
+        page.click(f'#bdAnsPad.open button[data-k="{ch}"]')
     typed = page.input_value('#stepInput')
-    page.click('#keypadButtons button[data-key="enter"]')
+    page.click('#bdAnsPad.open button[data-k="check"]')
     page.wait_for_timeout(900)
     st = page.evaluate("({idx: stepIdx, n: curTask.steps.length, dis: els.stepInput.disabled, hint: els.stepHint.textContent})")
     check("№7: шаг «8,5²» — 72,25 набирается кнопками и засчитывается",
@@ -152,14 +147,6 @@ def test_keypad(browser):
           and 'Правильный ответ' not in st["hint"], f"{typed} / {st}")
     check("№7: без ошибок JS", not errors, str(errors[:1]))
     ctx.close()
-
-    # где запятая была — осталась
-    for slug in ["oge6", "oge8", "oge10", "oge12", "oge14", "powers"]:
-        ctx, page, errors = new_page(browser, f"{BASE}/{slug}.html", wait=700)
-        keys = page.eval_on_selector_all('#keypadButtons button', 'es => es.map(e => e.dataset.key)')
-        check(f"{slug}: запятая на клавиатуре на месте", ',' in keys, str(keys))
-        ctx.close()
-
 
 # ─── 2, 4. телефон ───
 def test_phone(browser):

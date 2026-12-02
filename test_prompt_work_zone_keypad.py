@@ -1,24 +1,4 @@
-"""
-Рабочая зона тренажёра в узком окне (панель тренажёров на доске).
-
-Живой случай: на доске открыт тренажёр в панели. Сразу зона заданий во всю
-ширину панели, но стоит потянуть её за край — она тут же схлопывается до
-узкой полосы и обратно растягивается только чуть-чуть, хоть панель и
-широкая.
-
-Причина: clampWorkW не даёт краю зоны заезжать под плавающую клавиатуру.
-На большом экране клавиатура стоит сбоку от зоны, и это верно. В узком
-окне (iframe панели, пол-экрана) клавиатура висит поверх зоны уже по
-умолчанию — и этот предел при первом же движении ручки сжимал зону.
-Теперь клавиатура ограничивает зону, только если оставляет ей хотя бы
-ширину по умолчанию.
-
-Проверяем на всех девяти тренажёрах с растягиваемой зоной:
-  1. Узкое окно (960 px): потянули наружу — зона не сужается, доходит до
-     ширины окна; сузили и потянули обратно — снова под окно.
-  2. Широкое окно (1700 px): растягивание по-прежнему останавливается
-     перед клавиатурой.
-"""
+"""Закрытая клавиатура ответа оставляет рабочей зоне ширину окна."""
 import sys
 
 from playwright.sync_api import sync_playwright
@@ -79,10 +59,8 @@ def drag_right(page, dx):
     page.wait_for_timeout(100)
 
 
-def keypad_left(page):
-    return page.evaluate("""() => { const k = document.getElementById('keypadFloat');
-        if (!k || getComputedStyle(k).display === 'none') return null;
-        return k.getBoundingClientRect().left; }""")
+def keypad_shown(page):
+    return page.locator("#bdAnsPad.open").is_visible()
 
 
 with local_server(), sync_playwright() as p:
@@ -94,12 +72,11 @@ with local_server(), sync_playwright() as p:
             check(f"{slug}: ручка зоны видна", False)
             ctx.close()
             continue
-        kp = keypad_left(page)
         w0 = zone(page)["w"]
         drag_right(page, 60)
         w1 = zone(page)["w"]
         check(f"{slug} 960: потянули наружу — зона не сжалась", w1 >= w0 - 2,
-              f"было {w0:.0f}, стало {w1:.0f}, клавиатура слева {kp}")
+              f"было {w0:.0f}, стало {w1:.0f}")
         drag_right(page, 400)
         w2 = zone(page)["w"]
         check(f"{slug} 960: растягивается до ширины окна", w2 >= 960 - 24 - 2, f"{w2:.0f}")
@@ -111,18 +88,13 @@ with local_server(), sync_playwright() as p:
         check(f"{slug} 960: после сужения снова растягивается под окно", w4 >= 960 - 24 - 2, f"{w4:.0f}")
         ctx.close()
 
-        # 2. широкое окно — клавиатура сбоку, край зоны перед ней
+        # У поля своя панель: от неё не зависит максимальная ширина задания.
         ctx, page = open_trainer(browser, url, 1700, prep)
         page.evaluate(f"localStorage.removeItem('{slug}:workZoneW')")
-        kp = keypad_left(page)
+        check(f"{slug} 1700: панель не занимает место при открытии", not keypad_shown(page))
         drag_right(page, 900)
         z = zone(page)
-        if kp is None:
-            # у этого вида задания клавиатуры нет — предел только окно
-            check(f"{slug} 1700: без клавиатуры зона упирается только в окно", z["w"] <= 1700 - 24 + 1, f"{z['w']:.0f}")
-        else:
-            check(f"{slug} 1700: край зоны остановился перед клавиатурой", z["r"] <= kp - 10,
-                  f"край {z['r']:.0f}, клавиатура {kp:.0f}")
+        check(f"{slug} 1700: зона помещается в окно", z["w"] <= 1700 - 24 + 1, f"{z['w']:.0f}")
         ctx.close()
     browser.close()
 

@@ -220,7 +220,7 @@
         fields.map((f, i) => `
           <div class="qa-row">
             ${f.label ? `<span class="qa-label">${f.label}</span>` : ''}
-            <input class="qa-input${f.type === 'nums' ? ' wide' : ''}" data-fid="${f.id}" type="text"
+            <input class="qa-input${f.type === 'nums' ? ' wide' : ''}" data-fid="${f.id}" data-answer-format="${f.type}" type="text"
               inputmode="${f.type === 'num' ? 'decimal' : 'text'}" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false"
               placeholder="${f.type === 'nums' ? 'например: −2; 5' : (f.type === 'frac' ? 'например: 3/4' : '?')}">
             ${i === fields.length - 1 ? '<button class="qa-check" type="button">Проверить</button>' : ''}

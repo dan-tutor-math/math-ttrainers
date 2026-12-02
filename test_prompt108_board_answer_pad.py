@@ -1,25 +1,7 @@
 """
-Промпт №108: клавиатура ответа у живых заданий на доске (board-answer-pad.js).
-
-На доску кладётся ОГЭ №20 из банка ФИПИ с ответом 4 − √7; 4 + √7 и задание
-с дробными корнями −1/6; 1/2. Проверяем:
-  1. С мышью: фокус в поле — узкая полоска √ ± / ; ( ) 123 ✕, системная
-     клавиатура не трогается (inputmode как был).
-  2. Полоска пишет в место курсора и шлёт событие input (черновик задания
-     обновляется — по нему поле уходит собеседнику).
-  4. «4±√7» засчитан как два корня, «x = 4 ± √7» тоже; дроби «-1/6; 1/2»
-     засчитаны, набранные кнопками.
-  5. «123» раскрывает цифры (и запоминается), ✕ закрывает, потеря фокуса
-     закрывает, после верного ответа (поле только для чтения) не открывается.
-  6. Сенсорный экран (has_touch, pointer: coarse): полная клавиатура сразу,
-     у поля inputmode="none" (системная не вылезает), «Проверить» в панели
-     проверяет, ⌨ возвращает системную и запоминает выбор.
-  7. Поле «да/нет» клавиатуры не получает; панель держится у поля при
-     сдвиге доски и прячется, когда поле ушло с экрана.
-
-Запуск: python3 test_prompt108_board_answer_pad.py (сервер поднимается сам).
-Совместный режим (набранное кнопками у собеседника) отсюда не проверить —
-websocket до Supabase из песочницы закрыт; это перепроверяется на сайте руками.
+Клавиатура живых заданий на доске: ввод цифр у выбранного поля, физическая
+и системная клавиатура для других символов, сохранение курсора и привязка
+панели к полю при движении камеры. Проверка в Chromium мышью и касанием.
 """
 import contextlib
 import http.client
@@ -121,12 +103,12 @@ def st(page, oid):
 
 
 def pad_keys(page):
-    return page.evaluate("() => [...document.querySelectorAll('#bdAnsPad.open .bap-grid button')].map(b => b.dataset.k)")
+    return page.evaluate("() => [...document.querySelectorAll('#bdAnsPad.open .bap-grid [data-k]')].map(b => b.dataset.k)")
 
 
 def tap(page, k):
     # клик мышью по-настоящему: важно, что фокус остаётся в поле
-    page.click(f'#bdAnsPad.open button[data-k="{k}"]')
+    page.click(f'#bdAnsPad.open [data-k="{k}"]')
 
 
 def check_pad_theme(page, selector, layout, check):
@@ -134,14 +116,13 @@ def check_pad_theme(page, selector, layout, check):
     field = page.locator(selector)
     value = field.input_value()
     field.evaluate("(el) => el.setSelectionRange(1, 3)")
-    original = page.evaluate("() => [document.documentElement.dataset.theme, MathhAccent.get()]")
+    original = page.evaluate("() => MathhThemeProfile.get('home')")
     palette = {}
     for mode in ("light", "dark"):
         for accent, color in ((None, None), ("math", None), ("soc", None), ("custom", "#ffff88")):
-            page.evaluate("""([mode, accent, color]) => {
-                document.documentElement.dataset.theme = mode;
-                MathhAccent.set(accent, color);
-            }""", [mode, accent, color])
+            page.evaluate("""([mode, accent, color]) => MathhThemeProfile.write('home', {
+                mode, accent: accent ? {id:accent, color} : null
+            })""", [mode, accent, color])
             colors = pad.evaluate("""panel => {
                 const ctx = document.createElement('canvas').getContext('2d');
                 const luminance = css => {
@@ -159,7 +140,7 @@ def check_pad_theme(page, selector, layout, check):
                 });
                 const submit = panel.querySelector('.go');
                 return {surface: getComputedStyle(panel).backgroundColor,
-                    signs: getComputedStyle(panel.querySelector('.sp')).color,
+                    signs: getComputedStyle(panel.querySelector('[data-k="7"]')).color,
                     submit: submit && getComputedStyle(submit).backgroundColor,
                     minContrast: Math.min(...ratios)};
             }""")
@@ -170,7 +151,7 @@ def check_pad_theme(page, selector, layout, check):
                 target.mkdir(parents=True, exist_ok=True)
                 pad.screenshot(path=str(target / f"keyboard-{layout}-{mode}.png"))
 
-        roles = ["signs"] + (["submit"] if layout == "full" else [])
+        roles = ["signs", "submit"]
         check(f"8. {layout}, {mode}: клавиши сменили синий на зелёный",
               all(palette[mode, "math"][role] != palette[mode, "soc"][role] for role in roles))
     check(f"8. {layout}: поверхность переключилась в тёмную тему",
@@ -178,11 +159,56 @@ def check_pad_theme(page, selector, layout, check):
     check(f"8. {layout}: открытая панель сохранила ввод, фокус и выделение",
           pad.is_visible() and field.input_value() == value and
           field.evaluate("(el) => document.activeElement === el && el.selectionStart === 1 && el.selectionEnd === 3"))
-    page.evaluate("""([theme, accent]) => {
-        if (theme) document.documentElement.dataset.theme = theme;
-        else delete document.documentElement.dataset.theme;
-        MathhAccent.set(accent?.id ?? null, accent?.color);
-    }""", original)
+    page.evaluate("original => MathhThemeProfile.write('home', original)", original)
+
+
+
+def check_webkit_taps(playwright, check):
+    browser = playwright.webkit.launch()
+    ctx = browser.new_context(**playwright.devices["iPhone 13"])
+    page, _ = open_board(ctx)
+    oid = add_fipi20(page, "20.fipi.CC11F7")
+    field = page.locator(f'.bd-task[data-id="{oid}"] .bd-task-in')
+    field.focus()
+    check("WebKit: программный фокус не открывает панель", not pad_keys(page))
+    field.tap()
+    check("WebKit: касание поля открывает панель", "kbd" in pad_keys(page))
+    for width in (320, 390):
+        page.set_viewport_size({"width":width, "height":700})
+        field.tap()
+        page.locator("#bdAnsPad.open").evaluate("panel => Promise.all(panel.getAnimations().map(a => a.finished))")
+        device = page.locator('#bdAnsPad [data-k="kbd"]')
+        check(f"WebKit {width}: название кнопки устройства видно на отдельной широкой строке",
+              device.inner_text() == "Клавиатура устройства" and device.evaluate("""b => {
+                  const panel = b.closest('#bdAnsPad').getBoundingClientRect();
+                  const go = b.parentElement.querySelector('[data-k="check"]').getBoundingClientRect();
+                  const key = b.getBoundingClientRect();
+                  return panel.left >= 0 && panel.right <= innerWidth && Math.abs(go.width - key.width) <= 1
+                      && key.top >= go.bottom && key.width >= 140 && key.height >= 44;
+              }"""))
+    field.evaluate("""el => {
+        window.tapInputCount = 0;
+        el.addEventListener('input', () => window.tapInputCount++);
+    }""")
+    for digit in ("1", "2", "3"):
+        page.locator(f'#bdAnsPad [data-k="{digit}"]').tap()
+    check("WebKit: каждое касание вводит ровно одну цифру", field.input_value() == "123"
+          and page.evaluate("window.tapInputCount") == 3)
+    field.evaluate("x => x.setSelectionRange(1, 2)")
+    page.locator('#bdAnsPad [data-k="back"]').tap()
+    check("WebKit: удаление работает в месте выделения", field.input_value() == "13"
+          and field.evaluate("x => document.activeElement === x && x.selectionStart === 1"))
+    field.evaluate("x => x.setSelectionRange(0, 1)")
+    page.locator('#bdAnsPad [data-k="kbd"]').tap()
+    page.locator('#bdAnsPad.open').wait_for(state="hidden")
+    check("WebKit: переход к клавиатуре устройства сохраняет курсор и убирает панель",
+          not pad_keys(page) and field.evaluate("x => x.inputMode === 'text' && document.activeElement === x"
+                                                " && x.selectionStart === 0 && x.selectionEnd === 1"))
+    field.blur()
+    field.tap()
+    check("WebKit: после нового касания снова работает клавиатура Mathh",
+          bool(pad_keys(page)) and field.get_attribute("inputmode") == "none")
+    browser.close()
 
 
 def run():
@@ -205,35 +231,32 @@ def run():
               page.evaluate(f"() => !!window.BoardAnswerPad && document.querySelector('{sel}').dataset.bap === '1'"))
         check("1. с мышью inputmode не тронут (decimal)", page.get_attribute(sel, "inputmode") == "decimal")
 
+        page.focus(sel)
+        check("1. программный фокус не открывает панель", not pad_keys(page))
         page.click(sel)
         page.wait_for_timeout(150)
-        check("1. фокус — открылась узкая полоска", pad_keys(page) == ["√", "±", "/", ";", "(", ")", "digits", "close", "∞", "+∞", "-∞", "∪", "∩"])
+        digit_keys = set("0123456789") | {"back", "check", "close"}
+        check("1. для ввода на доске доступны только цифры", set(pad_keys(page)) == digit_keys)
         geo = page.evaluate(f"""() => {{ const a = document.querySelector('{sel}').getBoundingClientRect(),
             b = document.getElementById('bdAnsPad').getBoundingClientRect();
             return {{ gapBelow: b.top - a.bottom, gapAbove: a.top - b.bottom }}; }}""")
-        check("1. полоска вплотную у поля (под ним или над ним)",
+        check("1. панель вплотную у поля (под ним или над ним)",
               0 <= geo["gapBelow"] <= 20 or 0 <= geo["gapAbove"] <= 20)
 
-        page.keyboard.type("4-")
-        tap(page, "√")
-        page.keyboard.type("7")
-        tap(page, ";")
-        page.keyboard.type("4+")
-        tap(page, "√")
-        page.keyboard.type("7")
-        check_pad_theme(page, sel, "slim", check)
-        val = page.input_value(sel)
-        check("2. полоска пишет в место курсора: 4-√7; 4+√7", val == "4-√7; 4+√7")
+        page.fill(sel, "193")
+        page.locator(sel).evaluate("el => el.setSelectionRange(1, 2)")
+        tap(page, "2")
+        check("2. кнопка заменила выделение на цифру", page.input_value(sel) == "123")
+        tap(page, "back")
+        check("2. удаление у курсора", page.input_value(sel) == "13")
+        tap(page, "0")
+        check("2. панель пишет в место курсора", page.input_value(sel) == "103")
+        check_pad_theme(page, sel, "цифры", check)
         check("2. фокус остался в поле после кнопок",
               page.evaluate(f"() => document.activeElement === document.querySelector('{sel}')"))
         check("2. черновик задания обновлён (событие input дошло)",
-              page.evaluate(f"() => taskDrafts.get({json.dumps(oid)}).vals.ans") == "4-√7; 4+√7")
-        page.fill(sel, "")
-        page.click(sel)
-        page.keyboard.type("4")
-        tap(page, "±")
-        tap(page, "√")
-        page.keyboard.type("7")
+              page.evaluate(f"() => taskDrafts.get({json.dumps(oid)}).vals.ans") == "103")
+        page.fill(sel, "4±√7")
         page.keyboard.press("Enter")
         page.wait_for_timeout(250)
         check("4. «4±√7» засчитан как два корня", st(page, oid).get("res") == "ok")
@@ -260,15 +283,10 @@ def run():
         sel2 = f'.bd-task[data-id="{oid2}"] .bd-task-in'
         page.click(sel2)
         page.wait_for_timeout(150)
-        tap(page, "digits")
-        page.wait_for_timeout(100)
-        keys = pad_keys(page)
-        check("5. «123» раскрыл цифры", "7" in keys and "0" in keys and "check" in keys and len(keys) == 28)
-        check("5. выбор запомнен", page.evaluate("() => localStorage.getItem('bdPadFull')") == "1")
-        for k in ["-", "1", "/", "6", ";", "1", "/", "2"]:
-            tap(page, k)
-        check_pad_theme(page, sel2, "full", check)
-        check("4. дроби набраны кнопками", page.input_value(sel2) == "-1/6; 1/2")
+        page.fill(sel2, "-1/6; 1/")
+        page.locator(sel2).evaluate("el => el.setSelectionRange(el.value.length, el.value.length)")
+        tap(page, "2")
+        check("4. ответ с дробями можно дополнить кнопкой", page.input_value(sel2) == "-1/6; 1/2")
         check("3. над кнопками нет строки «Читается так»", not page.evaluate("() => !!document.querySelector('#bdAnsPad .bap-prev')"))
         tap(page, "check")
         page.wait_for_timeout(250)
@@ -329,10 +347,11 @@ def run():
         page.tap(sel)
         page.wait_for_timeout(200)
         keys = pad_keys(page)
-        check("6. сразу полная клавиатура", "kbd" in keys and "check" in keys and "√" in keys and "7" in keys)
-        for k in ["4", "-", "√", "7", ";", "4", "+", "√", "7"]:
-            page.tap(f'#bdAnsPad.open button[data-k="{k}"]')
-        check("6. тапы пишут в поле", page.input_value(sel) == "4-√7; 4+√7")
+        check("6. на планшете цифры и кнопка выбора клавиатуры", set(keys) == digit_keys | {"kbd"})
+        page.fill(sel, "4±√")
+        page.locator(sel).evaluate("el => el.setSelectionRange(el.value.length, el.value.length)")
+        page.tap('#bdAnsPad.open button[data-k="7"]')
+        check("6. тапы пишут в поле", page.input_value(sel) == "4±√7")
         check("6. фокус остался в поле",
               page.evaluate(f"() => document.activeElement === document.querySelector('{sel}')"))
         page.tap('#bdAnsPad.open button[data-k="check"]')
@@ -343,11 +362,18 @@ def run():
         sel2 = f'.bd-task[data-id="{oid2}"] .bd-task-in'
         page.tap(sel2)
         page.wait_for_timeout(200)
-        page.tap('#bdAnsPad.open button[data-k="kbd"]')
-        page.wait_for_timeout(300)
-        check("6. ⌨ — системная клавиатура: inputmode=text", page.get_attribute(sel2, "inputmode") == "text")
-        check("6. ⌨ — выбор запомнен", page.evaluate("() => localStorage.getItem('bdPadSysKbd')") == "1")
-        check("6. при системной — узкая полоска знаков", pad_keys(page)[:2] == ["√", "±"])
+        page.fill(sel2, "1234")
+        page.locator(sel2).evaluate("el => el.setSelectionRange(1, 3)")
+        page.tap('#bdAnsPad.open [data-k="kbd"]')
+        page.locator('#bdAnsPad.open').wait_for(state="hidden")
+        check("6. системная клавиатура для дополнительных знаков", page.get_attribute(sel2, "inputmode") == "text")
+        check("6. системная клавиатура без второй панели", not pad_keys(page))
+        check("6. при переключении остаются фокус и выделение", page.locator(sel2).evaluate(
+            "el => document.activeElement === el && el.selectionStart === 1 && el.selectionEnd === 3"))
+        page.locator(sel2).blur()
+        page.tap(sel2)
+        check("6. следующее касание открывает клавиатуру Mathh", set(pad_keys(page)) == digit_keys | {"kbd"})
+        check("6. системный ввод снова подавлен", page.get_attribute(sel2, "inputmode") == "none")
 
         yn = page.evaluate("""() => {
             const rec = buildTaskOverlay({id:'pad-yesno', task:{kind:'fields',
@@ -362,6 +388,7 @@ def run():
         if errors:
             print("\n".join(errors[:5]))
         browser.close()
+        check_webkit_taps(p, check)
 
     bad = [n for n, ok in results if not ok]
     print(f"\n{len(results) - len(bad)}/{len(results)} проверок прошло")

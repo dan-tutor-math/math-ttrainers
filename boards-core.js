@@ -9507,8 +9507,7 @@ function buildTaskOverlay(obj){
         taskLiveOut(id, false);
       });
       inp.addEventListener('keydown', (e) => { if (e.key === 'Enter'){ e.preventDefault(); taskCheck(id); } });
-      // №108: своя клавиатура с √ / ± ; — системной цифровой этих знаков
-      // нет, а «да/нет» и слова набирают буквами, им она не нужна
+      // Слова набирают буквами, для чисел и номеров вариантов панель показывает цифры.
       if (window.BoardAnswerPad && !isText) BoardAnswerPad.attach(inp, { onCheck: () => taskCheck(id) });
       face.appendChild(inp);
       rec.inputs.push(inp);

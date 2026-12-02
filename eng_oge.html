@@ -402,23 +402,6 @@ html[data-medals="on"] .board-view-toolbar{bottom:64px;}
 .example-history-answer.bad{color:var(--teacher)}
 .example-history-empty{font-family:var(--font-ui);font-size:14px;color:var(--muted-6);text-align:center;padding:16px 0;}
 
-/* ─── плавающая клавиатура для ввода с телефона ─── */
-.keypad{display:grid;grid-template-columns:repeat(3, 44px);gap:6px}
-.keypad button{width:44px;height:40px;border:1px solid var(--glass-border);border-radius:12px;background:var(--glass);backdrop-filter:blur(14px) saturate(160%);-webkit-backdrop-filter:blur(14px) saturate(160%);color:var(--ink);font-family:var(--font-mono);font-size:18px;cursor:pointer;touch-action:manipulation}
-.keypad button:active{background:var(--hl)}
-.keypad button.kp-minus{color:var(--teacher);font-weight:700}
-.keypad button.kp-back{grid-column:span 3;width:auto;height:36px;font-size:15px;color:var(--muted-6);}
-.keypad button.kp-enter{grid-column:span 3;width:auto;height:38px;font-family:var(--font-ui);font-weight:600;font-size:14px;background:var(--ink);color:#fff;border-color:var(--ink);}
-.keypad button.kp-enter:active{background:var(--ink-active);}
-.keypad-float{position:fixed;top:160px;right:16px;background:var(--glass-strong);backdrop-filter:blur(24px) saturate(180%);-webkit-backdrop-filter:blur(24px) saturate(180%);border:1px solid var(--glass-border);border-radius:20px;padding:12px;box-shadow:inset 0 1px 0 var(--glass-inset), var(--shadow);z-index:210;}
-.keypad-close{position:absolute;top:-11px;right:-11px;width:26px;height:26px;border-radius:50%;background:var(--teacher);color:#fff;border:2px solid #fff;font-size:14px;line-height:1;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:transform .15s;}
-.keypad-close:active{transform:scale(.9)}
-.keypad-drag-handle{position:absolute;top:-11px;left:-11px;width:26px;height:26px;border-radius:50%;background:var(--ink);color:#fff;border:2px solid #fff;font-size:12px;line-height:1;cursor:grab;display:flex;align-items:center;justify-content:center;touch-action:none;}
-.keypad-toggle{position:fixed;top:160px;right:16px;width:40px;height:40px;border-radius:14px;border:1px solid var(--glass-border);background:var(--glass-strong);backdrop-filter:blur(20px) saturate(180%);-webkit-backdrop-filter:blur(20px) saturate(180%);color:var(--ink);font-size:18px;cursor:pointer;display:flex;align-items:center;justify-content:center;box-shadow:inset 0 1px 0 var(--glass-inset), var(--shadow);z-index:200;transition:transform .15s;}
-.keypad-toggle:active{transform:scale(.92)}
-/* на ноутбуке и телефоне справа сверху клавиатура ложится прямо на задание —
-   опускаем её в нижний угол, как в ОГЭ №8 */
-@media(max-width:1250px){.keypad-float,.keypad-toggle{top:auto;bottom:16px;right:16px}}
 /* на узком экране колонка добавления не должна наезжать на задание */
 @media (max-width:760px){
   .add-rail{left:6px;}
@@ -492,8 +475,7 @@ html[data-refresh-btn] .refresh-btn{display:inline-flex;}
    предмете открыт тренажёр. Математика остаётся синей — у неё атрибута нет */
 html[data-subject="eng"]{--ink:#5B3596;--ink-active:#47287A;--hl-10:rgba(91,53,150,.10);--hl-35:rgba(91,53,150,.35);--blob-1:rgba(122,82,184,.16)}
 html[data-theme="dark"][data-subject="eng"]{--ink:#8462C8;--ink-active:#9878D6;--hl-10:rgba(148,116,208,.16);--hl-35:rgba(148,116,208,.5);--blob-1:rgba(148,116,208,.22)}
-/* без цифровой клавиатуры и без «+ ещё задания» (EXAM.noKeypad, noAddRail) */
-html[data-no-keypad] #keypadFloat,html[data-no-keypad] #kpToggle{display:none!important}
+/* В некоторых предметах нет колонки «+ ещё задания». */
 html[data-no-add-rail] #addRail{display:none!important}
 /* ─── обществознание ОГЭ (soc_oge.html) ───
    Цвет — зелёный обществознания с главной. Светлый акцент тёмной темы даёт с белым
@@ -877,12 +859,6 @@ html[data-theme="dark"][data-subject="inf"] :is(.submode-tab.active,.check-btn,.
   </div>
 </div>
 
-<button class="keypad-toggle" id="kpToggle" title="Показать клавиатуру" style="display:none">⌨</button>
-<div class="keypad-float" id="keypadFloat" style="display:none">
-  <button class="keypad-drag-handle" id="kpDragHandle" title="Перетащить клавиатуру" aria-label="Переместить клавиатуру">✋</button>
-  <button class="keypad-close" id="kpClose" title="Скрыть клавиатуру">✕</button>
-  <div class="keypad" id="keypadButtons"></div>
-</div>
   <div id="boardSpace" aria-hidden="true"></div></div>
 
 <script src="basket-core.js"></script>
@@ -891,6 +867,8 @@ html[data-theme="dark"][data-subject="inf"] :is(.submode-tab.active,.check-btn,.
 <script src="session-share.js"></script>
 <script src="trainer-work-width.js"></script>
 <script src="mode-card-keys.js"></script>
+<script src="board-answer-pad.js"></script>
+<script src="trainer-answer-layout.js"></script>
 <script src="keypad.js"></script>
 <script src="task-captions.js"></script>
 <script src="exam-spec.js"></script>
@@ -930,7 +908,6 @@ const EXAM = {
   backLabel: '← все задания',
   proofLabel: 'Сверить с образцом и критериями',
   subject: 'eng',            // фиолетовый цвет английского, как на главной
-  noKeypad: true,            // цифровой клавиатуры нет
   noAddRail: true,           // колонки «+» (ещё задания рядом) нет
   homeUrl: 'index.html?subject=eng',
 };
@@ -1130,8 +1107,6 @@ if (EXAM.refreshBtn) document.documentElement.setAttribute('data-refresh-btn', '
 if (EXAM.lang) document.documentElement.setAttribute('data-lang', EXAM.lang);
 if (EXAM.backLabel) document.getElementById('backBtn').textContent = EXAM.backLabel;
 /* - subject — цвет предмета, как на главной (у математики не задан);
-   - noKeypad — без плавающей цифровой клавиатуры: ответы английского — слова
-     и цифры 1–3, их набирают с клавиатуры устройства;
    - noAddRail — без колонки «+» (несколько заданий рядом): наборы английского
      длинные, рядом они не помещаются */
 if (EXAM.subject) document.documentElement.setAttribute('data-subject', EXAM.subject);
@@ -1142,7 +1117,6 @@ if (EXAM.subject) document.documentElement.setAttribute('data-subject', EXAM.sub
 const SOC_LIKE = ['soc', 'phys', 'inf'].indexOf(EXAM.subject) >= 0 || !!EXAM.taskPager;
 if (EXAM.taskPager) document.documentElement.setAttribute('data-task-pager', '');
 if (EXAM.referencePanel && window.ReferencePanel) ReferencePanel.mountTrainer();
-if (EXAM.noKeypad) document.documentElement.setAttribute('data-no-keypad', '');
 if (EXAM.noAddRail) document.documentElement.setAttribute('data-no-add-rail', '');
 /* Обществознание ОГЭ (soc_oge.html):
    - noBoardGrid — доска на самом тренажёре без клетчатой подложки (trainer-board.js);
@@ -1437,7 +1411,7 @@ const els = {};
  'addRail','addRailToggle','addRailBody','addRailSep',
  'addToBasketAllBtn','addClearBtn','medalBadgeRow','medalTray','exampleHistoryToggle','exampleHistoryPanel',
  'exampleHistoryList','exampleHistoryEmpty','exampleHistoryClose',
- 'keypadFloat','kpToggle','kpClose','kpDragHandle','keypadButtons',
+
  'manualNote','showSolutionBtn','mainPanel','solHint','solSteps','nextStepBtn',
  'solAnswer','critBox','critSummary','critTable','nextBtn','tabLearn','tabPractice','tabExam',
  'basketAddBtn','refreshBtn','stSolved','stErrors','stStreak','proofScore','extraTaskBtn'].forEach(id => { els[id] = document.getElementById(id); });
@@ -1952,7 +1926,7 @@ function buildAnswerArea(root, p, st, prefix, onChanged){
         (f.choices || ['да', 'нет']).map(c => '<button class="yn-btn" data-val="' + c + '">' + c + '</button>').join('') + '</span>';
     } else {
       const wide = (f.type === 'set' || f.type === 'nums' || f.type === 'pairs' || f.type === 'term') ? ' wide' : f.type === 'word' ? ' word' : '';
-      html += '<input type="text" class="answer-input' + wide + '" data-fid="' + f.id + '" ' +
+      html += '<input type="text" class="answer-input' + wide + '" data-fid="' + f.id + '" data-answer-format="' + TrainerAnswerLayout.examFormat(f) + '" ' +
         (f.type === 'plain' ? 'inputmode="decimal" ' : '') +
         (f.type === 'word' && EXAM.lang ? 'lang="' + EXAM.lang + '" ' : '') +
         'autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false">';
@@ -1973,7 +1947,7 @@ function buildAnswerArea(root, p, st, prefix, onChanged){
 
   const submit = () => { runCheck(p, st, root); onChanged(); };
   root.querySelectorAll('input.answer-input').forEach(inp => {
-    inp.addEventListener('focus', () => { lastFocusedInput = inp; syncKeypadVisibility(); });
+    inp.addEventListener('focus', () => { lastFocusedInput = inp; });
     inp.addEventListener('keydown', e => { if (e.key === 'Enter') submit(); });
     if (TS && TS.registerField) TS.registerField('ege:' + prefix + ':' + p.id + ':' + inp.dataset.fid, inp);
     if (!lastFocusedInput) lastFocusedInput = inp;
@@ -2170,7 +2144,6 @@ function openTask(n, pid){
   els.manualNote.style.display = p.manual ? 'block' : 'none';
   renderAnswerArea();
   renderSolution();
-  renderKeypadKeys();   // во второй части на клавиатуре есть π, √ и знаки промежутков
   regenCards();         // добавленные карточки набираются заново от нового задания
   renderPicker();
   render();
@@ -2272,7 +2245,6 @@ function render(){
   renderExampleHistory();
   syncAddUI();
   applyColumns();
-  syncKeypadVisibility();
 }
 /* Промпт №73: хук для стрелок между номерами (exam-nav.js). Номер меняется
    тем же openTask, что и прототип: снимок в конспект, карточки «+» заново,
@@ -2741,30 +2713,9 @@ els.addToBasketAllBtn.onclick = () => {
    Колонки с заданиями тянутся за любой край и расширяются симметрично —
    нужно прежде всего при трёх колонках, но доступно всегда. */
 const WORK_W_KEY = EXAM.slug + ':workZoneW';
-/* ширина рабочей зоны «по умолчанию» — вся ширина её родителя (--work-w не
-   задана, 100%). Нужна clampWorkW: клавиатура ограничивает растягивание,
-   только когда стоит СБОКУ от зоны такой ширины. В узком окне (тренажёр в
-   панели на доске, пол-экрана) клавиатура висит поверх зоны уже по
-   умолчанию — там её предел только сжимал зону при первом же касании
-   края до узкой полосы и не давал растянуть обратно под окно */
-function workZoneBaseW(){
-  try {
-    const p = els.workZone.parentElement;
-    const cs = getComputedStyle(p);
-    return p.clientWidth - parseFloat(cs.paddingLeft || 0) - parseFloat(cs.paddingRight || 0);
-  } catch (e) { return 0; }
-}
 function clampWorkW(w){
   const min = 380;
-  let max = window.innerWidth - 24;
-  try {
-    if (els.keypadFloat && getComputedStyle(els.keypadFloat).display !== 'none') {
-      // край рабочей зоны не должен заезжать под плавающую клавиатуру
-      const byKeypad = 2 * (els.keypadFloat.getBoundingClientRect().left - 16 - window.innerWidth / 2);
-      if (byKeypad > 0 && byKeypad >= workZoneBaseW()) max = Math.min(max, byKeypad);
-    }
-  } catch (e) {}
-  max = Math.max(min, max);
+  const max = Math.max(min, window.innerWidth - 24);
   return Math.min(max, Math.max(min, w));
 }
 const workWidth = TrainerWorkWidth.create(els.workZone, WORK_W_KEY, clampWorkW);
@@ -2804,102 +2755,13 @@ function forceRepaint(el){
   el.style.opacity = '0.999999';
   requestAnimationFrame(() => { el.style.opacity = prev; });
 }
-function forceRepaintWorkArea(){ forceRepaint(els.workZone); forceRepaint(els.keypadFloat); }
+function forceRepaintWorkArea(){ forceRepaint(els.workZone); }
 let repaintTimer = null;
 window.addEventListener('scroll', () => {
   clearTimeout(repaintTimer);
   repaintTimer = setTimeout(forceRepaintWorkArea, 120);
 }, { passive: true });
 
-/* ═══ плавающая клавиатура ═══
-   Экранная клавиатура телефона не набирает ни π, ни корень, ни знаки
-   промежутков — во второй части они на клавиатуре есть, в первой не нужны
-   (там ответ — число с бланка). */
-let keypadOpen = true;
-function renderKeypadKeys(){
-  // раскладка одна на все тренажёры — keypad.js; во второй части ещё π, √,
-  // ∞ и знаки промежутков
-  els.keypadButtons.innerHTML = Keypad.keys(partOf(S.n) === 2 && !EXAM.noMathSyms ? ['π','√','∞','≤','≥','∪','(',')',';'] : []);
-  Keypad.bind(els.keypadButtons, keypadPress);
-}
-// поле, в которое пишет клавиатура: последнее, где стоял курсор — иначе
-// первое свободное; так одна клавиатура обслуживает и основное задание, и карточки
-function keypadTarget(){
-  let inp = lastFocusedInput;
-  if (!inp || !els.workZone.contains(inp) || inp.disabled || inp.classList.contains('word')) {
-    inp = els.workZone.querySelector('input.answer-input:not([disabled]):not(.word)');
-  }
-  return inp;
-}
-function keypadPress(ch){
-  const inp = keypadTarget();
-  if (!inp) return;
-  lastFocusedInput = inp;
-  const area = inp.closest('.answer-area');
-  if (ch === 'enter') {
-    const btn = area && area.querySelector('.check-btn');
-    if (btn && !btn.disabled) btn.click();
-    return;
-  }
-  if (ch === 'back') {
-    const pos = inp.selectionStart == null ? inp.value.length : inp.selectionStart;
-    const end = inp.selectionEnd == null ? pos : inp.selectionEnd;
-    const from = (pos === end) ? Math.max(0, pos - 1) : pos;
-    inp.value = inp.value.slice(0, from) + inp.value.slice(end);
-    inp.focus();
-    try { inp.setSelectionRange(from, from); } catch (e) {}
-    inp.dispatchEvent(new Event('input', { bubbles: true }));
-    return;
-  }
-  insertSymbol(area || els.workZone, ch);
-}
-function syncKeypadVisibility(){
-  const free = S.screen === 'task' && els.taskArea.style.display !== 'none' &&
-    !!els.workZone.querySelector('input.answer-input:not([disabled]):not(.word)');
-  els.keypadFloat.style.display = (free && keypadOpen) ? 'block' : 'none';
-  els.kpToggle.style.display = (free && !keypadOpen) ? 'flex' : 'none';
-}
-els.kpClose.onclick = () => { keypadOpen = false; syncKeypadVisibility(); };
-els.kpToggle.onclick = () => { keypadOpen = true; syncKeypadVisibility(); };
-(function makeKeypadDraggable(floatEl, handleEl){
-  let dragging = false, offX = 0, offY = 0;
-  function clamp(x, y){
-    const maxX = Math.max(4, window.innerWidth - floatEl.offsetWidth - 4);
-    const maxY = Math.max(4, window.innerHeight - floatEl.offsetHeight - 4);
-    return { x: Math.min(Math.max(x, 4), maxX), y: Math.min(Math.max(y, 4), maxY) };
-  }
-  handleEl.addEventListener('pointerdown', e => {
-    dragging = true;
-    const r = floatEl.getBoundingClientRect();
-    floatEl.style.left = r.left + 'px';
-    floatEl.style.top = r.top + 'px';
-    floatEl.style.right = 'auto';
-    // На телефоне CSS прижимает клавиатуру к низу (bottom:16px). Если его не
-    // сбросить, при заданном top панель растягивается до низа экрана и за ней
-    // остаётся пустой «хвост».
-    floatEl.style.bottom = 'auto';
-    offX = e.clientX - r.left; offY = e.clientY - r.top;
-    try { handleEl.setPointerCapture(e.pointerId); } catch (err) {}
-    e.preventDefault();
-  });
-  handleEl.addEventListener('pointermove', e => {
-    if (!dragging) return;
-    const pos = clamp(e.clientX - offX, e.clientY - offY);
-    floatEl.style.left = pos.x + 'px';
-    floatEl.style.top = pos.y + 'px';
-  });
-  const up = e => { dragging = false; try { handleEl.releasePointerCapture(e.pointerId); } catch (err) {} };
-  handleEl.addEventListener('pointerup', up);
-  handleEl.addEventListener('pointercancel', up);
-  window.addEventListener('resize', () => {
-    if (floatEl.style.left && floatEl.style.left !== 'auto') {
-      const r = floatEl.getBoundingClientRect();
-      const pos = clamp(r.left, r.top);
-      floatEl.style.left = pos.x + 'px';
-      floatEl.style.top = pos.y + 'px';
-    }
-  });
-})(els.keypadFloat, els.kpDragHandle);
 
 /* ═══════════════ запуск ═══════════════ */
 const URL_PARAMS = new URLSearchParams(location.search);
@@ -2912,7 +2774,6 @@ S.n = URL_N || NUMS[0];
 curProto = protos(S.n)[0];
 S.pid = curProto.id;
 curProg = loadProgFor(S.n); progLoadedFor = S.n;
-renderKeypadKeys();
 renderAnswerArea(); renderSolution(); showPicker();
 syncUrl();
 /* ?n=9&t=ID — открыть это задание сразу, минуя список (старые адреса обществознания;

@@ -428,9 +428,10 @@ def test_errors(browser):
     check("C2: после разложения подсказка со степенью", "2² · 3 · 7" in hint(page), hint(page))
     # столбик 60 через клавиатуру: 2, 30, 2, 15, 3, 5, 5, 1
     for v in ["2", "30", "2", "15", "3", "5", "5", "1"]:
+        page.locator("#fdiv:visible, #fquot:visible").click()
         for ch in v:
-            page.click(f'#keypadButtons button[data-key="{ch}"]')
-        page.click('#keypadButtons button[data-key="enter"]')
+            page.click(f'#bdAnsPad.open button[data-k="{ch}"]')
+        page.click('#bdAnsPad.open button[data-k="check"]')
     s = st(page)["S"]
     check("C2: второе число разложено с экранной клавиатуры", s["step"] == "pick" and s["facts"] == [[2, 2, 3, 7], [2, 2, 3, 5]], str(s.get("facts")))
     tap(page, '#work .chip[data-r="0"][data-k="3"]')   # 7
@@ -497,14 +498,15 @@ def test_errors(browser):
     tap(page, "#goBtn")
     check("C3: не та пара", "делитель (18) на остаток (12)" in hint(page), hint(page))
     # пара и следующая строка с клавиатуры: Ввод в первом поле переводит во второе
-    page.focus("#ex")
+    page.click("#ex")
     for ch in "18":
-        page.click(f'#keypadButtons button[data-key="{ch}"]')
-    page.click('#keypadButtons button[data-key="enter"]')
+        page.click(f'#bdAnsPad.open button[data-k="{ch}"]')
+    page.click('#bdAnsPad.open button[data-k="check"]')
     focused = page.evaluate("() => document.activeElement.id")
+    page.click("#ey")
     for ch in "12":
-        page.click(f'#keypadButtons button[data-key="{ch}"]')
-    page.click('#keypadButtons button[data-key="enter"]')
+        page.click(f'#bdAnsPad.open button[data-k="{ch}"]')
+    page.click('#bdAnsPad.open button[data-k="check"]')
     check("D: «Ввод» на клавиатуре переводит ко второму полю, потом проверяет",
           focused == "ey" and st(page)["S"]["step"] == "div", focused)
     fill(page, "#eq", 1)
@@ -580,11 +582,11 @@ def test_errors(browser):
     check("D: «←» отменяет последний шаг", rows_before == [84, 42] and s["cols"][0]["rows"] == [84] and s["sub"] == "quot"
           and page.query_selector("#fquot") is not None, str(s["cols"][0]))
     set_task(page, 0, [12, 18])
-    page.focus("#ans")
-    for ch in ["1", ",", "2", ",", "3"]:
-        page.click(f'#keypadButtons button[data-key="{ch}"]')
+    page.click("#ans")
+    for ch in ["1", ", ", "2", ", ", "3"]:
+        page.click(f'#bdAnsPad.open button[data-k="{ch}"]')
     typed = page.input_value("#ans")
-    page.click('#keypadButtons button[data-key="enter"]')
+    page.click('#bdAnsPad.open button[data-k="check"]')
     check("D: запятая на клавиатуре — список «1, 2, 3»", typed == "1, 2, 3" and st(page)["S"]["divs"][0] == [1, 2, 3], typed)
     check("C/D: без ошибок JS", not errors, str(errors[:1]))
     ctx.close()

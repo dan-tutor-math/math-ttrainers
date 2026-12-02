@@ -1,20 +1,6 @@
 """
-Клавиатура ответа на досках: ∞, +∞, −∞, ∪, ∩ — для ответов к неравенствам,
-например (−∞; 3) ∪ (5; +∞).
-
-Проверяем:
-  1. Полная раскладка: новый ряд ∞ +∞ −∞ ∪ ∩ стоит между рядом «−  0  ,  (  )»
-     и нижним рядом (⌨ / Проверить / ✕); кнопки той же ширины, что «0».
-  2. Узкая полоска (с мышью, без цифр): те же пять кнопок вторым рядом.
-  3. Каждая кнопка вставляет своё: ∞, +∞, -∞ (дефис — как кнопка «−», так
-     его читают все разборы), ∪, ∩; подпись у третьей — «−∞».
-  4. Над кнопками нет строки «Читается так» (её убрали: мешала быстрому вводу).
-  5. Проверка ответа (taCheckField, тип set): ∞ и ∪ засчитываются, а ∩ —
-     пересечение двух промежутков считается, как на бумаге.
-
-Запуск: python3 test_prompt111_pad_infinity_sets.py (сервер поднимается сам).
-Совместный режим (набранное кнопками у собеседника) отсюда не проверить —
-websocket до Supabase из песочницы закрыт; это перепроверяется на сайте руками.
+Профиль для ответа промежутками: подписи клавиш, размер, вставка знаков
+и проверка пересечений в заданиях. Обычная панель доски содержит только цифры.
 """
 import contextlib
 import http.client
@@ -33,7 +19,7 @@ HARNESS = """<!doctype html><meta charset="utf-8">
 <script src="trainer-tasks.js"></script>
 <script src="board-answer-pad.js"></script>
 <script>
-  BoardAnswerPad.attach(document.getElementById('a'), { onCheck() {} });
+  BoardAnswerPad.attach(document.getElementById('a'), { extras: ['(', ')', ';', '∞', '+∞', '-∞', '∪', '∩'] });
 </script>"""
 
 
@@ -67,19 +53,11 @@ NEW = ["∞", "+∞", "-∞", "∪", "∩"]
 
 
 def keys(page):
-    return page.evaluate("() => [...document.querySelectorAll('#bdAnsPad.open .bap-grid button')].map(b => b.dataset.k)")
-
-
-def open_pad(page, full):
-    page.evaluate(f"() => {{ localStorage.setItem('bdPadFull', '{1 if full else 0}'); document.getElementById('a').blur(); }}")
-    page.wait_for_timeout(250)
-    page.fill("#a", "")
-    page.click("#a")
-    page.wait_for_timeout(200)
+    return page.evaluate("() => [...document.querySelectorAll('#bdAnsPad.open .bap-grid [data-k]')].map(b => b.dataset.k)")
 
 
 def tap(page, k):
-    page.click(f'#bdAnsPad.open button[data-k="{k}"]')
+    page.click(f'#bdAnsPad.open [data-k="{k}"]')
 
 
 with local_server(), sync_playwright() as p:
@@ -88,13 +66,10 @@ with local_server(), sync_playwright() as p:
     page.route("**/__harness.html", lambda r: r.fulfill(body=HARNESS, content_type="text/html"))
     page.goto(f"http://127.0.0.1:{PORT}/__harness.html")
 
-    # 1. полная раскладка
-    open_pad(page, True)
+    page.click("#a")
     ks = keys(page)
-    i0 = ks.index("-")
-    check("1. ряд ∞ +∞ −∞ ∪ ∩ идёт после ряда «− 0 , ( )»", ks[i0 + 5:i0 + 10] == NEW)
-    # с мышью вместо ⌨ — «свернуть» (digits), как в тесте №108
-    check("1. под ним нижний ряд ⌄ / Проверить / ✕", ks[i0 + 10:i0 + 13] == ["digits", "check", "close"])
+    check("1. раскладка содержит знаки интервалов", set(ks) == set("0123456789") |
+          set(NEW) | {"(", ")", ";", "check", "back", "close"})
     w = page.evaluate("""() => { const r = k => document.querySelector('#bdAnsPad button[data-k="' + k + '"]').getBoundingClientRect().width;
         return { zero: Math.round(r('0')), inf: Math.round(r('∞')), plus: Math.round(r('+∞')), minus: Math.round(r('-∞')), cup: Math.round(r('∪')) }; }""")
     check(f"1. кнопки ряда шириной с «0» ({w})", w["inf"] == w["zero"] == w["plus"] == w["minus"] == w["cup"])
@@ -112,11 +87,6 @@ with local_server(), sync_playwright() as p:
         tap(page, k)
         check(f"3. «{k}» вставляет {want}", page.input_value("#a") == want)
 
-    # 2. узкая полоска
-    open_pad(page, False)
-    ks = keys(page)
-    check("2. узкая полоска: √ ± / ; ( ) 123 ✕ и вторым рядом ∞ +∞ −∞ ∪ ∩",
-          ks == ["√", "±", "/", ";", "(", ")", "digits", "close"] + NEW)
     page.fill("#a", "")
     page.click("#a")
     for k in ["(", "-∞", ";"]:
@@ -124,7 +94,7 @@ with local_server(), sync_playwright() as p:
     page.keyboard.type("3")
     tap(page, ")")
     tap(page, "∪")
-    check("2. в узкой полоске кнопки пишут в поле", page.input_value("#a") == "(-∞; 3)∪")
+    check("2. кнопки и физическая клавиатура пишут в одно поле", page.input_value("#a") == "(-∞;3)∪")
 
     # 4. строки «Читается так» нет, как бы ни выглядел ответ
     page.fill("#a", "(-∞;3)∪(5;+∞)")

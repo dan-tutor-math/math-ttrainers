@@ -371,21 +371,6 @@ button.go.secondary{background:var(--ok)}
 .talg{font-family:var(--font-ui);font-weight:400;font-size:14px;color:var(--muted-4);padding-left:20px;line-height:1.6;}
 .talg li{margin:5px 0;}
 .ttrap{font-family:var(--font-ui);font-weight:500;font-size:13px;color:var(--teacher);margin-top:8px;line-height:1.45;}
-.keypad{display:grid;grid-template-columns:repeat(3, 44px);gap:6px;}
-.keypad button{width:44px;height:40px;border:1px solid var(--glass-border);border-radius:12px;background:var(--glass);backdrop-filter:blur(14px) saturate(160%);-webkit-backdrop-filter:blur(14px) saturate(160%);color:var(--ink);font-family:var(--font-mono);font-size:18px;cursor:pointer;touch-action:manipulation;}
-.keypad button:active{background:var(--hl);}
-.keypad button.kp-minus{color:var(--teacher);font-weight:700;}
-.keypad button.kp-back{font-size:15px;color:var(--muted-6);}
-.keypad button.kp-enter{grid-column:span 3;width:auto;height:38px;font-family:var(--font-ui);font-weight:600;font-size:14px;background:var(--ink);color:#fff;border-color:var(--ink);}
-.keypad button.kp-enter:active{background:var(--ink-active);}
-.keypad-float{position:fixed;top:160px;right:16px;background:var(--glass-strong);backdrop-filter:blur(24px) saturate(180%);-webkit-backdrop-filter:blur(24px) saturate(180%);border:1px solid var(--glass-border);border-radius:20px;padding:12px;box-shadow:inset 0 1px 0 var(--glass-inset), var(--shadow);z-index:50;}
-.keypad-close{position:absolute;top:-11px;right:-11px;width:26px;height:26px;border-radius:50%;background:var(--teacher);color:#fff;border:2px solid #fff;font-size:14px;line-height:1;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:transform .15s;}
-.keypad-close:active{transform:scale(.9)}
-.keypad-drag-handle{position:absolute;top:-11px;left:-11px;width:26px;height:26px;border-radius:50%;background:var(--ink);color:#fff;border:2px solid #fff;font-size:12px;line-height:1;cursor:grab;display:flex;align-items:center;justify-content:center;touch-action:none;}
-.keypad-drag-handle:active{cursor:grabbing;}
-.keypad-toggle{position:fixed;top:160px;right:16px;width:40px;height:40px;border-radius:14px;border:1px solid var(--glass-border);background:var(--glass-strong);backdrop-filter:blur(20px) saturate(180%);-webkit-backdrop-filter:blur(20px) saturate(180%);color:var(--ink);font-size:18px;cursor:pointer;align-items:center;justify-content:center;box-shadow:var(--shadow);z-index:50;transition:transform .15s;}
-.keypad-toggle:active{transform:scale(.92)}
-@media(max-width:720px){.keypad-float,.keypad-toggle{top:auto;bottom:16px;right:16px}}
 
 /* ─── калькулятор в столбик (свой пример) — встраивает настоящие тренажёры через iframe ─── */
 .calc-tools{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px;margin-bottom:14px;}
@@ -840,18 +825,14 @@ html[data-focus="on"] .lvl-desc{max-height:0;opacity:0;margin:0;pointer-events:n
   </div>
 <div id="boardSpace" aria-hidden="true"></div></div>
 
-<button class="keypad-toggle" id="kpToggle" title="Показать клавиатуру" style="display:none">⌨</button>
-<div class="keypad-float" id="keypadFloat" style="display:none">
-  <button class="keypad-drag-handle" id="kpDragHandle" title="Перетащить клавиатуру" aria-label="Переместить клавиатуру">✋</button>
-  <button class="keypad-close" id="kpClose" title="Скрыть клавиатуру">✕</button>
-  <div class="keypad" id="keypadButtons"></div>
-</div>
 
 <script src="basket-core.js"></script>
 <script src="no-repeat.js"></script>
 <script src="supabase-config.js"></script>
 <script src="supabase-js.umd.js"></script>
 <script src="session-share.js"></script>
+<script src="board-answer-pad.js"></script>
+<script src="trainer-answer-layout.js"></script>
 <script src="keypad.js"></script>
 <script src="quick-answer.js"></script>
 <script src="trainer-multi.js"></script>
@@ -1246,7 +1227,6 @@ const LBL = t => `<span class="lbl" style="font-family:var(--font-ui);font-size:
 function wireInputs(ids){
   const els = ids.map(id=>document.getElementById(id)).filter(Boolean);
   els.forEach((el,i)=>{
-    el.addEventListener('focus', ()=>{ activeInputId = el.id; });
     el.addEventListener('keydown', e=>{
       if(e.key!=='Enter') return;
       if(i<els.length-1) els[i+1].focus(); else submitAnswer();
@@ -1254,7 +1234,7 @@ function wireInputs(ids){
   });
   // отложенный фокус не должен забирать курсор, если ввод уже начался в
   // другом поле: иначе набранное во втором поле попадало в первое
-  if(els[0]){ activeInputId = els[0].id; setTimeout(()=>{
+  if(els[0]){ setTimeout(()=>{
     const a = document.activeElement;
     if(a && a.tagName==='INPUT' && els.includes(a)) return;
     if(document.body.contains(els[0])) els[0].focus();
@@ -1263,7 +1243,6 @@ function wireInputs(ids){
 
 function renderInputs(){
   const area = document.getElementById('inputArea');
-  syncKeypadVisibility();
   syncUndoButton();
   if(S.phase==='done'){ area.innerHTML=''; return; }
   const ok = S.exam ? 'Готово' : 'ОК';
@@ -1280,7 +1259,6 @@ function renderInputs(){
   const tapOnly = (btnText)=>{
     area.innerHTML = `${LBL('Касайся чисел на листе выше ↑')}<button class="go secondary" id="doneBtn">${btnText}</button>`;
     document.getElementById('doneBtn').onclick = submitAnswer;
-    activeInputId = null;
   };
   if(P.sec===0){
     if(S.step==='divs'){
@@ -1724,94 +1702,7 @@ function renderLevels(){
 }
 document.getElementById('nextBtn').onclick = newProblem;
 
-/* ───────── плавающая клавиатура ─────────
-   Вместо минуса — запятая: отрицательных чисел здесь нет, а делители в
-   первом разделе удобно вводить списком «1, 2, 3» */
-let activeInputId = 'ans';
-let keypadOpen = true;
-function setupFloatingKeypad(){
-  // раскладка одна на все тренажёры — keypad.js
-  const kb = document.getElementById('keypadButtons');
-  kb.innerHTML = Keypad.keys([]);
-  Keypad.bind(kb, keypadPress);
-  Keypad.watch(syncKeypadVisibility);
-  document.getElementById('kpClose').onclick = ()=>{ keypadOpen=false; syncKeypadVisibility(); };
-  document.getElementById('kpToggle').onclick = ()=>{ keypadOpen=true; syncKeypadVisibility(); };
-  makeKeypadDraggable(document.getElementById('keypadFloat'), document.getElementById('kpDragHandle'));
-}
-function makeKeypadDraggable(floatEl, handleEl){
-  if(!floatEl || !handleEl || floatEl._dragReady) return;
-  floatEl._dragReady = true;
-  let dragging = false, offsetX = 0, offsetY = 0;
-  function clamp(x, y){
-    const w = floatEl.offsetWidth, h = floatEl.offsetHeight;
-    const maxX = Math.max(4, window.innerWidth - w - 4);
-    const maxY = Math.max(4, window.innerHeight - h - 4);
-    return { x: Math.min(Math.max(x, 4), maxX), y: Math.min(Math.max(y, 4), maxY) };
-  }
-  function onPointerDown(e){
-    dragging = true;
-    const rect = floatEl.getBoundingClientRect();
-    floatEl.style.left = rect.left + 'px';
-    floatEl.style.top = rect.top + 'px';
-    floatEl.style.right = 'auto';
-    // На телефоне CSS прижимает клавиатуру к низу (bottom:16px). Если его не
-    // сбросить, при заданном top панель растягивается до низа экрана и за ней
-    // остаётся пустой «хвост».
-    floatEl.style.bottom = 'auto';
-    offsetX = e.clientX - rect.left;
-    offsetY = e.clientY - rect.top;
-    try{ handleEl.setPointerCapture(e.pointerId); }catch(err){}
-    e.preventDefault();
-  }
-  function onPointerMove(e){
-    if(!dragging) return;
-    const pos = clamp(e.clientX - offsetX, e.clientY - offsetY);
-    floatEl.style.left = pos.x + 'px';
-    floatEl.style.top = pos.y + 'px';
-  }
-  function onPointerUp(e){
-    dragging = false;
-    try{ handleEl.releasePointerCapture(e.pointerId); }catch(err){}
-  }
-  handleEl.addEventListener('pointerdown', onPointerDown);
-  handleEl.addEventListener('pointermove', onPointerMove);
-  handleEl.addEventListener('pointerup', onPointerUp);
-  handleEl.addEventListener('pointercancel', onPointerUp);
-  window.addEventListener('resize', ()=>{
-    if(floatEl.style.left && floatEl.style.left!=='auto'){
-      const rect = floatEl.getBoundingClientRect();
-      const pos = clamp(rect.left, rect.top);
-      floatEl.style.left = pos.x + 'px';
-      floatEl.style.top = pos.y + 'px';
-    }
-  });
-}
-function keypadPress(ch){
-  // поле «ответ сразу» (quick-answer.js) — туда пишет общий модуль, а
-  // ниже своя логика страницы только для полей шагов
-  const qa = Keypad.qaTarget(document.getElementById(activeInputId));
-  if(qa){ Keypad.press(qa, ch); return; }
-  if(ch==='enter'){
-    // Ввод на клавиатуре — как Enter в поле: в паре полей сначала переходит ко второму
-    const inp = document.getElementById(activeInputId);
-    if(inp) inp.dispatchEvent(new KeyboardEvent('keydown', { key:'Enter', bubbles:true }));
-    else document.getElementById('goBtn')?.click();
-    return;
-  }
-  const inp = document.getElementById(activeInputId);
-  if(!inp) return;
-  if(ch===','){ inp.value = (inp.value||'').replace(/[\s,]*$/,'') + (inp.value.trim() ? ', ' : ''); inp.focus(); return; }
-  Keypad.press(inp, ch);
-}
-function syncKeypadVisibility(){
-  const needsInput = !!(S && P && S.phase==='solve' && !(P.sec===0 && S.step==='common') && !(P.sec===1 && S.step==='pick'));
-  // и над шагами — поле «ответ сразу»: в него тоже пишут с экранной клавиатуры
-  document.getElementById('keypadFloat').style.display = ((needsInput || Keypad.hasQa()) && keypadOpen) ? 'block' : 'none';
-  document.getElementById('kpToggle').style.display = ((needsInput || Keypad.hasQa()) && !keypadOpen) ? 'flex' : 'none';
-}
 
-setupFloatingKeypad();
 renderSections();
 renderTheory();
 renderLevels();

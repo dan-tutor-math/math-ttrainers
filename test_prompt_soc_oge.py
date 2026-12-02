@@ -16,7 +16,7 @@
      собеседника в совместной сессии; №2 без регистра и «ё/е», №3
      с перестановкой внутри колонки (и без неё, если нет флага), №14 — «1 балл из 2» без указания
      позиции, неполный ответ — просьба дописать, а не ошибка, разбор и ответ после решения;
-  5. как в математике, но без калькулятора, клавиатуры, «+» и клетки на доске; цвет — зелёный
+  5. варианты выбора не открывают клавиатуру, оформление и цвет обществознания сохранены
      обществознания; кнопки доски, полноэкранного режима, совместного доступа и конспекта на месте;
   6. мост состояния и подборка: снимок переносит номер, задание и результат; id позиции soc<номер>;
   7. главная и старые адреса: все 20 номеров ведут на soc_oge.html, ?n=…&t=… открывает то задание;
@@ -429,7 +429,7 @@ def main():
         open_first_task(page, 5)
         check(not page.is_visible("#calcTools"), "кнопок «Сложить / Вычесть…» нет")
         check(page.locator("#answerArea .sym-bar").count() == 0, "символов π, √ нет")
-        check(not page.is_visible("#keypadFloat") and not page.is_visible("#kpToggle"), "цифровой клавиатуры нет")
+        check(not page.is_visible("#bdAnsPad.open"), "при выборе готового варианта панель скрыта")
         check(not page.is_visible("#addRail"), "колонки «+» нет")
         ink = page.evaluate("getComputedStyle(document.documentElement).getPropertyValue('--ink').trim()")
         check(ink.upper() == "#17694F", f"зелёный обществознания, как на главной ({ink})")
@@ -492,6 +492,7 @@ def main():
         print("7. главная и старые адреса")
         page.goto(f"{BASE}/index.html?subject=soc")
         page.wait_for_timeout(400)
+        page.get_by_role("button", name="ОГЭ", exact=True).click()
         check(page.locator('a.topic-item[href^="soc_oge.html"]').count() == 20, "все 20 номеров ведут на soc_oge.html")
         check(page.locator('a.topic-item[href^="soc_oge_long"]').count() == 0, "на soc_oge_long.html ссылок нет")
         for n in range(1, 21):

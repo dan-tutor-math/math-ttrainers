@@ -408,7 +408,7 @@ body.bp-desktop .bp-frame-resize{display:block;}
     try { loc = iframe.contentWindow.location; doc = iframe.contentDocument; } catch (e) {}
     if (!loc || loc.href === 'about:blank') return;
     if (ttFrameIsHome(loc) || !syncFrame()){ closeTrainer(); return; }
-    ttHookTrainerFrameDoc(doc, { onHome: closeTrainer, onTheory: addTheory, kpLift: 12 });
+    ttHookTrainerFrameDoc(doc, { onHome: closeTrainer, onTheory: addTheory });
   });
 
   /* ── отправка на доску ── */

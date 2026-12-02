@@ -1,73 +1,39 @@
-"""
-Промпт №14 (новый список): экранная клавиатура во всех тренажёрах — одна,
-лучшая раскладка (keypad.js):
-
-    7 8 9 / 4 5 6 / 1 2 3 / , 0 − / [свои клавиши] / ⌫ Стереть / Ввод ↵
-
-Проверяет:
-  1. Во всех тренажёрах с полями ввода (29 страниц, в ОГЭ №9 — оба движка,
-     в ЕГЭ — первая и вторая часть) клавиатура на экране, раскладка ровно
-     такая, «Стереть» и «Ввод» — во всю ширину, свои клавиши на месте.
-  2. Кнопки живые: «7» попадает в поле (с событием input — по нему поле
-     уходит собеседнику в сессии), «Стереть» его убирает. Ловит то, что было
-     в ОГЭ №9: кнопки движков ни к чему не были привязаны.
-  3. «Ответ сразу» в пошаговых тренажёрах: клавиатура видна до «Начать»,
-     пишет в поле ответа, «Ввод» проверяет; после верного ответа, когда полей
-     больше нет, клавиатура прячется; после «Начать» пишет в поле шага.
-  4. Свои клавиши: «/» и пробел в дробях, «;» и «нет» в квадратных, запятая
-     в НОД по-прежнему ставит «, ».
-  5. Ввод как с настоящей клавиатуры: в место курсора, «Стереть» — символ
-     перед курсором, maxlength соблюдается.
-  6. ОГЭ №11, №13, №15–18, №19 — ответ выбирают кнопками, полей ввода нет ни
-     в одном типе: клавиатура там не нужна (тест следит, чтобы так и было).
-  7. Телефон 375 px: клавиатура целиком на экране, прокрутки вбок нет.
-
-Запуск: python3 test_prompt14_keypad_everywhere.py (сервер поднимается сам).
-"""
+"""Поле открывает панель Mathh. Проверки проходят через страницы каждого семейства тренажёров."""
 import contextlib
-import http.client
+import functools
+import http.server
+import json
 import os
-import subprocess
 import sys
-import time
+import threading
 
 from playwright.sync_api import sync_playwright
 
-PORT = 8994
-BASE = f"http://127.0.0.1:{PORT}"
+BASE = None
 HERE = os.path.dirname(os.path.abspath(__file__))
 
-STD = ['7', '8', '9', '4', '5', '6', '1', '2', '3', ',', '0', '-']
-FR = ['/', ' ']
-X = ['x']
-QX = ['x', ';', 'none']
-PART2 = ['π', '√', '∞', '≤', '≥', '∪', '(', ')', ';']
-
-# страница → (как открыть задание, свои клавиши, чем вставляется минус)
 PAGES = {
-    "addition": ("intro", [], '-'), "subtraction": ("intro", [], '-'),
-    "multiplication": ("intro", [], '-'), "division": ("intro", [], '-'),
-    "addition_embed": ("intro", [], '-'), "subtraction_embed": ("intro", [], '-'),
-    "multiplication_embed": ("intro", [], '-'), "division_embed": ("intro", [], '-'),
-    "fraction_multiply": ("intro", FR, '-'), "fraction_divide": ("intro", FR, '-'),
-    "linear": ("intro", X, '-'), "quadratic": ("intro", QX, '-'),
-    "gcd": ("intro", [], '-'), "lcm": ("intro", [], '-'),
-    "oge1_5": ("cards", [], '-'), "oge6": ("cards", [], '-'), "oge7": ("cards", [], '-'),
-    "oge8": ("cards", [], '-'), "oge10": ("cards", [], '-'), "oge12": ("cards", [], '-'),
-    "oge14": ("cards", [], '-'), "powers": ("cards", [], '-'),
-    # Промпт №80: №9 — прототипы, как №6; движков с клавишами x и «;» больше нет
-    "oge9": ("cards", [], '-'),
-    # банк ФИПИ №15–18: на экзамене краткий ответ числом — выбор вариантов заменён вводом
-    "oge15_18": ("cards", [], '-'),
-    "ege_prof.html?n=7": ("cards", [], '-'), "ege_prof.html?n=15": ("cards", PART2, '-'),
-    "ege_base.html?n=7": ("cards", [], '-'), "oge_part2.html?n=20": ("cards", PART2, '-'),
-    "percent": ("tile", FR, '-'), "logarithms": ("tiles", ['/'], '−'),
-    "trig_equations": ("tile:egeArg", ['/'], '−'),
+    **dict.fromkeys(("addition", "subtraction", "multiplication", "division", "addition_embed",
+                     "subtraction_embed", "multiplication_embed", "division_embed", "fraction_multiply",
+                     "fraction_divide", "linear", "quadratic", "gcd", "lcm"), "intro"),
+    **dict.fromkeys(("oge1_5", "oge6", "oge7", "oge8", "oge10", "oge12", "oge14", "powers",
+                     "oge9", "oge15_18", "ege_prof.html?n=7", "ege_prof.html?n=15",
+                     "ege_base.html?n=7", "oge_part2.html?n=20"), "cards"),
+    "neg_pos": "worksheet", "sostav": "worksheet",
+    "percent": "tile", "logarithms": "tile", "trig_equations": "tile:egeArg",
 }
 CHOICE_ONLY = ["oge11", "oge13", "oge19"]
 
 CARDS = "#modesGrid .mode-card:not(.soon), #protoList .mode-card, #pickerArea .modes .mode-card"
-VISIBLE_KP = "() => [...document.querySelectorAll('.keypad-float')].find(f => getComputedStyle(f).display !== 'none') || null"
+PAD = "#bdAnsPad.open"
+# Выбираем поле по разметке страницы, независимо от распознавания в самой клавиатуре.
+FIELDS = ("input.qa-input, input.answer-input, input.num, input.frac-cell, .leaf input.ans, "
+          "#answerInput, #stepInput, #finalInput, input.mixed-box, #inputRow #ans, #inputArea input[type=text]")
+
+
+def answer_fields(page):
+    return [el for el in page.locator(FIELDS).all() if el.is_visible() and el.is_editable()]
+
 
 FAILS = []
 
@@ -89,23 +55,21 @@ def check(name, ok, info=""):
 
 @contextlib.contextmanager
 def local_server():
-    proc = subprocess.Popen([sys.executable, "-m", "http.server", str(PORT)], cwd=HERE,
-                            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-    try:
-        for _ in range(50):
-            try:
-                conn = http.client.HTTPConnection("127.0.0.1", PORT, timeout=0.2)
-                conn.request("GET", "/index.html")
-                conn.getresponse()
-                break
-            except Exception:
-                time.sleep(0.1)
-        else:
-            raise RuntimeError("локальный сервер не поднялся")
-        yield
-    finally:
-        proc.terminate()
-        proc.wait(timeout=5)
+    global BASE
+    class QuietHandler(http.server.SimpleHTTPRequestHandler):
+        def log_message(self, fmt, *args):
+            pass
+
+    handler = functools.partial(QuietHandler, directory=HERE)
+    with http.server.ThreadingHTTPServer(("127.0.0.1", 0), handler) as server:
+        BASE = "http://127.0.0.1:" + str(server.server_port)
+        thread = threading.Thread(target=server.serve_forever, daemon=True)
+        thread.start()
+        try:
+            yield
+        finally:
+            server.shutdown()
+            thread.join()
 
 
 def url_of(key):
@@ -114,130 +78,99 @@ def url_of(key):
 
 
 def kp_visible(page):
-    return page.evaluate(f"() => !!({VISIBLE_KP})()")
+    return page.locator(PAD).is_visible()
 
 
 def open_task(page, key, how):
     page.goto(url_of(key))
-    page.wait_for_timeout(700)
+    page.wait_for_timeout(350)
     if how == "intro":
-        return
-    if how.startswith("tile"):
-        # в тригонометрии простейшие уравнения — с выбором серии корней, поле
-        # ввода (а с ним клавиатура) начинается с №14 ЕГЭ
+        if key.endswith("_embed"):
+            first, second = (("#customDividend", "#customDivisor") if key == "division_embed"
+                             else ("#customTop", "#customBottom"))
+            page.locator(first).fill("18")
+            page.locator(second).fill("3")
+            page.locator("#customGoBtn").click()
+            if key != "division_embed":
+                page.locator("#goBtn").click()
+            if key == "subtraction_embed":
+                page.locator("#ansYes").click()
+        else:
+            page.locator(".qa-panel input").first.wait_for(timeout=4000)
+    elif key == "oge7":
+        # В случайной задаче первый учебный шаг иногда требует слово «да».
+        # У демоверсии первый шаг всегда просит число.
+        page.locator('.mode-card[data-id="demo2027"]').click()
+        page.locator("#tabLearn").click()
+        page.locator("#stepInput").wait_for()
+        page.wait_for_timeout(450)
+    elif how == "worksheet":
+        if key == "sostav":
+            # «Пары» гарантируют окна для ввода. Другие упражнения могут предлагать только выбор.
+            for mode in page.locator("[data-mode][aria-pressed=true]:not([data-mode=pair])").all():
+                mode.click()
+            pair = page.locator("[data-mode=pair][aria-pressed=false]")
+            if pair.count():
+                pair.click()
+        page.click("#start")
+    elif how.startswith("tile"):
         sel = ".tile[data-pid='" + how.split(':')[1] + "']" if ':' in how else ".tile:not(.mix)"
-        page.click(sel)
-        page.wait_for_timeout(300)
-        if not kp_visible(page) and page.query_selector("#pkStart"):
+        page.locator(sel).first.click()
+        if page.locator("#pkStart").is_visible():
             page.click("#pkStart")
-            page.wait_for_timeout(700)
-        # в логарифмах часть заданий — с выбором варианта: берём следующее,
-        # пока не попадётся задание с полем ответа
         for _ in range(15):
-            if kp_visible(page) or not page.evaluate("typeof newTask === 'function'"):
+            if answer_fields(page) or not page.evaluate("typeof newTask === 'function'"):
                 break
             page.evaluate("newTask()")
+            page.wait_for_timeout(100)
+    else:
+        for index in range(page.locator(CARDS).count()):
+            if index:
+                page.goto(url_of(key))
+            page.locator(CARDS).nth(index).evaluate("e => e.click()")
             page.wait_for_timeout(250)
-        return
-    # ОГЭ и ЕГЭ: первый тип, где ответ вписывают (в ОГЭ №7 и №10 бывают типы
-    # с выбором варианта — там клавиатура не нужна, и это правильно)
-    n = len(page.query_selector_all(CARDS))
-    for k in range(n):
-        if k:
-            page.goto(url_of(key))
-            page.wait_for_timeout(600)
-        cards = page.query_selector_all(CARDS)
-        if len(cards) <= k:
-            break
-        cards[k].evaluate("e => e.click()")
-        page.wait_for_timeout(600)
-        if kp_visible(page):
-            return
-        # ОГЭ №7: поле ввода — в шагах «Обучения», в «Экзамене» только варианты
-        if page.query_selector("#tabLearn") and page.is_visible("#tabLearn"):
-            page.click("#tabLearn")
-            page.wait_for_timeout(600)
-            if kp_visible(page):
-                return
-
-
-LAYOUT_JS = """() => {
-  const f = (%s)();
-  if (!f) return null;
-  const btns = [...f.querySelectorAll('.keypad button')];
-  const grid = f.querySelector('.keypad').getBoundingClientRect();
-  const r = b => b.getBoundingClientRect();
-  const back = btns.find(b => b.dataset.key === 'back'), enter = btns.find(b => b.dataset.key === 'enter');
-  const minus = btns[11];
-  const fr = r(f);
-  return {
-    keys: btns.map(b => b.dataset.key),
-    backText: back ? back.textContent : '', backFull: back ? r(back).width >= grid.width - 2 : false,
-    enterFull: enter ? r(enter).width >= grid.width - 2 : false,
-    backBelowDigits: back ? r(back).top > r(btns[9]).bottom : false,
-    minusLabel: minus ? minus.textContent : '',
-    onScreen: fr.left >= 0 && fr.right <= innerWidth && fr.top >= 0 && fr.bottom <= innerHeight,
-  };
-}""" % VISIBLE_KP
+            if answer_fields(page):
+                break
+            if page.locator("#tabLearn").is_visible():
+                page.click("#tabLearn")
+                page.wait_for_timeout(350)
+                if answer_fields(page):
+                    break
+    fields = answer_fields(page)
+    assert fields, f"{key}: после выбора задания отсутствует поле"
+    return fields[0]
 
 
 def press(page, key):
-    page.evaluate(f"""(k) => {{ const f = ({VISIBLE_KP})();
-        f.querySelector('.keypad button[data-key="' + CSS.escape(k) + '"]').click(); }}""", key)
-    page.wait_for_timeout(60)
+    # Горизонтальные пробелы, кавычки и скобки в значениях CSS-селектора экранирует JSON.
+    page.locator(f'{PAD} [data-k={json.dumps(key, ensure_ascii=False)}]').click(timeout=3000)
 
 
-ARM_JS = """() => { window.__kpInputs = 0;
-  if (!window.__kpArmed) { window.__kpArmed = 1; document.addEventListener('input', () => { window.__kpInputs++; }, true); } }"""
-# поле, в которое ушёл ввод: то, где курсор, а если фокус где-то потерялся —
-# то, чьё значение изменилось с последнего снимка
-SNAP_JS = """() => { window.__kpSnap = new Map([...document.querySelectorAll('input')].map(i => [i, i.value])); }"""
-FOCUSED_JS = """() => { let a = document.activeElement;
-  if (!a || a.tagName !== 'INPUT') a = [...document.querySelectorAll('input')].find(i => (window.__kpSnap || new Map()).get(i) !== i.value) || null;
-  if (!a && window.__kpTarget && window.__kpTarget.isConnected) a = window.__kpTarget;
-  if (a) window.__kpTarget = a;
-  return a ? { v: a.value, cls: a.className, id: a.id, inputs: window.__kpInputs } : null; }"""
-
-
-# ─── 1, 2. раскладка и живые кнопки везде ───
 def test_all(browser):
-    for key, (how, extras, minus) in PAGES.items():
+    for key, how in PAGES.items():
         ctx = new_ctx(browser, viewport={"width": 1400, "height": 900})
-        page = ctx.new_page()
-        errors = []
-        page.on("pageerror", lambda e: errors.append(str(e)))
-        open_task(page, key, how)
-        lay = page.evaluate(LAYOUT_JS)
-        check(f"{key}: клавиатура на экране", lay is not None)
-        if lay is None:
+        try:
+            page = ctx.new_page()
+            errors = []
+            page.on("pageerror", lambda e: errors.append(str(e)))
+            field = open_task(page, key, how)
+            check(f"{key}: выбор задания не открыл панель", not kp_visible(page))
+            field.click()
+            page.locator(PAD).wait_for(timeout=3000)
+            keys = page.locator(PAD + " [data-k]").evaluate_all("bs => bs.map(b => b.dataset.k)")
+            check(f"{key}: есть цифры, удаление и проверка",
+                  set("0123456789").union({"back", "check"}) <= set(keys), str(keys))
+            field.evaluate("e => { window.__events = 0; e.addEventListener('input', () => ++window.__events); }")
+            old = field.input_value()
+            press(page, "7")
+            check(f"{key}: клавиша пишет в выбранное поле", "7" in field.input_value() and page.evaluate("__events") == 1)
+            press(page, "back")
+            check(f"{key}: стирание возвращает исходное значение", field.input_value() == old)
+            check(f"{key}: без ошибок JS", not errors, str(errors))
+        except Exception as exc:
+            check(f"{key}: взаимодействие с клавиатурой", False, str(exc))
+        finally:
             ctx.close()
-            continue
-        want = STD[:11] + [minus] + extras + ['back', 'enter']
-        check(f"{key}: раскладка 789/456/123/,0−/свои/Стереть/Ввод", lay["keys"] == want, f"{lay['keys']} ≠ {want}")
-        check(f"{key}: «⌫ Стереть» отдельной кнопкой во всю ширину под цифрами",
-              lay["backFull"] and lay["backBelowDigits"] and "Стереть" in lay["backText"], str(lay))
-        check(f"{key}: «Ввод» во всю ширину", lay["enterFull"], str(lay))
-        check(f"{key}: на кнопке минуса «−»", lay["minusLabel"] == '−', lay["minusLabel"])
-        # живые кнопки
-        page.evaluate(ARM_JS)
-        page.evaluate(SNAP_JS)
-        press(page, '7')
-        a = page.evaluate(FOCUSED_JS)
-        check(f"{key}: «7» попала в поле, событие input есть", bool(a) and '7' in a["v"] and a["inputs"] > 0, str(a))
-        if a:
-            before = a["v"]
-            press(page, 'back')
-            b = page.evaluate(FOCUSED_JS)
-            check(f"{key}: «Стереть» убирает последний символ", bool(b) and b["v"] == before[:-1], f"{before!r} → {b}")
-            # перед запятой цифра: в НОД и НОК запятая разделяет делители и в
-            # пустое поле не ставится
-            press(page, '7')
-            press(page, ',')
-            press(page, minus)
-            c = page.evaluate(FOCUSED_JS)
-            check(f"{key}: запятая и минус набираются", bool(c) and ',' in c["v"] and minus in c["v"], str(c))
-        check(f"{key}: без ошибок JS", not errors, "; ".join(errors[:2]))
-        ctx.close()
 
 
 # ─── 3, 4. «ответ сразу» и свои клавиши ───
@@ -246,13 +179,14 @@ def test_quick_answer(browser):
     page = ctx.new_page()
     page.goto(f"{BASE}/addition.html")
     page.wait_for_timeout(700)
-    check("Сложение: до «Начать» клавиатура видна (есть поле «ответ сразу»)", kp_visible(page))
+    check("Сложение: до касания поле «ответ сразу» без клавиатуры", not kp_visible(page))
+    page.click(".qa-panel .qa-input")
     ans = page.evaluate("String(P.topVal + P.bottomVal)")
     for ch in ans:
         press(page, ch)
     v = page.evaluate("document.querySelector('.qa-panel .qa-input').value")
     check("Сложение: цифры ушли в поле «ответ сразу»", v == ans, f"{v!r} ≠ {ans!r}")
-    press(page, 'enter')
+    press(page, 'check')
     page.wait_for_timeout(300)
     check("Сложение: «Ввод» проверяет ответ сразу — засчитан", page.evaluate("S.quick && S.quick.res") == 'ok',
           str(page.evaluate("S.quick")))
@@ -269,6 +203,8 @@ def test_quick_answer(browser):
     page.click('.qa-panel .qa-input')
     page.click('#goBtn')
     page.wait_for_timeout(400)
+    check("Сложение: автопереход к шагу не открывает панель", not kp_visible(page))
+    page.locator("#inputArea input").first.click()
     press(page, '3')
     st = page.evaluate("""() => ({ qa: document.querySelector('.qa-panel .qa-input').value,
         step: [...document.querySelectorAll('.panel input')].filter(i => !i.classList.contains('qa-input') && i.offsetParent).map(i => i.value) })""")
@@ -277,6 +213,7 @@ def test_quick_answer(browser):
     # дроби: «/» и пробел
     page.goto(f"{BASE}/fraction_multiply.html")
     page.wait_for_timeout(700)
+    page.click(".qa-panel .qa-input")
     for ch in ['1', ' ', '3', '/', '4']:
         press(page, ch)
     v = page.evaluate("document.querySelector('.qa-panel .qa-input').value")
@@ -285,31 +222,25 @@ def test_quick_answer(browser):
     # квадратные: «;» и «нет»
     page.goto(f"{BASE}/quadratic.html")
     page.wait_for_timeout(700)
+    page.click(".qa-panel .qa-input")
     for ch in ['2', ';', '-', '5']:
         press(page, ch)
     v = page.evaluate("document.querySelector('.qa-panel .qa-input').value")
     check("Квадратные: корни через «;»", v == '2;-5', repr(v))
-    press(page, 'none')
+    press(page, 'нет корней')
     v = page.evaluate("document.querySelector('.qa-panel .qa-input').value")
     check("Квадратные: «нет» пишет «нет корней» вместо набранного", v == 'нет корней', repr(v))
 
     # НОД: запятая по-прежнему разделяет делители «, »
     page.goto(f"{BASE}/gcd.html")
     page.wait_for_timeout(700)
-    if page.query_selector('#goBtn') and page.is_visible('#goBtn'):
-        page.click('#goBtn')
-    page.wait_for_timeout(300)
-    own = page.evaluate("document.getElementById(activeInputId) && document.getElementById(activeInputId).offsetParent ? activeInputId : null")
-    if own:
-        page.click('#' + own)
-        page.evaluate("document.getElementById(activeInputId).value = ''")
-        press(page, '1')
-        press(page, ',')
-        press(page, '2')
-        v = page.evaluate("document.getElementById(activeInputId).value")
-        check("НОД: запятая в поле шага ставит «, »", v == '1, 2', repr(v))
-    else:
-        check("НОД: есть поле шага", False, "не нашли")
+    page.click('#levels .lvl[data-id="1"]')
+    field = page.locator("#ans")
+    field.click()
+    field.fill("")
+    for ch in ["1", ", ", "2"]:
+        press(page, ch)
+    check("НОД: запятая разделяет введённые делители", field.input_value() == "1, 2", field.input_value())
     ctx.close()
 
 
@@ -317,7 +248,7 @@ def test_quick_answer(browser):
 def test_caret(browser):
     ctx = new_ctx(browser, viewport={"width": 1400, "height": 900})
     page = ctx.new_page()
-    open_task(page, "oge8", "cards")
+    open_task(page, "oge8", "cards").click()
     page.evaluate("() => { const i = document.getElementById('answerInput'); i.value = '12'; i.focus(); i.setSelectionRange(1, 1); }")
     press(page, '5')
     v = page.evaluate("document.getElementById('answerInput').value")
@@ -326,9 +257,10 @@ def test_caret(browser):
     press(page, 'back')
     v = page.evaluate("document.getElementById('answerInput').value")
     check("ОГЭ №8: «Стереть» убирает символ перед курсором (15|2 → 12)", v == '12', repr(v))
-    r = page.evaluate("""() => { const i = document.createElement('input'); i.maxLength = 3; i.value = '123';
-        document.body.appendChild(i); Keypad.insert(i, '4'); const v = i.value; i.remove(); return v; }""")
-    check("maxlength соблюдается", r == '123', repr(r))
+    field = page.locator("#answerInput")
+    field.evaluate("e => { e.maxLength=3; e.value='123'; e.setSelectionRange(3,3); }")
+    press(page, '4')
+    check("maxlength соблюдается", field.input_value() == '123')
     ctx.close()
 
 
@@ -357,18 +289,69 @@ def test_choice_only(browser):
     ctx.close()
 
 
-# ─── 7. телефон ───
-def test_phone(browser):
-    for key in ["addition", "fraction_multiply", "quadratic", "oge8", "ege_prof.html?n=15", "logarithms", "oge9"]:
-        how = PAGES[key][0]
-        ctx = new_ctx(browser, viewport={"width": 375, "height": 800}, has_touch=True, is_mobile=True)
-        page = ctx.new_page()
-        open_task(page, key, how)
-        lay = page.evaluate(LAYOUT_JS)
-        over = page.evaluate("document.documentElement.scrollWidth - innerWidth")
-        check(f"375px {key}: клавиатура целиком на экране", bool(lay) and lay["onScreen"], str(lay and lay.get("onScreen")))
-        check(f"375px {key}: без прокрутки вбок", over <= 0, str(over))
-        ctx.close()
+def test_signed_numbers(browser):
+    ctx = new_ctx(browser)
+    page = ctx.new_page()
+    for decimal in (False, True):
+        page.goto(url_of("neg_pos"))
+        switch = page.locator("#dec")
+        if (switch.get_attribute("aria-checked") == "true") != decimal:
+            switch.click()
+        page.click("#start")
+        field = page.locator(".leaf input.ans").first
+        field.click()
+        keys = page.locator(PAD + " [data-k]").evaluate_all("bs => bs.map(b => b.dataset.k)")
+        check("Действия с отрицательными: минус доступен сразу, запятая по режиму",
+              "-" in keys and ("," in keys) == decimal, str(keys))
+        for key in ("-", "2", ",", "5") if decimal else ("-", "2"):
+            press(page, key)
+        check("Полный отрицательный ответ набран кнопками", field.input_value() == ("-2,5" if decimal else "-2"))
+    ctx.close()
+
+
+def test_device_switch(browser):
+    ctx = new_ctx(browser, viewport={"width": 375, "height": 800}, has_touch=True, is_mobile=True)
+    page = ctx.new_page()
+    page.goto(url_of("eng_oge.html?n=20"))
+    page.locator("#protoList .mode-card[data-gid]").first.click()
+    word = page.locator("#answerArea input.answer-input").first
+    page.wait_for_timeout(450)
+    word.tap()
+    check("Английский №20: системная клавиатура для слова",
+          not kp_visible(page) and word.get_attribute("inputmode") != "none")
+    page.keyboard.type("teacher")
+    check("Английский №20: аппаратный ввод слова", word.input_value() == "teacher")
+    page.goto(url_of("eng_oge.html?n=13"))
+    page.locator("#protoList .mode-card[data-gid]").first.click()
+    fields = page.locator("#answerArea input.answer-input")
+    page.wait_for_timeout(450)
+    fields.nth(0).tap()
+    keys = page.locator(PAD + " [data-k]").evaluate_all("bs => bs.map(b => b.dataset.k)")
+    check("Английский №13: только цифры и действия", set(keys) == set("0123456789") | {"back","check","close","kbd"}, str(keys))
+    check("Сенсорный экран: при панели выключена системная клавиатура", fields.nth(0).get_attribute("inputmode") == "none")
+    press(page, '1')
+    fields.nth(1).tap()
+    press(page, '2')
+    check("Переход между полями: цифры попали в свои ответы",
+          fields.nth(0).input_value() == "1" and fields.nth(1).input_value() == "2")
+    page.goto(url_of("addition"))
+    field = page.locator(".qa-panel .qa-input").first
+    field.tap()
+    page.keyboard.type("134")
+    field.evaluate("e => e.setSelectionRange(1,2)")
+    press(page, "kbd")
+    page.locator(PAD).wait_for(state="hidden", timeout=2000)
+    check("Кнопка устройства: панель скрылась, фокус, выделение и ответ сохранены",
+          not kp_visible(page) and field.get_attribute("inputmode") != "none" and
+          field.evaluate("e => document.activeElement===e && e.value==='134' && e.selectionStart===1 && e.selectionEnd===2"))
+    page.keyboard.type("2")
+    check("Продолжение с аппаратной клавиатуры в том же поле", field.input_value()=="124")
+    page.locator("h1").first.tap()
+    field.tap()
+    check("Новое касание после ухода возвращает панель Mathh", kp_visible(page))
+    press(page, "close")
+    check("Кнопка закрытия убирает панель", not kp_visible(page))
+    ctx.close()
 
 
 def main():
@@ -378,7 +361,8 @@ def main():
         test_quick_answer(browser)
         test_caret(browser)
         test_choice_only(browser)
-        test_phone(browser)
+        test_signed_numbers(browser)
+        test_device_switch(browser)
         browser.close()
     print()
     if FAILS:

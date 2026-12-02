@@ -91,7 +91,7 @@ VIEW_JS = """() => ({
   mode: curSubMode,
   plan: els.planPanel.style.display !== 'none',
   steps: els.qaPanel.style.display !== 'none' || els.sheetArea.style.display !== 'none',
-  keypad: document.getElementById('keypadFloat').style.display !== 'none',
+  keypad: !!document.querySelector('#bdAnsPad.open'),
   solBtn: els.solBtnRow.style.display !== 'none',
   explain: els.mainPanel.style.display !== 'none',
   answered: taskAnswered,
@@ -192,8 +192,8 @@ def test_learn(browser):
     page.click('#tabLearn')
     page.wait_for_timeout(400)
     v = view(page)
-    check("обучение: план, решение по шагам и клавиатура — как раньше",
-          v["plan"] and v["steps"] and v["keypad"] and not v["solBtn"], str(v))
+    check("обучение: план и шаги, экранная клавиатура скрыта до касания",
+          v["plan"] and v["steps"] and not v["keypad"] and not v["solBtn"], str(v))
     check("обучение: первый шаг — деление в столбик",
           'Сколько первых цифр' in page.inner_text('#qaPrompt'), page.inner_text('#qaPrompt')[:60])
     ci, w = wrong_index(page)

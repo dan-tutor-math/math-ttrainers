@@ -82,11 +82,11 @@ def test(browser):
                 check_paper(Image.open(io.BytesIO(fig.screenshot())))
                 colors.append(standalone.locator('#checkAnswerBtn').evaluate("e => getComputedStyle(e).backgroundColor"))
             assert colors[0] != colors[1], colors
-    assert standalone.locator('#kpToggle').is_visible()
-    standalone.locator('#kpToggle').click()
-    assert standalone.locator('#keypadFloat').is_visible()
-    standalone.locator('#kpClose').click()
-    assert standalone.locator('#kpToggle').is_visible()
+    assert not standalone.locator('#bdAnsPad.open').is_visible()
+    standalone.locator('#answerInput').click()
+    assert standalone.locator('#bdAnsPad.open').is_visible()
+    standalone.locator('#bdAnsPad.open button[data-k="close"]').click()
+    assert not standalone.locator('#bdAnsPad.open').is_visible()
     standalone.close()
     # Та же геометрия, которая раньше полностью исчезала в стандартной панели.
     frame.locator('.mode-card[data-id="grid"]').click()

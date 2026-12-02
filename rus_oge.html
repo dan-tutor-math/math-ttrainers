@@ -223,6 +223,9 @@ a.mode-card{text-decoration:none;box-sizing:border-box}
 </style>
 <link rel="stylesheet" href="cabinet-nav.css">
 <script defer src="cabinet-nav.js"></script>
+<script src="board-answer-pad.js"></script>
+<script src="trainer-answer-layout.js"></script>
+<script src="keypad.js"></script>
 </head>
 <body>
 <!-- ?subject=rus: главная открывается сразу на русском, даже если ученик пришёл
@@ -563,7 +566,7 @@ function renderTask(animate){
       Array.from({length: cnt}, (_, i) => `<label>${L[i]}<select data-i="${i}"><option value="">—</option>${[1,2,3,4,5].map(d => `<option value="${d}">${d}</option>`).join('')}</select></label>`).join('') + '</div>';
   } else {
     html += `<div class="answer-row"><label class="answer-label" for="answerInput">Ответ:</label>
-      <input class="answer-input" id="answerInput" autocomplete="off" autocapitalize="off" spellcheck="false" inputmode="${isDigitsTask(t) ? 'numeric' : 'text'}">
+      <input class="answer-input" id="answerInput" autocomplete="off" autocapitalize="off" spellcheck="false" data-answer-format="${isDigitsTask(t) ? 'digits' : 'text'}" inputmode="${isDigitsTask(t) ? 'numeric' : 'text'}">
       ${HINTS[t.n] ? `<div class="answer-hint">${HINTS[t.n]}</div>` : ''}</div>`;
   }
 

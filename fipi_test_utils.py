@@ -24,7 +24,8 @@ def generator_contract(slug,prefix,stop,fixture):
     names=re.findall(r'function (gen_'+prefix+r'\d+_\w+)\(',code)
     js="const crypto=require('crypto');let seed=9137;Math.random=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296);const katex={renderToString:s=>'$'+s+'$'};"+code+'\nconst out={};\n'
     js+='\n'.join(f"for(const nat of [true,false]) out['{name}:'+nat]=Array.from({{length:80}},()=>{name}(nat));" for name in names)
-    js+="\nprocess.stdout.write(JSON.stringify(Object.fromEntries(Object.entries(out).map(([k,v])=>[k,crypto.createHash('sha256').update(JSON.stringify(v)).digest('hex')]))));"
+    # Эталон хранит задачи с решениями; метаданные интерфейса проверяются в Playwright.
+    js+="\nprocess.stdout.write(JSON.stringify(Object.fromEntries(Object.entries(out).map(([k,v])=>[k,crypto.createHash('sha256').update(JSON.stringify(v,(key,value)=>key==='answerFormat'?undefined:value)).digest('hex')]))));"
     r=subprocess.run(['node','-e',js],capture_output=True,text=True);assert r.returncode==0,r.stderr
     expected=json.loads((HERE/fixture).read_text());actual=json.loads(r.stdout)
     assert actual==expected,[k for k in expected if expected[k]!=actual.get(k)]
@@ -75,7 +76,7 @@ def numeric_bank(browser,base,slug,bank_name,total,counts,own_mode):
         p.evaluate('(id)=>{curMode=id;openTask();switchSubMode("practice");}',mid)
         if p.locator('#showSolutionBtn').is_visible():p.click('#showSolutionBtn')
         assert p.evaluate('document.documentElement.scrollWidth<=innerWidth+1'),mid
-    p.evaluate("keypadOpen=false;syncKeypadVisibility()");p.wait_for_timeout(400)
+    p.keyboard.press("Escape")
     p.screenshot(path=f'/private/tmp/{slug}-fipi-phone.png',full_page=True)
     p.evaluate("document.documentElement.dataset.theme='dark'")
     p.screenshot(path=f'/private/tmp/{slug}-fipi-dark.png',full_page=True)

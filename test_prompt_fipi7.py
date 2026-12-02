@@ -364,7 +364,8 @@ def generator_contract():
     expected=json.loads(Path(HERE,'test_prompt_fipi7_generators.json').read_text())
     js="const crypto=require('crypto');let seed=9137;Math.random=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296);const katex={renderToString:s=>'$'+s+'$'};"+code+'\nconst out={};\n'
     js+='\n'.join(f"out['{name}']=Array.from({{length:100}},()=>{name}());" for name in expected)
-    js+="\nprocess.stdout.write(JSON.stringify(Object.fromEntries(Object.entries(out).map(([k,v])=>[k,crypto.createHash('sha256').update(JSON.stringify(v)).digest('hex')]))));"
+    # Снимок хранит содержание задания и все ответы; раскладка шага проверяется в браузере.
+    js+="\nprocess.stdout.write(JSON.stringify(Object.fromEntries(Object.entries(out).map(([k,v])=>[k,crypto.createHash('sha256').update(JSON.stringify(v,(key,value)=>key==='answerFormat'?undefined:value)).digest('hex')]))));"
     r=subprocess.run(['node','-e',js],capture_output=True,text=True);assert not r.returncode,r.stderr
     check('генераторы: 1700 результатов совпали с исходными',json.loads(r.stdout)==expected)
 
@@ -381,7 +382,7 @@ def test_all_answers_and_new_types(browser,bank):
     state=page.evaluate('tsGetState()');ctx2,peer,err2=new_page(browser,f"{BASE}/oge7.html",width=375)
     peer.evaluate('(s)=>tsApplyState(s)',state)
     check('новый вид: снимок передал то же задание и прямую',page.evaluate('curTask')==peer.evaluate('curTask') and page.inner_html('#questionNumlineHost')==peer.inner_html('#questionNumlineHost'))
-    page.evaluate("keypadOpen=false;syncKeypadVisibility()") if page.evaluate("typeof keypadOpen !== 'undefined'") else None
+    page.keyboard.press("Escape")
     page.screenshot(path='/private/tmp/oge7-fipi-phone.png',full_page=True)
     check('новые виды: без ошибок JS',not errors+err2,str(errors+err2))
     ctx2.close();ctx.close()

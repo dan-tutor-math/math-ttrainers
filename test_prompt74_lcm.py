@@ -596,11 +596,11 @@ def test_errors(browser):
     check("D: «←» отменяет последний шаг", s["step"] == "gcd" and s["chains"][0]["g"] is None
           and page.query_selector("#lg") is not None, str(s["chains"]))
     set_task(page, 0, [4, 6])
-    page.focus("#ans")
-    for ch in ["4", ",", "8", ",", "1", "2"]:
-        page.click(f'#keypadButtons button[data-key="{ch}"]')
+    page.click("#ans")
+    for ch in ["4", ", ", "8", ", ", "1", "2"]:
+        page.click(f'#bdAnsPad.open button[data-k="{ch}"]')
     typed = page.input_value("#ans")
-    page.click('#keypadButtons button[data-key="enter"]')
+    page.click('#bdAnsPad.open button[data-k="check"]')
     check("D: запятая на клавиатуре — список «4, 8, 12»", typed == "4, 8, 12" and st(page)["S"]["mults"][0] == [4, 8, 12], typed)
     check("C/D: без ошибок JS", not errors, str(errors[:1]))
     ctx.close()
