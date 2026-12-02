@@ -60,8 +60,9 @@ class Cloud:
         route.fulfill(json=data, headers=headers)
 
 
-def new_device(browser, cloud, url):
-    ctx = browser.new_context(color_scheme="light", viewport={"width": 1260, "height": 860})
+def new_device(browser, cloud, url, **options):
+    defaults = {"color_scheme":"light", "viewport":{"width":1260, "height":860}}
+    ctx = browser.new_context(**(defaults | options))
     ctx.route("https://**/*", cloud.handle)
     ctx.route("**/supabase-config.js", lambda route: route.fulfill(content_type="text/javascript",
               body="window.SUPABASE_CONFIG={url:'https://fixture.supabase.co',anonKey:'fixture'};"))
@@ -107,6 +108,7 @@ def run(browser, url):
         home.goto(url + "/index.html")
         home.wait_for_function("() => window.MathhThemeProfile?.info().ownerId")
         settings(home)
+        home.locator("#fieldThemeScope").select_option("home")
         choose(home, "fieldAccent", "math")
         choose(home, "fieldTheme", "light")
         k = board_page(ctx, url, "kostya", "s1")
@@ -127,7 +129,7 @@ def run(browser, url):
         extra = board_page(ctx, url, "extra", "s1")
         seen(extra, "light", "soc")
         settings(extra)
-        expect(extra.locator("#fieldThemeScope")).to_have_value("student")
+        expect(extra.locator("#fieldThemeScope")).to_have_value("board")
         extra.locator("#fieldThemeScope").select_option("board")
         choose(extra, "fieldAccent", "eng")
         seen(k, "light", "soc")
@@ -139,10 +141,10 @@ def run(browser, url):
         group = board_page(ctx, url, "shared")
         seen(group, "light", "math")
         settings(group)
-        expect(group.locator("#fieldThemeScope")).to_have_value("section")
+        expect(group.locator("#fieldThemeScope")).to_have_value("board")
         expect(group.locator('#fieldThemeScope option[value=student]')).to_be_disabled()
         choose(home, "fieldAccent", "inf")
-        seen(group, "light", "inf")
+        seen(group, "light", "math")
         seen(k, "light", "soc")
         seen(l, "dark", "rus")
         # При отказе записи учитель видит ошибку и может повторить выбор.
@@ -150,7 +152,7 @@ def run(browser, url):
         cloud.fail_shared_write = True
         choose(group, "fieldAccent", "phys")
         expect(group.locator(".field-profile-error")).to_contain_text("Не удалось сохранить")
-        seen(group, "light", "inf")
+        seen(group, "light", "math")
         cloud.fail_shared_write = False
         # У второго устройства нет localStorage первого. Восстановление возможно только из аккаунта.
         with new_device(browser, cloud, url) as other:
@@ -168,8 +170,8 @@ def run(browser, url):
             seen(copy, "light", "soc")
             # Возврат одной доски к теме ученика и ученика к общей — независимые действия.
             k.locator("#fieldThemeScopeReset").click()
-            seen(k, "light", "inf")
-            seen(extra, "light", "inf")
+            seen(k, "light", "math")
+            seen(extra, "light", "math")
             seen(l, "dark", "rus")
             # Между устройствами нет предварительного показа. Второе обновляет
             # настройки с сервера после подтверждения записи на первом.
@@ -186,7 +188,7 @@ def run(browser, url):
         seen(l, "light", "inf")
         assert not l.locator("link[data-board-theme-icon]").count()
         l.evaluate("openBoard('kostya')")
-        seen(l, "light", "inf")
+        seen(l, "light", "math")
         # Две вкладки могут одновременно записать разные ключи одной строки настроек.
         concurrent = board_page(ctx, url, "lera", "s2")
         k.evaluate("window.savingTheme = MathhThemeProfile.write('board', {mode:'dark'}); void 0")
@@ -195,8 +197,28 @@ def run(browser, url):
         saved = cloud.settings["themeProfile"]["boards"]
         assert saved["cloud-kostya"]["mode"] == "dark"
         assert saved["cloud-lera"]["accent"]["id"] == "phys"
-        seen(k, "dark", "inf")
+        seen(k, "dark", "math")
         seen(concurrent, "dark", "phys")
+
+def check_navigation_during_save(browser, url):
+    cloud = Cloud()
+    with new_device(browser, cloud, url) as ctx:
+        for scope, bucket, key, color in (("board","boards","cloud-kostya","eng"), ("student","students","s1","soc")):
+            board = board_page(ctx, url, "kostya", "s1")
+            settings(board)
+            board.locator("#fieldThemeScope").select_option(scope)
+            board.evaluate("CabinetCloud.changeSettings = () => new Promise(() => {}); void 0")
+            choose(board, "fieldAccent", color)
+            board.goto(url + "/index.html")
+            board.wait_for_function("""([bucket, key, id]) => {
+                const profile = window.MathhThemeProfile;
+                if (!profile?.info().ownerId) return false;
+                const saved = JSON.parse(localStorage.getItem('mathh:theme-profile:v1:data:'+profile.info().ownerId));
+                return saved?.[bucket]?.[key]?.accent?.id === id;
+            }""", arg=[bucket, key, color])
+            assert cloud.settings["themeProfile"][bucket][key]["accent"]["id"] == color
+            board.close()
+
 
 
 if __name__ == "__main__":
@@ -204,4 +226,5 @@ if __name__ == "__main__":
         for engine in (pw.chromium, pw.webkit):
             with engine.launch() as browser:
                 run(browser, url)
+                check_navigation_during_save(browser, url)
                 print(engine.name, "— ученики, отдельная доска, общая тема и другое устройство: готово", flush=True)

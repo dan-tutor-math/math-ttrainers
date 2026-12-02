@@ -1,5 +1,7 @@
 """Банки двух досок, кадр тренажёра, конструктор и ранее сопряжённый телефон."""
 from urllib.parse import parse_qs, urlsplit
+from pathlib import Path
+import os
 
 from playwright.sync_api import expect, sync_playwright
 
@@ -37,17 +39,17 @@ def pair_phone(phone, board):
     board.locator("#linkModalClose").click()
 
 
-def run(browser):
+def run(browser, phone_device):
     cloud = Cloud()
-    with new_device(browser, cloud, BASE) as ctx, browser.new_context(
-        viewport={"width": 390, "height": 820}, is_mobile=True, has_touch=True, color_scheme="dark"
+    with new_device(browser, cloud, BASE) as ctx, new_device(
+        browser, cloud, BASE, **(phone_device | {"color_scheme":"dark"})
     ) as mobile:
-        mobile.route("https://**/*", lambda route: route.abort())
         for context in (ctx, mobile):
             context.add_init_script(FAKE_SB)
         home = ctx.new_page()
         home.goto(BASE + "/index.html")
         settings(home)
+        home.locator("#fieldThemeScope").select_option("home")
         choose(home, "fieldAccent", "math")
         choose(home, "fieldTheme", "light")
         kostya = board_page(ctx, BASE, "kostya", "s1")
@@ -65,18 +67,42 @@ def run(browser):
         assert bank.locator("link[data-board-theme-icon]").get_attribute("href") != other.locator(
             "link[data-board-theme-icon]").get_attribute("href")
 
+        # Рабочее место преподавателя: два банка и две доски открыты одновременно с кабинетом.
+        cabinet = ctx.new_page()
+        cabinet.goto(BASE + "/cabinet.html#/settings")
+        trainer = ctx.new_page()
+        trainer.goto(BASE + "/oge8.html")
+        seen(trainer, "light", "math")
+        choose(cabinet, "fieldTheme", "dark")
+        choose(cabinet, "fieldAccent", "eng")
+        seen(cabinet, "dark", "eng")
+        for peer, mode, color in [(kostya,"light","soc"), (lera,"dark","rus"), (bank,"light","soc"),
+                                  (other,"dark","rus"), (trainer,"light","math")]:
+            seen(peer, mode, color)
+        shots = os.getenv("MATHH_THEME_SHOTS")
+        if shots:
+            Path(shots).mkdir(parents=True, exist_ok=True)
+            cabinet.screenshot(path=Path(shots) / "Кабинет.png")
+
         # У телефона отдельный профиль браузера. Все сообщения идут через ретранслятор.
         phone = mobile.new_page()
         pair_phone(phone, kostya)
-        seen(phone, "light", "soc")
+        phone.get_by_role("button", name="Настройки", exact=True).click()
+        expect(phone.locator("#fieldThemeScopeSource")).to_have_text("Оформление на этом телефоне")
+        choose(phone, "fieldAccent", "phys")
+        choose(phone, "fieldTheme", "dark")
+        phone.keyboard.press("Escape")
+        seen(phone, "dark", "phys")
         assert parse_qs(urlsplit(phone.url).query)["board"] == ["kostya"]
         second_phone_tab = mobile.new_page()
         pair_phone(second_phone_tab, lera)
-        seen(second_phone_tab, "dark", "rus")
+        seen(second_phone_tab, "dark", "phys")
         phone.reload()
-        seen(phone, "light", "soc")
+        seen(phone, "dark", "phys")
         open_trainer(phone, "oge6", "oge6.html")
         assert_frame(phone, "#bpIframe", "light", "soc")
+        if shots:
+            phone.screenshot(path=Path(shots) / "Банк на телефоне.png")
         kostya.evaluate("openTrainerInPanel('oge6','oge6.html','ОГЭ 6')")
         assert_frame(kostya, "#bdTrainersIframe", "light", "soc")
         tab.locator("#bpBuild").click()
@@ -86,29 +112,29 @@ def run(browser):
         tab.evaluate("document.getElementById('themeToggle').click()")
         assert home.evaluate("localStorage.getItem('theme')") == saved
 
-        # У телефона тёмная ОС, у учителя светлая. Пара повторяет именно вид доски.
+        # Оболочка телефона сохраняет свой режим, а кадр повторяет вид задания доски.
         dress(kostya, "system", "soc")
-        seen(phone, "light", "soc")
+        seen(phone, "dark", "phys")
         kostya.emulate_media(color_scheme="dark")
-        for page in (bank, phone, tab):
+        for page in (bank, tab):
             seen(page, "dark", "soc")
         assert_frame(phone, "#bpIframe", "dark", "soc")
 
         # Меняем цвет и режим, пока кадры уже загружены и на телефоне выбран пример.
         dress(kostya, "dark", "eng")
-        for page in (bank, phone, tab):
+        for page in (bank, tab):
             seen(page, "dark", "eng")
         assert_frame(kostya, "#bdTrainersIframe", "dark", "eng")
         assert_frame(phone, "#bpIframe", "dark", "eng")
         seen(other, "dark", "rus")
-        seen(second_phone_tab, "dark", "rus")
+        seen(second_phone_tab, "dark", "phys")
         seen(home, "light", "math")
         # У интерфейса банка остаётся режим доски. Тренажёр в кадре показывает
         # именно то оформление, с которым задание ляжет на светлый лист.
         kostya.evaluate("document.querySelector('#fieldPaper input[value=light]').click()")
         assert_frame(kostya, "#bdTrainersIframe", "light", "eng")
         assert_frame(phone, "#bpIframe", "light", "eng")
-        seen(phone, "dark", "eng")
+        seen(phone, "dark", "phys")
         phone.locator("#bpAddBtn").click()
         wait_count(kostya, 1)
         wait_count(lera, 0)
@@ -125,20 +151,32 @@ def run(browser):
         kostya.close()
         phone.reload()
         bank.reload()
+        seen(phone, "dark", "phys")
+        seen(bank, "dark", "eng")
         for page in (phone, bank):
-            seen(page, "dark", "eng")
             assert page.evaluate("__boardPanel.client.state().boardId") == "kostya"
         phone.locator("#bpStatus").click()
         phone.locator("#bpBoards button", has_text="Лера").click()
-        seen(phone, "dark", "rus")
+        seen(phone, "dark", "phys")
         assert parse_qs(urlsplit(phone.url).query)["board"] == ["lera"]
         phone.reload()
-        seen(phone, "dark", "rus")
+        seen(phone, "dark", "phys")
+
+        phone.locator("#bpBuild").click()
+        phone.wait_for_selector("#scrBuild:not([hidden])")
+        phone.wait_for_function("() => document.querySelector('#trFrame')?.mathhBoardTaskTheme?.accent?.id === 'rus'")
+        seen(phone, "dark", "phys")
+        phone.locator("#themeToggle.field-settings-trigger").click()
+        choose(phone, "fieldTheme", "light")
+        seen(phone, "light", "phys")
+        seen(second_phone_tab, "light", "phys")
+        seen(lera, "dark", "rus")
+        assert phone.locator("#trFrame").evaluate("frame => frame.mathhBoardTaskTheme.mode") == "dark"
 
 
 if __name__ == "__main__":
     with servers(), sync_playwright() as pw:
         for engine in (pw.chromium, pw.webkit):
             with engine.launch() as browser:
-                run(browser)
+                run(browser, pw.devices["iPhone 13"])
                 print(engine.name, "— две доски, два окна, телефон, конструктор и доставка заданий: готово", flush=True)

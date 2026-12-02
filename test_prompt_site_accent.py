@@ -29,6 +29,7 @@ def test_route(browser, base, theme, width):
         home = context.new_page()
         home.goto(base + '/index.html')
         open_menu_settings(home)
+        home.locator("#fieldThemeScope").select_option("home")
         accent = home.get_by_role('radiogroup', name='Цвет оформления')
         accent.get_by_role('radio', name='Обществознание').check()
         close_menu_settings(home)
@@ -45,16 +46,23 @@ def test_route(browser, base, theme, width):
         peer.goto(base + '/rus_oge.html?n=2')
         check_color(peer, '.exam-nav-text, #homeBtn', 'color', 1)
         open_menu_settings(home)
+        home.locator("#fieldThemeScope").select_option("home")
         home.get_by_label('Выбрать свой оттенок').fill('#832abf')
-        peer.wait_for_function("() => window.MathhAccent?.get()?.color === '#832abf'")
+        check_color(peer, '.exam-nav-text, #homeBtn', 'color', 1)
+        fresh = context.new_page()
+        fresh.goto(base + '/rus_oge.html?n=2')
+        fresh.wait_for_function("() => window.MathhAccent?.get()?.color === '#832abf'")
         close_menu_settings(home)
-        check_color(peer, '.exam-nav-text, #homeBtn', 'color', 2)
+        check_color(peer, '.exam-nav-text, #homeBtn', 'color', 1)
         peer.reload()
-        check_color(peer, '.exam-nav-text, #homeBtn', 'color', 2)
+        check_color(peer, '.exam-nav-text, #homeBtn', 'color', 1)
 
         for file in ('works.html', 'cabinet.html'):
             peer.goto(base + '/' + file)
-            check_color(peer, '#auGo', 'backgroundColor', 2)
+            if file == 'works.html':
+                check_color(peer, '#auGo', 'backgroundColor', 2)
+            else:
+                expect(peer.locator('html')).not_to_have_attribute('data-mathh-accent', 'custom')
 
         home.locator('a.boards-toggle').click()
         home.wait_for_url('**/boards.html*')
@@ -70,8 +78,9 @@ def test_route(browser, base, theme, width):
 
         home.goto(base + '/index.html?subject=math')
         open_menu_settings(home)
+        home.locator('#fieldThemeScope').select_option('home')
         home.get_by_role('button', name='Вернуть цвет по предмету').click()
-        peer.wait_for_function("() => window.MathhAccent?.get() === null")
+        fresh.wait_for_function("() => window.MathhAccent?.get()?.color === '#832abf'")
         close_menu_settings(home)
         check_color(home, '#homeAccountBtn', 'backgroundColor', 2)
         home.locator('#subjBar button[data-id="soc"]').click()

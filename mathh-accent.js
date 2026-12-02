@@ -167,6 +167,8 @@
 
   let personal = read();
   let selected = personal;
+  let boardAccent;
+  function taskAccent() { return boardAccent === undefined ? selected : boardAccent; }
   let previewing = false;
   if (sharedText) {
     new MutationObserver(watchStyles).observe(root, {attributes:true, attributeFilter:['data-theme']});
@@ -181,13 +183,15 @@
         scope + '[data-theme="dark"]{' + variables(selected, true) + '}' +
         // Кабинет задаёт --cab-subject прямо на body; после сброса снова
         // применяется его сохранённый локальный цвет. У меню экзамена тоже свои токены.
-        (board ? '#bdTaskLayer{' + variables(selected, false) + '}#bdTaskLayer[data-theme="dark"]{' + variables(selected, true) + '}' : '') +
         scope + ' body{--cab-subject:' + selected.color + '!important;--bgp-line:var(--mathh-accent-grid)!important}' +
         scope + ' #examJumpMenu{--ej-ink:var(--mathh-accent-text)!important;--ej-soft:var(--hl-10)!important;' +
           '--ej-dot:var(--mathh-accent-text)!important;background:var(--card)}' +
         scope + ' #examJumpMenu .exam-jump-subjects{background:var(--hover-1)}' +
         scope + ' .exam-vb-pop{background:var(--card)}';
     }
+    const card = board && taskAccent();
+    if (card) style.textContent += '#bdTaskLayer{' + variables(card, false) +
+      '}#bdTaskLayer[data-theme="dark"]{' + variables(card, true) + '}';
     watchStyles();
   }
 
@@ -204,7 +208,13 @@
   }
 
   window.MathhAccent = {
-    colors,
+    colors, taskAccent,
+    setBoardAccent(value) {
+      if (!board || (boardAccent === undefined) === (value === undefined) &&
+          boardAccent?.id === value?.id && boardAccent?.color === value?.color) return;
+      boardAccent = value;
+      paint();
+    },
     get: () => selected ? {...selected} : null,
     preview(value) {
       // null — учитель выбрал цвет по предмету. Без значения возвращаем
@@ -231,5 +241,94 @@
     if (event.target.tagName === 'LINK') adjustSheet(event.target.sheet);
   }, true);
   document.addEventListener('DOMContentLoaded', watchStyles, {once:true});
+  // Этот файл уже в head всех рабочих страниц. До входа и загрузки панели
+  // берём сохранённый вид того же окна, чтобы не показывать промежуточную тему.
+  const prefix = 'mathh:theme-profile:v1:';
+  const page = location.pathname.split('/').pop().replace(/\.html$/, '');
+  const section = ({'':'home', index:'home', cabinet:'cabinet', works:'works', work:'works',
+    'deck-guide':'decks', boards:'boardList'})[page] || 'trainers';
+  let mobile = /iPhone|iPod|Android.+Mobile/i.test(navigator.userAgent) || navigator.userAgentData?.mobile === true;
+  try {
+    // Запрос настольной версии на телефоне не должен менять место сохранения.
+    if (mobile) localStorage.setItem(prefix + 'phone', '1');
+    else mobile = localStorage.getItem(prefix + 'phone') === '1';
+  } catch {}
+  function storageFor(scope) { return scope === 'device' ? localStorage : sessionStorage; }
+  function appearanceKey(owner, scope) { return prefix + scope + ':' + (owner || 'guest'); }
+  function stored(owner, scope) {
+    try { return JSON.parse(storageFor(scope).getItem(appearanceKey(owner, scope))); } catch { return null; }
+  }
+  function store(owner, scope, value) {
+    const key = appearanceKey(owner, scope);
+    const storage = storageFor(scope);
+    if (value === null) storage.removeItem(key);
+    else storage.setItem(key, JSON.stringify(value));
+  }
+  let lastOwner = null;
+  try {
+    const confirmed = localStorage.getItem(prefix + 'lastOwner');
+    lastOwner = confirmed === null ? JSON.parse(localStorage.getItem(prefix + 'mirror'))?.owner || null : JSON.parse(confirmed);
+    // Окно, открытое ссылкой с opener, получает копию sessionStorage родителя.
+    if (window === window.top && window.opener && history.length <= 1 &&
+        performance.getEntriesByType('navigation')[0]?.type === 'navigate') {
+      for (const key of Object.keys(sessionStorage)) {
+        if (key.startsWith(prefix + 'tab:') || key.startsWith(prefix + 'view:')) sessionStorage.removeItem(key);
+      }
+    }
+  } catch {}
+  // Даже при исходном режиме «по предмету» у телефона одна палитра на весь интерфейс.
+  const phoneDefault = {id:'math', color:colors.math};
+  window.MathhAppearance = {mobile, phoneDefault, section, stored, store, appearanceKey, lastOwner,
+    rememberOwner(id) {
+      this.lastOwner = id;
+      try { localStorage.setItem(prefix + 'lastOwner', JSON.stringify(id)); } catch {}
+    }
+  };
+  if (window === window.top && page !== 'stage' && !(page === 'boards' && new URLSearchParams(location.search).has('s'))) {
+    let cached;
+    try { cached = JSON.parse(localStorage.getItem(prefix + 'data:' + (lastOwner || 'guest'))); } catch {}
+    let firstSection = section, boardFields = {}, studentFields = {};
+    if (page === 'boards') {
+      const id = new URLSearchParams(location.hash.slice(1)).get('board');
+      if (id) {
+        const previous = stored(lastOwner, 'view:board:' + id);
+        firstSection = previous?.section || 'boards';
+        const boardId = previous?.boardId || id;
+        boardFields = cached?.boards?.[boardId] || cached?.boards?.[id];
+        let links;
+        try { links = JSON.parse(localStorage.getItem(prefix + 'links:' + lastOwner)); } catch {}
+        studentFields = cached?.students?.[links?.[boardId]?.id];
+      }
+    }
+    const base = cached?.home;
+    const cachedView = stored(lastOwner, 'view:' + firstSection);
+    const openingBoard = page === 'boards' && firstSection !== 'boardList';
+    const tab = !openingBoard && stored(lastOwner, 'tab:standalone');
+    let phoneSeed = base;
+    if (mobile && !phoneSeed) {
+      let mode = 'system';
+      try { mode = localStorage.getItem('theme') || mode; } catch {}
+      phoneSeed = {mode, accent:personal};
+    }
+    const initial = mobile ? {...phoneSeed, ...stored(lastOwner, 'device')}
+      : tab || (base || cachedView ? {...base, ...cached?.sections?.[firstSection], ...cachedView, ...studentFields, ...boardFields} : null);
+    if (mobile && initial && !initial.accent) initial.accent = phoneDefault;
+    window.MathhAppearance.initial = initial;
+    if (initial) {
+      function firstPaint() {
+        if (window.mathhLinkedAppearance || root.classList.contains('ts-follower') ||
+            (window.MathhThemeProfile && !window.MathhThemeProfile.info().loading)) return;
+        const mode = initial.mode === 'system' ? (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light') : initial.mode;
+        if (mode && root.dataset.theme !== mode) root.dataset.theme = mode;
+        window.MathhAccent.preview(initial.accent);
+      }
+      firstPaint();
+      const observer = new MutationObserver(firstPaint);
+      observer.observe(root, {attributes:true, attributeFilter:['data-theme']});
+      window.addEventListener('mathh:theme-profile', () => {
+        if (!window.MathhThemeProfile.info().loading) observer.disconnect();
+      });
+    }
+  }
   paint();
 })();

@@ -23,7 +23,6 @@
     { id: 'lite', title: 'Обычные' },
     { id: 'full', title: 'Максимум' }
   ];
-  const changeId = () => Array.from(crypto.getRandomValues(new Uint32Array(4))).join('-');
   const paperKey = 'boards:paper';
   const taskModeKey = 'boards:paper:tasks';
   const customPaperKey = 'boards:paper:custom';
@@ -130,18 +129,21 @@
     };
   }
 
-  function mountThemeProfile(themeRow, boardPage, syncChoices) {
+  function mountThemeProfile(themeRow, syncChoices) {
     const profile = window.MathhThemeProfile;
     const group = document.createElement('div');
-    group.className = 'field-theme-scope';
+    group.className = 'field-theme-scope field-setting-global';
     themeRow.before(group);
-    const target = makeSelect('Изменять тему', 'fieldThemeScope', [
-      { id: 'section', title: 'Раздел «Доски»' },
-      { id: 'board', title: 'Только для этой доски' },
-      { id: 'student', title: 'Для ученика' }
+    const titles = {home:'Главная', cabinet:'Кабинет', boardList:'Меню досок', boards:'Раздел «Доски»',
+      decks:'Презентации', trainers:'Тренажёры', works:'Работы'};
+    const target = makeSelect('Оформление для', 'fieldThemeScope', [
+      {id:'section', title:'Этот раздел'}, {id:'board', title:'Только для этой доски'},
+      {id:'student', title:'Для ученика'}, {id:'tab', title:'Только в этой вкладке'},
+      {id:'home', title:'По умолчанию для новых окон'}
     ], () => {
-      chosenScope = true;
+      chosen = true;
       error.textContent = '';
+      if (select.value === 'section' && profile.info().hasTab) profile.reset('tab');
       syncChoices();
     });
     const select = target.row.querySelector('select');
@@ -151,121 +153,48 @@
     reset.id = 'fieldThemeScopeReset';
     reset.className = 'field-accent-reset';
     reset.type = 'button';
-    const useStudent = document.createElement('button');
-    useStudent.className = 'field-accent-reset';
-    useStudent.type = 'button';
-    useStudent.textContent = 'Использовать тему ученика на этой доске';
-    group.append(target.row, source, reset, useStudent);
+    group.append(target.row, source, reset);
     const error = document.createElement('div');
     error.className = 'field-profile-error field-setting-global';
     error.setAttribute('role', 'status');
     group.after(error);
-
-    const sharing = document.createElement('label');
-    sharing.className = 'field-sharing field-setting-global';
-    const toggle = document.createElement('input');
-    toggle.type = 'checkbox';
-    toggle.setAttribute('role', 'switch');
-    const track = document.createElement('span');
-    track.className = 'field-switch-track';
-    track.setAttribute('aria-hidden', 'true');
-    const copy = document.createElement('span');
-    const label = document.createElement('span');
-    label.id = 'fieldSharingLabel';
-    label.textContent = 'Применять везде';
-    const hint = document.createElement('small');
-    hint.id = 'fieldSharingHint';
-    toggle.setAttribute('aria-labelledby', label.id);
-    toggle.setAttribute('aria-describedby', hint.id);
-    copy.append(label, hint);
-    sharing.append(copy, toggle, track);
-    themeRow.before(sharing);
-
-    const toast = document.createElement('div');
-    toast.className = 'field-theme-toast field-setting-global';
-    toast.hidden = true;
-    const message = document.createElement('span');
-    message.setAttribute('role', 'status');
-    const undo = document.createElement('button');
-    undo.type = 'button';
-    undo.textContent = 'Отменить';
-    toast.append(message, undo);
-    const surface = themeRow.closest('.field-settings-panel, #tabSettings');
-    surface.append(toast);
-    let recent = null, timer;
-    function clearNotice() {
-      if (document.activeElement === undo && sharing.getClientRects().length) toggle.focus({preventScroll:true});
-      recent = null;
-      clearTimeout(timer);
-      toast.hidden = true;
-      message.textContent = '';
-    }
-    function recentId() {
-      if (recent && Date.now() < recent.until && profile.info().homeChangeId === recent.id) return recent.id;
-      return null;
-    }
-    toggle.addEventListener('change', () => {
-      const undoId = recentId();
-      clearNotice();
-      save(() => profile.setShared(toggle.checked, undoId));
-    });
-    undo.addEventListener('click', () => {
-      const id = recentId();
-      clearNotice();
-      if (id) save(() => profile.undo(id));
-    });
-    window.addEventListener('mathh:theme-save-error', ({detail}) => {
-      if (detail.owner === profile.info().ownerId) error.textContent = 'Не удалось сохранить тему. ' + detail.message;
-    });
-    let boardId, studentId, ownerId, sectionId;
-    let chosenScope = false;
-    let revision = 0;
-    function scope() {
-      const info = profile.info();
-      if (info.board && select.value !== 'section') {
-        return select.value === 'student' && info.studentId ? 'student' : 'board';
-      }
-      return info.shared ? 'home' : 'section';
-    }
+    let chosen = false, context, revision = 0;
+    function scope() { return profile.info().mobile ? 'device' : select.value; }
     function refresh() {
       const info = profile.info();
-      if (boardId !== info.boardId || ownerId !== info.ownerId || sectionId !== info.section) {
-        chosenScope = false;
-        clearNotice();
+      const next = JSON.stringify([info.ownerId, info.section, info.boardId]);
+      if (next !== context) {
+        chosen = false;
+        context = next;
         error.textContent = '';
         revision++;
       }
-      if (!chosenScope || (select.value === 'student' && !info.studentId)) {
-        select.value = info.hasBoard ? 'board' : info.hasStudent ? 'student' : 'section';
+      group.hidden = !info.canWrite || !!window.mathhLinkedAppearance;
+      themeRow.parentElement.toggleAttribute('data-readonly-theme', !info.canWrite);
+      target.row.hidden = info.mobile;
+      for (const option of select.options) {
+        option.hidden = option.value === 'board' && !info.board || option.value === 'student' && !info.studentId ||
+          option.value === 'tab' && info.board;
+        option.disabled = option.hidden;
+        if (option.value === 'section') option.textContent = titles[info.section];
+        if (option.value === 'student' && info.studentName) option.textContent = 'Для ученика · ' + info.studentName;
       }
-      boardId = info.boardId;
-      ownerId = info.ownerId;
-      sectionId = info.section;
-      if (studentId !== info.studentId) revision++;
-      studentId = info.studentId;
-      themeRow.parentElement.toggleAttribute('data-readonly-theme', info.canWrite === false);
-      group.hidden = !boardPage || !info.board || !!window.mathhLinkedAppearance;
-      const individual = !group.hidden && select.value !== 'section';
-      sharing.hidden = individual || !info.canWrite || !!window.mathhLinkedAppearance;
-      toggle.checked = info.shared;
-      hint.textContent = info.shared ? 'Тема, цвет и фон страницы'
-        : info.section === 'boardList' ? 'Только в меню выбора досок' : 'Тема, цвет и фон этого раздела';
-      if (recent && (!recentId() || sharing.hidden)) clearNotice();
-      if (group.hidden) return;
-      target.row.hidden = !info.canWrite;
-      select.options[0].textContent = info.section === 'decks' ? 'Раздел «Презентации»' : 'Раздел «Доски»';
-      select.options[2].hidden = !studentId;
-      select.options[2].disabled = !studentId;
-      select.options[2].textContent = info.studentName ? 'Для ученика · ' + info.studentName : 'Для ученика';
-      const editingStudent = scope() === 'student';
-      source.textContent = info.scope === 'board' ? 'У этой доски своя тема.'
-        : info.scope === 'student' ? 'На доске тема ученика.' : info.scope === 'section' ? 'На доске тема раздела.' : 'На доске общая тема.';
-      reset.hidden = !info.canWrite || select.value === 'section' || !(editingStudent ? info.hasStudent : info.hasBoard);
-      reset.textContent = editingStudent ? 'Вернуть ученику тему раздела'
+      if (!chosen || select.selectedOptions[0]?.disabled)
+        select.value = info.board ? 'board' : info.hasTab ? 'tab' : 'section';
+      if (info.mobile) source.textContent = 'Оформление на этом телефоне';
+      else if (scope() === 'home') source.textContent = 'Для новых окон и вкладок.';
+      else if (scope() === 'tab') source.textContent = 'Сохраняется до закрытия вкладки.';
+      else if (info.board) source.textContent = info.hasBoard ? 'У этой доски своя тема.'
+        : info.hasStudent ? 'На доске тема ученика.' : 'На доске тема раздела.';
+      else source.textContent = '';
+      const dest = scope();
+      reset.hidden = !(dest === 'tab' && info.hasTab || dest === 'board' && info.hasBoard || dest === 'student' && info.hasStudent);
+      reset.textContent = dest === 'tab' ? 'Вернуться к виду раздела' : dest === 'student' ? 'Вернуть ученику тему раздела'
         : info.hasStudent ? 'Использовать тему ученика' : 'Использовать тему раздела';
-      useStudent.hidden = !info.canWrite || !editingStudent || !info.hasBoard;
     }
-
+    window.addEventListener('mathh:theme-save-error', ({detail}) => {
+      if (detail.owner === profile.info().ownerId) error.textContent = 'Не удалось сохранить тему. ' + detail.message;
+    });
     async function save(change) {
       // Ошибка от прежней доски не должна всплывать поверх настроек нового занятия.
       const current = ++revision;
@@ -279,39 +208,31 @@
       }
     }
     reset.addEventListener('click', () => save(() => profile.reset(scope())));
-    useStudent.addEventListener('click', () => save(() => profile.reset('board')));
     return {
       refresh, scope, get:() => profile.get(scope()),
-      write(patch, id = changeId()) {
-        const target = scope();
-        if (target !== 'home') return save(() => profile.write(target, patch));
-        recent = {id, until:Date.now() + 5000};
-        clearTimeout(timer);
-        timer = setTimeout(clearNotice, 5000);
-        const saved = save(() => profile.write('home', patch, id));
-        if (recentId()) {
-          toast.hidden = false;
-          message.textContent = 'Применено везде';
-        }
-        return saved;
-      },
-      open() { chosenScope = false; }
+      write:patch => save(() => profile.write(scope(), patch)),
+      open() { chosen = false; }
     };
   }
 
   function mountAccent(themeRow, editProfile) {
     const accent = window.MathhAccent;
-    const customKey = 'mathh:accent:lastCustom';
+    function customKey() {
+      const info = window.MathhThemeProfile?.info();
+      if (!info) return 'mathh:accent:lastCustom';
+      const scope = editProfile.scope();
+      const id = scope === 'student' ? info.studentId : scope === 'board' ? info.boardId : scope === 'device' ? '' : info.section;
+      return 'mathh:accent:lastCustom:' + JSON.stringify([info.ownerId, scope, id]);
+    }
     const picker = document.createElement('input');
     picker.type = 'color';
     picker.className = 'field-accent-picker';
     picker.tabIndex = -1;
     picker.setAttribute('aria-label', 'Выбрать свой оттенок');
-    let pickerChange;
-    function setAccent(id, color, change) {
+    function setAccent(id, color) {
       if (window.mathhLinkedAppearance || window.MathhThemeProfile?.info().canWrite === false) return;
       if (editProfile) {
-        editProfile.write({ accent:id ? { id, color:color || accent.colors[id] } : null }, change);
+        editProfile.write({ accent:id ? { id, color:color || accent.colors[id] } : null });
       } else {
         accent.set(id, color);
       }
@@ -319,7 +240,7 @@
     const custom = { id: 'custom', title: 'Свой цвет' };
     const choices = makeIconGroup('Цвет оформления', 'fieldAccent',
       [...MathhCatalog.subjects, custom],
-      id => id === 'custom' ? setAccent(id, picker.value, pickerChange) : setAccent(id),
+      id => id === 'custom' ? setAccent(id, picker.value) : setAccent(id),
       option => {
         const sample = document.createElement('span');
         sample.className = 'field-accent-sample';
@@ -338,16 +259,15 @@
     const customRadio = row.querySelector('input[value="custom"]');
     customRadio.parentElement.classList.add('field-accent-custom');
     customRadio.addEventListener('click', () => {
-      // Открытие палитры и окончательный выбор оттенка отменяются одним нажатием.
-      pickerChange = changeId();
       if (picker.showPicker) picker.showPicker();
       else picker.click();
     });
     function applyCustom() {
       if (window.mathhLinkedAppearance || window.MathhThemeProfile?.info().canWrite === false) return;
-      if (!editProfile || editProfile.scope() === 'home') write(customKey, picker.value);
-      setAccent('custom', picker.value, pickerChange);
-      pickerChange = undefined;
+      if (editProfile?.scope() === 'tab') {
+        try { sessionStorage.setItem(customKey(), picker.value); } catch {}
+      } else write(customKey(), picker.value);
+      setAccent('custom', picker.value);
     }
     // Пипетка генерирует много input при одном движении. В аккаунт сохраняем
     // выбранный оттенок один раз, когда пользователь закончил выбор.
@@ -375,9 +295,15 @@
         radio.parentElement.title = name;
       }
       row.querySelector('#fieldAccentLabel').textContent = landscapes ? 'Палитра и пейзаж' : 'Цвет оформления';
-      reset.textContent = landscapes ? 'Вернуть Полярную тему' : 'Вернуть цвет по предмету';
-      const last = current?.id === 'custom' ? current.color
-        : (!editProfile || editProfile.scope() === 'home') && read(customKey);
+      const phone = window.MathhThemeProfile?.info().mobile;
+      reset.textContent = landscapes ? 'Вернуть Полярную тему' : phone ? 'Вернуть синий цвет' : 'Вернуть цвет по предмету';
+      let last = current?.id === 'custom' ? current.color : null;
+      if (!last) {
+        try {
+          const storage = editProfile?.scope() === 'tab' ? sessionStorage : localStorage;
+          last = storage.getItem(customKey());
+        } catch {}
+      }
       if (/^#[0-9a-f]{6}$/i.test(last)) {
         picker.value = last;
         row.style.setProperty('--last-accent', last);
@@ -386,7 +312,7 @@
         row.style.removeProperty('--last-accent');
       }
       choices.setValue(current?.id || (landscapes ? 'math' : null), 'По предмету');
-      reset.disabled = !current;
+      reset.disabled = !current || phone && current.id === 'math';
     }
     window.addEventListener('mathh-accent-change', sync);
     window.addEventListener('mathh-home-landscape-change', sync);
@@ -447,7 +373,12 @@
       } else {
         paper.setValue(value);
       }
-      if (value === 'auto') delete root.dataset.boardPaper;
+      const profile = window.MathhThemeProfile;
+      // При своём интерфейсе телефона лист «По теме» сохраняет вид самой доски.
+      if (value === 'auto' && profile?.info().mobile && profile.info().board) {
+        const mode = profile.get('board').mode;
+        root.dataset.boardPaper = mode === 'system' ? (systemTheme.matches ? 'dark' : 'light') : mode;
+      } else if (value === 'auto') delete root.dataset.boardPaper;
       else if (root.dataset.boardPaper !== value) root.dataset.boardPaper = value;
       syncTaskMode();
     }
@@ -490,6 +421,10 @@
       } else {
         show(isColor(saved) || saved === 'light' || saved === 'dark' ? saved : 'auto');
       }
+    }
+    if (window.MathhAppearance?.mobile) {
+      window.addEventListener('mathh:theme-profile', sync);
+      systemTheme.addEventListener('change', sync);
     }
     sync();
     return sync;
@@ -574,7 +509,7 @@
       MathhBg.onChange(syncBackground);
     }
 
-    if (window.MathhThemeProfile) editProfile = mountThemeProfile(theme.row, board, syncChoices);
+    if (window.MathhThemeProfile) editProfile = mountThemeProfile(theme.row, syncChoices);
     const syncAccent = (accentChoices || editProfile) && window.MathhCatalog && mountAccent(theme.row, editProfile);
     function syncChoices() {
       editProfile?.refresh();
@@ -706,7 +641,7 @@
       if (menu || !restricted()) setOpen(open, !open, event.detail !== 0);
     }, true);
     function closeOutside(event) {
-      if (!panel.contains(event.target) && !trigger.contains(event.target) && !event.target.closest('.field-theme-toast')) setOpen(false);
+      if (!panel.contains(event.target) && !trigger.contains(event.target)) setOpen(false);
     }
     document.addEventListener('pointerdown', closeOutside);
     // Клавиатурный выбор соседней команды также закрывает дочернюю панель.

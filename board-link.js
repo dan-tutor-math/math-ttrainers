@@ -925,6 +925,7 @@
     let theme = null, signature = '', label = '';
     function paint(doc){
       if (!doc) return;
+      if (doc === document && window.MathhAppearance?.mobile) return;
       if (theme) window.MathhLinkedTheme?.apply(doc, doc === document ? theme : {...theme, mode:theme.taskMode || theme.mode});
       else window.MathhLinkedTheme?.clear(doc);
     }
@@ -938,6 +939,7 @@
       if (nextSignature !== signature){
         if (next || theme){
           theme = next;
+          frame.mathhBoardTaskTheme = theme ? {...theme, mode:theme.taskMode || theme.mode} : null;
           paint(document);
           paint(frame.contentDocument);
         }

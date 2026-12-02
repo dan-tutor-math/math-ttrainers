@@ -4864,7 +4864,7 @@ function renderImageObject(c, obj, camv){
     const hasPaper = isTaskCard && css?.bg && css.w > 0 && css.h > 0 && Array.isArray(css.paperRects) &&
       (css.paperVersion >= 2 || !css.paperRects.length) &&
       css.paperRects.every(r => Array.isArray(r) && r.length === 4 && r.every(Number.isFinite));
-    const native = hasPaper && typeof BoardTaskPaper !== 'undefined' && BoardTaskPaper.themed(im, obj, boardTaskMode(), window.MathhAccent?.get()?.color || '', taskVar);
+    const native = hasPaper && typeof BoardTaskPaper !== 'undefined' && BoardTaskPaper.themed(im, obj, boardTaskMode(), window.MathhAccent?.taskAccent()?.color || '', taskVar);
     function drawPicture(x, y){
       if (native && native !== im) BoardTaskPaper.draw(c, im, native, obj, x, y, w, h);
       else c.drawImage(im, x, y, w, h);
@@ -7852,9 +7852,10 @@ function boardTaskMode(){
 function linkedTrainerTheme(){
   const root = document.documentElement;
   const canReadProfile = !window.__boardViewer && !root.classList.contains('ts-follower');
-  const profile = canReadProfile ? window.MathhThemeProfile?.get() : null;
-  // В режиме «как в системе» телефон показывает тот же фон, что и доска учителя.
-  const mode = root.dataset.theme === 'dark' ? 'dark' : 'light';
+  const profile = canReadProfile ? window.MathhThemeProfile?.get('board') : null;
+  let mode = root.dataset.theme === 'dark' ? 'dark' : 'light';
+  if (window.MathhAppearance?.mobile && profile)
+    mode = profile.mode === 'system' ? (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light') : profile.mode;
   return { mode, taskMode: boardTaskMode(), accent: profile ? profile.accent : window.MathhAccent?.get() || null };
 }
 function applyTrainerTaskTheme(doc){
@@ -10214,7 +10215,7 @@ function syncTaskOverlays(){
       const root = rec.root;
       const source = o.css?.colors;
       root.toggleAttribute('data-source-colors', !!source && source.mode === boardTaskMode() &&
-        source.accent === (window.MathhAccent?.get()?.color || ''));
+        source.accent === (window.MathhAccent?.taskAccent()?.color || ''));
       // задания внахлёст: живые элементы верхнего (позже добавленного) — сверху;
       // раскрытый разбор лежит под карточкой поверх соседних заданий стопки —
       // он выше всех

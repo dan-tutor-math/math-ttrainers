@@ -25,7 +25,7 @@
   function byId(id) { for (var i = 0; i < PRESETS.length; i++) if (PRESETS[i].id === id) return PRESETS[i]; return null; }
 
   function get() {
-    var scoped = window.MathhThemeProfile?.get().background;
+    var scoped = (window.MathhThemeProfile?.get() || window.MathhAppearance?.initial)?.background;
     if (byId(scoped)) return scoped;
     var v = 'auto';
     try { v = localStorage.getItem(KEY) || 'auto'; } catch (e) {}
@@ -85,7 +85,7 @@
     if (!byId(id)) return;
     var profile = window.MathhThemeProfile;
     if (profile?.info().canWrite && !window.mathhLinkedAppearance)
-      return profile.write(profile.info().scope, {background:id});
+      return profile.write(profile.info().board ? 'board' : profile.info().hasTab ? 'tab' : 'section', {background:id});
     if (profile && (window.mathhLinkedAppearance || root.classList.contains('ts-follower'))) return;
     try { if (id === 'auto') localStorage.removeItem(KEY); else localStorage.setItem(KEY, id); } catch (e) {}
     changed();

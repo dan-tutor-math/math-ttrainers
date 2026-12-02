@@ -36,6 +36,8 @@ html,body{height:100%}
 html{-webkit-text-size-adjust:100%;text-size-adjust:100%;}
 body{background:var(--bg);color:var(--pencil);font-family:var(--font-ui);display:flex;flex-direction:column;min-height:100%;}
 button{font-family:inherit;}
+.bp-head .bp-settings.field-settings-trigger{position:relative;inset:auto;flex:none;width:36px;height:36px;}
+html[data-mathh-linked-theme] .bp-settings{display:none;}
 .bp-head{flex:none;display:flex;align-items:center;gap:8px;padding:10px 12px;border-bottom:1px solid var(--glass-border);background:var(--card);}
 .bp-back{width:30px;height:30px;border-radius:50%;border:none;background:none;color:var(--muted-2);cursor:pointer;display:none;align-items:center;justify-content:center;flex:none;}
 .bp-back svg{width:18px;height:18px;}
@@ -106,6 +108,7 @@ body.bp-desktop .bp-frame-resize{display:block;}
     <svg viewBox="0 0 24 24" fill="none"><path d="M15 5l-7 7 7 7" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
   </button>
   <div class="bp-title" id="bpTitle">Банк заданий</div>
+  <button type="button" class="bp-settings" data-field-settings-trigger aria-label="Настройки"></button>
   <button class="bp-status" id="bpStatus" title="Связь с доской"><span class="bp-dot" id="bpDot"></span><span class="bp-status-text" id="bpStatusText">Не подключено</span></button>
 </div>
 <div class="bp-pending" id="bpPending"></div>
@@ -172,6 +175,11 @@ body.bp-desktop .bp-frame-resize{display:block;}
 <script src="task-key.js"></script>
 <script src="trainer-tasks.js"></script>
 <script src="trainer-capture.js"></script>
+<script src="cabinet-cloud.js"></script>
+<script src="mathh-theme-profile.js"></script>
+<script src="bg-style.js"></script>
+<script src="mathh-icons.js"></script>
+<script src="field-settings.js" data-icon-choices data-accent-choices defer></script>
 <script src="board-link.js"></script>
 <script>
 (function(){

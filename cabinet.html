@@ -90,7 +90,7 @@ cab-student-call svg{width:16px;height:16px;flex:none;}
 }
 @media(min-width:740px){
   #cabAppearance{grid-auto-flow:column;grid-template: auto auto auto / repeat(2,minmax(0,1fr));align-items:start;}
-  #cabAppearance .field-sharing{grid-column:1/-1;grid-row:1;max-width:326px;}
+  #cabAppearance .field-theme-scope{grid-column:1/-1;grid-row:1;max-width:326px;}
   #cabAppearance .field-profile-error:not(:empty){grid-column:1/-1;grid-row:4;}
 }
 @media(max-width:739px){#cabAppearance{max-width:354px;}}
@@ -563,7 +563,7 @@ window.addEventListener('mathh:theme-profile', syncThemeButton);
 syncThemeButton();
 themeBtn.addEventListener('click', () => {
   const mode = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
-  profile.write(profile.info().shared ? 'home' : 'section', {mode}).catch(error => toast(error.message));
+  profile.write(profile.info().hasTab ? 'tab' : 'section', {mode}).catch(error => toast(error.message));
 });
 
 let toastT = 0;

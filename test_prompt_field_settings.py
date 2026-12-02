@@ -181,10 +181,10 @@ def check_trainers(context):
     narrow.emulate_media(color_scheme="light")
     expect(narrow.locator("html")).to_have_attribute("data-theme", "light")
     narrow.wait_for_function("() => localStorage.getItem('theme') === null")
-    expect(theme).to_have_value("system")
+    expect(theme).to_have_value("dark")
     narrow.get_by_label("Фон страницы", exact=True).select_option("lines")
-    expect(background).to_have_value("lines")
-    expect(page.locator("html")).to_have_attribute("data-bg", "lines")
+    expect(background).to_have_value("dots")
+    expect(page.locator("html")).to_have_attribute("data-bg", "dots")
     narrow.mouse.click(2, 220)
     expect(panel).to_be_hidden()
 
@@ -193,7 +193,7 @@ def check_trainers(context):
     pages = sorted(html.name for html in root.glob("*.html") if 'src="bg-style.js"' in html.read_text(encoding="utf8"))
     numbered = {"rus_ege.html": "?n=1", "rus_oge.html": "?n=5"}
     for html in pages:
-        if html not in {"index.html", "work.html", "boards.html", "cabinet.html"}:
+        if html not in {"index.html", "work.html", "boards.html", "boards-panel.html", "cabinet.html"}:
             page.goto(f"{BASE}/{html}{numbered.get(html, '')}", wait_until="domcontentloaded")
             check_position(page)
     page.goto(f"{BASE}/addition.html?card=1")
@@ -245,7 +245,7 @@ def check_home(context):
     home.goto(f"{BASE}/index.html")
     open_menu_settings(home)
     panel = home.get_by_role("region", name="Настройки")
-    expect(panel.get_by_role("combobox")).to_have_count(0)
+    expect(panel.get_by_role("combobox", name="Оформление для")).to_have_count(1)
     expect(panel.get_by_role("radiogroup")).to_have_count(4)
     expect(panel.get_by_role("radio")).to_have_count(18)
     theme = panel.get_by_role("radiogroup", name="Тема")
@@ -278,7 +278,9 @@ def check_home(context):
     open_menu_settings(peer)
     for title in ("Как в системе", "Линейка", "Обычные"):
         peer.get_by_role("radio", name=title, exact=True).check()
+    for title in ("Тёмная", "Точки", "Обычные"):
         expect(panel.get_by_role("radio", name=title, exact=True)).to_be_checked()
+    theme.get_by_role("radio", name="Как в системе").check()
     home.emulate_media(color_scheme="light")
     expect(home.locator("html")).to_have_attribute("data-theme", "light")
     home.emulate_media(color_scheme="dark")
@@ -400,7 +402,8 @@ def check_board(context):
     accent = panel.get_by_role("radiogroup", name="Цвет оформления")
     home_accent = home.get_by_role("radiogroup", name="Цвет оформления")
     home_accent.get_by_role("radio", name="Физика").check()
-    expect(accent.get_by_role("radio", name="Физика")).to_be_checked()
+    expect(accent.get_by_role("radio", name="Физика")).not_to_be_checked()
+    accent.get_by_role("radio", name="Физика").check()
     physics_thumb = thumb_color(scroller)
     page.locator("#fieldThemeScope").select_option("board")
     accent.get_by_role("radio", name="Английский").check()

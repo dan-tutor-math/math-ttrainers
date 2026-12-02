@@ -1369,7 +1369,7 @@ function syncFrameTrainer(){
 function syncFrameAppearance(){
   if (!openTid) return;
   const doc = $('trFrame').contentDocument;
-  if (doc) window.MathhLinkedTheme.apply(doc, {mode:curTheme(), accent:window.MathhAccent.get()});
+  if (doc) window.MathhLinkedTheme.apply(doc, $('trFrame').mathhBoardTaskTheme || {mode:curTheme(), accent:window.MathhAccent.get()});
 }
 window.addEventListener('mathh-accent-change', syncFrameAppearance);
 $('trFrame').addEventListener('load', () => { if (openTid) syncFrameTrainer(); syncFrameAppearance(); pushPickToFrame(); });

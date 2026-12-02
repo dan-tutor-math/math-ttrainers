@@ -10,11 +10,13 @@
   const own = (obj, key) => Object.hasOwn(obj || {}, key);
   const scopeMap = {board:'boards', student:'students', section:'sections'};
   const page = location.pathname.split('/').pop().replace(/\.html$/, '');
-  const sections = {index:'home', '':'home', cabinet:'cabinet',
-    works:'works', work:'works', 'deck-guide':'decks'};
+  const appearance = window.MathhAppearance;
+  const mobile = appearance.mobile;
+  let profileReady = false;
+  const openViews = new Map();
 
   function sectionId() {
-    if (page !== 'boards') return sections[page] || 'trainers';
+    if (page !== 'boards') return appearance.section;
     if (!board) return 'boardList';
     return board.kind === 'deck' ? 'decks' : 'boards';
   }
@@ -96,6 +98,10 @@
       if (result.sections === data.sections) result.sections = {...data.sections};
       result.sections[id] = {...section, background:home.background};
     }
+    // Первый общий выбор после обновления сохраняет прежний вид кабинета.
+    const cabinet = result.sections?.cabinet;
+    if (!cabinet || Object.keys(fallback).some(key => !own(cabinet, key)))
+      result.sections = {...result.sections, cabinet:{...fallback, ...fields(home), ...fields(cabinet)}};
     return result;
   }
   // При переходе между тренажёрами вкладка может закрыть запрос до ответа.
@@ -113,7 +119,7 @@
     try { edits = JSON.parse(sessionStorage.getItem(outboxKey(id))); } catch {}
     if (!Array.isArray(edits)) return;
     for (const edit of edits) {
-      if (edit?.operationId && ['home','section','undo'].includes(edit.scope))
+      if (edit?.operationId && (own(scopeMap, edit.scope) || ['home','undo'].includes(edit.scope)))
         update(edit.scope, edit.patch, edit).catch(error => {
           window.dispatchEvent(new CustomEvent('mathh:theme-save-error', {detail:{owner:id, message:error.message}}));
         });
@@ -145,7 +151,7 @@
     } else {
       const mapName = scopeMap[edit.scope];
       const map = {...base[mapName]};
-      const previous = map[edit.id] || (edit.alias && map[edit.alias]);
+      const previous = map[edit.id] || (edit.alias && map[edit.alias]) || (edit.scope === 'section' ? base.home : null);
       if (edit.alias && edit.alias !== edit.id) delete map[edit.alias];
       if (edit.patch) map[edit.id] = {...fields(previous), ...edit.patch};
       else delete map[edit.id];
@@ -167,12 +173,50 @@
   function boardFields(data) {
     return data.boards?.[boardId] || data.boards?.[board?.id];
   }
-  function get(scope = board ? 'board' : 'section') {
+  function storedView(key) {
+    return appearance.stored(owner, key) || openViews.get(key);
+  }
+  function keepView(key, value) {
+    if (value) openViews.set(key, value);
+    else openViews.delete(key);
+    try { appearance.store(owner, key, value); } catch { /* Окно сохраняет вид в памяти. */ }
+  }
+  function sectionView(id) {
+    const key = 'view:' + id;
+    let result = storedView(key);
+    if (!result) {
+      result = {...fallback, ...fields(profile.home), ...fields(profile.sections?.[id])};
+      const openingBoard = id === 'boardList' && new URLSearchParams(location.hash.slice(1)).has('board');
+      if (!authPending && profileReady && !mobile && !openingBoard) keepView(key, result);
+    }
+    // Свой выбор виден до ответа сервера. Чужое окно сохраняет свой снимок.
+    for (const edit of pending) {
+      if ((edit.scope === 'section' && edit.id === id) || (edit.scope === 'home' && id === 'home'))
+        result = {...result, ...edit.patch};
+    }
+    return result;
+  }
+  function deviceView() {
+    let value = storedView('device');
+    if (!value) {
+      value = {...fallback, ...fields(profile.home)};
+      if (!authPending && profileReady) keepView('device', value);
+    }
+    if (!value.accent) return {...value, accent:appearance.phoneDefault};
+    return value;
+  }
+  function get(scope) {
+    if (!scope && authPending && appearance.initial) return appearance.initial;
+    if (scope === 'device' || !scope && mobile) return deviceView();
+    const id = sectionId();
+    if (scope === 'tab' || !scope && !board) {
+      const value = storedView('tab:standalone');
+      if (value) return value;
+    }
     const data = current();
-    const home = {...fallback, ...fields(data.home)};
-    if (scope === 'home') return home;
-    const section = {...home, ...fields(data.sections?.[sectionId()])};
-    if (scope === 'section') return section;
+    if (scope === 'home') return {...fallback, ...fields(data.home)};
+    const section = sectionView(id);
+    if (!board || scope === 'section') return section;
     const forStudent = {...section, ...fields(student && data.students?.[student.id])};
     return scope === 'student' ? forStudent : {...forStudent, ...fields(boardFields(data))};
   }
@@ -184,7 +228,7 @@
     const hasBoard = !!board && !!boardFields(data);
     const hasStudent = !!student && !!data.students?.[student.id];
     const section = sectionId();
-    return {section, shared:!own(data.sections, section), homeChangeId:data.homeChange?.id,
+    return {section, mobile, loading:authPending, hasTab:!!storedView('tab:standalone'), shared:!own(data.sections, section), homeChangeId:data.homeChange?.id,
       board:!!board, boardId, ownerId:owner, studentId:student?.id || null, studentName:student?.name || '',
       scope:hasBoard ? 'board' : hasStudent ? 'student' : own(data.sections, section) ? 'section' : 'home', hasBoard, hasStudent, canWrite:!authPending && !restricted()};
   }
@@ -213,7 +257,7 @@
     }
   }
   function importLegacyHome() {
-    if (authPending || restricted() || pending.length || previews.size) return;
+    if (mobile || authPending || restricted() || pending.length || previews.size) return;
     const mirror = read(prefix + 'mirror');
     if (!mirror || mirror.owner !== owner) return;
     const before = mirror.home, after = legacyHome(), patch = {};
@@ -230,17 +274,15 @@
   function render() {
     if (restricted() || window.mathhLinkedAppearance) return;
     const home = get('home'), effective = get();
-    if (!authPending && !previews.size && !pending.length) mirrorHome(home);
-    const data = current();
-    const localAccent = own(data.sections?.[sectionId()], 'accent') || own(boardFields(data), 'accent') || own(student && data.students?.[student.id], 'accent');
-    // Без исключения оставляем обычную реакцию MathhAccent на системный цвет
-    // сайта. Подмена никогда не пишет личный цвет доски в общее хранилище.
-    window.MathhAccent?.preview(localAccent || authPending || previews.size || pending.length ? effective.accent : undefined);
+    if (!mobile && !authPending && !previews.size && !pending.length) mirrorHome(home);
+    const boardView = mobile && board ? get('board') : null;
+    window.MathhAccent?.setBoardAccent?.(boardView ? boardView.accent : undefined);
+    window.MathhAccent?.preview(effective.accent);
     const root = document.documentElement;
     const theme = effective.mode === 'system' ? (media.matches ? 'dark' : 'light') : effective.mode;
     if (root.dataset.theme !== theme) root.dataset.theme = theme;
     const detail = {...info(), ...effective};
-    const signature = JSON.stringify([detail, home, get('section'), get('student'), theme]);
+    const signature = JSON.stringify([detail, home, get('section'), get('student'), boardView, theme]);
     if (signature !== lastEvent) {
       lastEvent = signature;
       window.dispatchEvent(new CustomEvent('mathh:theme-profile', {detail}));
@@ -248,7 +290,10 @@
   }
 
   async function readStudent(id, ids) {
-    const {data, error} = await client.from('students').select('id,name').eq('owner', id)
+    // Главная сообщает о входе ещё до подписки профиля на события auth.
+    // Для перенесённой записи используем уже открытый клиент того же аккаунта.
+    const activeClient = client || window.CabinetCloud.client();
+    const {data, error} = await activeClient.from('students').select('id,name').eq('owner', id)
       .is('archived_at', null).overlaps('boards', ids).limit(2);
     if (error) throw error;
     return data?.length === 1 ? {id:data[0].id, name:data[0].name} : null;
@@ -276,6 +321,7 @@
     board = id ? next : null;
     boardId = id;
     ++linkVersion;
+    if (id && !authPending) keepView('view:board:' + next.id, {section:sectionId(), boardId:id});
     student = teacher && id ? read(linksKey(owner))?.[id] || null : null;
     render();
     return Promise.all([refreshLink(), refreshProfile()]);
@@ -289,18 +335,24 @@
       let settings = await window.CabinetCloud.getSettings(active);
       if (ticket !== readVersion || active !== owner) return;
       const savedHome = settings?.themeProfile?.home;
-      if ((!savedHome && (seed.accent || seed.mode !== 'system')) ||
-          (!own(savedHome, 'background') && seed.background !== 'auto')) {
+      if (!mobile && ((!savedHome && (seed.accent || seed.mode !== 'system')) ||
+          (!own(savedHome, 'background') && seed.background !== 'auto'))) {
         const firstHome = seed;
         settings = await window.CabinetCloud.changeSettings(active, latest => ({
           ...latest, themeProfile:withInitialHome(latest.themeProfile, firstHome)
         }));
       }
       if (ticket !== readVersion || active !== owner) return;
+      profileReady = true;
       profile = withInitialHome(settings?.themeProfile, seed);
       save(accountKey(active), profile);
       render();
-    } catch { /* Настройки из кэша работают без сети. Сохранение выводит свою ошибку. */ }
+    } catch {
+      if (ticket === readVersion && active === owner && read(accountKey(active))) {
+        profileReady = true;
+        render();
+      }
+    }
   }
   function refresh() {
     connect();
@@ -319,6 +371,9 @@
     ++linkVersion;
     owner = id;
     teacher = allowed;
+    openViews.clear();
+    if (window === window.top) appearance.rememberOwner(id);
+    profileReady = !teacher;
     seed = id ? initialHome(id) : fallback;
     profile = withInitialHome(read(accountKey(id)) || (id ? null : guest), seed);
     pending = [];
@@ -375,14 +430,14 @@
 
   async function update(scope, patch, options = {}) {
     if (!info().canWrite) throw new Error('Дождитесь открытия настроек аккаунта.');
-    if (!['home','section','undo'].includes(scope) && (!board || !own(scopeMap, scope))) throw new Error('Откройте доску.');
-    if (scope === 'student' && !student) throw new Error('У доски нет однозначной привязки к ученику.');
+    if (!['home','section','undo'].includes(scope) && ((!board && !options.id) || !own(scopeMap, scope))) throw new Error('Откройте доску.');
+    if (scope === 'student' && !student && !options.id) throw new Error('У доски нет однозначной привязки к ученику.');
     const active = owner, cloud = teacher, initial = seed;
     const previewId = options.operationId || Array.from(crypto.getRandomValues(new Uint32Array(4))).join('-');
     const edit = {scope, id:scope === 'section' ? sectionId() : scope === 'student' ? student?.id : boardId,
       alias:scope === 'board' ? board?.id : null, patch, ...options};
-    if (['home','section','undo'].includes(scope)) edit.operationId = previewId;
-    const ids = boardIds();
+    edit.operationId = previewId;
+    if (scope === 'student') edit.boardIds = options.boardIds || boardIds();
     const queue = pending;
     if (!queue.length) {
       navigating = false;
@@ -395,7 +450,7 @@
     const work = async () => {
       if (active !== owner || pending !== queue) throw new Error('Аккаунт изменился. Откройте настройки заново.');
       if (cloud) {
-        if (scope === 'student' && (await readStudent(active, ids))?.id !== edit.id)
+        if (scope === 'student' && (await readStudent(active, edit.boardIds))?.id !== edit.id)
           throw new Error('Привязка доски к ученику изменилась. Откройте настройки заново.');
         const settings = await window.CabinetCloud.changeSettings(active, latest => {
           if (owner !== active || pending !== queue) throw new Error('Аккаунт изменился.');
@@ -418,7 +473,17 @@
     };
     const done = writes.then(work);
     writes = done.catch(() => {});
-    try { await done; }
+    try {
+      await done;
+      if (active === owner && queue === pending && !mobile) {
+        const id = scope === 'section' ? edit.id : scope === 'home' ? 'home' : null;
+        if (id) {
+          const key = 'view:' + id;
+          const previous = storedView(key) || {...fallback, ...profile.home, ...profile.sections?.[id]};
+          keepView(key, edit.patch ? {...previous, ...edit.patch} : {...fallback, ...profile.home});
+        }
+      }
+    }
     finally {
       channel?.postMessage({owner:active, id:previewId});
       queue.splice(queue.indexOf(edit), 1);
@@ -437,17 +502,42 @@
     async write(scope, patch, changeId) {
       const next = fields(patch);
       if (!Object.keys(next).length) throw new Error('Не удалось распознать оформление.');
-      await update(scope, next, {changeId});
+      if (!info().canWrite) throw new Error('Дождитесь открытия настроек аккаунта.');
+      if (mobile || scope === 'tab') {
+        if (mobile && next.accent === null) next.accent = appearance.phoneDefault;
+        const key = mobile ? 'device' : 'tab:standalone';
+        const active = owner;
+        const apply = () => {
+          if (owner !== active) throw new Error('Аккаунт изменился.');
+          keepView(key, {...get(mobile ? 'device' : 'tab'), ...next});
+          render();
+        };
+        if (mobile && navigator.locks) await navigator.locks.request(appearance.appearanceKey(active, key), apply);
+        else apply();
+        return;
+      }
+      // В двух кабинетах уже могут быть разные режимы. Новое окно должно
+      // получить тот вид, который преподаватель только что сохранил перед собой.
+      const patchToSave = scope === 'section' ? {...sectionView(sectionId()), ...next} : next;
+      await update(scope, patchToSave, {changeId});
     },
     setShared(enabled, undoId) {
       return update('section', enabled ? null : get('section'), {undoId:enabled ? null : undoId});
     },
     undo:undoId => update('undo', null, {undoId}),
-    reset:scope => update(scope, null)
+    reset(scope) {
+      if (scope !== 'tab') return update(scope, null);
+      keepView('tab:standalone', null);
+      render();
+    }
   };
   window.addEventListener('storage', event => {
-    if (event.key === accountKey(owner)) {
+    if (mobile && event.key === appearance.appearanceKey(owner, 'device')) {
+      openViews.delete('device');
+      render();
+    } else if (event.key === accountKey(owner)) {
       profile = withInitialHome(read(accountKey(owner)), seed);
+      profileReady = true;
       ++readVersion;
       render();
     } else if (event.key === 'mathh:student-board-change') refreshLink();
