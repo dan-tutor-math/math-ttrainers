@@ -1,4 +1,4 @@
-/* Одна ссылка ученика для всех его занятий и открытых карточек кабинета. */
+/* Одна ссылка ученика для панели сессии и открытых карточек кабинета. */
 (() => {
   'use strict';
   const noticeKey = 'cabinet:student-call-change';
@@ -49,12 +49,19 @@
     connectedCallback(){ this.paint(); }
     paint(){
       this.replaceChildren();
-      if (!owner) return;
+      const session = this.hasAttribute('data-session');
+      if (!owner || (session && this.dataset.owner && this.dataset.owner !== owner)) return;
       const button = document.createElement('button');
       button.type = 'button';
       button.className = 'btn quiet small call-main';
       if (failed || !calls){
+        if (session && !failed) { load(); return; }
         button.textContent = failed ? 'Загрузить ссылку ещё раз' : 'Загружаем ссылку…';
+        if (session) {
+          button.className = 'sm-call';
+          button.title = button.textContent;
+          button.textContent = 'Повторить загрузку звонка';
+        }
         button.disabled = !failed;
         button.onclick = load;
         this.append(button);
@@ -64,17 +71,20 @@
       const url = webUrl(calls[this.dataset.sid]);
       if (url){
         const link = document.createElement('a');
-        link.className = 'btn quiet small call-main';
+        link.className = session ? 'sm-call' : 'btn quiet small call-main';
         link.href = url;
         link.target = '_blank';
         link.rel = 'noopener noreferrer';
-        link.innerHTML = icon(camera) + 'Открыть звонок';
+        link.innerHTML = icon(camera) + (session ? 'Позвонить' : 'Открыть звонок');
+        if (session) link.title = 'Открыть звонок в новой вкладке';
         this.append(link);
+        if (session) return;
         button.className = 'btn quiet small call-edit';
         button.title = 'Изменить ссылку на звонок';
         button.setAttribute('aria-label', button.title);
         button.innerHTML = icon(pencil);
       } else {
+        if (session) return;
         button.innerHTML = icon(plus) + 'Добавить ссылку на звонок';
       }
       button.onclick = () => openEditor(this);
@@ -152,7 +162,7 @@
   }
   window.addEventListener('storage', e => {
     if (e.key !== noticeKey || !owner) return;
-    try { if (JSON.parse(e.newValue)?.[0] === owner) { pending = null; load(); } } catch {}
+    try { if (JSON.parse(e.newValue)?.[0] === owner) { calls = pending = null; failed = false; paintAll(); } } catch {}
   });
   customElements.define('cab-student-call', CallButton);
   window.CabinetStudentCall = { setOwner };

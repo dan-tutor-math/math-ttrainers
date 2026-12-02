@@ -21,9 +21,13 @@ def main():
         browser = p.chromium.launch()
         ctx = browser.new_context()
         ctx.add_init_script("try{localStorage.setItem('smBarMini:v1','0')}catch(e){}")
-        ctx.add_init_script(STUB_JS)
-        # как на сайте: к ученику привязан ОБЛАЧНЫЙ id доски, у карточки — свой локальный (bA)
-        ctx.add_init_script("window.__stubStudents[0].boards = ['cloud-A'];")
+        # Подменяем подключаемый доской кабинет. У ученика облачный id доски, у карточки локальный.
+        meeting = "https://meet.example.org/lesson"
+        stub = STUB_JS + """
+            window.__stubStudents[0].boards = ['cloud-A'];
+            CabinetCloud.getSettings = async () => ({ studentCallLinks: { [__stubStudents[0].id]: '%s' } });
+        """ % meeting
+        ctx.route("**/cabinet-cloud.js", lambda route: route.fulfill(content_type="application/javascript", body=stub))
         page, errors = R.open_board(ctx)
         page.wait_for_timeout(2600)
         page.evaluate("() => { getDB().boards.find(b => b.id === 'bA').cloudBoardId = 'cloud-A'; }")
@@ -41,6 +45,7 @@ def main():
         check("B2 плашка сессии не налезает на плашку входа", not a["overlap"], str(a))
         link = page.get_attribute("#smBar a.sm-board", "href")
         check("B3 в плашке «на доску» — облачный id доски ученика", link == "boards.html#board=cloud-A", str(link))
+        assert page.get_by_role("link", name="Позвонить").get_attribute("href") == meeting
         page.wait_for_function("() => document.querySelector('.bl-card[data-board=bA]') && document.querySelector('.bl-card[data-board=bA]').classList.contains('sm-sess-board')", timeout=6000)
         check("B4 карточка доски ученика в списке подсвечена (по облачному id)", True)
         # E. плавность: плашка входа сменилась кружком — плашка сессии едет в тот же момент

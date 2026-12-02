@@ -236,16 +236,20 @@
       exam:student?.exam ?? s.student.exam };
   }
 
+  function loadScript(file){
+    return new Promise((resolve, reject) => {
+      const script = document.createElement('script');
+      script.src = new URL(file, SCRIPT?.src || location.href).href;
+      script.onload = resolve;
+      script.onerror = () => { script.remove(); reject(new Error(file)); };
+      document.head.appendChild(script);
+    });
+  }
   let reportsLoad;
   function loadReports(){
     if (window.LessonReports) return Promise.resolve(window.LessonReports);
-    if (!reportsLoad) reportsLoad = new Promise((resolve, reject) => {
-      const script = document.createElement('script');
-      script.src = new URL('lesson-reports.js', SCRIPT?.src || location.href).href;
-      script.onload = () => resolve(window.LessonReports);
-      script.onerror = () => { reportsLoad = null; script.remove(); reject(new Error()); };
-      document.head.appendChild(script);
-    });
+    if (!reportsLoad) reportsLoad = loadScript('lesson-reports.js').then(() => window.LessonReports)
+      .catch(error => { reportsLoad = null; throw error; });
     return reportsLoad;
   }
 
@@ -1021,7 +1025,7 @@
   const SCRIPT = document.currentScript;
   // выбор ученика — только вошедшему преподавателю: главную открывают и
   // ученики, им кнопка «Начать сессию» ни к чему
-  let authed = false;
+  let authed = false, authOwner = null, watchedClient = null;
   function wantsPicker(){
     if (!authed) return false;
     if (pickCtx) return !!ctxNow();
@@ -1036,14 +1040,37 @@
         const result = await c.auth.getSession();
         const session = result?.data?.session;
         authed = !!session;
-        const owner = session?.user?.id || null;
+        const owner = authOwner = session?.user?.id || null;
         if (owner !== reportOwner()){
           if (owner) lsSet(LS_REPORT_OWNER, owner); else lsDel(LS_REPORT_OWNER);
           window.LessonReports?.accountChanged(owner);
         }
-      } catch (e) { authed = false; }
+      } catch (e) { authed = false; authOwner = null; }
+      window.CabinetStudentCall?.setOwner(authOwner);
     }
     if (authed !== was) renderBar();
+  }
+  function watchAuth(){
+    const c = client();
+    if (!c || watchedClient === c) return;
+    watchedClient = c;
+    checkAuth();
+    try { c.auth.onAuthStateChange(() => { checkAuth(); scheduleFlush(0); }); } catch (e) {}
+  }
+  let callSetup;
+  function ensureCallControl(){
+    if (window.CabinetStudentCall || callSetup) return;
+    callSetup = (async () => {
+      // Автономным тренажёрам подключение к кабинету нужно только при открытой панели урока.
+      if (!client()) {
+        if (!window.SUPABASE_CONFIG) await loadScript('supabase-config.js');
+        if (!window.supabase) await loadScript('supabase-js.umd.js');
+      }
+      if (!window.CabinetCloud) await loadScript('cabinet-cloud.js');
+      await loadScript('cabinet-student-call.js');
+      window.CabinetStudentCall.setOwner(authOwner);
+      watchAuth();
+    })().catch(() => { callSetup = null; });
   }
   let bar = null, barSig = null, menuOpen = false;
   // свёрнута ли плашка в точку — выбор преподавателя, общий для всех страниц:
@@ -1088,6 +1115,12 @@
       '@keyframes smOut{from{clip-path:inset(0 0 0 0 round 999px);opacity:1}to{clip-path:inset(0 100% 0 0 round 999px);opacity:.3}}' +
       '@media (prefers-reduced-motion:reduce){#smBar.sm-move{transition:none}#smBar.sm-in,#smBar.sm-out{animation:none}}' +
       '#smBar .sm-dot{opacity:.5}' +
+      '#smBar .sm-student{display:contents}#smBar cab-student-call:empty{display:none}' +
+      '#smBar a.sm-call{display:inline-flex;align-items:center;gap:5px;font:inherit;font-weight:650;color:inherit;text-decoration:none;padding:5px 9px;border-radius:999px}' +
+      '#smBar a.sm-call:hover{background:rgba(255,255,255,.14)}#smBar .sm-call svg{width:15px;height:15px;flex:none}' +
+      '@media(max-width:540px){#smBar:has(cab-student-call:not(:empty)){flex-wrap:wrap;border-radius:16px;box-sizing:border-box}' +
+      '#smBar .sm-student:has(cab-student-call:not(:empty)){display:flex;align-items:center;justify-content:space-between;flex-basis:100%;min-width:0}' +
+      '#smBar .sm-student .sm-name{max-width:100%}}' +
       '#smBar a.sm-board{color:inherit;font-weight:650;text-decoration:underline;text-underline-offset:2px;padding:5px 9px;border-radius:999px}#smBar a.sm-board:hover{background:rgba(255,255,255,.14)}' +
       '#smMenu{position:absolute;left:0;bottom:calc(100% + 6px);min-width:220px;max-height:50vh;overflow:auto;background:var(--sm-bg);' +
       'border-radius:12px;padding:6px;box-shadow:0 8px 28px rgba(0,0,0,.3)}' +
@@ -1197,11 +1230,14 @@
       bar.innerHTML = '<button type="button" class="sm-pip" data-sm="expand" title="' + esc(t) + '" aria-label="' + esc(t) + '">' +
         (s ? '<i class="' + (s.paused ? '' : 'on') + '"></i>' : '') + '</button>';
     } else if (s){
-      bar.innerHTML = '<span class="sm-name">Сессия: <b>' + esc(s.name || 'ученик') + '</b>' + (s.paused ? ' · на паузе' : '') + '</span>' +
+      const owner = readSessionRaw()?.reportOwner || '';
+      bar.innerHTML = '<span class="sm-student"><span class="sm-name">Сессия: <b>' + esc(s.name || 'ученик') + '</b>' + (s.paused ? ' · на паузе' : '') + '</span>' +
+        '<cab-student-call data-session data-sid="' + esc(s.id) + '" data-owner="' + esc(owner) + '"></cab-student-call></span>' +
         '<button type="button" data-sm="pause">' + (s.paused ? 'продолжить' : 'пауза') + '</button>' +
         (goBoard ? '<span class="sm-dot">·</span><a class="sm-board" href="boards.html#board=' + encodeURIComponent(goBoard) + '" title="Вернуться на доску ученика">на доску</a>' : '') +
         (report ? '<span class="sm-dot">·</span><button type="button" data-sm="report">Отчёт</button>' : '') +
         '<span class="sm-dot">·</span><button type="button" data-sm="end">закончить</button>' + HIDE;
+      ensureCallControl();
     } else {
       bar.innerHTML = bound
         ? '<button type="button" data-sm="start" data-id="' + esc(bound.id) + '" data-name="' + esc(bound.name) + '">Начать сессию: <b>' + esc(bound.name) + '</b></button>' +
@@ -1294,10 +1330,7 @@
     const s = current();
     if (IN_TOP && s && !readLog(s.id).full && client()) loadLog(s.id).catch(() => {});
     if (readQueue().length) scheduleFlush(500);
-    if (IN_TOP && !isFollower()){
-      checkAuth();
-      try { const c = client(); if (c) c.auth.onAuthStateChange(() => { checkAuth(); scheduleFlush(0); }); } catch (e) {}
-    }
+    if (IN_TOP && !isFollower()) watchAuth();
   }
   initTab();
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
