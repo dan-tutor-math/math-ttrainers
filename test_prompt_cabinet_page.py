@@ -33,7 +33,7 @@ import subprocess
 import sys
 import time
 
-from playwright.sync_api import sync_playwright
+from playwright.sync_api import expect, sync_playwright
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 PORT = 8961
@@ -160,7 +160,7 @@ FAKE_SB_JS = r"""
         if (email === INVITED.email && password === invitedPassword()) return start(invitedUser());
         const u = USERS.find(x => x.email === email && x.password === password);
         if (!u) return { data: {}, error: { message: 'Invalid login credentials' } };
-        return start({ id: u.id, email: u.email });
+        return start({ id: u.id, email: u.email, app_metadata:{mathh_role:"teacher"} });
       },
       async verifyOtp({ token_hash, type }){
         return token_hash === 'test-invite' && type === 'email' && !invitedPassword()
@@ -215,6 +215,16 @@ def db():
     return json.loads(STATE["db"])
 
 
+def wait_settings(page, predicate):
+    until = time.monotonic() + 5
+    while time.monotonic() < until:
+        for row in db()["teacher_settings"]:
+            if row["owner"] == TEACHER["id"] and predicate(row["settings"]):
+                return
+        page.wait_for_timeout(30)
+    raise AssertionError("Настройки не дошли до тестового сервера")
+
+
 def handle_db(route, request):
     if request.method == "GET":
         route.fulfill(status=200, content_type="application/json", body=STATE["db"], headers=CORS)
@@ -243,7 +253,7 @@ def login(page):
 def main():
     errors = []
     with local_server(), sync_playwright() as pw:
-        browser = pw.chromium.launch()
+        browser = getattr(pw, os.environ.get("MATHH_BROWSER", "chromium")).launch()
         ctx = new_context(browser, viewport={"width": 1100, "height": 900})
         page = ctx.new_page()
         page.on("pageerror", lambda e: errors.append(str(e)))
@@ -349,6 +359,8 @@ def main():
                                           json.loads(r.request.post_data)["teacher_settings"])):
             page.click("#segMin button[data-v='90']")
         page.wait_for_function("() => document.getElementById('saveNote').textContent === 'Сохранено'", timeout=5000)
+        # Несколько кликов ставят записи в очередь; проверяем завершение последней.
+        wait_settings(page, lambda s: s.get("lessonMin") == 90)
         srv = [r for r in db()["teacher_settings"] if r["owner"] == TEACHER["id"]]
         check("D2 настройки на сервере одной строкой",
               len(srv) == 1 and srv[0]["settings"].get("sessionBind") == "tab" and srv[0]["settings"].get("labels") == "hide_solved"
@@ -359,6 +371,7 @@ def main():
         page.dispatch_event("#customMin", "change")
         page.wait_for_function("() => TeacherSettings.get().lessonMin === 75", timeout=5000)
         page.wait_for_function("() => document.getElementById('saveNote').textContent === 'Сохранено'", timeout=5000)
+        wait_settings(page, lambda s: s.get("lessonMin") == 75)
         check("D4 своя длительность 75 на сервере", [r for r in db()["teacher_settings"]][0]["settings"]["lessonMin"] == 75)
 
         account = page.locator("#cabAccount")
@@ -368,25 +381,37 @@ def main():
         page.keyboard.press("Escape")
         check("D4c Escape закрывает аккаунт и возвращает фокус", page.evaluate(
             "() => !document.querySelector('#cabAccount').open && document.activeElement === document.querySelector('#cabAccount summary')"))
-        check("D4d палитры соответствуют каталогу", page.evaluate("""() => {
-          const ids = [...document.querySelectorAll('#cabPalettes button')].map(b => b.dataset.palette);
-          return ids.join() === ['neutral', ...MathhCatalog.subjects.map(s => s.id)].join();
-        }"""))
+        appearance = page.locator("#cabAppearance")
+        home = ctx.new_page()
+        home.goto(f"{BASE}/index.html")
+        home.locator("#lgMenuToggle").click()
+        home.locator("#menuFieldSettings").click()
+        controls = lambda panel: panel.get_by_role("radiogroup").evaluate_all(
+            "groups => groups.map(g => [g.id, ...[...g.querySelectorAll('input')].map(i => i.value)])")
+        check("D4d кабинет и главная предлагают одни и те же четыре группы", len(controls(appearance)) == 4 and
+              controls(appearance) == controls(home.locator("#trainerFieldSettings")))
         bg = lambda: page.evaluate("() => getComputedStyle(document.body).backgroundColor")
         neutral = bg()
-        page.click('#cabPalettes button[data-palette="phys"]')
-        page.wait_for_function("() => document.querySelector('#cabPaletteNote').textContent === 'Сохранено'")
-        tinted = bg()
+        appearance.get_by_label("Тёмная", exact=True).check()
+        expect(home.locator("html")).to_have_attribute("data-theme", "dark")
+        appearance.get_by_label("Точки", exact=True).check()
+        expect(home.get_by_label("Точки", exact=True)).to_be_checked()
+        appearance.get_by_label("Максимум", exact=True).check()
+        expect(home.get_by_label("Максимум", exact=True)).to_be_checked()
+        home.get_by_label("Выбрать свой оттенок").fill("#5048ac")
+        expect(page.locator("html")).to_have_attribute("data-mathh-accent", "custom")
+        expect(appearance.get_by_label("Выбрать свой оттенок")).to_have_value("#5048ac")
+        appearance.get_by_role("button", name="Вернуть цвет по предмету").click()
+        expect(home.get_by_role("button", name="Вернуть цвет по предмету")).to_be_disabled()
+        appearance.get_by_label("Как в системе", exact=True).check()
+        expect(home.locator("#fieldTheme [value=system]")).to_be_checked()
+        appearance.get_by_label("Физика", exact=True).check()
+        expect(home.get_by_label("Физика", exact=True)).to_be_checked()
+        wait_settings(page, lambda s: (s.get("themeProfile", {}).get("home", {}).get("accent") or {}).get("id") == "phys")
         saved = db()["teacher_settings"][0]["settings"]
-        check("D4e предмет меняет только однотонный фон, выбор сохранён у учителя",
-              tinted != neutral and saved.get("cabinetPalette") == {"owner": TEACHER["id"], "subject": "phys"}
-              and saved["lessonMin"] == 75 and page.evaluate("() => getComputedStyle(document.body).backgroundImage === 'none'"))
-        page.click('#cabThemes button[data-theme-choice="dark"]')
-        check("D4f тёмная тема меняет фон и сохраняет предмет", bg() != tinted
-              and page.locator("html").get_attribute("data-theme") == "dark"
-              and page.locator('#cabPalettes button[data-palette="phys"]').get_attribute("aria-pressed") == "true")
-        page.click('#cabThemes button[data-theme-choice="system"]')
-        check("D4g системная тема возвращает выбор устройства", page.evaluate("() => localStorage.getItem('theme') === null"))
+        check("D4e общая тема записана у учителя вместе с параметрами урока", bg() != neutral and
+              saved["themeProfile"]["home"]["mode"] == "system" and saved["lessonMin"] == 75)
+        home.close()
         # перезагрузка: сначала с копией, потом с пустой копией (значит, с сервера)
         page.reload()
         page.wait_for_selector("#tabs", state="visible")
@@ -400,7 +425,9 @@ def main():
         page.click("#tabs a[data-tab=settings]")
         page.wait_for_function("() => TeacherSettings.get().sessionBind === 'tab' && TeacherSettings.get().lessonMin === 75", timeout=5000)
         check("D6 при пустой копии настройки приходят с сервера", on("labels") == "hide_solved" and page.input_value("#customMin") == "75")
-        check("D6a фон восстановлен с сервера", page.locator('#cabPalettes button[data-palette="phys"]').get_attribute("aria-pressed") == "true")
+        expect(appearance.get_by_label("Физика", exact=True)).to_be_checked()
+        expect(appearance.get_by_label("Точки", exact=True)).to_be_checked()
+        expect(appearance.get_by_label("Максимум", exact=True)).to_be_checked()
         page.click(".seg[data-set=sessionBind] button[data-v=browser]")
         page.wait_for_function("() => document.getElementById('saveNote').textContent === 'Сохранено'")
         check("D7 нормализация: мусор в настройках отбрасывается",
@@ -447,7 +474,7 @@ def main():
         pp.on("pageerror", lambda e: errors.append("phone: " + str(e)))
         pp.goto(f"{BASE}/cabinet.html")
         pp.wait_for_selector("#scrAuth", state="visible")
-        pp.evaluate("() => localStorage.setItem('__fakesb_session', JSON.stringify({user:{id:'%s',email:'t@t'}}))" % TEACHER["id"])
+        pp.evaluate("() => localStorage.setItem('__fakesb_session', JSON.stringify({user:{id:'%s',email:'t@t',app_metadata:{mathh_role:'teacher'}}}))" % TEACHER["id"])
         pp.goto(f"{BASE}/cabinet.html#/students")
         pp.reload()                                   # смена одного хеша страницу не перезагружает
         pp.wait_for_selector("#tabs", state="visible")
@@ -471,15 +498,18 @@ def main():
         pp.locator("#tabSettings").wait_for(state="visible")
         check("G2а шестерёнка открыла настройки и отмечена как текущий раздел",
               pp.is_visible("#tabSettings") and pp.get_attribute("#tabs a[data-tab=settings]", "aria-current") == "page")
-        pp.wait_for_function("() => document.querySelector('#cabPalettes button[data-palette=phys]').ariaPressed === 'true'")
+        expect(pp.locator("#cabAppearance").get_by_label("Физика", exact=True)).to_be_checked()
+        expect(pp.locator("#cabAppearance").get_by_label("Обычные", exact=True)).to_be_checked()
+        expect(pp.locator("#cabAppearance").get_by_label("Точки", exact=True)).to_be_checked()
         pp.click("#cabAccount summary")
         check("G3 телефон 320: аккаунт и настройки без прокрутки вбок",
               pp.is_visible("#acctEmail") and pp.evaluate("() => document.documentElement.scrollWidth <= window.innerWidth"))
-        pp.evaluate("id => localStorage.setItem('__fakesb_session', JSON.stringify({user:{id,email:'other@example.test'}}))", OTHER_ID)
+        pp.evaluate("id => localStorage.setItem('__fakesb_session', JSON.stringify({user:{id,email:'other@example.test',app_metadata:{mathh_role:'teacher'}}}))", OTHER_ID)
         pp.reload()
         pp.wait_for_selector("#tabSettings:not([hidden])")
         check("G4 чужой аккаунт не получает локальную палитру первого",
-              pp.locator('#cabPalettes button[data-palette="neutral"]').get_attribute("aria-pressed") == "true")
+              pp.locator("#cabAppearance .field-settings-accent .field-accent-reset").is_disabled())
+        expect(pp.locator("#cabAppearance").get_by_label("Чистый по умолчанию", exact=True)).to_be_checked()
         check("G5 нет ошибок JavaScript", not errors, "; ".join(errors))
 
         # ── H. первый вход с той же почтой, что на досках, и общий пароль

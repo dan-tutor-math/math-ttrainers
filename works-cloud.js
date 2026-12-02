@@ -20,10 +20,12 @@
   let sb = null;
   function client(){
     if (sb) return sb;
+    if (window.__mathhSb) return (sb = window.__mathhSb);
     if (!cfg.url || !cfg.anonKey || !window.supabase) return null;
     // тот же ключ хранения сессии, что у досок (supabase-js сам берёт его из
     // адреса проекта): учитель, вошедший на «Досках», здесь уже вошёл
     sb = (window.rtGuard || (c => c))(window.supabase.createClient(cfg.url, cfg.anonKey));
+    window.__mathhSb = sb;
     return sb;
   }
 

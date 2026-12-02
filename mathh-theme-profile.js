@@ -4,10 +4,20 @@
   'use strict';
   if (window.MathhThemeProfile || window.__boardViewer) return;
   const prefix = 'mathh:theme-profile:v1:';
-  const fallback = {mode:'system', accent:null};
+  const fallback = {mode:'system', accent:null, background:'auto'};
+  const backgrounds = ['auto', 'none', 'grid', 'big', 'dots', 'lines'];
   const media = window.matchMedia('(prefers-color-scheme: dark)');
   const own = (obj, key) => Object.hasOwn(obj || {}, key);
-  const scopeMap = {board:'boards', student:'students'};
+  const scopeMap = {board:'boards', student:'students', section:'sections'};
+  const page = location.pathname.split('/').pop().replace(/\.html$/, '');
+  const sections = {index:'home', '':'home', cabinet:'cabinet',
+    works:'works', work:'works', 'deck-guide':'decks'};
+
+  function sectionId() {
+    if (page !== 'boards') return sections[page] || 'trainers';
+    if (!board) return 'boardList';
+    return board.kind === 'deck' ? 'decks' : 'boards';
+  }
 
   function read(key) {
     try { return JSON.parse(localStorage.getItem(key)); } catch { return null; }
@@ -19,13 +29,17 @@
     } catch { /* Приватное окно сохраняет выбор в памяти до закрытия страницы. */ }
   }
   function legacyHome() {
-    let mode;
-    try { mode = localStorage.getItem('theme'); } catch {}
-    return {...fallback, ...fields({mode, accent:read('mathh:accent:v1')})};
+    let mode, background;
+    try {
+      mode = localStorage.getItem('theme');
+      background = localStorage.getItem('bgPreset');
+    } catch {}
+    return {...fallback, ...fields({mode, background, accent:read('mathh:accent:v1')})};
   }
   function fields(value) {
     const result = {};
     if (['light','dark','system'].includes(value?.mode)) result.mode = value.mode;
+    if (backgrounds.includes(value?.background)) result.background = value.background;
     if (value?.accent === null) result.accent = null;
     const accent = value?.accent;
     if (accent && own(window.MathhAccent?.colors, accent.id)) {
@@ -38,10 +52,22 @@
 
   const accountKey = id => prefix + 'data:' + (id || 'guest');
   const linksKey = id => prefix + 'links:' + id;
-  const guest = read(accountKey(null)) || {home:read(prefix + 'legacyOwner') ? fallback : legacyHome()};
+  // Раньше узор хранился одним ключом. Переносим его только тому, кому
+  // принадлежало оформление в этом браузере до появления фона в профиле.
+  const legacyOwner = read(prefix + 'legacyOwner');
+  const mirrorOwner = read(prefix + 'mirror')?.owner;
+  const guest = read(accountKey(null)) || {home:legacyOwner ? fallback : legacyHome()};
+  if (!own(guest.home, 'background') && (!legacyOwner || mirrorOwner === null))
+    guest.home = {...guest.home, background:legacyHome().background};
   save(accountKey(null), guest);
   let owner = null, teacher = false, client = null, authPending = true;
   let profile = guest, pending = [], writes = Promise.resolve();
+  let navigating = false;
+  function leavingPage() { navigating = true; }
+  window.addEventListener('pageshow', () => { navigating = false; });
+  const previews = new Map();
+  let channel;
+  try { channel = new BroadcastChannel(prefix + 'preview'); } catch { /* Сохранённые изменения приходят через storage. */ }
   let board = null, boardId = null, student = null;
   let seed = fallback, readVersion = 0, linkVersion = 0, lastEvent = '', lastMirror = '';
 
@@ -54,11 +80,67 @@
       save(prefix + 'legacyHome', fields((read(accountKey(null)) || guest).home));
       save(prefix + 'legacyOwner', id);
     }
-    return {...fallback, ...fields(read(prefix + 'legacyHome'))};
+    const original = fields(read(prefix + 'legacyHome'));
+    if (!own(original, 'background')) {
+      original.background = mirrorOwner === id ? legacyHome().background : fallback.background;
+      save(prefix + 'legacyHome', original);
+    }
+    return {...fallback, ...original};
   }
+  function withInitialHome(data, initial) {
+    const home = data?.home ? {background:initial.background, ...data.home} : initial;
+    const result = {...data, home};
+    // Уже отделённый раздел сохраняет фон, с которым встретил обновление.
+    for (const [id, section] of Object.entries(data?.sections || {})) {
+      if (own(section, 'background')) continue;
+      if (result.sections === data.sections) result.sections = {...data.sections};
+      result.sections[id] = {...section, background:home.background};
+    }
+    return result;
+  }
+  // При переходе между тренажёрами вкладка может закрыть запрос до ответа.
+  // Продолжаем его на следующей странице только после определения аккаунта.
+  const outboxKey = id => prefix + 'pending:' + (id || 'guest');
+  function rememberPending(id, queue) {
+    try {
+      const edits = queue.filter(edit => edit.operationId);
+      if (edits.length) sessionStorage.setItem(outboxKey(id), JSON.stringify(edits));
+      else sessionStorage.removeItem(outboxKey(id));
+    } catch {}
+  }
+  function resumePending(id) {
+    let edits;
+    try { edits = JSON.parse(sessionStorage.getItem(outboxKey(id))); } catch {}
+    if (!Array.isArray(edits)) return;
+    for (const edit of edits) {
+      if (edit?.operationId && ['home','section','undo'].includes(edit.scope))
+        update(edit.scope, edit.patch, edit).catch(error => {
+          window.dispatchEvent(new CustomEvent('mathh:theme-save-error', {detail:{owner:id, message:error.message}}));
+        });
+    }
+  }
+
   function applyEdit(base, edit) {
+    if (edit.operationId && base.recentOperations?.includes(edit.operationId)) return base;
     const result = {...base};
+    // Отмена и отделение раздела выполняются в одной записи. Чужой более
+    // свежий выбор не откатываем даже при повторной попытке после конфликта.
+    if (edit.undoId && base.homeChange?.id === edit.undoId) {
+      result.home = {...base.home, ...base.homeChange.before};
+      delete result.homeChange;
+    }
+    if (edit.scope === 'undo') return result;
     if (edit.scope === 'home') {
+      delete result.homeChange;
+      if (edit.changeId) {
+        const previous = {...fallback, ...fields(base.home)};
+        const before = {};
+        for (const key of Object.keys(edit.patch)) {
+          before[key] = edit.changeId === base.homeChange?.id && own(base.homeChange.before, key)
+            ? base.homeChange.before[key] : previous[key];
+        }
+        result.homeChange = {id:edit.changeId, before};
+      }
       result.home = edit.patch ? {...fields(base.home), ...edit.patch} : {...fallback};
     } else {
       const mapName = scopeMap[edit.scope];
@@ -71,17 +153,27 @@
     }
     return result;
   }
+  function commitEdit(base, edit) {
+    const result = applyEdit(base, edit);
+    if (result !== base && edit.operationId)
+      result.recentOperations = [...(base.recentOperations || []).slice(-31), edit.operationId];
+    return result;
+  }
   function current() {
-    return pending.reduce(applyEdit, profile);
+    let value = profile;
+    for (const preview of previews.values()) value = applyEdit(value, preview.edit);
+    return pending.reduce(applyEdit, value);
   }
   function boardFields(data) {
     return data.boards?.[boardId] || data.boards?.[board?.id];
   }
-  function get(scope = board ? 'board' : 'home') {
+  function get(scope = board ? 'board' : 'section') {
     const data = current();
     const home = {...fallback, ...fields(data.home)};
     if (scope === 'home') return home;
-    const forStudent = {...home, ...fields(student && data.students?.[student.id])};
+    const section = {...home, ...fields(data.sections?.[sectionId()])};
+    if (scope === 'section') return section;
+    const forStudent = {...section, ...fields(student && data.students?.[student.id])};
     return scope === 'student' ? forStudent : {...forStudent, ...fields(boardFields(data))};
   }
   function restricted() {
@@ -91,8 +183,10 @@
     const data = current();
     const hasBoard = !!board && !!boardFields(data);
     const hasStudent = !!student && !!data.students?.[student.id];
-    return {board:!!board, boardId, ownerId:owner, studentId:student?.id || null, studentName:student?.name || '',
-      scope:hasBoard ? 'board' : hasStudent ? 'student' : 'home', hasBoard, hasStudent, canWrite:!authPending && !restricted()};
+    const section = sectionId();
+    return {section, shared:!own(data.sections, section), homeChangeId:data.homeChange?.id,
+      board:!!board, boardId, ownerId:owner, studentId:student?.id || null, studentName:student?.name || '',
+      scope:hasBoard ? 'board' : hasStudent ? 'student' : own(data.sections, section) ? 'section' : 'home', hasBoard, hasStudent, canWrite:!authPending && !restricted()};
   }
 
   function mirrorHome(home) {
@@ -100,7 +194,7 @@
     const signature = JSON.stringify(mirror);
     if (signature === lastMirror) return;
     lastMirror = signature;
-    // Другие страницы сайта ещё читают и пишут эти два ключа. Метка позволяет
+    // Другие страницы сайта ещё читают и пишут прежние ключи. Метка позволяет
     // отличить выбор в самостоятельном тренажёре от нашей копии темы аккаунта.
     save(prefix + 'mirror', mirror);
     const mode = home.mode === 'system' ? null : home.mode;
@@ -110,15 +204,20 @@
         else localStorage.setItem('theme', mode);
       }
     } catch {}
+    try {
+      if (home.background === 'auto') localStorage.removeItem('bgPreset');
+      else if (localStorage.getItem('bgPreset') !== home.background) localStorage.setItem('bgPreset', home.background);
+    } catch {}
     if (JSON.stringify(read('mathh:accent:v1')) !== JSON.stringify(home.accent)) {
       window.MathhAccent?.set(home.accent?.id || null, home.accent?.color);
     }
   }
   function importLegacyHome() {
-    if (authPending || restricted()) return;
+    if (authPending || restricted() || pending.length || previews.size) return;
     const mirror = read(prefix + 'mirror');
     if (!mirror || mirror.owner !== owner) return;
     const before = mirror.home, after = legacyHome(), patch = {};
+    if (own(before, 'background') && before.background !== after.background) patch.background = after.background;
     if (before.mode !== after.mode) patch.mode = after.mode;
     if (before.accent?.id !== after.accent?.id || before.accent?.color !== after.accent?.color)
       patch.accent = after.accent;
@@ -129,19 +228,19 @@
     update('home', patch).catch(() => {});
   }
   function render() {
-    if (restricted()) return;
+    if (restricted() || window.mathhLinkedAppearance) return;
     const home = get('home'), effective = get();
-    if (!authPending) mirrorHome(home);
+    if (!authPending && !previews.size && !pending.length) mirrorHome(home);
     const data = current();
-    const localAccent = own(boardFields(data), 'accent') || own(student && data.students?.[student.id], 'accent');
+    const localAccent = own(data.sections?.[sectionId()], 'accent') || own(boardFields(data), 'accent') || own(student && data.students?.[student.id], 'accent');
     // Без исключения оставляем обычную реакцию MathhAccent на системный цвет
     // сайта. Подмена никогда не пишет личный цвет доски в общее хранилище.
-    window.MathhAccent?.preview(localAccent || authPending ? effective.accent : undefined);
+    window.MathhAccent?.preview(localAccent || authPending || previews.size || pending.length ? effective.accent : undefined);
     const root = document.documentElement;
     const theme = effective.mode === 'system' ? (media.matches ? 'dark' : 'light') : effective.mode;
     if (root.dataset.theme !== theme) root.dataset.theme = theme;
     const detail = {...info(), ...effective};
-    const signature = JSON.stringify([detail, home, get('student'), theme]);
+    const signature = JSON.stringify([detail, home, get('section'), get('student'), theme]);
     if (signature !== lastEvent) {
       lastEvent = signature;
       window.dispatchEvent(new CustomEvent('mathh:theme-profile', {detail}));
@@ -189,14 +288,16 @@
     try {
       let settings = await window.CabinetCloud.getSettings(active);
       if (ticket !== readVersion || active !== owner) return;
-      if (!settings?.themeProfile?.home && (seed.accent || seed.mode !== 'system')) {
+      const savedHome = settings?.themeProfile?.home;
+      if ((!savedHome && (seed.accent || seed.mode !== 'system')) ||
+          (!own(savedHome, 'background') && seed.background !== 'auto')) {
         const firstHome = seed;
         settings = await window.CabinetCloud.changeSettings(active, latest => ({
-          ...latest, themeProfile:{home:firstHome, ...latest.themeProfile}
+          ...latest, themeProfile:withInitialHome(latest.themeProfile, firstHome)
         }));
       }
       if (ticket !== readVersion || active !== owner) return;
-      profile = {home:seed, ...settings?.themeProfile};
+      profile = withInitialHome(settings?.themeProfile, seed);
       save(accountKey(active), profile);
       render();
     } catch { /* Настройки из кэша работают без сети. Сохранение выводит свою ошибку. */ }
@@ -219,9 +320,12 @@
     owner = id;
     teacher = allowed;
     seed = id ? initialHome(id) : fallback;
-    profile = read(accountKey(id)) || (id ? {home:seed} : guest);
+    profile = withInitialHome(read(accountKey(id)) || (id ? null : guest), seed);
     pending = [];
+    for (const preview of previews.values()) clearTimeout(preview.timer);
+    previews.clear();
     student = teacher && boardId ? read(linksKey(id))?.[boardId] || null : null;
+    resumePending(id);
     importLegacyHome();
     render();
     // Supabase ещё держит блокировку сессии, пока выполняется auth callback.
@@ -252,16 +356,41 @@
     }).catch(() => { if (!notified) account(null); });
   }
 
-  async function update(scope, patch) {
+  // Другие окна видят выбор до ответа сервера. Незавершённая правка живёт
+  // только в памяти: при отказе или закрытии окна остаётся подтверждённая тема.
+  if (channel) channel.onmessage = ({data}) => {
+    if (authPending || data?.owner !== owner || !data.id) return;
+    if (data.edit) {
+      clearTimeout(previews.get(data.id)?.timer);
+      const timer = setTimeout(() => { previews.delete(data.id); render(); }, 30000);
+      previews.set(data.id, {edit:data.edit, timer});
+    } else {
+      clearTimeout(previews.get(data.id)?.timer);
+      previews.delete(data.id);
+      profile = withInitialHome(read(accountKey(owner)) || profile, seed);
+      ++readVersion;
+    }
+    render();
+  };
+
+  async function update(scope, patch, options = {}) {
     if (!info().canWrite) throw new Error('Дождитесь открытия настроек аккаунта.');
-    if (scope !== 'home' && (!board || !own(scopeMap, scope))) throw new Error('Откройте доску.');
+    if (!['home','section','undo'].includes(scope) && (!board || !own(scopeMap, scope))) throw new Error('Откройте доску.');
     if (scope === 'student' && !student) throw new Error('У доски нет однозначной привязки к ученику.');
     const active = owner, cloud = teacher, initial = seed;
-    const edit = {scope, id:scope === 'student' ? student?.id : boardId,
-      alias:scope === 'board' ? board?.id : null, patch};
+    const previewId = options.operationId || Array.from(crypto.getRandomValues(new Uint32Array(4))).join('-');
+    const edit = {scope, id:scope === 'section' ? sectionId() : scope === 'student' ? student?.id : boardId,
+      alias:scope === 'board' ? board?.id : null, patch, ...options};
+    if (['home','section','undo'].includes(scope)) edit.operationId = previewId;
     const ids = boardIds();
     const queue = pending;
+    if (!queue.length) {
+      navigating = false;
+      window.addEventListener('beforeunload', leavingPage);
+    }
     queue.push(edit);
+    rememberPending(active, queue);
+    channel?.postMessage({owner:active, id:previewId, edit});
     render();
     const work = async () => {
       if (active !== owner || pending !== queue) throw new Error('Аккаунт изменился. Откройте настройки заново.');
@@ -270,7 +399,7 @@
           throw new Error('Привязка доски к ученику изменилась. Откройте настройки заново.');
         const settings = await window.CabinetCloud.changeSettings(active, latest => {
           if (owner !== active || pending !== queue) throw new Error('Аккаунт изменился.');
-          return {...latest, themeProfile:applyEdit({home:initial, ...latest.themeProfile}, edit)};
+          return {...latest, themeProfile:commitEdit(withInitialHome(latest.themeProfile, initial), edit)};
         });
         if (owner === active && pending === queue) {
           profile = settings.themeProfile;
@@ -280,7 +409,7 @@
       } else {
         const writeLocal = () => {
           if (owner !== active || pending !== queue) throw new Error('Аккаунт изменился.');
-          profile = applyEdit(read(accountKey(active)) || profile, edit);
+          profile = commitEdit(withInitialHome(read(accountKey(active)) || profile, initial), edit);
           save(accountKey(active), profile);
         };
         if (navigator.locks) await navigator.locks.request(accountKey(active), writeLocal);
@@ -291,34 +420,52 @@
     writes = done.catch(() => {});
     try { await done; }
     finally {
+      channel?.postMessage({owner:active, id:previewId});
       queue.splice(queue.indexOf(edit), 1);
-      if (pending === queue) render();
+      if (pending === queue) {
+        // Во время навигации браузер может отклонить fetch до уничтожения
+        // страницы. Запись об этой операции должен снять уже новый документ.
+        if (!queue.length) window.removeEventListener('beforeunload', leavingPage);
+        if (!navigating) rememberPending(active, queue);
+        render();
+      }
     }
   }
 
   window.MathhThemeProfile = {
     get, info, setBoard,
-    async write(scope, patch) {
+    async write(scope, patch, changeId) {
       const next = fields(patch);
       if (!Object.keys(next).length) throw new Error('Не удалось распознать оформление.');
-      await update(scope, next);
+      await update(scope, next, {changeId});
     },
+    setShared(enabled, undoId) {
+      return update('section', enabled ? null : get('section'), {undoId:enabled ? null : undoId});
+    },
+    undo:undoId => update('undo', null, {undoId}),
     reset:scope => update(scope, null)
   };
   window.addEventListener('storage', event => {
     if (event.key === accountKey(owner)) {
-      profile = read(accountKey(owner)) || {home:seed};
+      profile = withInitialHome(read(accountKey(owner)), seed);
       ++readVersion;
       render();
     } else if (event.key === 'mathh:student-board-change') refreshLink();
-    else if (event.key === 'theme' || event.key === 'mathh:accent:v1') setTimeout(importLegacyHome, 0);
+    else if (event.key === 'theme' || event.key === 'mathh:accent:v1' || event.key === 'bgPreset') setTimeout(importLegacyHome, 0);
   });
   window.addEventListener('mathh:student-board-change', refreshLink);
   window.addEventListener('mathh-accent-change', () => setTimeout(importLegacyHome, 0));
   window.addEventListener('mathh:home-account', event => account(event.detail));
+  window.addEventListener('mathh:linked-theme', render);
   window.addEventListener('focus', refresh);
   window.addEventListener('pageshow', event => { if (event.persisted) refresh(); });
   document.addEventListener('visibilitychange', () => { if (!document.hidden) refresh(); });
+  let following = restricted();
+  new MutationObserver(() => {
+    const next = restricted();
+    if (following && !next) render();
+    following = next;
+  }).observe(document.documentElement, {attributes:true, attributeFilter:['class']});
   media.addEventListener('change', render);
   document.addEventListener('DOMContentLoaded', connect, {once:true});
   // Открытые одновременно телефон и компьютер не получают события storage друг друга.

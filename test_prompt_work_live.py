@@ -143,7 +143,9 @@ def run():
         sp.click("#wZoomOut"); sp.wait_for_timeout(250)
         check("B7 «A−» — обратно", abs(fr_eval(sp, "innerWidth") - iw0) <= 2, str(fr_eval(sp, "innerWidth")))
         fr_eval(sp, "window.__mark = 7")
-        sp.click("#themeToggle"); sp.wait_for_timeout(300)
+        sp.click("#themeToggle.field-settings-trigger")
+        sp.locator('#fieldTheme input[value="dark"]').check()
+        sp.keyboard.press("Escape")
         th = sp.evaluate("() => document.documentElement.getAttribute('data-theme')")
         check("B8 смена темы — кадр не перезагружен, тема в нём новая",
               fr_eval(sp, "window.__mark") == 7 and fr_eval(sp, "document.documentElement.getAttribute('data-theme')") == th)

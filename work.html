@@ -3,6 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <script src="mathh-accent.js"></script>
+<script src="field-settings.js" data-icon-choices data-accent-choices defer></script>
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="icon" href="favicon.ico" sizes="any">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -215,7 +216,7 @@
 </head>
 <body>
 <a class="corner-btn left" data-cabinet-after="corner" data-workspace-home href="index.html">На главную</a>
-<button class="corner-btn right" id="themeToggle" title="Светлая/тёмная тема" aria-label="Переключить тему">🌙</button>
+<button class="corner-btn right" id="themeToggle" data-field-settings-trigger title="Светлая/тёмная тема" aria-label="Переключить тему">🌙</button>
 <div class="wtimer" id="wTimer" hidden role="timer" aria-live="off"></div>
 <div class="net" id="netBanner" hidden>Нет связи — ответы сохранятся, когда она вернётся</div>
 <div class="wrap">
@@ -295,19 +296,10 @@ const C = window.WorksCloud;
 const $ = id => document.getElementById(id);
 const code = (new URLSearchParams(location.search).get('c') || '').trim().toUpperCase();
 
-// тема — как во всех тренажёрах: тот же ключ localStorage, та же кнопка
-const themeBtn = $('themeToggle');
 function curTheme(){ return document.documentElement.getAttribute('data-theme') === 'dark' ? 'dark' : 'light'; }
-function applyTheme(t, persist){
-  document.documentElement.setAttribute('data-theme', t);
-  themeBtn.textContent = t === 'dark' ? '☀️' : '🌙';
-  if (persist) { try { localStorage.setItem('theme', t); } catch (e) {} }
-}
-applyTheme(curTheme(), false);
 // живые кадры не перезагружаем — им достаточно сменить тему; картинки и
 // теория — снимки в нужной теме
-themeBtn.addEventListener('click', () => {
-  applyTheme(curTheme() === 'dark' ? 'light' : 'dark', true);
+new MutationObserver(() => {
   if (!S.blocks || $('scrTask').hidden) return;
   allViews().forEach(v => {
     if (v.theory){ const im = imgOf(v.b.theory); const ti = v.theory.box.querySelector('img'); if (im && ti) ti.src = im.url; }
@@ -317,7 +309,7 @@ themeBtn.addEventListener('click', () => {
     v.barEl.querySelectorAll('.pen').forEach(b => { const p = PENS[Number(b.dataset.k)]; b.querySelector('.dot').style.background = curTheme() === 'dark' ? p.d : p.c; });
   });
   fitAll();
-});
+}).observe(document.documentElement, {attributes:true, attributeFilter:['data-theme']});
 
 function toast(msg){
   const t = $('toast'); t.textContent = msg; t.classList.add('show');
@@ -1274,6 +1266,7 @@ async function liveBoot(v, my){
       if (v.live !== my) return;
     }
     w.document.documentElement.setAttribute('data-theme', curTheme());
+    w.MathhAccent?.preview(window.MathhAccent.get());
     // как в «Подсказках»: страница сначала достраивает свой первый экран
     await wait(300);
     if (v.live !== my) return;
@@ -1426,9 +1419,15 @@ function liveMeasure(v, my){
   try { new w.ResizeObserver(upd).observe(root); } catch (e) {}
   setTimeout(upd, 600);
 }
+window.addEventListener('mathh-accent-change', () => {
+  for (const view of allViews()) if (liveReady(view)) setLiveTheme(view);
+});
 function setLiveTheme(v){
   if (!liveReady(v)) return;
-  try { v.live.win.document.documentElement.setAttribute('data-theme', curTheme()); } catch (e) {}
+  try {
+    v.live.win.document.documentElement.setAttribute('data-theme', curTheme());
+    v.live.win.MathhAccent?.preview(window.MathhAccent.get());
+  } catch (e) {}
 }
 // масштаб «− / +»: у живых — крупность текста (кадр перестраивается), у
 // картинок — доля колонки (картинку крупнее не сделать, только шире)

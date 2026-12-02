@@ -3,6 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <script src="mathh-accent.js"></script>
+<script src="field-settings.js" data-icon-choices data-accent-choices defer></script>
 <script src="mathh-linked-theme.js"></script>
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="icon" href="favicon.ico" sizes="any">
@@ -370,7 +371,7 @@ html.rv-on{overflow:hidden;}
 </head>
 <body>
 <a class="corner-btn left" data-cabinet-after="corner" href="index.html" title="К тренажёрам" aria-label="К тренажёрам">←</a>
-<button class="corner-btn right" id="themeToggle" title="Светлая/тёмная тема" aria-label="Переключить тему">🌙</button>
+<button class="corner-btn right" id="themeToggle" data-field-settings-trigger title="Светлая/тёмная тема" aria-label="Переключить тему">🌙</button>
 <div class="wrap">
   <h1 id="pageTitle">Работы</h1>
   <div class="sub" id="pageSub">Домашние, самостоятельные и контрольные из заданий тренажёров — ученику ссылкой</div>
@@ -631,23 +632,11 @@ const C = window.WorksCloud;
 const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
-const themeBtn = $('themeToggle');
 function curTheme(){ return document.documentElement.getAttribute('data-theme') === 'dark' ? 'dark' : 'light'; }
-function applyTheme(t, persist){
-  document.documentElement.setAttribute('data-theme', t);
-  themeBtn.textContent = t === 'dark' ? '☀️' : '🌙';
-  if (persist) { try { localStorage.setItem('theme', t); } catch (e) {} }
-}
-applyTheme(curTheme(), false);
-themeBtn.addEventListener('click', () => {
-  if (window.mathhLinkedAppearance) return;
-  applyTheme(curTheme() === 'dark' ? 'light' : 'dark', true);
+new MutationObserver(() => {
+  syncFrameAppearance();
   if (!$('scrEdit').hidden) renderTasks();
-});
-window.addEventListener('mathh:linked-theme', () => {
-  applyTheme(curTheme(), false);
-  if (!$('scrEdit').hidden) renderTasks();
-});
+}).observe(document.documentElement, {attributes:true, attributeFilter:['data-theme']});
 
 function toast(msg, ms){
   const t = $('toast'); t.textContent = msg; t.classList.remove('act'); t.classList.add('show');
@@ -1336,7 +1325,13 @@ function syncFrameTrainer(){
   if (it.id !== openTid){ openTid = it.id; openHref = it.href; $('catTitle').textContent = it.name; }
   return true;
 }
-$('trFrame').addEventListener('load', () => { if (openTid) syncFrameTrainer(); pushPickToFrame(); });
+function syncFrameAppearance(){
+  if (!openTid) return;
+  const doc = $('trFrame').contentDocument;
+  if (doc) window.MathhLinkedTheme.apply(doc, {mode:curTheme(), accent:window.MathhAccent.get()});
+}
+window.addEventListener('mathh-accent-change', syncFrameAppearance);
+$('trFrame').addEventListener('load', () => { if (openTid) syncFrameTrainer(); syncFrameAppearance(); pushPickToFrame(); });
 function closeTrainer(){
   openTid = null; openHref = null;
   $('catTitle').textContent = 'Тренажёры';

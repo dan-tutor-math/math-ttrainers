@@ -130,7 +130,7 @@ def check_trainers(context):
     narrow.get_by_label("Тема", exact=True).select_option("system")
     narrow.emulate_media(color_scheme="light")
     expect(narrow.locator("html")).to_have_attribute("data-theme", "light")
-    assert narrow.evaluate("localStorage.getItem('theme')") is None
+    narrow.wait_for_function("() => localStorage.getItem('theme') === null")
     expect(theme).to_have_value("system")
     narrow.get_by_label("Фон страницы", exact=True).select_option("lines")
     expect(background).to_have_value("lines")
@@ -143,7 +143,7 @@ def check_trainers(context):
     pages = sorted(html.name for html in root.glob("*.html") if 'src="bg-style.js"' in html.read_text(encoding="utf8"))
     numbered = {"rus_ege.html": "?n=1", "rus_oge.html": "?n=5"}
     for html in pages:
-        if html not in {"index.html", "work.html", "boards.html"}:
+        if html not in {"index.html", "work.html", "boards.html", "cabinet.html"}:
             page.goto(f"{BASE}/{html}{numbered.get(html, '')}", wait_until="domcontentloaded")
             check_position(page)
     page.goto(f"{BASE}/addition.html?card=1")
@@ -345,21 +345,21 @@ def check_board(context):
     for group_name in ("Тема", "Цвет оформления", "Фон страницы", "Эффекты"):
         options = panel.get_by_role("radiogroup", name=group_name).get_by_role("radio")
         original = home.get_by_role("radiogroup", name=group_name).get_by_role("radio")
-        labels = [r.get_attribute("aria-label") for r in original.all()]
-        assert [r.get_attribute("aria-label") for r in options.all()] == labels
+        assert [r.input_value() for r in options.all()] == [r.input_value() for r in original.all()]
 
     accent = panel.get_by_role("radiogroup", name="Цвет оформления")
     home_accent = home.get_by_role("radiogroup", name="Цвет оформления")
     home_accent.get_by_role("radio", name="Физика").check()
     expect(accent.get_by_role("radio", name="Физика")).to_be_checked()
     physics_thumb = thumb_color(scroller)
+    page.locator("#fieldThemeScope").select_option("board")
     accent.get_by_role("radio", name="Английский").check()
     expect(accent.get_by_role("radio", name="Английский")).to_be_checked()
     assert thumb_color(scroller) != physics_thumb
     expect(home_accent.get_by_role("radio", name="Физика")).to_be_checked()
     background = panel.get_by_role("radiogroup", name="Фон страницы")
     background.get_by_role("radio", name="Точки", exact=True).check()
-    expect(home.get_by_role("radio", name="Точки", exact=True)).to_be_checked()
+    expect(home.get_by_role("radio", name="Точки", exact=True)).not_to_be_checked()
     check_canvas_patterns(page)
     theme = panel.get_by_role("radiogroup", name="Тема")
     paper = page.get_by_role("radiogroup", name="Цвет холста")

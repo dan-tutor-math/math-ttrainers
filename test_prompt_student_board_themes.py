@@ -41,7 +41,8 @@ class Cloud:
                 keys = q["boards"][0].removeprefix("ov.{").removesuffix("}").split(",")
                 data = [s for s in data if set(s["boards"]).intersection(keys)]
         elif url.path == "/rest/v1/teacher_settings":
-            assert q.get("owner") == ["eq." + TEACHER["id"]], q
+            if req.method == "PATCH" or "owner" in q:
+                assert q.get("owner") == ["eq." + TEACHER["id"]], q
             if req.method == "PATCH":
                 board_themes = req.post_data_json["settings"]["themeProfile"].get("boards", {})
                 if self.fail_shared_write and "cloud-shared" in board_themes:
@@ -126,7 +127,8 @@ def run(browser, url):
         extra = board_page(ctx, url, "extra", "s1")
         seen(extra, "light", "soc")
         settings(extra)
-        expect(extra.locator("#fieldThemeScope")).to_have_value("board")
+        expect(extra.locator("#fieldThemeScope")).to_have_value("student")
+        extra.locator("#fieldThemeScope").select_option("board")
         choose(extra, "fieldAccent", "eng")
         seen(k, "light", "soc")
         seen(extra, "light", "eng")
@@ -137,12 +139,14 @@ def run(browser, url):
         group = board_page(ctx, url, "shared")
         seen(group, "light", "math")
         settings(group)
-        expect(group.locator("#fieldThemeScope")).to_be_hidden()
+        expect(group.locator("#fieldThemeScope")).to_have_value("section")
+        expect(group.locator('#fieldThemeScope option[value=student]')).to_be_disabled()
         choose(home, "fieldAccent", "inf")
         seen(group, "light", "inf")
         seen(k, "light", "soc")
         seen(l, "dark", "rus")
         # При отказе записи учитель видит ошибку и может повторить выбор.
+        group.locator("#fieldThemeScope").select_option("board")
         cloud.fail_shared_write = True
         choose(group, "fieldAccent", "phys")
         expect(group.locator(".field-profile-error")).to_contain_text("Не удалось сохранить")
@@ -167,6 +171,13 @@ def run(browser, url):
             seen(k, "light", "inf")
             seen(extra, "light", "inf")
             seen(l, "dark", "rus")
+            # Между устройствами нет предварительного показа. Второе обновляет
+            # настройки с сервера после подтверждения записи на первом.
+            k.wait_for_function("""() => {
+                const key = 'mathh:theme-profile:v1:data:' + MathhThemeProfile.info().ownerId;
+                const saved = JSON.parse(localStorage.getItem(key));
+                return saved?.students && !saved.students.s1;
+            }""")
             copy.evaluate("window.dispatchEvent(new Event('focus'))")
             seen(copy, "light", "inf")
         assert cloud.settings["sessionBind"] == "tab"

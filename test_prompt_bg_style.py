@@ -121,7 +121,8 @@ with server(), sync_playwright() as pw:
         check(kind(page) == preset, f"из настроек применяется {preset}")
 
     print("5. тёмная тема")
-    page.evaluate("MathhBg.set('grid'); document.documentElement.setAttribute('data-theme','dark')")
+    background.get_by_role("radio", name="Клетка", exact=True).check()
+    page.get_by_role("radiogroup", name="Тема", exact=True).get_by_role("radio", name="Тёмная").check()
     line = page.evaluate("getComputedStyle(document.documentElement).getPropertyValue('--bgp-line').trim()")
     check(line.lower() == "#232a44", f"цвет линий в тёмной теме {line}")
 

@@ -4,7 +4,7 @@ import json
 from playwright.sync_api import expect, sync_playwright
 
 from test_prompt_b1_student_memory import BASE, STATE, local_server
-from test_prompt_cabinet_payments import B1, FIXED_NOW_JS, OWNER, PETYA, lesson, person, seed, wait_db
+from test_prompt_cabinet_payments import B1, FIXED_NOW_JS, PETYA, lesson, person, seed, wait_db
 
 
 def colors(frame):
@@ -33,7 +33,6 @@ def run(browser, width):
     data = seed()
     settings = data["teacher_settings"][0]["settings"]
     settings["planner"] = {"span": "week", "pal": "contrast", "grp": "names", "end": False}
-    settings["cabinetPalette"] = {"owner": OWNER, "subject": "math"}
     data["lessons"].append(lesson("overlap", "2026-11-18", 930))
     data["lesson_students"].append(person("overlap-p", "overlap", PETYA, "plan"))
     STATE["db"] = json.dumps(data)
@@ -53,17 +52,17 @@ def run(browser, width):
 
     def palette(subject):
         page.locator('[data-tab="settings"]').click()
-        page.locator(f'#cabPalettes [data-palette="{subject}"]').click()
-        expect(page.locator("#cabPaletteNote")).to_have_text("Сохранено")
+        page.locator(f'#fieldAccent [value="{subject}"]').check()
+        expect(page.locator("html")).to_have_attribute("data-mathh-accent", subject)
         page.locator('[data-tab="schedule"]').click()
         expect(frame).to_be_visible()
 
     palette("soc")
-    check_color(frame, "#17694f")
+    check_color(frame, "#24896a")
     page.locator("#scLook").click()
     menu = page.locator(".gm-look.on")
     picker = menu.get_by_label("Свой цвет", exact=True)
-    expect(picker).to_have_value("#17694f")
+    expect(picker).to_have_value("#24896a")
     picker.fill("#b12985")
     check_color(frame, "#b12985")
     assert wait_db(page, lambda d: d["teacher_settings"][0]["settings"]["planner"].get("overlapColor") == "#b12985")
@@ -82,13 +81,13 @@ def run(browser, width):
     page.locator("#scLook").click()
     expect(picker).to_have_value("#b12985")
     menu.get_by_text("Как в теме", exact=True).click()
-    check_color(frame, "#9e2a47")
+    check_color(frame, "#c2405f")
     page.keyboard.press("Escape")
     page.locator("#scUndo").click()
     check_color(frame, "#b12985")
     page.locator("#scLook").click()
     menu.get_by_text("Сбросить вид", exact=True).click()
-    check_color(frame, "#9e2a47")
+    check_color(frame, "#c2405f")
     assert wait_db(page, lambda d: d["teacher_settings"][0]["settings"]["planner"]["overlapColor"] is None)
     page.emulate_media(color_scheme="dark")
     expect(page.locator("html")).to_have_attribute("data-theme", "dark")

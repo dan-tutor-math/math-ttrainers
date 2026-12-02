@@ -15,8 +15,10 @@
   function client(){
     if (window.SB) return window.SB;
     if (sb) return sb;
+    if (window.__mathhSb) return (sb = window.__mathhSb);
     if (!cfg.url || !cfg.anonKey || !window.supabase) return null;
     sb = (window.rtGuard || (c => c))(window.supabase.createClient(cfg.url, cfg.anonKey));
+    window.__mathhSb = sb;
     return sb;
   }
 

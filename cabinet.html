@@ -1,18 +1,25 @@
 <!DOCTYPE html>
-<html lang="ru">
+<html lang="ru" data-bg-default="none">
 <head>
 <meta charset="UTF-8">
-<script src="mathh-accent.js"></script>
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="icon" href="favicon.ico" sizes="any">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta name="theme-color" content="#0B0E1A">
 <script>(function(){try{var t=localStorage.getItem('theme');if(!t){t=window.matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';}document.documentElement.setAttribute('data-theme',t);}catch(e){}})();</script>
+<script src="mathh-accent.js"></script>
+<script src="mathh-theme-profile.js"></script>
+<script src="bg-style.js"></script>
+<script src="mathh-icons.js"></script>
+<script src="liquid-glass.js"></script>
+<script src="field-settings.js" data-icon-choices data-accent-choices defer></script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, viewport-fit=cover">
 <title>Кабинет — Mathh</title>
 <link rel="preload" href="fonts/onest-cyrillic.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="fonts/onest-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="onest.css">
+<link rel="stylesheet" href="liquid-glass.css">
+<link rel="stylesheet" href="field-settings.css">
 <link rel="stylesheet" href="works.css">
 <link rel="stylesheet" href="schedule.css">
 <link rel="stylesheet" href="payments.css">
@@ -26,13 +33,14 @@
   font-family:"Cabinet Nunito";src:url("fonts/nunito-latin-700-normal.woff2") format("woff2");
   font-style:normal;font-weight:700;font-display:swap;unicode-range:U+002C-002E,U+0030-0039;
 }
-:root{--cab-bg:#F2F3F5;--cab-tint:9%;--cab-number-font:"Cabinet Nunito",var(--font-ui);}
-html[data-theme="dark"]{--cab-bg:#181B23;--cab-tint:20%;}
+:root{--cab-bg:#F2F3F5;--cab-number-font:"Cabinet Nunito",var(--font-ui);}
+html[data-theme="dark"]{--cab-bg:#181B23;}
 body{
-  background:var(--cab-bg);
-  background-color:color-mix(in srgb,var(--cab-bg),var(--cab-subject,var(--cab-bg)) var(--cab-tint));
+  --bg:var(--cab-bg);
   padding:max(8px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) 48px max(12px,env(safe-area-inset-left));
 }
+/* У кабинета нет предмета: по умолчанию расписание остаётся на чистом фоне. */
+html[data-bg="none"] body{background-image:none!important;}
 .wrap,.wrap.sc-wide{margin:0 auto;max-width:none;}
 .cab-head{display:flex;align-items:center;gap:8px;margin-bottom:10px;}
 .cab-head>.btn{display:grid;place-items:center;flex:0 0 auto;width:36px;height:36px;padding:0;text-decoration:none;font-size:16px;}
@@ -77,9 +85,16 @@ cab-student-call svg{width:16px;height:16px;flex:none;}
   display:grid;justify-items:start;gap:8px;background:var(--card);
 }
 .cab-account-popup p{min-width:0;font-size:14px;overflow-wrap:anywhere;}
-.cab-options{margin-top:10px;}
-.cab-colors button{display:inline-flex;align-items:center;gap:6px;}
-.cab-swatch{width:12px;height:12px;border-radius:50%;flex:none;background:var(--swatch,#878A92);border:1px solid rgba(255,255,255,.55);}
+#cabAppearance{
+  display:grid;gap:14px 28px;max-width:680px;width:100%;margin-top:10px;padding:0;
+}
+@media(min-width:740px){
+  #cabAppearance{grid-auto-flow:column;grid-template: auto auto auto / repeat(2,minmax(0,1fr));align-items:start;}
+  #cabAppearance .field-sharing{grid-column:1/-1;grid-row:1;max-width:326px;}
+  #cabAppearance .field-profile-error:not(:empty){grid-column:1/-1;grid-row:4;}
+}
+@media(max-width:739px){#cabAppearance{max-width:354px;}}
+@media(max-width:380px){#cabAppearance #fieldBackground{grid-auto-flow:row;grid-template-columns:repeat(3,minmax(0,1fr));}}
 
 .badge{font-size:11.5px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--muted-2);border:1px solid var(--glass-border);border-radius:8px;padding:2px 7px;}
 
@@ -419,19 +434,7 @@ html[data-theme="dark"]{--cab-window:#232940;}
               </div>
             </details>
           </div>
-          <div class="cab-options">
-            <div class="label" id="cabThemeLabel">Тема</div>
-            <div class="seg" id="cabThemes" role="group" aria-labelledby="cabThemeLabel">
-              <button type="button" data-theme-choice="system">Системная</button>
-              <button type="button" data-theme-choice="light">Светлая</button>
-              <button type="button" data-theme-choice="dark">Тёмная</button>
-            </div>
-          </div>
-          <div class="cab-options">
-            <div class="label" id="cabPaletteLabel">Цвет фона</div>
-            <div class="seg cab-colors" id="cabPalettes" role="group" aria-labelledby="cabPaletteLabel"></div>
-            <div class="save-note" id="cabPaletteNote" role="status"></div>
-          </div>
+          <div id="cabAppearance" data-field-settings-inline></div>
         </div>
         <div class="set-group">
           <h3>Сессия с учеником</h3>
@@ -551,35 +554,17 @@ const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&am
 
 /* ── тема ── */
 const themeBtn = $('themeToggle');
-const systemTheme = matchMedia('(prefers-color-scheme: dark)');
-const themeChoices = Array.from($('cabThemes').querySelectorAll('button'));
-let themeChoice = 'system';
-try {
-  const savedTheme = localStorage.getItem('theme');
-  if (savedTheme === 'light' || savedTheme === 'dark') themeChoice = savedTheme;
-} catch (e) {}
-function curTheme(){ return document.documentElement.getAttribute('data-theme') === 'dark' ? 'dark' : 'light'; }
-function applyTheme(choice, persist){
-  themeChoice = choice;
-  const t = choice === 'system' ? (systemTheme.matches ? 'dark' : 'light') : choice;
-  document.documentElement.setAttribute('data-theme', t);
-  themeBtn.textContent = t === 'dark' ? '☀️' : '🌙';
-  themeChoices.forEach(b => {
-    const selected = b.dataset.themeChoice === choice;
-    b.classList.toggle('on', selected);
-    b.setAttribute('aria-pressed', String(selected));
-  });
-  if (persist) {
-    try {
-      if (choice === 'system') localStorage.removeItem('theme');
-      else localStorage.setItem('theme', choice);
-    } catch (e) {}
-  }
+const profile = window.MathhThemeProfile;
+function syncThemeButton(){
+  themeBtn.textContent = document.documentElement.dataset.theme === 'dark' ? '☀️' : '🌙';
+  themeBtn.disabled = !profile.info().canWrite;
 }
-applyTheme(themeChoice, false);
-themeBtn.addEventListener('click', () => applyTheme(curTheme() === 'dark' ? 'light' : 'dark', true));
-themeChoices.forEach(b => b.addEventListener('click', () => applyTheme(b.dataset.themeChoice, true)));
-systemTheme.addEventListener('change', () => { if (themeChoice === 'system') applyTheme('system', false); });
+window.addEventListener('mathh:theme-profile', syncThemeButton);
+syncThemeButton();
+themeBtn.addEventListener('click', () => {
+  const mode = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
+  profile.write(profile.info().shared ? 'home' : 'section', {mode}).catch(error => toast(error.message));
+});
 
 let toastT = 0;
 function toast(msg){ const t = $('toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('show'), 2600); }
@@ -597,53 +582,18 @@ let user = null;
 const account = $('cabAccount');
 const passwordDialog = $('cabPassword');
 const passwordForm = $('cabPasswordForm');
-const paletteBox = $('cabPalettes');
-const palettes = [{ id: 'neutral', title: 'Нейтральный', color: '' }, ...(window.MathhCatalog?.subjects || [])];
 let settingsRequest = null;
-let paletteSave = Promise.resolve();
-
-paletteBox.innerHTML = palettes.map(({ id, title, color }) =>
-  '<button type="button" data-palette="' + esc(id) + '">' +
-  '<span class="cab-swatch" aria-hidden="true"' + (color ? ' style="--swatch:' + esc(color) + '"' : '') +
-  '></span>' + esc(title) + '</button>').join('');
-
-function currentPalette(){
-  const saved = TS.get().cabinetPalette;
-  // Локальная копия общая для вкладок, а цвет относится к вошедшему аккаунту.
-  return (saved && saved.owner === user?.id && palettes.find(p => p.id === saved.subject)) || palettes[0];
-}
-function paintPalette(){
-  const palette = currentPalette();
-  if (palette.color) document.body.style.setProperty('--cab-subject', palette.color);
-  else document.body.style.removeProperty('--cab-subject');
-  paletteBox.querySelectorAll('button').forEach(b => {
-    const selected = b.dataset.palette === palette.id;
-    b.classList.toggle('on', selected);
-    b.setAttribute('aria-pressed', String(selected));
-  });
-}
-TS.onChange(paintPalette);
 
 function loadSettings(){
   const owner = user.id;
   if (settingsRequest?.owner === owner) return settingsRequest.result;
-  // При быстром возврате в настройки не подставляем серверную копию до записи фона.
   const request = { owner };
-  request.result = paletteSave.then(() => user?.id === owner && TS.load()).finally(() => {
+  request.result = TS.load().finally(() => {
     if (settingsRequest === request) settingsRequest = null;
   });
   settingsRequest = request;
   return request.result;
 }
-
-paletteBox.addEventListener('click', async e => {
-  const subject = e.target.closest('button')?.dataset.palette;
-  const owner = user?.id;
-  if (!subject || !owner) return;
-  await settingsRequest?.result;
-  if (user?.id !== owner || subject === currentPalette().id) return;
-  paletteSave = save({ cabinetPalette: { owner, subject } }, 'cabPaletteNote');
-});
 
 function show(id){
   ['scrLoading', 'scrAuth', 'scrMain'].forEach(x => { $(x).hidden = x !== id; });
@@ -721,7 +671,6 @@ passwordForm.addEventListener('submit', async e => {
   }
 });
 $('auOut').addEventListener('click', async () => {
-  await paletteSave;
   await C.signOut();
   user = null;
   students = null;
@@ -842,7 +791,6 @@ async function route(){
   unmountCard(directCard);
   account.open = false;
   paintAccount();
-  paintPalette();
   if (!user){ window.Schedule?.hide(); show('scrAuth'); return; }
   const [tab, id] = location.hash.replace(/^#\/?/, '').split('/');
   // без вкладки в адресе — «Расписание»: в кабинет заходят прежде всего за ним (просьба Даниила 14.11)
@@ -1174,8 +1122,8 @@ function paintSettings(){
   $('customMinRow').hidden = !custom;
   if (custom && document.activeElement !== $('customMin')) $('customMin').value = s.lessonMin;
 }
-async function save(patch, noteId = 'saveNote'){
-  const note = $(noteId);
+async function save(patch){
+  const note = $('saveNote');
   note.textContent = 'Сохраняем…';
   try { await TS.set(patch); note.textContent = 'Сохранено'; }
   catch (e) { note.textContent = 'Не сохранилось на сервере: ' + e.message; }

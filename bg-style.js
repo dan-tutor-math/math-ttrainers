@@ -1,27 +1,7 @@
-/* bg-style.js — единый фон страниц: главная и все тренажёры.
-
-   Зачем. Раньше клетка на фоне была прописана в body каждой страницы
-   отдельно: у lcm.html, oge7.html и ещё десятка она была, у oge8, русского,
-   обществознания и английского — нет. Выбрать фон нельзя было нигде.
-   Теперь выбор «Фон страницы» доступен на главной и в настройках тренажёра.
-   Он хранится на устройстве, и все страницы читают его отсюда. В самих страницах
-   узора больше нет: остались только цветные пятна и --bg.
-
-   Как работает. Скрипт стоит в <head> сразу после определения темы и
-   вставляет <style>, который задаёт слои фона body: два цветных пятна,
-   узор и сплошной --bg. Свойства с !important — чтобы не зависеть от того,
-   что ещё написано в body конкретной страницы. Цвет линий свой (--bgp-line),
-   а не --grid: на русском, обществознании и английском --grid не задан.
-
-   Выбор:
-     'auto' (по умолчанию) — по предмету: клетка у математики и физики,
-                             у остальных предметов чистый фон;
-     'none' | 'grid' | 'big' | 'dots' | 'lines' — один узор на всех страницах.
-   Предмет страницы: на главной — html[data-subject] (меняется при выборе
-   вкладки, поэтому за атрибутом идёт слежение), в тренажёре — по имени
-   файла (rus_*, soc_*, eng_*, phys*, inf*; всё остальное — математика).
-
-   API: MathhBg.get() / set(id) / presets / effective() / onChange(fn). */
+/* Фон страницы следует общему оформлению, разделу, ученику или доске.
+   До загрузки профиля и во встроенных заданиях доступен прежний ключ bgPreset.
+   «По предмету» даёт клетку математике и физике. Раздел без предмета может
+   задать свой исходный фон через data-bg-default. Разметку холста хранит доска. */
 (function () {
   'use strict';
   if (window.MathhBg) return;
@@ -32,7 +12,7 @@
   // id → подпись и описание слоя узора ([image, size] или null — без узора)
   var L = 'var(--bgp-line)';
   var PRESETS = [
-    { id: 'auto',  title: 'По предмету' },
+    { id: 'auto',  title: root.dataset.bgDefault === 'none' ? 'Чистый по умолчанию' : 'По предмету' },
     { id: 'none',  title: 'Чистый' },
     { id: 'grid',  title: 'Клетка',        img: 'linear-gradient(' + L + ' 1px,transparent 1px),linear-gradient(90deg,' + L + ' 1px,transparent 1px)', size: '24px 24px,24px 24px' },
     { id: 'big',   title: 'Крупная клетка', img: 'linear-gradient(' + L + ' 1px,transparent 1px),linear-gradient(90deg,' + L + ' 1px,transparent 1px)', size: '48px 48px,48px 48px' },
@@ -45,6 +25,8 @@
   function byId(id) { for (var i = 0; i < PRESETS.length; i++) if (PRESETS[i].id === id) return PRESETS[i]; return null; }
 
   function get() {
+    var scoped = window.MathhThemeProfile?.get().background;
+    if (byId(scoped)) return scoped;
     var v = 'auto';
     try { v = localStorage.getItem(KEY) || 'auto'; } catch (e) {}
     return byId(v) ? v : 'auto';
@@ -88,18 +70,30 @@
       'background-color:var(--bg)!important}';
   }
   (document.head || root).appendChild(style);
-  render();
-
   var subs = [];
-  function changed() { render(); subs.forEach(function (fn) { try { fn(get(), effective()); } catch (e) {} }); }
+  var lastChoice, lastPattern;
+  function changed() {
+    var choice = get(), pattern = effective();
+    if (choice === lastChoice && pattern === lastPattern) return;
+    lastChoice = choice;
+    lastPattern = pattern;
+    render();
+    subs.forEach(function (fn) { try { fn(choice, pattern); } catch (e) {} });
+  }
+  changed();
   function set(id) {
     if (!byId(id)) return;
+    var profile = window.MathhThemeProfile;
+    if (profile?.info().canWrite && !window.mathhLinkedAppearance)
+      return profile.write(profile.info().scope, {background:id});
+    if (profile && (window.mathhLinkedAppearance || root.classList.contains('ts-follower'))) return;
     try { if (id === 'auto') localStorage.removeItem(KEY); else localStorage.setItem(KEY, id); } catch (e) {}
     changed();
   }
 
   // выбор, сделанный в другой вкладке, и переключение предмета на главной
-  window.addEventListener('storage', function (e) { if (e.key === KEY) changed(); });
+  window.addEventListener('storage', function (e) { if (e.key === KEY || e.key === null) changed(); });
+  window.addEventListener('mathh:theme-profile', changed);
   new MutationObserver(function () { if (get() === 'auto') changed(); })
     .observe(root, { attributes: true, attributeFilter: ['data-subject'] });
 
@@ -115,6 +109,8 @@
   document.head.appendChild(selectScript);
   var settingsUrl = new URL('field-settings.js', document.currentScript.src).href;
   document.addEventListener('DOMContentLoaded', function () {
+    // В этих кадрах оформление и обе версии снимка задаёт открытая работа.
+    if (window.frameElement?.matches('.live-frame, #trFrame')) return;
     if (window.name === 'tsStageFrame' || !document.querySelector('#themeToggle.theme-toggle')) return;
     var params = new URLSearchParams(location.search);
     if (['card', 'bdgen', 'embed'].some(function (key) { return params.get(key) === '1'; })) return;

@@ -119,19 +119,6 @@ def check_palette(page, panel, screenshot=None):
                     assert result["button"] == result["action"], (theme, preset, shade, result)
             assert len(set(colors[1:])) == len(choices) - 1, (theme, colors)
             by_theme[theme] = colors
-            if page.locator("#cabPalettes").count():
-                page.evaluate("MathhAccent.set(null)")
-                backgrounds = []
-                for subject in subjects + ["neutral"]:
-                    pick = page.locator(f'#cabPalettes [data-palette="{subject}"]')
-                    pick.evaluate("button => button.click()")
-                    expect(pick).to_have_attribute("aria-pressed", "true")
-                    result = panel.evaluate(sample)
-                    backgrounds.append(result["paper"])
-                    assert min(result["ratios"].values()) >= 4.5, (theme, subject, result)
-                assert len(set(backgrounds[:-1])) == len(subjects)
-                assert backgrounds[-1] == colors[0][0]
-                page.evaluate("MathhAccent.set('custom', '#bf3678')")
             if page.evaluate("!!window.MathhGlass && !!window.MathhBg"):
                 page.evaluate("MathhGlass.set('full')")
                 assert "linear-gradient" in panel.evaluate("p => getComputedStyle(p).backgroundImage")

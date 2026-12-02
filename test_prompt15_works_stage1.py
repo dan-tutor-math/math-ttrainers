@@ -671,11 +671,15 @@ def run():
             check(f"H1 телефон {wdt}: без прокрутки вбок", overflow_x(sp) <= 0, str(overflow_x(sp)))
             box = sp.evaluate("() => { const r = document.querySelector('.titem.cur .tc-wrap').getBoundingClientRect(); return [r.left, r.right, innerWidth]; }")
             check(f"H2 телефон {wdt}: карточка в экране", box[0] >= 0 and box[1] <= box[2] + 0.5, str(box))
-        sp.click("#themeToggle"); sp.wait_for_timeout(200)
+        sp.click("#themeToggle.field-settings-trigger")
+        sp.locator('#fieldTheme input[value="dark"]').check()
+        sp.keyboard.press("Escape")
         src = sp.evaluate("() => document.querySelector('.titem.cur .tc-wrap img').src")
         b_now = [b for b in tasks if b["id"] == cur_task_id(sp)][0]
         check("H3 тёмная тема — тёмная картинка задания", src == b_now["img"]["dark"]["url"])
         sp.click("#themeToggle")
+        sp.locator('#fieldTheme input[value="light"]').check()
+        sp.keyboard.press("Escape")
 
         # ═══ E. только в конце ═══
         print("\n— E. только в конце")
