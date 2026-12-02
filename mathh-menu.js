@@ -46,8 +46,9 @@
     // растут — и стекло должно расти вместе с ними
     function measure() {
       var open = wrap.classList.contains('is-open');
-      var h = open ? list.offsetTop + list.offsetHeight : toggle.offsetHeight + 8;
-      var w = open ? wrap.offsetWidth : toggle.offsetWidth + 8;
+      // Начало списка учитывает кнопку и её поля. В закрытом виде стекло круглое.
+      var h = list.offsetTop + (open ? list.offsetHeight : 0);
+      var w = open ? wrap.offsetWidth : h;
       wrap.style.setProperty('--lg-h', h + 'px');
       wrap.style.setProperty('--lg-w', w + 'px');
       // панель совместного доступа стоит слева от капсулы и держит до неё
@@ -144,8 +145,7 @@
         var pop = document.querySelector('.ts-share-pop');
         var mirror = function () {
           dot.className = 'lg-dot' +
-            (b.classList.contains('ts-offline') ? ' is-warn' :
-             b.classList.contains('ts-teacher-silent') ? ' is-bad' :
+            (b.classList.contains('ts-teacher-silent') ? ' is-bad' :
              b.classList.contains('ts-has-peers') ? ' is-ok' : '');
           wrap.classList.toggle('has-pop', !!(pop && pop.classList.contains('open')));
         };

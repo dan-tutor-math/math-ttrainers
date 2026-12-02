@@ -1,6 +1,6 @@
 /* Фон страницы следует общему оформлению, разделу, ученику или доске.
    До загрузки профиля и во встроенных заданиях доступен прежний ключ bgPreset.
-   «По предмету» даёт клетку математике и физике. Раздел без предмета может
+   «По предмету» даёт крупную клетку математике и физике. Раздел без предмета может
    задать свой исходный фон через data-bg-default. Разметку холста хранит доска. */
 (function () {
   'use strict';
@@ -47,7 +47,7 @@
   // какой узор реально рисуется сейчас
   function effective() {
     var v = get();
-    if (v === 'auto') return root.dataset.bgDefault || (GRID_SUBJECTS[subject()] ? 'grid' : 'none');
+    if (v === 'auto') return root.dataset.bgDefault || (GRID_SUBJECTS[subject()] ? 'big' : 'none');
     return v;
   }
 

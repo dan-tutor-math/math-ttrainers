@@ -262,7 +262,7 @@ def check_home(context):
 
     background = panel.get_by_role("radiogroup", name="Фон страницы")
     for title, effective in [("Чистый", "none"), ("Клетка", "grid"), ("Крупная клетка", "big"),
-                             ("Точки", "dots"), ("Линейка", "lines"), ("По предмету", "grid")]:
+                             ("Точки", "dots"), ("Линейка", "lines"), ("По предмету", "big")]:
         background.get_by_role("radio", name=title, exact=True).check()
         expect(home.locator("html")).to_have_attribute("data-bg", effective)
         expect(background.locator("..").locator(".field-choice-name")).to_have_text(title)

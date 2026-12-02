@@ -55,6 +55,8 @@ def mock_cloud(context):
             return
         route.fulfill(json=data, headers=headers)
     context.route("https://**/*", route_cloud)
+    # Проверка состояния «ожидание связи» должна работать одинаково и при доступном интернете.
+    context.route_web_socket("wss://*.supabase.co/**", lambda socket: None)
 
 
 
@@ -84,11 +86,11 @@ def screenshot(page, name):
         page.screenshot(path=path / f"{name}.png", animations="disabled")
 
 
-def header(page, width):
+def header(page, width, account_label="Войти"):
     logo = page.locator("#homeBrand")
     account = page.locator("#homeAccountBtn")
     expect(logo).to_be_visible()
-    expect(account).to_have_text("Войти")
+    expect(account).to_have_text(account_label)
     expect(logo).to_have_accessible_name("mathh.")
     selectors = ["#homeBrand", "#homeAccountBtn", ".lg-side", "#lgMenuToggle", "#subjBar"]
     if page.locator("#navBar").is_visible():
@@ -106,6 +108,22 @@ def header(page, width):
             assert min(intersect_x, intersect_y) <= 1, (width, selector, previous, rect, other)
         boxes.append((selector, rect))
     brand_box, account_box = boxes[0][1], boxes[1][1]
+    menu = boxes[3][1]
+    monitor = width >= 1800 and page.viewport_size["height"] >= 900
+    expected_height = 66 if monitor else 44
+    page.wait_for_function("""() => {
+        const button = document.querySelector('#lgMenuToggle').getBoundingClientRect();
+        const glass = document.querySelector('.lg-menu-glass').getBoundingClientRect();
+        return button.width === glass.width && button.height === glass.height;
+    }""")
+    glass = page.locator(".lg-menu-glass").bounding_box()
+    assert glass == menu and menu["height"] == menu["width"] == account_box["height"] == expected_height, (width, glass, menu)
+    if monitor:
+        expect(account).to_have_css("font-size", "22.5px")
+        for button in page.locator(".lg-side > .lg-btn").all():
+            expect(button).to_have_css("width", "60px")
+            expect(button.locator("svg")).to_have_css("width", "30px")
+    assert menu["y"] == account_box["y"] and abs(menu["x"] - account_box["x"] - account_box["width"] - 6) < 1, width
     letters = logo.locator(":scope > :not(.home-brand-dot)").evaluate_all(
         "letters => letters.map(el => [el.getBoundingClientRect().top, el.getBoundingClientRect().bottom])")
     assert len(letters) == 5
@@ -152,6 +170,70 @@ def chooser_center(page):
     exams = page.locator("#subTabs").bounding_box()
     assert exams["y"] >= subjects["y"] + subjects["height"]
     return (subjects["y"] + exams["y"] + exams["height"]) / 2
+
+
+def subject_layout(page):
+    subjects = page.locator("#subjBar")
+    expect(subjects.locator("button .dot")).to_have_count(0)
+    page.evaluate("document.fonts.ready")
+    assert subjects.locator("button").first.evaluate("""button =>
+        getComputedStyle(button).fontFamily.split(',')[0].includes('Montserrat') &&
+        [...document.fonts].some(face => face.family.includes('Montserrat') && face.status === 'loaded')
+    """)
+    phone_geometry = {}
+    for width, height, rows, min_font in ((320, 568, 6, 12.6), (360, 800, 6, 19),
+                                          (390, 844, 3, 17.2), (410, 888, 3, 18.1), (430, 932, 3, 19),
+                                          (568, 320, 2, 12), (844, 390, 2, 16.8), (1024, 768, 2, 26),
+                                          (932, 1370, 2, 26), (1600, 900, 1, 26)):
+        page.set_viewport_size({"width": width, "height": height})
+        metrics = subjects.evaluate("""bar => {
+            const buttons = [...bar.querySelectorAll('button')];
+            const bounds = bar.getBoundingClientRect();
+            const first = buttons[0].getBoundingClientRect();
+            return {
+                rows: new Set(buttons.map(b => b.offsetTop)).size,
+                geometry: [bounds.width, bounds.height, ...buttons.flatMap(button =>
+                    [button, ...button.children].flatMap(element => {
+                        const r = element.getBoundingClientRect();
+                        return [r.left - bounds.left, r.top - bounds.top, r.width, r.height];
+                    }))],
+                rightColumn: ['inf','rus','eng'].map(id =>
+                    bar.querySelector('[data-id="' + id + '"] span:last-child').getBoundingClientRect().left),
+                insetX: first.left - bounds.left,
+                insetY: first.top - bounds.top,
+                font: Math.min(...buttons.map(b => parseFloat(getComputedStyle(b).fontSize))),
+                expectedWeight: buttons.every(b => getComputedStyle(b).fontWeight === '550'),
+                fits: buttons.every(b => {
+                    const label = b.lastElementChild.getBoundingClientRect();
+                    const button = b.getBoundingClientRect();
+                    return bounds.left <= button.left && button.right <= bounds.right &&
+                        button.left <= label.left && label.right <= button.right;
+                }),
+                inWindow: bounds.left >= 0 && bounds.right <= innerWidth &&
+                    document.documentElement.scrollWidth <= innerWidth
+            };
+        }""")
+        assert metrics["rows"] == rows and metrics["font"] >= min_font, (width, metrics)
+        phone_geometry[width] = metrics["geometry"]
+        if 390 <= width <= 430:
+            assert max(metrics["rightColumn"]) - min(metrics["rightColumn"]) < 1, (width, metrics)
+        assert metrics["expectedWeight"], (width, metrics)
+        if height <= 390:
+            tools = page.locator(".lg-side")
+            expect(tools).to_have_css("flex-direction", "column")
+            bar, side = subjects.bounding_box(), tools.bounding_box()
+            assert side["x"] + side["width"] < bar["x"] and side["y"] + side["height"] <= height
+            assert abs(bar["y"] + bar["height"] / 2 - height / 2) < 1
+        else:
+            scale = {320: 2/3, 390: 390/430, 410: 410/430}.get(width, 1)
+            assert metrics["insetX"] >= (38 if width >= 932 else 16 * scale), (width, metrics)
+            assert metrics["insetY"] >= 12 * scale, (width, metrics)
+        assert metrics["fits"] and metrics["inWindow"], (width, metrics)
+    for width, base, scale in [(320, 360, 2/3), (390, 430, 390/430), (410, 430, 410/430),
+                               (844, 1024, 16.88/26)]:
+        for measured, reference in zip(phone_geometry[width], phone_geometry[base]):
+            tolerance = 2 if width == 844 else 1
+            assert abs(measured - reference * scale) < tolerance, (width, measured, reference)
 
 
 def subject_indicator(page):
@@ -260,7 +342,7 @@ def subject_accents(page):
         samples = []
         for button in page.locator("#subjBar button").all():
             button.click()
-            colors, contrast = page.evaluate("""() => {
+            colors, contrast, icon_colors_match = page.evaluate("""() => {
                 const account = getComputedStyle(document.querySelector('#homeAccountBtn'));
                 const svg = [...document.querySelector('#homeBrand').children].map(el => getComputedStyle(el).fill);
                 const tab = getComputedStyle(document.querySelector('#mainTabs .active'));
@@ -274,15 +356,44 @@ def subject_accents(page):
                     return rgb[0] * 0.2126 + rgb[1] * 0.7152 + rgb[2] * 0.0722;
                 }
                 const bg = luminance(account.backgroundColor), fg = luminance(account.color);
+                const icons = document.querySelectorAll('.lg-side > .lg-btn > svg, #lgMenuToggle > svg');
+                const iconColorsMatch = icons.length === 6 && [...icons].every(icon => {
+                    const actual = luminance(getComputedStyle(icon).color);
+                    const original = luminance(getComputedStyle(icon.parentElement).color);
+                    return document.documentElement.dataset.theme === 'dark' ? actual > original : actual === original;
+                });
                 return [[...svg, account.backgroundColor, tab.color],
-                    (Math.max(bg, fg) + 0.05) / (Math.min(bg, fg) + 0.05)];
+                    (Math.max(bg, fg) + 0.05) / (Math.min(bg, fg) + 0.05), iconColorsMatch];
             }""")
             assert contrast >= 4.5, (theme, button.get_attribute("data-id"), contrast)
+            assert icon_colors_match, (theme, button.get_attribute("data-id"))
             samples.append(colors)
         assert len(samples) == 6 and len(samples[0]) == 8
         for colors in zip(*samples):
             assert len(set(colors)) == 6, (theme, colors)
     return page.locator("#homeAccountBtn").evaluate("el => getComputedStyle(el).backgroundColor")
+
+
+def share_warning(page):
+    page.set_viewport_size({"width": 390, "height": 844})
+    toggle = page.locator("#lgMenuToggle")
+    share = page.locator("#lgMenuItems .ts-share-btn.ts-offline")
+    share.wait_for(state="attached")
+    expect(share).to_be_hidden()
+    expect(toggle.locator(".lg-dot")).to_be_hidden()
+    toggle.click()
+    expect(share).to_be_visible()
+    assert share.evaluate("""button => {
+        const dot = getComputedStyle(button, '::after');
+        return dot.content === '""' && dot.backgroundColor === 'rgb(224, 160, 58)' &&
+            dot.animationName === 'none';
+    }""")
+    share.click()
+    expect(page.locator("#tsConn")).to_be_visible()
+    share.click()
+    toggle.click()
+    expect(share).to_be_hidden()
+    expect(toggle.locator(".lg-dot")).to_be_hidden()
 
 
 def test_home(browser, base):
@@ -293,6 +404,21 @@ def test_home(browser, base):
         page.goto(base + "/index.html", wait_until="domcontentloaded")
         account = page.locator("#homeAccountBtn")
         dialog = page.locator("#homeAccountDialog")
+        subject_layout(page)
+        share_warning(page)
+        page.set_viewport_size({"width": 1920, "height": 1080})
+        header(page, 1920)
+        page.evaluate("MathhGlass.set('full')")
+        header(page, 1920)
+        page.locator("#lgMenuToggle").click()
+        page.locator("#menuFieldSettings").click()
+        panel = page.get_by_role("region", name="Настройки")
+        expect(panel).to_be_visible()
+        bounds = panel.bounding_box()
+        assert bounds["x"] + bounds["width"] < page.locator(".lg-menu-glass").bounding_box()["x"]
+        page.keyboard.press("Escape")
+        page.reload()
+        page.evaluate("MathhGlass.set('lite')")
         for width in (320, 360, 390, 524, 621, 740, 741, 768, 921, 980, 1024, 1180, 1181, 1440):
             page.set_viewport_size({"width": width, "height": 850})
             header(page, width)
@@ -364,6 +490,9 @@ def test_home(browser, base):
         page.reload(wait_until="domcontentloaded")
         expect(account).to_have_text("Аккаунт")
         expect(account).to_have_css("background-color", guest_color)
+        for width in (320, 390, 621, 768, 1024, 1440, 1920):
+            page.set_viewport_size({"width": width, "height": 900})
+            header(page, width, "Аккаунт")
         saved_session = page.evaluate("""() => {
             const key = Object.keys(localStorage).find(k => /^sb-.*-auth-token$/.test(k));
             return [key, JSON.parse(localStorage.getItem(key))];

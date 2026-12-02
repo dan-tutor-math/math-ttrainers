@@ -2,7 +2,7 @@
 Единый фон (bg-style.js): главная и все тренажёры.
 
 Проверяет:
-  1. по умолчанию («по предмету») клетка у математики (index, lcm, oge8, oge7),
+  1. по умолчанию («по предмету») крупная клетка у математики и физики,
      у русского, обществознания и английского — чистый фон без узора;
   2. на главной переключение предмета на «Русский» убирает клетку, обратно — возвращает;
   3. выбранный пресет (точки, крупная клетка, чистый) одинаково применяется
@@ -59,6 +59,9 @@ def kind(page):
         check(n_lin == 0 and n_rad == 2, f"  без узора только пятна ({n_rad} radial, {n_lin} linear)")
     elif bg in ("grid", "big"):
         check(n_lin == 2 and n_rad == 2, f"  клетка в стиле: {n_lin} linear, {n_rad} radial")
+        step = "48px 48px" if bg == "big" else "24px 24px"
+        size = page.evaluate("getComputedStyle(document.body).backgroundSize")
+        check(size.split(", ")[-2:] == [step, step], f"  размер клетки {step}")
     elif bg == "dots":
         check(n_rad == 3 and n_lin == 0, f"  точки в стиле: {n_rad} radial")
     elif bg == "lines":
@@ -80,9 +83,9 @@ with server(), sync_playwright() as pw:
         return kind(page)
 
     print("1. по умолчанию")
-    for name, want in [("index.html", "grid"), ("lcm.html", "grid"), ("oge8.html", "grid"), ("oge7.html", "grid"),
+    for name, want in [("index.html", "big"), ("lcm.html", "big"), ("oge8.html", "big"), ("oge7.html", "big"),
                        ("rus_oge.html?n=2", "none"), ("soc_oge.html?n=1", "none"), ("eng_oge.html?n=1", "none"),
-                       ("phys_oge.html?n=1", "grid"), ("inf_oge.html?n=1", "none")]:
+                       ("phys_oge.html?n=1", "big"), ("inf_oge.html?n=1", "none")]:
         got = open_(name)
         check(got == want, f"{name}: {got} (ждём {want})")
 
@@ -90,17 +93,18 @@ with server(), sync_playwright() as pw:
     page.goto(f"{BASE}/index.html?subject=rus"); page.wait_for_timeout(300)
     check(kind(page) == "none", "index русский — чистый фон")
     page.evaluate("document.documentElement.setAttribute('data-subject','math')"); page.wait_for_timeout(100)
-    check(kind(page) == "grid", "index → математика: клетка вернулась")
+    check(kind(page) == "big", "index → математика: крупная клетка вернулась")
     page.evaluate("document.documentElement.setAttribute('data-subject','soc')"); page.wait_for_timeout(100)
     check(kind(page) == "none", "index → обществознание: клетки нет")
     page.evaluate("document.documentElement.setAttribute('data-subject','phys')"); page.wait_for_timeout(100)
-    check(kind(page) == "grid", "index → физика: клетка")
+    check(kind(page) == "big", "index → физика: крупная клетка")
     page.evaluate("document.documentElement.setAttribute('data-subject','inf')"); page.wait_for_timeout(100)
     check(kind(page) == "none", "index → информатика: клетки нет")
 
     print("3. выбранный пресет везде")
     for preset, files in [("dots", ["index.html", "lcm.html", "rus_oge.html?n=2", "eng_oge.html?n=1"]),
                           ("big", ["oge8.html", "soc_oge.html?n=1"]),
+                          ("grid", ["lcm.html", "phys_oge.html?n=1"]),
                           ("none", ["lcm.html", "oge7.html"])]:
         page.goto(f"{BASE}/index.html"); page.evaluate(f"MathhBg.set('{preset}')")
         for f in files:

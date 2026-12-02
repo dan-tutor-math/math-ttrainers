@@ -17,6 +17,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Банк заданий — Mathh</title>
 <link rel="preload" href="fonts/onest-cyrillic.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/montserrat-cyrillic-variable.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="fonts/onest-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="onest.css">
 <!-- Жидкое стекло: значки, режимы «обычный»/«максимум», меню «⋯».
@@ -28,6 +29,12 @@
 <link rel="stylesheet" href="field-settings.css">
 <script src="field-settings.js" data-icon-choices data-accent-choices defer></script>
 <style>
+@font-face{
+  font-family:'Montserrat';
+  src:url('fonts/montserrat-cyrillic-variable.woff2') format('woff2');
+  font-style:normal;font-weight:100 900;font-display:swap;
+  unicode-range:U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116;
+}
 .katex{visibility:hidden}
 html.katex-fonts-ready .katex{visibility:visible}
 :root{
@@ -156,7 +163,7 @@ body{
 }
 .wrap{max-width:760px;margin:0 auto}
 .catalog-centered:has(#navBar[hidden]) .subj-row,.catalog-centered .nav-bar{margin-bottom:0}
-@media(min-height:420px){
+@media(min-height:420px), (min-width:520px) and (max-width:980px) and (orientation:landscape){
   /* Одинаковые поля сохраняют центр окна, а на низком экране шапке остаётся место. */
   .catalog-centered{
     position:absolute;inset:var(--home-top-space,16px) var(--home-inline-space,16px) auto;
@@ -207,21 +214,11 @@ body > #resetProgressBtn, body > #basketToggle{display:none}
 @media(prefers-reduced-motion:reduce){
   .catalog-indicator,.catalog-indicator.is-moving{transition:none}
 }
-.subj-btn{position:relative;display:inline-flex;align-items:center;gap:7px;min-height:40px;padding:0 13px;border:none;border-radius:999px;background:none;cursor:pointer;font-family:var(--font-ui);font-weight:600;font-size:14px;color:var(--muted-3);white-space:nowrap;}
+.subj-btn{position:relative;display:inline-flex;align-items:center;min-height:40px;padding:0 13px;border:none;border-radius:999px;background:none;cursor:pointer;font-family:'Montserrat',var(--font-ui);font-weight:600;font-size:14px;color:var(--muted-3);white-space:nowrap;}
 .subj-btn:not(.active):hover{background:var(--hover-1);color:var(--pencil);}
-.subj-btn .dot{width:8px;height:8px;border-radius:50%;flex:0 0 auto;opacity:.55;}
 .subj-btn.active{color:var(--ink);font-weight:700;}
-.subj-btn.active .dot{opacity:1;}
 html[data-theme="dark"] .catalog-indicator{background:rgba(255,255,255,.14)}
 html[data-theme="dark"] .subj-btn.active{color:#fff}
-/* точки — цвета самих предметов, а не текущего акцента: по ним предмет
-   узнаётся ещё до того, как прочитано название */
-.subj-btn[data-id="math"] .dot{background:#1E6FC2}
-.subj-btn[data-id="rus"] .dot{background:#C2405F}
-.subj-btn[data-id="soc"] .dot{background:#24896A}
-.subj-btn[data-id="eng"] .dot{background:#7A52B8}
-.subj-btn[data-id="phys"] .dot{background:#C8621F}
-.subj-btn[data-id="inf"] .dot{background:#1592A5}
 /* шесть предметов в одну капсулу помещаются не на всякой ширине: где не влезают —
    капсула переносится строкой, а не вылезает кнопкой за свой край */
 @media (max-width:860px){
@@ -245,6 +242,67 @@ html[data-theme="dark"] .subj-btn.active{color:#fff}
   .subj-row{margin-inline:0;}
   .subj-bar{display:grid;grid-template-columns:repeat(3,auto);border-radius:24px;}
   .subj-btn{justify-content:center;}
+}
+/* Пока выбирают предмет и раздел, это главное действие на странице.
+   Число столбцов зависит от места между полями, в том числе рядом с панелью инструментов. */
+.catalog-centered .subj-row{container-type:inline-size}
+.catalog-centered .subj-bar{
+  display:grid;grid-template-columns:auto;justify-content:center;width:fit-content;
+  gap:6px 8px;padding:12px 16px;border-radius:29px;
+}
+.catalog-centered .subj-btn{
+  justify-content:flex-start;
+  min-height:2.4em;padding:0 clamp(10px,2.7cqi,25px);
+  font-size:clamp(1.1875rem,3cqi,1.625rem);line-height:1.25;font-weight:550;
+}
+.catalog-centered .subj-btn:not(.active){color:color-mix(in srgb,var(--pencil) 88%,var(--muted-3))}
+@media (max-width:480px){
+  .catalog-centered .subj-row{margin-inline:-9px}
+}
+@container (min-width:376px){
+  .catalog-centered .subj-bar{grid-template-columns:repeat(2,auto)}
+}
+@media (min-width:390px) and (max-width:430px){
+  /* За образец берём панель при 430 px: один шаг равен пикселю образца. */
+  .catalog-centered .subj-bar{
+    --step:calc(100vw / 430);
+    gap:calc(6 * var(--step)) calc(8 * var(--step));
+    padding:calc(12 * var(--step)) calc(16 * var(--step));
+    border-radius:calc(29 * var(--step));
+  }
+  .catalog-centered .subj-btn{
+    font-size:calc(19 * var(--step));padding-inline:calc(11 * var(--step));
+  }
+}
+@media (min-width:390px) and (max-width:430px) and (pointer:coarse){
+  /* На компактном экране область касания занимает часть свободного межстрочья. */
+  .catalog-centered .subj-btn::after{
+    content:"";position:absolute;inset-inline:0;top:50%;height:max(100%,44px);transform:translateY(-50%);
+  }
+}
+@container (min-width:640px){
+  .catalog-centered .subj-bar{grid-template-columns:repeat(3,auto);column-gap:10px;padding:17px 38px;border-radius:38px}
+}
+@container (min-width:1500px){
+  .catalog-centered .subj-bar{grid-template-columns:repeat(6,auto);padding-block:14px;border-radius:999px}
+}
+@media (max-width:359px){
+  /* В 320 px вся колонка занимает две трети прежнего размера; к 360 px возвращается обычный масштаб. */
+  .catalog-centered .subj-bar{
+    --step:clamp(.666667px,calc((100vw - 240px) / 120),1px);
+    gap:calc(6 * var(--step));padding:calc(12 * var(--step)) calc(16 * var(--step));
+    border-radius:calc(29 * var(--step));
+  }
+  .catalog-centered .subj-btn{font-size:calc(19 * var(--step));padding-inline:calc(10 * var(--step))}
+}
+@media (min-width:520px) and (max-width:980px) and (max-height:500px) and (orientation:landscape){
+  /* Два ряда, как на горизонтальном планшете. Поля и интервалы следуют за размером букв. */
+  .catalog-centered .subj-row{margin-inline:0}
+  .catalog-centered .subj-bar{
+    grid-template-columns:repeat(3,auto);font-size:clamp(12px,2vw,18px);
+    gap:.23em .385em;padding:.65em 1.46em;border-radius:1.46em;
+  }
+  .catalog-centered .subj-btn{font-size:inherit;padding-inline:.96em}
 }
 @media (max-width:700px){
   .nav-row{flex-wrap:wrap;gap:8px;}
@@ -272,6 +330,7 @@ html[data-theme="dark"][data-mathh-accent] .nav-bar{--tab-accent:color-mix(in sr
 .topic{background:var(--glass);backdrop-filter:blur(24px) saturate(180%);-webkit-backdrop-filter:blur(24px) saturate(180%);border:1px solid var(--glass-border);border-radius:22px;box-shadow:inset 0 1px 0 var(--glass-inset), var(--shadow);overflow:hidden;}
 .topic-header{width:100%;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:18px 22px;background:none;border:none;cursor:pointer;text-align:left;font-family:var(--font-ui);font-weight:700;font-size:18px;color:var(--pencil);}
 #ogePrintHome .lg-tip{border-radius:13px;text-align:left;line-height:1.4;}
+#ogePrintHome > svg{fill:none}
 #ogePrintHome .lg-tip small{display:block;color:var(--muted-3);font-size:12px;font-weight:500;}
 .topic-header:hover{background:var(--hover-1);}
 .topic-header .count{font-family:var(--font-ui);font-weight:500;font-size:12px;color:var(--muted-1);margin-left:8px;}
@@ -458,7 +517,14 @@ html[data-theme="dark"] .vb-toggle{background:var(--tab-accent);color:#111624;}
 }
 /* На широком экране предметы помещаются между знаком Mathh и входом.
    Когда места меньше, у навигации и инструментов своя строка. */
-.home-topbar{position:fixed;top:16px;left:16px;right:80px;height:46px;z-index:200;display:flex;align-items:center;justify-content:space-between;pointer-events:none}
+body{--home-action-height:44px;--home-action-gap:6px}
+.home-topbar{position:fixed;top:16px;left:16px;right:calc(16px + var(--home-action-height) + var(--home-action-gap));height:var(--home-action-height);z-index:200;display:flex;align-items:center;justify-content:space-between;pointer-events:none}
+body .lg-menu:not(.is-open){width:var(--home-action-height)}
+body .lg-menu-toggle{width:var(--home-action-height);height:var(--home-action-height);margin:0}
+#homeAccountBtn{height:var(--home-action-height)}
+html[data-theme="dark"] :is(.lg-side > .lg-btn:not(.is-on), .lg-menu-toggle) > svg{
+  color:color-mix(in srgb,currentColor 80%,white);
+}
 /* Базовая линия на y=48: строчные занимают клетку, верхние штрихи выступают ещё на треть клетки.
    На самых узких экранах знак пропорционально уменьшается, оставляя место входу. */
 .home-brand{align-self:flex-start;flex:none;margin:-4px 0 0 8px;width:clamp(100px,calc(100vw - 236px),140px);height:38px;fill:currentColor;color:var(--ink-active)}
@@ -479,7 +545,7 @@ body .lg-side{top:76px}
   body{--home-top-space:80px;padding-top:var(--home-top-space)}
   .wrap .nav-bar{top:74px}
 }
-@media(min-width:621px) and (max-width:980px){
+@media(min-width:621px) and (max-width:980px) and (min-height:501px){
   body .lg-side{top:16px;left:50%;transform:translateX(-50%);flex-direction:row}
   /* Средние кнопки подписываем под рядом, крайние — за его краями. */
   .lg-side > .lg-btn:not(.boards-toggle):not(.panel-toggle) > .lg-tip{
@@ -492,11 +558,11 @@ body .lg-side{top:76px}
   .lg-side:not(:has(> .lg-btn:focus-visible)):has(> .lg-btn:hover) > .lg-btn:not(:hover) > .lg-tip{visibility:hidden}
   body{--home-top-space:120px;padding-top:var(--home-top-space)}
 }
-@media(min-width:621px) and (max-width:740px){
+@media(min-width:621px) and (max-width:740px) and (min-height:501px){
   /* Слева от «Досок» мало места для подписи на одной высоте с логотипом. */
   .lg-side > .boards-toggle > .lg-tip{top:calc(100% + 8px);transform:none}
 }
-@media(min-width:621px) and (max-width:920px){
+@media(min-width:621px) and (max-width:920px) and (min-height:501px){
   /* Между капсулой и входом мало места: подпись остаётся справа, но ниже кнопки входа. */
   .lg-side > .panel-toggle > .lg-tip{top:calc(100% + 8px);transform:none}
 }
@@ -504,6 +570,20 @@ body .lg-side{top:76px}
   body{--home-top-space:130px;padding-top:var(--home-top-space)}
   body .lg-side{top:70px}
   .wrap .nav-bar{top:126px}
+}
+@media (min-width:520px) and (max-width:980px) and (max-height:500px) and (orientation:landscape){
+  body{--home-inline-space:72px;--home-top-space:68px;padding:var(--home-top-space) var(--home-inline-space) 32px}
+  body .lg-side{top:68px;flex-direction:column}
+  .wrap .nav-bar{top:var(--home-top-space)}
+  .lg-side .lg-tip{left:calc(100% + 12px);top:50%;transform:translateY(-50%)}
+  .lg-side :is(:hover,:focus-visible) > .lg-tip{transform:translateY(-50%)}
+}
+@media (min-width:1800px) and (min-height:900px){
+  body{--home-action-height:66px}
+  #homeAccountBtn{font-size:22.5px;padding-inline:30px}
+  body .lg-side{--lg-btn-size:60px;--lg-icon-size:30px;padding:4.5px;gap:6px;border-radius:36px}
+  body .lg-menu-toggle{--lg-icon-size:30px}
+  body .lg-menu-glass,body .lg-menu-shadow{border-radius:33px}
 }
 .home-account-dialog{color:var(--pencil);background:var(--paper);border:1px solid var(--glass-border);border-radius:20px;box-shadow:0 20px 70px rgba(8,18,42,.22);padding:26px;width:min(380px,calc(100% - 32px));max-height:calc(100dvh - 32px);overflow:auto;margin:auto}
 .home-account-dialog::backdrop{background:rgba(13,23,42,.38)}
@@ -587,7 +667,7 @@ body .lg-side{top:76px}
     <svg class="mi" viewBox="0 0 56 56" aria-hidden="true"><use href="#mi-works"/></svg>
   </a>
   <a class="lg-btn" id="ogePrintHome" href="oge-print.html" aria-label="Подборка для печати" aria-describedby="ogePrintScope ogePrintCount">
-    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6.5 8V3h11v5M6.5 17H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2.5"/><path d="M6.5 14h11v7h-11zM17.8 11h.7"/></svg>
+    <svg class="mi" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6.5 8V3h11v5M6.5 17H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2.5"/><path d="M6.5 14h11v7h-11zM17.8 11h.7"/></svg>
     <span class="lg-tip lg" aria-hidden="true">Подборка для печати<small id="ogePrintScope">ОГЭ по математике · №6–19</small><small id="ogePrintCount"></small></span>
   </a>
   <a class="cabinet-toggle lg-btn" href="cabinet.html#/schedule" title="Кабинет: ученики, расписание, настройки" aria-label="Кабинет">
@@ -1448,7 +1528,7 @@ rememberCatalog();
 const subjectBar = document.getElementById('subjBar');
 subjectBar.insertAdjacentHTML('beforeend', SUBJECTS.map(s =>
   `<button class="subj-btn" type="button" data-id="${s.id}" aria-controls="navBar">` +
-  `<span class="dot" aria-hidden="true"></span><span>${s.title}</span></button>`
+  `<span>${s.title}</span></button>`
 ).join(''));
 const subjectButtons = subjectBar.querySelectorAll('button');
 

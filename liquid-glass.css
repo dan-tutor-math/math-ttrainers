@@ -36,14 +36,14 @@ html[data-theme="dark"] .lg::before,html[data-theme="dark"] .lg-s::before{
 
 /* ── круглая кнопка и капсула ───────────────────────────────────────── */
 .lg-btn{
-  position:relative;width:40px;height:40px;border-radius:50%;padding:0;margin:0;
+  position:relative;width:var(--lg-btn-size,40px);height:var(--lg-btn-size,40px);border-radius:50%;padding:0;margin:0;
   display:grid;place-items:center;flex:none;
   font:inherit;font-size:19px;line-height:1;color:var(--ink);text-decoration:none;
   background:transparent;border:0;cursor:pointer;
   -webkit-tap-highlight-color:transparent;
   transition:background-color .15s, color .15s;
 }
-.lg-btn .mi{width:20px;height:20px;pointer-events:none}
+.lg-btn .mi{width:var(--lg-icon-size,20px);height:var(--lg-icon-size,20px);pointer-events:none}
 .lg-btn:hover{background:var(--hover-2,rgba(0,76,153,.10))}
 .lg-btn:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
 .lg-btn.is-on{background:var(--ink);color:#fff}
@@ -127,15 +127,13 @@ html[data-theme="dark"] .lg::before,html[data-theme="dark"] .lg-s::before{
   .lg-menu.is-open.has-pop .lg-item:focus-within .lg-label{opacity:0}
 }
 
-/* значок состояния на «⋯»: виден, когда меню закрыто, — чтобы не пропустить
-   обрыв связи совместного доступа, спрятанного внутрь меню */
+/* На закрытом меню видны участники и потеря связи с учителем.
+   Обычное переподключение отмечается на самом пункте совместного доступа. */
 .lg-dot{position:absolute;top:3px;right:3px;width:10px;height:10px;border-radius:50%;display:none;
   box-shadow:0 0 0 2px var(--glass-strong)}
-.lg-dot.is-warn{display:block;background:#e0a03a;animation:lgPulse 1.2s ease-in-out infinite}
 .lg-dot.is-bad{display:block;background:#d9534f}
 .lg-dot.is-ok{display:block;background:#2e9e5b}
 .lg-menu.is-open .lg-dot{display:none}
-@keyframes lgPulse{0%,100%{opacity:1}50%{opacity:.35}}
 
 /* панель совместного доступа во время «втягивания» в кнопку (genie) —
    session-share.js уже снял .open, но анимация ещё идёт */
@@ -146,6 +144,7 @@ html[data-theme="dark"] .lg::before,html[data-theme="dark"] .lg-s::before{
 .lg-menu .ts-share-btn{position:relative;top:auto;right:auto;left:auto;width:40px;height:40px;border-radius:50%;
   border:0;background:transparent;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none;z-index:auto}
 .lg-menu .ts-share-btn.ts-offline,.lg-menu .ts-share-btn.ts-teacher-silent{border:0}
+.lg-menu .ts-share-btn.ts-offline::after{top:5px;right:5px;width:7px;height:7px;animation:none}
 
 /* капля выбранной кнопки (MathhGlass.liquidSelect) — видна только в
    «максимуме»; в обычном режиме кнопка подсвечивается своим фоном, как раньше */
@@ -189,11 +188,11 @@ html[data-theme="dark"] .lg::before,html[data-theme="dark"] .lg-s::before{
    liquid-glass.js каждый кадр, а переход поверх неё перезапускался бы на
    каждом кадре и давал рывки */
 [data-fx="full"] .lg-mag .lg-btn{
-  width:calc(40px * var(--lg-mag,1));height:calc(40px * var(--lg-mag,1));
+  width:calc(var(--lg-btn-size,40px) * var(--lg-mag,1));height:calc(var(--lg-btn-size,40px) * var(--lg-mag,1));
   transition:background-color .15s;
 }
 [data-fx="full"] .lg-mag .lg-btn > .mi{
-  width:calc(20px * var(--lg-mag,1));height:calc(20px * var(--lg-mag,1));
+  width:calc(var(--lg-icon-size,20px) * var(--lg-mag,1));height:calc(var(--lg-icon-size,20px) * var(--lg-mag,1));
 }
 /* пока кнопки растут, стекло меню идёт за ними кадр в кадр (его размер
    меряет mathh-menu.js), без своего перехода — иначе оно отставало бы.
@@ -283,7 +282,7 @@ html:not([data-fx="full"]) .lg-ambient{display:none}
    преломление остаётся (оно неподвижное), всё движущееся отключаем */
 @media (prefers-reduced-motion: reduce){
   .lg-menu-glass,.lg-menu-shadow,.lg-item,.lg-label,.lg-tip,.lg-ftip,.lg-menu-toggle .mi,.lg-btn,.lg-btn > .mi{transition:none !important}
-  .lg-jelly,.lg-ripple,.lg-ambient i,.lg-dot{animation:none !important}
+  .lg-jelly,.lg-ripple,.lg-ambient i{animation:none !important}
 }
 
 @media print{
