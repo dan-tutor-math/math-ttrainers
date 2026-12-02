@@ -93,6 +93,7 @@ h1{font-weight:700;letter-spacing:-.02em;font-size:clamp(24px,4.6vw,34px);text-a
   backdrop-filter:blur(20px) saturate(180%);-webkit-backdrop-filter:blur(20px) saturate(180%);color:var(--ink);font-size:17px;cursor:pointer;
   display:flex;align-items:center;justify-content:center;box-shadow:inset 0 1px 0 var(--glass-inset), var(--shadow);z-index:200;
   transition:transform .15s, border-color .12s;text-decoration:none;}
+.corner-btn.field-settings-trigger{width:36px;height:36px}
 .corner-btn:hover{border-color:var(--ink)}
 .corner-btn:active{transform:scale(.92)}
 .corner-btn.left{left:16px;} .corner-btn.right{right:16px;}

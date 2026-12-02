@@ -1,5 +1,5 @@
 :root {
-  --field-settings-top: max(12px, env(safe-area-inset-top));
+  --field-settings-top: max(16px, env(safe-area-inset-top));
   --field-settings-right: max(16px, env(safe-area-inset-right));
 }
 
@@ -9,8 +9,7 @@ button.field-settings-trigger {
   right: var(--field-settings-right);
   inset-inline-end: var(--field-settings-right);
   z-index: 500;
-  display: grid;
-  place-items: center;
+  display: block;
   width: 40px;
   height: 40px;
   min-height: 0;
@@ -31,11 +30,22 @@ button.field-settings-trigger::after,
 button.field-settings-menu-trigger::after {
   content: "";
   display: block;
-  grid-area: 1 / 1;
   width: 20px;
   height: 20px;
   background: currentColor;
-  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.65' stroke-linejoin='round'%3E%3Cpath d='M9.5 3h5l.6 2.6 1.5.9 2.6-.8 2.5 4.3-2 1.8v1.6l2 1.8-2.5 4.3-2.6-.8-1.5.9-.6 2.4h-5l-.6-2.4-1.5-.9-2.6.8-2.5-4.3 2-1.8v-1.6l-2-1.8 2.5-4.3 2.6.8 1.5-.9z'/%3E%3Ccircle cx='12' cy='12.5' r='3'/%3E%3C/svg%3E") center / contain no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.65' stroke-linejoin='round'%3E%3Cpath d='M9.5 2.5h5l.6 2.6 1.5.9 2.6-.8 2.5 4.3-2 1.8v1.6l2 1.8-2.5 4.3-2.6-.8-1.5.9-.6 2.4h-5l-.6-2.4-1.5-.9-2.6.8-2.5-4.3 2-1.8v-1.6l-2-1.8 2.5-4.3 2.6.8 1.5-.9z'/%3E%3Ccircle cx='12' cy='12' r='3'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+
+/* Тренажёры обновляют текст прежней кнопки темы. Центр значка задаёт сама кнопка. */
+button.field-settings-trigger::after {
+  position: absolute;
+  inset: 0;
+  margin: auto;
+}
+
+:root:has(button.field-settings-trigger) :is(.ln-btn, .ts-share-btn) {
+  top: var(--field-settings-top);
+  min-height: 0;
 }
 
 button.field-settings-trigger:hover,

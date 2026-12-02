@@ -1,8 +1,10 @@
 """Единый вход в оформление тренажёров и доски."""
+from io import BytesIO
 from os import environ
 from pathlib import Path
 import re
 
+from PIL import Image, ImageChops
 from playwright.sync_api import expect, sync_playwright
 
 from test_prompt15_works_stage1 import FAKE_SB_JS, handle_db
@@ -50,8 +52,56 @@ def check_position(page):
     rect = button.bounding_box()
     right = page.evaluate("innerWidth") - rect["x"] - rect["width"]
     coordinates = (rect["y"], right, rect["width"], rect["height"])
-    assert tuple(round(value, 1) for value in coordinates) == (12, 16, 40, 40), (page.url, rect)
+    assert tuple(round(value, 1) for value in coordinates) == (16, 16, 40, 40), (page.url, rect)
     assert button.evaluate("(button) => getComputedStyle(button, '::after').maskImage.includes('svg')"), page.url
+
+
+def check_gear_center(page):
+    button = gear(page)
+    image = Image.open(BytesIO(button.screenshot())).convert("RGB")
+    # Разница двух снимков выделяет только нарисованную шестерёнку в любой теме.
+    style = page.add_style_tag(content="button.field-settings-trigger::after { visibility: hidden }")
+    try:
+        empty = Image.open(BytesIO(button.screenshot())).convert("RGB")
+    finally:
+        style.evaluate("style => style.remove()")
+    bounds = ImageChops.difference(image, empty).getbbox()
+    assert bounds, page.url
+    left, top, right, bottom = bounds
+    assert abs(left + right - image.width) <= 1 and abs(top + bottom - image.height) <= 1, (page.url, bounds)
+
+
+def check_toolbar_alignment(context):
+    page = context.new_page()
+    for width in (375, 1024):
+        page.set_viewport_size({"width": width, "height": 750})
+        page.goto(f"{BASE}/oge6.html")
+        check_position(page)
+        settings = gear(page).bounding_box()
+        for selector in (".ln-btn", ".ts-share-btn"):
+            neighbor = page.locator(selector).bounding_box()
+            assert (neighbor["y"], neighbor["height"]) == (settings["y"], settings["height"]), neighbor
+        for scheme in ("dark", "light"):
+            page.emulate_media(color_scheme=scheme)
+            expect(page.locator("html")).to_have_attribute("data-theme", scheme)
+            check_gear_center(page)
+
+        for name, neighbor in (("works", ".workspace-home"), ("work", ".workspace-home"), ("deck-guide", ".top .workspace-home")):
+            page.goto(f"{BASE}/{name}.html")
+            button = gear(page)
+            expect(button).to_be_visible()
+            rect = button.bounding_box()
+            other = page.locator(neighbor).bounding_box()
+            assert rect["y"] + rect["height"]/2 == other["y"] + other["height"]/2, (name, rect, other)
+            check_gear_center(page)
+
+        page.goto(f"{BASE}/tire3d.html")
+        share = page.locator(".ts-share-btn").bounding_box()
+        settings = gear(page).bounding_box()
+        assert (settings["y"], settings["height"]) == (share["y"], share["height"]), (settings, share)
+        add = page.locator("#addBoard").bounding_box()
+        assert add["x"] + add["width"] <= share["x"] or add["y"] >= share["y"] + share["height"], (add, share)
+    page.close()
 
 
 def shot(page, name):
@@ -488,7 +538,7 @@ def check_board(context):
 def run():
     with local_server(), sync_playwright() as playwright:
         browser = playwright.chromium.launch()
-        for check in (check_home, check_board, check_trainers):
+        for check in (check_toolbar_alignment, check_home, check_board, check_trainers):
             context = browser.new_context(color_scheme="light")
             context.route("https://**/*", lambda route: route.abort())
             check(context)
