@@ -158,8 +158,9 @@ def test_all(browser):
             field.click()
             page.locator(PAD).wait_for(timeout=3000)
             keys = page.locator(PAD + " [data-k]").evaluate_all("bs => bs.map(b => b.dataset.k)")
-            check(f"{key}: есть цифры, удаление и проверка",
-                  set("0123456789").union({"back", "check"}) <= set(keys), str(keys))
+            check(f"{key}: есть цифры, минус, запятая, удаление и проверка",
+                  set("0123456789-").union({"back", "check"}) <= set(keys)
+                  and any(k in keys for k in (",", ", ")), str(keys))
             field.evaluate("e => { window.__events = 0; e.addEventListener('input', () => ++window.__events); }")
             old = field.input_value()
             press(page, "7")
@@ -180,7 +181,12 @@ def test_quick_answer(browser):
     page.goto(f"{BASE}/addition.html")
     page.wait_for_timeout(700)
     check("Сложение: до касания поле «ответ сразу» без клавиатуры", not kp_visible(page))
-    page.click(".qa-panel .qa-input")
+    field = page.locator(".qa-panel .qa-input")
+    field.click()
+    for ch in ("-", "2", ",", "5"):
+        press(page, ch)
+    check("Сложение: в поле с целым ответом кнопками вводится −2,5", field.input_value() == "-2,5")
+    field.fill("")
     ans = page.evaluate("String(P.topVal + P.bottomVal)")
     for ch in ans:
         press(page, ch)
@@ -301,11 +307,12 @@ def test_signed_numbers(browser):
         field = page.locator(".leaf input.ans").first
         field.click()
         keys = page.locator(PAD + " [data-k]").evaluate_all("bs => bs.map(b => b.dataset.k)")
-        check("Действия с отрицательными: минус доступен сразу, запятая по режиму",
-              "-" in keys and ("," in keys) == decimal, str(keys))
-        for key in ("-", "2", ",", "5") if decimal else ("-", "2"):
+        mode = "десятичные" if decimal else "целые"
+        check(f"Действия с отрицательными, {mode}: доступны минус и запятая",
+              "-" in keys and "," in keys, str(keys))
+        for key in ("-", "2", ",", "5"):
             press(page, key)
-        check("Полный отрицательный ответ набран кнопками", field.input_value() == ("-2,5" if decimal else "-2"))
+        check(f"Действия с отрицательными, {mode}: набрано −2,5", field.input_value() == "-2,5")
     ctx.close()
 
 

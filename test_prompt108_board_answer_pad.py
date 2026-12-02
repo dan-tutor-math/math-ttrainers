@@ -1,5 +1,5 @@
 """
-Клавиатура живых заданий на доске: ввод цифр у выбранного поля, физическая
+Клавиатура живых заданий на доске: раскладка по предмету у выбранного поля, физическая
 и системная клавиатура для других символов, сохранение курсора и привязка
 панели к полю при движении камеры. Проверка в Chromium мышью и касанием.
 """
@@ -76,14 +76,14 @@ def open_board(ctx):
     return page, errors
 
 
-def add_fipi20(page, pid):
+def add_task(page, trainer, href, number, pid):
     page.evaluate("() => { document.getElementById('bdTrainersPanel').classList.add('open'); }")
-    page.evaluate("() => openTrainerInPanel('oge20', 'oge_part2.html?n=20', 'x')")
+    page.evaluate("([trainer, href]) => openTrainerInPanel(trainer, href, 'x')", [trainer, href])
     page.wait_for_function(f"""() => {{ try {{ const f = {FRAME};
         return f.contentDocument.readyState === 'complete' && typeof f.contentWindow.openTask === 'function'; }}
         catch (e) {{ return false; }} }}""", timeout=20000)
     page.wait_for_timeout(500)
-    page.evaluate(f"() => {FRAME}.contentWindow.eval({json.dumps('openTask(20, ' + json.dumps(pid) + ')')})")
+    page.evaluate(f"([number,pid]) => {FRAME}.contentWindow.openTask(number,pid)", [number, pid])
     page.wait_for_timeout(600)
     n = page.evaluate("() => getCurrentBoard().objects.length")
     page.evaluate("() => document.getElementById('bdTrainersAddBtn').click()")
@@ -96,6 +96,10 @@ def add_fipi20(page, pid):
         setZoom(1, o.points[0].x + o.w / 2, o.points[0].y + o.h / 2, cssW / 2, cssH / 2); }}""")
     page.wait_for_timeout(250)
     return oid
+
+
+def add_fipi20(page, pid):
+    return add_task(page, "oge20", "oge_part2.html?n=20", 20, pid)
 
 
 def st(page, oid):
@@ -236,7 +240,11 @@ def run():
         page.click(sel)
         page.wait_for_timeout(150)
         digit_keys = set("0123456789") | {"back", "check", "close"}
-        check("1. для ввода на доске доступны только цифры", set(pad_keys(page)) == digit_keys)
+        math_keys = digit_keys | {"-", ","}
+        check("1. в математической карточке цифры, минус и запятая", set(pad_keys(page)) == math_keys)
+        for key in ["-", "0", ",", "5"]:
+            tap(page, key)
+        check("1. кнопками введена отрицательная десятичная дробь", page.input_value(sel) == "-0,5")
         geo = page.evaluate(f"""() => {{ const a = document.querySelector('{sel}').getBoundingClientRect(),
             b = document.getElementById('bdAnsPad').getBoundingClientRect();
             return {{ gapBelow: b.top - a.bottom, gapAbove: a.top - b.bottom }}; }}""")
@@ -347,7 +355,7 @@ def run():
         page.tap(sel)
         page.wait_for_timeout(200)
         keys = pad_keys(page)
-        check("6. на планшете цифры и кнопка выбора клавиатуры", set(keys) == digit_keys | {"kbd"})
+        check("6. на планшете математическая раскладка и выбор клавиатуры", set(keys) == math_keys | {"kbd"})
         page.fill(sel, "4±√")
         page.locator(sel).evaluate("el => el.setSelectionRange(el.value.length, el.value.length)")
         page.tap('#bdAnsPad.open button[data-k="7"]')
@@ -372,9 +380,24 @@ def run():
             "el => document.activeElement === el && el.selectionStart === 1 && el.selectionEnd === 3"))
         page.locator(sel2).blur()
         page.tap(sel2)
-        check("6. следующее касание открывает клавиатуру Mathh", set(pad_keys(page)) == digit_keys | {"kbd"})
+        check("6. следующее касание открывает клавиатуру Mathh", set(pad_keys(page)) == math_keys | {"kbd"})
         check("6. системный ввод снова подавлен", page.get_attribute(sel2, "inputmode") == "none")
 
+        # Номер в обществознании и такой же plain в математике получают разные клавиши.
+        society = add_task(page, "soc3", "soc_oge.html?n=3", 3, "CF854B")
+        field = page.locator(f'.bd-task[data-id="{society}"] .bd-task-in').first
+        field.tap()
+        check("6. обществознание №3 сохраняет только цифры", set(pad_keys(page)) == digit_keys | {"kbd"})
+        legacy = page.evaluate("""() => [
+            taskFieldIsMath({gen:{tid:'ege1'}}, {type:'plain'}),
+            taskFieldIsMath({tkey:'fipi:oge:C11111'}, {type:'plain'}),
+            taskFieldIsMath({tkey:'fipi:soc:C11111'}, {type:'plain'}),
+            taskFieldIsMath({tkey:'gen:ege_base:custom'}, {type:'plain'}),
+            taskFieldIsMath({gen:{href:'soc_oge.html?n=3'}}, {type:'num'}),
+            taskFieldIsMath({}, {type:'num'}), taskFieldIsMath({}, {type:'plain'})
+        ]""")
+        check("6. старые карточки распознаются по ключу, адресу или математическому типу", legacy ==
+              [True, True, False, True, False, True, False])
         yn = page.evaluate("""() => {
             const rec = buildTaskOverlay({id:'pad-yesno', task:{kind:'fields',
                 fields:[{id:'ans', type:'yesno'}], hot:{fields:[{x:0, y:0, w:1, h:1}]} }});

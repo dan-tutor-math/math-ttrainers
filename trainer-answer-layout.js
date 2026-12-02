@@ -3,12 +3,20 @@
 (function () {
   'use strict';
   const page = location.pathname.split('/').pop().replace(/(?:_embed)?\.html$/, '');
+  // У математических экзаменов адрес начинается с oge/ege, у других предметов
+  // первым стоит код предмета (например, rus_oge). Вложенные столбики имеют тот же формат.
+  const mathTrainer = /^(?:oge(?:[0-9]|_)|ege_(?:base|prof)$)/.test(page) || [
+    'addition', 'subtraction', 'multiplication', 'division', 'fraction_multiply', 'fraction_divide',
+    'gcd', 'lcm', 'linear', 'quadratic', 'powers', 'percent', 'logarithms', 'trig_equations', 'neg_pos', 'sostav',
+  ].includes(page);
   const space = { k: ' ', label: 'Пробел' };
   const expression = ['/', '√', 'π', '+', '(', ')'];
   const interval = [';', '(', ')', '[', ']', '∞', '∪', '/', '+', '√'];
 
   function layout(decimal, minus, extras = []) {
-    return { decimal, minus, extras };
+    // В списке кратных запятая уже есть среди extras и сразу вставляет пробел.
+    const commaKey = decimal || (mathTrainer && !extras.some(key => key.label === ','));
+    return { decimal: commaKey, minus: minus || mathTrainer, extras };
   }
   const formats = {
     text: 'text',

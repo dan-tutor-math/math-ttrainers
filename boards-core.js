@@ -9497,6 +9497,23 @@ function taskPlace(elm, r){
   elm.style.width = (r.w * 100) + '%'; elm.style.height = (r.h * 100) + '%';
 }
 
+function taskFieldIsMath(obj, field){
+  const catalog = window.MathhCatalog;
+  const subject = catalog?.subjectOf(obj.gen?.tid);
+  if (subject) return subject === 'math';
+
+  // Некоторые сохранённые карточки содержат только ключ банка или адрес страницы.
+  const [kind, source] = String(obj.tkey || '').split(':');
+  if (kind === 'fipi') return ['oge', 'ege', 'egeb'].includes(source);
+  const page = window.TaskKey?.canonPage(obj.gen?.href || (kind === 'gen' ? source : null));
+  if (page && catalog) {
+    return Object.values(catalog.trainers).some(t =>
+      t.subject === 'math' && t.href && TaskKey.canonPage(t.href) === page);
+  }
+  // У старых карточек без источника тип «plain» мог означать номера вариантов.
+  return ['num', 'nums', 'set', 'pairs'].includes(field.type);
+}
+
 function buildTaskOverlay(obj){
   const root = document.createElement('div');
   root.className = 'bd-task';
@@ -9543,8 +9560,12 @@ function buildTaskOverlay(obj){
         taskLiveOut(id, false);
       });
       inp.addEventListener('keydown', (e) => { if (e.key === 'Enter'){ e.preventDefault(); taskCheck(id); } });
-      // Слова набирают буквами, для чисел и номеров вариантов панель показывает цифры.
-      if (window.BoardAnswerPad && !isText) BoardAnswerPad.attach(inp, { onCheck: () => taskCheck(id) });
+      if (window.BoardAnswerPad && !isText) {
+        BoardAnswerPad.attach(inp, {
+          extras: taskFieldIsMath(obj, f) ? ['-', ','] : [],
+          onCheck: () => taskCheck(id)
+        });
+      }
       face.appendChild(inp);
       rec.inputs.push(inp);
     });
