@@ -131,7 +131,9 @@ def visit(browser, base, width):
     nav.get_by_text("Ученики",exact=True).click()
     expect(root.locator("#exRoster button")).to_have_count(47)
     expect(root.locator(".ex-month")).to_be_visible()
-    assert root.locator(".ex-main").evaluate("el=>getComputedStyle(el).getPropertyValue('--ex-tint').trim()")=="44 30 39"
+    # После возврата с доски записи иногда появляются раньше, чем браузер декодирует пейзаж.
+    expect(page.locator("#homeSceneBackdrop img")).to_have_attribute("src","landscape-autumn.webp",timeout=15000)
+    expect(root.locator(".ex-main")).to_have_css("--ex-tint","44 30 39")
     screenshot("students")
     panel=root.locator(".ex-main")
     def geometry():
