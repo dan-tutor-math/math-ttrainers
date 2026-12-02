@@ -40,7 +40,12 @@ body.editing .corner-btn{position:absolute;}
 #lessonPicker{padding:12px;margin-bottom:16px;}
 #lessonPicker:not([hidden]){display:flex;align-items:center;justify-content:center;gap:12px;flex-wrap:wrap;}
 #lessonPicker select{max-width:100%;font:inherit;}
-.ti-btns button.lesson-replace{width:auto;padding-inline:8px;font-size:13px;}
+.ti-btns .bank-icon{width:17px;height:17px;vertical-align:middle;}
+body.editing .tc-pop{background:#f4f7fa;color:#192631;color-scheme:light;border-color:#c3ced7;}
+body.editing .tc-pop button{border-color:#94a3af;}
+body.editing .tc-pop button:hover{border-color:currentColor;}
+body.editing .tc-dot[data-scope="type"]{background-color:var(--muted-2);}
+.ti.bank-target{outline:2px solid var(--ink);outline-offset:-2px;}
 .wlist{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px;}
 .wcard{display:flex;flex-direction:column;gap:8px;margin:0;}
 .wcard .wk{font-size:12px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--muted-2);}
@@ -426,6 +431,7 @@ html.rv-on{overflow:hidden;}
         <div class="cat-head">
           <button class="btn quiet small" id="catBack" hidden>← Тренажёры</button>
           <div class="cat-title" id="catTitle">Тренажёры</div>
+          <button type="button" class="btn quiet small" id="bankCancel" hidden>Отменить замену</button>
           <input class="field cat-search" id="catSearch" placeholder="Поиск">
         </div>
         <div class="cat-list" id="catList"></div>
@@ -749,7 +755,7 @@ async function route(){
     }
     E.dirty = false;
   }
-  homework = null; manualSlot = null;
+  setManualSlot(null); homework = null;
   $('lessonNotice').hidden = true;
   if (what === 'lesson' && id){
     await openLesson(id, token);
@@ -1136,7 +1142,14 @@ function taskRow(b, i, tasks, isMaster, num, inSeries){
     else if (b._gen === 'fail') note = '<div class="ti-gen fail">Не получилось создать задание' + (inSeries && b._why ? ': ' + esc(b._why) : '') + ' — нажмите ⟳</div>';
     else if (b.same) note = '<div class="ti-gen same">У этого задания других чисел нет (одно задание или один прототип) — оно такое же, как в варианте 1</div>';
     else if (b._up && !inSeries) note = '<div class="ti-up">Картинка ещё загружается…</div>';
-    if (b._lessonNote) note += '<div class="ti-gen same">' + esc(b._lessonNote) + '</div>';
+    if (b._lessonNote){
+      // В сохранённых работах и черновиках осталась прежняя подпись конструктора.
+      const label = ['Из конструктора · тип встречался, точные числа известны только для записанных вариантов',
+        'Из конструктора · тот же тип, другой вариант'].includes(b._lessonNote)
+        ? 'Другой пример того же типа · из конструктора' : b._lessonNote;
+      const repeat = /встречал|было в домашней/i.test(label);
+      note += '<div class="ti-gen' + (repeat ? ' same' : '') + '">' + esc(label) + '</div>';
+    }
     if (b.theory) note = '<div class="ti-theory">📘 с теорией к заданию</div>' + note;
     if (b.series && !busy) note += seriesSrcNote(b, inSeries);
     const cardUi = isCard(b) && !busy;
@@ -1165,7 +1178,14 @@ function taskRow(b, i, tasks, isMaster, num, inSeries){
     const rr = el.querySelector('[data-a="rr"]');
     rr.disabled = busy;
     if (isMaster && b._lessonItem && homework){
-      rr.classList.add('lesson-replace'); rr.textContent = 'Заменить'; rr.title = 'Подобрать другой вариант этого задания';
+      rr.title = 'Обновить пример этого типа'; rr.setAttribute('aria-label', rr.title);
+      const bank = document.createElement('button');
+      bank.type = 'button'; bank.dataset.a = 'bank'; bank.disabled = busy;
+      bank.title = 'Выбрать замену из банка заданий'; bank.setAttribute('aria-label', bank.title);
+      bank.innerHTML = '<svg class="bank-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="3.5" y="4" width="7.5" height="7.5" rx="1.8"/><rect x="13" y="4" width="7.5" height="7.5" rx="1.8"/><rect x="3.5" y="13.5" width="7.5" height="6.5" rx="1.8"/><rect x="13" y="13.5" width="7.5" height="6.5" rx="1.8"/></svg>';
+      rr.after(bank);
+      bank.onclick = () => openLessonBank(b);
+      el.classList.toggle('bank-target', manualSlot === b);
       rr.addEventListener('click', () => replaceLesson(b));
     } else rr.addEventListener('click', () => reroll(b));
     if (inSeries){
@@ -1182,7 +1202,7 @@ function taskRow(b, i, tasks, isMaster, num, inSeries){
         up.addEventListener('click', () => moveUnit(tasks, i, 1, -1));
         down.addEventListener('click', () => moveUnit(tasks, i, 1, 1));
       }
-      el.querySelector('[data-a="rm"]').addEventListener('click', () => { tasks.splice(i, 1); markDirty(); renderTasks(); renderVariants(); });
+      el.querySelector('[data-a="rm"]').addEventListener('click', () => { if (manualSlot === b) setManualSlot(null); tasks.splice(i, 1); markDirty(); renderTasks(); renderVariants(); });
     }
     return el;
 }
@@ -1273,7 +1293,7 @@ function cleanBlock(b){
 }
 
 /* ── каталог и тренажёр в кадре ── */
-let openTid = null, openHref = null;
+let openTid = null, openHref = null, manualSlot = null, bankPreview = null;
 function renderCatalog(q){
   // разделы и переключатель предмета — общие с панелью досок (trainer-tasks.js)
   const html = ttPanelView(q).map(g =>
@@ -1294,7 +1314,28 @@ $('catList').addEventListener('click', e => {
   if (b.dataset.vid){ openVideos(); return; }
   openTrainer(b.dataset.id, b.dataset.href, b.dataset.name);
 });
-function openTrainer(id, href, name){
+function setBankPreview(prepare){
+  // Смена строки или закрытие банка отменяет старый обработчик загрузки кадра.
+  const frame = $('trFrame');
+  bankPreview = prepare;
+  frame.onload = null;
+  if (!adding){
+    $('frameCover').hidden = !prepare;
+    $('addBtn').disabled = $('refreshBtn2').disabled = !!prepare;
+  }
+  if (!prepare) return;
+  $('frameCoverText').textContent = 'Открываем пример…';
+  $('batchStop').hidden = true;
+  frame.onload = async () => {
+    if (frame.contentWindow.location.href === 'about:blank') return;
+    frame.onload = null;
+    try { await prepare(frame.contentWindow); }
+    catch { if (bankPreview === prepare) toast('Не удалось открыть пример. Выберите его в банке.'); }
+    finally { if (bankPreview === prepare) setBankPreview(null); }
+  };
+}
+function openTrainer(id, href, name, prepare = null){
+  setBankPreview(prepare);
   openTid = id; openHref = href;
   $('vidList').hidden = true;
   $('catTitle').textContent = name;
@@ -1333,6 +1374,7 @@ function syncFrameAppearance(){
 window.addEventListener('mathh-accent-change', syncFrameAppearance);
 $('trFrame').addEventListener('load', () => { if (openTid) syncFrameTrainer(); syncFrameAppearance(); pushPickToFrame(); });
 function closeTrainer(){
+  setBankPreview(null);
   openTid = null; openHref = null;
   $('catTitle').textContent = 'Тренажёры';
   $('catBack').hidden = true; $('catSearch').hidden = false;
@@ -1555,7 +1597,20 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
 function clampCount(v){ const n = Math.round(Number(v)); return n >= 1 ? Math.min(n, COUNT_MAX) : 1; }
 let addCount = 1;
 try { addCount = clampCount(localStorage.getItem('works:addCount')); } catch (e) {}
+function setManualSlot(slot){
+  setBankPreview(null);
+  manualSlot = slot;
+  $('bankCancel').hidden = !slot;
+  $('wkTasks').querySelectorAll('.ti').forEach(row => row.classList.toggle('bank-target', !!slot && row.dataset.id === slot.id));
+  renderAddCount();
+}
+$('bankCancel').onclick = () => setManualSlot(null);
 function renderAddCount(){
+  $('addCountBox').hidden = $('addPos').hidden = !!manualSlot;
+  if (manualSlot){
+    $('addBtn').textContent = 'Заменить выбранное задание';
+    return;
+  }
   $('addCount').value = addCount;
   $('cntMinus').disabled = addCount <= 1;
   $('cntPlus').disabled = addCount >= COUNT_MAX;
@@ -1598,7 +1653,8 @@ class SeenTasks {
   add(k){ if (k.a) this.a.add(k.a); if (k.b) this.b.add(k.b); }
 }
 async function addFromFrame(){
-  if (adding || !openTid) return;
+  if (adding || bankPreview || !openTid) return;
+  const target = manualSlot, targetWork = E.blocks;
   if (!syncFrameTrainer()){ toast('В кадре не тренажёр — выберите тренажёр в каталоге'); return; }
   const fr = $('trFrame');
   let win, doc;
@@ -1606,12 +1662,15 @@ async function addFromFrame(){
   if (!doc){ toast('Не удалось получить доступ к тренажёру'); return; }
   const all = collectTrainerCaptureNodes(doc, openTid);
   const thNode = all.find(n => n.el.id === 'theoryContent') || null;
-  const nodes = all.filter(n => n !== thNode);
+  const taskNodes = all.filter(n => n !== thNode);
+  const nodes = target ? taskNodes.slice(0, 1) : taskNodes;
+  if (target) taskNodes.slice(1).forEach(n => n.restore?.());
   if (!nodes.length){ all.forEach(n => { if (n.restore) n.restore(); }); toast('Откройте задание в тренажёре — на экране выбора его ещё нет'); return; }
   adding = true;
   $('addBtn').disabled = true; $('refreshBtn2').disabled = true; $('addCount').disabled = true;
   $('cntMinus').disabled = true; $('cntPlus').disabled = true;
-  const want = addCount;
+  const want = target ? 1 : addCount;
+  const selectedAt = target && win.__trainerCatalog?.current?.();
   const coverText = n => { $('frameCoverText').textContent = want > 1 ? 'Снимаю задание ' + n + ' из ' + want + '…' : 'Снимаю задание…'; };
   coverText(1);
   batchStopped = false; $('batchStop').disabled = false; $('batchStop').hidden = want <= 1;
@@ -1695,6 +1754,10 @@ async function addFromFrame(){
     console.error('[работы] снимок задания не получился', err);
   } finally {
     // вниз — по порядку в конец; вверх — пакет целиком в начало, в своём порядке
+    if (target && (manualSlot !== target || E.blocks !== targetWork || !E.blocks.includes(target))){
+      fresh.length = 0; added = 0; stopReason = 'cancelled';
+      if (manualSlot === target) setManualSlot(null);
+    }
     if (fresh.length && homework){
       const usable = [];
       for (const block of fresh) if (homeworkManual(block, homework.env, [...E.blocks, ...usable])) usable.push(block);
@@ -1703,9 +1766,15 @@ async function addFromFrame(){
       if (!added) stopReason = 'lesson-repeat';
     }
     if (fresh.length){
-      if (manualSlot && E.blocks.includes(manualSlot)){
-        E.blocks.splice(E.blocks.indexOf(manualSlot), 1, ...fresh);
-        manualSlot = null;
+      if (target){
+        const block = fresh[0];
+        const item = { key:block.tkey || 'recipe:' + block.tid, page:block.tid,
+          proto:selectedAt?.proto || block.exact?.curMode, n:selectedAt?.n, recipe:block.gen };
+        if (homework.env.groupFor(item)) delete item.recipe;
+        Object.assign(block, { id:target.id, mode:target.mode || 'exam', name:sourceName(item, homework.env), _lessonItem:item });
+        uploads.delete(target.id);
+        E.blocks.splice(E.blocks.indexOf(target), 1, block);
+        setManualSlot(null);
       } else if (addPos === 'start') E.variants[0].blocks.unshift(...fresh);
       else E.variants[0].blocks.push(...fresh);
     }
@@ -1720,10 +1789,14 @@ async function addFromFrame(){
       stop: 'остановлено', noanswer: 'у следующего задания нет ответа для проверки', notask: 'тренажёр перестал показывать задание' }[stopReason];
     const sk = skippedSolved ? ' (пропущено решённых: ' + skippedSolved + ')' : '';
     if (why && added < want) toast('Добавлено ' + added + ' из ' + want + ': ' + why + sk, 6000);
+    else if (target) toast('Задание заменено');
     else toast((added === 1 ? 'Задание добавлено' + (E.variants.length > 1 ? ' во все варианты' : '') : 'Добавлено заданий: ' + added) + sk);
-    const list = $('wkTasks'); const edge = addPos === 'start' ? list.firstElementChild : list.lastElementChild;
+    const list = $('wkTasks'); const edge = target ? list.querySelector('[data-id="' + CSS.escape(target.id) + '"]')
+      : addPos === 'start' ? list.firstElementChild : list.lastElementChild;
     if (edge && E.cur === 0) edge.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
     fresh.forEach(b => uploadBlock(b).catch(() => {}));
+  } else if (stopReason === 'cancelled'){
+    return;
   } else if (stopReason === 'lesson-repeat'){
     toast('Этот пример уже был на уроке или в черновике. Выберите другой.');
   } else if (skippedSolved){
@@ -3834,7 +3907,7 @@ async function tplAdvance(){
 
 /* Домашняя по уроку использует те же блоки, ответы и сохранение, что любая работа. */
 const HW = window.LessonHomework;
-let homework = null, lessonRoute = 0, manualSlot = null;
+let homework = null, lessonRoute = 0;
 
 function lessonPicker(){
   const list = HW.lessons(user.id), box = $('lessonPicker');
@@ -4049,7 +4122,11 @@ async function replaceLesson(b){
   try {
     const next = await chooseLessonBlock(b, h.env, E.blocks);
     if (h !== homework || !E.blocks.includes(b)) return;
-    if (next) E.blocks.splice(E.blocks.indexOf(b), 1, next);
+    if (next) {
+      if (manualSlot === b) setManualSlot(null);
+      uploads.delete(b.id);
+      E.blocks.splice(E.blocks.indexOf(b), 1, next);
+    }
     else if (b.optional) { b.optional = false; b._lessonNote = 'Нужна ручная замена'; }
     else { toast('Другого подходящего варианта нет'); return; }
     markDirty(); renderTasks();
@@ -4071,9 +4148,37 @@ function homeworkManual(block, env, existing){
   }
   return true;
 }
+function openLessonBank(b){
+  const h = homework;
+  if (!h || adding || saving) return;
+  const item = b._lessonItem, group = h.env.groupFor(item);
+  const tr = group ? trainerOf(group.slug, group.n) :
+    TRAINERS_PANEL_GROUPS.flatMap(g => g.items).find(t => t.id === (b.tid || item.recipe?.tid || item.page));
+  setManualSlot(b);
+  if (!tr) closeTrainer();
+  else {
+    const tid = tr.tid || tr.id;
+    const prepare = async win => {
+      const doc = win.document;
+      const next = await chooseLessonBlock(b, h.env, E.blocks);
+      if (bankPreview !== prepare || doc !== win.document || h !== homework) return;
+      const at = next?.gen?.at;
+      if (at || (!next && group)){
+        const res = await win.__trainerCatalog?.openAt(at?.proto ?? group.proto.id, at?.pos ?? 0, at?.n ?? group?.n);
+        if (!res?.ok) throw new Error('Тип недоступен');
+        if (typeof win.render === 'function') win.render();
+      } else if (next?.exact && typeof win.tsApplyState === 'function') win.tsApplyState(next.exact);
+      else if (next?.gen || b.gen) await genShowSameInFrame(win, next?.gen || b.gen);
+      if (!next && bankPreview === prepare) toast('Выберите другой пример в банке.');
+    };
+    openTrainer(tid, tr.href, trainerName(tid), prepare);
+  }
+  $('catTitle').scrollIntoView({block:'nearest'});
+}
 function lessonSlotRow(b, i){
   const row = document.createElement('div');
   row.className = 'ti'; row.dataset.id = b.id;
+  row.classList.toggle('bank-target', manualSlot === b);
   const text = b.optional ? 'Было на доске без отметки решения' : b._lessonNote || 'Автоматической замены нет';
   row.innerHTML = '<span class="ti-num">·</span><div><strong>' + esc(b.name) + '</strong><p>' + esc(text) +
     '</p><button class="btn small" data-pick></button> <button class="btn quiet small" data-remove>Убрать</button></div>';
@@ -4081,14 +4186,10 @@ function lessonSlotRow(b, i){
   pick.textContent = b.optional ? 'Включить' : 'Выбрать замену';
   pick.onclick = () => {
     if (b.optional) { replaceLesson(b); return; }
-    manualSlot = b;
-    const group = homework.env.groupFor(b._lessonItem);
-    const tr = group && trainerOf(group.slug, group.n);
-    if (tr) openTrainer(tr.tid, tr.href, trainerName(tr.tid)); else closeTrainer();
-    $('catTitle').scrollIntoView({ block:'center' });
-    toast('Выберите задание и нажмите «Добавить в работу»');
+    openLessonBank(b);
   };
   row.querySelector('[data-remove]').onclick = () => {
+    if (manualSlot === b) setManualSlot(null);
     E.blocks.splice(i, 1); markDirty(); renderVariants(); renderTasks();
   };
   return row;

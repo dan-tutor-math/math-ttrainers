@@ -31,7 +31,8 @@ def check_browser(engine):
         if (t.correctIndex !== i % 4) throw Error('Не собрана история всех номеров ответа');
         const recipe = {kind:'state', tid:'oge13', snap};
         const answer = StudentMemory.lessonAnswer({kind:'choice', n:t.options.length, correct:t.correctIndex});
-        StudentMemory.record('gen:oge13:'+mode, i === 4 ? 'board' : 'ok', {source:'board', recipe, answer});
+        StudentMemory.record('gen:oge13:'+mode, 'board', {source:'board', recipe, answer});
+        if (i !== 4) StudentMemory.record('gen:oge13:'+mode, 'ok', {source:'board', recipe, answer});
         originals.push(t.prompt);
       }
       const id = report.studentId + ':' + report.reportId;
@@ -67,6 +68,63 @@ def check_browser(engine):
     changed = blocks()
     assert before[0]["id"] == changed[0]["id"]
     verify(changed, ["S1", "S1", "S3", "S3", "L1", "K1"], lesson["originals"])
+    # Старая подпись уже лежит в черновике. История по ключу gen относится ко всему типу.
+    row = page.locator("#wkTasks .ti").nth(2)
+    page.evaluate("""() => {
+      __works.E.blocks[2]._lessonNote = 'Из конструктора · тип встречался, точные числа известны только для записанных вариантов';
+      __works.renderTasks();
+    }""")
+    expect(row).to_contain_text('Другой пример того же типа')
+    expect(row).not_to_contain_text('точные числа известны')
+    for theme in ['dark', 'light']:
+        page.evaluate("theme => document.documentElement.dataset.theme = theme", theme)
+        row.get_by_role("button", name="История заданий этого типа").click()
+        popup = page.locator('.tc-pop')
+        expect(popup).to_contain_text('История заданий этого типа')
+        expect(popup).to_contain_text('На доске')
+        expect(popup).to_contain_text('Решали')
+        assert popup.evaluate(r"""el => {
+          const lum = rgb => {
+            const c = rgb.match(/\d+/g).slice(0, 3).map(v => {
+              const x = Number(v) / 255; return x <= .04045 ? x/12.92 : ((x+.055)/1.055)**2.4;
+            });
+            return .2126*c[0] + .7152*c[1] + .0722*c[2];
+          };
+          const bg = lum(getComputedStyle(el).backgroundColor);
+          return bg > .7 && [el, el.querySelector('button')].every(n => (bg+.05)/(lum(getComputedStyle(n).color)+.05) >= 4.5);
+        }""")
+        page.locator('#wkTitle').click()
+
+    page.evaluate("localStorage.setItem('works:addCount', '7')")
+    page.reload()
+    expect(page.locator("#wkSaved")).to_contain_text("Черновик сохранён")
+    first = page.locator('#wkTasks .ti').first
+    open_bank = 'Выбрать замену из банка заданий'
+    first.get_by_role('button', name=open_bank).click()
+    row.get_by_role('button', name=open_bank).click()
+    page.wait_for_function("""() => !addBtn.disabled && trFrame.contentWindow.__trainerCatalog?.current()?.proto === 'S3'""")
+    assert blocks() == changed
+    expect(page.locator('#addCountBox')).to_be_hidden()
+    page.get_by_role('button', name='Отменить замену').click()
+    expect(page.locator('#addCount')).to_have_value('7')
+    assert blocks() == changed
+
+    row.locator('[data-m=train]').click()
+    row.get_by_role('button', name=open_bank).click()
+    page.wait_for_function("""() => !addBtn.disabled && trFrame.contentWindow.__trainerCatalog?.current()?.proto === 'S3'""")
+    visible = page.evaluate("trFrame.contentWindow.tsGetState().curTask.prompt")
+    assert visible not in lesson["originals"] and visible not in [b["prompt"] for b in changed]
+    page.get_by_role('button', name='Заменить выбранное задание').click()
+    page.wait_for_function("() => bankCancel.hidden && !addBtn.disabled")
+    picked = blocks()
+    assert len(picked) == len(changed) and picked[2]["id"] == changed[2]["id"]
+    assert picked[:2] == changed[:2] and picked[3:] == changed[3:]
+    assert picked[2]["prompt"] == visible and picked[2]["mode"] == 'S3'
+    assert page.evaluate("__works.E.blocks[2].mode") == 'train'
+    expect(row.get_by_role('button', name=open_bank)).to_be_visible()
+    expect(row.get_by_role('button', name='Обновить пример этого типа')).to_be_visible()
+    expect(page.locator('#addCount')).to_have_value('7')
+    changed = picked
     # Отдельно подаём два точных повтора перед свежим условием с тем же номером ответа.
     assert page.evaluate("""async () => {
       const blocks = __works.E.blocks, item = blocks[0]._lessonItem;

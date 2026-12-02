@@ -247,12 +247,12 @@
 .tc-dot[data-last="ok"]{background-color:var(--ok,#2e9e5b);}
 .tc-dot[data-last="bad"]{background-color:#d9822b;}
 .tc-cur{display:flex;align-items:center;gap:6px;margin:4px 0;font:500 12.5px var(--font-ui,system-ui);color:var(--muted-3,#777);}
-.tc-pop{position:fixed;z-index:200;max-width:min(300px,calc(100vw - 24px));background:var(--bg,#fff);color:var(--muted-5,#333);border:1px solid var(--glass-border,#ddd);border-radius:12px;box-shadow:var(--shadow,0 6px 24px rgba(0,0,0,.18));padding:9px 12px;font:500 13px/1.4 var(--font-ui,system-ui);}
+.tc-pop{position:fixed;z-index:200;max-width:min(300px,calc(100vw - 24px));background:var(--bg,#fff);color:var(--pencil,#222);border:1px solid var(--glass-border,#ddd);border-radius:12px;box-shadow:var(--shadow,0 6px 24px rgba(0,0,0,.18));padding:9px 12px;font:500 13px/1.4 var(--font-ui,system-ui);}
 .tc-pop b{display:block;font-weight:600;margin-bottom:3px;}
 .tc-pop .tc-line{display:block;}
 .tc-pop .tc-who{display:block;font-weight:600;margin-top:5px;}
 .tc-pop .tc-none{opacity:.6;}
-.tc-pop button{margin-top:7px;font:500 12.5px var(--font-ui,system-ui);color:var(--muted-5,#333);background:none;border:1px solid var(--glass-border,#ccc);border-radius:8px;padding:3px 9px;cursor:pointer;}
+.tc-pop button{margin-top:7px;font:500 12.5px var(--font-ui,system-ui);color:inherit;background:none;border:1px solid var(--glass-border,#ccc);border-radius:8px;padding:3px 9px;cursor:pointer;}
 .tc-pop button:hover{border-color:var(--ink,#222);}
 .tc-tg{display:inline-flex;align-items:center;gap:2px;margin-right:8px;padding:2px;border:1px solid var(--glass-border,#ddd);border-radius:10px;background:var(--glass-strong,transparent);}
 .tc-tg button{font:500 12px var(--font-ui,system-ui);color:var(--muted-3,#777);background:none;border:0;border-radius:8px;padding:3px 8px;cursor:pointer;white-space:nowrap;}
@@ -285,11 +285,12 @@
     pop.className = 'tc-pop';
     pop.setAttribute('data-tc-pop', '1');
     const add = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; n.textContent = text; pop.appendChild(n); return n; };
+    const typeHistory = dot.dataset.scope === 'type';
     if (!many){
       const one = all.per[0], who = one.who.name || 'ученика';
-      add('b', '', keys.length > 1 ? ('Из ' + keys.length + ' заданий группы были у ' + who) : ('У ' + who + ' это задание уже было'));
+      add('b', '', typeHistory ? 'История заданий этого типа · ' + who : keys.length > 1 ? ('Из ' + keys.length + ' заданий группы были у ' + who) : ('У ' + who + ' это задание уже было'));
       one.lines.forEach(t => add('span', 'tc-line', t));
-      const btn = add('button', '', keys.length > 1 ? 'Забыть эти задания' : 'Забыть это задание');
+      const btn = add('button', '', typeHistory ? 'Забыть историю типа' : keys.length > 1 ? 'Забыть эти задания' : 'Забыть это задание');
       btn.type = 'button'; btn.setAttribute('data-tc-forget', '1');
       btn.onclick = async () => {
         btn.disabled = true;
@@ -306,7 +307,7 @@
     } else {
       // несколько учеников (работа на группу): по строке-заголовку на каждого;
       // «забыть» здесь не даём — непонятно, у кого именно
-      add('b', '', keys.length > 1 ? ('Задания группы (' + keys.length + ') у выбранных учеников') : 'Это задание у выбранных учеников');
+      add('b', '', typeHistory ? 'История заданий этого типа по ученикам' : keys.length > 1 ? ('Задания группы (' + keys.length + ') у выбранных учеников') : 'Это задание у выбранных учеников');
       all.per.forEach(p => {
         const w = add('span', 'tc-who', p.who.name);
         w.setAttribute('data-tc-who', p.who.id);
@@ -339,7 +340,9 @@
     el.setAttribute('data-tc-dot', '1');
     el.setAttribute('role', 'button');
     el.setAttribute('tabindex', '0');
-    el.setAttribute('aria-label', info.per.length > 1 ? 'Задание уже было у кого-то из выбранных учеников' : 'Задание уже было у ученика');
+    const typeHistory = keys.length === 1 && keys[0].startsWith('gen:');
+    if (typeHistory) el.dataset.scope = 'type';
+    el.setAttribute('aria-label', typeHistory ? 'История заданий этого типа' : info.per.length > 1 ? 'Задание уже было у кого-то из выбранных учеников' : 'Задание уже было у ученика');
     el.dataset.last = info.last || '';
     el._tcKeys = keys;
     el.onmouseenter = () => openPop(el, false);

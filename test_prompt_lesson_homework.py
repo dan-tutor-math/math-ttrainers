@@ -72,6 +72,13 @@ def run():
         assert all(r["k"] not in {"fipi:oge:4F57B2", "fipi:oge:1C4217", "fipi:oge:BEC321"} for r in b[:3])
         assert b[3]["type"] == "lesson-slot" and 'конструктора' in b[4]["note"], b
         assert '2 мая' in b[5]["note"] and b[6]["type"] == 'lesson-slot', b
+        # У банка ФИПИ слева открывается свободное место именно исходного прототипа.
+        ed.locator("#wkTasks [data-a=bank]").first.click()
+        ed.wait_for_function("() => !addBtn.disabled && trFrame.contentWindow.__trainerCatalog?.current()?.proto === 'p1'")
+        fipi = ed.evaluate("trFrame.contentWindow.__trainerCatalog.current().fipi")
+        assert fipi and 'fipi:oge:' + fipi not in {r['k'] for r in b}
+        ed.click("#bankCancel")
+        assert blocks() == b
         ed.locator("#wkTasks [data-a=rr]").first.click()
         ed.wait_for_function("k => __works.E.blocks[0].tkey !== k", arg=b[0]["k"])
         assert blocks()[1:] == b[1:]
@@ -149,6 +156,12 @@ def run():
         assert task['pid'] == original['pid'] and task['lvl'] == original['lvl']
         assert task['text'] != original['text'] or task['fields'] != original['fields']
         assert 'конструктора' in state[0][2]
+
+        generated.locator("#wkTasks [data-a=bank]").click()
+        generated.wait_for_function("() => !addBtn.disabled && trFrame.contentWindow.tsGetState?.().task?.pid === 'parts'")
+        preview = generated.evaluate("trFrame.contentWindow.tsGetState().task")
+        assert preview['lvl'] == original['lvl'] and preview != task
+        generated.click("#bankCancel")
 
         # Старый отчёт без списка конкретных вариантов — восстановление по времени.
         old = ed.evaluate("""([owner,studentId]) => {

@@ -166,9 +166,7 @@
         }
         if (env.pastSignatures.has(answerSig)) continue;
         if (block.tkey?.startsWith('fipi:') && prior.has(norm(block.tkey))) continue;
-        const typeSeen = prior.has(norm(block.tkey));
-        return { block, note:typeSeen ? 'Из конструктора · тип встречался, точные числа известны только для записанных вариантов'
-          : 'Из конструктора · тот же тип, другой вариант' };
+        return { block, note:'Другой пример того же типа · из конструктора' };
       }
     }
     const repeat = options[0];
