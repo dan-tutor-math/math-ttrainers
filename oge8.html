@@ -2157,7 +2157,10 @@ els.prevTypeBtn.onclick = guardStudentAction('switchTask', ()=>navigateType(-1))
 els.nextTypeBtn.onclick = guardStudentAction('switchTask', ()=>navigateType(1));
 els.refreshBtn.onclick = guardStudentAction('refreshAll', () => { if (curSubMode === 'exam' || curSubMode === 'practice') nextBatchAll(); });
 // задача 54: «◀ Предыдущее / Следующее задание ▶» рядом с типами и «Все типы» в углу
-if (window.TaskNav) TaskNav.mount({ key: () => curMode, next: () => newTask(), current: () => curTask });
+if (window.TaskNav) TaskNav.mount({
+  page: 'oge8', key: () => curMode, next: () => newTask(), current: () => curTask,
+  modes: ALL_MODES,
+});
 
 els.basketAddBtn = document.getElementById('basketAddBtn');
 els.basketAddBtn.onclick = () => {
@@ -2201,6 +2204,7 @@ els.tabExam.onclick = () => switchSubMode('exam');
 els.refreshInlineBtn.onclick = guardStudentAction('refreshOne', newTask);
 
 function renderCurrentTask() {
+  window.TaskNav?.sync();
   window.scrollTo(0, 0);
   els.questionPanel.style.display = 'block';
   els.questionPromptText.innerHTML = curTask.prompt;
@@ -2478,9 +2482,9 @@ function syncAddedSolutionUI(){
 }
 let addRailOpen = false; // Промпт №32: развёрнута ли боковая колонка добавления
 
-function genAddedTask(){
+function genAddedTask(selected){
   const m = curMode === 'random' ? pick(RANDOM_MODES.filter(m=>!m.fipiOnly || !window.FipiMix || FipiMix.filter().fipi)) : ALL_MODES.find(x => x.id === curMode);
-  return { task: genUnique(m), answered: false, hadWrongPick: false, solutionRevealed: false };
+  return { task: selected || genUnique(m), answered: false, hadWrongPick: false, solutionRevealed: false };
 }
 // «В подборку» работает на трёх уровнях: личная кнопка у КАЖДОЙ карточки (включая первую) —
 // добавляет только её; общая 📥 в шапке и иконка 📥 в панели добавления — обе разом добавляют
@@ -2570,6 +2574,9 @@ function makeAddedCardEl(bt, idx){
   const submit = () => submitAddedAnswer(+div.dataset.idx);
   div.querySelector('.added-check-btn').onclick = submit;
   inp.addEventListener('keydown', e => { if (e.key === 'Enter') submit(); });
+  TaskNav.mountCard(div.querySelector('.added-refresh-btn'), bt.task, selected => {
+    guardStudentAction('refreshOne', () => refreshAddedTask(+div.dataset.idx, selected))();
+  });
   div.querySelector('.added-refresh-btn').onclick = guardStudentAction('refreshOne', () => refreshAddedTask(+div.dataset.idx));
   div.querySelector('.added-remove-btn').onclick = guardStudentAction('deleteTask', () => removeAddedTask(+div.dataset.idx));
   const solutionBtn = div.querySelector('.added-solution-btn');
@@ -2633,12 +2640,13 @@ function clearAddedTasks(){
   addedTasks = [];
   renderAddedList();
 }
-function refreshAddedTask(idx){
+function refreshAddedTask(idx, selected){
   const bt = addedTasks[idx];
   if (!bt) return;
   const card = els.tasksColumnsWrap.querySelector(`.added-task-card[data-idx="${idx}"]`);
   snapshotAndClear('single', card);
-  addedTasks[idx] = genAddedTask();
+  addedTasks[idx] = genAddedTask(selected);
+  TaskNav.replaceCard(bt.task, addedTasks[idx].task);
   const card2 = els.tasksColumnsWrap.querySelector(`.added-task-card[data-idx="${idx}"]`);
   if (card2) card2.replaceWith(makeAddedCardEl(addedTasks[idx], idx));
   else renderAddedList();

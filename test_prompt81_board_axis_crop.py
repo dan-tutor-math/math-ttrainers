@@ -8,11 +8,14 @@
   2. Рамка обрезки в предпросмотре подвижная: внутри — перенос целиком (и
      упирается в край картинки), за край — тянется одна сторона, за угол —
      две, мимо рамки — новая; на доску ложится вырезанный кусок нужного размера.
-  3. «Координатная прямая» рядом с «Прямой»: протяжкой, сразу со стрелкой и
+  3. «Координатная прямая» из настроек «Прямой» и из «Дополнительно»: протяжкой, сразу со стрелкой и
      делениями через клетку, ноль у середины, подписи вкл/выкл; в панели —
      клеток в единичном отрезке и нумерация, меняют и только что начерченную;
      ручка нуля двигает деления, конец — нет; настройки и прямая переживают
      перезагрузку; работает и в заметках справочной панели; нет ошибок JS.
+  4. «Дополнительно» открывается над доком; плоскость строит связанные оси,
+     таблица вставляется в поле доски и редактируется. Проверяем режимы
+     нумерации, прозрачность таблицы и изменение размеров мышью.
 
 Запуск: python3 test_prompt81_board_axis_crop.py (сервер поднимается сам).
 """
@@ -114,6 +117,10 @@ def reload_board(page):
 
 
 def pick_tool(page, t):
+    if t in ("axis", "plane"):
+        page.click("#bdExtraToolsToggle")
+        page.click(f'#bdExtraTools [data-tool="{t}"]')
+        return
     page.click(f'#bdDock .bd-tool[data-tool="{t}"]')
     page.wait_for_timeout(60)
 
@@ -279,10 +286,15 @@ def run():
 
         # ═══ 3. координатная прямая ══════════════════════════════════════════
         page.evaluate("() => { B.objects = []; selectedId = null; cam.x = 0; cam.y = 0; cam.zoom = 1; scheduleRedraw(); }")
-        idx = page.evaluate("""() => { const t = [...document.querySelectorAll('#bdDock .bd-tool[data-tool]')].map(b => b.dataset.tool);
-                               return [t.indexOf('line'), t.indexOf('axis')]; }""")
-        check("3. кнопка «Координатная прямая» — сразу за «Прямой»", idx[1] == idx[0] + 1, str(idx))
-        pick_tool(page, "axis")
+        pick_tool(page, "pen")
+        check("3. у пера нет заливки и прилипания", not page.is_visible("#toggleFill") and not page.is_visible("#toggleSnap"))
+        pick_tool(page, "quad")
+        check("3. у прямоугольника доступны заливка и прилипание", page.is_visible("#toggleFill") and page.is_visible("#toggleSnap"))
+        pick_tool(page, "line")
+        check("3. у прямой нет заливки", not page.is_visible("#toggleFill"))
+        check("3. координатная прямая сразу за двусторонней стрелкой",
+              page.is_visible("#toggleArrowBoth + #lineAxisTool"))
+        page.click("#lineAxisTool")
         check("3. в панели инструмента — клеток в единичном отрезке и нумерация",
               page.is_visible("#bdAxisField") and page.is_visible("#toggleAxisNums")
               and page.inner_text("#axisCellsVal").strip() == "1"
@@ -378,6 +390,164 @@ def run():
             const o = shapeFromDrag(sd, 1);
             return o && o.axis && o.axis.nums === false && o.axis.step === 24 && o.axis.z === 72; } catch (e) { return 'err ' + e; } }""")
         check("3. протяжка общая с заметками (shapeFromDrag), параметры из самой протяжки", rf is True, str(rf))
+
+        # ═══ 4. дополнительные инструменты ════════════════════════════════
+        page.click("#bdExtraToolsToggle")
+        pop = page.locator("#bdExtraTools")
+        check("4. меню содержит таблицу и обе координатные конструкции",
+              [t.strip() for t in pop.get_by_role("button").all_text_contents()] ==
+              ["Таблица", "Координатная плоскость", "Координатная прямая"])
+        page.wait_for_function("""() => document.querySelector('#bdExtraTools').getBoundingClientRect().bottom
+                                  < document.querySelector('#bdDock').getBoundingClientRect().top""")
+        page.keyboard.press("Escape")
+        check("4. Escape закрывает меню", not pop.is_visible())
+        pick_tool(page, "plane")
+        check("4. у плоскости шаг делений и отдельный выбор подписей",
+              page.is_visible("#bdAxisField") and page.is_visible("#bdPlaneLabelMode") and not page.is_visible("#toggleAxisNums"))
+        page.evaluate("() => { cam.x = cam.y = 0; cam.zoom = 1; curSnap = true; scheduleRedraw(); }")
+        before = len(objs(page))
+        a = w2s(page, 680, 625)
+        b = w2s(page, 385, 340)
+        page.mouse.move(*a)
+        page.mouse.down()
+        page.mouse.move(*b)
+        check("4. обе оси видны в предпросмотре",
+              page.evaluate("() => shapeDrag.type === 'plane' && planeAxesFromDrag(shapeDrag, cam.zoom).length === 2"))
+        page.mouse.up()
+        axes = objs(page)[before:]
+        origins = page.evaluate("() => B.objects.slice(-2).map(axisZeroPoint)")
+        check("4. плоскость имеет две сгруппированные оси, общее начало и шаг",
+              len(axes) == 2 and axes[0]["groupId"] == axes[1]["groupId"]
+              and [o["axis"]["label"] for o in axes] == ["x", "y"]
+              and all(o["arrowEnd"] and o["axis"]["step"] == 48 for o in axes)
+              and origins[0] == origins[1]
+              and axes[0]["points"][0]["x"] < axes[0]["points"][1]["x"]
+              and axes[1]["points"][0]["y"] > axes[1]["points"][1]["y"])
+        page.click("#undoBtn")
+        check("4. обе оси отменяются одним действием", len(objs(page)) == before)
+        page.click("#redoBtn")
+        check("4. обе оси возвращаются одним действием", len(objs(page)) == before + 2)
+        reload_board(page)
+        check("4. плоскость переживает перезагрузку", objs(page)[-2:] == axes)
+        pick_tool(page, "select")
+        zero = origins[0]
+        page.mouse.click(*w2s(page, zero["x"] + 60, zero["y"]))
+        modes = page.locator("#bdPlaneLabelMode")
+        modes.wait_for()
+        texts = """() => {
+          const c = document.createElement('canvas').getContext('2d'), labels = [];
+          c.fillText = text => labels.push(text);
+          for (const o of B.objects.slice(-2)) renderObject(c, o, { x: 0, y: 0, zoom: 1 });
+          return labels;
+        }"""
+        check("4. полные подписи содержат положительные и отрицательные числа", "−2" in page.evaluate(texts))
+        modes.select_option("unit")
+        check("4. в минимальном виде один ноль, две единицы и названия осей",
+              page.evaluate(texts) == ["0", "1", "x", "1", "y"])
+        modes.select_option("off")
+        check("4. режим без чисел сохраняет подписи x и y", page.evaluate(texts) == ["x", "y"])
+        page.click("#undoBtn")
+        check("4. один шаг отмены возвращает минимальный вид обеих осей",
+              page.evaluate(texts) == ["0", "1", "x", "1", "y"])
+        reload_board(page)
+        check("4. режим подписей обеих осей сохраняется", page.evaluate(texts) == ["0", "1", "x", "1", "y"])
+        labels_layout = page.evaluate("""() => {
+          const measure = unitOnly => {
+            const c = document.createElement('canvas').getContext('2d'), ticks = new Map(), labels = [];
+            c.lineWidth = 2;
+            c.lineTo = (x,y) => ticks.set(x,y);
+            c.fillText = (text,x,y) => {
+              if (text === '0' || text === 'x') return;
+              const glyph = c.measureText(text);
+              labels.push({ text, centered: c.textAlign === 'center' && ticks.has(x),
+                            clear: y - glyph.actualBoundingBoxAscent > ticks.get(x) + c.lineWidth / 2,
+                            size: parseFloat(c.font), tick: ticks.get(x) - 80 });
+            };
+            drawAxisDecor(c, { x: 16, y: 80 }, { x: 250, y: 80 },
+                          { label: 'x', step: 24, cells: 1, z: 96, nums: true, unitOnly }, 1);
+            return labels;
+          };
+          return { full: measure(false), unit: measure(true) };
+        }""")
+        check("4. цифры оси x, включая отрицательные, по центру делений и с зазором",
+              any(label["text"].startswith("−") for label in labels_layout["full"])
+              and all(label["centered"] and label["clear"] and near(label["size"], 13 / 1.5)
+                      for label in labels_layout["full"] + labels_layout["unit"]), str(labels_layout))
+        check("4. штрих единицы в минимальном режиме короче",
+              len(labels_layout["unit"]) == 1 and labels_layout["unit"][0]["text"] == "1"
+              and labels_layout["unit"][0]["tick"] < labels_layout["full"][0]["tick"], str(labels_layout))
+
+        page.click("#bdExtraToolsToggle")
+        page.click("#bdInsertTable")
+        editor = page.locator(".bx-ed-in")
+        editor.wait_for()
+        style = page.get_by_label("Вид таблицы")
+        check("4. при редактировании настройки таблицы снизу",
+              style.is_visible() and page.locator(".bx-table-bar").bounding_box()["y"] > 650)
+        style.select_option("transparent")
+        editor.wait_for()
+        check("4. у новой прозрачной таблицы все ячейки пустые",
+              not editor.inner_text().strip()
+              and page.evaluate("() => B.objects.at(-1).cells.every(row => row.every(cell => bxPlainText(cell.text) === ''))"))
+        style.select_option("header")
+        editor.fill("Скорость")
+        style.select_option("transparent")
+        editor.wait_for()
+        check("4. переключение вида сохраняет текущую ячейку и её текст", editor.inner_text() == "Скорость")
+        editor.press("Escape")
+        table = objs(page)[-1]
+        check("4. таблица вставлена как обычная таблица доски",
+              table["type"] == "table" and table["tableStyle"] == "transparent"
+              and len(table["rows"]) == len(table["cols"]) == 3 and not pop.is_visible())
+        context_menu = page.locator("#bdCtxMenu")
+        check("4. меню действий не перекрывает таблицу при выделении", not context_menu.is_visible())
+        page.get_by_role("button", name="Действия с таблицей").click()
+        check("4. действия открываются отдельной кнопкой", context_menu.is_visible())
+        page.keyboard.press("Escape")
+        check("4. Escape закрывает меню действий, сохраняя настройки таблицы", not context_menu.is_visible() and style.is_visible())
+        pixels = """() => {
+          const o = B.objects.at(-1), p = o.points[0], L = bxTableLayout(o);
+          const cv = document.createElement('canvas'); cv.width = Math.ceil(L.size.w) + 16; cv.height = Math.ceil(L.size.h) + 16;
+          const c = cv.getContext('2d');
+          const prev = activeCam;
+          activeCam = { x: p.x - 8, y: p.y - 8, zoom: 1 };
+          try { renderObject(c, o, activeCam); } finally { activeCam = prev; }
+          const alpha = (x, y) => c.getImageData(Math.round(x) + 8, Math.round(y) + 8, 1, 1).data[3];
+          const midX = L.colX[1] + 20, midY = L.rowY[1] + 12;
+          return [alpha(midX, midY), alpha(0, midY), alpha(midX, 0), alpha(L.colX[1], midY), alpha(midX, L.rowY[1])];
+        }"""
+        ink = page.evaluate(pixels)
+        check("4. в прозрачном виде только внутренние линии", ink[:3] == [0, 0, 0] and all(ink[3:]), str(ink))
+        style.select_option("header")
+        check("4. цветной вид снова рисует заливку", page.evaluate(pixels)[0] == 255)
+        style.select_option("transparent")
+        page.get_by_role("button", name="Увеличить число строк").click()
+        page.get_by_role("button", name="Увеличить число столбцов").click()
+        grown = objs(page)[-1]
+        check("4. добавление строки и столбца расширяет таблицу в обе стороны",
+              len(grown["rows"]) == len(grown["cols"]) == 4 and grown["w"] > table["w"] and grown["h"] > table["h"])
+        page.get_by_role("button", name="Уменьшить число строк").click()
+        page.get_by_role("button", name="Уменьшить число столбцов").click()
+        check("4. счётчики возвращаются к 3 × 3", page.locator(".bx-table-count output").all_inner_texts() == ["3", "3"])
+        x, y = table["points"][0]["x"], table["points"][0]["y"]
+        dx = x + table["cols"][0]
+        dy = y + table["rows"][0] + table["rows"][1]
+        drag(page, w2s(page, dx, y + table["rows"][0] + 12), w2s(page, dx + 48, y + table["rows"][0] + 12))
+        drag(page, w2s(page, x + 25, dy), w2s(page, x + 25, dy + 24))
+        resized = objs(page)[-1]
+        check("4. протяжка разделителей меняет только соседние столбцы и строки",
+              resized["cols"] == [table["cols"][0] + 48, table["cols"][1] - 48, table["cols"][2]]
+              and resized["rows"] == [table["rows"][0], table["rows"][1] + 24, table["rows"][2] - 24]
+              and resized["w"] == table["w"] and resized["h"] == table["h"], str((resized["cols"], resized["rows"])))
+        corner = w2s(page, x + resized["w"], y + resized["h"])
+        drag(page, corner, (corner[0] + 96, corner[1] + 48))
+        final_table = objs(page)[-1]
+        check("4. угловая ручка меняет ширину и высоту всей таблицы",
+              final_table["w"] > resized["w"] and final_table["h"] > resized["h"])
+        reload_board(page)
+        table = objs(page)[-1]
+        check("4. вид, размеры и текст первой ячейки переживают перезагрузку",
+              table == final_table and table["cells"][0][0]["text"]["paras"][0]["runs"][0]["t"] == "Скорость")
 
         check("нет ошибок JavaScript", not errors, "; ".join(errors[:3]))
         browser.close()

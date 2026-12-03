@@ -443,6 +443,12 @@ def main():
         page.set_viewport_size({"width": 1440, "height": 900})
         check("E2 расписание занимает почти всю доступную ширину", page.locator("#scHost").bounding_box()["width"] >= 1408)
 
+        check("E3 верхний и левый отступы переключателя занятий одинаковы", page.evaluate("""() => {
+          const box = document.querySelector('#scHost').getBoundingClientRect();
+          const modes = document.querySelector('.sc-modes').getBoundingClientRect();
+          return modes.top - box.top === modes.left - box.left && modes.left - box.left < 20;
+        }"""))
+
         # ── F. главная
         page2 = ctx.new_page()
         page2.on("pageerror", lambda e: errors.append("index: " + str(e)))
@@ -457,9 +463,16 @@ def main():
         check("F3 кнопка ведёт на кабинет — в расписание", page2.url.endswith("cabinet.html#/schedule"), page2.url)
 
         settings = page2.get_by_role("link", name="Настройки", exact=True)
-        check("F3а на компьютере настройки подписаны в общей строке",
-              settings.locator("span").is_visible() and not settings.locator("svg").is_visible() and
-              settings.bounding_box()["y"] == page2.locator('#tabs [data-tab="schedule"]').bounding_box()["y"])
+        check("F3а шестерёнка отдельно справа, четыре раздела на одной подложке",
+              settings.evaluate("""el => {
+                const capsule = document.querySelector('#tabs .cab-sections');
+                const boards = document.querySelector('.cab-head [aria-label="Доски"]').getBoundingClientRect();
+                const gear = el.getBoundingClientRect();
+                const icon = getComputedStyle(el, '::after');
+                return !el.textContent.trim() && icon.maskImage !== 'none' && capsule.children.length === 4 &&
+                  capsule.getBoundingClientRect().right < gear.left && boards.top === gear.top &&
+                  boards.height === gear.height && boards.width === gear.width;
+              }"""))
         boards = page2.get_by_role("link", name="Доски", exact=True)
         check("F4 у досок тот же значок, что на главной", boards.locator("use").get_attribute("href") == boards_icon and
               boards.locator("use").evaluate("icon => icon.getBBox().width > 0"))
@@ -489,8 +502,7 @@ def main():
           const home = document.querySelector('[data-workspace-home]').getBoundingClientRect();
           const gear = settings.getBoundingClientRect();
           const row = [...nav.querySelectorAll('a:not([data-tab=settings])')].map(a => a.getBoundingClientRect());
-          return settings.querySelector('svg').getBoundingClientRect().width > 0 &&
-            !settings.querySelector('span').getClientRects().length && gear.top === home.top &&
+          return getComputedStyle(settings, '::after').maskImage !== 'none' && !settings.textContent.trim() && gear.top === home.top &&
             Math.abs(gear.right - nav.getBoundingClientRect().right) <= 1 &&
             row.length === 4 && row.every(r => r.top > gear.bottom && r.top === row[0].top &&
               Math.abs(r.width - row[0].width) < 1 && r.right <= innerWidth);

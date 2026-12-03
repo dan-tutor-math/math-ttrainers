@@ -137,9 +137,8 @@ def test_picker_and_task(browser, F):
     page.click('.mode-card[data-gid="boat"]')
     page.wait_for_timeout(400)
     head = page.inner_text('#taskTitle')
-    # задача 54: как в обществознании — счётчик в шапке, название вида в подзаголовке
-    check("задание: шапка «задание 1 из N», вид — в подзаголовке",
-          head == f"задание 1 из {len(items)}" and g['title'] in page.inner_text('#pageSub'), head)
+    check("задание: название вида и отдельный счётчик примеров",
+          head == g["title"] and page.inner_text(".corner .tn-count") == f"1 из {len(items)}", head)
     m = SRC_RE.search(page.inner_text('#egeQuestion'))
     check("задание: подпись источника", m and m.group(1) == items[0]["fipi"])
     check("задание: единица измерения у поля", page.inner_text('#answerArea .p2-unit') == 'км/ч')
@@ -153,7 +152,8 @@ def test_picker_and_task(browser, F):
     page.click('#answerArea .check-btn')
     page.wait_for_timeout(300)
     check("ответ «… км/ч» засчитан", page.evaluate("S.answered && S.correct && totalSolved === 1"))
-    crit = page.inner_text('#critTable')
+    page.locator('#critSummary').click()
+    crit = ' '.join(page.inner_text('#critTable').split())
     check("разбор: критерии №21 и ответ с единицей",
           'математическая модель' in crit and page.inner_text('#solAnswer').endswith('км/ч'), page.inner_text('#solAnswer'))
     st = page.evaluate("tsGetState()")
@@ -178,9 +178,9 @@ def test_lazy(browser, F):
     page.on("pageerror", lambda e: errors.append(str(e)))
     page.on("request", lambda r: got.append(r.url.rsplit('/', 1)[-1]))
     page.route("https://**/*", lambda route: route.abort())
-    page.goto(f"{BASE}/oge_part2.html?n=23")
+    page.goto(f"{BASE}/oge_part2.html?n=24")
     page.wait_for_timeout(1200)
-    check("раздельно: на №23 файлы №20–№22 не грузятся",
+    check("раздельно: на №24 файлы №20–№23 не грузятся",
           'oge-part2-fipi.js' in got and not any(u.startswith('oge-part2-fipi2') for u in got), str([u for u in got if 'fipi' in u]))
     p = F["tasks"]["21"]["protos"][37]
     page.evaluate("(pid) => window.__examNav.open(21, pid)", p["id"])
@@ -189,7 +189,7 @@ def test_lazy(browser, F):
           'oge-part2-fipi21.js' in got and page.evaluate("curProto.fipi") == p["fipi"], page.evaluate("curProto && curProto.fipi"))
     ctx.close()
     # ученик на другом номере получает снимок с заданием ФИПИ
-    ctx, page, errors2 = new_page(browser, f"{BASE}/oge_part2.html?n=23")
+    ctx, page, errors2 = new_page(browser, f"{BASE}/oge_part2.html?n=24")
     st = {"egeScreen": "task", "egeN": 21, "egePid": p["id"], "curSubMode": "exam", "cards": [], "marks": {}, "yn": {}}
     page.evaluate("(s) => tsApplyState(s)", st)
     page.wait_for_timeout(800)

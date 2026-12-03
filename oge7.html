@@ -2581,7 +2581,10 @@ els.prevTypeBtn.onclick = ()=>navigateType(-1);
 els.nextTypeBtn.onclick = ()=>navigateType(1);
 els.refreshBtn.onclick = newTask;
 // задача 54: «◀ Предыдущее / Следующее задание ▶» рядом с типами и «Все типы» в углу
-if (window.TaskNav) TaskNav.mount({ key: () => curMode, next: () => newTask(), current: () => curTask });
+if (window.TaskNav) TaskNav.mount({
+  page: 'oge7', key: () => curMode, next: () => newTask(), current: () => curTask,
+  modes: MODES,
+});
 
 els.basketAddBtn = document.getElementById('basketAddBtn');
 els.basketAddBtn.onclick = () => {
@@ -2598,6 +2601,7 @@ let taskAnswered = false;   // true, когда решение уже раскр
 let stepsDone = false;      // true, когда все шаги решения пройдены
 
 function renderCurrentTask(){
+  window.TaskNav?.sync();
   els.questionPanel.style.display='block';
   els.questionPromptText.innerHTML = curTask.prompt;
   els.questionNumlineHost.innerHTML = curTask.numline || '';
@@ -3177,6 +3181,7 @@ function tsApplyStateFromPeer(state){
    а не копиями всей страницы в iframe, как было с trainer-multi.js ── */
 if (window.TaskCards) TaskCards.mount({
   trainerId: 'oge7',
+  examplePager: window.TaskNav,
   gen(avoid) {
     // «вперемешку» — тип выбирается для каждой карточки свой, как у основного
     // «+» в виде с заданиями ФИПИ берёт следующее задание ФИПИ этого вида:

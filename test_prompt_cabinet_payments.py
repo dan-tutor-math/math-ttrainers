@@ -625,6 +625,140 @@ def check_archived_pack_keeps_lessons(browser):
     print("[OK] Сортировка оплат и архива в обе стороны, три даты, карточка и отсутствие ложного долга")
 
 
+def payment_data():
+    data = seed()
+    student = next(s for s in data["students"] if s["id"] == PETYA)
+    student["name"] = "Пётр Константинопольский с очень длинным именем"
+    data["lessons"] += [lesson("Lonce", "2026-11-19", 13 * 60), lesson("Luntimed", "2026-11-20", None)]
+    data["lesson_students"] += [
+        person("once", "Lonce", PETYA, "done"),
+        person("untimed", "Luntimed", PETYA, "done"),
+    ]
+    return data
+
+
+def width_metrics(page):
+    return page.locator(".sc-gwrap").evaluate("""wrap => {
+      const days = [...wrap.querySelectorAll('.sc-col')].map(c => c.getBoundingClientRect());
+      return { viewport: wrap.clientWidth, content: wrap.scrollWidth,
+               day: days[0].width, left: days[0].left, right: days.at(-1).right,
+               firstRight: days[0].right, secondLeft: days[1].left };
+    }""")
+
+
+def check_grid(page):
+    baseline = width_metrics(page)
+    assert baseline["content"] == baseline["viewport"], baseline
+    lines = page.locator(".sc-grid-lines")
+    grid = page.locator(".sc-grid")
+    line_box = lines.bounding_box()
+    assert abs(line_box["x"] - baseline["left"]) < 1
+    assert abs(line_box["x"] + line_box["width"] - baseline["right"]) < 1
+    assert "repeating-linear-gradient" in lines.evaluate("e => getComputedStyle(e).backgroundImage")
+    hour = float(grid.evaluate("e => parseFloat(e.style.getPropertyValue('--hour'))"))
+    y = line_box["y"] + hour * 4
+    page.mouse.move(baseline["left"] + 40, y)
+    guide = page.locator(".sc-gl").bounding_box()
+    assert guide and abs(guide["y"] + 1 - y) < 1
+    assert abs(guide["width"] - line_box["width"]) < 1
+
+    # Ручка ловит курсор с двух сторон кромки. Линия под ней может быть пустой.
+    y += 26
+    x = baseline["firstRight"] - 11
+    page.mouse.move(x, y)
+    expect(grid).to_have_class("sc-grid cs")
+    page.mouse.down()
+    page.mouse.move(x + 20, y, steps=4)
+    assert width_metrics(page)["day"] == baseline["day"]
+    page.mouse.move(x + 42, y, steps=4)
+    assert width_metrics(page)["day"] > baseline["day"] + 35
+    # Захват при приближении и удержание при смене направления.
+    page.mouse.move(x + 9, y)
+    assert width_metrics(page)["day"] == baseline["day"]
+    page.mouse.move(x - 20, y, steps=3)
+    assert width_metrics(page)["day"] == baseline["day"]
+    page.mouse.move(x - 39, y, steps=3)
+    assert width_metrics(page)["day"] < baseline["day"] - 35
+    page.mouse.up()
+    saved = page.evaluate("() => JSON.parse(localStorage.getItem('cabinet:schedule:look')).cw")
+    assert isinstance(saved, int)
+
+    shrunk = width_metrics(page)
+    x = shrunk["firstRight"] + 4
+    page.mouse.move(x, y)
+    expect(grid).to_have_class("sc-grid cs")
+    page.mouse.down()
+    page.mouse.move(x + baseline["day"] - shrunk["day"] - 5, y, steps=6)
+    page.mouse.up()
+    assert page.evaluate("() => JSON.parse(localStorage.getItem('cabinet:schedule:look')).cw") is None
+    assert width_metrics(page) == baseline
+    page.set_viewport_size({"width": 1450, "height": 1000})
+    fitted = width_metrics(page)
+    assert fitted["day"] > baseline["day"] and fitted["content"] == fitted["viewport"]
+    print("[OK] Непрерывные линии, ручка с обеих сторон, захват, удержание и адаптивная ширина")
+
+
+def check_schedule_payments(page):
+    once = page.locator('.sc-plate .sc-paid.compact[data-paid="once"]')
+    expect(once).to_have_accessible_name("Отметить оплату — Пётр Константинопольский с очень длинным именем")
+    expect(page.locator('.sc-plate .sc-paid[data-paid="v17"], .sc-plate .sc-paid[data-paid="p16"]')).to_have_count(0)
+    expect(page.locator('.sc-ut-row .sc-paid.compact[data-paid="untimed"]')).to_be_visible()
+    timed = page.locator('.sc-plate[data-id="Lonce"]')
+    height = timed.bounding_box()["height"]
+    once.click()
+    assert wait_db(page, lambda d: any(r["lesson_student_id"] == "once" for r in d["payments"]))
+    expect(once).to_have_text("✓")
+    assert timed.bounding_box()["height"] == height
+    expect(page.locator(".sc-side, .sc-scard")).to_have_count(0)
+    pair = page.locator('.sc-plate[data-id="L17"]')
+    pair.locator("[data-exp]").click()
+    expect(pair.locator('.sc-prow .sc-paid.compact[data-paid="p17"]')).to_be_visible()
+
+    page.locator('.sc-views button[data-v="list"]').click()
+    page.set_viewport_size({"width": 360, "height": 820})
+    row = page.locator('.rw-row[data-id="Lonce"]')
+    paid = row.locator(".sc-paid")
+    expect(paid).to_have_attribute("aria-pressed", "true")
+    shape = row.evaluate("""r => {
+      const name = r.querySelector('.nm'), btn = r.querySelector('.sc-paid');
+      const h = r.offsetHeight, n = name.getBoundingClientRect(), b = btn.getBoundingClientRect();
+      btn.style.display = 'none';
+      const hidden = r.offsetHeight;
+      btn.style.removeProperty('display');
+      return { h, hidden, centers: Math.abs(n.top + n.height / 2 - b.top - b.height / 2),
+               clipped: name.scrollWidth > name.clientWidth, width: b.width };
+    }""")
+    assert shape["h"] == shape["hidden"] and shape["centers"] < 1 and shape["clipped"] and shape["width"] == 12, shape
+    paid.focus()
+    page.keyboard.press("Enter")
+    expect(paid).to_have_accessible_name("Подтвердить снятие оплаты")
+    expect(paid).to_be_focused()
+    assert any(r["lesson_student_id"] == "once" for r in db()["payments"])
+    page.keyboard.press("Enter")
+    assert wait_db(page, lambda d: not any(r["lesson_student_id"] == "once" for r in d["payments"]))
+    expect(paid).to_have_text("₽")
+    assert row.evaluate("r => r.offsetHeight") == shape["h"]
+    print("[OK] Оплата и подтверждение, длинное имя при 360 px, одиночное занятие, пара и запись без времени")
+
+
+def check_schedule_controls(browser):
+    STATE["db"] = json.dumps(payment_data())
+    ctx = B1.new_context(browser, signed_in=True, bind="tab")
+    ctx.add_init_script(FIXED_NOW_JS)
+    page = ctx.new_page()
+    page.set_viewport_size({"width": 1360, "height": 1000})
+    B1.PUMP["page"] = page
+    errors = []
+    page.on("pageerror", lambda e: errors.append(str(e)))
+    page.goto(f"{BASE}/cabinet.html#/schedule/2026-11-18")
+    page.wait_for_selector(".sc-plate")
+    page.locator(".sc-gwrap").evaluate("wrap => wrap.scrollTop = 0")
+    check_grid(page)
+    check_schedule_payments(page)
+    assert not errors, errors
+    ctx.close()
+
+
 def main():
     errors = []
     STATE["db"] = json.dumps(seed())
@@ -741,7 +875,7 @@ def main():
         p.get_by_role("button", name="Планер", exact=True).click()
         tile = p.locator('.sc-plate[data-id="L17"]')
         expect(tile).to_be_visible()
-        expect(p.locator(".sc-plate .sc-paid")).to_have_count(0)
+        expect(tile.locator('.sc-paid[data-paid="p17"]')).to_be_visible()
         tile.locator('[data-p="L17|p17"]').click()
         card = p.get_by_role("dialog", name="Ученик на занятии")
         card_paid = card.locator(".sc-paid")
@@ -864,6 +998,7 @@ def main():
         check_archived_pack_keeps_lessons(browser)
         check_single_groups_and_batch(browser)
         check_settle_all_debt(browser)
+        check_schedule_controls(browser)
         browser.close()
     print("\nИТОГ:", "всё зелёное" if not B1.FAILS else "есть падения: " + ", ".join(B1.FAILS))
     sys.exit(1 if B1.FAILS else 0)

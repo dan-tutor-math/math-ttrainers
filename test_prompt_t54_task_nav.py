@@ -115,7 +115,9 @@ def run_page(browser, slug):
     # 2–3. пара заданий
     check(f"{slug}: пара заданий видна", visible(page, "#tnPrevTask") and visible(page, "#tnNextTask"))
     s1 = task_sig(page)
-    check(f"{slug}: «◀» недоступна в начале", page.locator("#tnPrevTask").is_disabled())
+    finite = " из " in page.inner_text("#tnCount")
+    check(f"{slug}: назад по кругу в банке, после первого шага в генераторе",
+          page.locator("#tnPrevTask").is_enabled() == finite)
     page.click("#tnNextTask"); page.wait_for_timeout(300)
     s2 = task_sig(page)
     check(f"{slug}: «Следующее» даёт новое задание", s2 != s1)
@@ -133,8 +135,11 @@ def run_page(browser, slug):
         page.click("#refreshBtn"); page.wait_for_timeout(300)
         s4 = task_sig(page)
         page.click("#tnPrevTask"); page.wait_for_timeout(300)
-        check(f"{slug}: «◀» после ⟳ возвращает задание до ⟳", task_sig(page) == s3,
-              f"{s4[:60]}")
+        if " из " in page.inner_text("#tnCount"):
+            page.click("#tnNextTask")
+            check(f"{slug}: после ⟳ стрелки возвращают выбранный пример банка", task_sig(page) == s4)
+        else:
+            check(f"{slug}: «◀» после ⟳ возвращает задание до ⟳", task_sig(page) == s3)
 
     # 5. кнопки типов
     n_types = page.evaluate("""() => {
@@ -218,9 +223,9 @@ def run_part2(browser):
           visible(page, "#prevTypeBtn") and visible(page, "#nextTypeBtn"))
     check("oge_part2: «Все типы» в углу видна", visible(page, "#cornerTypesBtn"))
     check("oge_part2: ◀ ▶ у счётчика", page.evaluate(
-        "!!document.querySelector('.corner .task-pagination #prevProtoBtn') && !!document.querySelector('.task-pagination #nextProtoBtn')"))
-    title = page.inner_text("#taskTitle")
-    check("oge_part2: счётчик «задание N из M»", title.startswith("задание ") and " из " in title, title)
+        "!!document.querySelector('.corner .tn-pager #prevProtoBtn') && !!document.querySelector('.tn-pager #nextProtoBtn')"))
+    count = page.inner_text(".corner .tn-count")
+    check("oge_part2: счётчик отдельно от названия", " из " in count and count != page.inner_text("#taskTitle"))
     check("oge_part2: стрелки без слов", page.inner_text("#nextProtoBtn").strip() == "▶", page.inner_text("#nextProtoBtn"))
     pid = page.evaluate("S.pid")
     page.click("#nextProtoBtn"); page.wait_for_timeout(400)
@@ -241,7 +246,8 @@ def run_part2(browser):
             page.wait_for_timeout(400)
         check(f"oge_part2: №{n} — задание открыто", visible(page, "#taskArea"))
         check(f"oge_part2: №{n} — открыт этот номер", page.evaluate("S.n") == n)
-        check(f"oge_part2: №{n} — один тип, кнопок типов нет", not visible(page, "#prevTypeBtn"))
+        for button in ("#prevTypeBtn", "#nextTypeBtn"):
+            check(f"oge_part2: №{n} — {button} по числу типов", visible(page, button) == (n in (23, 25)))
         ctx.close()
     ctx = browser.new_context(viewport={"width": 375, "height": 812}, is_mobile=True, has_touch=True)
     page = ctx.new_page()

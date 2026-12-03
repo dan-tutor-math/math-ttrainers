@@ -196,7 +196,8 @@
        statuses: true — у строк есть статусы (занятия), false — слоты шаблона;
        itemsOf(day) → занятия дня по времени [{ id, start_min, dur_min, is_event, title, people:[{ id, status?, student_id, guest_name }] }];
        days() → ключи дней по порядку (для стрелок ←/→ и перетаскивания);
-       name(p) → имя; personExtra(item, p) → html после имени (оплата, флаги);
+       name(p) → имя; personAction(item, p) → кнопка в одной строке с именем;
+       personExtra(item, p) → пометки после имени;
        showEnd() → показывать «начало–конец»;
        draftsKey() → ключ черновиков аккаунта, если их нужно сохранять;
        defaultDur(day) → длительность новой строки;
@@ -206,6 +207,35 @@
               person(item, p, el) — щелчок по имени (нет — имя тоже правит строку) }
        labels: { open: 'Открыть занятие' }
      } */
+  // Свободный час занимает своё место между занятиями. В свёрнутом дне
+  // лёгкая метка позволяет раскрыть его без замены полей, черновиков и кнопок.
+  function hourHtml(day, minute, statuses, open){
+    if (!open) return '<template data-free-minute="' + minute + '"></template>';
+    return '<div class="rw-row rw-vrow" data-day="' + esc(day) + '" data-vstart="' + minute + '" data-start="' + minute + '">' +
+      '<span class="rw-grip ph" aria-hidden="true"></span>' + (statuses ? '<span class="rw-ic ph"></span>' : '') +
+      '<button type="button" class="rw-time" data-vnew="' + minute + '" title="Свободное окно — нажмите, чтобы вписать занятие">' + hm(minute) + '</button>' +
+      '<span class="rw-empty">свободно</span></div>';
+  }
+
+  function setHoursOpen(list, open){
+    const motion = !matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const before = motion ? list.getBoundingClientRect().height : 0;
+    list.getAnimations().filter(a => a.id === 'rw-hours').forEach(a => a.cancel());
+    const slots = list.querySelectorAll(open ? 'template[data-free-minute]' : '.rw-vrow');
+    slots.forEach(slot => {
+      const minute = Number(slot.dataset.freeMinute ?? slot.dataset.vstart);
+      slot.outerHTML = hourHtml(list.dataset.day, minute, list.hasAttribute('data-statuses'), open);
+    });
+    const empty = list.querySelector('.rw-free');
+    if (empty) empty.hidden = open;
+    if (motion){
+      const after = list.getBoundingClientRect().height;
+      if (before !== after) list.animate([
+        { height: before + 'px', overflow: 'clip' }, { height: after + 'px', overflow: 'clip' }
+      ], { id: 'rw-hours', duration: 180, easing: 'cubic-bezier(.23,1,.32,1)' });
+    }
+  }
+
   function create(cfg){
     const C = { cfg };
     let ed = null;          // { day, id, draft, field: 'time'|'names', time, names, caret }
@@ -283,11 +313,11 @@
         (d.msg ? '<div class="rw-msg">' + esc(d.msg) + '</div>' : '');
     }
     // строки дня: пересекающиеся — в одной рамке, новая строка — по времени.
-    // «▤ все часы» (cfg.hoursOpen): пустые окна на каждый свободный час —
+    // «Развернуть часы» (cfg.hoursOpen): пустые окна на каждый свободный час —
     // только на экране, в базу не пишутся; щелчок — новая строка с этим временем
     const VH = [9, 21];
     function freeOf(items, h){ return !items.some(x => x.start_min != null && x.start_min < h + 60 && h < x.start_min + x.dur_min); }
-    C.listHtml = function(day){
+    C.listHtml = function(day, eventButton){
       const items = itemsOf(day);
       const ent = [];             // { k: ключ порядка, html }
       clusters(items).forEach(cl => {
@@ -303,23 +333,20 @@
         else drafts[i] = ed;
       }
       const draftStarts = drafts.map(d => ({ d, start: parseTime(d.time) }));
-      if (cfg.hoursOpen && cfg.hoursOpen(day)) {
-        for (let h = VH[0] * 60; h <= VH[1] * 60; h += 60) {
-          if (!freeOf(items, h) || draftStarts.some(x => x.start === h)) continue;
-          ent.push({ k: h + 0.1, html: '<div class="rw-row rw-vrow" data-day="' + esc(day) + '" data-vstart="' + h + '" data-start="' + h + '">' +
-            '<span class="rw-grip ph" aria-hidden="true"></span>' + (cfg.statuses ? '<span class="rw-ic ph"></span>' : '') +
-            '<button type="button" class="rw-time" data-vnew="' + h + '" title="Свободное окно — нажмите, чтобы вписать занятие">' + hm(h) + '</button>' +
-            '<span class="rw-empty">свободно</span></div>' });
-        }
+      const open = cfg.hoursOpen(day);
+      for (let h = VH[0] * 60; h <= VH[1] * 60; h += 60) {
+        if (!freeOf(items, h) || draftStarts.some(x => x.start === h)) continue;
+        ent.push({ k: h + 0.1, html: hourHtml(day, h, cfg.statuses, open) });
       }
       draftStarts.forEach(({ d, start }) => {
         const after = d.after && ent.find(e => e.ids && e.ids.includes(String(d.after)));
         ent.push({ k: d.atEnd ? Infinity : after ? after.k + 0.5 : start == null ? Infinity : start + 0.2, html: draftHtml(d) });
       });
       ent.sort((x, y) => x.k - y.k);
-      let h = '<div class="rw-list" data-day="' + esc(day) + '">' + ent.map(e => e.html).join('');
-      if (!items.length && !drafts.length && !(cfg.hoursOpen && cfg.hoursOpen(day))) h += '<div class="rw-free">свободно</div>';
-      return h + '<button type="button" class="rw-add' + (key ? ' rw-add-visible' : '') + '" data-add="' + esc(day) + '" aria-label="Добавить строку" title="Добавить строку">' + (key ? '+' : '+ строка') + '</button></div>';
+      let h = '<div class="rw-list" data-day="' + esc(day) + '"' + (cfg.statuses ? ' data-statuses' : '') + '>' + ent.map(e => e.html).join('');
+      if (!items.length && !drafts.length) h += '<div class="rw-free"' + (open ? ' hidden' : '') + '>свободно</div>';
+      return h + '<div class="rw-add-actions"><button type="button" class="rw-add rw-add-visible" data-add="' + esc(day) +
+        '" aria-label="Добавить строку" title="Добавить строку">+</button>' + eventButton + '</div></div>';
     };
     // начать новую строку с готовым временем и текстом (▤, «◆ событие»)
     C.startNew = (day, start, names) => newDraft(day, 'names', { time: start == null ? '' : hm(start), names: names || '' });
@@ -471,7 +498,7 @@
           // по времени среди строк и рамок дня
           const kids = Array.from(list.children).filter(k => k.dataset && k.dataset.start != null && (k.classList.contains('rw-row') || k.classList.contains('rw-frame')));
           const after = kids.find(k => Number(k.dataset.start) > m);
-          list.insertBefore(s, after || list.querySelector('.rw-add'));
+          list.insertBefore(s, after || list.querySelector('.rw-add-actions'));
         });
       });
     }
@@ -726,5 +753,5 @@
     return C;
   }
 
-  window.ScheduleRows = { create, parseTime, maskTime, clusters, icon, aggStatus, NEXT, ST_NAME, openMenu, closeMenu, menuOpenFor, hm };
+  window.ScheduleRows = { create, setHoursOpen, parseTime, maskTime, clusters, icon, aggStatus, NEXT, ST_NAME, openMenu, closeMenu, menuOpenFor, hm };
 })();

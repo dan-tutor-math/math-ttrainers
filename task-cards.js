@@ -73,8 +73,8 @@
     try { if (A.current) out.push(A.current()); } catch (e) {}
     return out;
   }
-  function makeCard() {
-    return { id: uid(), task: A.slim(A.gen(avoidList())), wrong: [], answered: false, sol: false, rev: 0, by: me };
+  function makeCard(selected) {
+    return { id: uid(), task: A.slim(selected || A.gen(avoidList())), wrong: [], answered: false, sol: false, rev: 0, by: me };
   }
 
   /* ── стили: вёрстку задания берём у страницы (.panel, .prompt, .mcq-btn,
@@ -224,6 +224,9 @@
       cur.sol = !cur.sol; bumpCard(cur);
       render(); push();
     });
+    if (A.examplePager) A.examplePager.mountCard(el.querySelector('.tc-refresh'), c.task, selected => {
+      guard('refreshOne', () => refreshCard(c.id, selected))();
+    });
     el.querySelector('.tc-refresh').onclick = guard('refreshOne', () => refreshCard(c.id));
     el.querySelector('.tc-remove').onclick = guard('deleteTask', () => removeCard(c.id));
     const bb = el.querySelector('.tc-basket');
@@ -262,12 +265,14 @@
     for (let i = 0; i < n; i++) cards.push(makeCard());
     bumpList(); render(); push();
   }
-  function refreshCard(id) {
+  function refreshCard(id, selected) {
     const i = cards.findIndex(x => x.id === id);
     if (i < 0) return;
     // новый id: для собеседника это другая карточка, а не правка старой —
     // иначе чужой ответ на прежнее задание мог бы «победить» по версии
-    cards[i] = makeCard();
+    const previous = cards[i];
+    cards[i] = makeCard(selected);
+    A.examplePager?.replaceCard(previous.task, cards[i].task);
     bumpList(); render(); push();
   }
   function removeCard(id) {

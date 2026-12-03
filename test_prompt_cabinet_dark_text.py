@@ -50,6 +50,14 @@ def shot(page, name):
         page.screenshot(path=path, animations="disabled")
 
 
+def set_accent(page, accent_id, color=None):
+    page.wait_for_function("() => window.MathhThemeProfile?.info().canWrite")
+    page.evaluate("""([id, color]) => MathhThemeProfile.write(
+        MathhThemeProfile.info().mobile ? 'device' : 'section',
+        {accent: id ? {id, color} : null}
+    )""", [accent_id, color])
+
+
 def run(browser, base, width):
     data = seed()
     next(p for p in data["lesson_students"] if p["id"] == "v20")["status"] = "move"
@@ -61,7 +69,7 @@ def run(browser, base, width):
         page.set_viewport_size({"width":width, "height":840})
         page.emulate_media(color_scheme="dark", reduced_motion="reduce")
         page.goto(base + "/cabinet.html#/schedule/2026-11-18")
-        page.evaluate("MathhAccent.set('soc')")
+        set_accent(page, "soc")
         planned = '[data-id="L18"] .sc-pt'
         time_color = check_text(page, planned)
         assert time_color[1] > time_color[0] + 30, time_color
@@ -69,7 +77,10 @@ def run(browser, base, width):
         check_text(page, '[data-id="L20"] .sc-pt', "c6ced5")
         expect(page.locator('[data-id="L20"] .sc-pt')).to_have_css("text-decoration-line", "line-through")
         check_text(page, "#scWeekSum", "87d5a4")
+        page.evaluate("ScheduleSync.configure('https://old.example.test', 'fixture')")
+        page.locator("#scStepsToggle").click()
         check_text(page, "#scSteps .sc-step.ok", "a7b9ba")
+        page.evaluate("ScheduleSync.configure(null, null)")
         check_text(page, "#scUndo:disabled", "91a6a6")
         expect(page.locator("#scUndo")).to_be_disabled()
         expect(page.locator("#scUndo")).to_have_css("opacity", "1")
@@ -78,19 +89,19 @@ def run(browser, base, width):
             shot(page, "Расписание")
         for palette, custom in ([(None, None)] + [(key, None) for key in ("math", "inf", "phys", "rus", "soc", "eng")]
                                 + [("custom", shade) for shade in ("#000000", "#ffffff", "#ffff00", "#902bbd")]):
-            page.evaluate("([id, color]) => MathhAccent.set(id, color)", [palette, custom])
+            set_accent(page, palette, custom)
             check_text(page, planned)
             check_text(page, "#scLook")
             check_text(page, "#scToday[aria-current]")
-        page.evaluate("MathhAccent.set('soc')")
+        set_accent(page, "soc")
         page.locator('[data-id="L18"] [data-p]').first.click()
         check_text(page, ".sc-scard .cab-timing-time button", bytes(time_color).hex())
-        page.evaluate("MathhAccent.set('custom', '#ffffff')")
+        set_accent(page, "custom", "#ffffff")
         check_text(page, ".sc-av")
         page.locator('.sc-scard [data-openl]').click()
         check_text(page, ".sp-pay a")
         page.keyboard.press("Escape")
-        page.evaluate("MathhAccent.set('soc')")
+        set_accent(page, "soc")
         page.locator('.sc-views [data-v="list"]').click()
         check_text(page, '.rw-row[data-id="L18"] .rw-time', bytes(time_color).hex())
         for mode in ("tpl", "groups"):
@@ -107,9 +118,9 @@ def run(browser, base, width):
         page.goto(base + "/cabinet.html#/students/" + VANYA)
         check_text(page, 'label[for="cName_in"]', "bdc8c8")
         check_text(page, "#lesBox .cab-timing-time button", bytes(time_color).hex())
-        page.evaluate("MathhAccent.set('custom', '#ffffff')")
+        set_accent(page, "custom", "#ffffff")
         check_text(page, "#cArch")
-        page.evaluate("MathhAccent.set('soc')")
+        set_accent(page, "soc")
         visit("payments")
         check_text(page, "#payGot b", "87d5a4")
         check_text(page, ".pay-remind-head small", "b8c5c6")

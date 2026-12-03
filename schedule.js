@@ -125,7 +125,7 @@
                win: null, shownWin: null, wopen: {},
                // шаги загрузки для строки #scSteps: local — on (показана
                // локальная копия) | none; cloud — run | ok | err
-               steps: { local: 'none', cloud: 'run' } };
+               steps: { local: 'none', cloud: 'run', open: false } };
   let modal = null;           // открытая карточка занятия
   const undoHistory = [];
   let undoOrder = 0, undoWrites = 0, undoBusy = false;
@@ -321,14 +321,14 @@
   /* ── строка шагов: локальная копия → облако → старое приложение ──
      Раньше неделя тихо подменялась свежей, и было не видно, что происходит.
      Строка живёт в #scSteps и перерисовывается сама (не всем render) */
-  function stepsInner(){
-    const SY = window.ScheduleSync, sp = st.steps, fmt = at => new Date(at).toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' });
+  function stepsInner(sync){
+    const sp = st.steps, fmt = at => new Date(at).toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' });
     const chip = (cls, mark, text) => '<span class="sc-step ' + cls + '"><i>' + mark + '</i>' + esc(text) + '</span>';
     const a = sp.local === 'on' ? chip('ok', '✓', 'Локальная копия показана') : chip('skip', '–', 'Локальной копии нет');
     const b = sp.cloud === 'run' ? chip('run', '', 'Загружаем свежее из облака…') : sp.cloud === 'err' ? chip('err', '!', 'Облако не отвечает') : chip('ok', '✓', 'Облако обновлено');
     let c = '';
-    if (SY && SY.config().url) {
-      const s = SY.state;
+    if (sync) {
+      const s = sync.state;
       c = s.busy ? chip('run', '', 'Синхронизируем со старым приложением…')
         : s.status === 'ok' ? chip('ok', '✓', 'Старое приложение ' + fmt(s.at))
         : s.status === 'error' ? chip('err', '!', 'Старое приложение: ошибка')
@@ -338,7 +338,17 @@
   }
   function paintSteps(){
     const el = host && host.querySelector('#scSteps');
-    if (el) el.innerHTML = stepsInner();
+    if (!el) return;
+    const sync = window.ScheduleSync;
+    const connected = !!sync?.config().url;
+    const toggle = host.querySelector('#scStepsToggle');
+    if (!connected) st.steps.open = false;
+    toggle.hidden = !connected || st.mode !== 'week';
+    el.hidden = toggle.hidden || !st.steps.open;
+    toggle.setAttribute('aria-expanded', String(!el.hidden));
+    toggle.title = el.hidden ? 'Показать состояние синхронизации' : 'Скрыть состояние синхронизации';
+    toggle.setAttribute('aria-label', toggle.title);
+    el.innerHTML = stepsInner(connected ? sync : null);
   }
 
   async function load(){
@@ -491,45 +501,59 @@
     return (names.length ? '<span class="sc-flag" title="Флаги занятия">(' + esc(names.join(', ')) + ')</span>' : '') +
       (p.makeup ? '<span class="sc-mk" title="Отработка пропущенного занятия">отработка</span>' : '');
   }
-  function paidBtn(p, l){
+  const pendingPayments = new Set();
+  function paidBtn(p, l, compact = false){
     if (!p.student_id || st.pay.modes[p.student_id] !== 'lesson' || !billOf(p, l).pay) return '';
     const on = !!st.pay.linked[p.id], armed = st.armed === p.id;
     const label = armed ? 'Подтвердить снятие оплаты' : on ? 'Оплачено. Нажмите дважды, чтобы снять оплату' : 'Отметить оплату занятия';
-    return '<button type="button" class="sc-paid' + (on ? ' on' : '') + (armed ? ' armed' : '') +
-      '" data-paid="' + esc(p.id) + '" aria-pressed="' + on + '" aria-label="' + label + '" title="' + label + '">₽</button>';
+    const text = compact ? (armed ? '×' : on ? '✓' : '₽') : '₽';
+    const name = compact ? (on || armed ? label : 'Отметить оплату') + ' — ' + personName(p) : label;
+    return '<button type="button" class="sc-paid' + (compact ? ' compact' : '') + (on ? ' on' : '') + (armed ? ' armed' : '') +
+      '" data-paid="' + esc(p.id) + '" aria-pressed="' + on + '" aria-label="' + esc(name) + '" title="' + esc(name) + '"' +
+      (pendingPayments.has(p.id) ? ' aria-disabled="true"' : '') + '>' + text + '</button>';
+  }
+  function renderPaid(p){
+    const active = document.activeElement;
+    const keepFocus = active?.matches('.sc-paid') && active.dataset.paid === p.id;
+    render();
+    if (keepFocus) host.querySelector('.sc-paid[data-paid="' + CSS.escape(p.id) + '"]')?.focus({ preventScroll: true });
   }
   async function togglePaid(l, p){
     const P = window.Payments, cur = st.pay.linked[p.id];
-    if (!P) return;
+    if (!P || pendingPayments.has(p.id)) return;
     if (cur) {
       // второе нажатие — подтверждение: оплату жалко снять случайно
       if (st.armed !== p.id) {
         st.armed = p.id;
-        render();
+        renderPaid(p);
         api.toast('Нажмите ₽ ещё раз, чтобы снять оплату');
         return;
       }
       st.armed = null;
+      pendingPayments.add(p.id);
       delete st.pay.linked[p.id];
-      render(); paintPanels();
+      renderPaid(p); paintPanels();
       st.edits++;
       try { await P.deletePayment(cur.id); api.toast('Оплата снята'); }
       catch (e) { st.pay.linked[p.id] = cur; api.toast('Не сохранилось: ' + e.message); }
       st.edits++;
-      render(); paintPanels();
+      pendingPayments.delete(p.id);
+      renderPaid(p); paintPanels();
       return;
     }
     const price = P.rateOn(st.pay.rates[p.student_id], l.day, l.format);
     if (price == null) { api.toast('Сначала задайте ставку ученика во вкладке «Оплаты»'); return; }
+    pendingPayments.add(p.id);
     st.pay.linked[p.id] = { id: null, amount: price };
     st.edits++;
-    render(); paintPanels();
+    renderPaid(p); paintPanels();
     try {
       st.pay.linked[p.id] = await P.addPayment({ student_id: p.student_id, kind: 'single', paid_on: l.day, amount: price, lesson_student_id: p.id });
       api.toast('Оплачено: ' + P.money(price));
     } catch (e) { delete st.pay.linked[p.id]; api.toast('Не сохранилось: ' + e.message); }
     st.edits++;
-    render(); paintPanels();
+    pendingPayments.delete(p.id);
+    renderPaid(p); paintPanels();
   }
 
   // карточка пропуска: одна на страницу, висит до ×, Esc или щелчка мимо
@@ -862,7 +886,7 @@
           (mm ? '' : '<div class="sc-week-actions">' + TPL().weekMenuHtml() + weekActionsHtml('week:') + '</div>') +
         '</div>' +
         '<button type="button" class="btn quiet small sc-lookbtn" id="scLook" aria-haspopup="menu" aria-expanded="false" title="Как показывать время, пары и группы">Вид <span aria-hidden="true">▾</span></button>' +
-      '</div>' + (st.loading || st.err || !INS() ? '' : INS().monthHtml());
+      '</div>';
   }
 
   /* ── вид «Строки»: дни карточками, строки — общий компонент schedule-rows.js ──
@@ -1042,7 +1066,7 @@
       const ls = lessonsOf(day);
       h += '<section class="sc-day' + (day === today() ? ' today' : '') + '" data-day="' + day + '" data-rw-day="' + day + '">' +
         '<header class="sc-dh"><b>' + DAY_TITLE[i] + '</b><span>' + dm(day) + (day === today() ? ' · сегодня' : '') + '</span>' + dayActions('week:' + day) + '</header>' +
-        rows.listHtml(day) +
+        rows.listHtml(day, dayEventButton('week:' + day)) +
         '<footer class="sc-dfoot"><span>за день</span>' + (dayMoneyHtml(day, ls.length) || '<span class="sc-dzero">—</span>') + '</footer>' +
       '</section>';
     });
@@ -1126,6 +1150,7 @@
       items: lessonsOf, all: () => st.lessons, find: findLesson,
       open: (l, el, motion) => openPanel(l, null, el, motion),
       person: (l, p, el, motion) => openStudentCard(l, p, el, motion), status: (l, p) => rowStatus(l, p),
+      payment: (l, p) => paidBtn(p, l, true),
       create: (day, m) => openNew(day, m),
       patch: (l, patch) => patchLesson(l, patch),
       dayPatch: key => ({ day: key }),
@@ -1173,18 +1198,19 @@
   }
   const ic = (s, attr) => !G().statuses ? '' : attr ? '<button type="button" class="rw-ic st-' + s + '" ' + attr + ' aria-label="Статус: ' + esc(R.ST_NAME[s]) + '">' + R.icon(s) + '</button>'
     : '<span class="rw-ic sm st-' + s + '">' + R.icon(s) + '</span>';
+  const gridPaid = (l, p) => G().payment ? G().payment(l, p) : '';
   // тело плашки: у одного ученика — имя; у пары и группы — вид из меню «Вид»
   function plateBody(l, hgt, open){
     if (l.is_event) return '<div class="sc-pl1"><span class="sc-ev">' + esc(l.title || 'событие') + '</span></div>';
     const ps = l.people;
     if (!ps.length) return '<div class="sc-pl1 hint">свободно</div>';
-    if (open) return '<div class="sc-plist">' + ps.map(p => '<div class="sc-prow">' + ic(p.status || 'plan', 'data-pst="' + esc(p.id) + '"') + nameSpan(l, p) + '</div>').join('') + '</div>';
+    if (open) return '<div class="sc-plist">' + ps.map(p => '<div class="sc-prow">' + ic(p.status || 'plan', 'data-pst="' + esc(p.id) + '"') + nameSpan(l, p) + gridPaid(l, p) + '</div>').join('') + '</div>';
     if (ps.length === 1) return '<div class="sc-pl1">' + nameSpan(l, ps[0]) + '</div>';
     if (look.grp === 'ini') return '<div class="sc-pini">' + ps.map(p => '<span class="st-' + p.status + '" data-p="' + esc(l.id) + '|' + esc(p.id) + '" title="' + esc(personName(p)) + '">' + esc(initials(personName(p))) + '</span>').join('') + '</div>';
     if (look.grp === 'cnt' && G().statuses) return '<div class="sc-picons">' + ps.map(p => '<span title="' + esc(personName(p)) + '">' + ic(p.status) + '</span>').join('') + '</div>';
-    if (look.grp === 'col') return ps.map(p => '<div class="sc-prow">' + ic(p.status) + nameSpan(l, p) + '</div>').join('');
+    if (look.grp === 'col') return ps.map(p => '<div class="sc-prow">' + ic(p.status) + nameSpan(l, p) + gridPaid(l, p) + '</div>').join('');
     const lines = Math.max(1, Math.floor((hgt - 34) / 20));
-    return '<div class="sc-pwrap" style="max-height:' + lines * 20 + 'px">' + ps.map(p => '<span class="sc-pi">' + ic(p.status) + nameSpan(l, p) + '</span>').join('') + '</div>';
+    return '<div class="sc-pwrap" style="max-height:' + lines * 20 + 'px">' + ps.map(p => '<span class="sc-pi">' + ic(p.status) + nameSpan(l, p) + gridPaid(l, p) + '</span>').join('') + '</div>';
   }
   function plateHtml(l, geo, a, H){
     const top = (l.start_min - a) * pxm() + 2;
@@ -1204,6 +1230,7 @@
         'role="button" tabindex="0" aria-label="' + esc(timeText(l) + ', ' + (l.is_event ? l.title : l.people.map(personName).join(', '))) + '">' +
         '<div class="sc-ph">' + (l.is_event || !l.people.length ? '' : ic(agg, 'data-rst title="' + esc(multi ? 'Статус всем' : 'Статус') + ' — нажмите, чтобы сменить"')) +
           '<span class="sc-pt">' + esc(gTime(l)) + '</span>' +
+          (!multi && l.people.length && !l.is_event ? gridPaid(l, l.people[0]) : '') +
           (multi && look.grp === 'cnt' && !open ? '<span class="sc-pc">' + (G().statuses ? came + ' из ' + l.people.length : l.people.length + ' уч.') + '</span>' : '') +
           (multi ? '<button type="button" class="sc-pexp" data-exp aria-label="' + (open ? 'Свернуть' : 'Показать всех') + '" aria-expanded="' + open + '">' + (open ? '⌃' : '⌄') + '</button>' : '') +
         '</div>' + plateBody(l, hgt, open) +
@@ -1217,7 +1244,12 @@
     R.clusters(ls.filter(l => l.start_min != null)).forEach(cl => cl.forEach((l, i) => out.set(l, { lone: cl.length === 1, half: l.start_min % 60 !== 0, z: i })));
     return out;
   }
-  function colTemplate(){ return '52px repeat(7,' + (look.cw ? look.cw + 'px' : 'minmax(116px,1fr)') + ')'; }
+  const AUTO_DAY_MIN = 116, DAY_MIN = 96, DAY_MAX = 480;
+  function untimedHtml(l){
+    const button = '<button type="button" class="sc-ut" data-gopen="' + esc(l.id) + '">' + esc(l.people.map(personName).join(' ') || l.title || 'без времени') + '</button>';
+    const payments = l.people.map(p => gridPaid(l, p)).join('');
+    return payments ? '<div class="sc-ut-row" data-id="' + esc(l.id) + '">' + button + '<div class="sc-ut-pay">' + payments + '</div></div>' : button;
+  }
   function gridHtml(src){
     gs = src || weekSrc();
     const [a, b] = hoursRange();
@@ -1229,38 +1261,49 @@
       head += '<div class="sc-gday' + (dd.today ? ' today' : '') + '"><b>' + esc(dd.title) + '</b> <span>' + esc(dd.sub || '') + '</span>' +
         (dd.money != null ? '<div class="sc-gmoney">' + dd.money + '</div>' : '') +
         dayActions(dd.ref, true) +
-        (untimed.length ? '<div class="sc-untimed">' + untimed.map(l => '<button type="button" class="sc-ut" data-gopen="' + esc(l.id) + '">' + esc(l.people.map(personName).join(' ') || l.title || 'без времени') + '</button>').join('') + '</div>' : '') +
+        (untimed.length ? '<div class="sc-untimed">' + untimed.map(untimedHtml).join('') + '</div>' : '') +
         '</div>';
       const pos = layoutDay(ls);
-      cols += '<div class="sc-col' + (dd.today ? ' today' : '') + '" data-day="' + esc(day) + '" data-ci="' + i + '" style="--sc-front:' + Math.max(31, ls.length + 1) + ';height:' + H + 'px;background-size:100% ' + HH() + 'px">' +
-        '<div class="sc-hv" aria-hidden="true"></div><div class="sc-gl" aria-hidden="true"></div><div class="sc-gv" aria-hidden="true"></div>' +
+      cols += '<div class="sc-col' + (dd.today ? ' today' : '') + '" data-day="' + esc(day) + '" data-ci="' + i + '" style="--sc-front:' + Math.max(31, ls.length + 1) + ';height:' + H + 'px">' +
+        '<div class="sc-hv" aria-hidden="true"></div><div class="sc-gv" aria-hidden="true"></div>' +
         ls.filter(l => l.start_min != null).map(l => plateHtml(l, pos.get(l), a, H)).join('') + '</div>';
     });
     let hours = '';
     for (let m = a; m < b; m += 60) hours += '<div class="sc-hr" style="top:' + (m - a) * pxm() + 'px">' + hm(m) + '</div>';
-    return '<div class="sc-gwrap"><div class="sc-grid" data-a="' + a + '" data-b="' + b + '" style="--cols:' + colTemplate() + '">' +
+    const sizing = '--day-width:' + (look.cw || AUTO_DAY_MIN) + 'px;--hour:' + HH() + 'px' +
+      (look.cw ? ';--day-track:var(--day-width)' : '');
+    return '<div class="sc-gwrap"><div class="sc-grid" data-a="' + a + '" data-b="' + b + '" style="' + sizing + '">' +
       '<div class="sc-ghead">' + head + '</div>' +
-      '<div class="sc-gbody"><div class="sc-hours" style="height:' + H + 'px">' + hours + '</div>' + cols + '</div>' +
+      '<div class="sc-gbody"><div class="sc-hours" style="height:' + H + 'px">' + hours + '</div>' + cols +
+        '<div class="sc-grid-lines" aria-hidden="true"><div class="sc-gl"></div></div></div>' +
       '</div></div><div class="hint sc-ghint">' + esc(gs.hint) + '</div>';
   }
-  const NEAR = 4;
   // что под курсором в колонке: линия часа, правый край или ничего
   function edgeAt(col, e){
-    const r = col.getBoundingClientRect(), y = e.clientY - r.top, x = e.clientX - r.left;
-    if (r.width - x <= NEAR + 2 && y > 14 && y < r.height - 14) return { t: 'c', ci: Number(col.dataset.ci) };
+    if (e.target.closest('.sc-gv')) return { t: 'c', ci: Number(col.dataset.ci) };
+    if (e.target.closest('.sc-rz, .sc-rzt, button, [data-p]')) return null;
+    const y = e.clientY - col.getBoundingClientRect().top;
     const k = Math.round(y / HH());
-    if (k >= 1 && Math.abs(y - k * HH()) <= NEAR) return { t: 'r', k };
+    if (k >= 1 && Math.abs(y - k * HH()) <= 4) return { t: 'r', k };
     return null;
   }
   function showEdge(hit){
-    host.querySelectorAll('.sc-gl, .sc-gv').forEach(x => { x.style.display = 'none'; });
     const g = host.querySelector('.sc-grid');
     if (!g) return;
-    g.classList.toggle('rs', !!hit && hit.t === 'r');
-    g.classList.toggle('cs', !!hit && hit.t === 'c');
-    if (!hit) return;
-    if (hit.t === 'r') host.querySelectorAll('.sc-gl').forEach(x => { x.style.top = hit.k * HH() + 'px'; x.style.display = 'block'; });
-    else { const c = host.querySelector('.sc-col[data-ci="' + hit.ci + '"] .sc-gv'); if (c) c.style.display = 'block'; }
+    const row = hit?.t === 'r', column = hit?.t === 'c';
+    g.classList.toggle('rs', row);
+    g.classList.toggle('cs', column);
+    const line = g.querySelector('.sc-gl');
+    if (row) line.style.top = hit.k * HH() + 'px';
+    g.querySelectorAll('.sc-col').forEach(c => c.classList.toggle('resize-width', column && Number(c.dataset.ci) === hit.ci));
+  }
+  // Ширина дня, при которой вся неделя помещается между шкалой часов и краем окна.
+  function fittedDayWidth(wrap, col){
+    const body = col.parentElement, style = getComputedStyle(body);
+    const n = body.querySelectorAll('.sc-col').length;
+    const fixed = body.querySelector('.sc-hours').getBoundingClientRect().width +
+      n * parseFloat(style.columnGap) + parseFloat(style.paddingLeft) + parseFloat(style.paddingRight);
+    return (wrap.clientWidth - fixed) / n;
   }
   // тянем линию часа или край дня: на каждом шаге — перерисовка сетки
   function startEdgeDrag(e, hit, col){
@@ -1270,22 +1313,43 @@
     // стоит на месте (прокрутку двигаем на рост часов выше) — линия идёт за курсором
     const y0 = e.clientY, x0 = e.clientX, hh0 = HH(), cw0 = look.cw || col.getBoundingClientRect().width;
     const scaleKey = hit.t === 'r' ? 'hh' : 'cw', previous = { [scaleKey]: look[scaleKey] };
-    const gw0 = host.querySelector('.sc-gwrap'), st0 = gw0 ? gw0.scrollTop : 0, sl0 = gw0 ? gw0.scrollLeft : 0;
+    const gw0 = col.closest('.sc-gwrap'), st0 = gw0.scrollTop, sl0 = gw0.scrollLeft;
+    const fit = hit.t === 'c' ? fittedDayWidth(gw0, col) : 0;
+    const canSnap = fit >= AUTO_DAY_MIN && fit <= DAY_MAX;
+    let stuck = canSnap && look.cw == null;
+    showEdge(hit);
     const move = ev => {
-      if (hit.t === 'r') look.hh = Math.round(Math.max(40, Math.min(240, hh0 + (ev.clientY - y0))));
-      else look.cw = Math.round(Math.max(96, Math.min(480, cw0 + (ev.clientX - x0))));
+      if (ev.pointerId !== e.pointerId) return;
+      let next;
+      if (hit.t === 'r') next = Math.round(Math.max(40, Math.min(240, hh0 + (ev.clientY - y0))));
+      else {
+        const raw = cw0 + ev.clientX - x0;
+        // При отрыве нужно протянуть дальше, чем при захвате, чтобы край не дрожал у границы.
+        stuck = canSnap && Math.abs(raw - fit) <= (stuck ? 26 : 12);
+        next = stuck ? null : Math.round(Math.max(DAY_MIN, Math.min(DAY_MAX, raw)));
+      }
+      if (next === look[scaleKey]) return;
+      look[scaleKey] = next;
       render();
       const gw = host.querySelector('.sc-gwrap');
       if (gw) {
         if (hit.t === 'r') gw.scrollTop = st0 + (hit.k - 1) * (look.hh - hh0);
-        else gw.scrollLeft = sl0 + hit.ci * (look.cw - cw0);
+        else gw.scrollLeft = sl0 + hit.ci * ((look.cw ?? fit) - cw0);
       }
       showEdge(hit);
     };
-    const up = () => {
+    const up = ev => {
+      if (ev.pointerId !== e.pointerId) return;
       document.removeEventListener('pointermove', move, true);
       document.removeEventListener('pointerup', up, true);
       document.removeEventListener('pointercancel', up, true);
+      if (ev.type === 'pointercancel') {
+        Object.assign(look, previous);
+        render();
+        const gw = host.querySelector('.sc-gwrap');
+        if (gw) { gw.scrollLeft = sl0; gw.scrollTop = st0; }
+        return;
+      }
       rememberLook('масштаб расписания', previous, { [scaleKey]: look[scaleKey] });
       saveLook();
       showEdge(null);
@@ -2197,17 +2261,27 @@
   const keyOf = ref => ref.slice(ref.indexOf(':') + 1);
   const marked = list => list.some(x => (x.people || []).some(p => p.status && p.status !== 'plan'));
 
+  const dayCopyIcon = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="12" height="13" rx="2"/><path d="M15 5V4a1 1 0 0 0-1-1H5a2 2 0 0 0-2 2v10a1 1 0 0 0 1 1h1"/></svg>';
+  const dayPasteIcon = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8.5 5H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2.5"/><rect x="8.5" y="2.5" width="7" height="5" rx="1.5"/><path d="M8 12h8m-8 4h6"/></svg>';
+  const dayHoursIcon = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="m3 6 5 5 5-5"/></svg>';
+  function dayButton(ref, act, sign, title, disabled, expanded){
+    return '<button type="button" class="sc-da" data-dact="' + act + '" data-ref="' + esc(ref) + '"' +
+      (expanded == null ? '' : ' aria-expanded="' + expanded + '"') +
+      (disabled || dayBusy ? ' disabled' : '') + ' title="' + esc(title) + '" aria-label="' + esc(title) + '">' + sign + '</button>';
+  }
+  function dayEventButton(ref){
+    const diamond = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="m8 1 7 7-7 7-7-7z"/></svg>';
+    return dayButton(ref, 'event', diamond, 'Добавить событие');
+  }
+  const hoursLabel = open => open ? 'Свернуть свободные часы' : 'Развернуть часы с ' + HOURS_FROM + ':00 до ' + HOURS_TO + ':00';
   function dayActions(ref, compact){
     const K = kindOf(ref), key = keyOf(ref), n = K.items(key).length, clip = clipRead();
-    const dayClip = clip && clip.kind === 'day';
-    const b = (act, sign, title, dis, on) => '<button type="button" class="sc-da' + (on ? ' on' : '') + '" data-dact="' + act + '" data-ref="' + esc(ref) + '"' +
-      (dis || dayBusy ? ' disabled' : '') + ' title="' + esc(title) + '" aria-label="' + esc(title) + '">' + sign + '</button>';
+    const dayClip = clip && clip.kind === 'day', open = !!st.expand[ref];
     return '<span class="sc-dacts">' +
-      b('copy', 'Копировать', n ? 'Скопировать день (' + K.noun(n) + ')' : 'Скопировать день — в нём пусто', !n) +
-      b('paste', 'Вставить', dayClip ? 'Вставить скопированный день: ' + clip.label : 'Вставить день — сначала скопируйте день', !dayClip) +
-      b('event', '◆', 'Добавить событие — не занятие: не доход и не часы') +
-      (compact ? '' : b('hours', '▤', st.expand[ref] ? 'Свернуть пустые часы' : 'Развернуть все часы ' + HOURS_FROM + '–' + HOURS_TO, false, st.expand[ref])) +
-      b('clear', '✕', n ? 'Очистить день' : 'Очистить день — в нём пусто', !n) +
+      dayButton(ref, 'copy', dayCopyIcon, n ? 'Скопировать день (' + K.noun(n) + ')' : 'Скопировать день — в нём пусто', !n) +
+      dayButton(ref, 'paste', dayPasteIcon, dayClip ? 'Вставить скопированный день: ' + clip.label : 'Вставить день — сначала скопируйте день', !dayClip) +
+      (compact ? dayEventButton(ref) : dayButton(ref, 'hours', dayHoursIcon, hoursLabel(open), false, open)) +
+      dayButton(ref, 'clear', '✕', n ? 'Очистить день' : 'Очистить день — в нём пусто', !n) +
       '</span>';
   }
   // В месячном списке у каждой шапки свой понедельник; в шаблоне дат нет.
@@ -2365,7 +2439,14 @@
       if (a === 'copy') copyDay(ref);
       else if (a === 'paste') pasteDay(ref);
       else if (a === 'clear') clearDay(ref);
-      else if (a === 'hours') { st.expand[ref] = !st.expand[ref]; render(); }
+      else if (a === 'hours') {
+        const open = !st.expand[ref];
+        st.expand[ref] = open;
+        b.setAttribute('aria-expanded', String(open));
+        b.title = hoursLabel(open);
+        b.setAttribute('aria-label', b.title);
+        R.setHoursOpen(b.closest('.sc-day').querySelector('.rw-list'), open);
+      }
       else if (a === 'event') K.newEvent(key);
     }));
     root.querySelectorAll('[data-week-copy]').forEach(b => b.addEventListener('click', () => copyWeek(b.dataset.weekCopy)));
@@ -2373,7 +2454,7 @@
     root.querySelectorAll('[data-wclear]').forEach(b => b.addEventListener('click', () => clearWeek(b.dataset.wclear)));
   }
 
-  // ▤ виртуальные пустые окна рисует schedule-rows.js (cfg.hoursOpen):
+  // Виртуальные пустые окна рисует schedule-rows.js (cfg.hoursOpen):
   // строка на каждый свободный час 9–21, в базу ничего не пишется
 
   // плашка буфера: внизу экрана, вне разметки дней — переживает любой вид
@@ -2415,7 +2496,17 @@
     else if (st.err) body = '<div class="empty">' + esc(st.err) + ' <button type="button" class="btn quiet small" id="scRetry">Повторить</button></div>';
     else if (st.mode !== 'week') body = TPL().paneHtml();
     else body = (st.view === 'grid' ? gridHtml() : listHtml()) + (INS() && !(st.view === 'list' && monthMode()) ? INS().weekBlocksHtml(st.week) : '');
-    host.innerHTML = headHtml() + '<div class="sc-steps" id="scSteps" role="status" aria-live="polite">' + stepsInner() + '</div><div class="sc-body sc-v-' + st.view + '" id="scBody">' + body + '</div>';
+    const month = st.mode === 'week' && !loading && !st.err && INS() ? INS().monthHtml() : '';
+    host.innerHTML = headHtml() + '<div class="sc-summary">' + month +
+      '<button type="button" class="sc-steps-toggle" id="scStepsToggle" aria-controls="scSteps" hidden>' +
+        '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="m3 6 5 5 5-5"/></svg></button></div>' +
+      '<div class="sc-steps" id="scSteps" role="status" hidden></div>' +
+      '<div class="sc-body sc-v-' + st.view + '" id="scBody">' + body + '</div>';
+    paintSteps();
+    host.querySelector('#scStepsToggle').addEventListener('click', () => {
+      st.steps.open = !st.steps.open;
+      paintSteps();
+    });
     const tb = host.querySelector('#scToday');
     // уже на этой неделе — адрес не меняется, перерисовываем сами (одна
     // перерисовка: вторая сняла бы вспышку дня)
@@ -2484,17 +2575,29 @@
     } catch (e) { api.toast('Не сохранилось: ' + e.message); load(); return; }
     render();
   }
+  function clearPickOnBackground(event){
+    if ((!st.pick && !st.tplPick) || !host.offsetParent) return;
+    const target = event.target;
+    if (!host.contains(target) && !target.matches('html,body,.wrap,.cab-head,#scrMain,#tabSchedule')) return;
+    if (target.closest('.rw-row:not(.rw-vrow),.sc-plate,button,a,input,select,textarea,label,summary,[role="button"],[contenteditable="true"]')) return;
+    // Полный render закрыл бы редактор или меню, хотя меняется только обводка.
+    st.pick = null;
+    st.tplPick = null;
+    host.querySelectorAll('.rw-row.picked,.sc-plate.picked').forEach(el => el.classList.remove('picked'));
+  }
+
   function init(opts){
     api = opts;
     const ctx = { st, SC, api: () => api, esc, pad, hm, addDays, toDate, mondayOf, DAY_SHORT, DAY_LONG, FMT_HINT, fmtLabel, plural, rangeText, dayText,
       timeText, timeVal, readTime, parseQuick, norm, resolveNames, resolveEntry, activeStudents, personName, durFor, defaultFormat, groupOf,
       modalShell, closeModal, getModal: () => modal, render, reload: () => load(), look: () => look, setBusy: v => { rowsBusy = v; if (!v && pending) render(); },
-      dayActions, weekActionsHtml, itemOf,
+      dayActions, dayEventButton, weekActionsHtml, itemOf,
       // общая сетка «Неделя» (шаблону) и сводки (schedule-insights.js)
       gridHtml, bindGrid, setView, view: () => st.view, settings, lessonsOf, askSheet };
     TPL().attach(ctx);
     if (INS()) INS().attach(ctx);
     host = opts.host;
+    document.addEventListener('click', clearPickOnBackground, true);
     document.addEventListener('keydown', e => {
       if (e.defaultPrevented || e.repeat || e.isComposing || e.altKey || e.shiftKey || !(e.metaKey || e.ctrlKey) || e.code !== 'KeyZ') return;
       if (!host?.offsetParent || st.mode !== 'week' || e.target.closest?.('input, textarea, select, [contenteditable]')) return;
@@ -2534,5 +2637,5 @@
     return load();
   }
 
-  window.Schedule = { init, show, changeTiming, hide: () => { rows.parkDraft(); closePanels(); closeStudentCards(); R.closeMenu(); if (INS()) INS().closePop(); const c = document.getElementById('scClip'); if (c) c.remove(); }, parseQuick, matchName, mondayOf, _st: st, reload: () => load(), invalidateWeek: () => { st.week = null; st.shownWin = null; }, clearCache: () => { rows.cancel(); cacheClear(); undoHistory.length = 0; st.week = null; st.shown = null; st.shownWin = null; st.win = null; st.lessons = []; }, setMode: m => { st.mode = m; render(); } };
+  window.Schedule = { init, show, changeTiming, hide: () => { rows.parkDraft(); closePanels(); closeStudentCards(); R.closeMenu(); if (INS()) INS().closePop(); const c = document.getElementById('scClip'); if (c) c.remove(); }, parseQuick, matchName, mondayOf, _st: st, reload: () => load(), invalidateWeek: () => { st.week = null; st.shownWin = null; }, clearCache: () => { st.steps.open = false; rows.cancel(); cacheClear(); undoHistory.length = 0; st.week = null; st.shown = null; st.shownWin = null; st.win = null; st.lessons = []; }, setMode: m => { st.mode = m; render(); } };
 })();

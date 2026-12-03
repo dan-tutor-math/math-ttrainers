@@ -19,6 +19,12 @@
     { id: 'auto', title: 'По теме' },
     { id: 'custom', title: 'Свой цвет' }
   ];
+  const sectionHints = {
+    home: 'Только на главной',
+    cabinet: 'В этом окне кабинета, включая расписание, учеников и оплаты',
+    boardList: 'Только в меню выбора досок',
+    boards: 'Только в открытых досках'
+  };
   const effects = [
     { id: 'lite', title: 'Обычные' },
     { id: 'full', title: 'Максимум' }
@@ -186,7 +192,7 @@
       else if (scope() === 'tab') source.textContent = 'Сохраняется до закрытия вкладки.';
       else if (info.board) source.textContent = info.hasBoard ? 'У этой доски своя тема.'
         : info.hasStudent ? 'На доске тема ученика.' : 'На доске тема раздела.';
-      else source.textContent = '';
+      else source.textContent = sectionHints[info.section] || '';
       const dest = scope();
       reset.hidden = !(dest === 'tab' && info.hasTab || dest === 'board' && info.hasBoard || dest === 'student' && info.hasStudent);
       reset.textContent = dest === 'tab' ? 'Вернуться к виду раздела' : dest === 'student' ? 'Вернуть ученику тему раздела'

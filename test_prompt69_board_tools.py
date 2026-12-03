@@ -538,13 +538,21 @@ def run():
         R = o[0] if o else None
         ok = R is not None and R["type"] == "quad" and R.get("rect") is True
         check("5. отпустили — прямоугольник зафиксирован", ok)
+        check("5. после протяжки нет выделения и меню",
+              page.evaluate("() => tool === 'quad' && !selectedId && !editLockId")
+              and not page.is_visible("#bdCtxMenu"))
+        drag(page, (520, 390), (440, 470))
+        check("5. соседний прямоугольник рисуется сразу от угла предыдущего",
+              len(objs(page)) == 3 and near(objs(page)[-1]["points"][2]["x"], s2w(page, 440, 470)["x"]))
         if ok:
             P = R["points"]
             check("5. углы: начальная точка и точка отпускания противоположные",
                   near(P[0]["x"], a["x"]) and near(P[0]["y"], a["y"]) and near(P[2]["x"], b["x"]) and near(P[2]["y"], b["y"]))
             check("5. стороны параллельны осям (углы прямые)",
                   near(P[1]["x"], b["x"]) and near(P[1]["y"], a["y"]) and near(P[3]["x"], a["x"]) and near(P[3]["y"], b["y"]))
-            # тянем угол — прямые углы сохраняются, противоположный угол на месте
+            # После явного выделения углы по-прежнему можно редактировать.
+            pick_tool(page, "select")
+            page.mouse.click(450, 300)
             drag(page, (520, 390), (600, 440))
             P2 = [x for x in objs(page) if x["id"] == R["id"]][0]["points"]
             c2 = s2w(page, 600, 440)
@@ -560,6 +568,7 @@ def run():
                   near(P3[3]["x"], P2[3]["x"], 0.01) and near(P3[3]["y"], P2[3]["y"], 0.01)
                   and near(P3[0]["y"], P3[1]["y"], 0.01) and near(P3[1]["x"], P3[2]["x"], 0.01)
                   and near(P3[2]["y"], P3[3]["y"], 0.01) and near(P3[3]["x"], P3[0]["x"], 0.01))
+        pick_tool(page, "quad")
         # клик без протяжки — ничего
         n0 = len(objs(page))
         page.mouse.click(300, 650)

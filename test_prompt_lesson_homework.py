@@ -9,6 +9,82 @@ STUDENT = "aaaaaaaa-0000-4000-8000-0000000000a1"
 ROOT = Path(__file__).parent
 
 
+def open_lesson(page, name, keys):
+    url = page.evaluate("""([owner, studentId, name, keys]) => {
+      const startedAt = Date.parse('2026-06-01T09:00:00Z');
+      const report = {owner, studentId, studentName:'Ваня', startedAt, endedAt:startedAt+120000,
+        reportId:name, homeworkVersion:1};
+      localStorage.setItem(`lessonReports:v1:${owner}:report:${studentId}:${name}`, JSON.stringify(report));
+      const items = Object.fromEntries(keys.map((key, i) => [key, {key, instance:key, worked:true, at:startedAt+i}]));
+      localStorage.setItem(`lessonTask:${owner}:${studentId}:${name}:test`, JSON.stringify(items));
+      return 'works.html#/lesson/' + encodeURIComponent(studentId + ':' + name);
+    }""", [works.TEACHER['id'], STUDENT, name, keys])
+    page.goto(works.BASE + '/' + url)
+    expect(page.locator('#wkSaved')).to_contain_text('Черновик сохранён', timeout=45000)
+
+
+def check_multipliers(page, index):
+    def tasks():
+        return page.evaluate("__works.E.blocks.filter(b => b.task).map(b => [b.id,b.tkey,b._lessonItem.key,b.mode])")
+
+    keys = ['fipi:oge:' + p['fipi'][0] for p in index['oge9|']['protos'][2:12]]
+    open_lesson(page, 'ten-tasks', keys)
+    expect(page.locator('#wkCount')).to_have_text('(10)')
+    first = page.locator('#wkTasks .ti').first
+    first.get_by_role('button', name='Тренировка').click()
+    original = tasks()
+    double = page.get_by_role('button', name='Удвоить число заданий')
+    double.click()
+    expect(page.locator('#lessonGrowStatus')).to_have_text('Добавлено 10 из 10.')
+    expect(page.locator('#wkCount')).to_have_text('(20)')
+    doubled = tasks()
+    assert doubled[::2] == original
+    assert [r[2:] for r in doubled[1::2]] == [r[2:] for r in original]
+    assert len({r[0] for r in doubled}) == len({r[1] for r in doubled}) == 20
+    assert not {r[1] for r in doubled}.intersection(keys)
+
+    page.set_viewport_size({'width': 320, 'height': 780})
+    more = page.get_by_role('button', name='Добавить похожее к заданию №1', exact=True)
+    more.scroll_into_view_if_needed()
+    assert page.evaluate('document.documentElement.scrollWidth') == 320
+    assert first.locator('.ti-name').bounding_box()['height'] < 80
+    more.focus()
+    more.press('Enter')
+    expect(page.locator('#wkCount')).to_have_text('(21)')
+    expect(more).to_be_focused()
+    with_one_more = tasks()
+    assert with_one_more[:1] + with_one_more[2:] == doubled
+    assert with_one_more[1][2:] == original[0][2:]
+    assert with_one_more[1][1] not in keys + [r[1] for r in doubled]
+    expect(page.locator('#wkSaved')).to_contain_text('Черновик сохранён')
+    page.reload()
+    expect(page.locator('#wkCount')).to_have_text('(21)')
+    assert tasks() == with_one_more
+    page.click('#wkSave')
+    expect(page.locator('#wkLinkBox')).to_be_visible(timeout=30000)
+    learner = page.context.new_page()
+    learner.goto(page.input_value('#wkLink'))
+    learner.fill('#wName', 'Ваня'); learner.click('#wStart')
+    expect(learner.locator('.num')).to_have_count(21)
+    learner.close()
+
+    # По углу в банке два примера: исходный и уже добавленная замена.
+    open_lesson(page, 'triple-with-short-bank', [keys[0], keys[1], 'fipi:ege:238861', 'fipi:oge:AAAAAB'])
+    original = tasks()
+    expect(page.locator('#wkTasks [data-pick]')).to_have_count(1)
+    page.get_by_role('button', name='Утроить число заданий').click()
+    expect(page.locator('#lessonGrowStatus')).to_contain_text('Добавлено 4 из 6.')
+    expect(page.locator('#wkCount')).to_have_text('(7)')
+    tripled = tasks()
+    assert tripled[::3] == original
+    assert [r[2] for r in tripled] == [original[0][2]] * 3 + [original[1][2]] * 3 + [original[2][2]]
+    assert len({r[1] for r in tripled}) == 7
+    expect(page.locator('#wkTasks [data-pick]')).to_have_count(1)
+    page.get_by_role('button', name='Добавить похожее к заданию №7', exact=True).click()
+    expect(page.locator('#lessonGrowStatus')).to_contain_text('Добавлено 0 из 1.')
+    assert tasks() == tripled
+
+
 def run():
     index = json.loads((ROOT / "catalog-index.json").read_text())
     previous = [{"task_key": "fipi:oge:1C4217", "event": "hw", "at": "2026-04-01T10:00:00Z"}]
@@ -98,6 +174,11 @@ def run():
         ed.click("#addBtn")
         expect(ed.locator("#wkTasks [data-pick]")).to_have_count(0)
         assert "Встречалось" in blocks()[-1]["note"]
+        manually_added = blocks()[-1]
+        ed.locator("#wkTasks .ti").last.locator('[data-a="lesson-add"]').click()
+        expect(ed.locator('#lessonGrowStatus')).to_have_text('Добавлено 1 из 1.')
+        assert blocks()[-2] == manually_added and blocks()[-1]["k"] != manually_added["k"]
+        ed.locator("#wkTasks .ti").last.locator('[data-a="rm"]').click()
         ed.locator("#wkTasks .ti").last.locator('[data-a="rm"]').click()
         ed.fill("#wkTitle", "Домашняя к пятнице")
         ed.wait_for_selector("#wkSaved:text('Черновик сохранён')")
@@ -156,8 +237,15 @@ def run():
         assert task['pid'] == original['pid'] and task['lvl'] == original['lvl']
         assert task['text'] != original['text'] or task['fields'] != original['fields']
         assert 'конструктора' in state[0][2]
+        generated.get_by_role('button', name='Утроить число заданий').click()
+        expect(generated.locator('#wkSave')).to_be_disabled()
+        expect(generated.get_by_role('button', name='Удвоить число заданий')).to_be_disabled()
+        expect(generated.locator('#lessonGrowStatus')).to_have_text('Добавлено 2 из 2.', timeout=30000)
+        examples = generated.evaluate('__works.E.blocks.map(b => b.exact.task)')
+        assert len({ex['text'] for ex in examples}) == 3
+        assert all(ex['pid'] == original['pid'] and ex['lvl'] == original['lvl'] for ex in examples)
 
-        generated.locator("#wkTasks [data-a=bank]").click()
+        generated.locator("#wkTasks [data-a=bank]").first.click()
         generated.wait_for_function("() => !addBtn.disabled && trFrame.contentWindow.tsGetState?.().task?.pid === 'parts'")
         preview = generated.evaluate("trFrame.contentWindow.tsGetState().task")
         assert preview['lvl'] == original['lvl'] and preview != task
@@ -175,8 +263,12 @@ def run():
         expect(ed.locator("#lessonNotice")).to_contain_text('История неполная')
         # Старая запись hw не делает выданное задание разобранным на уроке.
         assert not blocks()
+        expect(ed.get_by_role('button', name='Удвоить число заданий')).to_be_disabled()
+        ed.goto(works.BASE + '/works.html#/new')
+        expect(ed.locator('#lessonGrow')).to_be_hidden()
+        check_multipliers(ed, index)
         assert not errors, errors
-        print("готово — отчёт, работы, семь позиций, новые числа, повтор с датой, замена, черновик и открытие учеником")
+        print("готово — отчёт, замена, ×2, ×3, похожее задание, исчерпание банка, черновик и открытие учеником")
         browser.close()
 
 

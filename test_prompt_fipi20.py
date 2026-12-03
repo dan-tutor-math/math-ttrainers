@@ -178,15 +178,15 @@ def test_picker_and_task(browser, F):
     page.click('.mode-card[data-gid="sys_add"]')
     page.wait_for_timeout(400)
     head = page.inner_text('#taskTitle')
-    # задача 54: как в обществознании — счётчик в шапке, название вида в подзаголовке
-    check("задание: шапка «задание 1 из N», вид — в подзаголовке",
-          head == f"задание 1 из {len(items)}" and g['title'] in page.inner_text('#pageSub'), head)
+    # Название группы и положение примера в ней проверяем независимо.
+    check("задание: название вида и отдельный счётчик",
+          head == g['title'] and page.inner_text('.corner .tn-count') == f"1 из {len(items)}", head)
     note = page.inner_text('#egeQuestion')
     m = SRC_RE.search(note)
     check("задание: подпись источника с номером ФИПИ первого задания группы", m and m.group(1) == items[0]["fipi"], note[-80:])
     check("задание: стрелки «◀ ▶» у счётчика",
           page.inner_text('#nextProtoBtn') == '▶' and page.inner_text('#prevProtoBtn') == '◀'
-          and page.evaluate("!!document.querySelector('.task-pagination #nextProtoBtn')"))
+          and page.evaluate("!!document.querySelector('.tn-pager #nextProtoBtn')"))
     seen = []
     for _ in range(len(items)):
         seen.append(page.evaluate("curProto.fipi"))
@@ -210,7 +210,7 @@ def test_picker_and_task(browser, F):
     page.click('#nextTypeBtn')
     page.wait_for_timeout(200)
     check("Следующий тип ▶: открывает следующую группу с первого задания",
-          page.evaluate("curProto.group") == nxt["id"] and page.inner_text('#taskTitle').startswith('задание 1 из')
+          page.evaluate("curProto.group") == nxt["id"] and page.inner_text('.corner .tn-count').startswith('1 из')
           and nxt["title"] in page.inner_text('#pageSub'),
           page.inner_text('#taskTitle'))
     page.click('#prevTypeBtn')
@@ -291,16 +291,17 @@ def test_without_fipi(browser):
           page.inner_text('#taskTitle') == '№0. Задание из демоверсии ОГЭ 2027' and 'Источник' not in page.inner_text('#egeQuestion'))
     check("без файла ФИПИ: без ошибок JS", not errors, str(errors[:1]))
     ctx.close()
-    for url in ("ege_prof.html?n=7", "ege_base.html?n=3", "oge_part2.html?n=23"):
+    for url in ("ege_prof.html?n=7", "ege_base.html?n=3", "oge_part2.html?n=24"):
         ctx, page, errors = new_page(browser, f"{BASE}/{url}")
         t = page.eval_on_selector('#pickerTitle', 'e => e.textContent')
-        check(f"{url}: список прототипов как раньше", t.startswith('Прототипы задания №')
-              and not page.evaluate("document.querySelector('#protoList .proto-section')"), t)
+        grouped = page.evaluate("groupsOf(S.n).length > 0")
+        prefix = 'Задания №' if grouped else 'Прототипы задания №'
+        check(f"{url}: заголовок соответствует устройству банка", t.startswith(prefix), t)
         page.click('#protoList .mode-card')
         page.wait_for_timeout(300)
-        check(f"{url}: кнопки «прототип», без подписи ФИПИ",
+        check(f"{url}: стрелки примеров, демоверсия без подписи ФИПИ",
               'Источник' not in page.inner_text('#egeQuestion')
-              and page.evaluate("getComputedStyle(nextProtoBtn).display === 'none' || nextProtoBtn.textContent === 'Следующий прототип ▶'"))
+              and page.evaluate("nextProtoBtn.textContent === '▶' && nextProtoBtn.disabled === (sibs(S.pid).length === 1)"))
         check(f"{url}: без ошибок JS", not errors, str(errors[:1]))
         ctx.close()
 

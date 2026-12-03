@@ -40,7 +40,7 @@
     emit(items);
     return items;
   }
-  const FIELDS = ['exam', 'slug', 'n', 'tid', 'href', 'proto', 'pos', 'fipi', 'count', 'source', 'from', 'start', 'startFipi', 'tpl', 'tplRow'];
+  const FIELDS = ['exam', 'slug', 'n', 'tid', 'href', 'proto', 'pos', 'fipi', 'count', 'source', 'from', 'start', 'startFipi', 'tpl', 'tplRow', 'storySet'];
   function norm(item) {
     const o = {};
     FIELDS.forEach(f => { o[f] = item[f] == null || item[f] === '' ? null : item[f]; });
@@ -51,6 +51,10 @@
     o.count = Math.max(1, Math.round(Number(item.count) || 1));
     if (o.source !== 'random') o.source = 'order';
     return o;
+  }
+  // count хранит число повторов строки. У целого блока один повтор занимает пять номеров КИМ.
+  function tasksPerPick(row) {
+    return row.slug === 'oge1_5' && (row.storySet || (!row.proto && row.pos == null && !row.fipi)) ? 5 : 1;
   }
   function add(item) {
     const items = all();
@@ -88,5 +92,5 @@
     if (e.key === key()) emit(all());
   });
 
-  window.VariantSet = { all: all, add: add, update: update, remove: remove, clear: clear, count: count, move: move, replace: replace, key: key };
+  window.VariantSet = { tasksPerPick, all: all, add: add, update: update, remove: remove, clear: clear, count: count, move: move, replace: replace, key: key };
 })();

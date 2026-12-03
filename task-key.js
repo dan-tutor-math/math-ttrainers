@@ -91,6 +91,11 @@
     if (id) return 'fipi:' + exam + ':' + id;
     // не из банка: вид задания
     let kind = task.genKind || null;
+    // У сгенерированного варианта ЕГЭ рецепт хранит только id, а журнал — вид.
+    if (!kind && p === 'ege_prof') {
+      const variant = /^2\.gen-v1\.(len|dot|dot2|angle)\.\d+$/.exec(String(task.id));
+      if (variant) kind = '2.' + variant[1];
+    }
     if (!kind && isEgeLike(p) && task.id != null) kind = String(task.id);
     if (!kind && task.mode && !/^random/i.test(String(task.mode))) kind = String(task.mode);
     return kind ? 'gen:' + p + ':' + kind : null;

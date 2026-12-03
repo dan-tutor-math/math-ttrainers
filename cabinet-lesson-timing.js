@@ -87,7 +87,10 @@
     if (dateMode) calendar(content, lesson.day, day => commit({ day }));
     else timeForm(content, lesson, mode, status, start_min => commit({ start_min }));
     dialog.showModal();
-    dialog.querySelector(dateMode ? '[aria-pressed="true"]' : '[data-part="' + mode + '"]')?.focus();
+    const first = dialog.querySelector(dateMode ? '[aria-pressed="true"]' : '[data-part="' + mode + '"]');
+    first?.focus();
+    // WebKit при открытии диалога может поставить курсор перед первой цифрой.
+    if (!dateMode) first?.select();
   }
 
   function calendar(content, selected, choose){
@@ -154,15 +157,22 @@
       status.textContent = '';
     }
 
-    form.querySelectorAll('input').forEach(field => {
-      const [kind, part] = field.dataset.part.split('-');
+    const fields = Array.from(form.querySelectorAll('[data-part]'));
+    fields.forEach((field, index) => {
+      const kind = field.dataset.part.split('-')[0];
       field.addEventListener('focus', () => field.select());
       field.addEventListener('click', () => field.select());
+      field.addEventListener('keydown', e => {
+        if (e.altKey || e.ctrlKey || e.metaKey || e.shiftKey || e.isComposing) return;
+        if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+        e.preventDefault();
+        fields[index + (e.key === 'ArrowLeft' ? -1 : 1)]?.focus();
+      });
       field.addEventListener('input', () => {
         field.value = field.value.replace(/\D/g, '').slice(0, 2);
         edited = kind;
         sync();
-        if (part === 'hours' && field.value.length === 2) input(kind + '-minutes').focus();
+        if (field.value.length === 2) fields[index + 1]?.focus();
       });
       field.addEventListener('blur', () => { if (field.value.length === 1) field.value = pad(field.value); });
       field.addEventListener('paste', e => {
@@ -174,7 +184,7 @@
         input(kind + '-minutes').value = digits.slice(2);
         edited = kind;
         sync();
-        input(kind + '-minutes').focus();
+        (kind === 'start' ? input('end-hours') : input('end-minutes')).focus();
       });
     });
     form.addEventListener('submit', e => {

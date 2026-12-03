@@ -1,12 +1,12 @@
 /* Общие токены принадлежат только навигации: палитра открытого задания
    остаётся у страницы, а просмотр другого предмета меняет лишь меню. */
 html[data-exam-subject],#examJumpMenu{
-  --ej-ink:#004c99;--ej-soft:rgba(0,76,153,.08);--ej-dot:#1e6fc2;
+  --ej-surface:#fafbfe;--ej-ink:#004c99;--ej-soft:rgba(0,76,153,.08);--ej-dot:#1e6fc2;
 }
 html[data-exam-subject="rus"],#examJumpMenu[data-subject="rus"]{--ej-ink:#9e2a47;--ej-soft:rgba(158,42,71,.08);--ej-dot:#c2405f}
 html[data-exam-subject="soc"],#examJumpMenu[data-subject="soc"]{--ej-ink:#17694f;--ej-soft:rgba(23,105,79,.08);--ej-dot:#24896a}
 html[data-exam-subject="eng"],#examJumpMenu[data-subject="eng"]{--ej-ink:#5b3596;--ej-soft:rgba(91,53,150,.08);--ej-dot:#7a52b8}
-html[data-theme="dark"][data-exam-subject],html[data-theme="dark"] #examJumpMenu{--ej-ink:#79adf0;--ej-soft:rgba(121,173,240,.10)}
+html[data-theme="dark"][data-exam-subject],html[data-theme="dark"] #examJumpMenu{--ej-surface:#1e2540;--ej-ink:#79adf0;--ej-soft:rgba(121,173,240,.10)}
 html[data-theme="dark"][data-exam-subject="rus"],html[data-theme="dark"] #examJumpMenu[data-subject="rus"]{--ej-ink:#ed8da5;--ej-soft:rgba(237,141,165,.10)}
 html[data-theme="dark"][data-exam-subject="soc"],html[data-theme="dark"] #examJumpMenu[data-subject="soc"]{--ej-ink:#78cbb0;--ej-soft:rgba(120,203,176,.10)}
 html[data-theme="dark"][data-exam-subject="eng"],html[data-theme="dark"] #examJumpMenu[data-subject="eng"]{--ej-ink:#baa0ed;--ej-soft:rgba(186,160,237,.10)}
@@ -14,10 +14,10 @@ h1.exam-nav-h1 .exam-nav-text{pointer-events:auto;display:inline-flex;align-item
 h1.exam-nav-h1 .exam-nav-text>span:first-child{min-width:0;overflow-wrap:anywhere}
 h1.exam-nav-h1 .exam-nav-text:hover,h1.exam-nav-h1 .exam-nav-text[aria-expanded="true"]{color:var(--ej-ink);background:var(--glass-strong);border-color:var(--glass-border);box-shadow:inset 0 1px 0 var(--glass-inset),var(--shadow)}
 h1.exam-nav-h1 .exam-jump-chevron{flex:none;width:7px;height:7px;border-right:1.5px solid var(--ej-ink);border-bottom:1.5px solid var(--ej-ink);transform:translateY(-2px) rotate(45deg)}
-#examJumpMenu{position:fixed;z-index:1100;box-sizing:border-box;overflow:auto;overscroll-behavior:contain;pointer-events:auto;padding:18px;border:1px solid var(--glass-border);border-radius:24px;background:#fafbfe;color:var(--pencil,#1d1d1f);font-family:var(--font-ui,system-ui,sans-serif);font-size:14px;line-height:1.4;box-shadow:inset 0 1px 0 var(--glass-inset),0 20px 48px rgba(20,30,60,.16);scrollbar-width:thin;scrollbar-color:var(--ej-ink) transparent;isolation:isolate}
+#examJumpMenu{position:fixed;z-index:1100;box-sizing:border-box;overflow:auto;overscroll-behavior:contain;pointer-events:auto;padding:18px;border:1px solid var(--glass-border);border-radius:24px;background:var(--ej-surface);color:var(--pencil,#1d1d1f);font-family:var(--font-ui,system-ui,sans-serif);font-size:14px;line-height:1.4;box-shadow:inset 0 1px 0 var(--glass-inset),0 20px 48px rgba(20,30,60,.16);scrollbar-width:thin;scrollbar-color:var(--ej-ink) transparent;isolation:isolate}
 #examJumpMenu[hidden]{display:none}
 #examJumpMenu [hidden]{display:none!important}
-html[data-theme="dark"] #examJumpMenu{background:#1e2540;box-shadow:inset 0 1px 0 var(--glass-inset),0 20px 48px rgba(0,0,0,.5)}
+html[data-theme="dark"] #examJumpMenu{box-shadow:inset 0 1px 0 var(--glass-inset),0 20px 48px rgba(0,0,0,.5)}
 #examJumpMenu *{box-sizing:border-box}
 #examJumpMenu button{font:inherit;cursor:pointer;touch-action:manipulation}
 #examJumpMenu button,.exam-nav-h1 button{-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none;touch-action:manipulation}

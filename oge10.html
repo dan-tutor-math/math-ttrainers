@@ -1815,7 +1815,9 @@ function loadProg(key) {
   try { const raw = localStorage.getItem(PROGRESS_NS + key); return raw ? JSON.parse(raw) : null; }
   catch (e) { return null; }
 }
+const IS_CARD = new URLSearchParams(location.search).get('card') === '1';
 function saveProg(key, data) {
+  if (IS_CARD) return; // Пример в карточке не заменяет сохранённый пример основной страницы.
   try { data.lastActiveAt = Date.now(); localStorage.setItem(PROGRESS_NS + key, JSON.stringify(data)); } catch (e) {}
 }
 function freshProg() {
@@ -2002,7 +2004,10 @@ els.backBtn.onclick = ()=>{
 };
 els.refreshBtn.onclick = newTask;
 // задача 54: «◀ Предыдущее / Следующее задание ▶» рядом с типами и «Все типы» в углу
-if (window.TaskNav) TaskNav.mount({ key: () => curMode, next: () => newTask(), current: () => curTask });
+if (window.TaskNav) TaskNav.mount({
+  page: 'oge10', key: () => curMode, next: () => newTask(), current: () => curTask,
+  modes: MODES,
+});
 
 els.basketAddBtn = document.getElementById('basketAddBtn');
 els.basketAddBtn.onclick = () => {
@@ -2023,6 +2028,7 @@ els.tabPractice.onclick = ()=>switchSubMode('practice');
 els.tabExam.onclick = ()=>switchSubMode('exam');
 
 function renderCurrentTask(){
+  window.TaskNav?.sync();
   // страница всегда открывается на тексте задания, а не на месте прошлого скролла
   window.scrollTo(0,0);
 
@@ -2473,7 +2479,7 @@ function tsApplyStateFromPeer(state){
   tsApplyState(state);
   try { tsPeerSig = tsWatchSig(tsGetState()); } catch (e) {}
 }
-window.__trainerState = { get: tsGetState, apply: tsApplyState,
+window.__trainerState = { mountExamplePager: window.TaskNav?.mountExamplePager, get: tsGetState, apply: tsApplyState,
   newTask: function(){ if (typeof newTask === 'function') newTask(); } };
 if (window.TrainerSession) {
   window.TrainerSession.init({ trainer: 'oge10', getState: tsGetStateVersioned, applyState: tsApplyStateFromPeer });

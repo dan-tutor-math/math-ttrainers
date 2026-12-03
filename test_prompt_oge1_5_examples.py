@@ -19,7 +19,11 @@ def check_bank(page):
       for (const group of GROUPS) for (const set of group.modes.filter(s => s.fipi)) {
         document.querySelector('.mode-card[data-id="' + set.id + '"]').click();
         for (const [i, task] of set.tasks.entries()) {
-          if (i) els.nextTaskBtn.click();
+          if (i) {
+            // В неполном тексте шин нет №4. Для обхода всех пяти банков открываем полный комплект.
+            if (currentStory() && !currentStory().ids[i]) els.nextStory.click();
+            els.nextTaskBtn.click();
+          }
           const plot = set.id.replace(/_fipi$/, '');
           const rows = FIPI15.tasks.filter(t => t.plot === plot && t.checked &&
             (plot === 'tire' ? t.kind === TIRE_KINDS[i] : t.n === i + 1));
@@ -107,10 +111,12 @@ def check_cards_and_session(page, peer):
         assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
         assert page.is_visible("#examplePager")
         if width >= 820:
-            refresh = page.locator("#refreshBtn").bounding_box()
-            pager = page.locator("#examplePager").bounding_box()
+            # При наведении круглая кнопка поворачивается: её центр остаётся на строке,
+            # а верх описывающего прямоугольника в середине анимации смещается.
+            refresh, pager = page.evaluate("""() => ['#refreshBtn', '#examplePager'].map(selector =>
+                document.querySelector(selector).getBoundingClientRect().toJSON())""")
             assert pager["x"] >= refresh["x"] + refresh["width"]
-            assert abs(pager["y"] - refresh["y"]) < 5
+            assert abs((pager["y"] + pager["height"] / 2) - (refresh["y"] + refresh["height"] / 2)) < 5
     page.click("#nextExampleTop")
     page.set_viewport_size({"width": 1280, "height": 900})
     page.click(".add-rail-toggle")

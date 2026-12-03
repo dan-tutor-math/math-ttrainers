@@ -856,6 +856,20 @@ function bxDrawHint(c, o, w, h, z){
    массиву ячеек: правка ячейки всегда заменяет его новым. */
 const BX_CELL_PAD = [12, 6, 12, 6];
 const bxTableCache = new WeakMap();
+const bxTableInkCache = new WeakMap();
+function bxIsTransparentTable(o){ return o.type === 'table' && o.tableStyle === 'transparent'; }
+function bxTableInk(o){ return bxIsTransparentTable(o) ? resolveColor('--pencil') : null; }
+function bxTableTextInInk(tx, ink){
+  if (!ink) return tx;
+  const hit = bxTableInkCache.get(tx);
+  if (hit?.ink === ink) return hit.text;
+  // Цвета стандартной темы таблицы меняются вместе с холстом; цветные выделения остаются.
+  const run = r => r && ({ ...r, c: !r.c || ['#FFFFFF','#1D1D1F','#000000'].includes(String(r.c).toUpperCase()) ? ink : r.c });
+  const text = { ...tx, def: run(tx.def || bxDefRun(tx)),
+    paras: (tx.paras || []).map(p => ({ ...p, runs: (p.runs || []).map(run) })) };
+  bxTableInkCache.set(tx, { ink, text });
+  return text;
+}
 function bxCellRect(L, r, cIdx, cell){
   const gs = Math.max(1, (cell && cell.gs) || 1), rs = Math.max(1, (cell && cell.rs) || 1);
   const x = L.colX[cIdx], y = L.rowY[r];
@@ -869,9 +883,10 @@ function bxTableLayout(o){
   if (hit && hit.key === key) return hit.L;
   const colX = [0];
   cols.forEach(w => colX.push(colX[colX.length - 1] + w));
-  const rowH = rows.slice();
+  const rowH = rows.slice(), rowMin = rows.map(() => 20);
   const cellH = (cell, cw) => {
     if (!cell || !cell.text) return 0;
+    if (o.tableStyle && !bxHasText(cell.text)) return 0;
     const pad = cell.text.pad || BX_CELL_PAD;
     return bxLayout(cell.text, Math.max(4, cw - pad[0] - pad[2]), 1).h + pad[1] + pad[3];
   };
@@ -883,6 +898,7 @@ function bxTableLayout(o){
       if ((rs > 1) !== (pass === 1)) return;
       const cw = colX[Math.min(colX.length - 1, ci + gs)] - colX[ci];
       const need = cellH(cell, cw);
+      if (rs === 1) rowMin[r] = Math.max(rowMin[r], need);
       let have = 0;
       for (let k = r; k < Math.min(rowH.length, r + rs); k++) have += rowH[k];
       if (need > have + 0.5){ const last = Math.min(rowH.length, r + rs) - 1; if (last >= 0) rowH[last] += need - have; }
@@ -890,7 +906,7 @@ function bxTableLayout(o){
   }
   const rowY = [0];
   rowH.forEach(h => rowY.push(rowY[rowY.length - 1] + h));
-  const L = { colX, rowY, rowH, size: { w: colX[colX.length - 1] || 1, h: rowY[rowY.length - 1] || 1 } };
+  const L = { colX, rowY, rowH, rowMin, size: { w: colX[colX.length - 1] || 1, h: rowY[rowY.length - 1] || 1 } };
   bxTableCache.set(cells, { key, L });
   return L;
 }
@@ -903,8 +919,9 @@ function bxRenderTable(c, o, camv){
   if (o.rot) c.rotate(o.rot * Math.PI / 180);
   c.translate(-s.w * z / 2, -s.h * z / 2);
   const cells = o.cells || [];
+  const ink = bxTableInk(o);
   // заливки
-  cells.forEach((row, r) => (row || []).forEach((cell, ci) => {
+  if (!ink) cells.forEach((row, r) => (row || []).forEach((cell, ci) => {
     if (!cell || cell.hm || cell.vm || !cell.fill) return;
     const R = bxCellRect(L, r, ci, cell);
     c.fillStyle = bxFillStyle(c, cell.fill, R.w, R.h, 1) || '#fff';
@@ -915,7 +932,8 @@ function bxRenderTable(c, o, camv){
     if (!cell || cell.hm || cell.vm || !cell.text) return;
     if (bxEditing && bxEditing.id === o.id && bxEditing.cell && bxEditing.cell[0] === r && bxEditing.cell[1] === ci && activeCam === cam) return;
     const R = bxCellRect(L, r, ci, cell);
-    const fr = bxTextFrame(cell.text.pad ? cell.text : bxCellTextCached(cell), R.w, R.h);
+    const tx = cell.text.pad ? cell.text : bxCellTextCached(cell);
+    const fr = bxTextFrame(bxTableTextInInk(tx, ink), R.w, R.h);
     bxDrawLayout(c, fr.lay, (R.x + fr.ox) * z, (R.y + fr.oy) * z, z, fr.iw);
   }));
   // границы: у ячейки свои (bd.l/t/r/b); нет ни у одной — тонкая серая сетка
@@ -927,13 +945,19 @@ function bxRenderTable(c, o, camv){
     c.beginPath(); c.moveTo(x0 * z, y0 * z); c.lineTo(x1 * z, y1 * z); c.stroke();
   };
   const def = anyBd ? null : { c: '#9AA3AE', w: 1 };
+  const inner = ink && { c: ink, w: 1.25 };
   cells.forEach((row, r) => (row || []).forEach((cell, ci) => {
     if (!cell || cell.hm || cell.vm) return;
     const R = bxCellRect(L, r, ci, cell), bd = cell.bd || {};
-    edge(R.x, R.y, R.x + R.w, R.y, bd.t || def);
-    edge(R.x, R.y + R.h, R.x + R.w, R.y + R.h, bd.b || def);
-    edge(R.x, R.y, R.x, R.y + R.h, bd.l || def);
-    edge(R.x + R.w, R.y, R.x + R.w, R.y + R.h, bd.r || def);
+    if (ink){
+      if (ci > 0) edge(R.x, R.y, R.x, R.y + R.h, inner);
+      if (r > 0) edge(R.x, R.y, R.x + R.w, R.y, inner);
+    } else {
+      edge(R.x, R.y, R.x + R.w, R.y, bd.t || def);
+      edge(R.x, R.y + R.h, R.x + R.w, R.y + R.h, bd.b || def);
+      edge(R.x, R.y, R.x, R.y + R.h, bd.l || def);
+      edge(R.x + R.w, R.y, R.x + R.w, R.y + R.h, bd.r || def);
+    }
   }));
   c.restore();
 }
@@ -1020,6 +1044,13 @@ function bxHandles(o){
     ? [['nw', 0, 0], ['ne', 1, 0], ['se', 1, 1], ['sw', 0, 1]]
     : [['nw', 0, 0], ['n', .5, 0], ['ne', 1, 0], ['e', 1, .5], ['se', 1, 1], ['s', .5, 1], ['sw', 0, 1], ['w', 0, .5]];
   const hs = list.map(([k, fx, fy]) => Object.assign({ role: 'bx-' + k }, at(fx, fy)));
+  if (o.type === 'table' && B?.kind !== 'deck'){
+    const L = bxTableLayout(o);
+    // Ручки снаружи остаются доступны, даже если ячейка целиком занята редактором.
+    const off = 11 / cam.zoom;
+    L.colX.slice(1, -1).forEach((x, i) => hs.push({ role: 'bx-col:' + (i + 1), ...at(x / s.w, 1 + off / s.h) }));
+    L.rowY.slice(1, -1).forEach((y, i) => hs.push({ role: 'bx-row:' + (i + 1), ...at(-off / s.w, y / s.h) }));
+  }
   const rp = bxRotHandlePos(o);
   hs.push({ role: 'bx-rot', x: rp.x, y: rp.y });
   return hs;
@@ -1038,6 +1069,10 @@ function bxApplyHandle(o, role, pt, rawPt){
   if (typeof role !== 'string' || role.indexOf('bx-') !== 0) return false;
   const P = rawPt || pt;
   const c = bxCenter(o);
+  if (role.startsWith('bx-col:') || role.startsWith('bx-row:')){
+    bxResizeTableDivider(o, role, bxToLocal(o, bxIsTransparentTable(o) && !o.rot ? pt : P));
+    return true;
+  }
   if (role === 'bx-p0' || role === 'bx-p1'){
     const e = bxLineEnds(o);
     e[role === 'bx-p0' ? 0 : 1] = { x: pt.x, y: pt.y };
@@ -1082,12 +1117,45 @@ function bxApplyHandle(o, role, pt, rawPt){
   const wc = bxRotPt({ x: c.x + lc.x, y: c.y + lc.y }, c, o.rot || 0);
   if (o.type === 'table'){
     const fx = nw / s.w, fy = nh / s.h;
+    const rows = B?.kind === 'deck' ? o.rows : bxTableLayout(o).rowH;
     o.cols = (o.cols || []).map(v => v * fx);
-    o.rows = (o.rows || []).map(v => v * fy);
+    o.rows = (rows || []).map(v => v * fy);
   }
   o.w = nw; o.h = nh;
   o.points[0] = { x: wc.x - nw / 2, y: wc.y - nh / 2 };
   return true;
+}
+function bxTableDividerAt(o, pt, tol){
+  if (o.type !== 'table' || B?.kind === 'deck') return null;
+  const L = bxTableLayout(o), p = bxToLocal(o, pt);
+  if (p.x < 0 || p.x > L.size.w || p.y < 0 || p.y > L.size.h) return null;
+  let best = tol, role = null;
+  const nearest = (bounds, value, prefix) => {
+    for (let i = 1; i < bounds.length - 1; i++){
+      const d = Math.abs(value - bounds[i]);
+      if (d < best){ best = d; role = prefix + i; }
+    }
+  };
+  nearest(L.colX, p.x, 'bx-col:');
+  nearest(L.rowY, p.y, 'bx-row:');
+  return role;
+}
+function bxResizeTableDivider(o, role, pt){
+  const L = bxTableLayout(o), column = role.startsWith('bx-col:');
+  const i = Number(role.split(':')[1]);
+  const bounds = column ? L.colX : L.rowY;
+  if (i < 1 || i >= bounds.length - 1) return;
+  const sizes = (column ? o.cols : L.rowH).slice();
+  const mins = column
+    ? [Math.min(32, sizes[i - 1]), Math.min(32, sizes[i])]
+    : [Math.min(L.rowMin[i - 1], sizes[i - 1]), Math.min(L.rowMin[i], sizes[i])];
+  const lo = bounds[i - 1], hi = bounds[i + 1];
+  const next = clamp(column ? pt.x : pt.y, lo + mins[0], hi - mins[1]);
+  sizes[i - 1] = next - lo;
+  sizes[i] = hi - next;
+  if (column) o.cols = sizes; else o.rows = sizes;
+  o.w = L.size.w;
+  o.h = L.size.h;
 }
 function bxDrawSelection(c, o, camv){
   const isImg = o.type === 'image';
@@ -1113,6 +1181,9 @@ function bxDrawSelection(c, o, camv){
     const s = worldToScreen(h);
     if (h.role === 'bx-rot'){ bxDrawRotKnob(c, s, top); return; }
     c.fillStyle = '#fff'; c.strokeStyle = themeVar('--ink') || '#2e7de0'; c.lineWidth = 1.5;
+    if (h.role.startsWith('bx-col:') || h.role.startsWith('bx-row:')){
+      c.beginPath(); c.arc(s.x, s.y, 3.5, 0, Math.PI * 2); c.fill(); c.stroke(); return;
+    }
     c.beginPath(); c.rect(s.x - 4.5, s.y - 4.5, 9, 9); c.fill(); c.stroke();
   });
   c.restore();
@@ -1170,6 +1241,18 @@ let bxEd = null;   // { o, cell, wrap, root, tx, anchor, fill, line, startJson }
 .bx-bar select,.bx-bar input[type=text]{height:30px;border-radius:9px;border:1px solid var(--glass-border);background:var(--card,#fff);color:var(--pencil);font:inherit;padding:0 6px}
 .bx-bar select{max-width:150px}
 .bx-bar input.bx-size{width:46px;text-align:center}
+.bx-table-bar{position:fixed;z-index:401;display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:5px 12px;max-width:calc(100vw - 16px);box-sizing:border-box;padding:6px 9px;border:1px solid var(--glass-border);border-radius:14px;background:var(--glass-strong);backdrop-filter:blur(24px) saturate(180%);box-shadow:var(--shadow);font:600 13px var(--font-ui);color:var(--pencil)}
+.bx-table-bar[hidden]{display:none}
+.bx-table-bar label,.bx-table-count{display:inline-flex;align-items:center;gap:5px;white-space:nowrap}
+.bx-table-bar select,.bx-table-bar button{min-height:32px;border-radius:8px;color:inherit;font:inherit}
+.bx-table-bar select{border:1px solid var(--glass-border);background:var(--card,#fff);padding:0 6px}
+.bx-table-bar button{min-width:32px;border:0;background:var(--hover-1);cursor:pointer}
+.bx-table-bar button:hover:not(:disabled){background:var(--hover-2)}
+.bx-table-bar button[data-table-actions]{display:inline-grid;place-items:center;padding:0}
+.bx-table-bar button[data-table-actions][aria-expanded="true"]{background:var(--hover-2)}
+.bd-ctx-menu.table-actions{z-index:402}
+.bx-table-bar button:disabled{opacity:.35;cursor:default}
+.bx-table-bar output{min-width:2ch;text-align:center;font-variant-numeric:tabular-nums}
 .bx-bar .bx-sep{width:1px;height:22px;background:var(--glass-border);margin:0 3px}
 .bx-bar .bx-sw{width:14px;height:14px;border-radius:4px;border:1px solid rgba(0,0,0,.25);display:inline-block}
 .bx-pal{position:fixed;z-index:440;display:grid;grid-template-columns:repeat(8,22px);gap:5px;padding:9px;border-radius:12px;background:var(--glass-strong);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);border:1px solid var(--glass-border);box-shadow:var(--shadow)}
@@ -1360,7 +1443,9 @@ function bxOpenEditor(o, pt){
     const cl = o.cells && o.cells[cell[0]] && o.cells[cell[0]][cell[1]];
     if (!cl) return;
   }
-  const tx = bxEdText(o, cell);
+  const sourceTx = bxEdText(o, cell);
+  const ink = bxTableInk(o);
+  const tx = bxTableTextInInk(sourceTx, ink);
   const wrap = document.createElement('div');
   wrap.className = 'bx-ed';
   const root = document.createElement('div');
@@ -1372,13 +1457,21 @@ function bxOpenEditor(o, pt){
   const pad = tx.pad || (o.type === 'table' ? BX_CELL_PAD : [10, 5, 10, 5]);
   wrap.style.padding = pad[1] + 'px ' + pad[2] + 'px ' + pad[3] + 'px ' + pad[0] + 'px';
   bxBuildDom(root, tx);
-  bxEd = { o, id: o.id, cell, wrap, root, tx, anchor: tx.anchor || (o.type === 'table' ? 'm' : 't'), startHtml: root.innerHTML, pad };
+  bxEd = { o, id: o.id, cell, wrap, root, tx, sourceTx, ink, anchor: tx.anchor || (o.type === 'table' ? 'm' : 't'), startHtml: root.innerHTML, pad };
   wrap.dataset.anchor = bxEd.anchor;
   bxEditing = { id: o.id, cell };
   try { document.execCommand('styleWithCSS', false, true); document.execCommand('defaultParagraphSeparator', false, 'div'); } catch (e) {}
   root.addEventListener('input', () => { bxRenumber(root); bxEditorSync(); bxBarState(); });
   root.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape'){ e.preventDefault(); bxCloseEditor(true); return; }
+    if (e.key === 'Escape'){
+      e.preventDefault();
+      if (o.type === 'table' && B?.kind !== 'deck'){
+        e.stopPropagation();
+        if (bxTableActionButton()?.getAttribute('aria-expanded') === 'true'){ bxSetTableActions(false); return; }
+      }
+      bxCloseEditor(true);
+      return;
+    }
     if (e.key === 'Tab'){ e.preventDefault(); bxEdIndent(e.shiftKey ? -1 : 1); return; }
     e.stopPropagation();
   });
@@ -1419,7 +1512,12 @@ function bxCloseEditor(save){
     const o = bxFindObj(ed.id);
     if (o){
       const paras = bxParseDom(ed.root);
-      const ntx = Object.assign({}, ed.tx, { paras });
+      if (ed.ink){
+        const ink = bxCssColorToHex(getComputedStyle(ed.root).color);
+        const original = ed.sourceTx.def?.c || bxDefRun(ed.sourceTx).c;
+        paras.forEach(p => p.runs.forEach(r => { if (r.c === ink) r.c = original; }));
+      }
+      const ntx = Object.assign({}, ed.sourceTx, { paras });
       if (ed.anchor) ntx.anchor = ed.anchor;
       if (typeof pushUndo === 'function') pushUndo();
       bxSetText(o, ed.cell, ntx);
@@ -1446,7 +1544,7 @@ function bxSetText(o, cell, ntx){
 // щелчок мимо поля и панели — сохранить и закрыть
 document.addEventListener('pointerdown', (e) => {
   if (!bxEd) return;
-  if (bxEd.wrap.contains(e.target) || (bxBarEl && bxBarEl.contains(e.target)) || (bxPalEl && bxPalEl.contains(e.target))) return;
+  if (bxEd.wrap.contains(e.target) || bxTableBar?.contains(e.target) || (bxBarEl && bxBarEl.contains(e.target)) || (bxPalEl && bxPalEl.contains(e.target))) return;
   bxCloseEditor(true);
 }, true);
 
@@ -1480,6 +1578,91 @@ function bxBarTarget(){
   if (typeof mayTouch === 'function' && !mayTouch(o)) return null;
   if (window.deckViewerMode) return null;
   return o;
+}
+let bxTableBar = null;
+function bxTableActionButton(){
+  return bxTableBar && !bxTableBar.hidden ? bxTableBar.querySelector('[data-table-actions]') : null;
+}
+function bxSetTableActions(open){
+  const btn = bxTableActionButton();
+  if (!btn || btn.getAttribute('aria-expanded') === String(open)) return;
+  btn.setAttribute('aria-expanded', String(open));
+  updateContextMenu();
+}
+document.addEventListener('pointerdown', e => {
+  const btn = bxTableActionButton();
+  if (btn?.getAttribute('aria-expanded') !== 'true') return;
+  if (btn.contains(e.target) || e.target.closest('#bdCtxMenu')) return;
+  bxSetTableActions(false);
+}, true);
+function bxShowTableBar(o){
+  const visible = o?.type === 'table' && B?.kind !== 'deck';
+  if (!visible){ if (bxTableBar) bxTableBar.hidden = true; return; }
+  if (!bxTableBar){
+    const bar = document.createElement('div');
+    bar.className = 'bx-table-bar';
+    bar.setAttribute('role', 'toolbar');
+    bar.setAttribute('aria-label', 'Настройки таблицы');
+    bar.innerHTML = `
+      <label>Вид
+        <select data-table-style aria-label="Вид таблицы"><option value="header">С синей шапкой</option><option value="transparent">Прозрачная</option></select>
+      </label>
+      <span class="bx-table-count" role="group" aria-label="Строки">
+        Строки <button type="button" data-table-op="row-" aria-label="Уменьшить число строк">−</button><output data-table-size="rows"></output><button type="button" data-table-op="row+" aria-label="Увеличить число строк">+</button>
+      </span>
+      <span class="bx-table-count" role="group" aria-label="Столбцы">
+        Столбцы <button type="button" data-table-op="col-" aria-label="Уменьшить число столбцов">−</button><output data-table-size="cols"></output><button type="button" data-table-op="col+" aria-label="Увеличить число столбцов">+</button>
+      </span>
+      <button type="button" data-table-actions aria-label="Действия с таблицей" aria-controls="bdCtxMenu" aria-expanded="false" title="Действия с таблицей"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg></button>
+    `;
+    bar.addEventListener('pointerdown', e => { if (e.target.closest('button')) e.preventDefault(); });
+    bar.addEventListener('click', e => {
+      const op = e.target.closest('[data-table-op]')?.dataset.tableOp;
+      if (op) bxTableEdit(op, bxBarTarget(), true);
+      const btn = e.target.closest('[data-table-actions]');
+      if (btn) bxSetTableActions(btn.getAttribute('aria-expanded') === 'false');
+    });
+    bar.querySelector('select').addEventListener('change', e => {
+      const table = bxBarTarget(), style = e.target.value;
+      if (table?.type !== 'table' || (table.tableStyle || 'header') === style) return;
+      const cell = bxEd?.id === table.id ? bxEd.cell.slice() : null;
+      if (cell) bxCloseEditor(true);
+      bxMutate(table, o => { o.tableStyle = style; });
+      if (cell) bxOpenEditor(table, bxEditRect(table, cell).c);
+    });
+    bxHost().appendChild(bar);
+    bxTableBar = bar;
+  }
+  if (bxTableBar.hidden || bxTableBar.dataset.tableId !== o.id){
+    bxTableBar.dataset.tableId = o.id;
+    bxTableBar.querySelector('[data-table-actions]').setAttribute('aria-expanded', 'false');
+  }
+  bxTableBar.hidden = false;
+  bxSyncTableBar(o);
+}
+function bxSyncTableBar(o){
+  if (!bxTableBar || bxTableBar.hidden || o?.type !== 'table') return;
+  const style = bxTableBar.querySelector('select');
+  const mode = o.tableStyle === 'transparent' ? 'transparent' : 'header';
+  if (style.value !== mode) style.value = mode;
+  ['rows','cols'].forEach((key, i) => {
+    const count = o[key].length, op = i === 0 ? 'row' : 'col';
+    const output = bxTableBar.querySelector(`[data-table-size="${key}"]`);
+    if (output.value !== String(count)) output.value = count;
+    bxTableBar.querySelector(`[data-table-op="${op}-"]`).disabled = count <= 1;
+  });
+}
+function bxTableBarFollow(){
+  if (!bxTableBar || bxTableBar.hidden) return;
+  bxSyncTableBar(bxBarTarget());
+  const r = dockEl.getBoundingClientRect(), opt = optbar.getBoundingClientRect();
+  const w = bxTableBar.offsetWidth, h = bxTableBar.offsetHeight;
+  const surface = canvas.getBoundingClientRect();
+  const left = dockPos === 'left' ? Math.max(surface.left, r.right) : surface.left;
+  const right = dockPos === 'right' ? Math.min(surface.right, r.left) : surface.right;
+  const bottom = dockPos === 'bottom' ? Math.min(r.top, opt.height ? opt.top : r.top) : window.innerHeight - 8;
+  bxTableBar.style.left = clamp((left + right - w) / 2, 8, window.innerWidth - w - 8) + 'px';
+  bxTableBar.style.top = Math.max(8, bottom - h - 8) + 'px';
 }
 function bxBuildBar(){
   if (bxBarEl) return bxBarEl;
@@ -1532,18 +1715,28 @@ function bxBuildBar(){
 }
 function bxShowBar(){
   const o = bxBarTarget();
+  bxShowTableBar(o);
+  const boardTable = o?.type === 'table' && B?.kind !== 'deck';
   if (!o){ if (bxBarEl) bxBarEl.hidden = true; bxBarFor = null; bxHidePal(); return; }
+  if (boardTable && !bxEd){
+    if (bxBarEl) bxBarEl.hidden = true;
+    bxBarFor = null;
+    bxHidePal();
+    bxTableBarFollow();
+    return;
+  }
   const bar = bxBuildBar();
   bar.hidden = false;
   bxBarFor = o.id;
   const isTable = o.type === 'table';
   bar.querySelectorAll('[data-shape]').forEach(el => { el.hidden = isTable; });
-  bar.querySelectorAll('[data-table]').forEach(el => { el.hidden = !(isTable && bxEd); });
+  bar.querySelectorAll('[data-table]').forEach(el => { el.hidden = !(isTable && bxEd && !boardTable); });
   bxBarState();
   bxBarFollow();
 }
 // панель — над объектом (если сверху нет места — под ним), целиком в окне
 function bxBarFollow(){
+  bxTableBarFollow();
   if (!bxBarEl || bxBarEl.hidden || !bxBarFor) return;
   // №103: в презентации панель вставлена в верхнюю полосу и стоит на месте
   if (bxBarEl.dataset.docked) return;
@@ -1805,28 +1998,49 @@ function bxApplyColor(kind, c){
   bxMutate(o, x => bxMapRuns(x, r => { if (kind === 'color') r.c = c || '#000000'; else if (c) r.hl = c; else delete r.hl; }));
 }
 // строки и столбцы таблицы — сохраняем набранное, правим сетку, открываем ту же ячейку
-function bxTableEdit(k){
-  const id = bxEd.id, cell = bxEd.cell.slice();
-  bxCloseEditor(true);
-  const o = bxFindObj(id);
-  if (!o) return;
+function bxTableEdit(k, o = bxFindObj(bxEd?.id), boardTable = false){
+  if (o?.type !== 'table' || !mayTouch(o)) return;
+  const editorCell = bxEd?.id === o.id ? bxEd.cell.slice() : null;
+  if (!editorCell && !boardTable) return;
   const R = o.cells.length, C = (o.cells[0] || []).length;
   if ((k === 'row-' && R < 2) || (k === 'col-' && C < 2)) return;
+  const cell = boardTable ? [R - 1, C - 1] : editorCell;
+  if (editorCell) bxCloseEditor(true);
   if (typeof pushUndo === 'function') pushUndo();
-  // объединения при вставке и удалении снимаем — проще и предсказуемее
-  const plain = o.cells.map(row => row.map(cl => { const c = Object.assign({}, cl); delete c.gs; delete c.rs; delete c.hm; delete c.vm; return c; }));
-  const empty = (like) => ({ text: bxTextOf('', { sz: ((like && like.text && bxDefRun(like.text).sz) || 24) }), fill: like && like.fill ? Object.assign({}, like.fill) : undefined, bd: like && like.bd ? bxClone(like.bd) : undefined });
-  if (k === 'row+'){ plain.splice(cell[0] + 1, 0, plain[cell[0]].map(cl => empty(cl))); o.rows = o.rows.slice(); o.rows.splice(cell[0] + 1, 0, o.rows[cell[0]]); }
+  const anchor = boardTable && o.rot ? bxCorners(o)[0] : null;
+  // В презентациях по-прежнему правится область около ячейки. На доске
+  // меняется дальний край, поэтому объединения внутри таблицы сохраняются.
+  const plain = o.cells.map(row => row.map(cl => {
+    if (!cl) return cl;
+    const copy = { ...cl };
+    if (!boardTable){ delete copy.gs; delete copy.rs; delete copy.hm; delete copy.vm; }
+    return copy;
+  }));
+  const empty = (like, header) => boardTable && o.tableStyle
+    ? bxNewTableCell(header, bxPxPerPt())
+    : { text: bxTextOf('', { sz: ((like && like.text && bxDefRun(like.text).sz) || 24) }), fill: like && like.fill ? Object.assign({}, like.fill) : undefined, bd: like && like.bd ? bxClone(like.bd) : undefined };
+  if (k === 'row+'){ plain.splice(cell[0] + 1, 0, plain[cell[0]].map(cl => empty(cl, false))); o.rows = o.rows.slice(); o.rows.splice(cell[0] + 1, 0, o.rows[cell[0]]); }
   if (k === 'row-'){ plain.splice(cell[0], 1); o.rows = o.rows.filter((_, i) => i !== cell[0]); cell[0] = Math.min(cell[0], plain.length - 1); }
-  if (k === 'col+'){ plain.forEach(row => row.splice(cell[1] + 1, 0, empty(row[cell[1]]))); const w = o.cols[cell[1]]; o.cols = o.cols.slice(); o.cols.splice(cell[1] + 1, 0, w); }
+  if (k === 'col+'){ plain.forEach((row, r) => row.splice(cell[1] + 1, 0, empty(row[cell[1]], r === 0))); const w = o.cols[cell[1]]; o.cols = o.cols.slice(); o.cols.splice(cell[1] + 1, 0, w); }
   if (k === 'col-'){ plain.forEach(row => row.splice(cell[1], 1)); o.cols = o.cols.filter((_, i) => i !== cell[1]); cell[1] = Math.min(cell[1], o.cols.length - 1); }
+  if (boardTable && k.endsWith('-')) plain.forEach((row, r) => row.forEach((cl, c) => {
+    if (!cl) return;
+    if (cl.gs > o.cols.length - c) cl.gs = o.cols.length - c;
+    if (cl.rs > o.rows.length - r) cl.rs = o.rows.length - r;
+  }));
   o.cells = plain;
   o.w = o.cols.reduce((a, b) => a + b, 0); o.h = o.rows.reduce((a, b) => a + b, 0);
+  if (anchor){
+    const after = bxCorners(o)[0], p = o.points[0];
+    o.points[0] = { x: p.x + anchor.x - after.x, y: p.y + anchor.y - after.y };
+  }
+  if (boardTable) bxSyncTableBar(o);
   if (typeof saveDB === 'function') saveDB();
   if (typeof scheduleRedraw === 'function') scheduleRedraw();
-  const L = bxTableLayout(o), Rr = bxCellRect(L, cell[0], cell[1], o.cells[cell[0]][cell[1]]);
-  const c0 = bxCenter(o), lc = { x: Rr.x + Rr.w / 2 - L.size.w / 2, y: Rr.y + Rr.h / 2 - L.size.h / 2 };
-  bxOpenEditor(o, bxRotPt({ x: c0.x + lc.x, y: c0.y + lc.y }, c0, o.rot || 0));
+  if (editorCell){
+    const next = [Math.min(editorCell[0], o.rows.length - 1), Math.min(editorCell[1], o.cols.length - 1)];
+    bxOpenEditor(o, bxEditRect(o, next).c);
+  }
 }
 // панель следует за выделением: доска зовёт render → bxEditorSync; здесь —
 // показать или спрятать, когда выделение сменилось
@@ -1834,13 +2048,19 @@ let bxLastSel = null;
 function bxSelectionTick(){
   const o = bxBarTarget();
   const id = o ? o.id : null;
-  if (id !== bxLastSel || (!!bxBarEl && !bxBarEl.hidden) !== !!id){ bxLastSel = id; bxShowBar(); }
+  const shown = (!!bxBarEl && !bxBarEl.hidden) || (!!bxTableBar && !bxTableBar.hidden);
+  if (id !== bxLastSel || shown !== !!id){ bxLastSel = id; bxShowBar(); }
 }
 
 /* ── 10. Вставка новых объектов ──────────────────────────────────────── */
 function bxDefaultBoxText(sz){ return bxTextOf('', { sz: sz || 18 * bxPxPerPt(), c: '#1D1D1F', f: BX_DEF_FONT }); }
+function bxNewTableCell(header, ppt){
+  const edge = { c: '#8EA9DB', w: 1.2 };
+  return { text: Object.assign(bxTextOf('', { sz: 16 * ppt, c: header ? '#FFFFFF' : '#1D1D1F', f: BX_DEF_FONT, b: header || undefined }), { anchor: 'm' }),
+    fill: { c: header ? '#4472C4' : '#FFFFFF' }, bd: { l: edge, t: edge, r: edge, b: edge } };
+}
 // at — середина нового объекта в мире
-function bxInsert(kind, at){
+function bxInsert(kind, at, tableWidth = 600, tableRowHeight = 56){
   if (typeof B === 'undefined' || !B || (typeof mayDraw === 'function' && !mayDraw())) return null;
   const ppt = bxPxPerPt();
   let o;
@@ -1848,10 +2068,9 @@ function bxInsert(kind, at){
     o = { id: uid(), type: 'box', geom: 'rect', w: 420, h: 0, fill: null, line: null, text: Object.assign(bxTextOf('Текст', { sz: 24 * ppt, c: '#1D1D1F', f: BX_DEF_FONT }), { fit: 'grow' }) };
     const fr = bxTextFrameRaw(o.text, o.w, 1e6); o.h = Math.max(30, fr.lay.h + 10);
   } else if (kind === 'table'){
-    const cols = [200, 200, 200], rows = [56, 56, 56];
-    const cell = (hdr) => ({ text: Object.assign(bxTextOf('', { sz: 16 * ppt, c: hdr ? '#FFFFFF' : '#1D1D1F', f: BX_DEF_FONT, b: hdr || undefined }), { anchor: 'm' }),
-      fill: { c: hdr ? '#4472C4' : '#FFFFFF' }, bd: { l: { c: '#8EA9DB', w: 1.2 }, t: { c: '#8EA9DB', w: 1.2 }, r: { c: '#8EA9DB', w: 1.2 }, b: { c: '#8EA9DB', w: 1.2 } } });
-    o = { id: uid(), type: 'table', cols, rows, w: 600, h: 168, cells: rows.map((_, r) => cols.map(() => cell(r === 0))) };
+    const cols = [tableWidth / 3, tableWidth / 3, tableWidth / 3], rows = [tableRowHeight, tableRowHeight, tableRowHeight];
+    o = { id: uid(), type: 'table', cols, rows, w: tableWidth, h: tableRowHeight * 3, cells: rows.map((_, r) => cols.map(() => bxNewTableCell(r === 0, ppt))) };
+    if (B.kind !== 'deck') o.tableStyle = 'header';
   } else {
     const geom = kind || 'rect';
     const sq = /ellipse|star|mathPlus|mathMultiply|plus|heart|smiley/.test(geom);

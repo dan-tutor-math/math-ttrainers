@@ -27,7 +27,8 @@ button.field-settings-trigger {
 }
 
 button.field-settings-trigger::after,
-button.field-settings-menu-trigger::after {
+button.field-settings-menu-trigger::after,
+.cab-settings-link::after {
   content: "";
   display: block;
   width: 20px;

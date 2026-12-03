@@ -781,6 +781,7 @@ html[data-theme="dark"][data-subject="inf"] :is(.submode-tab.active,.check-btn,.
               <button class="soft-btn icon-only" id="basketInlineBtn" title="В подборку">📥</button>
               <button class="soft-btn" id="showSolutionBtn" style="display:none">Показать решение и ответ</button>
             </div>
+            <button class="soft-btn" id="genTaskBtn" style="display:none">Сгенерировать задание</button>
             <button class="soft-btn" id="extraTaskBtn" style="display:none"></button>
           </div>
 
@@ -1101,7 +1102,7 @@ if (EXAM.boardPinned) document.documentElement.setAttribute('data-board-pinned',
    - backLabel / proofLabel — подписи кнопок «← все задания» и самопроверки;
    - optButtons — задание с одним полем «1–4» отвечается нажатием на сам вариант (обществознание) */
 if (EXAM.noCalc) document.documentElement.setAttribute('data-no-calc', '');
-if (EXAM.refreshBtn) document.documentElement.setAttribute('data-refresh-btn', '');
+if (EXAM.refreshBtn || EXAM.examplePager) document.documentElement.setAttribute('data-refresh-btn', '');
 if (EXAM.lang) document.documentElement.setAttribute('data-lang', EXAM.lang);
 if (EXAM.backLabel) document.getElementById('backBtn').textContent = EXAM.backLabel;
 /* - subject — цвет предмета, как на главной (у математики не задан);
@@ -1412,9 +1413,12 @@ const els = {};
 
  'manualNote','showSolutionBtn','mainPanel','solHint','solSteps','nextStepBtn',
  'solAnswer','critBox','critSummary','critTable','nextBtn','tabLearn','tabPractice','tabExam',
- 'basketAddBtn','refreshBtn','stSolved','stErrors','stStreak','proofScore','extraTaskBtn'].forEach(id => { els[id] = document.getElementById(id); });
+ 'basketAddBtn','refreshBtn','stSolved','stErrors','stStreak','proofScore','extraTaskBtn','genTaskBtn'].forEach(id => { els[id] = document.getElementById(id); });
 
-if (SOC_LIKE) {
+const mathPager = EXAM.examplePager ? TaskNav.makePager(els.refreshBtn,
+  delta => guard('switchTask', () => openTask(S.n, exampleNeighbour(S.pid, delta)))(),
+  [els.prevProtoBtn, els.nextProtoBtn]) : null;
+if (!mathPager && SOC_LIKE) {
   // Переносим существующие кнопки, чтобы обработчики и переходы внутри типа остались общими.
   const pagination = document.createElement('div');
   pagination.className = 'task-pagination';
@@ -1590,7 +1594,9 @@ function task(n){ return BANK[n]; }
 // «Устная часть, №2» (английский: один набор на несколько номеров бланка)
 function numLabel(n){ return (task(n) || {}).label || ('№' + n); }
 function protos(n){ return (task(n) || {}).protos || []; }
-function protoById(n, pid){ return protos(n).find(p => p.id === pid) || protos(n)[0] || null; }
+// Варианты восстанавливаем по id, чтобы в списке типов и каталоге остался банк.
+function findProto(n, pid){ return EXAM.generators?.[n]?.byId(pid) || protos(n).find(p => p.id === pid); }
+function protoById(n, pid){ return findProto(n, pid) || protos(n)[0] || null; }
 /* Группы заданий (ОГЭ №20 из открытого банка ФИПИ). Там у номера сотни
    заданий, и плоский список карточек нечитаем: задания одного вида (поле
    group) показываются одной карточкой группы. И ◀ ▶, и «Следующее задание»,
@@ -1602,14 +1608,39 @@ function groupsOf(n){ return (task(n) || {}).groups || []; }
 function groupById(n, gid){ return groupsOf(n).find(g => g.id === gid) || null; }
 function sibs(pid){
   const list = protos(S.n);
-  const p = list.find(q => q.id === pid);
+  const p = findProto(S.n, pid);
   const g = p ? (p.group || null) : null;
   const same = list.filter(q => (q.group || null) === g);
   return same.length ? same : list;
 }
 // подпись источника: у заданий из банка ФИПИ — его номер, как в ОГЭ №19
+function exampleList(pid) {
+  const list = sibs(pid);
+  if (window.TaskCaptions?.mode() !== 'hide_solved') return list;
+  let hasVisible = false;
+  const choices = list.filter(p => {
+    const available = !capSkip(p);
+    if (available) hasVisible = true;
+    return available || p.id === pid;
+  });
+  return hasVisible ? choices : list;
+}
+function exampleNeighbour(pid, delta) {
+  const list = exampleList(pid);
+  const index = list.findIndex(p => p.id === pid);
+  return list[(index + delta + list.length) % list.length].id;
+}
+function updateExamplePager(pager, pid) {
+  const generated = !!findProto(S.n, pid)?.generated;
+  pager.element.hidden = generated;
+  if (generated) return;
+  const list = exampleList(pid);
+  pager.update({ index: list.findIndex(p => p.id === pid), total: list.length });
+}
 function sourceHTML(p){
-  return p && p.fipi ? '<div class="ege-source">Источник: открытый банк заданий ФИПИ, задание ' + p.fipi + '</div>' : '';
+  if (!p) return '';
+  if (p.generated) return '<div class="ege-source">На основе ФИПИ</div>';
+  return p.fipi ? '<div class="ege-source">Источник: открытый банк заданий ФИПИ, задание ' + p.fipi + '</div>' : '';
 }
 // 1 штука, 3 штуки, 21 штука, 200 штук
 function plural(k, one, few, many){
@@ -1793,6 +1824,7 @@ function showPicker(){
   S.screen = 'picker';
   renderPicker();
   render();
+  syncUrl();
   window.scrollTo(0, 0);
 }
 // кабинет (Б4): переключатель подписей в списке; сессия началась или положение
@@ -2126,7 +2158,12 @@ function openTask(n, pid){
   const grp = p.group ? groupById(n, p.group) : null;
   // задача 54: при taskPager счётчик — только у заданий внутри вида (группы ФИПИ);
   // у одиночного прототипа в шапке остаётся его название, иначе оно пропало бы с экрана
-  if (SOC_LIKE && !(EXAM.taskPager && !grp)) {
+  if (p.generated) {
+    els.taskTitle.innerHTML = grp ? rich(grp.title) : t.title;
+  } else if (mathPager) {
+    if (grp) els.taskTitle.innerHTML = rich(grp.title);
+    else els.taskTitle.textContent = p.title || t.title;
+  } else if (SOC_LIKE && !(EXAM.taskPager && !grp)) {
     const sl = sibs(p.id);
     els.taskTitle.textContent = 'задание ' + (sl.findIndex(x => x.id === p.id) + 1) + ' из ' + sl.length;
   } else if (grp) {
@@ -2154,8 +2191,10 @@ function syncUrl(){
   try {
     const u = new URL(location.href);
     u.searchParams.set('n', String(S.n));
-    // ?t= — разовая ссылка на задание (см. запуск), дальше адрес показывает только номер
-    u.searchParams.delete('t'); u.searchParams.delete('text');
+    // У сгенерированного варианта id нужен и после перезагрузки страницы.
+    if (S.screen === 'task' && curProto.generated) u.searchParams.set('t', S.pid);
+    else u.searchParams.delete('t');
+    u.searchParams.delete('text');
     history.replaceState(null, '', u.toString());
   } catch (e) {}
 }
@@ -2177,17 +2216,22 @@ function render(){
   if (!onTask) return;
   // переходы между прототипами прячем, когда прототип единственный (в
   // группе — когда в ней одно задание)
-  const many = sibs(S.pid).length > 1;
-  els.prevProtoBtn.style.display = many ? 'inline-flex' : 'none';
-  els.nextProtoBtn.style.display = many ? 'inline-flex' : 'none';
-  const inGroup = !!curProto.group;
-  els.prevProtoBtn.textContent = SOC_LIKE ? '◀' : (inGroup ? '◀ Предыдущее задание' : '◀ Предыдущий прототип');
-  els.nextProtoBtn.textContent = SOC_LIKE ? '▶' : (inGroup ? 'Следующее задание ▶' : 'Следующий прототип ▶');
-  els.prevProtoBtn.title = inGroup ? 'Предыдущее задание этого вида' : 'Предыдущий прототип';
-  els.nextProtoBtn.title = inGroup ? 'Следующее задание этого вида' : 'Следующий прототип';
-  if (SOC_LIKE) {
-    els.prevProtoBtn.setAttribute('aria-label', 'Предыдущее задание');
-    els.nextProtoBtn.setAttribute('aria-label', 'Следующее задание');
+  if (mathPager) {
+    updateExamplePager(mathPager, S.pid);
+    els.refreshBtn.disabled = sibs(S.pid).length < 2;
+  } else {
+    const many = !curProto.generated && sibs(S.pid).length > 1;
+    els.prevProtoBtn.style.display = many ? 'inline-flex' : 'none';
+    els.nextProtoBtn.style.display = many ? 'inline-flex' : 'none';
+    const inGroup = !!curProto.group;
+    els.prevProtoBtn.textContent = SOC_LIKE ? '◀' : (inGroup ? '◀ Предыдущее задание' : '◀ Предыдущий прототип');
+    els.nextProtoBtn.textContent = SOC_LIKE ? '▶' : (inGroup ? 'Следующее задание ▶' : 'Следующий прототип ▶');
+    els.prevProtoBtn.title = inGroup ? 'Предыдущее задание этого вида' : 'Предыдущий прототип';
+    els.nextProtoBtn.title = inGroup ? 'Следующее задание этого вида' : 'Следующий прототип';
+    if (SOC_LIKE) {
+      els.prevProtoBtn.setAttribute('aria-label', 'Предыдущее задание');
+      els.nextProtoBtn.setAttribute('aria-label', 'Следующее задание');
+    }
   }
   // в номере с группами ◀ ▶ выше ходят внутри вида, поэтому переход между
   // видами — отдельной парой рядом (как «Предыдущий/Следующий тип» в №1–19)
@@ -2231,9 +2275,12 @@ function render(){
   // соседний блок к тому же тексту (обществознание: №18–20 и «Дополнительно к тексту»)
   els.extraTaskBtn.style.display = curProto.extra ? 'inline-flex' : 'none';
   if (curProto.extra) els.extraTaskBtn.textContent = curProto.extra.label;
+  els.genTaskBtn.style.display = EXAM.generators?.[S.n]?.kind(curProto) ? 'inline-flex' : 'none';
+  els.genTaskBtn.textContent = curProto.generated ? 'Сгенерировать ещё' : 'Сгенерировать задание';
+  els.refreshBtn.style.display = curProto.generated ? 'none' : '';
   // «Следующий прототип» относится к одному заданию на экране: когда рядом
   // стоят добавленные карточки, кнопка только сбивает с толку
-  els.nextBtn.style.display = (S.answered && !hasCards) ? 'block' : 'none';
+  els.nextBtn.style.display = (S.answered && !hasCards && !curProto.generated) ? 'block' : 'none';
   els.nextBtn.textContent = sibs(S.pid).length > 1 ? (curProto.group ? 'Следующее задание →' : 'Следующий прототип →') : (EXAM.backLabel || '← Все прототипы');
   els.stSolved.textContent = totalSolved;
   els.stErrors.textContent = totalErrors;
@@ -2276,7 +2323,7 @@ function typeUnits(){
 // с первого нерешённого задания
 function typeNeighbour(delta){
   const units = typeUnits();
-  const i = units.findIndex(u => u.some(p => p.id === S.pid));
+  const i = units.findIndex(u => curProto.generated ? u[0].group === curProto.group : u.some(p => p.id === S.pid));
   const u = units[(i + delta + units.length) % units.length];
   return firstFresh(u).id;
 }
@@ -2467,6 +2514,10 @@ els.nextBtn.onclick = guard('switchTask', () => {
   else showPicker();
 });
 els.backBtn.onclick = guard('switchTask', showPicker);
+els.genTaskBtn.onclick = guard('switchTask', () => {
+  const pid = nextGeneratedPid(curProto);
+  if (pid) openTask(S.n, pid);
+});
 // задача 54: «Все типы» в левом верхнем углу (task-nav.js); листание — своё, ◀ ▶ у счётчика
 if (EXAM.taskPager && window.TaskNav) TaskNav.mountCorner();
 els.extraTaskBtn.onclick = guard('switchTask', () => {
@@ -2475,8 +2526,10 @@ els.extraTaskBtn.onclick = guard('switchTask', () => {
 });
 els.prevTypeBtn.onclick = guard('switchTask', () => openTask(S.n, typeNeighbour(-1)));
 els.nextTypeBtn.onclick = guard('switchTask', () => openTask(S.n, typeNeighbour(1)));
-els.prevProtoBtn.onclick = guard('switchTask', () => openTask(S.n, freshNeighbour(-1).id));
-els.nextProtoBtn.onclick = guard('switchTask', () => openTask(S.n, freshNeighbour(1).id));
+if (!mathPager) {
+  els.prevProtoBtn.onclick = guard('switchTask', () => openTask(S.n, freshNeighbour(-1).id));
+  els.nextProtoBtn.onclick = guard('switchTask', () => openTask(S.n, freshNeighbour(1).id));
+}
 // 📥 в шапке — как в ОГЭ №8: всё, что сейчас на экране (основное задание и
 // добавленные карточки); одну карточку кладёт её личная кнопка
 els.refreshBtn.onclick = guard('switchTask', () => {
@@ -2501,10 +2554,20 @@ els.basketAddBtn.onclick = () => {
    странице. Состояние карточки той же формы, что и у основного задания,
    поэтому проверка (runCheck) и подсветка (applyAnswerMarks) — общие. */
 function freshCard(pid){ return { pid, answered: false, hadWrong: false, correct: false, marks: {}, yn: {}, sol: false }; }
+function nextGeneratedPid(p){
+  const generator = EXAM.generators?.[S.n];
+  const kind = generator?.kind(p);
+  if (!kind) return null;
+  // Вариант рядом с уже открытыми карточками должен давать другое условие.
+  const exclude = new Set([p, curProto, ...S.cards.map(cardProto)].map(q => q.text));
+  return generator.next(kind, exclude).id;
+}
 // следующий прототип этого же номера, по кругу: прототипов на номер немного,
 // поэтому новые карточки идут по списку подряд, а не случайно — так на экране
 // не оказывается пять копий одного и того же задания
 function pidAfter(pid){
+  const p = findProto(S.n, pid);
+  if (p?.generated) return nextGeneratedPid(p);
   const list = sibs(pid);
   const i = list.findIndex(p => p.id === pid);
   return list[(i + 1 + list.length) % list.length].id;
@@ -2556,6 +2619,11 @@ function makeCardEl(c, idx){
   buildAnswerArea(area, p, c, 'card' + idx, () => { syncCard(+div.dataset.idx); render(); });
 
   div.querySelector('.added-refresh-btn').onclick = guard('refreshOne', () => refreshCard(+div.dataset.idx));
+  if (mathPager) {
+    const pager = TaskNav.makePager(div.querySelector('.added-refresh-btn'), delta =>
+      guard('refreshOne', () => refreshCard(+div.dataset.idx, exampleNeighbour(c.pid, delta)))());
+    updateExamplePager(pager, c.pid);
+  }
   div.querySelector('.added-remove-btn').onclick = guard('deleteTask', () => removeCard(+div.dataset.idx));
   div.querySelector('.added-solution-btn').onclick = guard('showSolution', () => {
     const cur = S.cards[+div.dataset.idx];
@@ -2565,7 +2633,7 @@ function makeCardEl(c, idx){
   });
   const basketBtn = div.querySelector('.added-basket-btn');
   basketBtn.onclick = () => {
-    if (!addOneToBasket('.added-task-card[data-idx="' + div.dataset.idx + '"] .added-card-question', div.dataset.idx)) return;
+    if (!addOneToBasket('.added-task-card[data-idx="' + div.dataset.idx + '"] .added-card-question', basketLabel(p.id))) return;
     basketBtn.classList.add('ok');
     basketBtn.textContent = '✓';
     setTimeout(() => { basketBtn.classList.remove('ok'); basketBtn.textContent = '📥'; }, 900);
@@ -2625,11 +2693,11 @@ function clearCards(){
   renderCards();
   render();
 }
-function refreshCard(idx){
+function refreshCard(idx, selectedPid){
   const c = S.cards[idx];
   if (!c) return;
   snapshotAndClear('single', cardEl(idx));
-  S.cards[idx] = freshCard(pidAfter(c.pid));
+  S.cards[idx] = freshCard(selectedPid || pidAfter(c.pid));
   const old = cardEl(idx);
   if (old) { old.replaceWith(makeCardEl(S.cards[idx], idx)); syncCard(idx); }
   else renderCards(true);
@@ -2639,9 +2707,10 @@ function refreshCard(idx){
 // при переходе на другой прототип карточки набираются заново — от нового
 // основного задания и в прежнем количестве; их прежние ответы уже не про это
 function regenCards(){
-  if (!S.cards.length) return;
-  let pid = S.pid;
-  S.cards = S.cards.map(() => { pid = pidAfter(pid); return freshCard(pid); });
+  const count = S.cards.length;
+  if (!count) return;
+  S.cards = [];
+  for (let i = 0; i < count; i++) S.cards.push(freshCard(nextCardPid()));
   renderCards(true);   // рассылку сделает сам openTask, уже согласованным снимком
 }
 
@@ -2665,16 +2734,18 @@ function addOneToBasket(selector, label){
   if (!r || !r.text) return false;
   window.Basket.add({
     trainerId: EXAM.idPrefix + S.n,
-    modeTitle: task(S.n).title + ' · прототип ' + label,
+    modeTitle: task(S.n).title + ' · ' + label,
     text: r.text, html: r.html,
   });
   return true;
 }
-function mainBasketLabel(){ return String(protos(S.n).findIndex(p => p.id === S.pid) + 1); }
+function basketLabel(pid){
+  return findProto(S.n, pid)?.generated ? 'На основе ФИПИ' : 'прототип ' + (protos(S.n).findIndex(p => p.id === pid) + 1);
+}
 function addAllToBasket(){
-  addOneToBasket('#egeQuestion', mainBasketLabel());
+  addOneToBasket('#egeQuestion', basketLabel(S.pid));
   S.cards.forEach((c, i) => addOneToBasket('.added-task-card[data-idx="' + i + '"] .added-card-question',
-    String(protos(S.n).findIndex(p => p.id === c.pid) + 1)));
+    basketLabel(c.pid)));
 }
 function flashOk(btn, back){
   btn.classList.add('ok');
@@ -2682,7 +2753,7 @@ function flashOk(btn, back){
   setTimeout(() => { btn.classList.remove('ok'); btn.textContent = back; }, 900);
 }
 els.basketInlineBtn.onclick = () => {
-  if (addOneToBasket('#egeQuestion', mainBasketLabel())) flashOk(els.basketInlineBtn, '📥');
+  if (addOneToBasket('#egeQuestion', basketLabel(S.pid))) flashOk(els.basketInlineBtn, '📥');
 };
 
 /* ── колонка добавления ── */
@@ -2773,11 +2844,10 @@ curProto = protos(S.n)[0];
 S.pid = curProto.id;
 curProg = loadProgFor(S.n); progLoadedFor = S.n;
 renderAnswerArea(); renderSolution(); showPicker();
-syncUrl();
 /* ?n=9&t=ID — открыть это задание сразу, минуя список (старые адреса обществознания;
    ?text=T001 — задание номера к этому тексту) */
 if (URL_N && (URL_PARAMS.get('t') || URL_PARAMS.get('text'))) ensureFipi(URL_N, () => {
-  const want = protos(URL_N).find(x => x.id === URL_PARAMS.get('t')) || protos(URL_N).find(x => x.t && x.t === URL_PARAMS.get('text'));
+  const want = findProto(URL_N, URL_PARAMS.get('t')) || protos(URL_N).find(x => x.t && x.t === URL_PARAMS.get('text'));
   if (want) openTask(URL_N, want.id);
 });
 
@@ -2831,7 +2901,7 @@ function tsApplyState(state){
   if (state.egeN !== S.n || wantPid !== S.pid || needDraw) openTask(state.egeN, wantPid);
   // экран (список прототипов или само задание) тоже общий: учитель вернулся
   // к списку — ученик вернулся вместе с ним
-  if (state.egeScreen === 'picker') { S.screen = 'picker'; renderPicker(); render(); return; }
+  if (state.egeScreen === 'picker') { S.screen = 'picker'; renderPicker(); render(); syncUrl(); return; }
   S.screen = 'task';
   if (state.curSubMode && state.curSubMode !== S.mode) S.mode = state.curSubMode;
   S.answered = !!state.answered;
@@ -2847,7 +2917,7 @@ function tsApplyState(state){
   /* Карточки перерисовываем ТОЛЬКО когда их список действительно изменился:
      перерисовка пересоздаёт поля ввода, а в них в этот момент может набирать
      ответ собеседник — его текст потерялся бы на каждом чужом штрихе доски. */
-  const incoming = (state.cards || []).filter(c => c && c.pid && protoById(S.n, c.pid))
+  const incoming = (state.cards || []).filter(c => c && c.pid && findProto(S.n, c.pid))
     .map(c => ({ pid: c.pid, answered: !!c.answered, hadWrong: !!c.hadWrong, correct: !!c.correct,
                  marks: c.marks || {}, yn: c.yn || {}, sol: !!c.sol }));
   // при совпадении объекты состояния НЕ подменяем: на них уже ссылаются

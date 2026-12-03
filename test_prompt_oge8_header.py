@@ -58,9 +58,10 @@ RECT = """s => { const e = document.querySelector(s); if (!e) return null;
 def open_exam(page):
     page.goto(f"{BASE}/oge8.html", wait_until="load")
     page.wait_for_timeout(500)
-    page.locator(".mode-card[data-id]:not(.random)").first.click()
+    mode = page.evaluate("ALL_MODES.find(m => !m.demo && !m.fipiList?.length).id")
+    page.locator(f'.mode-card[data-id="{mode}"]').click()
     page.wait_for_timeout(500)
-    page.click("#tabExam")
+    assert page.evaluate("curSubMode") == "exam"
     page.wait_for_timeout(400)
 
 
@@ -83,15 +84,15 @@ def main():
         check("кнопки типов короткие",
               page.inner_text("#prevTypeBtn").strip() == "◀ Тип" and page.inner_text("#nextTypeBtn").strip() == "Тип ▶")
         prev, title, nxt = r("#tnPrevTask"), r("#taskTitle"), r("#tnNextTask")
-        check("стрелки по бокам темы", prev["r"] <= title["l"] and title["r"] <= nxt["l"]
+        check("стрелки справа от обновления", r("#refreshBtn")["r"] <= prev["l"] and prev["r"] <= nxt["l"]
               and abs(prev["t"] - nxt["t"]) < 1, f"{prev} {title} {nxt}")
-        check("тема в одну строку", title["h"] < 26, str(title))
-        check("счётчик «задание 1»", page.inner_text("#tnCount") == "задание 1", page.inner_text("#tnCount"))
+        check("тема видна целиком", page.locator("#taskTitle").evaluate("e => e.scrollWidth <= e.clientWidth + 1"))
+        check("счётчик «Пример 1»", page.inner_text("#tnCount") == "Пример 1", page.inner_text("#tnCount"))
         page.click("#tnNextTask"); page.wait_for_timeout(300)
         page.click("#tnNextTask"); page.wait_for_timeout(300)
-        check("после двух «▶» — «задание 3»", page.inner_text("#tnCount") == "задание 3", page.inner_text("#tnCount"))
+        check("после двух «▶» — «Пример 3»", page.inner_text("#tnCount") == "Пример 3", page.inner_text("#tnCount"))
         page.click("#tnPrevTask"); page.wait_for_timeout(300)
-        check("«◀» — «задание 2»", page.inner_text("#tnCount") == "задание 2", page.inner_text("#tnCount"))
+        check("«◀» — «Пример 2»", page.inner_text("#tnCount") == "Пример 2", page.inner_text("#tnCount"))
 
         page.click("#answerInput")
         check("клавиатура открыта у поля", page.is_visible("#bdAnsPad.open"))

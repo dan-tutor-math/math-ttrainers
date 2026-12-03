@@ -354,9 +354,17 @@
       }
     }
   }
+  function syncFromBrowser() {
+    if (authPending || restricted()) return;
+    // Фоновое окно могло пропустить уведомление. Подтверждённый выбор уже
+    // доступен в этом браузере, даже если сервер ещё не ответил.
+    profile = withInitialHome(read(accountKey(owner)) || profile, seed);
+    importLegacyHome();
+    render();
+  }
   function refresh() {
     connect();
-    importLegacyHome();
+    syncFromBrowser();
     // Локальная доска может получить облачный id уже после открытия.
     if (board && boardId !== (board.cloudBoardId || board.id)) return setBoard(board);
     return Promise.all([refreshLink(), refreshProfile()]);
@@ -541,7 +549,7 @@
       ++readVersion;
       render();
     } else if (event.key === 'mathh:student-board-change') refreshLink();
-    else if (event.key === 'theme' || event.key === 'mathh:accent:v1' || event.key === 'bgPreset') setTimeout(importLegacyHome, 0);
+    else if (event.key === 'theme' || event.key === 'mathh:accent:v1' || event.key === 'bgPreset') setTimeout(syncFromBrowser, 0);
   });
   window.addEventListener('mathh:student-board-change', refreshLink);
   window.addEventListener('mathh-accent-change', () => setTimeout(importLegacyHome, 0));

@@ -443,7 +443,7 @@ def main():
         # ── D. «Неделя»
         page.click(".sc-views button[data-v=grid]")
         page.wait_for_selector(".sc-grid")
-        HH0 = page.evaluate("() => { const c = document.querySelector('.sc-col'); return parseFloat(getComputedStyle(c).backgroundSize.split(' ')[1]); }")
+        HH0 = page.locator(".sc-grid").evaluate("g => parseFloat(g.style.getPropertyValue('--hour'))")
         PXM = HH0 / 60
         check("D1 сетка: 7 колонок, 3 плашки", page.locator(".sc-col").count() == 7 and page.locator(".sc-plate").count() == 3)
         h = page.eval_on_selector(f".sc-plate[data-id='{mid}']", "e => e.getBoundingClientRect().height")
@@ -565,7 +565,9 @@ def main():
         check("E2 после перезагрузки 4 плашки, четверг 17:30",
               page.locator(".sc-plate").count() == 4
               and page.inner_text(f".sc-col[data-day='2026-11-19'] .sc-plate[data-id='{wid}'] .sc-pt") == "17:30")
-        hh = page.eval_on_selector(f".sc-plate[data-id='{wid}']", "e => e.getBoundingClientRect().height")
+        # Между показом кэша и ответом базы старая плашка может отсоединиться.
+        hh = page.wait_for_function("sel => document.querySelector(sel)?.getBoundingClientRect().height",
+                                    arg=f".sc-plate[data-id='{wid}']", timeout=5000).json_value()
         check("E3 высота плашки = 105 минут", abs(hh - (105 * PXM - 4)) < 2, str(hh))
         page.click(".sc-views button[data-v=list]")
         page.wait_for_selector(".sc-days")

@@ -635,7 +635,135 @@
     if (['6', '13', '17'].includes(prefix)) return null;
     return n;
   }
-  window.EGE_PROF_BANK = { oldNumberByNumber, numberForPid,
+  const vecA = R`\vec a`;
+  const vecB = R`\vec b`;
+  const textTypes = new Set(['len', 'dot', 'dot2', 'angle']);
+  const demoTypes = new Map([['2.2', 'len'], ['2.3', 'dot']]);
+  const triples = [[3, 4], [5, 12], [8, 15], [7, 24], [9, 12], [12, 16]];
+  const avoidZero = vector => vector[0] !== 0 || vector[1] !== 0;
+  const independent = (a, b) => a[0] * b[1] !== a[1] * b[0];
+  const coords = ([x, y]) => R`(${x};\, ${y})`;
+  const factor = n => n < 0 ? `(${n})` : String(n);
+  const times = (a, b) => R`${a} \cdot ${factor(b)}`;
+  const sum = (a, b) => b < 0 ? `${a} - ${-b}` : `${a} + ${b}`;
+  const block = tex => '$$' + tex + '$$';
+  const vectorData = (a, b) => R`Даны векторы $${vecA}\,${coords(a)}$ и $${vecB}\,${coords(b)}$.`;
+
+  function linearText(k, m) {
+    const left = (k === 1 ? '' : k) + vecA;
+    const right = (Math.abs(m) === 1 ? '' : Math.abs(m)) + vecB;
+    return left + (m < 0 ? ' - ' : ' + ') + right;
+  }
+
+  function linearSteps(a, b, k, m) {
+    return a.map((n, i) => {
+      const left = k * n, right = m * b[i];
+      const term = k === 1 ? String(n) : times(k, n);
+      const second = Math.abs(m) === 1 ? factor(b[i]) : times(Math.abs(m), b[i]);
+      const expansion = m === 1 ? sum(term, b[i]) : term + (m < 0 ? ' - ' : ' + ') + second;
+      const reduced = sum(left, right);
+      const equation = expansion === reduced ? expansion : expansion + ' = ' + reduced;
+      return block(['x', 'y'][i] + ' = ' + equation + ' = ' + (left + right));
+    });
+  }
+
+  function dotSteps(left, right) {
+    const x = left[0] * right[0], y = left[1] * right[1];
+    const products = times(left[0], right[0]) + (left[1] < 0 ? ' - ' : ' + ') + times(Math.abs(left[1]), right[1]);
+    return ['Умножим соответствующие координаты и сложим произведения.',
+      block(`${products} = ${sum(x, y)} = ${x + y}`)];
+  }
+
+  function buildVectorTask(group, random) {
+    const pick = list => list[random(0, list.length - 1)];
+    const vector = () => [random(-9, 9), random(-9, 9)];
+    if (group === 'angle') {
+      const a = random(2, 15), b = random(2, 15), angle = pick([60, 60, 90, 120, 120]);
+      const twiceCos = angle === 60 ? 1 : angle === 120 ? -1 : 0;
+      const cos = ['-0{,}5', '0', '0{,}5'][twiceCos + 1];
+      const multiplier = twiceCos < 0 ? `(${cos})` : cos;
+      const answer = String(a * b * twiceCos / 2).replace('.', ',');
+      return {
+        args: { a, b, angle }, answer,
+        text: R`Длины векторов $\vec a$ и $\vec b$ равны $${a}$ и $${b}$, а угол между ними равен $${angle}^\circ$. Найдите скалярное произведение $\vec a \cdot \vec b$.`,
+        steps: [R`Умножим длины векторов на косинус угла между ними.`,
+          block(R`\cos ${angle}^\circ = ${cos}`),
+          block(R`\vec a \cdot \vec b = ${a} \cdot ${b} \cdot ${multiplier} = ${a * b} \cdot ${multiplier} = ${answer.replace(',', '{,}')}`)],
+      };
+    }
+    if (group === 'len') {
+      const lengths = pick(triples);
+      const k = pick([1, 1, 1, 2, 3]), m = pick([-5, -4, -3, -2, -1, 1, 2, 3, 4, 5]);
+      // Подбираем слагаемые от пифагоровой пары, чтобы длина была целой.
+      const target = (random(0, 1) ? lengths : lengths.slice().reverse()).map(n => n * k * pick([-1, 1]));
+      let b;
+      do { b = [random(-5, 5) * k, random(-5, 5) * k]; } while (!independent(target, b));
+      const a = target.map((n, i) => (n - m * b[i]) / k);
+      const expression = linearText(k, m);
+      const squares = target.map(n => n * n);
+      const answer = String(Math.sqrt(squares[0] + squares[1]));
+      return {
+        args: { a, b, k, m }, answer,
+        text: vectorData(a, b) + R` Найдите длину вектора $${expression}$.`,
+        steps: [R`Найдём координаты вектора $${expression}$, выполнив действия с каждой координатой отдельно.`,
+          ...linearSteps(a, b, k, m), 'Сложим квадраты координат и извлечём квадратный корень.',
+          block(R`\sqrt{${factor(target[0])}^2 + ${factor(target[1])}^2} = \sqrt{${squares[0]} + ${squares[1]}} = \sqrt{${squares[0] + squares[1]}} = ${answer}`)],
+      };
+    }
+    let a, b;
+    do { a = vector(); b = vector(); } while (!avoidZero(a) || !avoidZero(b) || (group === 'dot2' && !independent(a, b)));
+    if (group === 'dot') return {
+      args: { a, b }, answer: String(a[0] * b[0] + a[1] * b[1]),
+      text: vectorData(a, b) + R` Найдите скалярное произведение $\vec a \cdot \vec b$.`,
+      steps: dotSteps(a, b),
+    };
+    const k = random(2, 6), m = pick([-1, 1]);
+    const left = a.map((n, i) => n + b[i]), right = a.map((n, i) => k * n + m * b[i]);
+    const expression = linearText(k, m);
+    return {
+      args: { a, b, k, m }, answer: String(left[0] * right[0] + left[1] * right[1]),
+      text: vectorData(a, b) + R` Найдите скалярное произведение векторов $\vec a + \vec b$ и $${expression}$.`,
+      steps: [R`Найдём координаты вектора $\vec a + \vec b$.`, ...linearSteps(a, b, 1, 1),
+        R`Найдём координаты вектора $${expression}$.`, ...linearSteps(a, b, k, m), ...dotSteps(left, right)],
+    };
+  }
+
+  // Версия и исходное число входят в id: по нему вкладка ученика и ссылка
+  // восстанавливают то же условие без передачи текста и правильного ответа.
+  const VECTOR_ID = /^2\.gen-v1\.(len|dot|dot2|angle)\.(0|[1-9]\d{0,9})$/;
+  const MAX_SEED = 0xffffffff;
+  const vectors = {
+    kind(p) {
+      if (!p || p.fig || /<img\b|\[\[fig:/i.test(p.text || '')) return null;
+      return demoTypes.get(p.id) || (textTypes.has(p.group) ? p.group : null);
+    },
+    byId(id) {
+      const match = typeof id === 'string' && VECTOR_ID.exec(id);
+      if (!match || +match[2] > MAX_SEED) return null;
+      const group = match[1];
+      let state = +match[2];
+      const random = (min, max) => {
+        state = (Math.imul(state, 1664525) + 1013904223) >>> 0;
+        return min + Math.floor(state / (MAX_SEED + 1) * (max - min + 1));
+      };
+      return { id, group, generated: true, genKind: `2.${group}`, ...buildVectorTask(group, random) };
+    },
+    next(group, exclude) {
+      if (!textTypes.has(group)) return null;
+      let seed = Math.floor(Math.random() * (MAX_SEED + 1));
+      let p;
+      // Даже если на экране уже есть все сочетания короткого типа, кнопка
+      // добавления должна ответить. Разносим попытки по диапазону seed.
+      for (let i = 0; i < 256; i++) {
+        p = this.byId(`2.gen-v1.${group}.${seed}`);
+        if (!exclude.has(p.text)) break;
+        seed = (seed + 2654435769) >>> 0;
+      }
+      return p;
+    },
+  };
+
+  window.EGE_PROF_BANK = { oldNumberByNumber, numberForPid, generators: { 2: vectors },
     source: 'Демонстрационный вариант ЕГЭ 2027 по математике, профильный уровень (ФИПИ, утверждённая версия)',
     tasks: TASKS,
   };

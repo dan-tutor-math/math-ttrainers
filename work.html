@@ -1136,7 +1136,13 @@ async function openCardInTrainer(w, series){
     if (Date.now() - t0 > 8000) return;
     await wait(100);
   }
-  await w.__trainerCatalog.openAt(series.proto, series.pos, series.n);
+  let pos = series.pos;
+  if (series.link?.instance) {
+    const parts = await w.__trainerCatalog.list(series.n);
+    pos = parts.find(p => p.id === series.proto)?.fipi.indexOf(series.fipi);
+    if (!(pos >= 0)) throw new Error('Карточка блока не найдена в тренажёре');
+  }
+  await w.__trainerCatalog.openAt(series.proto, pos, series.n);
 }
 
 /* ── живое задание ──

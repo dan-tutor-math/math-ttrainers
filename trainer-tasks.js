@@ -1409,7 +1409,7 @@ function ttShowEgeRecipe(win, g, advance) {
     if (!task(n)) { reject(new Error('задание больше не входит в экзамен')); return; }
     ensureFipi(n, () => {
       try {
-        if (!protos(n).some(p => p.id === recipe.pid)) throw new Error('прототип задания недоступен');
+        if (!findProto(n, recipe.pid)) throw new Error('прототип задания недоступен');
         if (${advance} && S.n !== n) openTask(n, recipe.pid);
         openTask(n, ${advance} ? pidAfter(recipe.pid) : recipe.pid);
         render();

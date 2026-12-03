@@ -46,6 +46,14 @@ body.editing .tc-pop button{border-color:#94a3af;}
 body.editing .tc-pop button:hover{border-color:currentColor;}
 body.editing .tc-dot[data-scope="type"]{background-color:var(--muted-2);}
 .ti.bank-target{outline:2px solid var(--ink);outline-offset:-2px;}
+.lesson-grow-line{display:flex;align-items:center;flex-wrap:wrap;gap:8px 12px;}
+.lesson-grow-line .label{margin:0;}
+.lesson-grow-actions{display:flex;gap:6px;}
+.lesson-grow-actions .btn{min-width:44px;}
+.lesson-grow-actions .btn:disabled{opacity:.5;cursor:default;}
+#lessonGrowStatus:empty{margin-top:0;}
+.ti-btns.lesson-actions{flex-wrap:wrap;max-width:100%;}
+.ti-btns button.lesson-add{width:auto;padding-inline:8px;font-size:13px;}
 .wlist{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px;}
 .wcard{display:flex;flex-direction:column;gap:8px;margin:0;}
 .wcard .wk{font-size:12px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--muted-2);}
@@ -337,6 +345,8 @@ html.rv-on{overflow:hidden;}
   .ti-btns button{width:40px;height:40px;}
   .ti-pos input{height:40px;width:52px;}
   .ti-name{min-width:0;overflow-wrap:anywhere;}
+  .ti-row:has(.lesson-actions) .ti-name{flex-basis:100%;}
+  #wkCapToggle{max-width:100%;flex-wrap:wrap;margin-right:0;}
   .tg-title{flex:1 1 100%;min-width:0;overflow-wrap:anywhere;}
   .ti-src{min-width:0;overflow-wrap:anywhere;}
   .bd-top input[type=number]{height:40px;}
@@ -453,6 +463,7 @@ html.rv-on{overflow:hidden;}
           <span class="add-cap" id="addCap"></span>
           <label class="check-line add-skip" id="addSkipBox" hidden title="Не брать задания ФИПИ, которые уже были у ученика сессии"><input type="checkbox" id="addSkip"> не решённые</label>
           <button class="btn" id="addBtn">＋ Добавить в работу</button>
+          <button type="button" class="btn quiet" id="addStory" hidden>Добавить весь блок №1–5</button>
           <button class="btn quiet" id="refreshBtn2" title="Другой пример того же типа — как ⟳ в тренажёре">⟳ Обновить пример</button>
         </div>
       </div>
@@ -462,6 +473,16 @@ html.rv-on{overflow:hidden;}
         <div class="sheet-row">
           <label class="label" for="wkTitle">Название</label>
           <input class="field" id="wkTitle" maxlength="200" placeholder="Например: Проценты, 6 класс">
+        </div>
+        <div class="sheet-row" id="lessonGrow" hidden>
+          <div class="lesson-grow-line">
+            <span class="label" id="lessonGrowLabel">Увеличить весь лист</span>
+            <div class="lesson-grow-actions" role="group" aria-labelledby="lessonGrowLabel">
+              <button class="btn quiet small" type="button" data-factor="2" aria-label="Удвоить число заданий">×2</button>
+              <button class="btn quiet small" type="button" data-factor="3" aria-label="Утроить число заданий">×3</button>
+            </div>
+          </div>
+          <div class="hint" id="lessonGrowStatus" role="status"></div>
         </div>
         <div class="sheet-row">
           <span class="label">Тип работы</span>
@@ -624,6 +645,7 @@ html.rv-on{overflow:hidden;}
 <script src="board-variant-card.js"></script>
 <script src="work-board-variant.js"></script>
 <script defer src="works-fipi-offline.js"></script>
+<script src="oge-story-blocks.js"></script>
 <script src="video-links.js"></script>
 <script src="video-player.js"></script>
 <script src="lesson-homework.js"></script>
@@ -757,6 +779,7 @@ async function route(){
   }
   setManualSlot(null); homework = null;
   $('lessonNotice').hidden = true;
+  renderLessonTools();
   if (what === 'lesson' && id){
     await openLesson(id, token);
     if (build && homework && token === lessonRoute) return openBuild('cur');
@@ -1045,13 +1068,13 @@ function syncVariant(v){
     // задание группы: место банка по плану вариантов (variantPlan). Задание,
     // созданное до этапа 7 старым путём (без series), не трогаем — иначе
     // открытие старой работы молча меняло бы уже выданные варианты
-    if (m.series && !(have && !have.series)){
+    if (m.series && (!have || have.series || m.series.link?.instance)){
       const key = m.series.key;
       if (!plans.has(key)) plans.set(key, variantPlan(key));
       const row = plans.get(key).get(v), i = seriesBlocks(key).indexOf(m);
       const want = row && row[i];
       if (want){
-        if (have && have.series.key === key && have.series.proto === m.series.proto && have.series.pos === want.pos){
+        if (have?.series?.key === key && have.series.proto === m.series.proto && have.series.pos === want.pos){
           have.mode = m.mode || 'exam'; have.name = m.name; return have;
         }
         const b = have || { id: 't' + ttUid(), src: m.id, type: 'task' };
@@ -1080,6 +1103,7 @@ function renderTasks(){
   const box = $('wkTasks');
   const v = curVar();
   const isMaster = v === E.variants[0];
+  renderLessonTools();
   syncVariant(v);
   const tasks = v.blocks;
   const nT = tasks.filter(isTask).length, nV = tasks.filter(isVideo).length;
@@ -1131,11 +1155,13 @@ function taskRow(b, i, tasks, isMaster, num, inSeries){
       ? '<div class="seg tiny"><button data-m="train" title="В работе у задания будет кнопка с подсказками и решением в тренажёре">Тренировка</button><button data-m="exam" title="Только поле для ответа">Экзамен</button></div>'
       : '<span class="ti-mode' + (mode === 'exam' ? ' exam' : '') + '">' + (mode === 'exam' ? 'Экзамен' : 'Тренировка') + '</span>';
     const busy = b._gen === 'busy' || b._gen === 'wait';
+    const lessonRow = isMaster && !!homework;
     // в группе: ◀ ▶ и номер — место в банке прототипа; ⟳ — случайное свободное место
     const posUi = inSeries ? '<div class="ti-pos"><div class="ti-btns"><button data-a="pp" title="Предыдущее задание банка">◀</button></div>'
       + '<input type="number" min="1"' + (b.series.hasGen ? '' : ' max="' + b.series.total + '"') + ' value="' + (b.series.pos + 1) + '" title="Номер задания в банке прототипа' + (b.series.hasGen ? ' (за концом банка — наши задания на основе ФИПИ)' : '') + '" aria-label="Номер в банке">'
       + '<span>из ' + b.series.total + '</span><div class="ti-btns"><button data-a="np" title="Следующее задание банка">▶</button></div></div>' : '';
-    const btns = '<button data-a="rr" class="rr' + (busy ? ' busy' : '') + '" title="' + (inSeries ? 'Другое задание банка этого прототипа' : 'Другие числа — задание того же типа и уровня') + '">⟳</button>'
+    const btns = (lessonRow ? '<button type="button" data-a="lesson-add" class="lesson-add">+ Похожее</button>' : '')
+      + '<button data-a="rr" class="rr' + (busy ? ' busy' : '') + '" title="' + (inSeries ? 'Другое задание банка этого прототипа' : 'Другие числа — задание того же типа и уровня') + '">⟳</button>'
       + (isMaster ? (inSeries ? '' : '<button data-a="up" title="Выше">↑</button><button data-a="down" title="Ниже">↓</button>') + '<button data-a="rm" class="rm" title="Убрать из работы (из всех вариантов)">✕</button>' : '');
     let note = '';
     if (busy) note = '<div class="ti-gen">Создаётся задание…</div>';
@@ -1156,7 +1182,7 @@ function taskRow(b, i, tasks, isMaster, num, inSeries){
     el.innerHTML = '<div class="ti-num">' + num + '</div><div><div class="ti-img">' + (cardUi ? '<div class="ti-card" title="Условие задания"></div>'
       : im.url ? '<img alt="Задание ' + num + '">' : '<div class="ti-ph">' + (busy ? 'Создаётся…' : 'Нет картинки') + '</div>') + '</div>'
       + '<div class="ti-row"><span class="ti-name">' + esc(b.name || trainerName(b.tid)) + '</span>' + modeUi + posUi
-      + '<div class="ti-btns">' + btns + '</div></div>' + note + '</div>';
+      + '<div class="ti-btns' + (lessonRow ? ' lesson-actions' : '') + '">' + btns + '</div></div>' + note + '</div>';
     if (cardUi) fillCardBox(el.querySelector('.ti-card'), b);
     const img = cardUi ? null : el.querySelector('.ti-img img');
     if (img){
@@ -1188,6 +1214,13 @@ function taskRow(b, i, tasks, isMaster, num, inSeries){
       el.classList.toggle('bank-target', manualSlot === b);
       rr.addEventListener('click', () => replaceLesson(b));
     } else rr.addEventListener('click', () => reroll(b));
+    if (lessonRow){
+      const add = el.querySelector('[data-a="lesson-add"]');
+      add.disabled = busy || !lessonItemOf(b);
+      add.title = add.disabled ? 'Автоматический подбор для этого задания недоступен' : 'Добавить ещё одно задание того же типа';
+      add.setAttribute('aria-label', 'Добавить похожее к заданию №' + num);
+      add.onclick = () => addLessonExamples(b, 1, add);
+    }
     if (inSeries){
       const pp = el.querySelector('[data-a="pp"]'), np = el.querySelector('[data-a="np"]'), inp = el.querySelector('.ti-pos input');
       pp.disabled = !isMaster || b.series.pos <= 0; np.disabled = !isMaster || !seriesValid(b.series, b.series.pos + 1); inp.disabled = !isMaster;
@@ -1341,6 +1374,7 @@ function openTrainer(id, href, name, prepare = null){
   $('catTitle').textContent = name;
   $('catBack').hidden = false; $('catSearch').hidden = true;
   $('catList').hidden = true; $('frameWrap').hidden = false; $('frameActions').hidden = false;
+  $('addStory').hidden = true;
   $('trFrame').src = href;
 }
 // в кадре могли перейти в другой тренажёр (главная внутри кадра, стрелки
@@ -1372,7 +1406,17 @@ function syncFrameAppearance(){
   if (doc) window.MathhLinkedTheme.apply(doc, $('trFrame').mathhBoardTaskTheme || {mode:curTheme(), accent:window.MathhAccent.get()});
 }
 window.addEventListener('mathh-accent-change', syncFrameAppearance);
-$('trFrame').addEventListener('load', () => { if (openTid) syncFrameTrainer(); syncFrameAppearance(); pushPickToFrame(); });
+$('trFrame').addEventListener('load', () => { if (openTid) syncFrameTrainer(); syncFrameAppearance(); syncStoryButton(); pushPickToFrame(); });
+function syncStoryButton() {
+  const win = $('trFrame').contentWindow, btn = $('addStory');
+  const cur = openTid === 'oge1_5' && frameTrainer()?.id === openTid && win.__trainerCatalog?.current();
+  btn.hidden = !cur?.storySet;
+  btn.disabled = adding || !cur?.storyComplete;
+  btn.title = cur?.storyComplete ? 'Сохранить открытое задание и подобрать ещё четыре' : 'В исходном тексте нет полного блока №1–5';
+}
+window.addEventListener('message', e => {
+  if (e.origin === location.origin && e.source === $('trFrame').contentWindow && e.data === 'oge-story-change') syncStoryButton();
+});
 function closeTrainer(){
   setBankPreview(null);
   openTid = null; openHref = null;
@@ -1655,6 +1699,7 @@ class SeenTasks {
 async function addFromFrame(){
   if (adding || bankPreview || !openTid) return;
   const target = manualSlot, targetWork = E.blocks;
+  if (homework?.busy){ toast('Дождитесь окончания подбора'); return; }
   if (!syncFrameTrainer()){ toast('В кадре не тренажёр — выберите тренажёр в каталоге'); return; }
   const fr = $('trFrame');
   let win, doc;
@@ -1667,6 +1712,7 @@ async function addFromFrame(){
   if (target) taskNodes.slice(1).forEach(n => n.restore?.());
   if (!nodes.length){ all.forEach(n => { if (n.restore) n.restore(); }); toast('Откройте задание в тренажёре — на экране выбора его ещё нет'); return; }
   adding = true;
+  $('addStory').disabled = true;
   $('addBtn').disabled = true; $('refreshBtn2').disabled = true; $('addCount').disabled = true;
   $('cntMinus').disabled = true; $('cntPlus').disabled = true;
   const want = target ? 1 : addCount;
@@ -1781,7 +1827,7 @@ async function addFromFrame(){
     $('frameCover').hidden = true; $('batchStop').hidden = true;
     $('addBtn').disabled = false; $('refreshBtn2').disabled = false; $('addCount').disabled = false;
     renderAddCount();
-    adding = false;
+    adding = false; syncStoryButton();
   }
   if (added){
     markDirty(); renderVariants(); renderTasks();
@@ -2088,6 +2134,7 @@ function cardParts(card, tid, href){
 function applySeriesCard(b, card, at, tid, href){
   uploads.delete(b.id);
   const keep = { id: b.id, src: b.src, mode: b.mode, name: b.name, series: b.series };
+  if (b._lessonNote) keep._lessonNote = b._lessonNote;
   Object.keys(b).forEach(k => delete b[k]);
   Object.assign(b, cardParts(card, tid, href), keep);
   if (b.src == null) delete b.src;
@@ -2173,6 +2220,17 @@ async function seriesRun(job){
   let { tid, href, at } = job;
   let renumbered = null;
   if (seriesTok.get(b.id) !== job.tok) return;   // уже поставлено другое место
+  // У связанного блока pos — место пятёрки. Карточка и тренажёр находят сам вопрос по номеру ФИПИ.
+  const link = b.series.link;
+  let storyId = null;
+  if (link?.instance) {
+    const story = OgeStories.forSet(link.set)[at.pos];
+    storyId = story?.ids[link.part - 1];
+    const units = await catalogOf(href, at.n);
+    const actual = units.find(p => p.id === at.proto)?.fipi.indexOf(storyId);
+    if (!(actual >= 0)) throw new Error('В каталоге отсутствует карточка связанного блока');
+    at = { ...at, pos: actual };
+  }
   // Старая группа хранит прежний номер линии, но ФИПИ-идентификатор
   // остался тем же. Находим действующий номер до выбора соседнего задания.
   if (job.anchor && slugOfHref(href) === 'ege_prof'){
@@ -2195,6 +2253,7 @@ async function seriesRun(job){
     if (seriesTok.get(b.id) === job.tok){
       if (renumbered) Object.assign(b.series, renumbered);
       applySeriesCard(b, card, at, tid, href);
+      if (storyId) b.series.pos = job.at.pos;
     }
     return;
   }
@@ -2220,7 +2279,9 @@ async function seriesRun(job){
   }
   if (seriesTok.get(b.id) === job.tok){
     if (renumbered) Object.assign(b.series, renumbered);
+    if (storyId && !sameFipi(hit.res.fipi, storyId)) throw new Error('В тренажёре открылось другое задание блока');
     applySeriesParts(b, hit, at);
+    if (storyId) { b.series.pos = job.at.pos; b.series.total = OgeStories.forSet(link.set).length; }
   }
 }
 // снимок → в блок: id, вариант-образец, режим, имя и группа остаются свои
@@ -2322,11 +2383,12 @@ function shufflePick(arr, k){
    отключает (link.off), если учителю нужно развести части. Страница ученика
    поле не читает. */
 const linkOn = b => !!(b && b.series && b.series.link && !b.series.link.off);
+const sameLink = (a, b) => a.set === b.set && a.instance === b.instance;
 function linkMates(b, pos){
   if (!linkOn(b)) return [];
   const p = pos == null ? b.series.pos : pos;
   return E.variants[0].blocks.filter(x => x !== b && linkOn(x) && x.series.key !== b.series.key
-    && x.series.link.set === b.series.link.set && x.series.href === b.series.href && x.series.pos === p);
+    && sameLink(x.series.link, b.series.link) && x.series.href === b.series.href && x.series.pos === p);
 }
 function linkMove(m, pos){
   const info = seriesInfo(seriesBlocks(m.series.key));
@@ -2341,7 +2403,7 @@ function linkedKeys(key){
   const sig = x => x.map(b => b.series.pos).sort((a, b) => a - b).join(',');
   const mine = sig(sb), keys = [];
   E.variants[0].blocks.forEach(x => { if (x.series && x.series.key !== key && !keys.includes(x.series.key)) keys.push(x.series.key); });
-  return keys.filter(k => { const o = seriesBlocks(k); return linkOn(o[0]) && o[0].series.link.set === sb[0].series.link.set && o[0].series.href === sb[0].series.href && sig(o) === mine; });
+  return keys.filter(k => { const o = seriesBlocks(k); return linkOn(o[0]) && sameLink(o[0].series.link, sb[0].series.link) && o[0].series.href === sb[0].series.href && sig(o) === mine; });
 }
 // новые места для всех заданий группы (по порядку блоков); мест меньше,
 // чем заданий, — лишние задания уходят, группа честно становится меньше
@@ -2526,25 +2588,30 @@ function seriesHead(sb, isMaster, gi, groupsTotal){
 function resyncVariants(){ E.variants.slice(1).forEach(syncVariant); }
 function variantPlan(key){
   const out = new Map();
-  const sb = seriesBlocks(key); if (!sb.length) return out;
-  const info = seriesInfo(sb), N = sb.length;
-  const skip = seriesSkip.get(key) || new Set();
-  const ok = p => seriesValid(info, p) && !skip.has(p);
+  const own = seriesBlocks(key); if (!own.length) return out;
+  const link = own[0].series.link;
+  // Два комплекта одной темы занимают разные места и в следующих вариантах.
+  const sb = link?.instance && !link.off ? E.variants[0].blocks.filter(b => {
+    const other = b.series?.link;
+    return other?.instance && !other.off && other.set === link.set && other.part === link.part;
+  }) : own;
+  const info = seriesInfo(own), N = sb.length;
   const P = sb.map(b => b.series.pos);
   const used = new Set(P);
   // «Следующая работа»: места до floor уже были в прошлой работе — по кругу к ним не возвращаемся
   const floor = Math.max(0, ...sb.map(b => b.series.floor || 0));
   const m0 = E.variants[0].num;
   const others = E.variants.slice(1).sort((a, b) => a.num - b.num);
-  const pinnedOf = v => new Map(v.blocks.filter(b => b.series && b.series.key === key && b.series.pinned && b.series.proto === info.proto).map(b => [b.src, b.series.pos]));
+  const memberIds = new Set(sb.map(b => b.id));
+  const pinnedOf = v => new Map(v.blocks.filter(b => b.series?.pinned && memberIds.has(b.src) && b.series.proto === info.proto).map(b => [b.src, b.series.pos]));
   const pins = new Map(others.map(v => [v, pinnedOf(v)]));
   pins.forEach(m => m.forEach(p => used.add(p)));
   others.forEach(v => {
     const k = v.num - m0, pin = pins.get(v);
-    out.set(v, sb.map((m, i) => {
+    const positions = sb.map((m, i) => {
       if (pin.has(m.id)) return { pos: pin.get(m.id) };
       const want = P[i] + k * N;
-      const free = q => ok(q) && !used.has(q);
+      const free = q => seriesValid(info, q) && !seriesSkip.get(m.series.key)?.has(q) && !used.has(q);
       let pos = null;
       if (want < info.total && free(want)) pos = want;
       for (let q = want + 1; pos == null && q < info.total; q++) if (free(q)) pos = q;
@@ -2557,7 +2624,8 @@ function variantPlan(key){
       if (pos == null) return { pos: P[i], repeat: true };
       used.add(pos);
       return { pos };
-    }));
+    });
+    out.set(v, positions.filter((_, i) => sb[i].series.key === key));
   });
   return out;
 }
@@ -2567,7 +2635,12 @@ function variantShuffleOne(b){
   if (!m || !m.series){ toast('Задание варианта потеряло связь с образцом'); return; }
   const key = m.series.key, sb = seriesBlocks(key), info = seriesInfo(sb);
   const skip = seriesSkip.get(key) || new Set();
-  const used = new Set([].concat(...E.variants.map(v => v.blocks)).filter(x => x.series && x.series.key === key).map(x => x.series.pos));
+  const link = m.series.link;
+  const used = new Set(E.variants.flatMap(v => v.blocks).filter(x => {
+    const other = x.series?.link;
+    return x.series?.key === key || (link?.instance && !link.off && other?.instance && !other.off &&
+      link.set === other.set && link.part === other.part);
+  }).map(x => x.series.pos));
   const free = [...Array(info.total).keys()].filter(p => !used.has(p) && !skip.has(p));
   if (!free.length && info.hasGen) free.push(Math.max(info.total - 1, ...used) + 1);
   if (!free.length){ toast('Свободных заданий в банке этого прототипа нет — все уже стоят в вариантах'); return; }
@@ -2575,7 +2648,7 @@ function variantShuffleOne(b){
   // части того же сюжета в этом же варианте — на то же место (у них своя группа образца)
   const oldPos = b.series.pos, v = E.variants.find(x => x.blocks.includes(b));
   const mates = !(linkOn(m) && v) ? [] : v.blocks.filter(x => { const mm = masterOf(x); return x !== b && mm && linkOn(mm) && mm.series.key !== key
-    && mm.series.link.set === m.series.link.set && mm.series.href === m.series.href && x.series && x.series.pos === oldPos; });
+    && sameLink(mm.series.link, m.series.link) && mm.series.href === m.series.href && x.series && x.series.pos === oldPos; });
   b.series = Object.assign({}, b.series, { pos, fipi: null, pinned: true });
   delete b.series.repeat;
   seriesQueue(b, seriesBase(info), pos);
@@ -3357,6 +3430,7 @@ $('rsClose').addEventListener('click', async () => {
    один раз при выборе; места с заданиями ФИПИ, ключ которых fipi:<экзамен>:<номер>
    есть в журнале, при сборке пропускаются. */
 const VS = window.VariantSet;
+const storyDraws = new Map();
 const BD = { target: null, gridOpen: false, busy: false, student: '', solved: null };   // target: null — новая работа, 'cur' — открытая в редакторе; solved — ключи журнала выбранного ученика
 let catIndexP = null;
 function catIndex(){
@@ -3367,6 +3441,7 @@ function catIndex(){
   return catIndexP;
 }
 let catIdx = null;
+const previewPlans = new Map();
 const examsSpec = () => (window.ExamSpec && ExamSpec.exams) || {};
 function specOf(r){
   const ex = examsSpec()[r.exam];
@@ -3397,6 +3472,7 @@ function planRow(r){
   if (!cat || !cat.protos || !cat.protos.length)
     return { ok: false, text: name + ' — у номера нет каталога: случайное по типу добавьте из тренажёра в редакторе работы', why: 'nocat' };
   const protos = cat.protos;
+  if (r.slug === 'oge1_5' && (!r.proto || r.storySet)) return planStoryRow(r, protos);
   if (!protos.some(p => (p.fipi || []).length || p.hasGen))
     return { ok: false, text: name + ' — банка ФИПИ нет и генератора тоже: не собирается', why: 'gen' };
   // «весь номер» — первый прототип с заданиями ФИПИ (у ЕГЭ первым идёт «Прототипы» — сборник без номеров);
@@ -3458,7 +3534,7 @@ function planRow(r){
   if (lk) text += ' · сюжет целиком: задания ' + lk.parts.map(x => x.link.part).join(', ');
   // addSeries дописывает « №n» сам; у страниц ОГЭ ч. 1 номера в адресе нет — подпись целиком
   const exArg = r.n == null ? name : (EXAM_NAMES[r.exam] ? r.exam : ((examsSpec()[r.exam] || {}).title || r.exam));
-  return { ok: true, got, text: name + ' · ' + title + ' · ' + text, warn,
+  return { ok: true, got: got * (lk ? lk.parts.length : 1), text: name + ' · ' + title + ' · ' + text, warn,
     args: { tid: r.tid || tr.tid, href: r.href || tr.href, exam: exArg, n: r.n, proto: proto.id, count, source: random ? 'random' : 'order', startPos: start, poss, skipPos: [...skip],
       linkProtos: lk ? lk.parts.map(x => x.id) : null } };
 }
@@ -3477,6 +3553,110 @@ function linkSetOf(protos, proto, r){
 }
 
 // строки в порядке дерева (экзамен → номер по первому появлению) — в этом же порядке встают группы
+function storyTheme(parts) {
+  return plainTitle(parts[0].title).split(' — ')[0].replace(/\s*·\s*задания ФИПИ$/i, '');
+}
+function storyParts(protos, set) {
+  return protos.filter(p => p.link?.set === set).sort((a, b) => a.link.part - b.link.part);
+}
+function planStoryRow(r, protos) {
+  const fail = text => ({ ok: false, text: 'ОГЭ №1–5 · ' + text });
+  const anchor = r.fipi ? OgeStories.forTask(r.fipi) : null;
+  if (r.fipi && (!anchor?.complete || anchor.set !== r.storySet)) return fail('У выбранной карточки нет полной пятёрки');
+  const sets = r.storySet ? [r.storySet] : [...new Set(protos.filter(p => p.link).map(p => p.link.set))];
+  const random = r.source === 'random' || $('bdSource').value === 'random';
+  const start = r.start ?? Math.max(0, (Math.round(Number($('bdStart').value)) || 1) - 1);
+  const count = Math.max(1, Math.min(COUNT_MAX, r.count || 1));
+  const choices = [], skips = {};
+  for (const set of sets) {
+    const parts = storyParts(protos, set);
+    if (parts.length !== 5) continue;
+    const full = OgeStories.forSet(set);
+    const startId = r.startFipi && OgeStories.forTask(r.startFipi);
+    const first = anchor?.index ?? (startId?.set === set ? startId.index : start);
+    skips[set] = [];
+    for (const story of full) {
+      if (story.ids.some((id, i) => !parts[i].fipi.includes(id) || BD.solved?.has('fipi:oge:' + id))) {
+        skips[set].push(story.index); continue;
+      }
+      if ((random && !anchor) || story.index >= first) choices.push(story);
+    }
+  }
+  if (anchor && !choices.includes(anchor)) return fail('Выбранный блок недоступен с этим фильтром заданий');
+  if (!choices.length) return fail('Нет полных блоков с выбранными настройками');
+  let order = choices;
+  if (random && !anchor) {
+    if (!storyDraws.has(r.id)) storyDraws.set(r.id, OgeStories.drawOrder());
+    const available = new Set(choices);
+    order = storyDraws.get(r.id).filter(story => available.has(story));
+  }
+  const picks = order.slice(0, count);
+  const label = picks.some(story => !story.original) ? 'Подборка Mathh по условию ФИПИ' : 'ФИПИ';
+  const topics = [...new Set(picks.map(s => storyTheme(storyParts(protos, s.set))))];
+  return { ok: true, got: picks.length * 5, stories: picks, skips, source: random ? 'random' : 'order',
+    text: 'ОГЭ №1–5 · ' + topics.join(', ') + ' · сюжет целиком · ' + label + ' · блоков ' + picks.length + ' из ' + choices.length + ' · ' + picks.length * 5 + ' заданий',
+    warn: picks.length < count ? 'Доступно блоков: ' + picks.length + ' из ' + count : '' };
+}
+function insertStories(stories, protos, options = {}) {
+  // Сначала готовим все пять мест. Ошибка каталога не должна оставить в работе половину сюжета.
+  const fresh = [], master = E.variants[0].blocks;
+  const existing = options.anchor && master.find(b => {
+    if (b._gen || (b.card !== 'fipi:' + options.anchor && b.tkey !== 'fipi:oge:' + options.anchor)) return false;
+    return !b.series || (!b.series.link?.instance && seriesBlocks(b.series.key).length === 1 && !linkMates(b).length);
+  });
+  for (const story of stories) {
+    const parts = storyParts(protos, story.set), instance = 'b' + ttUid();
+    if (parts.length !== 5 || parts.some((p, i) => !p.fipi.includes(story.ids[i]))) throw new Error('В каталоге нет полной пятёрки');
+    parts.forEach((p, i) => {
+      const keep = existing && story.ids[i] === options.anchor ? existing : null;
+      const key = 's' + ttUid();
+      const b = { id: keep?.id || 't' + ttUid(), type: 'task', tid: 'oge1_5', name: trainerName('oge1_5'), mode: keep?.mode || 'exam',
+        series: { key, title: 'ОГЭ №' + (i + 1) + ' · ' + storyTheme(parts), pos: story.index, fipi: story.ids[i],
+          total: OgeStories.forSet(story.set).length, proto: p.id, n: null, href: 'oge1_5.html',
+          src: options.source || 'order', hasGen: false, link: { ...p.link, instance } } };
+      const skip = options.skips?.[story.set];
+      if (skip?.length) seriesSkip.set(key, new Set(skip));
+      fresh.push(b);
+    });
+  }
+  const slot = options.manual && master.includes(manualSlot) ? manualSlot : null;
+  if (options.manual && homework) {
+    const others = master.filter(b => b !== existing);
+    for (const b of fresh) {
+      b.tkey = 'fipi:oge:' + b.series.fipi;
+      if (!homeworkManual(b, homework.env, others)) throw new Error('В этом блоке есть задания из урока или работы');
+      others.push(b);
+    }
+  }
+  const at = existing || slot;
+  const index = at ? master.indexOf(at) : addPos === 'start' ? 0 : master.length;
+  master.splice(index, at ? 1 : 0, ...fresh);
+  if (slot) {
+    if (slot !== at) master.splice(master.indexOf(slot), 1);
+    manualSlot = null;
+  }
+  for (const b of fresh) seriesQueue(b, seriesBase(seriesInfo([b])), b.series.pos);
+  markDirty(); renderVariants(); renderTasks();
+  return fresh;
+}
+$('addStory').addEventListener('click', async () => {
+  if (adding || !syncFrameTrainer()) return;
+  const cur = $('trFrame').contentWindow.__trainerCatalog?.current();
+  const story = OgeStories.forTask(cur?.fipi);
+  if (!story?.complete) return;
+  if (skipActive() && story.ids.some(id => solvedKey('fipi:oge:' + id))) {
+    toast('В этом блоке есть уже решённое задание'); return;
+  }
+  adding = true; $('addStory').disabled = true; $('addBtn').disabled = true;
+  const master = E.variants[0];
+  try {
+    const units = await catalogOf('oge1_5.html', null);
+    if (master !== E.variants[0]) return;
+    insertStories([story], units, { anchor: cur.fipi, manual: true });
+    toast('Блок №1–5 добавлен в работу');
+  } catch (e) { toast(e.message, 6000); }
+  finally { adding = false; $('addBtn').disabled = false; syncStoryButton(); }
+});
 function treeOf(rows){
   const exams = [];
   rows.forEach(r => {
@@ -3493,6 +3673,7 @@ const orderedRows = () => [].concat(...treeOf(VS.all()).map(e => [].concat(...e.
 
 async function openBuild(target){
   BD.target = target;
+  storyDraws.clear();
   show('scrLoading');
   try { catIdx = await catIndex(); }
   catch (e) { catIdx = {}; toast('Не загрузился каталог прототипов: ' + e.message, 6000); }
@@ -3554,6 +3735,8 @@ function preloadBaseCards(rows){
 function renderBuild(){
   if ($('scrBuild').hidden) return;
   const rows = VS.all();
+  const active = new Set(rows.map(r => r.id));
+  for (const id of storyDraws.keys()) if (!active.has(id)) storyDraws.delete(id);
   preloadBaseCards(rows);
   $('bdGridBox').hidden = rows.length > 0 && !BD.gridOpen;
   $('bdGridToggle').hidden = !rows.length;
@@ -3580,17 +3763,26 @@ function renderBuildTree(rows){
       nb.appendChild(t);
       nm.rows.forEach(r => {
         const row = document.createElement('div'); row.className = 'bd-row'; row.draggable = true; row.dataset.id = r.id;
+        const size = VS.tasksPerPick(r);
+        let defaultLabel = 'Весь номер (первый прототип)';
+        if (r.slug === 'oge1_5') defaultLabel = r.source === 'random' ? 'Блок №1–5 · случайная тема' : 'Блок №1–5 целиком';
         let protoHtml;
         if (cat && cat.protos && cat.protos.length){
-          protoHtml = '<select data-r="proto" aria-label="Прототип"><option value="">Весь номер (первый прототип)</option>'
+          const thematic = r.slug === 'oge1_5';
+          const sets = thematic ? [...new Set(cat.protos.filter(p => p.link).map(p => p.link.set))] : [];
+          const themes = sets.map(set => '<option value="story:' + esc(set) + '"' + (r.storySet === set ? ' selected' : '') + '>Блок №1–5 · ' + esc(storyTheme(storyParts(cat.protos, set))) + '</option>').join('');
+          protoHtml = '<select data-r="proto" aria-label="Прототип"><option value="">' + defaultLabel + '</option>' + themes
             + cat.protos.map(p => '<option value="' + esc(p.id) + '"' + (p.id === r.proto ? ' selected' : '') + '>' + esc(plainTitle(p.title)) + ' · ' + (p.fipi || []).length + '</option>').join('') + '</select>';
         } else protoHtml = '<span class="auth-note" style="flex:1">без каталога</span>';
         row.innerHTML = '<span class="grip">⠿</span>' + protoHtml
           + (r.pos != null ? '<span class="auth-note">с №' + (r.pos + 1) + '</span>' : r.start != null ? '<span class="auth-note" title="Шаблон продолжает с этого места банка">с №' + (r.start + 1) + '</span>' : '')
-          + '<span class="bd-step"><button data-r="minus" aria-label="Меньше">−</button><b>×' + (r.count || 1) + '</b><button data-r="plus" aria-label="Больше">+</button></span>'
+          + '<span class="bd-step"' + (size > 1 ? ' title="Количество заданий, шаг 5"' : '') + '><button data-r="minus" aria-label="Меньше">−</button><b>×' + (r.count || 1) * size + '</b><button data-r="plus" aria-label="Больше">+</button></span>'
           + '<button class="x" data-r="del" title="Убрать из набора" aria-label="Убрать">✕</button>';
         const sel = row.querySelector('select');
-        if (sel) sel.addEventListener('change', () => VS.update(r.id, { proto: sel.value || null, pos: null, fipi: null }));
+        if (sel) sel.addEventListener('change', () => {
+          const story = sel.value.startsWith('story:');
+          VS.update(r.id, { storySet: story ? sel.value.slice(6) : null, proto: story ? null : sel.value || null, pos: null, fipi: null, source: !sel.value && r.slug === 'oge1_5' ? 'random' : r.source });
+        });
         row.querySelector('[data-r="minus"]').addEventListener('click', () => VS.update(r.id, { count: Math.max(1, (r.count || 1) - 1) }));
         row.querySelector('[data-r="plus"]').addEventListener('click', () => VS.update(r.id, { count: Math.min(COUNT_MAX, (r.count || 1) + 1) }));
         row.querySelector('[data-r="del"]').addEventListener('click', () => VS.remove(r.id));
@@ -3638,14 +3830,15 @@ function renderBuildGrid(rows){
     const cell = document.createElement('label'); cell.className = 'bd-cell';
     cell.dataset.slug = p.slug; if (n != null) cell.dataset.n = String(n);
     const cnt = mine.length ? (mine[0].count || 1) : (Number($('bdEach').value) || 1);
-    cell.innerHTML = '<input type="checkbox"' + (mine.length ? ' checked' : '') + '><span>' + esc(p.label) + '</span>×<input type="number" min="1" max="' + COUNT_MAX + '" value="' + cnt + '" aria-label="Сколько заданий">';
+    const size = VS.tasksPerPick(mine[0] || p);
+    cell.innerHTML = '<input type="checkbox"' + (mine.length ? ' checked' : '') + '><span>' + esc(p.label) + '</span>×<input type="number" min="' + size + '" step="' + size + '" max="' + COUNT_MAX * size + '" value="' + cnt * size + '" aria-label="Сколько заданий">';
     const [cb, num] = cell.querySelectorAll('input');
     cb.addEventListener('change', () => {
-      if (cb.checked) VS.add({ exam, slug: p.slug, n, count: Number(num.value) || 1, source: $('bdSource').value });
+      if (cb.checked) VS.add({ exam, slug: p.slug, n, count: Math.round(Number(num.value) / size) || 1, source: size > 1 ? 'random' : $('bdSource').value });
       else mine.forEach(r => VS.remove(r.id));
     });
     num.addEventListener('click', e => e.preventDefault());   // клик по числу не переключает галочку
-    num.addEventListener('change', () => { const c = Math.max(1, Math.min(COUNT_MAX, Math.round(Number(num.value)) || 1)); mine.forEach(r => VS.update(r.id, { count: c })); });
+    num.addEventListener('change', () => { const c = Math.max(1, Math.min(COUNT_MAX, Math.round(Number(num.value) / size) || 1)); num.value = c * size; mine.forEach(r => VS.update(r.id, { count: c })); });
     box.appendChild(cell);
   });
 }
@@ -3653,9 +3846,11 @@ function renderBuildPreview(){
   const box = $('bdPreview');
   const rows = orderedRows();
   if (!rows.length){ box.innerHTML = '<div class="auth-note">Здесь появится, какие группы заданий соберутся.</div>'; $('bdGo').disabled = true; $('bdGoNote').textContent = ''; return; }
+  previewPlans.clear();
   let ok = 0, tasks = 0, skip = 0;
   box.innerHTML = rows.map(r => {
     const pl = planRow(r);
+    previewPlans.set(r.id, pl);
     if (pl.ok){ ok++; tasks += pl.got; } else skip++;
     return '<div class="pl' + (pl.ok ? '' : ' skip') + '" data-id="' + esc(r.id) + '" data-ok="' + (pl.ok ? 1 : 0) + '">' + esc(pl.text)
       + (pl.warn ? '<div class="warn">⚠ ' + esc(pl.warn) + '</div>' : '') + '</div>';
@@ -3667,7 +3862,7 @@ function renderBuildPreview(){
 async function buildGo(){
   if (BD.busy) return;
   const rows = orderedRows();
-  const all = rows.map(r => ({ r, pl: planRow(r) }));
+  const all = rows.map(r => ({ r, pl: previewPlans.get(r.id) || planRow(r) }));
   const oks = all.filter(x => x.pl.ok);
   const plans = oks.map(x => x.pl);
   // строки, которые в этой версии не собираются (нет каталога, только генератор), остаются в Наборе
@@ -3694,6 +3889,12 @@ async function buildGo(){
     try {
       for (const { r, pl } of oks){
         try {
+          if (pl.stories) {
+            const blocks = insertStories(pl.stories, catIdx['oge1_5|'].protos, { anchor: r.fipi, skips: pl.skips, source: pl.source });
+            if (r.tpl) for (const b of blocks) tplTag(b.series.key, r);
+            made += blocks.length;
+            continue;
+          }
           const parts = pl.args.linkProtos;
           if (parts){
             // набор связанных заданий: группа на каждую часть, места одни и те же
@@ -3786,7 +3987,7 @@ function applyPreset(kind){
   let list = ex.list, count = each, label = 'Полный вариант';
   if (kind === 1 || kind === 2){ list = ex.list.filter(p => p.part === kind); label = 'Часть ' + kind; }
   if (kind === 'hw'){ list = ex.list.slice(0, 3); count = 3; label = 'Домашка'; }
-  setPresetRows(list.map(p => ({ exam, slug: p.slug, n: p.n == null ? null : p.n, count, source: $('bdSource').value })), label);
+  setPresetRows(list.map(p => ({ exam, slug: p.slug, n: p.n == null ? null : p.n, count, source: VS.tasksPerPick(p) > 1 ? 'random' : $('bdSource').value })), label);
 }
 $('bdFull').addEventListener('click', () => applyPreset('full'));
 $('bdPart1').addEventListener('click', () => applyPreset(1));
@@ -3813,7 +4014,7 @@ function renderTemplates(){
     box.appendChild(el);
   });
 }
-const ROW_KEEP = ['exam', 'slug', 'n', 'tid', 'href', 'proto', 'pos', 'fipi', 'count', 'source'];
+const ROW_KEEP = ['storySet', 'exam', 'slug', 'n', 'tid', 'href', 'proto', 'pos', 'fipi', 'count', 'source'];
 function tplOpen(t){
   const st = t.settings || {};
   if (st.each) $('bdEach').value = st.each;
@@ -3881,7 +4082,7 @@ async function tplAdvance(){
     const s = b.series;
     if (!s || !s.tpl || s.tplRow == null || s.pos == null || s.src === 'random') return;
     const k = s.tpl + '|' + s.tplRow, m = top.get(k);
-    if (!m || s.pos > m.pos) top.set(k, { pos: s.pos, proto: s.proto });
+    if (!m || s.pos > m.pos) top.set(k, { pos: s.pos, proto: s.proto, link: s.link });
   }));
   if (!top.size) return;
   const list = await C.templates.list();
@@ -3898,7 +4099,8 @@ async function tplAdvance(){
       const cat = idx && idx[it.slug + '|' + (it.n == null ? '' : it.n)];
       const proto = cat && cat.protos ? cat.protos.find(p => p.id === m.proto) : null;
       changed = true;
-      return Object.assign({}, it, { next_pos: next, next_fipi: (proto && (proto.fipi || [])[next]) || null });
+      const id = m.link?.instance ? OgeStories.forSet(m.link.set)[next]?.ids[0] : proto?.fipi?.[next];
+      return Object.assign({}, it, { next_pos: next, next_fipi: id || null });
     });
     if (changed) await C.templates.save(Object.assign({}, t, { items }));
   }
@@ -3908,6 +4110,93 @@ async function tplAdvance(){
 /* Домашняя по уроку использует те же блоки, ответы и сохранение, что любая работа. */
 const HW = window.LessonHomework;
 let homework = null, lessonRoute = 0;
+
+function lessonItemOf(b){
+  if (b._lessonItem) return b._lessonItem;
+  const { gen, tkey } = b;
+  const item = { key:tkey || '', page:b.href || b.tid, proto:b.series?.proto || gen?.at?.proto || gen?.pid,
+    n:b.series?.n ?? gen?.at?.n ?? gen?.n };
+  if (homework.env.groupFor(item)) return item;
+  // У заданий без каталога сохраняем настройки генератора. У ЕГЭ обычный
+  // рецепт перелистывает прототип, поэтому для него нужен точный тип из каталога.
+  if (!gen || gen.kind === 'ege' || gen.kind === 'lessonCatalog' || tkey?.startsWith('fipi:')) return null;
+  return { ...item, recipe:gen };
+}
+
+function renderLessonTools(){
+  const tools = $('lessonGrow'), busy = !!homework?.busy;
+  tools.hidden = !homework || E.cur !== 0;
+  const disabled = busy || !homework || !E.blocks.some(b => isTask(b) && !b._gen && lessonItemOf(b));
+  tools.querySelectorAll('button').forEach(b => { b.disabled = disabled; });
+  const status = homework?.growStatus || '';
+  if ($('lessonGrowStatus').textContent !== status) $('lessonGrowStatus').textContent = status;
+  $('wkTasks').inert = busy;
+  $('wkVariants').inert = busy;
+  $('wkSave').disabled = saving || busy;
+  $('edBuild').disabled = busy;
+}
+$('lessonGrow').querySelectorAll('[data-factor]').forEach(b => {
+  b.onclick = () => addLessonExamples(null, Number(b.dataset.factor) - 1, b);
+});
+
+async function addLessonExamples(source, copies, control){
+  const h = homework, master = E.variants[0];
+  if (!h || h.busy || saving || adding || E.cur !== 0 || source && !master.blocks.includes(source)) return;
+  const rows = source ? [source] : master.blocks.filter(isTask);
+  const wanted = rows.length * copies;
+  const current = () => h === homework && master === E.variants[0] && !$('scrEdit').hidden;
+  const hadFocus = document.activeElement === control;
+  const used = master.blocks.slice(), bySource = new Map();
+  let added = 0, failed = 0;
+  h.busy = true;
+  h.growStatus = 'Подбираю похожие задания…';
+  renderLessonTools();
+  if (source) toast(h.growStatus);
+  try {
+    for (const b of rows){
+      if (!current()) return;
+      const item = b._gen ? null : lessonItemOf(b);
+      if (!item) continue;
+      const fresh = [];
+      for (let i = 0; i < copies; i++){
+        if (!current()) return;
+        try {
+          const slot = { id:'t' + ttUid(), mode:b.mode, name:b.name, _lessonItem:item };
+          const next = await chooseLessonBlock(slot, h.env, used, b);
+          if (!next) break;
+          used.push(next); fresh.push(next); added++;
+        } catch { failed += copies - i; break; }
+      }
+      if (fresh.length) bySource.set(b, fresh);
+    }
+    if (!current()) return;
+    if (added){
+      // Управление группами рассчитывает на непрерывный ряд заданий банка.
+      let afterGroup = [];
+      master.blocks = master.blocks.flatMap((b, i, blocks) => {
+        afterGroup.push(...(bySource.get(b) || []));
+        if (b.series && b.series.key === blocks[i + 1]?.series?.key) return [b];
+        const row = [b, ...afterGroup];
+        afterGroup = [];
+        return row;
+      });
+      markDirty();
+    }
+    h.growStatus = 'Добавлено ' + added + ' из ' + wanted + '.';
+    if (added + failed < wanted) h.growStatus += ' Подходящих вариантов для остальных позиций нет.';
+    if (failed) h.growStatus += ' Часть заданий не загрузилась. Можно повторить подбор у нужной строки.';
+    if (source) toast(h.growStatus);
+  } finally {
+    h.busy = false;
+    if (current()){
+      if (added) renderTasks(); else renderLessonTools();
+      if (hadFocus && document.activeElement === document.body){
+        const focus = source ? $('wkTasks').querySelector('[data-id="' + CSS.escape(source.id) + '"] [data-a="lesson-add"]') : control;
+        focus?.focus({ preventScroll:true });
+      }
+    }
+  }
+}
 
 function lessonPicker(){
   const list = HW.lessons(user.id), box = $('lessonPicker');
@@ -4002,8 +4291,7 @@ async function lessonBlock(group, pos){
     if (typeof win.render === 'function') win.render();
     await sleep(300);
     const parts = await shootFrameTask(win, tid, href);
-    const task = parts.exact?.curTask || parts.gen?.snap?.curTask || parts.exact?.P || parts.exact?.task;
-    parts._lessonSig = StudentMemory.homeworkSignature(task || StudentMemory.lessonAnswer(parts.task));
+    parts._lessonSig = HW.signature(parts);
     return parts;
   };
   const p = genQ.then(run, run);
@@ -4014,7 +4302,7 @@ async function lessonRecipe(recipe){
   const tr = TRAINERS_PANEL_GROUPS.flatMap(g => g.items).find(t => t.id === recipe.tid);
   if (!tr) return null;
   const parts = await regenFrom({ ...recipe, href:tr.href });
-  parts._lessonSig = StudentMemory.homeworkSignature(parts.exact?.curTask || parts.exact?.P || parts.exact?.task || parts.gen?.snap?.curTask || StudentMemory.lessonAnswer(parts.task));
+  parts._lessonSig = HW.signature(parts);
   return parts;
 }
 async function lessonEnv(report){
@@ -4027,8 +4315,8 @@ function sourceName(item, env){
   if (g) return [trainerName(trainerOf(g.slug, g.n)?.tid || g.slug), plainTitle(g.proto.title)].join(' · ');
   return item.page ? trainerName(item.page) : 'Задание ' + item.key.split(':').at(-1);
 }
-async function chooseLessonBlock(slot, env, blocks){
-  const hit = await HW.pick(slot._lessonItem, env, blocks, slot);
+async function chooseLessonBlock(slot, env, blocks, previous = slot){
+  const hit = await HW.pick(slot._lessonItem, env, blocks, previous);
   return hit && { type:'task', ...hit.block, id:slot.id, mode:slot.mode || 'exam', name:slot.name,
     _lessonItem:slot._lessonItem, _lessonNote:hit.note };
 }
@@ -4117,8 +4405,9 @@ async function openLesson(id, token){
 
 async function replaceLesson(b){
   const h = homework;
-  if (!h || h.busy || saving) return;
+  if (!h || h.busy || saving || adding) return;
   h.busy = true;
+  renderLessonTools();
   try {
     const next = await chooseLessonBlock(b, h.env, E.blocks);
     if (h !== homework || !E.blocks.includes(b)) return;
@@ -4131,7 +4420,7 @@ async function replaceLesson(b){
     else { toast('Другого подходящего варианта нет'); return; }
     markDirty(); renderTasks();
   } catch { toast('Замена не загрузилась. Попробуйте ещё раз.'); }
-  finally { h.busy = false; }
+  finally { h.busy = false; if (h === homework) renderLessonTools(); }
 }
 
 function homeworkManual(block, env, existing){
@@ -4141,7 +4430,7 @@ function homeworkManual(block, env, existing){
     const last = env.prior.get(key);
     if (last) block._lessonNote = 'Встречалось ' + fmtDate(last.at);
   } else {
-    const sig = StudentMemory.homeworkSignature(block.exact?.curTask || block.exact?.P || block.exact?.task || StudentMemory.lessonAnswer(block.task));
+    const sig = HW.signature(block);
     if (sig && (env.items.some(item => item.sig === sig) || existing.some(b => b._lessonSig === sig))) return false;
     block._lessonSig = sig;
     block._lessonNote = env.pastSignatures.has(sig) ? 'Этот вариант встречался раньше' : 'Из конструктора';

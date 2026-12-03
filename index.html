@@ -2123,16 +2123,18 @@ document.getElementById('topics').addEventListener('click', function (e) {
   }
   // карточки экзаменов текущей вкладки: [{ a, sp }]
   const cards = () => [...document.querySelectorAll('#topics a.topic-item')].map(a => ({ a, sp: specOfHref(a.getAttribute('href')) })).filter(x => x.sp);
-  const tasksTotal = () => [...PICK.values()].reduce((s, x) => s + x.count, 0);
+  const tasksPerPick = VariantSet.tasksPerPick;
 
   function plate(){
     let p = document.getElementById('vbPlate');
     if (!on || toggle.hidden) { if (p) p.remove(); return; }
     if (!p) { p = document.createElement('div'); p.id = 'vbPlate'; p.className = 'vb-plate'; document.body.appendChild(p); }
-    const nums = PICK.size, tasks = tasksTotal();
+    const picks = [...PICK.values()];
+    const nums = picks.reduce((sum, row) => sum + tasksPerPick(row), 0);
+    const tasks = picks.reduce((sum, row) => sum + row.count * tasksPerPick(row), 0);
     p.innerHTML = '<span class="vb-pl-t" id="vbPlateText">Выбрано ' + nums + ' ' + (nums % 10 === 1 && nums % 100 !== 11 ? 'номер' : (nums % 10 >= 2 && nums % 10 <= 4 && (nums % 100 < 10 || nums % 100 >= 20) ? 'номера' : 'номеров'))
       + ' · ' + tasks + ' ' + (tasks % 10 === 1 && tasks % 100 !== 11 ? 'задание' : (tasks % 10 >= 2 && tasks % 10 <= 4 && (tasks % 100 < 10 || tasks % 100 >= 20) ? 'задания' : 'заданий')) + '</span>'
-      + '<button type="button" class="vb-pl-b" id="vbFull">Полный вариант</button>'
+      + '<button type="button" class="vb-pl-b" id="vbFull"' + (catIdx ? '' : ' disabled') + '>Полный вариант</button>'
       + '<button type="button" class="vb-pl-b primary" id="vbBuild"' + (nums ? '' : ' disabled') + '>Собрать работу →</button>';
     document.getElementById('vbFull').onclick = fullVariant;
     document.getElementById('vbBuild').onclick = build;
@@ -2164,23 +2166,26 @@ document.getElementById('topics').addEventListener('click', function (e) {
       a.insertBefore(box, a.firstChild);
       if (ok) {
         const inp = document.createElement('input');
-        inp.type = 'number'; inp.min = '1'; inp.max = String(VB_MAX); inp.className = 'vb-cnt';
-        inp.value = sel ? sel.count : 1;
+        const size = tasksPerPick(sp);
+        inp.type = 'number'; inp.min = inp.step = String(size); inp.max = String(VB_MAX * size); inp.className = 'vb-cnt';
+        inp.value = (sel?.count || 1) * size;
+        if (size > 1) inp.title = 'Задания добавляются блоками по пять';
         inp.setAttribute('aria-label', 'Сколько заданий');
         inp.hidden = !sel;
         inp.addEventListener('click', e => { e.preventDefault(); e.stopPropagation(); });
         inp.addEventListener('input', () => {
           const s = PICK.get(k); if (!s) return;
-          s.count = Math.max(1, Math.min(VB_MAX, Math.round(Number(inp.value)) || 1));
+          s.count = Math.max(1, Math.min(VB_MAX, Math.round(Number(inp.value) / size) || 1));
           plate();
         });
+        inp.addEventListener('change', () => { inp.value = (PICK.get(k)?.count || 1) * size; });
         a.appendChild(inp);
       }
     });
     plate();
   }
   document.getElementById('topics').addEventListener('click', e => {
-    if (!on || toggle.hidden) return;
+    if (!on || toggle.hidden || e.target.closest('.vb-cnt')) return;
     const a = e.target.closest('a.topic-item');
     if (!a) return;
     e.preventDefault();
@@ -2193,7 +2198,7 @@ document.getElementById('topics').addEventListener('click', function (e) {
     a.classList.toggle('vb-sel', !!sel);
     a.querySelector('.vb-box').setAttribute('aria-checked', String(!!sel));
     const inp = a.querySelector('.vb-cnt');
-    if (inp) { inp.hidden = !sel; inp.value = sel ? sel.count : 1; }
+    if (inp) { inp.hidden = !sel; inp.value = (sel?.count || 1) * tasksPerPick(sp); }
     plate();
   }, true);
   // все номера экзамена, который открыт во вкладке, у которых есть каталог
@@ -2211,11 +2216,15 @@ document.getElementById('topics').addEventListener('click', function (e) {
     const have = VariantSet.all();
     [...PICK.values()].forEach(x => {
       const same = have.find(r => r.exam === x.exam && r.slug === x.slug && (r.n == null ? null : r.n) === x.n && !r.proto && r.pos == null && !r.fipi);
-      if (same) { VariantSet.update(same.id, { count: Math.min(VB_MAX, (same.count || 1) + x.count) }); return; }
+      const source = tasksPerPick(x) > 1 ? 'random' : same?.source || 'order';
+      if (same) {
+        VariantSet.update(same.id, { count: Math.min(VB_MAX, (same.count || 1) + x.count), source });
+        return;
+      }
       const sp = ExamSpec.find(x.slug, x.n);
       const ex = ExamSpec.exams[x.exam];
       VariantSet.add({ exam: x.exam, slug: x.slug, n: x.n, href: x.slug + '.html' + (x.n != null ? '?n=' + x.n : ''),
-        proto: null, pos: null, fipi: null, count: x.count, source: 'order', from: (ex ? ex.title : x.exam) + ' ' + (sp ? sp.label : '') });
+        proto: null, pos: null, fipi: null, count: x.count, source, from: (ex ? ex.title : x.exam) + ' ' + (sp ? sp.label : '') });
     });
     PICK.clear();
     location.href = 'works.html#/build';

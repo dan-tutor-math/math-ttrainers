@@ -652,7 +652,8 @@ const MODES = [
 // если файл банка не загрузился, типа просто нет — остальное работает как раньше
 if (FIPI_BANK && FIPI_BANK.tasks && FIPI_BANK.tasks.length) {
   // fipi: true — карточка встаёт в колонку «ФИПИ» экрана выбора (fipi-split.js)
-  MODES.push({ id: 'fipi', fipi: true, title: 'Задания из открытого банка ФИПИ',
+  MODES.push({ id: 'fipi', fipi: true,
+    fipiList: FIPI_BANK.tasks.map(t => ({ fipi: t.fipi, make: () => fipiTaskOf(t) })), title: 'Задания из открытого банка ФИПИ',
     sub: FIPI_BANK.tasks.length + ' заданий · источник: открытый банк заданий ФИПИ', gen: genFipiTask });
 }
 // пока тип не выбран (экран выбора или кадр карточки до снимка) — обычный тип
@@ -791,7 +792,10 @@ els.tabPractice.onclick = () => switchSubMode('practice');
 els.tabExam.onclick = () => switchSubMode('exam');
 els.refreshBtn.onclick = () => { if (curSubMode !== 'learn') newTask(); };
 // задача 54: «◀ Предыдущее / Следующее задание ▶» рядом с типами и «Все типы» в углу
-if (window.TaskNav) TaskNav.mount({ key: () => curMode, next: () => newTask(), current: () => curTask });
+if (window.TaskNav) TaskNav.mount({
+  page: 'oge19', key: () => curMode, next: () => newTask(), current: () => curTask,
+  modes: MODES,
+});
 
 els.basketAddBtn = document.getElementById('basketAddBtn');
 els.basketAddBtn.onclick = () => {
@@ -850,6 +854,7 @@ if (MODES.length < 2) {
 }
 
 function renderPrompt(){
+  window.TaskNav?.sync();
   els.questionPromptText.textContent = (curTask && curTask.prompt) || STMT_PROMPT;
   // renderPrompt зовут и newTask, и снимок сессии — подпись источника живёт здесь,
   // чтобы у присоединившегося ученика она появлялась так же, как у ведущего
@@ -1213,7 +1218,7 @@ function tsApplyStateFromPeer(state){
   tsApplyState(state);
   try { tsPeerSig = tsWatchSig(tsGetState()); } catch (e) {}
 }
-window.__trainerState = { get: tsGetState, apply: tsApplyState,
+window.__trainerState = { mountExamplePager: window.TaskNav?.mountExamplePager, get: tsGetState, apply: tsApplyState,
   newTask: function(){ if (curSubMode !== 'learn') newTask(); } };
 if (window.TrainerSession) {
   window.TrainerSession.init({ trainer: 'oge19', getState: tsGetStateVersioned, applyState: tsApplyStateFromPeer });

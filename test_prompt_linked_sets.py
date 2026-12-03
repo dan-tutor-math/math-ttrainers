@@ -10,8 +10,8 @@
   A. каталог: у каждого набора ФИПИ все части одной длины и ключи источников
      (grp) на каждом месте совпадают — этот тест падает, если новая выгрузка
      банка развела части набора;
-  B. «Собрать вариант»: строка oge1_5 «весь номер» ×2 → 5 групп (по части на
-     группу), места у групп одни и те же, у блока series.link;
+  B. «Собрать вариант»: строка oge1_5 «весь номер» ×2 → две последовательные пятёрки
+     со своими связями;
   C. смена места у одного задания / «Следующие» у группы двигает остальные
      части сюжета; кнопка 🔗 связь отключает;
   D. нет ошибок JavaScript.
@@ -102,9 +102,9 @@ def run():
         tp.wait_for_function("() => window.__works.E.blocks.length === 10", timeout=60000)
         idle(tp)
         g = tp.evaluate(GROUPS)
-        check("B2 пять групп — по части набора, по два задания", len(g) == 5 and all(len(x["pos"]) == 2 for x in g), json.dumps(g)[:300])
-        check("B3 части 1…5 по порядку, один набор", [x["part"] for x in g] == [1, 2, 3, 4, 5] and len({x["set"] for x in g}) == 1)
-        check("B4 места во всех группах одни и те же", all(x["pos"] == g[0]["pos"] for x in g), json.dumps([x["pos"] for x in g]))
+        check("B2 две пятёрки, каждый номер на своём месте", len(g) == 10 and all(len(x["pos"]) == 1 for x in g), json.dumps(g)[:300])
+        check("B3 части 1…5 по порядку, один набор", [x["part"] for x in g] == [1, 2, 3, 4, 5] * 2 and len({x["set"] for x in g}) == 1)
+        check("B4 места во всех группах одни и те же", [x["pos"] for x in g] == [[0]] * 5 + [[1]] * 5, json.dumps([x["pos"] for x in g]))
         check("B5 задания сняты (картинки есть)", tp.evaluate("() => window.__works.E.blocks.every(b => b.img && b.img.light && b.img.light.url)"))
 
         # ═══ C. изменение места ═══
@@ -113,12 +113,12 @@ def run():
         tp.evaluate("([k]) => window.__works.seriesNext(k)", [keys[0]])
         idle(tp)
         g = tp.evaluate(GROUPS)
-        check("C1 «Следующие 2» у части 1 — все части на новых местах", all(x["pos"] == g[0]["pos"] for x in g) and g[0]["pos"] == [2, 3], json.dumps([x["pos"] for x in g]))
+        check("C1 после сдвига две самостоятельные пятёрки на одинаковых местах", [x["pos"] for x in g] == [[1]] * 10, json.dumps([x["pos"] for x in g]))
         bid = tp.evaluate("() => window.__works.E.variants[0].blocks.filter(b => b.series.link.part === 3)[0].id")
         tp.evaluate("([id]) => { const b = window.__works.E.variants[0].blocks.find(x => x.id === id); window.__works.seriesSetOne(b, 7); }", [bid])
         idle(tp)
         firsts = tp.evaluate("() => { const out = {}; window.__works.E.variants[0].blocks.forEach(b => { if (!(b.series.link.part in out)) out[b.series.link.part] = b.series.pos; }); return out; }")
-        check("C2 одно задание части 3 на место 8 — первые задания всех частей там же", all(v == 7 for v in firsts.values()), json.dumps(firsts))
+        check("C2 одно задание части 3 на место 8 — первые задания всех частей там же", all(v == 7 for v in firsts.values()) and [x["pos"] for x in tp.evaluate(GROUPS)[5:]] == [[1]] * 5, json.dumps(firsts))
         # отключить связь у части 2
         tp.evaluate("([k]) => { window.__works.E.variants[0].blocks.filter(b => b.series.key === k).forEach(b => { b.series.link.off = true; }); }", [keys[1]])
         tp.evaluate("([k]) => window.__works.seriesNext(k)", [keys[0]])
@@ -129,7 +129,7 @@ def run():
         tp.evaluate("([k]) => window.__works.seriesMore(k)", [keys[0]])
         idle(tp)
         g = tp.evaluate(GROUPS)
-        check("C4 «+ ещё» добавил задание во все связанные группы, кроме отключённой", [len(x["pos"]) for x in g] == [3, 2, 3, 3, 3], json.dumps([x["pos"] for x in g]))
+        check("C4 «+ ещё» добавил задание во все связанные группы, кроме отключённой", [len(x["pos"]) for x in g] == [2, 1, 2, 2, 2] + [1] * 5, json.dumps([x["pos"] for x in g]))
 
         check("D1 нет ошибок JavaScript", not errors, "; ".join(errors[:3]))
     print()

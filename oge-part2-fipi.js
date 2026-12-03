@@ -26,7 +26,9 @@ window.OGE_PART2_FIPI = {
  "files": {
   "20": "oge-part2-fipi20.js",
   "21": "oge-part2-fipi21.js",
-  "22": "oge-part2-fipi22.js"
+  "22": "oge-part2-fipi22.js",
+  "23": "oge-part2-fipi23.js",
+  "25": "oge-part2-fipi25.js"
  },
  "tasks": {}
 };

@@ -28,6 +28,25 @@ def section(page, scope):
     page.locator("#fieldThemeScope").select_option(scope)
 
 
+def check_schedule_window(browser, base):
+    cloud = Cloud()
+    with new_device(browser, cloud, base) as ctx:
+        first, schedule = ctx.new_page(), ctx.new_page()
+        schedule.add_init_script("""window.BroadcastChannel = undefined;
+            window.addEventListener('storage', e => e.stopImmediatePropagation(), true);""")
+        for page in (first, schedule):
+            page.goto(base + "/cabinet.html#/settings")
+            expect(page.locator("#fieldThemeScope")).to_have_value("section")
+        choose(schedule, "fieldAccent", "rus")
+        section(first, "home")
+        choose(first, "fieldTheme", "dark")
+        first.wait_for_function("() => MathhThemeProfile.get('home').mode === 'dark'")
+        schedule.route("**/rest/v1/teacher_settings?*", lambda route: route.abort())
+        schedule.evaluate("window.dispatchEvent(new Event('focus'))")
+        schedule.wait_for_function("() => MathhThemeProfile.get('home').mode === 'dark'")
+        seen(schedule, "light", "rus")
+
+
 def check(browser, base, width):
     cloud = Cloud()
     cloud.settings["themeProfile"] = {"home":{"mode":"light", "accent":{"id":"math"}, "background":"none"}}
@@ -231,6 +250,7 @@ if __name__ == "__main__":
     with site() as url, sync_playwright() as pw:
         for engine, width in ((pw.chromium, 1150), (pw.webkit, 390)):
             with engine.launch() as browser:
+                check_schedule_window(browser, url)
                 check(browser, url, width)
                 check_phones(browser, url, pw.devices)
                 check_guest(browser, url)

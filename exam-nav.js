@@ -687,6 +687,9 @@
     if (kind === 'task') {
       row.proto = cur.proto; row.pos = cur.pos; row.fipi = cur.fipi;
       row.from = from + ', ФИПИ ' + cur.fipi;
+    } else if (kind === 'all' && cur?.storyComplete) {
+      row.storySet = cur.storySet; row.fipi = cur.fipi;
+      row.from = from + ', блок с заданием ' + cur.fipi;
     } else if (kind === 'proto') {
       row.proto = cur.proto; row.count = n;
       row.from = from + ', прототип ' + cur.proto;
@@ -700,6 +703,7 @@
     const row = vbRow(kind, cur, n);
     if (!row) return null;
     const same = window.VariantSet.all().find(x => x.exam === row.exam && x.slug === row.slug && (x.n == null ? null : x.n) === row.n
+      && (x.storySet || null) === (row.storySet || null)
       && (x.proto || null) === row.proto && (x.pos == null ? null : x.pos) === row.pos && (x.fipi || null) === row.fipi);
     if (same) {
       const total = Math.min(VB_MAX, (same.count || 1) + row.count);
@@ -774,7 +778,11 @@
     protoRow.firstChild.id = 'vbAddProto';
     vbBody.appendChild(protoRow);
     vbBody.firstChild.firstChild.id = 'vbAddTask';
-    const all = row('Весь номер ×1', 'один прототип с заданиями ФИПИ', true, null, doAdd('all', 1));
+    const storyPage = slug === 'oge1_5';
+    const missing = cur?.storyComplete === false;
+    const all = row(storyPage ? 'Добавить весь блок №1–5' : 'Весь номер ×1',
+      storyPage ? (missing ? 'В исходном тексте отсутствует №4' : cur?.storyComplete ? 'Пять заданий по условию открытой карточки' : 'Подобрать пять заданий ФИПИ по одному условию') : 'один прототип с заданиями ФИПИ',
+      !missing, null, doAdd('all', 1));
     all.firstChild.id = 'vbAddAll';
     vbBody.appendChild(all);
     const foot = el('div', 'vb-foot');

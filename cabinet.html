@@ -69,12 +69,12 @@ cab-student-call svg{width:16px;height:16px;flex:none;}
 .cab-password-dialog h2{font-size:18px;}
 .cab-password-dialog .form-msg:empty{display:none;}
 
-.tabs{display:flex;align-items:center;flex:1;min-width:0;gap:3px;padding:3px;border-radius:13px;background:var(--glass);border:1px solid var(--glass-border);}
-.tabs a{display:flex;align-items:center;justify-content:center;min-height:34px;padding:4px 12px;border-radius:10px;font-weight:600;font-size:14px;color:var(--muted-3);text-decoration:none;white-space:nowrap;}
-.tabs a:last-child{margin-left:auto;}
-.cab-settings-link svg{display:none;}
-.tabs a:hover{background:var(--hover-1);}
-.tabs a.on{background:var(--ink);color:#fff;}
+.cab-nav{display:flex;align-items:center;justify-content:space-between;gap:8px;flex:1;min-width:0;}
+.cab-sections{display:flex;align-items:center;min-width:0;gap:3px;padding:3px;border-radius:13px;background:var(--glass);border:1px solid var(--glass-border);}
+.cab-sections a{display:flex;align-items:center;justify-content:center;min-height:34px;padding:4px 12px;border-radius:10px;font-weight:600;font-size:14px;color:var(--muted-3);text-decoration:none;white-space:nowrap;}
+.cab-nav .cab-settings-link{display:grid;place-items:center;flex:none;width:36px;height:36px;padding:0;}
+.cab-sections a:hover{background:var(--hover-1);}
+.cab-sections a.on,.cab-settings-link.on{background:var(--ink);color:#fff;}
 .appearance-head{display:flex;align-items:center;justify-content:space-between;gap:8px;}
 .cab-account{position:relative;}
 .cab-account summary{list-style:none;}
@@ -238,23 +238,18 @@ select.cs-in{cursor:pointer;-webkit-appearance:none;appearance:none;}
   .cs-total b{font-size:1.625rem;}
 }
 @media (pointer:coarse){
-  .cab-head>.btn,.tabs a{min-height:44px;}
-  .cab-head>.btn{min-width:44px;}
+  .cab-head>.btn,.cab-sections a,.cab-nav .cab-settings-link{min-height:44px;}
+  .cab-head>.btn,.cab-nav .cab-settings-link{min-width:44px;}
 }
 @media (max-width:620px){
   .grid2{grid-template-columns:1fr;}
   body{padding-inline:max(6px,env(safe-area-inset-left)) max(6px,env(safe-area-inset-right));padding-bottom:40px;}
   .cab-head{position:relative;flex-wrap:wrap;gap:4px;margin-bottom:8px;}
   .cab-head>.btn{min-width:44px;min-height:44px;}
-  .tabs{order:1;flex:0 0 100%;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:2px;padding:2px;}
-  .tabs a{min-height:36px;padding:3px 1px;font-size:clamp(12px,3.35vw,14px);}
-  /* Ссылка остаётся в навигации кабинета и получает тот же активный раздел. */
-  .tabs .cab-settings-link{position:absolute;inset-block-start:0;inset-inline-end:0;width:44px;height:44px;
-    padding:0;border:1px solid var(--glass-border);border-radius:12px;}
-  .tabs .cab-settings-link:not(.on){color:var(--ink);background:var(--glass-strong);}
-  .tabs .cab-settings-link:hover{border-color:var(--ink);}
-  .cab-settings-link svg{display:block;}
-  .cab-settings-link span{display:none;}
+  .cab-nav{order:1;flex:0 0 100%;}
+  .cab-sections{width:100%;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:2px;padding:2px;}
+  .cab-sections a{min-height:36px;padding:3px 1px;font-size:clamp(12px,3.35vw,14px);}
+  .cab-nav .cab-settings-link{position:absolute;inset-block-start:0;inset-inline-end:0;width:44px;height:44px;}
   .panel{padding:12px 8px;border-radius:18px;}
 }
 /* Собственное полотно прокрутки позволяет менять размер окна за любой край. */
@@ -373,18 +368,14 @@ html[data-theme="dark"]{--cab-window:#232940;}
     <a class="btn quiet" href="boards.html" title="Доски" aria-label="Доски">
       <svg width="20" height="20" viewBox="0 0 56 56" aria-hidden="true"><use href="#mi-boards"/></svg>
     </a>
-    <nav class="tabs" id="tabs" aria-label="Разделы кабинета" hidden>
-      <a href="#/schedule" data-tab="schedule">Расписание</a>
-      <a href="#/students" data-tab="students">Ученики</a>
-      <a href="#/payments" data-tab="payments">Оплаты</a>
-      <a href="#/stats" data-tab="stats">Статистика</a>
-      <a class="cab-settings-link" href="#/settings" data-tab="settings" title="Настройки" aria-label="Настройки">
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <path d="M9.7 3.2 10.2 2h3.6l.5 1.2.5 1.6 1.5.9 1.7-.4 1.3.1 1.8 3.1-.6 1.2-1.2 1.2v2.2l1.2 1.2.6 1.2-1.8 3.1-1.3.1-1.7-.4-1.5.9-.5 1.6-.5 1.2h-3.6l-.5-1.2-.5-1.6-1.5-.9-1.7.4-1.3-.1-1.8-3.1.6-1.2 1.2-1.2v-2.2l-1.2-1.2-.6-1.2 1.8-3.1 1.3-.1 1.7.4 1.5-.9Z"/>
-          <circle cx="12" cy="12" r="3.2"/>
-        </svg>
-        <span>Настройки</span>
-      </a>
+    <nav class="cab-nav tabs" id="tabs" aria-label="Разделы кабинета" hidden>
+      <div class="cab-sections">
+        <a href="#/schedule" data-tab="schedule">Расписание</a>
+        <a href="#/students" data-tab="students">Ученики</a>
+        <a href="#/payments" data-tab="payments">Оплаты</a>
+        <a href="#/stats" data-tab="stats">Статистика</a>
+      </div>
+      <a class="btn quiet cab-settings-link" href="#/settings" data-tab="settings" title="Настройки" aria-label="Настройки"></a>
     </nav>
     <button type="button" class="btn quiet" id="themeToggle" title="Светлая/тёмная тема" aria-label="Переключить тему">🌙</button>
   </header>

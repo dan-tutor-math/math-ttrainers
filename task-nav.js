@@ -1,16 +1,16 @@
 /* Экран задания в тренажёрах ОГЭ математики — как в русском и обществознании
    (задача 54 в планы.md):
-   - «◀ тема · задание N ▶»: стрелки заданий по бокам темы (#taskTitle),
+   - «◀ N из M ▶»: стрелки примеров после кнопки обновления,
      кнопки типов короткие — «◀ Тип / Тип ▶»;
    - «Все типы» в левом верхнем углу под «Все задания» (как в oge1_5.html).
 
    Страница зовёт:
-     TaskNav.mount({ key, next, current, enabled })
+     TaskNav.mount({ page, key, next, current, modes })
        key()     — тип на экране (curMode): история у каждого типа своя;
        next()    — показать задание тем же путём, что ⟳ (обычно newTask());
        current() — задание на экране (curTask);
-       enabled() — необязательно: false прячет пару (например, «Шины» в №1–5,
-                   где своя навигация «Задание N из 5»);
+       modes — прототипы с демоверсиями и банками доступных заданий;
+       page — имя тренажёра для фильтра заданий ученика;
      TaskNav.take()     — в newTask вместо выбора нового: задание из истории или null;
      TaskNav.seen(task) — в конце newTask: показано новое задание;
      TaskNav.sync()     — пересчитать видимость пары, если страница сама её меняет;
@@ -27,68 +27,113 @@
 (function () {
   const LIMIT = 30;                       // глубина истории одного типа
   const IS_CARD = new URLSearchParams(location.search).get('card') === '1';
-  const hist = Object.create(null);       // тип → { list: [копии], pos }
-  let opts = null, prevBtn = null, nextBtn = null, countEl = null, pending = null, restoring = false;
+  const histories = new Map();
+  const cardHistories = new WeakMap();
+  let opts, mainPager, pending;
+  const copy = task => JSON.parse(JSON.stringify(task));
 
-  const copy = t => JSON.parse(JSON.stringify(t));
-  const ok = t => !!t && typeof t === 'object';
-  function rec() {
-    const k = String(opts.key());
-    return hist[k] || (hist[k] = { list: [], pos: -1 });
+  function history() {
+    return { list: [], pos: -1, bank: new Map(), current: null };
   }
-  function push(task) {
-    const r = rec();
-    r.list = r.list.slice(0, r.pos + 1);
-    r.list.push(copy(task));
-    if (r.list.length > LIMIT) r.list.shift();
-    r.pos = r.list.length - 1;
+  function mainHistory() {
+    const key = opts.key();
+    if (!histories.has(key)) histories.set(key, history());
+    return histories.get(key);
   }
-  // задание, открытое из памяти при входе в тип (resumeOrNewTask), в историю
-  // через newTask не попадало — кладём его перед первым переходом от него
-  function seedCurrent() {
-    if (!opts) return;
-    const cur = opts.current && opts.current();
-    if (ok(cur) && rec().pos < 0) push(cur);
+  function remember(h, task) {
+    if (!task || h.current === task) return;
+    h.current = task;
+    if (task.fipi) h.bank.set(task.fipi, copy(task));
+    const signature = JSON.stringify(task);
+    const found = h.list.findIndex(entry => entry.signature === signature);
+    if (found >= 0) { h.pos = found; return; }
+    h.list.splice(h.pos + 1);
+    h.list.push({ signature, task: copy(task) });
+    if (h.list.length > LIMIT) h.list.shift();
+    h.pos = h.list.length - 1;
+  }
+  function position(task, h) {
+    remember(h, task);
+    const modes = opts.modes || [];
+    const mode = modes.find(m => m.id === opts.key()) || modes.find(m => m.id === task?.genKind)
+      || (task?.fipi && modes.find(m => m.fipiList?.some(row => row.fipi === task.fipi)));
+    if (mode?.demo) return { index: 0, total: 1 };
+    if (task?.fipi && mode?.fipiList) {
+      const choices = window.TaskCaptions?.mode() === 'hide_solved'
+        ? mode.fipiList.filter(row => row.fipi === task.fipi || !TaskCaptions.skipFipi(opts.page, row.fipi))
+        : mode.fipiList;
+      const index = choices.findIndex(row => row.fipi === task.fipi);
+      if (index >= 0) return { index, total: choices.length, choices, mode };
+    }
+    return { index: Math.max(0, h.pos), total: null };
+  }
+  function neighbour(task, h, delta) {
+    const { choices, index, total, mode } = position(task, h);
+    if (choices) {
+      const row = choices[(index + delta + total) % total];
+      const saved = h.bank.get(row.fipi);
+      return saved ? copy(saved) : { ...row.make(), fipi: row.fipi, genKind: mode.id };
+    }
+    const entry = h.list[index + delta];
+    return entry ? copy(entry.task) : null;
   }
   function guard(fn) {
-    const TS = window.TrainerSession;
-    return TS && TS.guardStudentAction ? TS.guardStudentAction('switchTask', fn) : fn;
+    return window.TrainerSession?.guardStudentAction?.('switchTask', fn) || fn;
   }
-  function go(delta) {
-    seedCurrent();
-    const r = rec();
-    const j = r.pos + delta;
-    if (j < 0) return;
-    if (j >= r.list.length) { opts.next(); sync(); return; }   // дальше истории — новое
-    r.pos = j;
-    pending = copy(r.list[j]);
-    restoring = true;
-    try { opts.next(); } finally { pending = null; restoring = false; }
-    sync();
-  }
-  function take() {
-    const t = pending;
-    pending = null;
-    return t;
-  }
-  function seen(task) {
-    if (!opts || !ok(task)) return;
-    // newTask, вызванная из go() для задания из истории, сюда тоже приходит —
-    // оно уже лежит в истории, pos стоит на нём
-    if (!restoring) push(task);
-    sync();
-  }
+  function take() { const task = pending; pending = null; return task; }
+  function seen(task) { if (opts && task) remember(mainHistory(), task); }
   function sync() {
-    if (!prevBtn || !opts) return;
-    // пара живёт там же, где ⟳: в «Обучении» и в заглушке «в разработке»
-    // страница прячет ⟳ — прячется и пара
+    if (!mainPager) return;
+    const task = opts.current();
     const refresh = document.getElementById('refreshBtn');
-    const on = (!refresh || refresh.style.display !== 'none') && (!opts.enabled || opts.enabled());
-    prevBtn.style.display = nextBtn.style.display = on ? 'inline-flex' : 'none';
-    prevBtn.disabled = rec().pos <= 0;
-    // счётчик — номер задания в истории этого типа (общего числа нет:
-    // задания генерируются); до первого перехода — «задание 1»
-    if (countEl) countEl.textContent = on ? 'задание ' + (Math.max(rec().pos, 0) + 1) : '';
+    mainPager.element.hidden = !task || (!IS_CARD && refresh.style.display === 'none');
+    if (task) mainPager.update(position(task, mainHistory()));
+  }
+
+  // Один и тот же компактный переключатель для банков, генераторов и карточек.
+  // Заголовок остаётся отдельным узлом: он может содержать формулы и номер темы.
+  function makePager(after, step, buttons) {
+    injectCss();
+    const element = document.createElement('div');
+    element.className = 'tn-pager';
+    element.setAttribute('role', 'group');
+    element.setAttribute('aria-label', 'Примеры этого типа');
+    const count = document.createElement('span');
+    count.className = 'tn-count';
+    count.setAttribute('aria-live', 'polite');
+    const [prev, next] = buttons || [document.createElement('button'), document.createElement('button')];
+    for (const [btn, delta, label] of [[prev, -1, 'Предыдущий пример'], [next, 1, 'Следующий пример']]) {
+      btn.type = 'button';
+      btn.className = 'type-nav-btn tn-arrow';
+      btn.title = label;
+      btn.setAttribute('aria-label', label);
+      btn.textContent = delta < 0 ? '◀' : '▶';
+      btn.onclick = () => step(delta);
+    }
+    element.append(prev, count, next);
+    after.after(element);
+    if (after.id === 'refreshBtn') {
+      // На телефоне обновление и обе стрелки переходят на следующую строку вместе.
+      const actions = document.createElement('div');
+      actions.className = 'tn-actions';
+      after.before(actions);
+      actions.append(after, element);
+    }
+    return { element, prev, next, count, update({ index, total }) {
+      prev.disabled = total === 1 || (total == null && index <= 0);
+      next.disabled = total === 1;
+      count.textContent = total == null ? 'Пример ' + (index + 1) : (index + 1) + ' из ' + total;
+    } };
+  }
+  function mountCard(after, task, change) {
+    const h = cardHistories.get(task) || history();
+    cardHistories.set(task, h);
+    const pager = makePager(after, delta => change(neighbour(task, h, delta)));
+    pager.update(position(task, h));
+  }
+  function replaceCard(oldTask, newTask) {
+    const h = cardHistories.get(oldTask);
+    if (h) cardHistories.set(newTask, h);
   }
 
   const ICON_BACK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5"/><path d="M12 19l-7-7 7-7"/></svg>';
@@ -104,22 +149,13 @@
   .corner-nav{position:relative;top:0;left:0;z-index:3;width:max-content;max-width:100%;grid-auto-flow:column;grid-auto-columns:1fr;justify-content:start;margin:0 0 12px;}
 }
 @media(max-width:599px){.corner-nav{grid-auto-flow:row;grid-auto-columns:auto}}
-/* Шапка задания — ровно по ширине условия (раньше на широком экране она
-   уезжала влево за край карточки). Слева — типы, справа — «◀ тема ▶». */
-/* Две строки: типы — по левому краю условия; «◀ тема ▶» — отдельной строкой
-   по центру (в одну строку с типами длинная тема не влезает и переносилась
-   как попало), 📥 ⟳ — у правого края */
-#taskArea .task-head:has(#tnPager){justify-content:flex-start;}
-#taskArea .task-head:has(#tnPager) .corner{flex:1 1 100%;flex-wrap:nowrap;gap:6px;min-width:0;}
-#taskArea .task-head:has(#tnPager) .tn-pager{margin-inline:auto;}
-.tn-pager{display:flex;align-items:center;gap:6px;min-width:0;}
-.tn-pager .tn-arrow{width:28px;padding:0;flex:none;}
-.tn-topic{display:flex;align-items:baseline;gap:8px;min-width:0;}
-.tn-topic .task-title{min-width:0;}
-.tn-count{font-family:var(--font-ui);font-weight:500;font-size:12px;color:var(--muted-6, var(--muted-3));white-space:nowrap;}
-.tn-count:empty{display:none}
-/* на компьютере тема в одну строку */
-@media(min-width:1024px){.tn-topic .task-title{white-space:nowrap;}}
+#taskArea .task-head:has(.tn-pager){flex-wrap:wrap;justify-content:flex-start;padding-right:0;}
+#taskArea .task-head:has(.tn-pager) .corner{flex:1 1 100%;min-width:0;max-width:100%;flex-wrap:wrap;justify-content:flex-start;gap:8px;margin-left:0;}
+#taskArea .task-head:has(.tn-pager) .task-title{min-width:0;max-width:100%;white-space:normal;overflow-wrap:anywhere;}
+.tn-actions,.tn-pager{display:inline-flex;align-items:center;gap:6px;flex:none;}
+.tn-pager[hidden]{display:none}
+.tn-pager .tn-arrow{width:32px;height:28px;padding:0;flex:none;position:relative;z-index:3}
+.tn-count{font:600 13px var(--font-ui,inherit);color:var(--muted-2);white-space:nowrap}
 .type-nav-btn:disabled{opacity:.45;cursor:default;transform:none}
 .type-nav-btn:disabled:hover{border-color:var(--glass-border)}
 `;
@@ -164,58 +200,32 @@
   function mount(o) {
     opts = o;
     mountCorner();
-    if (IS_CARD) return;   // шапку задания в кадре карточки прячет trainer-multi.js
-    const row = document.querySelector('#taskArea .type-nav');
-    if (!row) return;
-    injectCss();
-    // «◀ Тип / Тип ▶» — коротко: рядом стоит тема, и так ясно, что листаем типы
+    if (IS_CARD) return;
+    const refresh = document.getElementById('refreshBtn');
     const pt = document.getElementById('prevTypeBtn'), nt = document.getElementById('nextTypeBtn');
     if (pt) pt.textContent = '◀ Тип';
     if (nt) nt.textContent = 'Тип ▶';
-    prevBtn = document.createElement('button');
-    prevBtn.type = 'button';
-    prevBtn.className = 'type-nav-btn tn-arrow';
-    prevBtn.id = 'tnPrevTask';
-    prevBtn.title = 'Предыдущее задание этого типа';
-    prevBtn.setAttribute('aria-label', 'Предыдущее задание');
-    prevBtn.textContent = '◀';
-    nextBtn = document.createElement('button');
-    nextBtn.type = 'button';
-    nextBtn.className = 'type-nav-btn tn-arrow';
-    nextBtn.id = 'tnNextTask';
-    nextBtn.title = 'Следующее задание этого типа';
-    nextBtn.setAttribute('aria-label', 'Следующее задание');
-    nextBtn.textContent = '▶';
-    countEl = document.createElement('span');
-    countEl.className = 'tn-count';
-    countEl.id = 'tnCount';
-    // стрелки — по бокам темы, как «◀ Задание 1 из 80 ▶» в русском;
-    // #taskTitle переносим целиком (страница пишет в него по id)
-    const title = document.querySelector('#taskArea .task-head #taskTitle');
-    if (title) {
-      const pager = document.createElement('div');
-      pager.className = 'tn-pager';
-      pager.id = 'tnPager';
-      const topic = document.createElement('div');
-      topic.className = 'tn-topic';
-      title.before(pager);
-      topic.append(title, countEl);
-      pager.append(prevBtn, topic, nextBtn);
-    } else {
-      row.append(prevBtn, nextBtn);
-    }
-    prevBtn.addEventListener('click', guard(() => go(-1)));
-    nextBtn.addEventListener('click', guard(() => go(1)));
-    // ⟳ и «Следующий пример →» дают новое задание мимо пары — до их
-    // обработчика (фаза захвата) успеваем положить в историю текущее
-    ['refreshBtn', 'nextBtn'].forEach(id => {
-      const b = document.getElementById(id);
-      if (b) b.addEventListener('click', seedCurrent, true);
-    });
-    const refresh = document.getElementById('refreshBtn');
-    if (refresh) new MutationObserver(sync).observe(refresh, { attributes: true, attributeFilter: ['style'] });
+    mountMain(refresh, guard);
+    new MutationObserver(sync).observe(refresh, { attributes: true, attributeFilter: ['style'] });
+  }
+  function mountMain(after, permission, changed) {
+    mainPager = makePager(after, delta => permission(() => {
+      pending = neighbour(opts.current(), mainHistory(), delta);
+      try { opts.next(); } finally { pending = null; }
+      sync();
+      if (changed) changed();
+    })());
+    mainPager.element.id = 'tnPager';
+    mainPager.prev.id = 'tnPrevTask';
+    mainPager.next.id = 'tnNextTask';
+    mainPager.count.id = 'tnCount';
     sync();
   }
-
-  window.TaskNav = { mount, mountCorner, take, seen, sync };
+  function mountExamplePager(permission, changed) {
+    const panel = document.getElementById('questionPanel');
+    if (!opts || !panel) return;
+    mountMain(panel, permission, changed);
+    panel.before(mainPager.element);
+  }
+  window.TaskNav = { mount, mountCorner, take, seen, sync, makePager, mountCard, replaceCard, mountExamplePager };
 })();

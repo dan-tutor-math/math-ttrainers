@@ -176,7 +176,7 @@
       for (let i = 1; i <= 7; i++) {
         const n = slotsOf(String(i)).length;
         h += '<section class="sc-day" data-wd="' + i + '" data-rw-day="' + i + '"><header class="sc-dh"><b>' + X.DAY_LONG[i - 1].replace(/^./, c => c.toUpperCase()) + '</b>' +
-          '<span>' + (n ? X.plural(n, 'слот', 'слота', 'слотов') : '') + '</span>' + X.dayActions('tpl:' + i) + '</header>' + rows.listHtml(String(i)) + '</section>';
+          '<span>' + (n ? X.plural(n, 'слот', 'слота', 'слотов') : '') + '</span>' + X.dayActions('tpl:' + i) + '</header>' + rows.listHtml(String(i), X.dayEventButton('tpl:' + i)) + '</section>';
       }
       h += '</div>';
     }

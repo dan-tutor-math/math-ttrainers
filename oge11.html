@@ -827,6 +827,7 @@ function loadProg(modeId) {
   catch (e) { return null; }
 }
 function saveProg(modeId, data) {
+  if (IS_CARD) return; // Пример в карточке не заменяет сохранённый пример основной страницы.
   try { data.lastActiveAt = Date.now(); localStorage.setItem(PROGRESS_NS + modeId, JSON.stringify(data)); } catch (e) {}
 }
 function freshProg() {
@@ -1091,7 +1092,10 @@ els.prevTypeBtn.onclick = ()=>navigateType(-1);
 els.nextTypeBtn.onclick = ()=>navigateType(1);
 els.refreshBtn.onclick = () => { if (curSubMode !== 'learn') newTask(); };
 // задача 54: «◀ Предыдущее / Следующее задание ▶» рядом с типами и «Все типы» в углу
-if (window.TaskNav) TaskNav.mount({ key: () => curMode, next: () => newTask(), current: () => curTask });
+if (window.TaskNav) TaskNav.mount({
+  page: 'oge11', key: () => curMode, next: () => newTask(), current: () => curTask,
+  modes: ALL_MODES,
+});
 
 els.basketAddBtn = document.getElementById('basketAddBtn');
 els.basketAddBtn.onclick = () => {
@@ -1130,6 +1134,7 @@ els.tabPractice.onclick = () => switchSubMode('practice');
 els.tabExam.onclick = () => switchSubMode('exam');
 
 function renderCurrentTask() {
+  window.TaskNav?.sync();
   els.questionPanel.style.display = 'block';
   els.questionPromptText.innerHTML = curTask.prompt;
 
@@ -1424,7 +1429,7 @@ function tsApplyStateFromPeer(state){
   tsApplyState(state);
   try { tsPeerSig = tsWatchSig(tsGetState()); } catch (e) {}
 }
-window.__trainerState = { get: tsGetState, apply: tsApplyState,
+window.__trainerState = { mountExamplePager: window.TaskNav?.mountExamplePager, get: tsGetState, apply: tsApplyState,
   newTask: function(){ if (typeof newTask === 'function') newTask(); } };
 if (window.TrainerSession) {
   window.TrainerSession.init({ trainer: 'oge11', getState: tsGetStateVersioned, applyState: tsApplyStateFromPeer });

@@ -300,6 +300,24 @@ h1{font-family:var(--font-ui);font-weight:700;letter-spacing:-.02em;font-size:cl
 .type-nav-btn{height:28px;flex:0 0 auto;border:1px solid var(--glass-border);border-radius:12px;background:var(--glass-strong);backdrop-filter:blur(14px) saturate(160%);-webkit-backdrop-filter:blur(14px) saturate(160%);color:var(--ink);font-family:var(--font-ui);font-weight:600;font-size:12px;line-height:1;cursor:pointer;padding:0 10px;display:inline-flex;align-items:center;justify-content:center;gap:4px;white-space:nowrap;transition:transform .12s, border-color .12s;}
 .type-nav-btn:hover{border-color:var(--ink)}
 .type-nav-btn:active{transform:scale(.9)}
+.story-nav{display:inline-flex;align-items:center;gap:4px}
+.story-nav[hidden]{display:none}
+.story-nav .type-nav-btn{min-width:30px}
+.story-nav button:disabled{opacity:.35;cursor:default}
+#storySelect{gap:9px;font-size:13px;color:var(--ej-ink,var(--ink-active))}
+#storySelect::after{content:"";width:6px;height:6px;border:solid currentColor;border-width:0 1.5px 1.5px 0;transform:translateY(-2px) rotate(45deg)}
+#storySelect[aria-expanded="true"]::after{transform:translateY(2px) rotate(225deg)}
+#storyMenu{position:fixed;inset:auto;margin:0;padding:5px;overflow:auto;overscroll-behavior:contain;pointer-events:auto;
+  border:1px solid var(--glass-border);border-radius:14px;background:var(--ej-surface,var(--bg));color:var(--pencil);
+  font:500 14px/1.3 var(--font-ui);box-shadow:inset 0 1px 0 var(--glass-inset),var(--shadow);scrollbar-width:thin;color-scheme:light}
+html[data-theme="dark"] #storyMenu{color-scheme:dark}
+#storyMenu button{width:100%;min-height:34px;display:flex;align-items:center;justify-content:space-between;gap:10px;
+  border:0;border-radius:9px;background:transparent;color:inherit;font:inherit;text-align:left;padding:6px 10px;cursor:pointer}
+#storyMenu button[aria-checked="true"]{background:var(--ej-soft,var(--hl-10));color:var(--ej-ink,var(--ink-active));font-weight:700}
+#storyMenu button[aria-checked="true"]::after{content:"";width:5px;height:9px;border:solid currentColor;border-width:0 2px 2px 0;transform:translateY(-1px) rotate(45deg)}
+@media(hover:hover){#storyMenu button:hover{background:var(--hl-10)}}
+#storyMenu button:focus-visible{outline:2px solid var(--ej-ink,var(--ink-active));outline-offset:-2px}
+@media(pointer:coarse){#storyMenu button{min-height:44px}}
 .submode-tabs{display:flex;gap:8px;margin-bottom:14px;}
 .submode-tab{flex:1;font-family:var(--font-ui);font-weight:600;font-size:14px;color:var(--muted-3);background:var(--glass);border:1px solid var(--glass-border);border-radius:14px;padding:10px 6px;cursor:pointer;text-align:center;backdrop-filter:blur(16px) saturate(160%);-webkit-backdrop-filter:blur(16px) saturate(160%);transition:transform .15s, border-color .15s, color .15s, background .15s;}
 .submode-tab:active{transform:scale(.96)}
@@ -466,6 +484,17 @@ html[data-card="1"] #taskArea > .example-pager{margin:6px 0 8px;}
 :root[data-theme="dark"] .fipi-fig{filter:invert(.88) hue-rotate(180deg);}
 .data-table td .fipi-fig{margin:4px auto;max-width:100%;}
 .fipi-ctx{font-size:14px;margin:0 0 10px;padding-bottom:8px;border-bottom:1px dashed var(--glass-border);}
+.story-evidence{margin:6px 0 12px;font:500 13px/1.45 var(--font-ui);color:var(--ink)}
+#storyIds{display:flex;gap:4px 6px;flex-wrap:wrap;margin:6px 0}
+#storyIds button{font:inherit;color:var(--ink);background:var(--glass);border:1px solid var(--glass-border);border-radius:8px;min-height:30px;padding:3px 8px;cursor:pointer}
+#storyIds button[data-related]{background:var(--ej-soft,var(--hl-10));border-color:var(--hl-35)}
+#storyIds button[aria-current="step"]{font-weight:700;border-color:var(--ink)}
+#storyIds button:hover:enabled{text-decoration:underline;text-underline-offset:3px}
+#storyIds button:disabled{color:var(--muted-3);background:transparent;border-style:dashed;cursor:default}
+.story-nav :focus-visible,#storyIds button:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+html[data-board="on"] .wrap .story-evidence summary{pointer-events:auto;position:relative;z-index:3}
+.story-evidence a{display:block;width:fit-content;margin-top:6px;color:var(--ink)}
+.story-evidence summary{cursor:pointer;width:fit-content}.story-evidence p{margin:6px 0}.story-evidence small{overflow-wrap:anywhere;color:var(--muted-3)}
 .source-note{font-family:var(--font-ui);font-weight:500;font-size:12.5px;color:var(--muted-3);margin:12px 0 0;}
 .mode-card .msub{font-family:var(--font-ui);font-weight:500;font-size:13px;color:var(--muted-2);white-space:nowrap;}
 .mode-card .picker-progress{font-size:12px;font-weight:600;color:var(--muted-2);flex:0 0 auto;}
@@ -670,6 +699,12 @@ html[data-card="1"] #taskArea > .example-pager{margin:6px 0 8px;}
       <div class="type-nav">
         <button class="type-nav-btn" id="prevTypeBtn" title="Предыдущий тип">◀ Предыдущий тип</button>
         <button class="type-nav-btn" id="nextTypeBtn" title="Следующий тип">Следующий тип ▶</button>
+        <div class="story-nav" id="storyNav" role="group" aria-label="Комплекты заданий этой темы" hidden>
+          <button class="type-nav-btn" id="prevStory" type="button" aria-label="Предыдущий комплект" title="Предыдущий комплект">◀</button>
+          <button class="type-nav-btn" type="button" id="storySelect" popovertarget="storyMenu" aria-haspopup="menu" aria-controls="storyMenu" aria-expanded="false"></button>
+          <div id="storyMenu" popover="auto" role="menu" aria-label="Комплекты заданий"></div>
+          <button class="type-nav-btn" id="nextStory" type="button" aria-label="Следующий комплект" title="Следующий комплект">▶</button>
+        </div>
         <div class="taskset-nav" id="tasksetNav" style="display:none">
           <button class="taskset-nav-btn" id="prevTaskBtn">◀ Предыдущее задание</button>
           <div class="taskset-nav-label" id="tasksetNavLabel"></div>
@@ -688,6 +723,14 @@ html[data-card="1"] #taskArea > .example-pager{margin:6px 0 8px;}
         </div>
       </div>
     </div>
+
+    <details id="storyEvidence" class="story-evidence" hidden>
+      <summary id="storySummary"></summary>
+      <p id="storyReason"></p>
+      <div id="storyIds" role="group" aria-label="Задания этого комплекта"></div>
+      <small id="storyDoc"></small>
+      <a href="https://fipi.ru/oge/otkrytyy-bank-zadaniy-oge" target="_blank" rel="noopener">Открытый банк ФИПИ ↗</a>
+    </details>
 
     <div class="submode-tabs">
       <button class="submode-tab" id="tabLearn">Обучение</button>
@@ -790,6 +833,7 @@ html[data-card="1"] #taskArea > .example-pager{margin:6px 0 8px;}
 <script src="variant-set.js"></script>
 <script src="exam-nav.js"></script>
 <script src="reference-panel.js" data-oge-reference></script>
+<script src="oge-story-blocks.js"></script>
 <script src="oge1_5-fipi-bank.js"></script>
 <script src="trainer-multi.js"></script>
 <script src="video-links.js"></script>
@@ -1425,6 +1469,12 @@ const els = {
   backBtn: document.getElementById('backBtn'),
   prevTypeBtn: document.getElementById('prevTypeBtn'),
   nextTypeBtn: document.getElementById('nextTypeBtn'),
+  storyNav: document.getElementById('storyNav'),
+  storySelect: document.getElementById('storySelect'),
+  storyMenu: document.getElementById('storyMenu'),
+  prevStory: document.getElementById('prevStory'),
+  nextStory: document.getElementById('nextStory'),
+  storyIds: document.getElementById('storyIds'),
   taskTitle: document.getElementById('taskTitle'),
   refreshBtn: document.getElementById('refreshBtn'),
   examplePager: document.getElementById('examplePager'),
@@ -1692,7 +1742,15 @@ function enterTaskset(tasksetMode) {
   }
   setCurMode(tasksetMode.tasks[0].id);
   curSubMode = 'exam';
-  openTask();
+  // При возврате к теме первое задание должно быть из последнего открытого блока.
+  let record;
+  if (tasksetMode.fipi && !IS_CARD_FRAME) {
+    try {
+      const story = OgeStories.forTask(localStorage.getItem('ogeStory:' + tasksetMode.id));
+      record = tasksetMode.fipiTasks.find(t => t.fipi === story?.ids[0]);
+    } catch (e) {}
+  }
+  openTask(false, record);
 }
 /* явный сброс: новая случайная шина + прогресс всех 5 заданий этой темы —
    для тех случаев, когда автоматика (см. enterTaskset) не подходит: например,
@@ -1765,7 +1823,7 @@ document.querySelector('.mode-card.random').onclick = () => {
 
 let curSubMode = 'exam';
 
-function openTask(incomingTask = false) {
+function openTask(incomingTask = false, preferredRecord = null) {
   els.picker.style.display = 'none';
   els.taskArea.style.display = 'block';
   window.scrollTo(0, 0);
@@ -1812,9 +1870,8 @@ function openTask(incomingTask = false) {
   }
 
   updateTasksetNav();
-  updateTypeNav();
   syncVideoBtn();
-  switchSubMode(curSubMode, true, incomingTask);
+  switchSubMode(curSubMode, true, incomingTask, preferredRecord);
 }
 /* «Смотреть разбор» — только если к блоку текущего задания привязано видео
    (video-links.js). В кадре карточки «+» кнопки нет: карточка — копия
@@ -1835,6 +1892,7 @@ els.theoryToggleBtn.onclick = () => {
   els.theoryToggleBtn.textContent = isOpen ? '📖 Показать теорию' : '📕 Скрыть теорию';
 };
 els.backBtn.onclick = () => {
+  if (parent !== window) parent.postMessage('oge-story-change', location.origin);
   els.taskArea.style.display = 'none';
   curTasksetRef = null;
   curTasksetTheory = null;
@@ -1856,23 +1914,154 @@ function updateTasksetNav() {
   if (!curTasksetRef) { els.tasksetNav.style.display = 'none'; return; }
   const idx = curTasksetRef.tasks.findIndex(t => t.id === curMode);
   els.tasksetNav.style.display = 'flex';
+  els.prevTaskBtn.title = els.nextTaskBtn.title = '';
   els.tasksetNavLabel.textContent = `Задание ${idx + 1} из ${curTasksetRef.tasks.length}`;
   els.prevTaskBtn.disabled = idx <= 0;
   els.nextTaskBtn.disabled = idx >= curTasksetRef.tasks.length - 1;
 }
+function storyStep(delta, story) {
+  const step = curTasksetRef.tasks.findIndex(t => t.id === curMode);
+  let next = step + delta;
+  while (story && next >= 0 && next < story.ids.length && !story.ids[next]) next += delta;
+  return next;
+}
+function currentStory() {
+  const story = OgeStories.forTask(curTask?.fipi);
+  return curTasksetRef && story?.set === curTasksetRef.id ? story : null;
+}
+function storyTask(set, record) {
+  return set.id === 'tire_fipi'
+    ? tireFipiTaskOf(TIRE_FIPI.find(v => v.v === record.v), record)
+    : plotTaskOf(record.plot, record, IS_CARD_FRAME);
+}
+function showStoryEvidence(story = currentStory()) {
+  const box = document.getElementById('storyEvidence');
+  box.hidden = !story;
+  updateTypeNav(story);
+  if (!story) return;
+  const records = story.ids.map(id => curTasksetRef.fipiTasks.find(t => t.fipi === id));
+  const part = story.ids.indexOf(curTask.fipi) + 1;
+  const plot = records[0].plot;
+  let label, reason, related = [];
+  if (plot === 'tire') {
+    const factory = tireMark(tireOf(TIRE_FIPI.find(v => v.v === records[0].v).factory));
+    label = 'Заводская шина ' + factory;
+    const shared = records[3] && tireMark(tireOf(records[3].args)) === tireMark(tireOf(records[4].args));
+    if (part >= 4 && shared) label += ' · та же замена в №4 и №5';
+    reason = '№1 содержит таблицу допустимых шин. В №2 маркировка дана в вопросе. В №3–5 одна заводская шина.';
+    if (records[3]) reason += shared ? ' В №4 и №5 совпадает и шина для замены — ' + tireMark(tireOf(records[3].args)) + '.' : ' В №4 и №5 шины для замены разные.';
+    if (part >= 3) related = [3,4,5].filter(n => n !== part && records[n-1] && (part === 3 || n === 3 || shared));
+  } else {
+    ({label, reason, related} = OgeStories.evidence(story, records, part, FIPI15.plots));
+  }
+  document.getElementById('storySummary').textContent = (story.original ? 'Общее условие ФИПИ' : 'Подборка Mathh по условию ФИПИ') + ' · ' + label + (story.complete ? '' : ' · отсутствует №4');
+  document.getElementById('storyReason').textContent = reason;
+  story.ids.forEach((id, i) => {
+    // Сохраняем сами кнопки, чтобы после перехода с клавиатуры фокус оставался на номере.
+    const item = els.storyIds.children[i] || els.storyIds.appendChild(document.createElement('button'));
+    item.type = 'button';
+    item.dataset.part = i;
+    item.disabled = !id;
+    item.toggleAttribute('data-related', related.includes(i + 1));
+    item.title = related.includes(i + 1) ? 'Связь с №' + part + ' описана выше' : '';
+    if (i === part - 1) item.setAttribute('aria-current', 'step');
+    else item.removeAttribute('aria-current');
+    item.textContent = '№' + (i + 1) + ' · ' + (id || 'нет в источнике');
+  });
+  const origin = !story.complete ? 'Неполный исходный набор.' : story.original ? 'Пять вопросов одного исходного набора ФИПИ.' : 'В исходном тексте несколько вопросов на номер. Эти пять подобраны в Mathh.';
+  document.getElementById('storyDoc').textContent = origin + ' Код исходного документа ФИПИ: ' + story.document;
+  for (const [delta, button] of [[-1, els.prevTaskBtn], [1, els.nextTaskBtn]]) {
+    const next = storyStep(delta, story);
+    button.disabled = next < 0 || next >= story.ids.length;
+    button.title = button.disabled ? '' : 'К №' + (next + 1) + ' по тому же условию ФИПИ';
+  }
+}
+function openTasksetPart(story, part) {
+  const target = curTasksetRef?.tasks[part];
+  if (!target) return;
+  const record = story && curTasksetRef.fipiTasks.find(t => t.fipi === story.ids[part]);
+  if (story && (!record || curTask?.fipi === record.fipi)) return;
+  setCurMode(target.id);
+  openTask(false, record);
+}
 function navigateTaskset(delta) {
   if (!curTasksetRef) return;
-  const idx = curTasksetRef.tasks.findIndex(t => t.id === curMode);
-  const newIdx = idx + delta;
-  if (newIdx < 0 || newIdx >= curTasksetRef.tasks.length) return;
-  setCurMode(curTasksetRef.tasks[newIdx].id);
-  openTask(); // теория и заводская шина не пересчитываются — сохраняются на весь сеанс
+  const story = currentStory();
+  openTasksetPart(story, storyStep(delta, story));
 }
 function guardTaskNavigation(fn) {
   return window.TrainerSession ? TrainerSession.guardStudentAction('switchTask', fn) : fn;
 }
 els.prevTaskBtn.onclick = guardTaskNavigation(() => navigateTaskset(-1));
 els.nextTaskBtn.onclick = guardTaskNavigation(() => navigateTaskset(1));
+els.storyIds.onclick = guardTaskNavigation(event => {
+  const button = event.target.closest('button[data-part]');
+  const story = currentStory();
+  if (button && story) openTasksetPart(story, Number(button.dataset.part));
+});
+const selectStory = guardTaskNavigation(index => {
+  const story = currentStory();
+  const target = story && OgeStories.forSet(story.set)[index];
+  if (target) openTasksetPart(target, story.ids.indexOf(curTask.fipi));
+});
+els.prevStory.onclick = () => selectStory((currentStory()?.index ?? 0) - 1);
+els.nextStory.onclick = () => selectStory((currentStory()?.index ?? -1) + 1);
+
+function positionStoryMenu() {
+  const anchor = els.storySelect.getBoundingClientRect();
+  const menu = els.storyMenu;
+  const gap = 5, margin = 8;
+  // Длинное пояснение может сдвинуть кнопку за край окна, пока список открыт.
+  const belowStart = Math.max(margin, anchor.bottom + gap);
+  const below = innerHeight - belowStart;
+  const above = Math.min(innerHeight - margin, anchor.top - gap);
+  const upwards = below < 240 && above > below;
+  const width = Math.min(Math.max(164, anchor.width), innerWidth - 2 * margin);
+  menu.style.width = width + 'px';
+  menu.style.left = Math.max(margin, Math.min(anchor.left, innerWidth - width - margin)) + 'px';
+  menu.style.top = upwards ? 'auto' : belowStart + 'px';
+  menu.style.bottom = upwards ? innerHeight - above + 'px' : 'auto';
+  menu.style.maxHeight = Math.min(320, Math.max(0, (upwards ? above : below) - margin)) + 'px';
+}
+els.storyMenu.addEventListener('beforetoggle', event => {
+  const opening = event.newState === 'open';
+  els.storySelect.setAttribute('aria-expanded', String(opening));
+  if (opening) positionStoryMenu();
+});
+els.storyMenu.addEventListener('toggle', event => {
+  if (event.newState !== 'open') return;
+  const menu = els.storyMenu;
+  const active = menu.querySelector('[aria-checked="true"]') || menu.firstElementChild;
+  active.focus({preventScroll:true});
+  menu.scrollTop = active.offsetTop - (menu.clientHeight - active.offsetHeight) / 2;
+});
+els.storyMenu.onclick = event => {
+  const item = event.target.closest('button');
+  if (!item) return;
+  els.storyMenu.hidePopover();
+  els.storySelect.focus({preventScroll:true});
+  selectStory(Number(item.value));
+};
+els.storySelect.onkeydown = event => {
+  if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return;
+  event.preventDefault();
+  els.storyMenu.showPopover();
+};
+els.storyMenu.onkeydown = event => {
+  const item = event.target;
+  const menu = els.storyMenu;
+  const next = {ArrowDown:item.nextElementSibling || menu.firstElementChild, ArrowUp:item.previousElementSibling || menu.lastElementChild,
+    Home:menu.firstElementChild, End:menu.lastElementChild}[event.key];
+  if (next) { event.preventDefault(); next.focus(); }
+};
+els.storyMenu.onfocusout = event => {
+  if (event.relatedTarget && !els.storyMenu.contains(event.relatedTarget) && els.storyMenu.matches(':popover-open')) els.storyMenu.hidePopover();
+};
+function followStoryAnchor() {
+  if (els.storyMenu.matches(':popover-open')) positionStoryMenu();
+}
+window.addEventListener('scroll', followStoryAnchor, {passive:true});
+window.addEventListener('resize', followStoryAnchor);
 
 /* переход «следующий/предыдущий тип» — листает соседние прототипы внутри той же
    тематической группы (например, между «Стоимость связи» и «Сравнение тарифов»).
@@ -1880,11 +2069,34 @@ els.nextTaskBtn.onclick = guardTaskNavigation(() => navigateTaskset(1));
 function findGroupOf(modeId) {
   return GROUPS.find(g => g.modes.some(m => m.id === modeId));
 }
-function updateTypeNav() {
+function updateTypeNav(story = null) {
   const group = curMode === 'random' ? null : findGroupOf(curTasksetRef ? curTasksetRef.id : curMode);
-  const showNav = !!group && group.modes.length > 1;
+  const showNav = !story && !!group && group.modes.length > 1;
   els.prevTypeBtn.style.display = showNav ? 'inline-flex' : 'none';
   els.nextTypeBtn.style.display = showNav ? 'inline-flex' : 'none';
+  els.storyNav.hidden = !story;
+  if (!story) {
+    if (els.storyMenu.matches(':popover-open')) els.storyMenu.hidePopover();
+    return;
+  }
+  const stories = OgeStories.forSet(story.set);
+  const menu = els.storyMenu;
+  if (menu.dataset.set !== story.set) {
+    menu.replaceChildren(...stories.map(({ index }) => {
+      const item = document.createElement('button');
+      item.type = 'button';
+      item.value = index;
+      item.tabIndex = -1;
+      item.setAttribute('role', 'menuitemradio');
+      item.textContent = 'Комплект ' + (index + 1);
+      return item;
+    }));
+    menu.dataset.set = story.set;
+  }
+  for (const item of menu.children) item.setAttribute('aria-checked', String(Number(item.value) === story.index));
+  els.storySelect.textContent = story.complete ? 'Комплект ' + (story.index + 1) + ' из ' + stories.length : 'Неполный комплект';
+  els.prevStory.disabled = story.index === null || story.index === 0;
+  els.nextStory.disabled = story.index === stories.length - 1;
 }
 function navigateType(delta) {
   const typeId = curTasksetRef ? curTasksetRef.id : curMode;
@@ -2018,7 +2230,7 @@ function bindExamplePager(guard, changed) {
 }
 bindExamplePager(guardTaskNavigation);
 
-function switchSubMode(mode, isEntering, incomingTask = false) {
+function switchSubMode(mode, isEntering, incomingTask = false, preferredRecord = null) {
   curSubMode = mode;
   els.tabLearn.classList.toggle('active', mode === 'learn');
   els.tabPractice.classList.toggle('active', mode === 'practice');
@@ -2027,7 +2239,9 @@ function switchSubMode(mode, isEntering, incomingTask = false) {
   els.comingSoonPanel.style.display = 'none';
   els.refreshBtn.style.display = 'inline-flex';
   if (incomingTask) return; // Сам пример уже есть в снимке, ниже его покажет tsApplyState.
-  if (isEntering) resumeOrNewTask(); else newTask();
+  if (isEntering) resumeOrNewTask(preferredRecord);
+  else if (currentStory()) resumeOrNewTask(curTasksetRef.fipiTasks.find(t => t.fipi === curTask.fipi));
+  else newTask();
 }
 els.tabLearn.onclick = () => switchSubMode('learn');
 els.tabPractice.onclick = () => switchSubMode('practice');
@@ -2088,7 +2302,9 @@ function renderCurrentTask(){
     els.answerUnit.textContent = curTask.unit || '';
     els.checkAnswerBtn.disabled = false;
     els.checkAnswerBtn.textContent = 'Проверить';
-    setTimeout(() => els.answerInput.focus(), 30);
+    setTimeout(() => {
+      if (!document.activeElement?.closest('#storyEvidence, #storyNav')) els.answerInput.focus({preventScroll:true});
+    }, 30);
   } else {
     els.mcqTitle.style.display = 'block';
     els.mcqOptions.style.display = 'flex';
@@ -2111,6 +2327,8 @@ function renderCurrentTask(){
 
   if (curSubMode === 'learn') revealSolution();
   syncExamplePager();
+  showStoryEvidence();
+  if (parent !== window) parent.postMessage('oge-story-change', location.origin);
 }
 
 /* Каталог для конструктора работ: прототип — одно задание темы (Шины 1–5,
@@ -2195,7 +2413,8 @@ window.__trainerCatalog = {
     if (!p) return null;
     const fipi = curTask.fipi || null;
     const i = fipi ? catalogBank(p).findIndex(t => t.fipi === fipi) : -1;
-    return { n: null, proto: curMode, pos: i >= 0 ? i : null, fipi: fipi };
+    const story = OgeStories.forTask(fipi);
+    return { n: null, proto: curMode, pos: i >= 0 ? i : null, fipi, storySet: story?.set, storyComplete: story?.complete };
   },
   openAt(protoId, pos){
     const p = catalogProtos().find(x => x.id === protoId);
@@ -2236,7 +2455,6 @@ window.__trainerCatalog = {
     els.comingSoonPanel.style.display = 'none';
     els.refreshBtn.style.display = 'inline-flex';
     updateTasksetNav();
-    updateTypeNav();
     renderCurrentTask();
     return { ok: true, fipi: task.fipi || null, pos, total: bank.length };
   },
@@ -2245,6 +2463,7 @@ window.__trainerCatalog = {
 function newTask(selectedTask, selectedMode) {
   const tasksetDef = curTasksetRef ? curTasksetRef.tasks.find(t => t.id === curMode) : null;
   if (tasksetDef && !tasksetDef.gen) {
+    showStoryEvidence(null);
     els.questionPanel.style.display = 'none';
     els.mainPanel.style.display = 'none';
     els.showSolutionBtn.style.display = 'none';
@@ -2281,6 +2500,9 @@ function newTask(selectedTask, selectedMode) {
   if (isTextSet() && !IS_CARD_FRAME) {
     alignExampleTheory(curTasksetRef.fipiTasks.find(t => t.fipi === curTask.fipi));
   }
+  if (curTasksetRef?.fipi && !IS_CARD_FRAME && OgeStories.forTask(curTask.fipi)) {
+    try { localStorage.setItem('ogeStory:' + curTasksetRef.id, curTask.fipi); } catch (e) {}
+  }
   renderCurrentTask();
 
   if (curTasksetRef) {
@@ -2295,11 +2517,11 @@ function newTask(selectedTask, selectedMode) {
 // при входе/возврате в прототип (включая переход стрелками внутри "Шина 1") —
 // восстановить последний пример, а не выдавать новый; для заглушек без .gen и для
 // режима "случайно" резюмировать нечего — как и раньше, каждый раз выдаём новое
-function resumeOrNewTask(){
+function resumeOrNewTask(preferredRecord){
   const tasksetDef = curTasksetRef ? curTasksetRef.tasks.find(t => t.id === curMode) : null;
   if (tasksetDef && !tasksetDef.gen) { newTask(); return; }
 
-  if (curMode !== 'random' && curProg.task && matchesExampleContext(curProg.task)) {
+  if (curMode !== 'random' && curProg.task && (!preferredRecord || curProg.task.fipi === preferredRecord.fipi) && matchesExampleContext(curProg.task)) {
     curTask = curProg.task;
     taskAnswered = !!curProg.answered;
     hadWrongPick = !!curProg.hadWrongPick;
@@ -2338,7 +2560,7 @@ function resumeOrNewTask(){
 
     if (taskAnswered) finishTask(false);
   } else {
-    newTask();
+    newTask(preferredRecord ? storyTask(curTasksetRef, preferredRecord) : null);
   }
 }
 
@@ -2812,8 +3034,9 @@ window.__trainerState = { get: tsGetState, apply: tsApplyState,
     bindExamplePager(guard, changed);
   },
   newTask: function(){ if (typeof newTask === 'function') newTask(); } };
+let trainerReady;
 if (window.TrainerSession) {
-  window.TrainerSession.init({ trainer: 'oge1_5', getState: tsGetStateVersioned, applyState: tsApplyStateFromPeer });
+  trainerReady = window.TrainerSession.init({ trainer: 'oge1_5', getState: tsGetStateVersioned, applyState: tsApplyStateFromPeer });
   if (els.answerInput) window.TrainerSession.registerField('main', els.answerInput);
 
   /* В ОГЭ №8 каждое действие само вызывает TrainerSession.push() — там эти
@@ -2842,6 +3065,22 @@ if (window.TrainerSession) {
     }, 300);
   })();
 }
+// Ссылка на конкретный пример открывает его с обычными стрелками внутри исходного текста.
+const entryId = new URLSearchParams(location.search).get('fipi');
+if (entryId && parent === window && !new URLSearchParams(location.search).has('s')) Promise.resolve(trainerReady).then(() => {
+  // Ведущий может открыть конкретное задание после восстановления вкладки. Ученик следует за ведущим.
+  if (window.TrainerSession?.getCode() && !TrainerSession.isLeader()) return;
+  const story = OgeStories.forTask(entryId.toUpperCase());
+  const set = story && GROUPS.flatMap(g => g.modes).find(m => m.id === story.set);
+  const record = set?.fipiTasks.find(t => t.fipi === entryId.toUpperCase());
+  if (record) {
+    curTasksetRef = set;
+    curTasksetTheory = set.theory();
+    setCurMode(set.tasks[story.ids.indexOf(record.fipi)].id);
+    openTask(false, record);
+  }
+});
+
 </script>
 
 

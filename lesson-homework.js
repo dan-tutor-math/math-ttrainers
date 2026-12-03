@@ -130,12 +130,20 @@
     };
   }
 
+  function signature(block){
+    const { exact, gen, task } = block;
+    const snap = gen?.snap;
+    return StudentMemory.homeworkSignature(exact?.curTask || exact?.P || exact?.task ||
+      snap?.curTask || snap?.P || snap?.task || StudentMemory.lessonAnswer(task));
+  }
+
   async function pick(item, env, blocks, previous){
     const { groupFor, prior, items, materialize, fromRecipe } = env;
     const group = groupFor(item);
     const excluded = new Set([...items, ...blocks].map(x => norm(x.key || x.tkey)));
     if (previous?.tkey) excluded.add(norm(previous.tkey));
-    const signatures = new Set([...items.flatMap(x => [x.sig, x.answerSig]), ...blocks.map(b => b._lessonSig), previous?._lessonSig].filter(Boolean));
+    const signatures = new Set([...items.flatMap(x => [x.sig, x.answerSig]), ...blocks.map(b =>
+      b._lessonSig || (b.task && !b.tkey?.startsWith('fipi:') ? signature(b) : '')), previous?._lessonSig].filter(Boolean));
     const options = [];
     if (group){
       const exam = TaskKey.examOf(group.slug);
@@ -176,5 +184,5 @@
     const where = repeat.last.event === 'hw' ? 'Было в домашней работе' : 'Встречалось';
     return { block:await materialize(group, repeat.pos), note:where + ' ' + date(repeat.last.at) };
   }
-  window.LessonHomework = { lessonId, lessons, draft, writeDraft, history, groups, pick };
+  window.LessonHomework = { lessonId, lessons, draft, writeDraft, history, groups, pick, signature };
 })();

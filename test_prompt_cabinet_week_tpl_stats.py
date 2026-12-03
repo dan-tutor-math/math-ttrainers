@@ -112,6 +112,13 @@ def main():
         p.wait_for_function("() => /уже в этой строке/.test(document.getElementById('toast').textContent)", timeout=4000)
         check("A10 повтор — «уже в этой строке»", True)
 
+        day = p.locator(".sc-day").first
+        day.click(position={"x": 5, "y": 45})
+        check("A11 пустое место внутри дня снимает выбор", p.locator(".rw-row.picked").count() == 0
+              and p.evaluate("Schedule._st.pick === null"))
+        p.evaluate("Schedule.reload()")
+        check("A12 после обновления обводка не возвращается", p.locator(".rw-row.picked").count() == 0)
+
         # ── B. «Статистика недели» ── (Петя в 18.11 добавлен — планом +1 000? он по групповой цене)
         p.click("#scWeekStats summary")
         hrs, hour = txt(p, "#scWkHours"), txt(p, "#scWkHour")
@@ -173,7 +180,7 @@ def main():
         # перетащить слот Пети (ср 10:00) на пятницу 12:00
         pl = p.locator(".sc-tplgrid .sc-plate[data-id='s3']").bounding_box()
         fri = p.locator(".sc-tplgrid .sc-col[data-day='5']").bounding_box()
-        hh = p.evaluate("() => { const g = document.querySelector('.sc-tplgrid .sc-col'); return parseFloat(getComputedStyle(g).backgroundSize.split(' ')[1]); }")
+        hh = p.locator(".sc-tplgrid .sc-grid").evaluate("g => parseFloat(g.style.getPropertyValue('--hour'))")
         x0, y0 = pl["x"] + pl["width"] / 2, pl["y"] + 12
         p.mouse.move(x0, y0)
         p.mouse.down()
@@ -262,12 +269,13 @@ def main():
         p.wait_for_selector(".sc-days", timeout=10000)
         tops = lambda sel: p.eval_on_selector_all(sel, "els => els.map(e => Math.round(e.getBoundingClientRect().top))")
         fits = lambda sel: p.eval_on_selector_all(sel, "els => els.every(e => e.scrollWidth <= e.clientWidth + 1)")
-        check("P1 вкладки кабинета — одной строкой, без прокрутки", len(set(tops("#tabs a"))) == 1 and fits("#tabs"), str(tops("#tabs a")))
+        check("P1 вкладки кабинета — одной строкой, без прокрутки", len(set(tops(".cab-sections a"))) == 1 and fits(".cab-sections"), str(tops(".cab-sections a")))
         check("P2 разделы расписания — одной строкой", len(set(tops(".sc-modes button"))) == 1, str(tops(".sc-modes button")))
         check("P3 ‹ › и «Сегодня» в одном ряду", len({abs(a - b) < 12 for a, b in [(tops("#scPrev")[0], tops("#scNext")[0]), (tops("#scNext")[0], tops("#scToday")[0])]}) == 1
               and abs(tops("#scPrev")[0] - tops("#scToday")[0]) < 12, str(tops("#scPrev") + tops("#scNext") + tops("#scToday")))
-        w = p.eval_on_selector_all("#scTplMenu, .sc-head .sc-wclear", "els => els.map(e => [Math.round(e.getBoundingClientRect().top), Math.round(e.getBoundingClientRect().width)])")
-        check("P4 «Шаблон недели» и «Очистить неделю» — в ряд, одной ширины", w[0][0] == w[1][0] and abs(w[0][1] - w[1][1]) <= 2, str(w))
+        w = p.eval_on_selector_all(".sc-week-actions .btn", "els => els.map(e => [Math.round(e.getBoundingClientRect().top), Math.round(e.getBoundingClientRect().width)])")
+        check("P4 четыре действия недели — две равные колонки", len(w) == 4 and len({width for _, width in w}) == 1
+              and w[0][0] == w[1][0] < w[2][0] == w[3][0], str(w))
         check("P5 имена в строках не обрезаны", fits(".rw-p .nm"))
         check("P6 страница без прокрутки вбок", p.evaluate("document.documentElement.scrollWidth") <= 393)
         p.click(".sc-modes button[data-mode='tpl']")

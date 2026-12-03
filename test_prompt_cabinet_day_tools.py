@@ -324,6 +324,13 @@ def check_planner_copy(browser):
     page.click(rows)
     page.click(copy)
     page.click(grid)
+    planner_icons = page.locator('.sc-gday :is([data-dact=copy],[data-dact=paste])')
+    check("K1а у всех семи дней планера компактные иконки копирования и вставки",
+          planner_icons.count() == 14 and planner_icons.evaluate_all("""buttons => buttons.every(b => {
+            const r = b.getBoundingClientRect();
+            return !b.textContent.trim() && b.querySelector('svg') && b.getAttribute('aria-label') === b.title &&
+              b.title && r.width === 24 && r.height === 24;
+          })"""))
     check("K1 буфер недели виден и в планере", "Скопирована неделя" in page.inner_text("#scClip") and page.is_disabled(paste))
     page.click("#scNext")
     page.click(paste)
@@ -345,7 +352,7 @@ def check_planner_copy(browser):
     page.locator(sunday).scroll_into_view_if_needed()
     check("K4а горизонтальная прокрутка остаётся внутри сетки", page.evaluate("document.documentElement.scrollWidth <= innerWidth"))
     left = wrap.evaluate("el => el.scrollLeft")
-    check("K4 кнопка последнего дня доступна внутри прокрученной сетки", left > 100 and page.inner_text(sunday) == "Вставить")
+    check("K4 кнопка последнего дня доступна внутри прокрученной сетки", left > 100 and page.is_visible(sunday + " svg") and "Вставить" in page.get_attribute(sunday, "aria-label"))
     page.click(sunday)
     idle(page)
     check("K5 воскресенье получило занятия, сетка сохранила прокрутку",
@@ -381,8 +388,24 @@ def main():
         TUE, WED, THU, FRI, SAT, SUN, MON = "2026-11-17", "2026-11-18", "2026-11-19", "2026-11-20", "2026-11-21", "2026-11-22", "2026-11-16"
 
         # ── A. копировать
-        check("A1 в шапке дня есть копирование, вставка, событие, часы и очистка", all(page.is_visible(da(TUE, a)) for a in ["copy", "paste", "event", "hours", "clear"]))
+        header = page.locator(f"section[data-day='{TUE}'] .sc-dh")
+        check("A1 в шапке дня — копирование, вставка, часы и очистка",
+              header.locator("[data-dact]").evaluate_all("bs => bs.map(b => b.dataset.dact)") == ["copy", "paste", "hours", "clear"])
+        event = page.locator(da(TUE, "event"))
+        check("A1а событие справа от плюса в одной строке", event.evaluate("""b => {
+          const plus = b.previousElementSibling;
+          const p = plus.getBoundingClientRect(), r = b.getBoundingClientRect();
+          return plus.hasAttribute('data-add') && p.right < r.left && r.top === p.top && r.height === p.height;
+        }"""))
         check("A2 ↓ недоступна, пока буфер пуст; ⧉ пустого дня недоступна", page.is_disabled(da(FRI, "paste")) and page.is_disabled(da(FRI, "copy")))
+        for action in ("copy", "paste"):
+            button = page.locator(da(TUE, action))
+            check(f"A2 {action}: компактный значок дня с подсказкой", button.locator("svg").is_visible()
+                  and not button.inner_text().strip() and button.get_attribute("aria-label") == button.get_attribute("title")
+                  and button.bounding_box()["width"] == 24)
+        plus = page.locator(f".rw-add-visible[data-add='{TUE}']")
+        check("A2 плюс 15 px на подложке 22 × 22", plus.inner_text() == "+" and
+              plus.evaluate("el => getComputedStyle(el).fontSize === '15px' && el.offsetWidth === 22 && el.offsetHeight === 22"))
         page.click(da(TUE, "copy"))
         clip = page.evaluate("id => JSON.parse(localStorage.getItem('cabinet:schedule:clip:' + id))", T)
         check("A3 буфер в localStorage: 2 строки дня", clip and len(clip["items"]) == 2 and clip["label"] == "Вт, 17 ноября", str(clip))
@@ -490,7 +513,24 @@ def main():
 
         # ── G. все часы
         n_les = len(tbl("lessons"))
-        page.click(da(MON, "hours"))
+        hours = page.locator(da(MON, "hours"))
+        check("G0 клавиатура и быстрый повторный щелчок сохраняют кнопку и состояние дня", hours.evaluate("""b => {
+          const day = b.closest('.sc-day'), list = day.querySelector('.rw-list');
+          const start = list.getBoundingClientRect().height;
+          if (!b.querySelector('svg') || b.getAttribute('aria-expanded') !== 'false') return false;
+          b.focus(); b.click();
+          const animation = list.getAnimations().find(a => a.id === 'rw-hours');
+          if (!animation) return false;
+          animation.pause(); animation.currentTime = 90;
+          const middle = list.getBoundingClientRect().height;
+          const end = Number.parseFloat(animation.effect.getKeyframes().at(-1).height);
+          b.click();
+          return start < middle && middle < end && b.isConnected && document.activeElement === b &&
+            b.getAttribute('aria-expanded') === 'false' && !list.querySelector('.rw-vrow');
+        }"""))
+        hours.press("Enter")
+        check("G0а Enter разворачивает только выбранный день", hours.get_attribute("aria-expanded") == "true"
+              and page.locator(da(WED, "hours")).get_attribute("aria-expanded") == "false")
         page.wait_for_selector(f"section[data-day='{MON}'] .rw-vrow")
         vt = page.eval_on_selector_all(f"section[data-day='{MON}'] .rw-vrow .rw-time", "els => els.map(e => e.textContent)")
         check("G1 пустой понедельник: 13 окон 09:00…21:00", vt == [f"{h:02d}:00" for h in range(9, 22)], str(vt))
@@ -549,7 +589,7 @@ def main():
         check("H6 день шаблона очищен, участники слотов ушли", len(slots(2)) == 0 and len(tbl("template_slot_students")) == 1)
         page.click(ta(1, "hours"))
         page.wait_for_selector("section[data-wd='1'] .rw-vrow")
-        check("H7 ▤ в шаблоне: 13 окон", page.locator("section[data-wd='1'] .rw-vrow").count() == 13 and len(slots()) == 1)
+        check("H7 стрелка в шаблоне: 13 окон", page.locator("section[data-wd='1'] .rw-vrow").count() == 13 and len(slots()) == 1)
         page.locator("section[data-wd='1'] .rw-vrow .rw-time").first.click()
         qq = "section[data-wd='1'] .rw-row.draft"
         page.wait_for_selector(qq + " .rw-in-names")
@@ -597,8 +637,12 @@ def main():
         pp.goto(f"{BASE}/cabinet.html")
         pp.evaluate("(id) => { localStorage.setItem('__fakesb_session', JSON.stringify({user:{id,email:'t@t'}})); }", T)
         open_schedule(pp)
+        pp.emulate_media(reduced_motion="reduce")
         pp.click(da(MON, "hours"))
         pp.wait_for_selector(".rw-vrow")
+        check("I6а при уменьшении движения часы и стрелка меняются сразу", pp.locator(da(MON, "hours")).evaluate("""b =>
+          b.getAttribute('aria-expanded') === 'true' && getComputedStyle(b.querySelector('svg')).transitionDuration === '0s' &&
+          b.closest('.sc-day').querySelector('.rw-list').getAnimations().length === 0"""))
         sw = pp.evaluate("() => [document.documentElement.scrollWidth, window.innerWidth]")
         check("I6 телефон 375: без прокрутки вбок с кнопками дня и окнами", sw[0] <= sw[1], str(sw))
         ph.close()
