@@ -120,11 +120,11 @@ def check_pad_theme(page, selector, layout, check):
     field = page.locator(selector)
     value = field.input_value()
     field.evaluate("(el) => el.setSelectionRange(1, 3)")
-    original = page.evaluate("() => MathhThemeProfile.get('home')")
+    original = page.evaluate("() => MathhThemeProfile.get('board')")
     palette = {}
     for mode in ("light", "dark"):
         for accent, color in ((None, None), ("math", None), ("soc", None), ("custom", "#ffff88")):
-            page.evaluate("""([mode, accent, color]) => MathhThemeProfile.write('home', {
+            page.evaluate("""([mode, accent, color]) => MathhThemeProfile.write('board', {
                 mode, accent: accent ? {id:accent, color} : null
             })""", [mode, accent, color])
             colors = pad.evaluate("""panel => {
@@ -163,7 +163,7 @@ def check_pad_theme(page, selector, layout, check):
     check(f"8. {layout}: открытая панель сохранила ввод, фокус и выделение",
           pad.is_visible() and field.input_value() == value and
           field.evaluate("(el) => document.activeElement === el && el.selectionStart === 1 && el.selectionEnd === 3"))
-    page.evaluate("original => MathhThemeProfile.write('home', original)", original)
+    page.evaluate("original => MathhThemeProfile.write('board', original)", original)
 
 
 
@@ -240,7 +240,7 @@ def run():
         page.click(sel)
         page.wait_for_timeout(150)
         digit_keys = set("0123456789") | {"back", "check", "close"}
-        math_keys = digit_keys | {"-", ","}
+        math_keys = digit_keys | {"-", ",", "mode"}
         check("1. в математической карточке цифры, минус и запятая", set(pad_keys(page)) == math_keys)
         for key in ["-", "0", ",", "5"]:
             tap(page, key)
@@ -264,8 +264,17 @@ def run():
               page.evaluate(f"() => document.activeElement === document.querySelector('{sel}')"))
         check("2. черновик задания обновлён (событие input дошло)",
               page.evaluate(f"() => taskDrafts.get({json.dumps(oid)}).vals.ans") == "103")
-        page.fill(sel, "4±√7")
-        page.keyboard.press("Enter")
+        tap(page, "mode")
+        check("2. расширение сохранило курсор и добавило скобки и знаки множеств",
+              {"[", "]", "±", "∩", "∪", "+∞", "-∞"} <= set(pad_keys(page)) and
+              page.locator(sel).evaluate("e => e === document.activeElement && e.selectionStart === 1 && e.selectionEnd === 3"))
+        for key in ["[", "]"]:
+            tap(page, key)
+        check("2. скобки заменили выделение и попали в черновик доски",
+              page.input_value(sel) == "1[]" and page.evaluate("id => taskDrafts.get(id).vals.ans", oid) == "1[]")
+        page.fill(sel, "")
+        for key in ["4", "±", "√", "7", "check"]:
+            tap(page, key)
         page.wait_for_timeout(250)
         check("4. «4±√7» засчитан как два корня", st(page, oid).get("res") == "ok")
         check("5. после верного ответа панель закрылась", not page.evaluate("() => BoardAnswerPad.isOpen()"))
@@ -356,9 +365,8 @@ def run():
         page.wait_for_timeout(200)
         keys = pad_keys(page)
         check("6. на планшете математическая раскладка и выбор клавиатуры", set(keys) == math_keys | {"kbd"})
-        page.fill(sel, "4±√")
-        page.locator(sel).evaluate("el => el.setSelectionRange(el.value.length, el.value.length)")
-        page.tap('#bdAnsPad.open button[data-k="7"]')
+        for key in ["mode", "4", "±", "√", "7"]:
+            page.tap(f'#bdAnsPad.open button[data-k="{key}"]')
         check("6. тапы пишут в поле", page.input_value(sel) == "4±√7")
         check("6. фокус остался в поле",
               page.evaluate(f"() => document.activeElement === document.querySelector('{sel}')"))

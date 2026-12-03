@@ -6,10 +6,14 @@
   const attached = new WeakMap();
   const originalModes = new WeakMap();
   const touch = () => navigator.maxTouchPoints > 0 || matchMedia('(any-pointer: coarse)').matches;
+  const brackets = ['(', ')', '[', ']'];
+  const setSymbols = ['∞', '+∞', '-∞', '∪', '∩'];
+  const mathSymbols = ['√', '/', '±', '+', ';', 'π', ...brackets, ...setSymbols];
 
   let resolveField = null, pad = null, grid = null, target = null, options = null;
   let nativeField = null, nativeSelection = null, deviceLabel = null, nextFieldId = 0;
   let raf = 0, signature = '';
+  let expanded = false, extraCount = 0;
 
   let compactSizing = '';
   let revealUntil = 0;
@@ -30,6 +34,7 @@
       font-family:var(--font-ui,system-ui);user-select:none;-webkit-user-select:none;touch-action:manipulation;}
     #bdAnsPad.open{display:block;}
     #bdAnsPad .bap-grid{display:grid;grid-template-columns:repeat(var(--pad-cols,3),minmax(0,48px));gap:4px;}
+    #bdAnsPad .bap-key-row{display:grid;grid-column:1/-1;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:inherit;}
     #bdAnsPad [data-k]{box-sizing:border-box;height:40px;min-width:0;width:100%;border:0;border-radius:9px;padding:0 3px;margin:0;
       cursor:pointer;-webkit-tap-highlight-color:transparent;background:color-mix(in srgb,var(--pad-surface) 93%,var(--pad-ink));color:var(--pad-ink);
       font:inherit;font-size:18px;line-height:1.1;}
@@ -40,11 +45,14 @@
     #bdAnsPad .bap-set{font-family:"STIX Two Math","Cambria Math",serif;font-size:23px;}
     #bdAnsPad .aux{color:var(--muted-3,var(--pad-ink));font-size:16px;}
     #bdAnsPad .bap-device{display:grid;place-items:center;text-align:center;font-size:13px;font-weight:500;}
+    #bdAnsPad .bap-mode{font-size:14px;font-weight:600;}
     #bdAnsPad .go{color:white;background:color-mix(in srgb,var(--ink,#28518a) 65%,black);font-size:15px;font-weight:600;}
     #bdAnsPad .go:active{background:color-mix(in srgb,var(--ink,#28518a) 52%,black);}
     @media (pointer:coarse){#bdAnsPad [data-k]{height:44px;}}
     #bdAnsPad[data-fit]{padding:5px;border-radius:12px;overflow:visible;}
     #bdAnsPad[data-fit] .bap-grid{grid-template-columns:repeat(var(--fit-cols),minmax(0,1fr));gap:3px;}
+    #bdAnsPad[data-fit="wide"][data-expanded] .bap-grid{grid-template-columns:repeat(2,minmax(0,1fr));}
+    #bdAnsPad[data-fit="wide"] .bap-key-row{grid-column:auto;}
     #bdAnsPad[data-fit] [data-k]{height:var(--fit-key-height,36px);padding:0 2px;}
     #bdAnsPad[data-fit] .bap-extra{grid-area:auto!important;order:1;}
     #bdAnsPad[data-fit] .bap-long{grid-column:span 2!important;font-size:12px;}
@@ -52,6 +60,7 @@
       grid-template-columns:minmax(0,2fr) minmax(0,3fr);}
     #bdAnsPad[data-fit][data-stack-actions] .bap-actions{grid-template-columns:1fr;}
     #bdAnsPad[data-fit] .bap-actions [data-k]{grid-area:auto!important;}
+    #bdAnsPad[data-fit] .bap-actions .bap-mode{grid-column:1/-1!important;}
     #bdAnsPad[data-fit] .bap-device{font-size:12px;line-height:1.05;}
     #bdAnsPad[data-fit="wide"] [data-k]:not(.bap-extra):not(.go):not(.bap-device){grid-area:auto!important;}
     @media (prefers-reduced-motion:no-preference){
@@ -133,41 +142,74 @@
   }
 
   function layout() {
-    const extras = (options.extras || []).map(x => {
+    let keys = options.extras || [];
+    if (options.extendedMath) {
+      // Основные знаки всегда на своих местах, а у параметра остаётся его буква.
+      const standard = ['-', ',', ...mathSymbols];
+      keys = expanded ? standard.concat(keys.filter(x => !standard.includes(x.k || x))) : ['-', ','];
+    }
+    const extras = keys.map(x => {
       const k = typeof x === 'string' ? x : x.k;
       const label = typeof x === 'object' && x.label || (k === '-' || k === '-∞' ? k.replace('-', '−') : k);
       return {k, label};
     });
     const checkLabel = options.checkLabel || 'Проверить';
     const system = touch();
-    const sig = JSON.stringify([extras, checkLabel, system]);
+    const sig = JSON.stringify([extras, checkLabel, system, !!options.extendedMath, expanded]);
     if (signature === sig) return;
     signature = sig;
+    extraCount = extras.length;
     grid.replaceChildren();
+    pad.toggleAttribute('data-expanded', expanded);
+    deviceLabel = null;
     // Короткие знаки справа оставляют привычные три столбца цифр на месте.
-    const sideKeys = extras.filter(key => key.label.length <= 2).slice(0, 4);
-    const cols = sideKeys.length ? 4 : 3;
+    const sideKeys = extras.filter(key => key.label.length <= 2).slice(0, expanded ? 8 : 4);
+    const cols = 3 + Math.ceil(sideKeys.length / 4);
     grid.style.setProperty('--pad-cols', cols);
-    function extraKey(key, span) {
+    function keyRow() {
+      const line = document.createElement('div');
+      line.className = 'bap-key-row';
+      grid.appendChild(line);
+      return line;
+    }
+    function extraKey(key, span, parent = grid) {
       let cls = 'bap-extra';
       if (key.label.length > 2) cls += ' bap-long';
       if (key.k === '∪' || key.k === '∩') cls += ' bap-set';
-      return addKey(key.k, key.label, cls, span);
+      return addKey(key.k, key.label, cls, span, null, parent);
     }
     ['789', '456', '123', ''].forEach((row, i) => {
-      const keys = row ? Array.from(row, digit => addKey(digit, digit)) : [
-        addKey('close', '×', 'aux', 1, 'Закрыть клавиатуру'),
-        addKey('0', '0'),
-        addKey('back', '⌫', 'aux', 1, 'Стереть')
+      const parent = expanded ? keyRow() : grid;
+      const digitKey = digit => addKey(digit, digit, null, 1, null, parent);
+      const keys = row ? Array.from(row, digitKey) : [
+        addKey('close', '×', 'aux', 1, 'Закрыть клавиатуру', parent),
+        digitKey('0'),
+        addKey('back', '⌫', 'aux', 1, 'Стереть', parent)
       ];
-      if (sideKeys[i]) keys.push(extraKey(sideKeys[i], 1));
+      if (sideKeys[i]) keys.push(extraKey(sideKeys[i], 1, parent));
+      if (sideKeys[i + 4]) keys.push(extraKey(sideKeys[i + 4], 1, parent));
+      if (expanded) return;
       keys.forEach((button, col) => {
         button.style.gridRow = String(i + 1);
         button.style.gridColumn = String(col + 1);
       });
     });
     let row = 5, col = 1;
-    for (const key of extras.filter(k => !sideKeys.includes(k))) {
+    const remaining = extras.filter(k => !sideKeys.includes(k));
+    if (expanded) {
+      // Каждая группа занимает всю строку, поэтому пары скобок не разрываются при повороте.
+      for (const count of [brackets.length, setSymbols.length]) {
+        const line = keyRow();
+        remaining.splice(0, count).forEach(key => extraKey(key, 1, line));
+        row++;
+      }
+      while (remaining.length) {
+        const line = keyRow();
+        remaining.splice(0, cols).forEach(key => extraKey(key, 1, line));
+        row++;
+      }
+    }
+    for (const key of remaining) {
       const span = key.label.length > 3 ? cols : 1;
       if (col + span - 1 > cols) { row++; col = 1; }
       const button = extraKey(key, span);
@@ -175,10 +217,14 @@
       button.style.gridColumn = col + ' / span ' + span;
       col += span;
     }
-    const actionsRow = col === 1 ? row : row + 1;
+    let actionsRow = col === 1 ? row : row + 1;
     const actions = document.createElement('div');
     actions.className = 'bap-actions';
     grid.appendChild(actions);
+    if (options.extendedMath) {
+      const mode = expanded ? 'Обычный' : 'Расширенный';
+      addKey('mode', mode, 'bap-mode', cols, mode + ' калькулятор', actions).style.gridRow = String(actionsRow++);
+    }
     addKey('check', checkLabel, 'go', cols, null, actions).style.gridRow = String(actionsRow);
     if (system) {
       addKey('kbd', 'Клавиатура устройства', 'aux bap-device', cols, null, actions).style.gridRow = String(actionsRow + 1);
@@ -217,6 +263,13 @@
     const input = target;
     if (!input || input.disabled || input.readOnly) { hide(); return; }
     if (key === 'close') { hide(); return; }
+    if (key === 'mode' && options.extendedMath) {
+      expanded = !expanded;
+      input.focus({preventScroll:true});
+      show(input, options);
+      pad.scrollTop = 0;
+      return;
+    }
     if (key === 'check') { if (options.onCheck) options.onCheck(input); return; }
     if (options.onPress && options.onPress(input, key) !== false) return;
     let [start, end] = selection(input);
@@ -244,14 +297,14 @@
     const availableWidth = sideways ? Math.max(left, right) : rightEdge - leftEdge - 12;
     const availableHeight = sideways ? bottomEdge - topEdge - 12 : Math.max(above, below);
     // Внешний отступ с рамкой занимает 12 пикселей, между клавишами — 3.
-    const extraCount = (options.extras || []).length;
     // Каждый дополнительный столбец вмещает четыре знака рядом с цифрами.
     // Над широким полем оставляем столько рядов, сколько помещается без прокрутки.
     const keypadRows = Math.max(1, Math.floor((availableHeight - 9) / 39) - 1);
     const maxCols = sideways ? Math.min(7, 3 + Math.ceil(extraCount / 4))
       : Math.min(16, Math.max(4, Math.ceil((12 + extraCount) / keypadRows)));
     const cols = Math.max(3, Math.min(maxCols, Math.floor((availableWidth - 9) / 35)));
-    const width = Math.floor(Math.min(availableWidth, cols * 47 + 9));
+    const widthCols = expanded ? (sideways ? 5 : 10) : cols;
+    const width = Math.floor(Math.min(availableWidth, widthCols * 47 + 9));
     const fit = sideways ? 'side' : 'wide';
     const sizing = [fit, cols, width, Math.floor(availableHeight), signature].join('|');
     if (compactSizing !== sizing) {
@@ -262,7 +315,8 @@
       pad.style.width = width + 'px';
       pad.style.maxHeight = '';
       pad.style.setProperty('--fit-cols', cols);
-      const rows = getComputedStyle(grid).gridTemplateRows.split(' ').length + (stackActions ? 1 : 0);
+      const actionRows = getComputedStyle(grid.querySelector('.bap-actions')).gridTemplateRows.split(' ').length;
+      const rows = getComputedStyle(grid).gridTemplateRows.split(' ').length + actionRows - 1;
       const keyHeight = Math.floor((availableHeight - 12 - (rows - 1) * 3) / rows);
       pad.style.setProperty('--fit-key-height', Math.min(42, Math.max(18, keyHeight)) + 'px');
     }
@@ -327,6 +381,7 @@
   function show(input, config) {
     ensure();
     const changed = target !== input;
+    if (changed) expanded = false;
     target = input;
     options = config;
     layout();

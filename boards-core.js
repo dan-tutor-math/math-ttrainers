@@ -9652,6 +9652,12 @@ function taskFieldIsMath(obj, field){
   return ['num', 'nums', 'set', 'pairs'].includes(field.type);
 }
 
+function taskHasExtendedPad(obj){
+  const [kind, page] = String(obj.tkey || '').split(':');
+  const source = obj.gen?.href || obj.gen?.tid || (kind === 'gen' ? page : null);
+  return window.TaskKey?.canonPage(source) === 'oge_part2';
+}
+
 function buildTaskOverlay(obj){
   const root = document.createElement('div');
   root.className = 'bd-task';
@@ -9701,6 +9707,7 @@ function buildTaskOverlay(obj){
       if (window.BoardAnswerPad && !isText) {
         BoardAnswerPad.attach(inp, {
           extras: taskFieldIsMath(obj, f) ? ['-', ','] : [],
+          extendedMath: taskHasExtendedPad(obj),
           onCheck: () => taskCheck(id)
         });
       }

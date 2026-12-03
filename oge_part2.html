@@ -890,6 +890,14 @@ html[data-theme="dark"][data-subject="inf"] :is(.submode-tab.active,.check-btn,.
    python3 sync_ege_pages.py — он сохраняет этот блок настроек, а всё
    остальное берёт из профиля. Тест test_prompt61_oge_demo.py проверяет,
    что страницы не разошлись. */
+</script>
+<script src="trainer-tasks.js"></script>
+<script>
+// Для двух новых записей используем разбор доски. Остальные выражения,
+// в том числе логарифмы на концах промежутков, разбирает экзаменная страница.
+const examParseNums = parseNums, examParseSet = parseSet;
+parseNums = src => String(src).includes('±') ? taParseNums(src) : examParseNums(src);
+parseSet = src => String(src).includes('∩') ? taParseSet(src) : examParseSet(src);
 const EXAM = {
   examplePager: true,
   slug: 'oge_part2',         // имя файла = слаг тренажёра в совместной сессии
