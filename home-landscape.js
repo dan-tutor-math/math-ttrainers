@@ -109,7 +109,8 @@
   new MutationObserver(loadScene).observe(root, {attributes:true, attributeFilter:['data-theme']});
   window.addEventListener('mathh-accent-change', syncPalette);
 
-  const glassKey = key + ':transparency';
+  const homeGlassKey = key + ':transparency';
+  const glassKey = cabinet ? 'mathh:experimental-cabinet:transparency' : homeGlassKey;
   const glassDefault = 47;
   const glassMax = 65;
   const reducedGlass = matchMedia('(prefers-reduced-transparency: reduce)');
@@ -131,7 +132,12 @@
 
   function restoreGlass() {
     try {
-      const saved = localStorage.getItem(glassKey);
+      let saved = localStorage.getItem(glassKey);
+      // Один раз переносим прежний вид кабинета, после этого у каждого раздела свой ползунок.
+      if (cabinet && saved === null) {
+        saved = localStorage.getItem(homeGlassKey) || String(glassDefault);
+        localStorage.setItem(glassKey, saved);
+      }
       setGlass(saved?.trim() ? Number(saved) : glassDefault);
     } catch { setGlass(glassDefault); }
   }

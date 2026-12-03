@@ -670,5 +670,22 @@
     if (!allowed({owner}) || !studentId) return null;
     return recentReports({owner,studentId,lessonId:lesson.id,startedAt:scheduledTimes(lesson).startedAt})[0] || null;
   }
-  window.LessonReports = { open, openScheduled, previousScheduled, offer, mountHistory, accountChanged };
+  // Для сетки досок читаем историю аккаунта одним проходом, даже когда у ученика несколько досок.
+  function savedByStudent(owner){
+    const groups = new Map();
+    if (!allowed({owner})) return groups;
+    const rows = scan(scoped(owner) + 'report:').filter(row =>
+      row.owner === owner && row.studentId && row.savedAt && Number.isFinite(row.startedAt) && row.startedAt <= Date.now()
+    ).sort((a,b) => b.startedAt - a.startedAt || b.savedAt - a.savedAt);
+    const seen = new Set();
+    for (const row of rows){
+      const key = JSON.stringify([row.studentId, row.lessonId || keyFor(row)]);
+      if (seen.has(key)) continue;
+      seen.add(key);
+      if (!groups.has(row.studentId)) groups.set(row.studentId, []);
+      groups.get(row.studentId).push(row);
+    }
+    return groups;
+  }
+  window.LessonReports = { savedByStudent, open, openScheduled, previousScheduled, offer, mountHistory, accountChanged };
 })();

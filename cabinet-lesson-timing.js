@@ -187,5 +187,5 @@
     });
   }
 
-  window.CabinetLessonTiming = { buttons, open, notify, eventName, close:() => active?.dialog.close() };
+  window.CabinetLessonTiming = { buttons, open, calendar, notify, eventName, close:() => active?.dialog.close() };
 })();

@@ -1,0 +1,35 @@
+mathh-day-heading{
+  --day-type:clamp(38px,3.8vw,56px);--day-ink:var(--ex-text,var(--text,#f4f8fc));--day-muted:var(--ex-sub,var(--soft,#c3cfd6));
+  --day-line:var(--ex-line,var(--line,#506270));--day-accent:var(--ex-ice,var(--ice,#a9dbff));--day-on-accent:var(--ex-primary-ink,var(--deep,#112836));
+  display:grid;grid-template-columns:minmax(0,max-content) auto;grid-template-rows:21px calc(var(--day-type)*1.04);align-items:center;justify-content:start;
+  flex:1;min-width:0;max-width:100%;position:relative
+}
+mathh-day-heading h1{grid-area:1/1/3/2;min-width:0;max-width:100%;margin:0}
+mathh-day-heading .day-title-toggle{display:block;width:max-content;border:0;padding:0;margin:0;color:inherit;background:transparent;
+  font:530 var(--day-type)/1.04 Onest,sans-serif;letter-spacing:-.052em;text-shadow:inherit;white-space:nowrap;cursor:pointer;text-align:left}
+.day-calendar-trigger{grid-area:1/2/3/3;justify-self:start;display:inline-flex;align-items:center;gap:7px;min-height:32px;min-width:34px;
+  padding:0 6px;margin-left:4px;border:0;border-radius:8px;color:inherit;background:transparent;cursor:pointer}
+.day-calendar-trigger span:empty{display:none}
+mathh-day-heading[data-summary] h1{grid-area:2/1/3/-1}
+mathh-day-heading[data-summary] .day-calendar-trigger{grid-area:1/1/2/-1;margin:0;padding:0;align-self:end;
+  min-height:24px;font:550 12px/1 Onest,sans-serif;letter-spacing:.085em;text-transform:uppercase}
+mathh-day-heading[data-summary] .day-calendar-trigger svg{width:15px;height:15px}
+mathh-day-heading button:focus-visible{outline:2px solid currentColor;outline-offset:2px}
+.day-calendar-trigger:hover{color:var(--day-accent)}
+dialog.day-calendar{position:fixed;inset:auto;margin:0;width:min(310px,calc(100vw - 16px));max-height:calc(100dvh - 16px);box-sizing:border-box;overflow:auto;
+  padding:16px;border:1px solid var(--day-line);border-radius:18px;text-shadow:none;color:var(--day-ink);
+  background:color-mix(in srgb,var(--ex-surface,var(--surface,#182b38)) 88%,var(--ex-color-base,var(--deep,#142630)));
+  -webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);box-shadow:0 14px 40px #09182445;font:500 14px/1.35 Onest,sans-serif}
+.day-calendar::backdrop{background:#07101929}
+.day-calendar .cab-timing-month,.day-calendar .day-calendar-actions{position:static;display:flex;align-items:center;justify-content:space-between;margin:0;gap:8px;width:auto;background:none;padding:0;border:0}
+.day-calendar .cab-timing-month strong{font:600 16px/1.3 Onest,sans-serif}
+.day-calendar button{font:inherit;box-shadow:none;padding:0 6px;background:transparent;border:0;color:var(--day-ink);cursor:pointer;border-radius:8px}
+.day-calendar .cab-timing-month button{min-width:36px;min-height:36px;font-size:23px}
+.day-calendar .cab-timing-calendar{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px;margin:6px 0 10px;text-align:center}
+.day-calendar .cab-timing-week{color:var(--day-muted);font:500 12px/1.4 Onest,sans-serif}
+.day-calendar .cab-timing-calendar button{min-height:35px;font:550 14px/1 Onest,sans-serif;color:var(--day-ink);border:0}
+.day-calendar .cab-timing-calendar button[aria-pressed=true]{background:var(--day-accent);color:var(--day-on-accent)}
+.day-calendar .day-calendar-actions{border-top:1px solid var(--day-line);padding-top:8px}
+.day-calendar .day-calendar-actions button{font:550 13px/1.3 Onest,sans-serif;min-height:32px;color:var(--day-accent);padding:4px 7px}
+@media(hover:hover){.day-calendar button:hover{background:color-mix(in srgb,var(--day-accent) 15%,transparent)}}
+@media(max-width:740px){mathh-day-heading{--day-type:38px}}

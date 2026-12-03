@@ -361,6 +361,7 @@ html[data-theme="dark"]{--cab-window:#232940;}
 <script defer src="mathh-icons.js"></script>
 <link rel="stylesheet" href="home-landscape.css">
 <link rel="stylesheet" href="cabinet-experimental.css">
+<link rel="stylesheet" href="cabinet-day-heading.css">
 <script defer src="cabinet-nav.js"></script>
 </head>
 <body>
@@ -560,6 +561,9 @@ html[data-theme="dark"]{--cab-window:#232940;}
 <script src="cabinet-log.js?v=lesson-timing"></script>
 <script src="schedule-sync.js"></script>
 <script src="home-landscape.js"></script>
+<script src="cabinet-topic-art.js"></script>
+<script src="cabinet-experimental-boards.js"></script>
+<script src="cabinet-day-heading.js"></script>
 <script src="cabinet-experimental.js"></script>
 <script>
 (function(){
@@ -835,6 +839,7 @@ async function route(){
       await experiment.show(view, id, user.id, {exams:EXAMS, refresh:route, notify:toast, studentsChanged:() => { students = null; Schedule.invalidateWeek(); }});
       return;
     }
+    experiment.invalidate();
     // Полная карточка, оплаты и аналитика используют действующие формы и расчёты кабинета.
   }
   // без вкладки в адресе — «Расписание»: в кабинет заходят прежде всего за ним (просьба Даниила 14.11)
@@ -1243,6 +1248,7 @@ TS.onChange(() => CabinetStats.repaint());
 function refreshStudentBoards(){
   if (!user) return;
   students = null;
+  window.CabinetExperiment?.invalidate();
   if (!$('expView').hidden && window.CabinetExperiment?.allowed(user)) route();
   else if (!$('tabSchedule').hidden) Schedule.reload();
 }
@@ -1257,6 +1263,7 @@ SY.init({
   // пришли правки из старого: сбросить кэш учеников и перерисовать открытое
   onChanged: () => {
     students = null;
+    window.CabinetExperiment?.invalidate();
     const t = location.hash.replace(/^#\/?/, '').split('/')[0];
     if (!$('expView').hidden && window.CabinetExperiment?.allowed(user)) route();
     else if (t === 'schedule' || t === 'planner' || !t) Schedule.reload();
