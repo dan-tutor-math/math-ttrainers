@@ -9697,6 +9697,9 @@ function buildTaskOverlay(obj){
       if (isText){ inp.setAttribute('autocapitalize', 'off'); inp.setAttribute('autocorrect', 'off'); }
       inp.placeholder = '?';
       inp.dataset.fid = f.id;
+      // Порядок полей меняется при движении камеры. На обоих экранах
+      // адрес поля должен определяться экземпляром карточки и самим полем.
+      inp.id = 'bd-answer:' + encodeURIComponent(id) + ':' + encodeURIComponent(f.id);
       taskPlace(inp, r);
       inp.addEventListener('input', () => {
         taskDraft(id).vals[f.id] = inp.value;
@@ -9896,7 +9899,7 @@ function applyTaskState(rec, obj, remote){
       const mark = st && st.marks ? st.marks[fid] : null;
       inp.classList.toggle('good', mark === true);
       inp.classList.toggle('bad', mark === false && inp.value === (st.vals || {})[fid]);
-      inp.readOnly = !!(st && st.res === 'ok');
+      inp.readOnly = !!window.__boardViewer || !!(st && st.res === 'ok');
     });
     if (rec.check) rec.check.disabled = !!(st && st.res === 'ok');
   } else if (t.kind === 'choice'){
@@ -10020,9 +10023,14 @@ function taskPick(id, i){
 function taskReset(id){
   const obj = taskObjById(id);
   if (!obj || !obj.task || !obj.task.st || !taskMayAnswer()) return;
-  taskDrafts.delete(id);
   const rec = taskEls.get(id);
-  if (rec) rec.inputs.forEach(inp => { inp.value = ''; });
+  if (rec) rec.inputs.forEach(inp => {
+    if (!inp.value) return;
+    inp.value = '';
+    // Зритель хранит незаконченный ввод до проверки. Сброс передаём ему так же, как стирание вручную.
+    inp.dispatchEvent(new Event('input', { bubbles: true }));
+  });
+  taskDrafts.delete(id);
   pushUndo();
   delete obj.task.st;
   saveDB();

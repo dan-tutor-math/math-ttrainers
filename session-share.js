@@ -2590,6 +2590,9 @@
     return !d.g || !mine || d.g === mine;
   }
   function setMirroredInput(k, v) {
+    // Старая вкладка или сохранённый снимок адресовали карточку по месту в слое.
+    // У зрителя на этом месте может быть другое задание.
+    if (typeof k === 'string' && k.startsWith('#bdTaskLayer>')) return;
     const el = resolvePath(k);
     if (!el || !mirrorableInput(el)) { pendingInputs.set(k, { v: v, at: Date.now() }); return; }
     // сам сейчас печатает — не перебиваем, но и не теряем: поставим, когда
