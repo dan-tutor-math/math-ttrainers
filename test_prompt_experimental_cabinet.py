@@ -542,9 +542,27 @@ def check_day_glass(page, root, owner, width):
             page.screenshot(path=str(Path(folder)/f'{label}.png'),animations="disabled")
         scene.click()
     assert len(colors)==6
+    packs = root.locator('.ex-packs:visible')
+    for selector,weight in [('strong','610'),('dt','580'),('dd','650')]:
+        expect(packs.locator(selector).first).to_have_css('font-weight',weight)
+    expect(name).to_have_css('font-weight','650')
     appearance.locator('#homeGlassSlider').fill("74")
     expect(page.locator('html')).not_to_have_attribute('data-clear-glass','')
+    expect(name).to_have_css('font-weight','650')
+    appearance.locator('#fieldTheme input[value=dark]').check()
+    expect(name).to_have_css('font-weight','580')
+    expect(packs.locator('strong').first).to_have_css('font-weight','550')
     page.keyboard.press('Escape')
+
+    page.locator('.ex-head').get_by_role('link', name='Сегодня', exact=True).click()
+    recent = root.locator('.ex-recent a > span').first
+    expect(recent).to_have_css('font-weight','400')
+    expect(recent.locator('small')).to_have_css('font-weight','400')
+    scene.click()
+    appearance.locator('#fieldTheme input[value=light]').check()
+    page.keyboard.press('Escape')
+    expect(recent).to_have_css('font-weight','490')
+    expect(recent.locator('small')).to_have_css('font-weight','465')
 
 
 def check_board_glass(page, root, width):

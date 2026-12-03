@@ -200,7 +200,14 @@ html[data-experimental-cabinet][data-theme="light"][data-clear-glass] body{
     --ex-accent-text:var(--ex-ice);
   }
   :is(.ex-title,.ex-title h1,.day-title-toggle,.day-calendar-trigger){color:var(--ex-primary-ink);text-shadow:none}
-  :is(.ex-dayrail small,.ex-scheduled-row time,.ex-lesson-copy small,.ex-packs dt,.ex-colheads,.ex-stat-main .label,.ex-stat-main small){font-weight:520}
+  :is(.ex-dayrail small,.ex-scheduled-row time,.ex-lesson-copy small,.ex-colheads,.ex-stat-main .label,.ex-stat-main small){font-weight:520}
+}
+html[data-experimental-cabinet][data-theme="light"] {
+  .ex-lesson-copy strong,.ex-tile .ex-lesson-details h2,.ex-packs dd {font-weight:650}
+  .ex-packs strong {font-weight:610}
+  .ex-packs dt {font-weight:580}
+  .ex-recent a > span {font-weight:490}
+  .ex-recent small {font-weight:465}
 }
 #expView[data-view=schedule] .ex-split{grid-template-columns:minmax(0,1.58fr) minmax(245px,.8fr);gap:17px}
 .ex-period{flex-wrap:wrap;justify-content:space-between}
