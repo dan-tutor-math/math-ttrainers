@@ -98,7 +98,7 @@ button.field-settings-trigger[aria-expanded="true"] {
 
 #bdSettingsPop { overflow: hidden; }
 /* Оставляем дорожку внутри скруглений, сохраняя исходные отступы у настроек. */
-#bdSettingsScroll {
+:is(#bdSettingsScroll, .field-settings-scroll) {
   display: flex;
   flex-direction: column;
   gap: inherit;
@@ -111,14 +111,14 @@ button.field-settings-trigger[aria-expanded="true"] {
   scrollbar-width: thin;
   scrollbar-color: var(--field-scroll-thumb) transparent;
 }
-#bdSettingsScroll > * { flex-shrink: 0; }
+:is(#bdSettingsScroll, .field-settings-scroll) > * { flex-shrink: 0; }
 @supports selector(::-webkit-scrollbar) {
   @media (forced-colors: none) {
-    #bdSettingsScroll { scrollbar-width: auto; scrollbar-color: auto; }
-    #bdSettingsScroll::-webkit-scrollbar { width: 5px; height: 5px; background: transparent; }
-    #bdSettingsScroll::-webkit-scrollbar-track { background: transparent; }
-    #bdSettingsScroll::-webkit-scrollbar-thumb { background: var(--field-scroll-thumb); border-radius: 5px; }
-    #bdSettingsScroll::-webkit-scrollbar-thumb:hover { background: var(--choice-ink); }
+    :is(#bdSettingsScroll, .field-settings-scroll) { scrollbar-width: auto; scrollbar-color: auto; }
+    :is(#bdSettingsScroll, .field-settings-scroll)::-webkit-scrollbar { width: 5px; height: 5px; background: transparent; }
+    :is(#bdSettingsScroll, .field-settings-scroll)::-webkit-scrollbar-track { background: transparent; }
+    :is(#bdSettingsScroll, .field-settings-scroll)::-webkit-scrollbar-thumb { background: var(--field-scroll-thumb); border-radius: 5px; }
+    :is(#bdSettingsScroll, .field-settings-scroll)::-webkit-scrollbar-thumb:hover { background: var(--choice-ink); }
   }
 }
 

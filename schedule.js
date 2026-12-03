@@ -23,6 +23,7 @@
 (function(){
   'use strict';
   const SC = window.ScheduleCloud;
+  const experimental = document.documentElement.hasAttribute('data-experimental-cabinet');
   const STEP = 15;                 // шаг сетки, минут (решение Даниила)
   const PX = 1;                    // пикселей на минуту в сетке: час = 60px
   const VIEW_KEY = 'cabinet:schedule:view';
@@ -1152,6 +1153,8 @@
     return Math.min(200, Math.ceil(need / 4) * 4);
   }
   const HH = () => look.hh || autoHH();
+  const widePlanner = window.matchMedia('(min-width: 768px)');
+  const dayWidthKey = () => experimental && st.mode === 'week' && widePlanner.matches ? 'plannerCw' : 'cw';
   const pxm = () => HH() / 60;             // пикселей на минуту
   function hoursRange(){
     let a = 8 * 60, b = 21 * 60;
@@ -1238,7 +1241,10 @@
     });
     let hours = '';
     for (let m = a; m < b; m += 60) hours += '<div class="sc-hr" style="top:' + (m - a) * pxm() + 'px">' + hm(m) + '</div>';
-    return '<div class="sc-gwrap"><div class="sc-grid" data-a="' + a + '" data-b="' + b + '" style="--cols:' + colTemplate() + '">' +
+    const plannerWeek = experimental && gs.key === 'week';
+    const weekClass = plannerWeek ? (look.plannerCw ? ' sc-week-grid' : ' sc-week-grid sc-fit-week') : '';
+    const weekSize = plannerWeek && look.plannerCw ? ';--planner-day-width:' + Number(look.plannerCw) + 'px' : '';
+    return '<div class="sc-gwrap"><div class="sc-grid' + weekClass + '" data-a="' + a + '" data-b="' + b + '" style="--cols:' + colTemplate() + weekSize + '">' +
       '<div class="sc-ghead">' + head + '</div>' +
       '<div class="sc-gbody"><div class="sc-hours" style="height:' + H + 'px">' + hours + '</div>' + cols + '</div>' +
       '</div></div><div class="hint sc-ghint">' + esc(gs.hint) + '</div>';
@@ -1268,17 +1274,18 @@
     e.preventDefault();
     // как в таблицах: час над линией растёт ровно на сдвиг мыши, а его верх
     // стоит на месте (прокрутку двигаем на рост часов выше) — линия идёт за курсором
-    const y0 = e.clientY, x0 = e.clientX, hh0 = HH(), cw0 = look.cw || col.getBoundingClientRect().width;
-    const scaleKey = hit.t === 'r' ? 'hh' : 'cw', previous = { [scaleKey]: look[scaleKey] };
+    const y0 = e.clientY, x0 = e.clientX, hh0 = HH(), cw0 = col.getBoundingClientRect().width;
+    const widthKey = dayWidthKey();
+    const scaleKey = hit.t === 'r' ? 'hh' : widthKey, previous = { [scaleKey]: look[scaleKey] };
     const gw0 = host.querySelector('.sc-gwrap'), st0 = gw0 ? gw0.scrollTop : 0, sl0 = gw0 ? gw0.scrollLeft : 0;
     const move = ev => {
       if (hit.t === 'r') look.hh = Math.round(Math.max(40, Math.min(240, hh0 + (ev.clientY - y0))));
-      else look.cw = Math.round(Math.max(96, Math.min(480, cw0 + (ev.clientX - x0))));
+      else look[widthKey] = Math.round(Math.max(96, Math.min(480, cw0 + (ev.clientX - x0))));
       render();
       const gw = host.querySelector('.sc-gwrap');
       if (gw) {
         if (hit.t === 'r') gw.scrollTop = st0 + (hit.k - 1) * (look.hh - hh0);
-        else gw.scrollLeft = sl0 + hit.ci * (look.cw - cw0);
+        else gw.scrollLeft = sl0 + hit.ci * (look[widthKey] - cw0);
       }
       showEdge(hit);
     };
@@ -1451,6 +1458,53 @@
     const starts = G().all().filter(l => l.start_min != null).map(l => l.start_min);
     gw.scrollTop = starts.length ? Math.max(0, (Math.floor(Math.min.apply(null, starts) / 60) * 60 - a) * pxm()) : 0;
   }
+  // Пара или группа занимает одну плашку. При равном числе начал предпочитаем
+  // окно, в котором уроки видны полнее и расположены ближе к середине.
+  function busiestStart(lessons, first, last, visible){
+    const latest = Math.max(first, last - visible);
+    let best = first, bestCount = -1, bestMinutes = 0, bestDistance = Infinity;
+    for (let t = first; t < latest + STEP; t += STEP) {
+      const top = Math.min(t, latest), bottom = top + visible;
+      let count = 0, minutes = 0, moment = 0;
+      for (const lesson of lessons) {
+        const start = lesson.start_min, end = start + (lesson.dur_min || STEP);
+        if (start >= top && start < bottom) count++;
+        const lo = Math.max(start, top), hi = Math.min(end, bottom);
+        if (hi <= lo) continue;
+        minutes += hi - lo;
+        moment += (hi - lo) * (lo + hi) / 2;
+      }
+      const distance = minutes ? Math.abs(moment / minutes - (top + bottom) / 2) : Infinity;
+      if (count > bestCount || (count === bestCount &&
+          (minutes > bestMinutes || (minutes === bestMinutes && distance < bestDistance)))) {
+        best = top; bestCount = count; bestMinutes = minutes; bestDistance = distance;
+      }
+    }
+    return best;
+  }
+  let cachedGridFocus = null;
+  function positionPlannerWeek(gw, scroll){
+    if (!gw.clientHeight) { st.gridAt = null; return; }
+    const opening = !scroll || st.gridAt !== st.week;
+    const fresh = cachedGridFocus?.week === st.week && st.steps.cloud === 'ok';
+    const followCache = fresh && scroll && Math.abs(scroll[1] - cachedGridFocus.top) < 1;
+    if (opening || followCache) {
+      const grid = gw.querySelector('.sc-grid'), head = grid.querySelector('.sc-ghead');
+      const lessons = weekLessons(st.week).filter(l => !l.is_event && l.start_min != null);
+      const scale = pxm(), first = Number(grid.dataset.a);
+      const visible = Math.max(STEP, (gw.clientHeight - head.offsetHeight - 16) / scale);
+      gw.scrollTop = lessons.length ? (busiestStart(lessons, first, Number(grid.dataset.b), visible) - first) * scale : 0;
+      if (!opening) gw.scrollLeft = scroll[0];
+      const firstLessons = followCache && cachedGridFocus.empty && Math.abs(window.scrollY - cachedGridFocus.pageY) < 1;
+      if ((opening || firstLessons) && lessons.length && gw.getBoundingClientRect().bottom > window.innerHeight)
+        gw.scrollIntoView({block:'start', inline:'nearest', behavior:'instant'});
+      cachedGridFocus = st.steps.cloud === 'run' ? {week:st.week, top:gw.scrollTop, pageY:window.scrollY, empty:!lessons.length} : null;
+    } else {
+      gw.scrollLeft = scroll[0]; gw.scrollTop = scroll[1];
+      if (fresh) cachedGridFocus = null;
+    }
+    st.gridAt = st.week;
+  }
   // «Сегодня»: день ярче на миг и сразу в поле зрения (страница листается сама)
   function goToday(){
     const flash = el => { if (!el) return; el.classList.remove('sc-flash'); void el.offsetWidth; el.classList.add('sc-flash'); };
@@ -1601,7 +1655,7 @@
 
   /* ── меню «Вид»: время и вид пар/групп, с живым примером плашки ── */
   const LOOK_KEY = 'cabinet:schedule:look';
-  const LOOK_DEFAULTS = { end: false, grp: 'names', hh: null, cw: null, span: 'month', pal: 'contrast', overlapColor: null };
+  const LOOK_DEFAULTS = { end: false, grp: 'names', hh: null, cw: null, plannerCw: null, span: 'month', pal: 'contrast', overlapColor: null };
   // hh: null — высота часа подбирается сама (autoHH), число — своя, потянутая
   // учителем, и она запоминается на этом устройстве
   const look = { ...LOOK_DEFAULTS };
@@ -1722,7 +1776,7 @@
       ...Object.keys(PALS).map(k => it(PALS[k].name, (look.pal || 'contrast') === k,
         '<span class="sc-palsw">' + PALS[k].sw.map(c => '<i style="background:' + c + '"></i>').join('') + '</span>', { pal: k })),
       { sep: true },
-      { label: 'Масштаб по умолчанию', hint: 'все плашки без наезда имён', act: () => changeLook('сброс масштаба', { hh: null, cw: null }) },
+      { label: 'Масштаб по умолчанию', hint: 'автоматическая высота часа и ширина дня', act: () => changeLook('сброс масштаба', { hh: null, [dayWidthKey()]: null }) },
       { label: 'Сбросить вид', hint: 'время, показ, цвета и масштаб', act: () => changeLook('сброс вида', LOOK_DEFAULTS) },
     ];
   }
@@ -2200,15 +2254,19 @@
   function dayActions(ref, compact){
     const K = kindOf(ref), key = keyOf(ref), n = K.items(key).length, clip = clipRead();
     const dayClip = clip && clip.kind === 'day';
+    const icons = experimental && compact;
     const b = (act, sign, title, dis, on) => '<button type="button" class="sc-da' + (on ? ' on' : '') + '" data-dact="' + act + '" data-ref="' + esc(ref) + '"' +
       (dis || dayBusy ? ' disabled' : '') + ' title="' + esc(title) + '" aria-label="' + esc(title) + '">' + sign + '</button>';
-    return '<span class="sc-dacts">' +
-      b('copy', 'Копировать', n ? 'Скопировать день (' + K.noun(n) + ')' : 'Скопировать день — в нём пусто', !n) +
-      b('paste', 'Вставить', dayClip ? 'Вставить скопированный день: ' + clip.label : 'Вставить день — сначала скопируйте день', !dayClip) +
+    const buttons = '<span class="sc-dacts">' +
+      b('copy', icons ? '⧉' : 'Копировать', n ? 'Скопировать день (' + K.noun(n) + ')' : 'Скопировать день — в нём пусто', !n) +
+      b('paste', icons ? '↓' : 'Вставить', dayClip ? 'Вставить скопированный день: ' + clip.label : 'Вставить день — сначала скопируйте день', !dayClip) +
       b('event', '◆', 'Добавить событие — не занятие: не доход и не часы') +
       (compact ? '' : b('hours', '▤', st.expand[ref] ? 'Свернуть пустые часы' : 'Развернуть все часы ' + HOURS_FROM + '–' + HOURS_TO, false, st.expand[ref])) +
       b('clear', '✕', n ? 'Очистить день' : 'Очистить день — в нём пусто', !n) +
       '</span>';
+    if (!experimental || compact) return buttons;
+    return '<details class="ex-day-actions"><summary aria-label="Действия дня, ' +
+      esc(K.label(key)) + '">⋯</summary>' + buttons + '</details>';
   }
   // В месячном списке у каждой шапки свой понедельник; в шаблоне дат нет.
   function weekActionsHtml(ref){
@@ -2415,7 +2473,16 @@
     else if (st.err) body = '<div class="empty">' + esc(st.err) + ' <button type="button" class="btn quiet small" id="scRetry">Повторить</button></div>';
     else if (st.mode !== 'week') body = TPL().paneHtml();
     else body = (st.view === 'grid' ? gridHtml() : listHtml()) + (INS() && !(st.view === 'list' && monthMode()) ? INS().weekBlocksHtml(st.week) : '');
-    host.innerHTML = headHtml() + '<div class="sc-steps" id="scSteps" role="status" aria-live="polite">' + stepsInner() + '</div><div class="sc-body sc-v-' + st.view + '" id="scBody">' + body + '</div>';
+    const controls = headHtml() + '<div class="sc-steps" id="scSteps" role="status" aria-live="polite">' + stepsInner() + '</div>';
+    let heading = controls;
+    if (experimental) {
+      const day = location.hash.split('/')[2];
+      const agenda = '#/schedule/' + (/^\d{4}-\d{2}-\d{2}$/.test(day) ? day : today());
+      heading = '<header class="ex-title ex-planner-title"><h1>Полное расписание</h1>' +
+        '<a class="ex-button" href="' + agenda + '">← К расписанию</a></header>' +
+        '<div class="ex-glass ex-planner-tools">' + controls + '</div>';
+    }
+    host.innerHTML = heading + '<div class="sc-body sc-v-' + st.view + '" id="scBody">' + body + '</div>';
     const tb = host.querySelector('#scToday');
     // уже на этой неделе — адрес не меняется, перерисовываем сами (одна
     // перерисовка: вторая сняла бы вспышку дня)
@@ -2456,9 +2523,12 @@
       bindGrid();
       window.CabinetFloating?.syncSource();
       const ngw = host.querySelector('.sc-gwrap');
-      if (scroll && ngw && st.gridAt === st.week) { ngw.scrollLeft = scroll[0]; ngw.scrollTop = scroll[1]; }
-      else if (ngw) gridToFirst(ngw);
-      st.gridAt = st.week;
+      if (experimental) positionPlannerWeek(ngw, scroll);
+      else {
+        if (scroll && ngw && st.gridAt === st.week) { ngw.scrollLeft = scroll[0]; ngw.scrollTop = scroll[1]; }
+        else if (ngw) gridToFirst(ngw);
+        st.gridAt = st.week;
+      }
     } else { bindList(); st.gridAt = null; }
     if (st.goToday) { st.goToday = false; goToday(); }
     paintEditor();
@@ -2534,5 +2604,12 @@
     return load();
   }
 
-  window.Schedule = { init, show, changeTiming, hide: () => { rows.parkDraft(); closePanels(); closeStudentCards(); R.closeMenu(); if (INS()) INS().closePop(); const c = document.getElementById('scClip'); if (c) c.remove(); }, parseQuick, matchName, mondayOf, _st: st, reload: () => load(), invalidateWeek: () => { st.week = null; st.shownWin = null; }, clearCache: () => { rows.cancel(); cacheClear(); undoHistory.length = 0; st.week = null; st.shown = null; st.shownWin = null; st.win = null; st.lessons = []; }, setMode: m => { st.mode = m; render(); } };
+  function hide(){
+    if (experimental) { st.gridAt = null; cachedGridFocus = null; }
+    rows.parkDraft(); closePanels(); closeStudentCards(); R.closeMenu();
+    if (INS()) INS().closePop();
+    const clip = document.getElementById('scClip');
+    if (clip) clip.remove();
+  }
+  window.Schedule = { init, show, changeTiming, hide, parseQuick, matchName, mondayOf, _st: st, reload: () => load(), invalidateWeek: () => { st.week = null; st.shownWin = null; }, clearCache: () => { rows.cancel(); cacheClear(); undoHistory.length = 0; st.week = null; st.shown = null; st.shownWin = null; st.win = null; st.lessons = []; }, setMode: m => { st.mode = m; render(); } };
 })();
