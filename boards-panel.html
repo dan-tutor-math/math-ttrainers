@@ -180,6 +180,7 @@ body.bp-desktop .bp-frame-resize{display:block;}
 <script src="bg-style.js"></script>
 <script src="mathh-icons.js"></script>
 <script src="field-settings.js" data-icon-choices data-accent-choices defer></script>
+<script src="student-memory.js"></script>
 <script src="board-link.js"></script>
 <script>
 (function(){
@@ -209,7 +210,10 @@ body.bp-desktop .bp-frame-resize{display:block;}
     if (/Windows/.test(ua)) return 'Компьютер Windows';
     return 'Устройство';
   }
-  let st = null;
+  let st = null, bankMemory = null;
+  // Подписи в кадре и под ним смотрят на ученика подключённой доски.
+  // Сама сессия и запись ответа остаются в тех вкладках, где шёл урок.
+  iframe.mathhBankMemory = () => bankMemory || window.StudentMemory;
   const updateTheme = BoardLink.bindPanelTheme(iframe, document.title);
   function renderStatus(s){
     if ((s.paired && s.boardId) || (st?.paired && !s.paired)){
@@ -220,7 +224,12 @@ body.bp-desktop .bp-frame-resize{display:block;}
         history.replaceState(history.state, '', url);
       }
     }
+    const changed = st?.paired !== s.paired || st?.bankProgress !== s.bankProgress;
     st = s;
+    if (changed){
+      bankMemory = s.paired ? window.StudentMemory?.bankReader?.(s.bankProgress) : null;
+      iframe.contentWindow?.dispatchEvent(new Event('mathh:bank-progress'));
+    }
     updateTheme(s);
     $('bpBuild').hidden = !s.paired || !s.boardId || (s.online && !s.board.variants);
     const dot = $('bpDot'), txt = $('bpStatusText');
@@ -327,6 +336,7 @@ body.bp-desktop .bp-frame-resize{display:block;}
   function openTrainer(id, href, name){
     bank.showItem(id);
     openId = id; openHref = href;
+    client.watchBank(TaskKey.canonPage(href));
     $('bpTitle').textContent = name;
     document.body.classList.add('bp-in-frame');
     iframe.src = href;
@@ -334,6 +344,7 @@ body.bp-desktop .bp-frame-resize{display:block;}
   }
   function closeTrainer(){
     openId = null; openHref = null;
+    client.watchBank(null);
     $('bpTitle').textContent = 'Банк заданий';
     document.body.classList.remove('bp-in-frame');
     iframe.src = 'about:blank';
@@ -407,6 +418,7 @@ body.bp-desktop .bp-frame-resize{display:block;}
     try { loc = iframe.contentWindow.location; } catch (e) {}
     const it = ttPanelItemForLocation(loc);
     if (!it) return false;
+    client.watchBank(TaskKey.canonPage(it.href));
     if (it.id !== openId){ bank.showItem(it.id); openId = it.id; openHref = it.href; $('bpTitle').textContent = it.name; }
     return true;
   }
@@ -537,16 +549,15 @@ body.bp-desktop .bp-frame-resize{display:block;}
   window.__boardPanel = { client, openTrainer, addToBoard, syncFrame, snapScale, get openId(){ return openId; } };
 })();
 </script>
-<script src="student-memory.js"></script>
 <script src="board-memory.js"></script>
 <script>
 /* Кабинет: подпись «уже было у ученика» над «Добавить» — тренажёр здесь в кадре,
-   точку страницы в кадре не рисуем, а ученик сессии известен (журнал — в
-   localStorage этого же браузера). Подробности — board-memory.js */
+   точку страницы в кадре не рисуем, а прогресс приходит с подключённой доски. Подробности — board-memory.js */
 (function(){
   if (!window.BoardMemory || !window.BoardMemory.mountPanelLabel) return;
   BoardMemory.mountPanelLabel({
     el: document.getElementById('bpMem'),
+    memory: document.getElementById('bpIframe').mathhBankMemory,
     tid: () => (window.__boardPanel && window.__boardPanel.openId) || null,
     win: () => { try { const w = document.getElementById('bpIframe').contentWindow; void w.document; return w; } catch (e) { return null; } }
   });

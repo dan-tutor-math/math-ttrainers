@@ -9387,6 +9387,8 @@ function makeSimilarTask(srcId, dir){
     try {
       const info = trainerTaskInfo(win, g.tid, el);
       const gen = trainerGenInfo(win, g.tid, g.href, el) || plainCopy(g);
+      // Невидимый тренажёр может быть в «Экзамене», даже если исходник взят из тренировки.
+      if (taskHasExtendedPad(src)) gen.mode = g.mode || (src.sol ? 'practice' : 'exam');
       if (g.vw) gen.vw = g.vw;
       // Промпт №13 «раскладка заданий»: ширина и масштаб — исходного задания, а не
       // последнего добавленного на доску (insertTaskImage, beside)
@@ -9708,9 +9710,13 @@ function buildTaskOverlay(obj){
       });
       inp.addEventListener('keydown', (e) => { if (e.key === 'Enter'){ e.preventDefault(); taskCheck(id); } });
       if (window.BoardAnswerPad && !isText) {
+        const extendedMath = taskHasExtendedPad(obj);
+        // У прежних карточек второй части кнопка разбора была только в тренировке.
+        const practice = obj.gen?.mode ? obj.gen.mode === 'practice' : !!obj.sol;
         BoardAnswerPad.attach(inp, {
           extras: taskFieldIsMath(obj, f) ? ['-', ','] : [],
-          extendedMath: taskHasExtendedPad(obj),
+          extendedMath,
+          template: extendedMath && practice ? taPracticeTemplate(f) : null,
           onCheck: () => taskCheck(id)
         });
       }
@@ -9966,6 +9972,10 @@ function taskCheck(id){
       vals[f.id] = inp ? inp.value.trim() : '';
     });
     const marks = {};
+    if (t.fields.some(f => vals[f.id].includes('□'))){
+      taskFlash(id, 'Впишите числа во все пустые окошки');
+      return;
+    }
     let unparsed = false;
     t.fields.forEach(f => { const r = taCheckField(f, vals[f.id]); if (r === null) unparsed = true; marks[f.id] = r; });
     if (unparsed){

@@ -208,7 +208,7 @@
     function upd(){
       let text = '', key = null;
       try {
-        const m = SM();
+        const m = o.memory?.() || SM();
         const cur = m && !m.isFollower() ? m.current() : null;
         if (cur && labelsMode().labels !== 'off'){
           key = frameTaskKey(o.tid(), o.win());

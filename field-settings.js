@@ -580,7 +580,7 @@
       await loadScript('mathh-theme-profile');
     }
 
-    if (!menu) {
+    if (!menu && !Array.from(document.querySelectorAll('link[rel="stylesheet"]')).some(link => link.href === styles)) {
       const link = document.createElement('link');
       link.rel = 'stylesheet';
       link.href = styles;
@@ -672,6 +672,10 @@
     }).observe(root, { attributes: true, attributeFilter: ['class'] });
   }
 
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', mount, { once: true });
-  else mount();
+  function start() {
+    // Тренажёр показывает кнопку после того, как на ней уже работает открытие настроек.
+    mount().finally(() => window.dispatchEvent(new Event('mathh:field-settings-mounted')));
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start, { once: true });
+  else start();
 })();

@@ -13,6 +13,8 @@
   const appearance = window.MathhAppearance;
   const mobile = appearance.mobile;
   let profileReady = false;
+  let resolveFirstAppearance;
+  const firstAppearance = new Promise(resolve => { resolveFirstAppearance = resolve; });
   const openViews = new Map();
 
   function sectionId() {
@@ -352,6 +354,8 @@
         profileReady = true;
         render();
       }
+    } finally {
+      if (ticket === readVersion && active === owner) resolveFirstAppearance();
     }
   }
   function syncFromBrowser() {
@@ -383,7 +387,8 @@
     if (window === window.top) appearance.rememberOwner(id);
     profileReady = !teacher;
     seed = id ? initialHome(id) : fallback;
-    profile = withInitialHome(read(accountKey(id)) || (id ? null : guest), seed);
+    const cached = read(accountKey(id));
+    profile = withInitialHome(cached || (id ? null : guest), seed);
     pending = [];
     for (const preview of previews.values()) clearTimeout(preview.timer);
     previews.clear();
@@ -391,6 +396,8 @@
     resumePending(id);
     importLegacyHome();
     render();
+    // В знакомом браузере первый кадр уже можно рисовать по локальному профилю.
+    if (!teacher || cached) resolveFirstAppearance();
     // Supabase ещё держит блокировку сессии, пока выполняется auth callback.
     if (teacher) setTimeout(refresh, 0);
   }
@@ -506,7 +513,7 @@
   }
 
   window.MathhThemeProfile = {
-    get, info, setBoard,
+    get, info, setBoard, firstAppearance,
     async write(scope, patch, changeId) {
       const next = fields(patch);
       if (!Object.keys(next).length) throw new Error('Не удалось распознать оформление.');
@@ -548,6 +555,7 @@
       profileReady = true;
       ++readVersion;
       render();
+      resolveFirstAppearance();
     } else if (event.key === 'mathh:student-board-change') refreshLink();
     else if (event.key === 'theme' || event.key === 'mathh:accent:v1' || event.key === 'bgPreset') setTimeout(syncFromBrowser, 0);
   });

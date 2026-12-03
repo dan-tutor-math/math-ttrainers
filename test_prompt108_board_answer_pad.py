@@ -76,7 +76,7 @@ def open_board(ctx):
     return page, errors
 
 
-def add_task(page, trainer, href, number, pid):
+def add_task(page, trainer, href, number, pid, mode=None):
     page.evaluate("() => { document.getElementById('bdTrainersPanel').classList.add('open'); }")
     page.evaluate("([trainer, href]) => openTrainerInPanel(trainer, href, 'x')", [trainer, href])
     page.wait_for_function(f"""() => {{ try {{ const f = {FRAME};
@@ -84,6 +84,8 @@ def add_task(page, trainer, href, number, pid):
         catch (e) {{ return false; }} }}""", timeout=20000)
     page.wait_for_timeout(500)
     page.evaluate(f"([number,pid]) => {FRAME}.contentWindow.openTask(number,pid)", [number, pid])
+    if mode:
+        page.frame_locator("#bdTrainersPanel iframe").locator("#tab" + mode.capitalize()).click()
     page.wait_for_timeout(600)
     n = page.evaluate("() => getCurrentBoard().objects.length")
     page.evaluate("() => document.getElementById('bdTrainersAddBtn').click()")

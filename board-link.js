@@ -521,6 +521,19 @@
         scale: st.scale || null, queue: queue.length + (working ? 1 : 0),
         pending: queue.map(q => q.m.id).concat(working ? [working.m.id] : []) };
     }
+    function progressReply(query, dev){
+      if (typeof query?.page !== 'string' || !/^[a-z0-9_]{1,60}$/.test(query.page)) return null;
+      const view = window.StudentMemory?.bankProgress?.(query.page, !!dev.local);
+      const version = view?.version || '';
+      const reply = {page:query.page, seq:query.seq, version};
+      if (!view || query.since === version) return reply;
+      // Длинный журнал забирается по частям. Повторный ping запрашивает
+      // тот же кусок, пока он не дошёл; новое состояние начинается с нуля.
+      const offset = query.version === version && Number.isSafeInteger(query.offset) &&
+        query.offset >= 0 && query.offset < view.text.length ? query.offset : 0;
+      const part = view.text.slice(offset, offset + 24000);
+      return {...reply, offset, part, last:offset + part.length === view.text.length};
+    }
     function onWork(key, ch, m){
       const dev = devices.find(d => d.key === key);
       if (!dev){
@@ -534,7 +547,12 @@
         seenAt.set(dev.id, Date.now());
         if (Date.now() - was > ONLINE_TTL_MS) change();
       }
-      if (m.t === 'ping'){ ch.post(Object.assign({ t: 'pong', to: m.from }, stateMsg())); return; }
+      if (m.t === 'ping'){
+        const pong = Object.assign({ t:'pong', to:m.from }, stateMsg());
+        if (m.bank) pong.bank = progressReply(m.bank, dev);
+        ch.post(pong);
+        return;
+      }
       if (m.t !== 'add-task' && m.t !== 'add-manual') return;
       if (typeof m.id !== 'string') return;
       // повтор уже принятого (ответ потерялся) — только повторяем ответ; само
@@ -745,10 +763,41 @@
     const outbox = [];   // { id, t, p, sentAt, heardAt, state, resolve, pos, total }
     let timer = null;
 
+    let bankPage = null, bankData = null, bankVersion = '', partialBank = null;
+    let bankSeq = 0, lastBankSeq = 0;
+    function clearBank(){
+      bankData = partialBank = null;
+      bankVersion = '';
+      lastBankSeq = bankSeq;
+    }
+    function ping(){
+      if (!chan) return;
+      const msg = {t:'ping', from:me};
+      if (bankPage) msg.bank = {page:bankPage, seq:++bankSeq, since:bankVersion,
+        version:partialBank?.version, offset:partialBank?.text.length};
+      chan.post(msg);
+    }
+    function receiveBank(reply){
+      if (!reply || reply.page !== bankPage || !(reply.seq > lastBankSeq)) return;
+      lastBankSeq = reply.seq;
+      if (!reply.version){ clearBank(); return; }
+      if (reply.version === bankVersion) return;
+      if (reply.offset === 0){
+        bankData = null;
+        bankVersion = '';
+        partialBank = {version:reply.version, text:''};
+      }
+      if (!partialBank || partialBank.version !== reply.version || partialBank.text.length !== reply.offset) return;
+      partialBank.text += reply.part;
+      if (!reply.last){ ping(); return; }
+      bankData = JSON.parse(partialBank.text);
+      bankVersion = reply.version;
+      partialBank = null;
+    }
     const online = () => !!link && Date.now() - lastPong < ONLINE_TTL_MS;
     const mine = (o) => !!link && o.key === link.key;
     const snapshot = () => ({
-      paired: !!link, online: online(), revoked: revokedFlag, board, boardId: link?.boardId || null,
+      paired: !!link, online: online(), revoked: revokedFlag, bankProgress:online() ? bankData : null, board, boardId: link?.boardId || null,
       deviceName: link ? link.name : '',
       boardName: link ? (link.board || '') : '',
       // не дошло до доски (ещё не слали или ответа нет): доска не в сети —
@@ -765,6 +814,7 @@
       if (m.to && m.to !== me && m.t !== 'pong') return;
       if (m.t === 'pong'){
         const was = online();
+        if (m.to === me) receiveBank(m.bank);
         lastPong = Date.now();
         board = { variants: !!m.variants, ref: m.ref || null, board: m.board || '', student: m.student || '', theme: m.theme || null, scale: m.scale || null, queue: m.queue || 0 };
         if (link && ((m.board && link.board !== m.board) || (link.student || '') !== board.student || JSON.stringify(link.theme || null) !== JSON.stringify(board.theme))){
@@ -798,6 +848,7 @@
       }
     }
     function openWork(){
+      clearBank();
       if (chan) chan.close();
       // ключ от вкладки этого же браузера (доска положила его в общий
       // localStorage) — доска рядом, Supabase не нужен
@@ -822,11 +873,13 @@
       });
     }
     function tick(){
-      if (chan) chan.post({ t: 'ping', from: me });
+      if (!online() && bankData) clearBank();
+      ping();
       flush();
       change();
     }
     function forget(){
+      clearBank();
       if (chan) outbox.forEach(o => chan.release(o.id));
       // в хранилище мог уже лечь ключ другой вкладки-панели этого браузера —
       // стираем только свой
@@ -861,6 +914,13 @@
     return {
       get me(){ return me; },
       state: snapshot,
+      watchBank(page){
+        if (bankPage === page) return;
+        bankPage = page;
+        clearBank();
+        change();
+        ping();
+      },
       // → Promise<'ok'|'denied'|'busy'|'timeout'|'badcode'|'nocrypto'|'error'>
       async pair(rawCode, name){
         const c = normCode(rawCode);

@@ -419,6 +419,12 @@
        k: { ключ: "o<сек36>,x<сек36>,…" } } — буква события + время в секундах
      по основанию 36: журнал за год занятий умещается в десятки килобайт */
   const logCache = {};
+  function decodeEvents(raw){
+    return String(raw).split(',').filter(Boolean).map(token => {
+      const [eventTime, cardRef] = token.split('@');
+      return { e: EV_BACK[eventTime[0]], t: parseInt(eventTime.slice(1), 36) * 1000, cardRef };
+    }).filter(x => x.e && x.t > 0);
+  }
   function readLog(sid){
     const raw = lsGet(LS_LOG + sid);
     if (logCache[sid] && logCache[sid].raw === raw) return logCache[sid].data;
@@ -427,11 +433,7 @@
     if (o && typeof o === 'object'){
       data.at = o.at || 0; data.full = !!o.full;
       Object.keys(o.k || {}).forEach(key => {
-        data.k[key] = String(o.k[key]).split(',').filter(Boolean).map(token => {
-          const [eventTime, cardRef] = token.split('@');
-          return { e: EV_BACK[eventTime[0]], t: parseInt(eventTime.slice(1), 36) * 1000, cardRef };
-        })
-          .filter(x => x.e && x.t > 0);
+        data.k[key] = decodeEvents(o.k[key]);
       });
     }
     logCache[sid] = { raw, data };
@@ -481,6 +483,45 @@
     out.events.sort((a, b) => a.at - b.at);
     ['hw', 'board', 'ok', 'bad'].forEach(e => { if (out[e]) out[e].dates.sort((a, b) => a - b); });
     return out;
+  }
+  // Своя вкладка читает общий журнал напрямую. Сопряжённому телефону нужны
+  // только отметки выбранного банка, без идентификаторов ученика и карточек доски.
+  function bankProgress(page, local){
+    const student = current();
+    if (!student) return null;
+    const {id, name} = student;
+    if (local) {
+      const text = JSON.stringify({id, name});
+      return {version:text, text};
+    }
+    const log = readLog(id), cache = logCache[id];
+    const views = cache.bankViews ||= new Map();
+    const cached = views.get(page);
+    if (cached?.name === name) return cached;
+    const exam = window.TaskKey?.examOf(page);
+    const marks = {};
+    for (const [key, list] of Object.entries(log.k)){
+      if (!key.startsWith('gen:' + page + ':') && !(exam && key.startsWith('fipi:' + exam + ':'))) continue;
+      marks[key] = list.map(x => EV[x.e] + Math.floor(x.t / 1000).toString(36)).join(',');
+    }
+    const view = {name, version:uuid(), text:JSON.stringify({name, marks})};
+    views.set(page, view);
+    return view;
+  }
+  function bankReader(data){
+    const student = data ? {id:data.id || 'panel', name:data.name} : null;
+    const summaries = new Map();
+    return {
+      isFollower, current:() => student,
+      summary(key){
+        if (!data) return null;
+        if (data.id) return summary(key, {studentId:data.id});
+        if (!data.marks?.[key]) return null;
+        if (!summaries.has(key)) summaries.set(key, sumOf([decodeEvents(data.marks[key])]));
+        return summaries.get(key);
+      },
+      forget:data?.id ? forget : null,
+    };
   }
   function sidOf(opts){
     if (opts && opts.studentId) return String(opts.studentId);
@@ -1422,7 +1463,7 @@
   else watchLessonCounter();
 
   window.StudentMemory = {
-    current, groups, start, end, askEnd, sessionHint, pause, record, recordTask, recordAttempt, summary, kindSummary, keys, logState, forget, fetchLog, loadLog,
+    bankProgress, bankReader, current, groups, start, end, askEnd, sessionHint, pause, record, recordTask, recordAttempt, summary, kindSummary, keys, logState, forget, fetchLog, loadLog,
     reportContext, reportOwner, offerReport, reportLessonKey, lessonTaskPrefix, homeworkSignature, lessonAnswer,
     rememberBoardRecipe(obj, event){
       if (isFollower() || !current() || !obj.gen?.tid && !obj.task) return null;

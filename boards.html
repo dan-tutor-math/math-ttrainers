@@ -4,6 +4,22 @@
 <meta charset="UTF-8">
 <script src="mathh-accent.js"></script>
 <script src="mathh-linked-theme.js"></script>
+<script>
+// В классическом кабинете ссылка «Доски» открывает список до чтения его из IndexedDB.
+if (window === window.top && !new URLSearchParams(location.search).has('s') &&
+    !new URLSearchParams(location.hash.slice(1)).has('board')) {
+  const root = document.documentElement;
+  root.dataset.openingBoardList = '';
+  document.addEventListener('DOMContentLoaded', async () => {
+    // При медленной сети список можно открыть в уже сохранённой теме.
+    let timer;
+    const localAppearance = new Promise(done => { timer = setTimeout(done, 1500); });
+    await Promise.all([window.boardsBootReady, Promise.race([window.MathhThemeProfile?.firstAppearance, localAppearance])]);
+    clearTimeout(timer);
+    delete root.dataset.openingBoardList;
+  }, {once:true});
+}
+</script>
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="icon" href="favicon.ico" sizes="any">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -104,6 +120,15 @@ input,textarea{-webkit-user-select:text; -moz-user-select:text; user-select:text
 html:not(.bd-workspace)[data-bg="none"] body{background-image:none!important;}
 html:not(.bd-workspace)[data-bg="none"] .lg-ambient{display:none;}
 #screenList{display:flex;min-height:100vh;}
+html[data-opening-board-list] body > :not(#authGate){visibility:hidden!important;}
+/* Пока проверяется сохранённый вход, оставляем фон раздела. Если нужно войти
+   или восстановить связь, форма и кнопки показываются сразу. */
+html[data-opening-board-list] #authGate:has(#agLoading:not([hidden])){background:transparent;}
+html[data-opening-board-list] #authGate:has(#agLoading:not([hidden])) .ag-card{
+  background:none;border:0;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none;text-align:center;}
+html[data-opening-board-list] #authGate:has(#agLoading:not([hidden])) .ag-card > :not(#agLoading){display:none;}
+html[data-opening-board-list] #agLoading:not([hidden]){animation:bl-wait 0s .7s backwards;}
+@keyframes bl-wait{from{visibility:hidden;}to{visibility:visible;}}
 .bl-sidebar{width:230px;flex:0 0 auto;padding:20px 12px;display:flex;flex-direction:column;gap:14px;}
 .bl-search{flex:0 1 300px;min-width:180px;display:flex;align-items:center;gap:8px;background:var(--glass);border:1px solid var(--glass-border);border-radius:12px;padding:9px 12px;backdrop-filter:blur(16px) saturate(160%);-webkit-backdrop-filter:blur(16px) saturate(160%);}
 .bl-search svg{width:15px;height:15px;color:var(--muted-2);flex:none;}

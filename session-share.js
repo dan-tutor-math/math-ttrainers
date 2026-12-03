@@ -3176,8 +3176,12 @@
     // выглядела совершенно обычно — код на месте, и понять, что ничего уже
     // не синхронизируется, было невозможно до тех пор, пока не заметишь,
     // что собеседник не видит написанного.
+    // Первое подключение тренажёра ещё не означает, что связь с учеником потеряна.
+    const connecting = window.MathhAppearance?.section === 'trainers' &&
+      connState === CONN.RECONNECTING && !everSubscribed && !reconnectAttempt && navigator.onLine;
     if (uiEls.connEl) {
       const label = connState === CONN.ONLINE ? 'На связи'
+        : connecting ? 'Подключаемся…'
         : connState === CONN.RECONNECTING ? 'Связь потеряна — восстанавливаю…'
         : 'Нет связи — пробую переподключиться';
       uiEls.connEl.textContent = label;
@@ -3247,8 +3251,8 @@
       uiEls.btn.classList.toggle('ts-has-peers', n > 0 && connState === CONN.ONLINE);
       if (uiEls.badge) uiEls.badge.textContent = String(n);
       uiEls.btn.classList.toggle('ts-teacher-silent', teacherSilent());
-      uiEls.btn.classList.toggle('ts-offline', connState !== CONN.ONLINE);
-      uiEls.btn.title = connState === CONN.ONLINE
+      uiEls.btn.classList.toggle('ts-offline', connState !== CONN.ONLINE && !connecting);
+      uiEls.btn.title = connState === CONN.ONLINE || connecting
         ? 'Совместный доступ' : 'Совместный доступ — связь восстанавливается';
     }
     // Промпт №30: если поле подключения сейчас пустое (например, панель

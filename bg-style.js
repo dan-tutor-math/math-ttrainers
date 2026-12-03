@@ -108,12 +108,42 @@
   selectScript.src = new URL('mathh-select.js', document.currentScript.src).href;
   document.head.appendChild(selectScript);
   var settingsUrl = new URL('field-settings.js', document.currentScript.src).href;
+  var params = new URLSearchParams(location.search);
+  var embedded = ['card', 'bdgen', 'embed'].some(function (key) { return params.get(key) === '1'; });
+  var standalone = window === window.top && window.name !== 'tsStageFrame' && !embedded &&
+    window.MathhAppearance?.section === 'trainers' && !/\/boards-panel(?:\.html)?\/?$/.test(location.pathname);
+  if (standalone) {
+    // Разметка задания, навигация и прежняя кнопка темы появляются в HTML раньше настроек.
+    var pending = document.createElement('style');
+    pending.textContent = 'html{background-color:var(--bg)}body{visibility:hidden!important;opacity:0!important}';
+    document.head.append(pending);
+    var sheet = document.createElement('link');
+    sheet.rel = 'stylesheet';
+    sheet.href = new URL('field-settings.css', settingsUrl).href;
+    var styled = new Promise(function (done) { sheet.onload = sheet.onerror = done; });
+    document.head.append(sheet);
+    var settings = document.createElement('script');
+    settings.src = settingsUrl;
+    var mounted = new Promise(function (done) {
+      window.addEventListener('mathh:field-settings-mounted', done, {once:true});
+      settings.onerror = done;
+    });
+    document.head.append(settings);
+    document.addEventListener('DOMContentLoaded', function () {
+      // Даже при зависшем сервере ученик сможет открыть задание в локальном оформлении.
+      var fallback = setTimeout(function () {
+        pending.textContent = '#themeToggle.theme-toggle:not(.field-settings-trigger){visibility:hidden}';
+      }, 1500);
+      Promise.all([styled, mounted.then(function () { return window.MathhThemeProfile?.firstAppearance; })])
+        .then(function () { clearTimeout(fallback); pending.remove(); });
+    }, {once:true});
+    return;
+  }
   document.addEventListener('DOMContentLoaded', function () {
     // В этих кадрах оформление и обе версии снимка задаёт открытая работа.
     if (window.frameElement?.matches('.live-frame, #trFrame')) return;
     if (window.name === 'tsStageFrame' || !document.querySelector('#themeToggle.theme-toggle')) return;
-    var params = new URLSearchParams(location.search);
-    if (['card', 'bdgen', 'embed'].some(function (key) { return params.get(key) === '1'; })) return;
+    if (embedded) return;
     var settings = document.createElement('script');
     settings.src = settingsUrl;
     document.head.appendChild(settings);

@@ -37,7 +37,7 @@
   const SS_MODE = 'taskCaptions:mode';
   const SETTINGS_KEY = 'teacher:settings:v1';   // тот же ключ, что в teacher-settings.js
   const MODES = ['show', 'off', 'hide_solved'];
-  const SM = () => window.StudentMemory || null;
+  const SM = () => window.frameElement?.mathhBankMemory?.() || window.StudentMemory || null;
   const IN_TOP = (function(){ try { return window.top === window.self; } catch (e) { return false; } })();
 
   function ssGet(k){ try { return sessionStorage.getItem(k); } catch (e) { return null; } }
@@ -290,20 +290,22 @@
       const one = all.per[0], who = one.who.name || 'ученика';
       add('b', '', typeHistory ? 'История заданий этого типа · ' + who : keys.length > 1 ? ('Из ' + keys.length + ' заданий группы были у ' + who) : ('У ' + who + ' это задание уже было'));
       one.lines.forEach(t => add('span', 'tc-line', t));
-      const btn = add('button', '', typeHistory ? 'Забыть историю типа' : keys.length > 1 ? 'Забыть эти задания' : 'Забыть это задание');
-      btn.type = 'button'; btn.setAttribute('data-tc-forget', '1');
-      btn.onclick = async () => {
-        btn.disabled = true;
-        try {
-          await SM().forget(keys, { studentId: one.who.id });
-          closePop();
-          refresh();
-          fire(false);
-        } catch (e) {
-          btn.disabled = false;
-          btn.textContent = 'Не получилось забыть — повторите';
-        }
-      };
+      if (SM()?.forget){
+        const btn = add('button', '', typeHistory ? 'Забыть историю типа' : keys.length > 1 ? 'Забыть эти задания' : 'Забыть это задание');
+        btn.type = 'button'; btn.setAttribute('data-tc-forget', '1');
+        btn.onclick = async () => {
+          btn.disabled = true;
+          try {
+            await SM().forget(keys, { studentId: one.who.id });
+            closePop();
+            refresh();
+            fire(false);
+          } catch (e) {
+            btn.disabled = false;
+            btn.textContent = 'Не получилось забыть — повторите';
+          }
+        };
+      }
     } else {
       // несколько учеников (работа на группу): по строке-заголовку на каждого;
       // «забыть» здесь не даём — непонятно, у кого именно
@@ -469,9 +471,14 @@
   // Списки со счётчиком подписываются и на изменения журнала. Точкам на
   // прочих страницах достаточно обновить подписи на месте.
   function sigNow(){ return targets().map(t => t.id).join(',') + '|' + mode(); }
+  window.addEventListener('mathh:bank-progress', () => {
+    closePop();
+    sig = sigNow();
+    fire(false);
+  });
   function boot(){
     sig = sigNow();
-    const m = SM();
+    const m = window.StudentMemory;
     if (m && m.onChange) m.onChange(() => {
       const n = sigNow();
       if (n !== sig) { sig = n; fire(false); }

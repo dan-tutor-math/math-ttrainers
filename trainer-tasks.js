@@ -1320,6 +1320,9 @@ function trainerGenInfo(win, tid, href, el){
       const n = trainerEval(win, 'S.n');
       const pid = trainerEval(win, card ? 'S.cards[' + Number(card.dataset.idx) + '].pid' : 'S.pid');
       if (n == null || pid == null) return null;
+      if (/^oge2[0-5]$/.test(tid) || window.TaskKey?.canonPage(href) === 'oge_part2') {
+        base.mode = trainerEval(win, 'S.mode');
+      }
       return Object.assign(base, { kind: 'ege', n: Number(n), pid: String(pid) });
     }
     const api = win.__trainerState;
@@ -1669,6 +1672,24 @@ function taPlainLabel(label){
    не подключение того файла: доске не нужен весь тренажёр ради разбора
    одного поля. Правите разбор там — не забудьте и здесь. */
 function taNormMinus(s){ return String(s).replace(/[−–—‐‑]/g, '-'); }
+// Ключ нужен только для формы записи. Цифры, десятичные знаки и знак самого
+// числа ученик вводит целиком; известными остаются операции и границы множеств.
+function taPracticeTemplate(field){
+  if (!['num', 'nums', 'pairs', 'set'].includes(field.type)) return null;
+  const raw = taNormMinus(field.value).replace(/sqrt/gi, '√').replace(/\s/g, '');
+  if (!/^[\d.,+*/;()[\]{}∞√mk=<>≤≥∪-]+$/.test(raw)) return null;
+  const items = taSplit(raw.replace(/∪/g, ';'));
+  const set = field.type === 'set', parameter = /[mk]/.test(raw);
+  const pieces = items.map(item => {
+    let mask = item.replace(/\d+(?:[.,]\d+)?/g, '□')
+      .replace(/(^|[([{/;<>=≤≥*])[-+](?=□)/g, '$1')
+      .replace(/-/g, '−').replace(/\*/g, '·').replace(/;/g, '; ');
+    if (set && !parameter && items.length > 1 && mask === '□') mask = '{□}';
+    return mask;
+  });
+  const mask = pieces.join(set ? (parameter ? ' или ' : ' ∪ ') : '; ');
+  return mask.includes('□') && mask !== '□' ? mask : null;
+}
 function taStrip(s){ return String(s).replace(/[\s   ]/g, ''); }
 function taParsePlain(raw){
   const s = taStrip(taNormMinus(raw)).replace(',', '.');

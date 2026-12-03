@@ -1,5 +1,6 @@
 """Группы вкладок учителя и независимые журналы. Запуск: python test_prompt_session_tab_groups.py."""
 import json
+from contextlib import chdir
 from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -8,7 +9,12 @@ from threading import Thread
 from playwright.sync_api import expect, sync_playwright
 
 from test_prompt_b1_student_memory import PETYA, STATE, VANYA, fresh_db, new_context
+from test_prompt_board_link_remote import BASE, FAKE_SB, R, open_trainer, servers, wait_count
 from test_prompt_cabinet_links import FIXED_NOW_JS, L_NOON, open_lesson, seed
+from test_prompt_cabinet_session_tabs import board_ready
+from test_prompt_linked_bank_themes import popup, pair_phone
+from test_prompt_rus_board_check import LITE, SEED_JS
+from test_prompt_student_board_themes import Cloud, board_page, new_device
 
 
 class QuietHandler(SimpleHTTPRequestHandler):
@@ -179,7 +185,9 @@ def check_dialog(ctx, base):
     expect(page.locator("#scSteps")).to_contain_text("Облако обновлено")
     open_lesson(page, L_NOON)
     page.click("#spSession")
-    board = child(ctx, page, base + "/boards.html")
+    page.evaluate(SEED_JS, [[dict(LITE, id="bd-vanya")], {"bd-vanya":{"objects":[], "imageLib":[]}}])
+    board = child(ctx, page, base + "/boards.html#board=bd-vanya")
+    board_ready(board, "bd-vanya")
     # Настоящая кнопка панели тренажёров: доска сама строит адрес и открывает окно.
     with ctx.expect_page() as popup:
         board.locator("#linkOpenTab").dispatch_event("click")
@@ -244,6 +252,91 @@ def check_dialog(ctx, base):
     print("✓ Плашка доски завершает всю группу; в режиме браузера завершение сразу.")
 
 
+def check_preopened_bank(browser, phone_options):
+    cloud = Cloud()
+    with new_device(browser, cloud, BASE) as ctx, browser.new_context(**phone_options) as mobile:
+        mobile.route("https://**/*", lambda route: route.abort())
+        for device in (ctx, mobile):
+            device.add_init_script(FAKE_SB)
+        board = board_page(ctx, BASE, "kostya", "s1")
+        board.evaluate("localStorage.setItem('teacher:settings:v1', JSON.stringify({sessionBind:'tab'}))")
+        assert board.evaluate("StudentMemory.bindMode()") == "tab"
+        tab = popup(board, False)
+        window = popup(board, True)
+        phone = mobile.new_page()
+        pair_phone(phone, board)
+        banks = (tab, window, phone)
+        for bank in banks:
+            open_trainer(bank, "oge9", "oge9.html", pick=False)
+        frame = tab.frame(url=BASE + "/oge9.html")
+        mode, total, key = frame.evaluate("""() => {
+            const m = ALL_MODES.find(m => m.fipiList?.length >= 3);
+            return [m.id, m.fipiList.length, TaskKey.fromTask('oge9', m.fipiList[0])];
+        }""")
+        selector = f'#modesGrid [data-id="{mode}"] .fipi-count'
+
+        def counts(done, pages=banks):
+            for page in pages:
+                label = page.frame_locator("#bpIframe").locator(selector)
+                if done is None:
+                    expect(label).not_to_contain_text("Решено", timeout=12000)
+                else:
+                    expect(label).to_contain_text(f"Решено {done} из {total}", timeout=12000)
+
+        counts(None)
+        board.locator('#smBar [data-sm="expand"]').click()
+        board.locator('#smBar [data-sm="start"][data-id="s1"]').click()
+        counts(0)
+        board.evaluate("key => StudentMemory.record(key, 'bad', {source:'board'})", key)
+        counts(0)
+        board.evaluate("key => StudentMemory.record(key, 'ok', {source:'board'})", key)
+        counts(1)
+        # Длинная история приходит на телефон частями, включая решённое задание в последней.
+        board.evaluate("""key => {
+            const row = {event:'board', at:new Date().toISOString()};
+            const rows = Array.from({length:1800}, (_, i) =>
+                ({...row, id:i, task_key:'fipi:oge:TEST' + i}));
+            rows.push({...row, id:'solved', event:'ok', task_key:key});
+            return StudentMemory.loadLog('s1', rows);
+        }""", key)
+        phone.wait_for_function("""() => {
+            const mem = document.getElementById('bpIframe').mathhBankMemory();
+            return mem.summary('fipi:oge:TEST1799')?.board?.n === 1;
+        }""")
+        counts(1)
+        assert not R["rejected"]
+        # Берём именно задание банка и проверяем общие пути добавления и проверки на доске.
+        window.evaluate("() => __boardPanel.openTrainer('oge21','oge_part2.html?n=21','ОГЭ №21')")
+        task = window.frame_locator("#bpIframe")
+        expect(task.locator("#protoList")).to_be_visible(timeout=12000)
+        window.frame(url=BASE + "/oge_part2.html?n=21").evaluate("openTask(21,'21.fipi.2C9FFA')")
+        expect(window.locator("#bpMem")).to_contain_text("Костя")
+        window.locator("#bpAddBtn").click()
+        wait_count(board, 1)
+        expect(window.locator("#bpMem")).to_contain_text("на доске", timeout=12000)
+        board.evaluate("""() => { const card = getCurrentBoard().objects.find(o => o.tkey === 'fipi:oge:2C9FFA');
+            commitTaskState(card, {res:'ok', tries:1}); }""")
+        expect(window.locator("#bpMem")).to_contain_text("верно", timeout=12000)
+        assert board.evaluate("StudentMemory.summary('fipi:oge:2C9FFA').ok.n") == 1
+        board.evaluate("StudentMemory.start({id:'s2',name:'Лера'})")
+        counts(0, (tab, phone))
+        expect(window.locator("#bpMem")).to_contain_text("Лера", timeout=12000)
+        # Другая доска в том же браузере не должна подменить ученика этой панели.
+        other = board_page(ctx, BASE, "lera", "s2")
+        other.evaluate("StudentMemory.start({id:'s1',name:'Костя'})")
+        other_tab = popup(other, False)
+        open_trainer(other_tab, "oge9", "oge9.html", pick=False)
+        other.evaluate("key => StudentMemory.record(key, 'ok', {source:'board'})", key)
+        counts(1, (other_tab,))
+        counts(0, (tab, phone))
+        board.evaluate("StudentMemory.end({report:false})")
+        counts(None, (tab, phone))
+        expect(window.locator("#bpMem")).to_be_hidden(timeout=12000)
+        counts(1, (other_tab,))
+        assert phone.evaluate("StudentMemory.current()") is None
+        assert phone.evaluate("Object.keys(localStorage).filter(k => k.startsWith('studentMem:log:'))") == []
+
+
 def main():
     STATE.update(db=json.dumps(fresh_db()), offline=False)
     handler = partial(QuietHandler, directory=str(Path(__file__).parent))
@@ -265,6 +358,11 @@ def main():
             browser.close()
         finally:
             srv.shutdown()
+        with chdir(Path(__file__).parent), servers():
+            for engine in (pw.chromium, pw.webkit):
+                with engine.launch() as browser:
+                    check_preopened_bank(browser, pw.devices["iPhone 13"])
+                    print(engine.name, "— банк до начала урока во вкладке, окне и на телефоне: готово", flush=True)
     print("Все проверки прошли — готово")
 
 
