@@ -21,6 +21,7 @@
     if (layout.minus) extras.push('-');
     if (layout.decimal) extras.push(',');
     extras.push(...layout.extras);
-    return { extras, checkLabel: 'Ввод', onCheck: check, onPress: press };
+    const extendedMath = location.pathname.endsWith('/oge_part2.html') && input.matches('.answer-input');
+    return { extras, extendedMath, checkLabel: 'Ввод', onCheck: check, onPress: press };
   });
 })();
