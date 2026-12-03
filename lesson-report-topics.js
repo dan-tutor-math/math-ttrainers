@@ -101,5 +101,78 @@
     return school[grade].map(name => ({ id:'math:school:' + grade + ':' + name, label:name, name }));
   }
 
-  window.LessonReportTopics = { exams, school, examTopics, schoolTopics };
+  const catalogUrl = new URL('catalog-index.json', document.currentScript.src);
+  let bankIndex;
+  function bankPositions(keys){
+    // На старых досках и у карточек русского языка иногда есть только ключ задания.
+    if (!bankIndex) bankIndex = fetch(catalogUrl).then(async response => {
+      if (!response.ok) throw Error('Не удалось загрузить каталог заданий');
+      const index = new Map();
+      function add(key, position){
+        if (!index.has(key)) index.set(key, []);
+        index.get(key).push(position);
+      }
+      for (const [group, row] of Object.entries(await response.json())){
+        const [page, number] = group.split('|');
+        const exam = keys.examOf(page);
+        for (const proto of row.protos){
+          const position = { page, n:Number(number) || null, proto:proto.id };
+          add('gen:' + page + ':' + proto.id, position);
+          for (const id of proto.fipi || []) if (id) add(('fipi:' + exam + ':' + id).toLowerCase(), position);
+        }
+      }
+      return index;
+    }).catch(error => { bankIndex = null; throw error; });
+    return bankIndex;
+  }
+
+  async function bankTopics(items, load){
+    if (!items.length) return [];
+    const [keys, spec] = await Promise.all([load('TaskKey', 'task-key.js'), load('ExamSpec', 'exam-spec.js')]);
+    const result = new Map();
+    async function positions(rawPage, rawN, mode){
+      const page = keys.canonPage(rawPage);
+      if (!page || !keys.examOf(page)) return [];
+      const alias = /^(?:ege|egeb|oge|soc|soce|eng|phys|inf|rus|ruse)(\d+)$/.exec(rawPage);
+      const n = Number(rawN || alias?.[1] || /^(\d+)\./.exec(mode)?.[1]);
+      const slot = spec.find(page, n);
+      if (!slot) return [];
+      let exam = slot.exam, from, to;
+      if (page === 'oge15_18'){
+        from = n >= 15 && n <= 18 ? n : Number(/^(?:demo|random)(1[5-8])$/.exec(mode)?.[1]);
+        if (mode === 'grid' || mode.startsWith('fipi18_')) from = 18;
+        if (!from && mode) from = (await load('GEOM_KINDS', 'oge15_18-kinds.js')).byId[mode]?.n;
+      } else if (page === 'oge1_5'){
+        from = n >= 1 && n <= 5 ? n : Number(/_t([1-5])$/.exec(mode)?.[1]);
+      } else {
+        const label = /№(\d+)(?:[–-](\d+))?/.exec(slot.label);
+        if (!label) return [];
+        from = Number(label[1]); to = Number(label[2] || from);
+        if (exam === 'eng_oge' && slot.part === 2) exam = 'eng_oge_oral';
+      }
+      if (!from) return [];
+      return examTopics(exam).slice(from - 1, to || from);
+    }
+    for (const item of items){
+      const [source, keyPage, keyMode] = item.key.split(':');
+      const page = item.page || (source === 'gen' || source === 'recipe' ? keyPage : '');
+      const proto = item.proto || item.recipe?.snap?.curMode || (source === 'gen' ? keyMode : '') || '';
+      let topics = await positions(page, item.n, proto);
+      if (!topics.length && (source === 'fipi' || source === 'gen' && keys.examOf(page))){
+        const lookup = source === 'fipi' ? item.key.toLowerCase() : item.key;
+        const matches = (await bankPositions(keys)).get(lookup) || [];
+        const candidates = matches.filter(m => !page || keys.canonPage(page) === m.page);
+        const groups = await Promise.all(candidates.map(m => positions(m.page, m.n, m.proto)));
+        // Один и тот же идентификатор бывает в разных номерах. Без привязки к номеру не приписываем лишнего.
+        if (groups.length && groups.every(g => g.map(t => t.id).join() === groups[0].map(t => t.id).join())) topics = groups[0];
+      }
+      for (const topic of topics){
+        const old = result.get(topic.id);
+        if (!old || item.solved) result.set(topic.id, { ...topic, solved:!!item.solved });
+      }
+    }
+    return [...result.values()];
+  }
+
+  window.LessonReportTopics = { exams, school, examTopics, schoolTopics, bankTopics };
 })();

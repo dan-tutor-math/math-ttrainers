@@ -15,11 +15,11 @@
   const reportDate = report => (report.dateOnly ? dayFormat : dateFormat).format(report.startedAt);
   const scoped = owner => prefix + owner + ':';
   const keyFor = c => scoped(c.owner) + 'report:' + c.studentId + ':' + (c.reportId || c.startedAt);
-  const lessonKey = c => scoped(c.owner) + 'lesson:' + c.studentId + ':' + (c.reportId || c.startedAt);
+  const lessonKey = c => StudentMemory.reportLessonKey(c);
   const topicPrefix = owner => scoped(owner) + 'topic:';
   const ownKey = (owner, topic) => topicPrefix(owner) + encodeURIComponent(topic.id);
 
-  let active = null, dock = null, panel = null, offers = null, topicsLoad = null, opening = 0;
+  let active = null, dock = null, panel = null, offers = null, opening = 0;
   const pending = new Map();
 
   const style = document.createElement('link');
@@ -47,16 +47,74 @@
     return { ...context, topics:[], note:'', rating:null, ratingScale:5, savedAt:null };
   }
 
-  function loadTopics(){
-    if (window.LessonReportTopics) return Promise.resolve(window.LessonReportTopics);
-    if (!topicsLoad) topicsLoad = new Promise((resolve, reject) => {
+  const modules = new Map();
+  function loadModule(name, file){
+    if (window[name]) return Promise.resolve(window[name]);
+    if (!modules.has(name)) modules.set(name, new Promise((resolve, reject) => {
       const script = document.createElement('script');
-      script.src = new URL('lesson-report-topics.js', base).href;
-      script.onload = () => resolve(window.LessonReportTopics);
-      script.onerror = () => { topicsLoad = null; script.remove(); reject(new Error()); };
+      script.src = new URL(file, base).href;
+      script.onload = () => resolve(window[name]);
+      script.onerror = () => { modules.delete(name); script.remove(); reject(new Error(file)); };
       document.head.appendChild(script);
+    }));
+    return modules.get(name);
+  }
+  const loadTopics = () => loadModule('LessonReportTopics', 'lesson-report-topics.js');
+  const settingsKey = 'teacher:settings:v1';
+  const includeUnsolved = () => (window.TeacherSettings?.get() || read(settingsKey, {})).reportIncludeUnsolved !== false;
+
+  function visibleBank(report){
+    const all = includeUnsolved();
+    return (report.bankTopics || []).filter(t => all || t.solved);
+  }
+  function reportTopics(report){
+    const topics = new Map((report.topics || []).map(t => [t.id, t]));
+    for (const t of visibleBank(report)) if (!topics.has(t.id)) topics.set(t.id, t);
+    return [...topics.values()];
+  }
+
+  function bankItems(context){
+    if (!context.reportId) return [];
+    return scan(StudentMemory.lessonTaskPrefix(context)).flatMap(batch => Object.values(batch))
+      .filter(item => typeof item?.key === 'string').sort((a,b) => a.at - b.at);
+  }
+
+  const syncing = new Map();
+  async function syncBank(context){
+    if (!context.reportId || !allowed(context)) return;
+    const key = keyFor(context), token = {};
+    syncing.set(key, token);
+    try {
+      const items = bankItems(context);
+      if (!items.length) return;
+      const bankTopics = await (await loadTopics()).bankTopics(items, loadModule);
+      if (!allowed(context) || syncing.get(key) !== token) return;
+      if (!bankTopics.length) return;
+      const stored = read(key);
+      const report = stored || blank(context);
+      const endedAt = report.endedAt || read(lessonKey(context))?.endedAt || null;
+      // Пока загружался каталог, в другой вкладке могли решить ещё один номер или дописать комментарий.
+      const merged = new Map((report.bankTopics || []).map(t => [t.id, t]));
+      for (const t of bankTopics) if (!merged.get(t.id)?.solved) merged.set(t.id, t);
+      const savedAt = report.savedAt || (endedAt && !report.topics?.length && !report.note && !report.rating ? endedAt : null);
+      const next = { ...report, endedAt, bankTopics:[...merged.values()], savedAt };
+      const ok = JSON.stringify(next) === JSON.stringify(stored) || write(key, next);
+      if (active?.key === key){
+        active.report = next;
+        active.storageError = !ok;
+        if (!active.minimized) renderSelected();
+      }
+      if (pending.has(key)) renderOffers();
+    } finally {
+      if (syncing.get(key) === token) syncing.delete(key);
+    }
+  }
+
+  function refreshBank(context){
+    syncBank(context).catch(() => {
+      if (active?.key === keyFor(context) && !active.minimized)
+        panel.querySelector('.lr-status').textContent = 'Не удалось прочитать номера из банка. Откройте отчёт ещё раз.';
     });
-    return topicsLoad;
   }
 
   function sessionAllowed(){
@@ -131,6 +189,7 @@
     // Урок можно выбрать в «Работах», даже если преподаватель закрыл предложение отчёта.
     write(lessonKey(context), context);
     if (stored && !stored.endedAt) write(key, { ...stored, endedAt });
+    refreshBank(context);
     if (active?.key === key) {
       active.report.endedAt = endedAt;
       render();
@@ -232,6 +291,8 @@
     pending.delete(key);
     renderOffers();
     render();
+    refreshBank(context);
+    settingsForReport(context);
     panel.querySelector('#lrTitle').focus({ preventScroll:true });
     try {
       const topics = await loadTopics();
@@ -296,7 +357,7 @@
 
   function topicSummary(row){
     const parts = [], exams = new Map();
-    for (const topic of row.topics || []){
+    for (const topic of reportTopics(row)){
       const label = topic.label || topic.name || '';
       const numbered = topic.exam && label.match(/^(.+?)\s*№\s*(\d+)$/);
       if (numbered){
@@ -354,7 +415,9 @@
     box.innerHTML = '<header class="lr-head"><div><h2 id="lrTitle" tabindex="-1">Отчёт об уроке</h2><p class="lr-meta"></p></div>' +
       controls() + '</header>' +
       '<form class="lr-form"><div class="lr-body"><section class="lr-recent" aria-label="История занятий"></section>' +
-      '<h3 class="lr-current-title">Это занятие</h3><div class="lr-selected"></div>' +
+      '<h3 class="lr-current-title">Это занятие</h3><div class="lr-bank"><div class="lr-bank-numbers" aria-live="polite"></div>' +
+      '<label><input type="checkbox" name="includeUnsolved"> Включать нерешённые задания в отчёты</label></div>' +
+      '<div class="lr-selected"></div>' +
       '<div class="lr-tabs" role="group" aria-label="Источник тем">' +
       '<button type="button" data-lr="tab" data-tab="exam">Экзамены</button>' +
       '<button type="button" data-lr="tab" data-tab="school">По классам</button>' +
@@ -457,6 +520,19 @@
 
   function renderSelected(){
     const { report, storageError } = active;
+    const bank = visibleBank(report);
+    panel.querySelector('[name="includeUnsolved"]').checked = includeUnsolved();
+    const numbers = panel.querySelector('.lr-bank-numbers');
+    numbers.hidden = !bank.length;
+    const solved = bank.filter(t => t.solved);
+    const unsolved = bank.filter(t => !t.solved);
+    numbers.replaceChildren();
+    for (const [label, topics] of [['Решены', solved], ['Без верного ответа', unsolved]]){
+      if (!topics.length) continue;
+      const line = document.createElement('div');
+      line.textContent = label + ' · ' + topicSummary({ topics });
+      numbers.append(line);
+    }
     const area = panel.querySelector('.lr-selected');
     area.innerHTML = report.topics.length ? '<div class="lr-chips">' + report.topics.map(topic => {
       const label = esc(topic.label), id = esc(topic.id);
@@ -468,7 +544,7 @@
     }).join('') + '</div>' : '';
     renderRating(report);
     const save = panel.querySelector('.lr-save');
-    save.disabled = !report.topics.length && !report.rating;
+    save.disabled = !reportTopics(report).length && !report.rating;
     const status = panel.querySelector('.lr-status');
     status.textContent = storageError ? 'Не удалось сохранить в браузере. Повторите попытку.' :
       report.savedAt ? 'Отчёт сохранён' : report.topics.length || report.note || report.rating ? 'Черновик' : '';
@@ -560,8 +636,53 @@
     Array.from(panel.querySelectorAll('[data-lr="choose"]')).find(item => item.dataset.topic === id)?.focus({ preventScroll:true });
   }
 
+  let watchingSettings = false;
+  function watchSettings(){
+    if (watchingSettings || !window.TeacherSettings) return;
+    watchingSettings = true;
+    let previous = includeUnsolved();
+    TeacherSettings.onChange(() => {
+      const next = includeUnsolved();
+      if (next !== previous) { previous = next; refreshSettings(); }
+    });
+  }
+  function refreshSettings(){
+    if (active && !active.minimized && allowed(active.report)) { renderSelected(); renderRecent(); }
+    window.dispatchEvent(new Event('lessonreportsettingschange'));
+  }
+  watchSettings();
+
+  let settingsOwner, settingsReady;
+  function settingsForReport(context){
+    if (settingsReady && settingsOwner === context.owner) return settingsReady;
+    settingsOwner = context.owner;
+    settingsReady = Promise.all([
+      loadModule('TeacherSettings', 'teacher-settings.js'), loadModule('CabinetCloud', 'cabinet-cloud.js')
+    ]).then(async ([settings]) => {
+      if (!allowed(context)) return;
+      watchSettings();
+      await settings.load({ owner:context.owner, reportOnly:true });
+      return settings;
+    }).catch(() => { settingsReady = null; });
+    return settingsReady;
+  }
+
+  async function setIncludeUnsolved(value, context){
+    try {
+      const settings = await settingsForReport(context);
+      if (!allowed(context)) return;
+      await settings.set({ reportIncludeUnsolved:value });
+    } catch (e) {
+      if (active?.key === keyFor(context) && !active.minimized)
+        panel.querySelector('.lr-status').textContent = 'Не удалось сохранить настройку на сервере.';
+    }
+  }
   function handleChange(event){
     if (!active || !allowed(active.report)) return;
+    if (event.target.name === 'includeUnsolved'){
+      setIncludeUnsolved(event.target.checked, active.report);
+      return;
+    }
     if (event.target.name === 'ratingScale') {
       const ratingScale = Number(event.target.value);
       updateReport(report => {
@@ -605,7 +726,7 @@
         field.value = active.customText = '';
         renderResults(true);
       }
-    } else if (active.report.topics.length || active.report.rating) {
+    } else if (reportTopics(active.report).length || active.report.rating) {
       updateReport(report => ({ ...report, note:report.note.trim(), savedAt:Date.now() }));
     }
   }
@@ -615,14 +736,14 @@
     function render(){
       if (!allowed({ owner })) { box.replaceChildren(); return; }
       const reports = scan(prefixForStudent)
-        .filter(report => report.topics.length || report.note.trim() || report.rating)
+        .filter(report => report.bankTopics?.length || report.topics?.length || report.note?.trim() || report.rating)
         .sort((a, b) => b.startedAt - a.startedAt);
       const selectedKey = document.activeElement?.dataset.reportKey;
       const trigger = active?.trigger;
       const triggerKey = trigger && box.contains(trigger) ? trigger.dataset.reportKey : null;
       box.innerHTML = '<section class="memory lr-history" aria-label="Отчёты об уроках"><div class="mhead"><b>Отчёты об уроках</b></div>' +
         (reports.length ? reports.map(report => {
-          const summary = report.topics.map(topic => topic.label);
+          const summary = reportTopics(report).map(topic => topic.label);
           if (report.rating) summary.push('Оценка ' + report.rating + '/' + report.ratingScale);
           return '<div class="lr-history-row"><div><time datetime="' +
             new Date(report.startedAt).toISOString() + '">' + esc(reportDate(report)) + '</time>' +
@@ -650,17 +771,46 @@
     window.addEventListener(changed, onChange);
     window.addEventListener('storage', onChange);
     window.addEventListener('lessonreportownerchange', render);
+    window.addEventListener('lessonreportsettingschange', render);
+    const taskKeys = new Set(Object.keys(localStorage)
+      .filter(k => k.startsWith('lessonTask:' + owner + ':' + student.id + ':'))
+      .map(k => k.slice(0, k.lastIndexOf(':') + 1)));
+    for (const row of scan(scoped(owner) + 'lesson:' + student.id + ':')){
+      if (row.endedAt && taskKeys.has(StudentMemory.lessonTaskPrefix(row)) && !read(keyFor(row))?.bankTopics)
+        refreshBank(row);
+    }
     render();
     return () => {
       box.removeEventListener('click', onClick);
       window.removeEventListener(changed, onChange);
       window.removeEventListener('storage', onChange);
       window.removeEventListener('lessonreportownerchange', render);
+      window.removeEventListener('lessonreportsettingschange', render);
     };
   }
 
+  function tasksChanged(key){
+    if (active?.report.reportId && key?.startsWith(StudentMemory.lessonTaskPrefix(active.report))) refreshBank(active.report);
+  }
+  window.addEventListener('lessontaskchange', event => tasksChanged(event.detail));
   window.addEventListener('storage', event => {
-    if (!active || active.minimized || !allowed(active.report) || event.key === active.key) return;
+    if (event.key === settingsKey && !watchingSettings) refreshSettings();
+    if (!active || !allowed(active.report)) return;
+    tasksChanged(event.key);
+    if (event.key === active.key){
+      const report = read(active.key);
+      if (report){
+        active.report = report;
+        if (!active.minimized){
+          panel.querySelector('[name="note"]').value = report.note;
+          renderSelected();
+          renderResults(true);
+          renderMeta();
+        }
+      }
+      return;
+    }
+    if (active.minimized) return;
     const { owner, studentId } = active.report;
     if (event.key === null || event.key.startsWith(scoped(owner) + 'report:' + studentId + ':')) renderRecent();
   });
@@ -668,7 +818,8 @@
   // На карточке занятия нужен последний сохранённый отчёт до его начала.
   function previousScheduled(owner, studentId, lesson){
     if (!allowed({owner}) || !studentId) return null;
-    return recentReports({owner,studentId,lessonId:lesson.id,startedAt:scheduledTimes(lesson).startedAt})[0] || null;
+    const row = recentReports({owner,studentId,lessonId:lesson.id,startedAt:scheduledTimes(lesson).startedAt})[0];
+    return row ? { ...row, topics:reportTopics(row) } : null;
   }
   // Для сетки досок читаем историю аккаунта одним проходом, даже когда у ученика несколько досок.
   function savedByStudent(owner){
@@ -683,7 +834,7 @@
       if (seen.has(key)) continue;
       seen.add(key);
       if (!groups.has(row.studentId)) groups.set(row.studentId, []);
-      groups.get(row.studentId).push(row);
+      groups.get(row.studentId).push({ ...row, topics:reportTopics(row) });
     }
     return groups;
   }

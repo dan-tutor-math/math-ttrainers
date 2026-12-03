@@ -253,9 +253,22 @@
     return reportsLoad;
   }
 
+  function lessonTaskPrefix(context){
+    return 'lessonTask:' + context.owner + ':' + context.studentId + ':' + context.reportId + ':';
+  }
+
+  const reportLessonKey = c => 'lessonReports:v1:' + c.owner + ':lesson:' + c.studentId + ':' + (c.reportId || c.startedAt);
+
   function offerReport(context, endedAt){
-    if (context && endedAt - context.startedAt > 10000) {
-      loadReports().then(reports => reports.offer({ ...context, endedAt })).catch(() => {});
+    if (!context || isFollower() || context.owner !== reportOwner()) return;
+    if (endedAt - context.startedAt <= 10000 && !allKeys().some(k => k.startsWith(lessonTaskPrefix(context)))) return;
+    const finished = { ...context, endedAt };
+    if (window.LessonReports) window.LessonReports.offer(finished);
+    else {
+      // Даже при немедленном закрытии вкладки кабинет найдёт занятие и его журнал.
+      const key = reportLessonKey(context), previous = parse(lsGet(key), null);
+      if (!previous?.endedAt) lsSet(key, JSON.stringify({ ...previous, ...finished, lessonId:context.lessonId || previous?.lessonId || null }));
+      loadReports().then(reports => reports.offer(finished)).catch(() => {});
     }
   }
   function handoffUrl(url, opts){
@@ -582,17 +595,19 @@
     const gen = opts.recipe;
     const sig = homeworkSignature(opts.task || gen?.snap?.curTask || gen?.snap?.P || gen?.snap?.task || opts.answer);
     const instance = key.startsWith('fipi:') ? key : key + '|' + (sig || opts.objectId || '');
-    const prefix = 'lessonTask:' + owner + ':' + s.student.id + ':' + s.reportId + ':';
+    const prefix = lessonTaskPrefix({ owner, studentId:s.student.id, reportId:s.reportId });
     // У каждой вкладки свой небольшой список — одновременная запись из двух
     // тренажёров не затирает соседние задания и не плодит ключ на каждый пример.
     const storageKey = prefix + ME;
     const batch = parse(lsGet(storageKey), {});
     const old = batch[instance];
-    if (old && (old.worked || event === 'board')) return;
+    if (old && (old.solved || event === 'board' || old.worked && event !== 'ok')) return;
     lastLessonAt = Math.max(Date.now(), lastLessonAt + 0.001);
-    const item = { instance, key, sig, answerSig:homeworkSignature(opts.answer), at:old?.at || lastLessonAt, worked:event !== 'board',
-      page:gen?.tid || opts.page || '', proto:opts.proto || gen?.at?.proto || '',
-      n:opts.n ?? gen?.n ?? gen?.at?.n ?? null };
+    const item = { ...old, instance, key, sig:sig || old?.sig || '', answerSig:homeworkSignature(opts.answer) || old?.answerSig || '',
+      at:old?.at || lastLessonAt, worked:event !== 'board', solved:event === 'ok',
+      page:gen?.tid || opts.page || old?.page || '',
+      proto:opts.proto || gen?.at?.proto || gen?.snap?.curTask?.genKind || gen?.snap?.curMode || old?.proto || '',
+      n:opts.n ?? gen?.n ?? gen?.at?.n ?? (opts.source === 'trainer' ? window.__examNav?.n?.() : null) ?? old?.n ?? null };
     // У обычных (внеэкзаменационных) тренажёров каталог может отсутствовать.
     // Для них достаточно настроек штатной кнопки «Ещё такое же».
     if (gen && !key.startsWith('fipi:')){
@@ -606,6 +621,9 @@
     }
     batch[instance] = item;
     if (!lsSet(storageKey, JSON.stringify(batch))) lsSet(prefix + 'partial', 'true');
+    else {
+      (topWin() || window).dispatchEvent(new CustomEvent('lessontaskchange', { detail:storageKey }));
+    }
   }
 
   // У старых строк src_ref содержит только доску. Их нельзя приписать отдельному примеру.
@@ -1405,7 +1423,7 @@
 
   window.StudentMemory = {
     current, groups, start, end, askEnd, sessionHint, pause, record, recordTask, recordAttempt, summary, kindSummary, keys, logState, forget, fetchLog, loadLog,
-    reportContext, reportOwner, offerReport, homeworkSignature, lessonAnswer,
+    reportContext, reportOwner, offerReport, reportLessonKey, lessonTaskPrefix, homeworkSignature, lessonAnswer,
     rememberBoardRecipe(obj, event){
       if (isFollower() || !current() || !obj.gen?.tid && !obj.task) return null;
       const key = obj.gen?.tid ? 'recipe:' + obj.gen.tid : 'manual:' + obj.id;

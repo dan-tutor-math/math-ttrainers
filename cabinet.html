@@ -453,6 +453,7 @@ html[data-theme="dark"]{--cab-window:#232940;}
           <div class="hint">На главной сессия уже идёт, а сверху висит «Отменить» — до первого нажатия на что-нибудь другое. Он закончит сессию и вернёт в кабинет.</div>
           <label class="chk"><input type="checkbox" id="setBoardNewTab" aria-describedby="setBoardHint"> Открывать доску в новой вкладке</label>
           <div class="hint" id="setBoardHint"></div>
+          <label class="chk"><input type="checkbox" id="setReportUnsolved"> Включать нерешённые задания в отчёты</label>
         </div>
         <div class="set-group">
           <h3>Подписи заданий</h3>
@@ -1156,6 +1157,7 @@ function paintSettings(){
   $('setBoardHint').textContent = s.sessionBind === 'tab'
     ? 'Если идёт сессия, она перейдёт в новую вкладку, а здесь закончится'
     : 'В режиме «Весь браузер» сессия продолжится в обеих вкладках.';
+  $('setReportUnsolved').checked = s.reportIncludeUnsolved;
   $('setDates').checked = s.labelDates;
   $('setCount').checked = s.labelCount;
   const custom = [45, 60, 90].indexOf(s.lessonMin) < 0 || $('segMin').dataset.custom === '1';
@@ -1186,6 +1188,7 @@ async function renderSettings(){
     }));
     $('setGoHome').addEventListener('change', e => save({ sessionGoHome: e.target.checked }));
     $('setBoardNewTab').addEventListener('change', e => save({ boardNewTab: e.target.checked }));
+    $('setReportUnsolved').addEventListener('change', e => save({ reportIncludeUnsolved: e.target.checked }));
     $('setDates').addEventListener('change', e => save({ labelDates: e.target.checked }));
     document.querySelectorAll('#fmtNames input').forEach(inp => inp.addEventListener('change', () => {
       const fl = Object.assign({}, TS.get().formatLabels);

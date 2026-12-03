@@ -134,7 +134,7 @@ def run():
         }""")
         pg.clock.set_fixed_time(now + timedelta(seconds=12))
         pg.evaluate("StudentMemory.end()")
-        pg.get_by_role("button", name="Заполнить отчёт").click()
+        pg.get_by_role("button", name="Открыть отчёт").click()
         with ctx.expect_page() as popup:
             pg.get_by_role("button", name="Составить домашнее задание").click()
         ed = popup.value

@@ -34,7 +34,7 @@
 (function(){
   const LS_KEY = 'teacher:settings:v1';
   const FORMAT_LABELS = { single: 'Индивидуальное', pair: 'Пара', group: 'Группа', semi: 'Полупараллелка' };
-  const DEFAULTS = { sessionBind: 'browser', sessionGoHome: false, boardNewTab: false, labels: 'show', labelDates: true, labelCount: true, lessonMin: 60,
+  const DEFAULTS = { sessionBind: 'browser', sessionGoHome: false, boardNewTab: false, reportIncludeUnsolved: true, labels: 'show', labelDates: true, labelCount: true, lessonMin: 60,
                      formatLabels: Object.assign({}, FORMAT_LABELS),
                      pay: { skipRule: 'free', outside: 'free', trackSingleDebt: true, remindLeft: 1, remindDays: 3, flags: [], monthMode: 'x4' },
                      incomeGroups: [], cabinetPalette: null };
@@ -47,6 +47,7 @@
     if (!raw || typeof raw !== 'object') return o;
     if (raw.sessionBind === 'tab' || raw.sessionBind === 'browser') o.sessionBind = raw.sessionBind;
     if (typeof raw.sessionGoHome === 'boolean') o.sessionGoHome = raw.sessionGoHome;
+    if (typeof raw.reportIncludeUnsolved === 'boolean') o.reportIncludeUnsolved = raw.reportIncludeUnsolved;
     if (typeof raw.boardNewTab === 'boolean') o.boardNewTab = raw.boardNewTab;
     if (['show', 'off', 'hide_solved'].indexOf(raw.labels) >= 0) o.labels = raw.labels;
     if (typeof raw.labelDates === 'boolean') o.labelDates = raw.labelDates;
@@ -159,13 +160,21 @@
   function get(){ if (!cur) cur = readLocal(); return Object.assign({}, cur); }
 
   // подтянуть с сервера; нет входа или связи — остаётся локальная копия
-  async function load(){
+  async function load(options){
     const C = window.CabinetCloud;
-    get();
-    if (!C) return cur;
+    const before = get();
+    if (!C) return before;
     try {
-      const remote = await C.getSettings();
-      if (remote) { cur = normalize(remote); writeLocal(cur); emit(); }
+      const remote = await C.getSettings(options?.owner);
+      if (options?.reportOnly){
+        // На доске загрузка флажка не должна менять привязку уже начатой сессии.
+        if (window.StudentMemory?.reportOwner() !== options.owner ||
+            get().reportIncludeUnsolved !== before.reportIncludeUnsolved) return get();
+        cur = { ...get(), reportIncludeUnsolved:normalize(remote).reportIncludeUnsolved };
+      } else if (remote) cur = normalize(remote);
+      else cur = { ...get(), reportIncludeUnsolved:DEFAULTS.reportIncludeUnsolved };
+      writeLocal(cur);
+      emit();
     } catch (e) { /* копия достаточна */ }
     return get();
   }
@@ -180,7 +189,7 @@
     emit();
     const C = window.CabinetCloud;
     if (!C) return Promise.resolve(false);
-    const snap = Object.assign({}, cur);
+    const snap = Object.fromEntries(Object.keys(patch).filter(key => key in cur).map(key => [key, cur[key]]));
     // по очереди: быстрые щелчки не должны обогнать друг друга на сервере
     saving = saving.catch(() => {}).then(() => C.saveSettings(snap)).then(() => true);
     return saving;

@@ -378,3 +378,8 @@ html[data-fx="full"] :is(.lr-panel, .lr-offer) {
 @media print {
   .lr-dock { display: none; }
 }
+
+.lr-bank { display: grid; gap: 5px; }
+.lr-bank label { display: flex; align-items: center; gap: 7px; color: var(--lr-ink); font-size: 13px; cursor: pointer; }
+.lr-bank input { margin: 0; accent-color: var(--lr-accent); }
+.lr-bank-numbers { margin: 0; color: var(--lr-ink); font-size: 13px; font-weight: 650; }
