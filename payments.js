@@ -284,7 +284,7 @@
     const [rates, pays, ls, les, pm] = await Promise.all([
       all(() => c.from('student_rates').select(RATE_COLS).order('valid_from', { ascending: true })),
       all(() => c.from('payments').select(PAY_COLS).order('paid_on', { ascending: true })),
-      all(() => c.from('lesson_students').select('id, lesson_id, student_id, status, ' + PAY_LS).order('id', { ascending: true })),
+      all(() => c.from('lesson_students').select('id, lesson_id, student_id, guest_name, status, ' + PAY_LS).order('id', { ascending: true })),
       all(() => c.from('lessons').select(LES_COLS).order('day', { ascending: true })),
       modes(),
     ]);
@@ -348,12 +348,20 @@
     if (o.payer) o.payer = o.payer.slice(0, 80);
     return o;
   }
-  const addPayment = f => run(need().from('payments').insert(cleanPay(f)).select(PAY_COLS).single());
+  async function writePayment(query){
+    const result=await run(query);
+    // Уведомляем другие представления только после подтверждения записи сервером.
+    const change='mathh:payments-changed';
+    try { localStorage.setItem(change, JSON.stringify([Date.now(),Math.random()])); } catch {}
+    window.dispatchEvent(new Event(change));
+    return result;
+  }
+  const addPayment = f => writePayment(need().from('payments').insert(cleanPay(f)).select(PAY_COLS).single());
   // Конфликт по занятию откатывает весь INSERT за период.
-  const addPayments = records => run(need().from('payments').insert(
+  const addPayments = records => writePayment(need().from('payments').insert(
     records.map(record=>record.id ? {...cleanPay(record),id:record.id} : cleanPay(record)), {defaultToNull:false}));
-  const updatePayment = (id, f) => run(need().from('payments').update(cleanPay(f)).eq('id', id).select(PAY_COLS).single());
-  const deletePayment = id => run(need().from('payments').delete().eq('id', id));
+  const updatePayment = (id, f) => writePayment(need().from('payments').update(cleanPay(f)).eq('id', id).select(PAY_COLS).single());
+  const deletePayment = id => writePayment(need().from('payments').delete().eq('id', id));
   // ставка с даты: та же дата — правим строку (unique student_id + valid_from)
   async function setRate(studentId, f, existing){
     const o = { valid_from: f.valid_from, price: Math.max(0, Number(f.price) || 0), group_price: f.group_price === '' || f.group_price == null ? null : Math.max(0, Number(f.group_price) || 0) };

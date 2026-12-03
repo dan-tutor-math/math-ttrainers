@@ -75,7 +75,7 @@
         link.href = url;
         link.target = '_blank';
         link.rel = 'noopener noreferrer';
-        link.innerHTML = icon(camera) + (session ? 'Позвонить' : 'Открыть звонок');
+        link.innerHTML = icon(camera) + (session || this.hasAttribute('data-day-call') ? 'Позвонить' : 'Открыть звонок');
         if (session) link.title = 'Открыть звонок в новой вкладке';
         this.append(link);
         if (session) return;

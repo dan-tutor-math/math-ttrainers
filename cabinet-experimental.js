@@ -51,7 +51,7 @@
     const account=trigger.dataset.pop==='account';
     pop.setAttribute('aria-label',account?'Аккаунт преподавателя':'Общие настройки');
     pop.innerHTML=account ? '<strong>Преподаватель</strong><p>'+esc(document.getElementById('acctEmail').textContent)+'</p><a href="#/settings">Настройки аккаунта</a><button type="button" data-signout>Выйти</button>' :
-      '<a href="#/student-tools">Таблица учеников</a><a href="#/payments">Оплаты</a><a href="#/settings">Настройки кабинета</a><button type="button" data-look>Оформление</button><a href="cabinet.html#/schedule">Обычный кабинет</a>';
+      '<a href="#/student-tools">Таблица учеников</a><a href="#/settings">Настройки кабинета</a><button type="button" data-look>Оформление</button><a href="cabinet.html#/schedule">Обычный кабинет</a>';
     pop.hidden=false;
     pop.querySelector('a,button')?.focus({preventScroll:true});
   });
@@ -62,12 +62,21 @@
   document.addEventListener('click',e=>{if(!nav.contains(e.target)) closeMenu();});
   document.addEventListener('keydown',e=>{if(e.key==='Escape' && popTrigger){e.preventDefault();closeMenu(true);}});
   document.querySelector('.cab-head').after(nav);
+  for(const [section,current] of [['tabStats','stats'],['tabPayments','payments']]){
+    const heading=document.createElement('header');
+    heading.className='ex-finance-head';
+    heading.innerHTML='<div class="ex-title"><h1>Статистика</h1></div><nav class="ex-finance-switch" aria-label="Статистика и оплаты">'+
+      [['stats','Статистика'],['payments','Оплаты']].map(([view,label])=>'<a href="#/'+view+'"'+(view===current?' aria-current="page"':'')+'>'+label+'</a>').join('')+'</nav>'+
+      (current==='stats'?'<p data-ex-period hidden></p>':'');
+    document.getElementById(section).prepend(heading);
+  }
   const footer=document.createElement('div');
   footer.className='ex-footer';
   footer.innerHTML='<button class="ex-scene-toggle" type="button" aria-expanded="false" aria-controls="exAppearance">'+icon('landscape')+'<span>Пейзаж</span> ⌃</button>'+
-    '<section class="ex-appearance" id="exAppearance" aria-label="Оформление кабинета" hidden><header><strong>Оформление</strong><button type="button" aria-label="Закрыть оформление">×</button></header></section>';
+    '<section class="ex-appearance" id="exAppearance" aria-label="Оформление кабинета" hidden><div class="field-settings-scroll"><header><strong>Оформление</strong><button type="button" aria-label="Закрыть оформление">×</button></header></div></section>';
   document.getElementById('scrMain').after(footer);
   const sceneButton=footer.querySelector('.ex-scene-toggle'), appearancePanel=footer.querySelector('section');
+  const appearanceScroll=appearancePanel.querySelector('.field-settings-scroll');
   const nativeAppearance=document.getElementById('cabAppearance'), appearanceParent=nativeAppearance.parentElement;
   function setAppearance(open,focus=false){
     if(open===!appearancePanel.hidden) return;
@@ -75,8 +84,11 @@
     appearancePanel.hidden=!open;
     sceneButton.setAttribute('aria-expanded',String(open));
     // Переносим готовые настройки с их обработчиками. Тема, область действия и сохранение общие с кабинетом.
-    (open?appearancePanel:appearanceParent).append(nativeAppearance);
-    if(open) appearancePanel.querySelector('button').focus({preventScroll:true});
+    (open?appearanceScroll:appearanceParent).append(nativeAppearance);
+    if(open){
+      appearanceScroll.scrollTop=0;
+      appearancePanel.querySelector('button').focus({preventScroll:true});
+    }
     else if(focus) sceneButton.focus({preventScroll:true});
   }
   sceneButton.onclick=()=>setAppearance(appearancePanel.hidden);
@@ -164,7 +176,7 @@
   function header(view){
     nav.hidden = false;
     document.body.classList.add('ex-signed');
-    const key = ({'planner':'schedule','student-tools':'students'})[view] || view;
+    const key = ({'planner':'schedule','student-tools':'students',payments:'stats'})[view] || view;
     for (const a of nav.querySelectorAll('a')){
       if (a.hash === '#/'+key) a.setAttribute('aria-current','page');
       else a.removeAttribute('aria-current');
@@ -246,8 +258,158 @@
   }
   function lessonDetails(l){
     if(!l) return '';
-    return '<article class="ex-lesson-details"><header class="ex-card-head"><h2>'+esc(lessonName(l))+'</h2><time>'+time(l.start_min)+'</time></header><dl><div><dt>Тема этого занятия</dt><dd>'+esc(topic(l)||'Пока не указана')+'</dd></div>'+summaryReport(l)+'</dl>'+boardAction(l)+peopleLinks(l)+'</article>';
+    return '<article class="ex-lesson-details"><header class="ex-card-head"><h2>'+esc(lessonName(l))+'</h2><time>'+time(l.start_min)+'</time></header><dl><div><dt>Тема этого занятия</dt><dd>'+esc(topic(l)||'Пока не указана')+'</dd></div>'+summaryReport(l)+'</dl>'+
+      boardAction(l)+peopleLinks(l)+'</article>';
   }
+
+  function dayInspector(lesson){
+    if(lesson.is_event) return '<section class="ex-day-inspector"><header class="ex-card-head"><h2>'+esc(lessonName(lesson))+'</h2><time>'+time(lesson.start_min)+'</time></header>'+
+      (lesson.note?'<p>'+esc(lesson.note)+'</p>':'')+(lesson.board_id?boardAction(lesson):'')+'</section>';
+    const pupils=lesson.people.map(p=>model.people.get(p.student_id)).filter(Boolean);
+    const names=lesson.people.map(person=>{
+      const s=model.people.get(person.student_id);
+      return s?'<a href="#/students/'+encodeURIComponent(s.id)+'" title="Открыть карточку ученика">'+esc(s.name)+'</a>':esc(person.guest_name);
+    }).filter(Boolean).join(', ');
+    const calls=pupils.map(s=>'<div class="ex-call">'+(pupils.length>1?'<small>'+esc(s.name)+'</small>':'')+
+      '<cab-student-call data-day-call data-sid="'+esc(s.id)+'" data-name="'+esc(s.name)+'"></cab-student-call>'+
+      (pupils.length>1 && !lesson.board_id && s.boards?.[0]?link(href(s.boards[0]),'Доска ученика'):'')+'</div>').join('');
+    return '<section class="ex-day-inspector">'+(pupils.length && !lesson.is_event?'<div class="ex-packs" aria-live="polite"></div>':'')+
+      '<article class="ex-lesson-details"><header class="ex-card-head"><h2>'+(names || esc(lessonName(lesson)))+'</h2>'+
+      '<button class="ex-topic-toggle" type="button" aria-expanded="false" aria-controls="exDayTopics" aria-label="Темы занятия"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>'+
+      '<time>'+time(lesson.start_min)+'</time></header><dl data-topic-preview></dl>'+
+      '<section id="exDayTopics" hidden><form class="ex-plan-form"><label>Тема этого занятия<input name="title" list="exReportTopics" maxlength="200" autocomplete="off" placeholder="Введите или выберите тему"></label>'+
+      '<datalist id="exReportTopics"></datalist><button class="ex-button" type="submit">Сохранить</button><small role="status"></small></form><div data-previous></div></section>'+
+      '<div class="ex-day-actions">'+boardAction(lesson)+calls+'</div></article></section>';
+  }
+  function positionInspector(){
+    const card=host.querySelector('.ex-day-inspector');
+    const slot=host.querySelector(phoneRoster.matches?'[data-day-inline]':'[data-day-aside]');
+    if(card && slot && card.parentElement!==slot) slot.append(card);
+  }
+  phoneRoster.addEventListener('change',positionInspector);
+
+  function lessonStart(l){return new Date(l.day+'T00:00:00').setMinutes(l.start_min ?? 0);}
+  function pastLesson(student,lesson){
+    const report=LessonReports.previousScheduled(ownerId,student.id,lesson,true);
+    const history=model.pastSlots?.get(student.id) || model.lessons;
+    const before=Math.min(Date.now(),lessonStart(lesson));
+    const previous=history.filter(l=>l.id!==lesson.id && !l.is_event && lessonStart(l)<before &&
+      l.people.some(p=>p.student_id===student.id && p.status==='done')).sort((a,b)=>lessonStart(b)-lessonStart(a))[0];
+    if(previous && previous.id!==report?.lessonId && lessonStart(previous)>(report?.startedAt || 0))
+      return {lesson:previous,history};
+    return {report};
+  }
+  function refreshTopicFields(lesson){
+    const card=host.querySelector('.ex-day-inspector');
+    if(!card || lesson.is_event) return;
+    const closed=card.querySelector('#exDayTopics').hidden;
+    const preview=card.querySelector('[data-topic-preview]'), previous=card.querySelector('[data-previous]');
+    const title=lesson.title?.trim();
+    preview.innerHTML=closed && title?field('Тема этого занятия',title):'';
+    previous.replaceChildren();
+    for(const person of lesson.people){
+      const student=model.people.get(person.student_id);
+      if(!student) continue;
+      const past=pastLesson(student,lesson);
+      const value=past.report?.topics?.map(t=>typeof t==='string'?t:t.label || t.name).filter(Boolean).join(', ');
+      const label='Фактически прошли на прошлом уроке'+(lesson.people.length>1?' · '+student.name:'');
+      if(value && closed) preview.insertAdjacentHTML('beforeend',field(label,value));
+      if(closed) continue;
+      const section=document.createElement('div'), caption=document.createElement('small');
+      caption.textContent=label;
+      section.append(caption);
+      if(past.report || past.lesson){
+        const button=document.createElement('button');
+        button.type='button';button.className='ex-report-link';
+        button.textContent=value || 'Указать пройденную тему';
+        button.onclick=()=>past.report?LessonReports.open(past.report,button):
+          LessonReports.openScheduled(ownerId,student,past.lesson,past.history,button);
+        section.append(button);
+      }else{
+        const message=document.createElement('span');
+        message.textContent='Предыдущего занятия в истории нет';section.append(message);
+      }
+      previous.append(section);
+    }
+    preview.hidden=!preview.childElementCount;
+  }
+  function bindInspector(lesson){
+    positionInspector();
+    if(lesson.is_event) return;
+    const card=host.querySelector('.ex-day-inspector');
+    const toggle=card.querySelector('.ex-topic-toggle'), panel=card.querySelector('#exDayTopics');
+    const form=panel.querySelector('form'), input=form.elements.title;
+    const state=model, account=ownerId;
+    input.value=lesson.title?.trim() || '';
+    const status=form.querySelector('[role=status]');
+    toggle.onclick=async ()=>{
+      panel.hidden=!panel.hidden;
+      toggle.setAttribute('aria-expanded',String(!panel.hidden));
+      refreshTopicFields(lesson);
+      const choices=card.querySelector('datalist');
+      if(panel.hidden || choices.children.length) return;
+      try{
+        const labels=await LessonReports.topicChoices(account);
+        choices.replaceChildren(...labels.map(label=>new Option(label,label)));
+      }catch{status.textContent='Список тем недоступен. Тему можно ввести вручную.';}
+    };
+    form.onsubmit=async event=>{
+      event.preventDefault();
+      const submit=form.querySelector('button');
+      if(submit.disabled) return;
+      submit.disabled=true;input.readOnly=true;
+      try{
+        const result=await SC.updateLesson(lesson.id,{title:input.value.trim()});
+        changedData(account);
+        if(ownerId!==account) return;
+        Schedule.invalidateWeek();
+        lesson.title=result.title;
+        if(state!==model) return;
+        if(!card.isConnected){updateDayTopics({detail:null});return;}
+        panel.hidden=true;toggle.setAttribute('aria-expanded','false');
+        status.textContent='';input.value=lesson.title?.trim() || '';
+        updateDayTopics({detail:null});toggle.focus({preventScroll:true});
+      }catch(error){status.textContent=error.message || 'Не удалось сохранить тему.';}
+      finally{submit.disabled=false;input.readOnly=false;}
+    };
+    refreshTopicFields(lesson);
+  }
+  let packRevision=0;
+  async function fillPacks(lesson){
+    const revision=++packRevision, box=host.querySelector('.ex-day-inspector .ex-packs');
+    if(!box || !lesson) return;
+    const state=model;
+    state.pastSlots ||= new Map();
+    const pupils=[...new Set(lesson.people.map(p=>p.student_id))].map(id=>state.people.get(id)).filter(Boolean);
+    const rows=await Promise.all(pupils.map(async student=>{
+      const url='#/payments/'+encodeURIComponent(student.id);
+      const label=pupils.length>1?'Абонемент · '+student.name:'Абонемент';
+      const heading='<a href="'+esc(url)+'">'+esc(label)+'</a>';
+      try{
+        const account=await cached('account:'+student.id,()=>P.loadStudent(student));
+        state.pastSlots.set(student.id,account.parts.map(row=>row.l));
+        const calc=P.calc({...account,settings:state.settings});
+        const pack=calc.active.filter(p=>!p.pay.archived_at && p.start<=P.today()).at(-1);
+        if(pack){
+          const used=Math.max(0,pack.used);
+          return '<section>'+heading+'<strong>'+esc(P.plural(pack.cap,'занятие','занятия','занятий'))+'</strong>'+
+            '<progress aria-label="Использовано занятий по абонементу" value="'+used+'" max="'+pack.cap+'"></progress>'+
+            '<dl>'+field('Прошло',used+' из '+pack.cap)+field('Осталось',pack.left)+'</dl></section>';
+        }
+        return '<section>'+heading+'<p>'+(calc.mode==='lesson'?'Разовые оплаты':'Нет действующего абонемента')+'</p></section>';
+      }catch{return '<section>'+heading+'<p>Не удалось загрузить оплаты</p></section>';}
+    }));
+    if(box.isConnected && state===model && revision===packRevision){
+      box.innerHTML=rows.join('');
+      refreshTopicFields(lesson);
+    }
+  }
+  function paymentChanged(){
+    invalidate();
+    if(model?.view==='schedule' && model.mode==='day') fillPacks(model.lessons.find(l=>l.id===model.picked));
+  }
+  window.addEventListener('mathh:payments-changed',paymentChanged);
+  window.addEventListener('storage',e=>{if(e.key==='mathh:payments-changed') paymentChanged();});
   function recentIds(){
     try{const ids=JSON.parse(localStorage.getItem('mathh:recent-cabinet-boards:'+ownerId)||'[]');return Array.isArray(ids)?ids:[];}catch{return [];}
   }
@@ -485,6 +647,63 @@
     releaseCatalog=CabinetBoardCatalog.mount(host.querySelector('.ex-board-catalog'),{owner:ownerId,rows:model.boards,
       students:model.students,boardTimes:model.boardTimes,lessons:model.lessons,grade,recent:recentIds(),icon});
   }
+  function dayTopic(lesson){
+    if(lesson.is_event) return lesson.note?.trim() || '';
+    const planned=lesson.title?.trim();
+    if(planned) return planned;
+    model.dayReports ||= LessonReports.savedByStudent(ownerId);
+    const start=new Date(lesson.day+'T00:00:00').setMinutes(lesson.start_min ?? 0);
+    const names=new Set();
+    for(const person of lesson.people){
+      const history=model.dayReports.get(person.student_id) || [];
+      // Сначала берём отчёт именно этого урока, даже если его начали позже времени в расписании.
+      // В остальных случаях прошлому занятию нельзя приписать тему более позднего урока.
+      const own=history.find(r=>r.lessonId===lesson.id && r.topics?.length);
+      const report=own || history.find(r=>r.startedAt<start && r.topics?.length);
+      for(const t of report?.topics || []){
+        const name=typeof t==='string'?t:t?.label || t?.name || CabinetTopicArt.resolve(t)?.name;
+        if(name) names.add(name);
+      }
+    }
+    return [...names].join(', ');
+  }
+  function scheduleSubtitle(lesson,isDay){
+    const subject=isDay?dayTopic(lesson):topic(lesson);
+    if(isDay && !subject) return '';
+    const grades=lesson.people.map(p=>model.people.get(p.student_id)).filter(Boolean).map(grade);
+    return [subject,...new Set(grades)].filter(Boolean).join(' · ');
+  }
+  function dayAttendance(lesson){
+    if(lesson.is_event) return '<span class="ex-status">Событие</span>';
+    const groups=new Map();
+    for(const person of lesson.people){
+      const status=Object.hasOwn(ScheduleRows.ST_NAME,person.status)?person.status:'plan';
+      if(!groups.has(status)) groups.set(status,[]);
+      groups.get(status).push(model.people.get(person.student_id)?.name || person.guest_name);
+    }
+    const badges=[...groups].map(([status,people])=>{
+      const who=groups.size>1?people.filter(Boolean).join(', '):'';
+      const label=[who,ScheduleRows.ST_NAME[status],lesson.id===model.nearest && status==='plan'?'ближайшее занятие':''].filter(Boolean).join(' · ');
+      return '<span class="rw-ic st-'+status+'" role="img" aria-label="'+esc(label)+'" title="'+esc(label)+'">'+ScheduleRows.icon(status)+'</span>';
+    });
+    return '<span class="ex-attendance">'+badges.join('')+'</span>';
+  }
+  function updateDayTopics(event){
+    if(model?.view!=='schedule') return;
+    const key=event.type==='storage'?event.key:event.detail;
+    if(key!==null && !key?.startsWith('lessonReports:v1:'+ownerId+':report:')) return;
+    model.dayReports=null;
+    if(model.mode!=='day') return;
+    for(const row of host.querySelectorAll('.ex-scheduled-row')){
+      const lesson=model.lessons.find(l=>l.id===row.dataset.lesson);
+      const subtitle=row.querySelector('small');
+      if(lesson && subtitle){subtitle.textContent=scheduleSubtitle(lesson,true);subtitle.hidden=!subtitle.textContent;}
+    }
+    const picked=model.lessons.find(l=>l.id===model.picked);
+    if(picked) refreshTopicFields(picked);
+  }
+  window.addEventListener('lessonreportschange',updateDayTopics);
+  window.addEventListener('storage',updateDayTopics);
   function schedule(){
     const mon=model.mon, lessons=model.lessons;
     const isDay=model.mode==='day', day=model.day;
@@ -500,19 +719,20 @@
     }).join('')+'</div>':'';
     const days=(isDay?[day]:weekdays.map((_,i)=>P.addDays(mon,i))).map(day=>{
       const rows=lessons.filter(l=>l.day===day).map(l=>{
-        const meta=[topic(l),...new Set(l.people.map(p=>model.people.get(p.student_id)).filter(Boolean).map(grade).filter(Boolean))].filter(Boolean).join(' · ');
-        const status=l.id===model.nearest?'Ближайшее':lessonStatus(l);
+        const meta=scheduleSubtitle(l,isDay);
+        const status=isDay?dayAttendance(l):'<span class="ex-status">'+esc(l.id===model.nearest?'Ближайшее':lessonStatus(l))+'</span>';
         const row='<button type="button" class="ex-row ex-scheduled-row" data-lesson="'+esc(l.id)+'" aria-pressed="'+(l.id===current?.id)+'"><time>'+time(l.start_min)+'</time>'+
-          (isDay?'<i class="ex-pin" aria-hidden="true"></i>':'')+'<span class="ex-lesson-copy"><strong>'+esc(lessonName(l))+'</strong>'+(meta?'<small>'+esc(meta)+'</small>':'')+
-          '</span><span class="ex-status">'+esc(status)+'</span><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></button>';
-        return '<div class="ex-slot">'+row+'</div>'+(current?.id===l.id?'<div class="ex-inline-lesson">'+lessonDetails(l)+'</div>':'');
+          '<span class="ex-lesson-copy"><strong>'+esc(lessonName(l))+'</strong>'+(meta || isDay?'<small'+(meta?'':' hidden')+'>'+esc(meta)+'</small>':'')+
+          '</span>'+status+'<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></button>';
+        return '<div class="ex-slot">'+row+'</div>'+(current?.id===l.id?(isDay?'<div class="ex-inline-lesson" data-day-inline></div>':'<div class="ex-inline-lesson">'+lessonDetails(l)+'</div>'):'');
       }).join('');
       return '<section class="ex-day"><header><h3>'+esc(date(day,{weekday:'long'}))+'</h3><button data-add="'+day+'" aria-label="Добавить строку на '+esc(pretty(day))+'">＋ Строка</button></header>'+(rows||empty('Занятий нет'))+'</section>';
     }).join('');
     const count=actualLessons(visible), done=count.filter(completed).length;
     const stats=sectionHead(isDay?pretty(day):'Неделя в цифрах')+'<div class="ex-summary"><div><strong>'+count.length+'</strong><small>занятий в расписании</small></div></div><progress value="'+done+'" max="'+Math.max(1,count.length)+'"></progress><dl class="ex-week-totals">'+field('Проведено',done+' из '+count.length)+field('Ещё по плану',count.filter(planned).length)+'</dl>';
     const more='<div class="ex-week-links">'+link('#/stats','Статистика')+link('#/planner/'+day,'Полное расписание')+'</div>';
-    host.innerHTML=heading+split(top+rail+'<div class="ex-scroll ex-schedule-list" data-mode="'+(isDay?'day':'week')+'">'+days+'</div>',tile(stats+lessonDetails(current)+more));
+    host.innerHTML=heading+split(top+rail+'<div class="ex-scroll ex-schedule-list" data-mode="'+(isDay?'day':'week')+'">'+days+'</div>',tile((isDay?'<div data-day-aside>'+ (current?dayInspector(current):'')+'</div>':stats+lessonDetails(current))+more));
+    if(isDay && current){bindInspector(current);fillPacks(current);}
   }
   function addRow(day){
     const dialog=document.createElement('dialog');
@@ -604,6 +824,7 @@
         boards:boardList,tpl:tpls.find(t=>t.is_active)};
       if(view==='schedule'){
         try{model.mode=sessionStorage.getItem('mathh:experimental-week:'+owner)==='day'?'day':'week';}catch{}
+        if(location.hash==='#/schedule/'+day+'/day') model.mode='day';
       }
       const saved=history.state?.expSelection;
       const restoring=saved?.owner===owner && saved.view===view;

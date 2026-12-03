@@ -112,7 +112,7 @@
   const homeGlassKey = key + ':transparency';
   const glassKey = cabinet ? 'mathh:experimental-cabinet:transparency' : homeGlassKey;
   const glassDefault = 47;
-  const glassMax = 65;
+  const glassMax = 85;
   const reducedGlass = matchMedia('(prefers-reduced-transparency: reduce)');
   let glass = glassDefault;
   let glassControl;
@@ -120,6 +120,7 @@
   function setGlass(value) {
     glass = Number.isFinite(value) ? Math.min(glassMax, Math.max(0, Math.round(value))) : glassDefault;
     root.style.setProperty('--home-glass-transparency', String(glass / 100));
+    if (cabinet) root.toggleAttribute('data-clear-glass', glass >= 75 && !reducedGlass.matches);
     if (!glassControl) return;
     const displayed = reducedGlass.matches ? 0 : glass;
     const input = glassControl.querySelector('input');

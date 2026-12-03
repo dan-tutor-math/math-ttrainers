@@ -816,10 +816,19 @@
   });
 
   // На карточке занятия нужен последний сохранённый отчёт до его начала.
-  function previousScheduled(owner, studentId, lesson){
+  function previousScheduled(owner, studentId, lesson, includeSessions=false){
     if (!allowed({owner}) || !studentId) return null;
-    const row = recentReports({owner,studentId,lessonId:lesson.id,startedAt:scheduledTimes(lesson).startedAt})[0];
-    return row ? { ...row, topics:reportTopics(row) } : null;
+    const start=scheduledTimes(lesson).startedAt;
+    const row=recentReports({owner,studentId,lessonId:lesson.id,startedAt:start})[0];
+    const report=row ? { ...row, topics:reportTopics(row) } : null;
+    if(!includeSessions) return report;
+    // Урок могли закончить с доски и отложить отчёт. Отсюда можно вернуться именно к нему.
+    const cutoff=Math.min(start,Date.now());
+    const session=scan(scoped(owner)+'lesson:'+studentId+':')
+      .filter(row=>row.owner===owner && row.studentId===studentId && row.lessonId!==lesson.id &&
+        row.endedAt && row.startedAt<cutoff && row.endedAt<=Date.now())
+      .sort((a,b)=>b.startedAt-a.startedAt)[0];
+    return session && session.startedAt>(report?.startedAt || 0)?session:report;
   }
   // Для сетки досок читаем историю аккаунта одним проходом, даже когда у ученика несколько досок.
   function savedByStudent(owner){
@@ -838,5 +847,13 @@
     }
     return groups;
   }
-  window.LessonReports = { savedByStudent, open, openScheduled, previousScheduled, offer, mountHistory, accountChanged };
+  async function topicChoices(owner){
+    if (!allowed({owner})) return [];
+    const catalog = await loadTopics();
+    if (!allowed({owner})) return [];
+    const topics = [...scan(topicPrefix(owner)), ...Object.keys(catalog.school).flatMap(catalog.schoolTopics),
+      ...catalog.exams.flatMap(exam => catalog.examTopics(exam.id))];
+    return [...new Set(topics.map(topic => topic.label || topic.name).filter(Boolean))];
+  }
+  window.LessonReports = { savedByStudent, topicChoices, open, openScheduled, previousScheduled, offer, mountHistory, accountChanged };
 })();

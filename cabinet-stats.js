@@ -31,7 +31,7 @@
   const PERIODS = [['week', 'Неделя'], ['month', 'Месяц'], ['q', '3 мес.'], ['half', 'Полгода'], ['year', 'Год'], ['custom', 'Свой']];
   const MONTHS_N = { month: 1, q: 3, half: 6, year: 12 };
   let ctx = null, host = null;
-  const st = { data: null, err: '', tok: 0, students: [], tpls: [], totals: [], per: 'month', off: 0, from: null, to: null, filter: '', tplId: null };
+  const st = { data: null, err: '', tok: 0, students: [], tpls: [], totals: [], per: document.documentElement.hasAttribute('data-experimental-cabinet') ? 'week' : 'month', off: 0, from: null, to: null, filter: '', tplId: null };
 
   const settings = () => (ctx && ctx.settings && ctx.settings()) || {};
   const groups = () => (settings().incomeGroups || []).slice();
@@ -52,7 +52,7 @@
   function range(per, off, now){
     now = now || P().today();
     if (per === 'custom') {
-      const from = st.from || monStart(now), to = st.to && st.to >= from ? st.to : now;
+      const from = st.from || monStart(now), to = [from,st.to || now].sort()[1];
       return { from, to, label: P().dmy(from) + ' — ' + P().dmy(to) };
     }
     if (per === 'group') {
@@ -174,6 +174,12 @@
     const d = Math.round((cur - prev) / Math.abs(prev) * 100);
     return '<em class="st-d ' + (d > 0 ? 'up' : d < 0 ? 'down' : '') + '" title="Прошлый период: ' + esc(money ? P().money(prev) : fmtH(prev)) + '">' + (d > 0 ? '+' : d < 0 ? '−' : '±') + Math.abs(d) + '%</em>';
   }
+  function comparison(cur, prev, money, original){
+    if (!window.CabinetExperimentalStats) return delta(cur,prev,money)+' '+original;
+    const change=prev?Math.round((cur-prev)/Math.abs(prev)*100):null;
+    const percent=change===null?'':(change>0?'+':change<0?'−':'')+Math.abs(change)+'% · ';
+    return percent+'ранее '+(money?P().money(prev):fmtH(prev));
+  }
   function card(id, label, val, sub, cls){
     return '<div class="pay-stat' + (cls ? ' ' + cls : '') + '" id="' + id + '"><span class="label">' + label + '</span><b>' + val + '</b>' + (sub ? '<small>' + sub + '</small>' : '') + '</div>';
   }
@@ -212,6 +218,9 @@
     const R = compute(st.data, Object.assign({ from: r.from, to: r.to }, base));
     const Rp = compute(st.data, Object.assign({ from: pr.from, to: pr.to }, base));
     const debt = debtNow(ids);
+    const experimental=!!window.CabinetExperimentalStats;
+    const debtors=debt.who.slice(0,3).join(', ')+(debt.who.length>3?'…':'');
+    const balanceDate=new Date(P().today()+'T12:00:00').toLocaleDateString('ru-RU',{day:'numeric',month:'long'});
     const nav = st.per === 'custom'
       ? '<label class="st-cust">с <input class="field" type="date" id="stFrom" value="' + r.from + '"></label><label class="st-cust">по <input class="field" type="date" id="stTo" value="' + r.to + '"></label>'
       : st.per === 'group' ? '<span class="st-lab" id="stLabel">' + esc(r.label) + '</span>'
@@ -226,16 +235,16 @@
       '<div class="st-nav">' + nav + '</div>';
     const cmp = 'к периоду ' + P().dm(pr.from) + '—' + P().dm(pr.to);
     h += '<div class="st-cards">' +
-      card('stIncome', 'Доход (начислено)', P().money(R.income), delta(R.income, Rp.income, true) + ' ' + cmp +
+      card('stIncome', 'Доход (начислено)', P().money(R.income), comparison(R.income, Rp.income, true, cmp) +
         (R.expected ? ' · ожидается ещё ' + P().money(R.expected) : '') + (R.manualDays ? ' · ручной итог: ' + P().plural(R.manualDays, 'день', 'дня', 'дней') : '')) +
-      card('stGot', 'Получено', P().money(R.got), delta(R.got, Rp.got, true) + ' оплаты за период') +
-      card('stDebt', 'Должны сейчас', P().money(debt.sum), esc(debt.who.length ? debt.who.slice(0, 3).join(', ') + (debt.who.length > 3 ? '…' : '') : 'никто'), debt.sum ? 'bad' : '') +
-      card('stLessons', 'Занятий', String(R.lessons), delta(R.lessons, Rp.lessons) + ' проведено' + (R.makeups ? ' · отработок ' + R.makeups : '')) +
-      card('stHours', 'Часов', fmtH(R.hours), delta(R.hours, Rp.hours) + ' ' + (R.workDays ? 'за ' + P().plural(R.workDays, 'рабочий день', 'рабочих дня', 'рабочих дней') : 'по времени занятий')) +
-      card('stHour', 'Стоимость часа', P().money(R.perHour), delta(R.perHour, Rp.perHour, true) + ' доход ÷ часы') +
-      card('stCheck', 'Средний чек', P().money(R.check), delta(R.check, Rp.check, true) + ' за занятие') +
+      card('stGot', 'Получено', P().money(R.got), comparison(R.got,Rp.got,true,'оплаты за период')) +
+      card('stDebt', 'Должны сейчас', P().money(debt.sum), (experimental?'<span title="'+esc(debtors)+'">Остаток на '+esc(balanceDate)+'</span>':esc(debtors || 'никто')), debt.sum ? 'bad' : '') +
+      card('stLessons', 'Занятий', String(R.lessons), comparison(R.lessons,Rp.lessons,false,'проведено') + (experimental || R.makeups ? ' · отработок ' + R.makeups : '')) +
+      card('stHours', 'Часов', fmtH(R.hours), comparison(R.hours,Rp.hours,false,R.workDays ? 'за ' + P().plural(R.workDays, 'рабочий день', 'рабочих дня', 'рабочих дней') : 'по времени занятий') + (experimental?' · без пересечений':'')) +
+      card('stHour', 'Стоимость часа', P().money(R.perHour), comparison(R.perHour,Rp.perHour,true,'доход ÷ часы')) +
+      card('stCheck', 'Средний чек', P().money(R.check), comparison(R.check,Rp.check,true,'за занятие')) +
       card('stDays', 'Рабочих дней', String(R.incDays), R.incDays ? 'по ' + P().money(R.perDay) + ' в день' : 'дней с доходом нет') +
-      card('stLost', 'Потеряно на пропусках', P().money(R.lost), R.skips ? P().plural(R.skips, 'неоплаченный пропуск', 'неоплаченных пропуска', 'неоплаченных пропусков') : 'пропусков нет', R.lost ? 'warn' : '') +
+      card('stLost', 'Потеряно на пропусках', P().money(R.lost), experimental?'Неоплаченных пропусков · '+R.skips:R.skips ? P().plural(R.skips, 'неоплаченный пропуск', 'неоплаченных пропуска', 'неоплаченных пропусков') : 'пропусков нет', R.lost ? 'warn' : '') +
       '</div>';
     if (R.noRate) h += '<div class="hint st-warn">Без ставки: ' + P().plural(R.noRate, 'занятие', 'занятия', 'занятий') + ' не вошли в доход — задайте ставку на вкладке «Оплаты».</div>';
     if (ids && st.totals.some(t => t.day >= r.from && t.day <= r.to)) h += '<div class="hint st-warn">Ручные итоги дней учитываются только при выборе «Все ученики».</div>';
@@ -252,18 +261,41 @@
 
     const byName = {};
     st.students.forEach(s => { byName[s.id] = s; });
-    const srows = Object.keys(R.per).map(sid => ({ sid, s: byName[sid], x: R.per[sid] })).filter(o => o.s && (o.x.inc || o.x.n || o.x.got || o.x.skip))
+    const srows = Object.keys(R.per).map(sid => ({ sid, s: byName[sid], x: R.per[sid] })).filter(o => o.s && (experimental || o.x.inc || o.x.n || o.x.got || o.x.skip))
       .sort((a, b) => b.x.inc - a.x.inc || a.s.name.localeCompare(b.s.name, 'ru'));
-    h += '<div class="set-group"><h3>По ученикам</h3>' + (srows.length ? '<div id="stStudents">' + bars(srows.map(o => ({ key: o.sid, label: o.s.name, v: o.x.inc,
+    if (experimental){
+      const rows=srows.map(({s,x})=>{
+        const chosen=st.statStudent===String(s.id);
+        const info=[P().plural(x.n,'занятие','занятия','занятий'), 'отработок '+x.makeup, 'пропусков '+x.skip, 'переносов '+x.move].join(' · ');
+        return '<button class="ex-stat-student" type="button" data-stat-student="'+esc(s.id)+'" aria-expanded="'+chosen+'" aria-controls="exStatPerson">'+
+          '<span><strong>'+esc(s.name)+'</strong><small>'+esc(info)+'</small></span><b>'+esc(P().money(x.inc))+'</b><i aria-hidden="true"></i></button>';
+      }).join('');
+      const selected=srows.find(o=>String(o.s.id)===st.statStudent);
+      let person='';
+      if(selected){
+        const {s,x}=selected;
+        const start=P().daysBetween(r.from,r.to)>190?P().addMonths(monStart(r.to),-5):r.from;
+        person='<article class="ex-stat-person"><h3>'+esc(s.name)+' · календарь отметок</h3><div class="st-cards">'+
+          card('exPersonLessons','Проведено',x.n,'Отработок · '+x.makeup)+
+          card('exPersonOff','Пропуски и переносы',x.skip+x.move,'Пропусков '+x.skip+' · переносов '+x.move)+
+          card('exPersonGot','Оплачено',P().money(x.got || 0),'Начислено '+P().money(x.inc))+
+          (x.lost?card('exPersonLost','Потеряно на пропусках',P().money(x.lost),'Неоплаченные пропуски'):'')+
+          '</div>'+studentCal(String(s.id),start,r.to,'exPersonCalendar')+'</article>';
+      }
+      h+='<div class="set-group"><h3>По ученикам</h3><div id="stStudents">'+(rows || '<p class="hint">За период занятий нет.</p>')+
+        '</div><div id="exStatPerson">'+person+'</div></div>';
+    }else{
+      h += '<div class="set-group"><h3>По ученикам</h3>' + (srows.length ? '<div id="stStudents">' + bars(srows.map(o => ({ key: o.sid, label: o.s.name, v: o.x.inc,
       text: esc(P().money(o.x.inc)) + ' <span class="hint">· ' + P().plural(o.x.n, 'занятие', 'занятия', 'занятий') +
         (o.x.makeup ? ' · отработок ' + o.x.makeup : '') + (o.x.skip ? ' · пропусков ' + o.x.skip : '') + (o.x.move ? ' · переносов ' + o.x.move : '') + '</span>' }))) + '</div>'
       : '<div class="hint">За период нет отмеченных занятий.</div>') + '</div>';
+    }
 
     h += '<div class="set-group"><h3>По дням недели</h3><div id="stDow">' + bars(R.dow.map((x, i) => ({ key: String(i), label: DOW[i], v: x.inc,
       text: esc(P().money(x.inc)) + ' <span class="hint">· ' + P().plural(x.n, 'занятие', 'занятия', 'занятий') + '</span>' }))) + '</div></div>';
 
     h += monthlyHtml(ids, g) + tplHtml() + calcHtml() + groupsHtml();
-    return h;
+    return {html:h, period:r, ids};
   }
 
   /* ── «в месяц» ── */
@@ -274,13 +306,15 @@
       .map(s => ({ s, m: P().monthlyOf({ rates: per[s.id].rates, tpl, sid: s.id, mode: ps.monthMode }) }))
       .sort((a, b) => (b.m.sum || 0) - (a.m.sum || 0) || a.s.name.localeCompare(b.s.name, 'ru'));
     const sum = rows.reduce((a, r) => a + (r.m.sum || 0), 0);
+    const maxMonthly = Math.max(1,...rows.map(r=>r.m.sum || 0));
     return '<div class="set-group"><h3>В месяц</h3>' +
       '<div class="hint">Сколько ученики приносят в обычный месяц. Способ — для всех; ручную сумму ученику можно вписать на вкладке «Оплаты» в его ставке — она важнее.</div>' +
       '<div class="seg" id="stMonthMode"><button type="button" data-v="x4" class="' + (ps.monthMode === 'x4' ? 'on' : '') + '">×4 недели</button>' +
         '<button type="button" data-v="tpl" class="' + (ps.monthMode === 'tpl' ? 'on' : '') + '">По шаблону недели</button></div>' +
       (ps.monthMode === 'tpl' && !tpl ? '<div class="hint st-warn">Активного шаблона недели нет — заведите его в «Расписании».</div>' : '') +
       '<div class="st-month" id="stMonthly">' + rows.map(r =>
-        '<div class="st-mrow" data-sid="' + esc(r.s.id) + '"><a href="#/payments/' + esc(r.s.id) + '">' + esc(r.s.name) + '</a><b>' + (r.m.sum == null ? '—' : esc(P().money(r.m.sum))) + '</b><span class="hint">' + esc(r.m.text) + '</span></div>').join('') +
+        '<div class="st-mrow" data-sid="' + esc(r.s.id) + '"><a href="#/payments/' + esc(r.s.id) + '">' + esc(r.s.name) + '</a><b>' + (r.m.sum == null ? '—' : esc(P().money(r.m.sum))) + '</b><span class="hint">' + esc(r.m.text) + '</span>' +
+        (window.CabinetExperimentalStats ? '<i class="ex-month-bar" style="width:'+100*(r.m.sum || 0)/maxMonthly+'%"></i>' : '')+'</div>').join('') +
       '</div><div class="st-mtot" id="stMonthTotal">Итого' + (g ? ' по группе «' + esc(g.name) + '»' : '') + ': <b>' + esc(P().money(sum)) + '</b> в месяц</div></div>';
   }
 
@@ -305,11 +339,14 @@
     return { hours, inc, n, kids: kids.size, noRate, perHour: hours ? inc / hours : 0 };
   }
   function tplHtml(){
-    if (!st.tpls.length) return '';
+    if (!st.tpls.length) return window.CabinetExperimentalStats
+      ? '<div class="set-group"><h3>Шаблон недели</h3><div class="hint">Шаблон пока не создан.</div><a href="#/planner">Открыть планировщик</a></div>' : '';
     const t = st.tpls.find(x => x.id === st.tplId) || activeTpl() || st.tpls[0];
     const T = tplStats(t);
     return '<details class="set-group st-fold" id="stTpl"' + (st.tplOpen ? ' open' : '') + '><summary><b>Шаблон недели</b> <span class="hint">' + esc(fmtH(T.hours)) + ' ч · ' + esc(P().money(T.perHour)) + ' за час</span></summary>' +
-      (st.tpls.length > 1 ? '<select class="field st-grp" id="stTplSel" aria-label="Шаблон">' + st.tpls.map(x => '<option value="' + esc(x.id) + '"' + (x === t ? ' selected' : '') + '>' + esc(x.name) + (x.is_active ? ' (активный)' : '') + '</option>').join('') + '</select>' : '') +
+      (window.CabinetExperimentalStats ? '<div class="ex-stat-choices">'+st.tpls.map(x=>
+        '<button type="button" data-stat-template="'+esc(x.id)+'" aria-pressed="'+(x===t)+'">'+esc(x.name || 'Шаблон недели')+'</button>').join('')+'</div>'
+      : st.tpls.length > 1 ? '<select class="field st-grp" id="stTplSel" aria-label="Шаблон">' + st.tpls.map(x => '<option value="' + esc(x.id) + '"' + (x === t ? ' selected' : '') + '>' + esc(x.name) + (x.is_active ? ' (активный)' : '') + '</option>').join('') + '</select>' : '') +
       '<div class="st-cards" id="stTplCards">' +
         card('stTplHours', 'Часов в неделю', fmtH(T.hours), T.hours ? 'по времени занятий · ' + P().plural(T.n, 'занятие', 'занятия', 'занятий') : 'пока пусто') +
         card('stTplHour', 'Средняя стоимость часа', P().money(T.perHour), T.hours ? 'доход за неделю ' + P().money(T.inc) : 'нет занятых часов') +
@@ -352,8 +389,11 @@
   function calcHtml(){
     const f = (k, label, min, max, step) => '<label><span class="label">' + label + '</span><input class="field" type="number" data-sc="' + k + '" min="' + min + '" max="' + max + '" step="' + step + '" value="' + SC[k] + '"></label>';
     return '<details class="set-group st-fold" id="stCalc"' + (st.calcOpen ? ' open' : '') + '><summary><b>Калькулятор сценариев</b> <span class="hint">сколько нужно учеников на желаемый доход</span></summary>' +
-      '<div class="row-btns st-presets">' + PRESETS.map((x, i) => '<button type="button" class="btn quiet small" data-preset="' + i + '">' + esc(x.t) + '</button>').join('') +
-        '<button type="button" class="btn quiet small" id="stMine" title="Средняя ставка и число занятий в неделю — из ваших учеников и активного шаблона">Мои цифры</button></div>' +
+      (window.CabinetExperimentalStats ? '<label class="ex-stat-preset">Сценарий<select class="field" id="exScenario" aria-label="Сценарий"><option value="">Выбрать</option>'+
+        PRESETS.map((x,i)=>'<option value="'+i+'"'+(st.scenario===String(i)?' selected':'')+'>'+esc(x.t)+'</option>').join('')+
+        '<option value="mine"'+(st.scenario==='mine'?' selected':'')+'>Мои цифры</option></select></label>' :
+        '<div class="row-btns st-presets">' + PRESETS.map((x, i) => '<button type="button" class="btn quiet small" data-preset="' + i + '">' + esc(x.t) + '</button>').join('') +
+        '<button type="button" class="btn quiet small" id="stMine" title="Средняя ставка и число занятий в неделю — из ваших учеников и активного шаблона">Мои цифры</button></div>') +
       '<div class="pay-fgrid">' + f('inc', 'Доход в месяц, ₽', 10000, 2000000, 10000) + f('price', 'Цена занятия, ₽', 100, 20000, 100) +
         f('per', 'Занятий в неделю с учеником', 0.5, 7, 0.5) + f('grp', 'Учеников на занятии', 1, 12, 1) + f('days', 'Рабочих дней в неделю', 1, 7, 1) + f('skip', 'Пропусков без оплаты, %', 0, 90, 5) + '</div>' +
       '<div class="st-calc" id="stCalcSum">' + scSumHtml() + '</div></details>';
@@ -435,7 +475,18 @@
     host.querySelectorAll('#stStudents .st-bar[data-k]').forEach(b => {
       b.classList.add('st-click'); b.setAttribute('role', 'button'); b.tabIndex = 0;
       b.addEventListener('click', () => openStudent(b.dataset.k));
-      b.addEventListener('keydown', e => { if (e.key === 'Enter') openStudent(b.dataset.k); });
+      b.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openStudent(b.dataset.k); } });
+    });
+    host.querySelectorAll('[data-stat-student]').forEach(button=>button.onclick=()=>{
+      const id=button.dataset.statStudent;
+      st.statStudent=st.statStudent===id?null:id;
+      render();
+      const selected=host.querySelector('[data-stat-student="'+CSS.escape(id)+'"]');
+      selected?.focus({preventScroll:true});
+      if(st.statStudent) q('#exStatPerson').scrollIntoView({block:'nearest'});
+    });
+    host.querySelectorAll('[data-stat-template]').forEach(button=>button.onclick=()=>{
+      st.tplId=button.dataset.statTemplate; render();
     });
     const ts = q('#stTplSel');
     if (ts) ts.addEventListener('change', () => { st.tplId = ts.value; render(); });
@@ -443,9 +494,17 @@
     [['stTpl', 'tplOpen'], ['stCalc', 'calcOpen'], ['stGroups', 'grpOpen']].forEach(([id, k]) => { const d = q('#' + id); if (d) d.addEventListener('toggle', () => { st[k] = d.open; }); });
     const calc = q('#stCalc');
     if (calc) {
+      const scenario=calc.querySelector('#exScenario');
+      if(scenario) scenario.onchange=()=>{
+        if(!scenario.value) return;
+        st.scenario=scenario.value;
+        if(st.scenario==='mine') mine(); else SC={...PRESETS[Number(st.scenario)].p};
+        render();
+      };
       calc.addEventListener('input', e => {
         const k = e.target.dataset.sc;
         if (!k) return;
+        if(scenario){st.scenario='';scenario.value='';}
         const v = Number(e.target.value);
         if (v > 0 || (k === 'skip' && v >= 0)) { SC[k] = v; q('#stCalcSum').innerHTML = scSumHtml(); }
       });
@@ -502,7 +561,9 @@
     if (st.err) { host.innerHTML = '<div class="empty">' + esc(st.err) + ' <button type="button" class="btn quiet small" id="stRetry">Повторить</button></div>'; host.querySelector('#stRetry').addEventListener('click', load); return; }
     // поле с фокусом (название группы, калькулятор) перерисовка не должна выбивать
     const a = document.activeElement, keep = a && host.contains(a) && a.matches('input.field') ? { sel: a.dataset.sc ? '[data-sc="' + a.dataset.sc + '"]' : a.id ? '#' + a.id : null } : null;
-    host.innerHTML = statsHtml();
+    const result=statsHtml();
+    host.innerHTML = result.html;
+    window.CabinetExperimentalStats?.arrange(host, {period:result.period, ids:result.ids, data:st.data, students:st.students, weekly:st.per==='week'});
     bind();
     if (keep && keep.sel) { const n = host.querySelector(keep.sel); if (n) n.focus(); }
   }
@@ -540,7 +601,7 @@
     }
     if (so.el === el) paintStudent();
   }
-  function studentCal(sid, from, to){
+  function studentCal(sid, from, to, id='cstCal'){
     // статус ученика по дням: проведено важнее плана, пропуск — отдельно
     const byL = {}, days = {};
     st.data.lessons.forEach(l => { byL[l.id] = l; });
@@ -554,7 +615,7 @@
     const months = [];
     for (let m = monStart(from); m <= to; m = P().addMonths(m, 1)) months.push(m);
     const ttl = { done: 'проведено', skip: 'пропуск', move: 'перенос', plan: 'запланировано' };
-    return '<div class="cst-cal" id="cstCal">' + months.map(m => {
+    return '<div class="cst-cal" id="'+id+'">' + months.map(m => {
       const first = weekday(m), end = monEnd(m);
       let cells = '';
       for (let i = 0; i < first; i++) cells += '<span></span>';

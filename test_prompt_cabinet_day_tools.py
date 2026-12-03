@@ -231,8 +231,11 @@ def check_week_copy(page):
     event.update(is_event=True, title="Созвон", note="Подготовить вопросы")
     initial["lesson_students"] = [p for p in initial["lesson_students"] if p["lesson_id"] != event["id"]]
     STATE["db"] = json.dumps(initial)
-    page.evaluate("localStorage.setItem('cabinet:schedule:look', JSON.stringify({span:'month'}))")
     open_schedule(page, source)
+    # Настройка вида синхронизируется с аккаунтом и может перекрыть локальную копию.
+    page.locator("#scLook").click()
+    page.get_by_text("Весь месяц — недели списком", exact=True).click()
+    page.keyboard.press("Escape")
     copy = f"[data-week-copy='week:{source}']"
     paste = f"[data-week-paste='week:{target}']"
     page.click(copy)

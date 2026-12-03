@@ -279,12 +279,12 @@ def check_subject_switches(browser, base):
 
 def check_transparency(page):
     slider = page.get_by_role('slider', name='Прозрачность стекла')
-    expect(slider).to_have_attribute('max', '65')
+    expect(slider).to_have_attribute('max', '85')
     expect(slider).to_have_value('47')
     glass_surfaces = ['.lg-side .lg-glass', '#subjBar','#mainTabs','#subTabs','#topics .topic','.feedback','footer']
     for theme in ('dark','light'):
         page.locator(f'#fieldTheme input[value={theme}]').check()
-        for key, amount in [('Home',0),('End',65)]:
+        for key, amount in [('Home',0),('End',85)]:
             slider.press(key)
             expect(slider).to_have_attribute('aria-valuetext', f'{amount}%')
             expect(page.locator('.home-glass-control output')).to_have_text(f'{amount}%')
@@ -299,9 +299,9 @@ def check_transparency(page):
     page.reload()
     page.locator('#lgMenuToggle').click()
     page.locator('#menuFieldSettings').click()
-    expect(slider).to_have_value('65')
+    expect(slider).to_have_value('85')
     expect_photo(page, 'landscape-winter-day.webp')
-    expect(page.locator('.home-glass-control output')).to_have_text('65%')
+    expect(page.locator('.home-glass-control output')).to_have_text('85%')
     page.keyboard.press('Escape')
     page.keyboard.press('Escape')
     page.locator('#lgMenuToggle').click()

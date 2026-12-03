@@ -7,6 +7,8 @@ from pathlib import Path
 
 from playwright.sync_api import expect, sync_playwright
 import test_prompt_cabinet_schedule as fixture
+from test_prompt_field_settings import check_scroll_frame
+from test_prompt_home_landscape import rgba
 from test_prompt_home_sign_in import site
 
 
@@ -86,7 +88,7 @@ def visit(browser, base, width):
     expect(tools.get_by_role("button")).to_have_count(2)
     expect(nav.get_by_role("link",name="Оплаты")).to_have_count(0)
     options.click()
-    expect(menu.get_by_role("link",name="Оплаты")).to_have_attribute("href","#/payments")
+    expect(menu.get_by_role("link",name="Оплаты")).to_have_count(0)
     options.click()
     expect(menu).to_be_hidden()
     options.click()
@@ -106,7 +108,27 @@ def visit(browser, base, width):
     assert abs(scene.bounding_box()["x"]+scene.bounding_box()["width"]-tools.bounding_box()["x"]-tools.bounding_box()["width"])<2
     expect(appearance.locator("#homeGlassSlider")).to_have_value("53")
     slider=appearance.locator("#homeGlassSlider")
+    scroller = appearance.locator(".field-settings-scroll")
+    viewport = page.viewport_size
+    page.set_viewport_size({"width":width,"height":600})
+    check_scroll_frame(scroller)
+    scroller.get_by_role("radio").last.focus()
+    assert scroller.evaluate("el => el.scrollTop > 0")
+    page.keyboard.press("Escape")
+    scene.click()
+    assert scroller.evaluate("el => el.scrollTop") == 0
+    page.set_viewport_size(viewport)
+    tile = root.locator(".ex-dashboard .ex-tile").first
+    bars = nav.locator(".ex-bar")
+    expect(bars).to_have_count(2)
+    def check_toolbar_glass():
+        color = rgba(tile)
+        assert all(rgba(bar) == color for bar in bars.all())
+    slider.press("Home")
+    check_toolbar_glass()
+    assert rgba(tile)[3] == 255
     slider.fill("29")
+    check_toolbar_glass()
     assert page.evaluate("localStorage.getItem('mathh:experimental-landscape:transparency')")=="53"
     home=ctx.new_page()
     home.goto(base+"/index.html",wait_until="domcontentloaded")
@@ -114,11 +136,31 @@ def visit(browser, base, width):
     home.evaluate("localStorage.setItem('mathh:experimental-landscape:transparency','41')")
     expect(slider).to_have_value("29")
     home.close()
-    slider.fill("53")
+    slider.press("End")
+    expect(slider).to_have_attribute("aria-valuetext","85%")
+    expect(appearance.locator(".home-glass-control output")).to_have_text("85%")
+    assert abs(rgba(tile)[3] / 255 - .15) < .01
+    check_toolbar_glass()
+    expect(slider).to_have_css("color-scheme","dark")
+    page.reload(wait_until="domcontentloaded")
+    scene.click()
+    expect(slider).to_have_value("85")
+    assert page.evaluate("localStorage.getItem('mathh:experimental-landscape:transparency')")=="41"
     # Дневной кадр использует тёмный цвет действий, вечерний — светлый из макета.
     appearance.locator('#fieldTheme input[value=light]').check()
     expect(page.locator("#homeSceneBackdrop img")).to_have_attribute("src","landscape-autumn-day.webp")
+    assert abs(rgba(tile)[3] / 255 - .15) < .01
+    check_toolbar_glass()
+    expect(slider).to_have_css("color-scheme","light")
+    slider.fill("53")
     expect(root.locator(".ex-primary")).to_have_css("background-color","rgb(73, 35, 51)")
+    plum = "rgb(72, 25, 47)"
+    expect(root.locator(".ex-card-head h2").first).to_have_css("color",plum)
+    expect(root.locator(".ex-hero h2")).to_have_css("color",plum)
+    expect(root.locator(".ex-agenda-row time").first).to_have_css("color","rgb(35, 32, 40)")
+    expect(root.locator(".ex-hero-meta")).to_have_css("color","rgb(68, 56, 64)")
+    expect(root.locator(".ex-card-head a").first).to_have_css("color","rgb(107, 27, 69)")
+    expect(root.locator(".day-title-toggle")).to_have_css("color","rgb(255, 255, 255)")
     scene.click()
     root.get_by_role("button",name="Выбрать дату",exact=True).click()
     light_calendar=page.get_by_role("dialog",name="Выбрать дату")
@@ -128,6 +170,7 @@ def visit(browser, base, width):
     appearance.locator('#fieldTheme input[value=dark]').check()
     expect(page.locator("#homeSceneBackdrop img")).to_have_attribute("src","landscape-autumn.webp")
 
+    expect(root.locator(".ex-hero h2")).not_to_have_css("color",plum)
     scene.click()
     expect(appearance).to_be_hidden()
     scene.click()
@@ -367,8 +410,469 @@ def visit(browser, base, width):
     root.get_by_role("button",name="Повторить").click()
     expect(root.locator(".cb-grid")).to_be_visible()
     check_topic_drawings(page, root, nav, user["id"])
+    check_schedule_day(page, root, user["id"], width)
+    check_week_scroll(page, root, user["id"], width)
+    check_day_glass(page, root, user["id"], width)
+    check_board_glass(page, root, width)
     assert not errors, errors
     ctx.close()
+
+
+def check_week_scroll(page, root, owner, width):
+    page.evaluate("""owner => {
+      const db = JSON.parse(localStorage.getItem('__test_cabinet_db'));
+      const dates = ['2026-11-30','2026-12-01','2026-12-02','2026-12-03','2026-12-04','2026-12-05','2026-12-06'];
+      for (const day of dates) {
+        for (let i=0; i<6; i++) {
+          const id = 'weekly-' + day + '-' + i;
+          db.lessons.push({id,owner,day,start_min:750+60*i,dur_min:60});
+          db.lesson_students.push({id:'person-'+id,owner,lesson_id:id,student_id:db.students[i].id,status:'plan'});
+        }
+      }
+      localStorage.setItem('__test_cabinet_db', JSON.stringify(db));
+      CabinetExperiment.invalidate();
+      location.hash = '/schedule/2026-12-03';
+    }""",owner)
+    root.get_by_role("button", name="Неделя", exact=True).click()
+    listing = root.locator('.ex-schedule-list[data-mode="week"]')
+    last = listing.locator('[data-lesson="weekly-2026-12-06-5"]')
+    expect(last).to_have_count(1)
+    page.evaluate("window.scrollTo(0,0)")
+    panel = root.locator(".ex-main")
+    switch = root.locator(".ex-week")
+    def frame():
+        return [page.evaluate("window.scrollY"), panel.bounding_box(), switch.bounding_box()]
+    before = frame()
+    bottom_gap = page.viewport_size["height"] - before[1]["y"] - before[1]["height"]
+    assert 0 <= bottom_gap < 140, bottom_gap
+    assert listing.evaluate("el => el.scrollHeight > 2 * el.clientHeight")
+    if width > 740:
+        listing.hover()
+        page.mouse.wheel(0, 480)
+        page.wait_for_function("document.querySelector('.ex-schedule-list').scrollTop > 100")
+    last.focus()
+    expect(last).to_be_in_viewport()
+    assert frame() == before
+    offset = listing.evaluate("el => el.scrollTop")
+    last.click()
+    expect(last).to_have_attribute("aria-pressed","true")
+    assert abs(listing.evaluate("el => el.scrollTop") - offset) <= 1
+    assert frame() == before
+    folder = os.getenv("MATHH_SCREENSHOTS")
+    if folder:
+        page.screenshot(path=str(Path(folder)/f"Прокрутка недели-{width}.png"),animations="disabled")
+
+
+def check_day_glass(page, root, owner, width):
+    day = "2026-12-10"
+    page.evaluate("""([owner,day]) => {
+      const db = JSON.parse(localStorage.getItem('__test_cabinet_db'));
+      const names = ['Анна','Михаил','Алина','Софья','Марк','Егор','Ирина','Вера','Лев','Ольга','Виктор','Елена'];
+      const topics = ['Линейные уравнения','Пропорции','Площади фигур','Степени','Задачи на движение','Графики функций'];
+      names.forEach((name,i)=>{
+        const student_id='daylight-student-'+i, id='daylight-lesson-'+i;
+        db.students.push({owner,id:student_id,name,boards:[],grade:String(7+i%3)});
+        db.lessons.push({owner,id,day,start_min:540+i*60,dur_min:60,title:topics[i%topics.length]});
+        db.lesson_students.push({owner,id:'person-'+id,lesson_id:id,student_id,status:i<2?'done':'plan'});
+      });
+      db.payments.push({owner,id:'daylight-pack',student_id:'daylight-student-2',kind:'pack',burn:'count',
+        amount:16000,lessons:8,adjust:3,paid_on:'2026-11-01',start_on:'2026-11-01'});
+      localStorage.setItem('__test_cabinet_db', JSON.stringify(db));
+      CabinetExperiment.invalidate();
+      location.hash='/schedule/'+day;
+    }""",[owner,day])
+    root.get_by_role("button", name="День", exact=True).click()
+    listing = root.locator('.ex-schedule-list[data-mode="day"]')
+    lessons = listing.locator('.ex-scheduled-row')
+    expect(lessons).to_have_count(12)
+    page.evaluate("window.scrollTo(0,0)")
+    def frame():
+        return [page.evaluate("window.scrollY"), root.locator(".ex-main").bounding_box(), root.locator(".ex-dayrail").bounding_box()]
+    before = frame()
+    assert listing.evaluate("el => el.scrollHeight > el.clientHeight")
+    lessons.last.focus()
+    expect(lessons.last).to_be_in_viewport()
+    assert frame() == before
+    lessons.last.click()
+    expect(lessons.last).to_have_attribute("aria-pressed","true")
+    assert listing.evaluate("el => el.scrollTop > 0") and frame() == before
+    root.locator('[data-day="2026-12-11"]').click()
+    expect(lessons).to_have_count(0)
+    root.locator('[data-day="'+day+'"]').click()
+    expect(lessons).to_have_count(12)
+    assert listing.evaluate("el => el.scrollTop") == 0
+    lessons.nth(2).click()
+    listing.evaluate("el => el.scrollTop=0")
+    expect(root.locator('.ex-packs:visible').get_by_role('progressbar')).to_have_attribute("max","8")
+    scene = page.locator('.ex-scene-toggle')
+    appearance = page.locator('#exAppearance')
+    scene.click()
+    appearance.locator('#fieldTheme input[value=light]').check()
+    appearance.locator('#homeGlassSlider').fill("80")
+    palettes = [('Полярная','winter'),('Лагуна','lagoon'),('Терракота','canyon'),
+                ('Багряная','autumn'),('Луговая','river'),('Сумерки','heather')]
+    colors = set()
+    for label,photo in palettes:
+        appearance.get_by_role("radio",name=label,exact=True).check()
+        expect(page.locator('#homeSceneBackdrop img')).to_have_attribute("src",f"landscape-{photo}-day.webp")
+        scene.click()
+        page.mouse.move(1,1)
+        page.evaluate("window.scrollTo(0,0)")
+        name = lessons.first.locator('strong')
+        fill = tuple(rgba(name,'color')[:3])
+        colors.add(fill)
+        time = lessons.first.locator('time')
+        for sample in (name,time,lessons.first.locator('small').first,page.locator('.ex-bar nav a').first,
+                       root.locator('.ex-week-links .ex-button').first):
+            ink = rgba(sample,'color')[:3]
+            # Светлые буквы на фото сохраняют лёгкий оттенок своей палитры.
+            assert min(ink)>=203 and 5<=max(ink)-min(ink)<=38, (label,ink)
+        assert max(rgba(scene,'color')[:3])<100
+        assert rgba(name,'color') == rgba(root.locator('.ex-packs:visible strong').first,'color')
+        heading = root.locator('.ex-period h1')
+        tint = rgba(heading,'color')[:3]
+        assert min(tint)>200 and 5<=max(tint)-min(tint)<=35, (label,tint)
+        for sample in (name,heading,time,page.locator('.ex-bar nav a').first):
+            expect(sample).to_have_css('text-shadow','none')
+            expect(sample).to_have_css('-webkit-text-stroke-width','0px')
+        expect(page.locator('html')).to_have_css('--home-glass-transparency','0.8')
+        folder = os.getenv('MATHH_PALETTE_SCREENSHOTS')
+        if folder and width>740:
+            page.evaluate("document.fonts.ready")
+            page.screenshot(path=str(Path(folder)/f'{label}.png'),animations="disabled")
+        scene.click()
+    assert len(colors)==6
+    packs = root.locator('.ex-packs:visible')
+    for selector,weight in [('strong','610'),('dt','580'),('dd','650')]:
+        expect(packs.locator(selector).first).to_have_css('font-weight',weight)
+    expect(name).to_have_css('font-weight','650')
+    appearance.locator('#homeGlassSlider').fill("74")
+    expect(page.locator('html')).not_to_have_attribute('data-clear-glass','')
+    expect(name).to_have_css('font-weight','650')
+    appearance.locator('#fieldTheme input[value=dark]').check()
+    expect(name).to_have_css('font-weight','580')
+    expect(packs.locator('strong').first).to_have_css('font-weight','550')
+    page.keyboard.press('Escape')
+
+    page.locator('.ex-head').get_by_role('link', name='Сегодня', exact=True).click()
+    recent = root.locator('.ex-recent a > span').first
+    expect(recent).to_have_css('font-weight','400')
+    expect(recent.locator('small')).to_have_css('font-weight','400')
+    scene.click()
+    appearance.locator('#fieldTheme input[value=light]').check()
+    page.keyboard.press('Escape')
+    expect(recent).to_have_css('font-weight','490')
+    expect(recent.locator('small')).to_have_css('font-weight','465')
+
+
+def check_board_glass(page, root, width):
+    page.locator('.ex-head').get_by_role('link', name='Доски', exact=True).click()
+    root.get_by_role('button', name='Основные доски').click()
+    search = root.get_by_role('searchbox')
+    search.fill('')
+    sorter = root.get_by_label('Сортировка досок')
+    sorter.select_option('schedule')
+    card = root.locator('.cb-card:has(.cb-time)').first
+    title = card.locator('.cb-copy strong')
+    expect(title).to_be_visible()
+    scene = page.locator('.ex-scene-toggle')
+    appearance = page.locator('#exAppearance')
+    scene.click()
+    appearance.locator('#fieldTheme input[value=light]').check()
+    appearance.locator('#homeGlassSlider').fill('80')
+    palettes = [('Луговая','river'),('Багряная','autumn'),('Лагуна','lagoon'),
+                ('Терракота','canyon'),('Полярная','winter'),('Сумерки','heather')]
+    for palette,photo in palettes:
+        appearance.get_by_role('radio', name=palette, exact=True).check()
+        expect(page.locator('#homeSceneBackdrop img')).to_have_attribute('src', f'landscape-{photo}-day.webp')
+        scene.click()
+        primary = rgba(root.locator('.ex-title h1'), 'color')
+        assert min(primary[:3]) > 200
+        for label in (title, card.locator('.cb-time'), card.get_by_role('button',name='Отчёт'), search, sorter,
+                      root.locator('.cb-folders button').first, root.locator('.cb-top button').first,
+                      root.locator('.cb-full')):
+            expect(label).to_have_css('color', f'rgb({primary[0]}, {primary[1]}, {primary[2]})')
+            expect(label).to_have_css('text-shadow','none')
+            expect(label).to_have_css('-webkit-text-stroke-width','0px')
+        placeholder = search.evaluate("(el) => getComputedStyle(el,'::placeholder').color")
+        assert placeholder == root.locator('.cb-top small').evaluate("el => getComputedStyle(el).color")
+        assert min(rgba(root.locator('.cb-top small'),'color')[:3]) > 200
+        assert max(rgba(card.locator('.cb-art'),'color')[:3]) < 160
+        scene.click()
+    scene.click()
+    card.get_by_role('button',name='Отчёт').click()
+    report = root.locator('.cb-inline' if width <= 920 else '.cb-side')
+    expect(report.get_by_role('heading',name='Последние уроки')).to_be_visible()
+    assert rgba(report.locator('h2'),'color') == primary
+    report.get_by_role('button',name='Закрыть отчёт').click()
+    scene.click()
+    appearance.locator('#homeGlassSlider').fill('74')
+    page.keyboard.press('Escape')
+    assert max(rgba(title,'color')[:3]) < 120
+
+
+def check_full_planner(page, root, width):
+    root.get_by_role("link", name="Полное расписание").click()
+    planner = page.locator("#scHost")
+    expect(planner.get_by_role("heading", name="Полное расписание")).to_be_visible()
+    planner.get_by_role("button", name="Строки", exact=True).click()
+    planner.locator("#scLook").click()
+    page.get_by_text("Весь месяц — недели списком", exact=True).click()
+    page.keyboard.press("Escape")
+    day = planner.locator('.sc-day[data-day="2026-11-16"]')
+    expect(day.locator(".nm").first).to_be_visible()
+    expect(planner.locator(".sc-wk.open")).to_have_css("border-radius","24px")
+    expect(planner.locator(".sc-wk:not(.open) .sc-tplbtn").first).to_be_hidden()
+    expect(planner.locator(".sc-wk.open .sc-tplbtn")).to_be_visible()
+    expect(day).to_have_css("border-radius","15px")
+    expect(day.locator('[data-dact="copy"]')).to_be_hidden()
+    day.locator("summary").focus()
+    page.keyboard.press("Enter")
+    day.locator('[data-dact="copy"]').click()
+    expect(page.locator("#scClipX")).to_be_visible()
+    page.locator("#scClipX").click()
+    expect(planner.locator(".sc-day")).to_have_count(7)
+    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+    folder = os.getenv("MATHH_PLANNER_SCREENSHOTS")
+    if folder:
+        page.evaluate("document.fonts.ready")
+        page.evaluate("window.scrollTo(0,0)")
+        page.screenshot(path=str(Path(folder)/f"Полное расписание-{width}.png"),animations="disabled")
+        planner.locator(".sc-wk.open").evaluate("el=>window.scrollTo(0,el.getBoundingClientRect().top + scrollY - 12)")
+        page.screenshot(path=str(Path(folder)/f"Открытая неделя-{width}.png"),animations="disabled")
+    week = planner.locator('.sc-wkh[data-wktoggle="2026-11-16"]')
+    week.click(position={"x":12,"y":12})
+    expect(day).to_have_count(0)
+    week.press("Enter")
+    expect(day).to_be_visible()
+    planner.get_by_role("button", name="Планер", exact=True).click()
+    expect(planner.locator(".sc-grid")).to_be_visible()
+    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+    planner.get_by_role("button", name="Шаблоны недели", exact=True).click()
+    expect(planner.locator(".sc-tplbar")).to_be_visible()
+    planner.get_by_role("button", name="Пары и группы", exact=True).click()
+    expect(planner.locator("#grpNew")).to_be_visible()
+    scene = page.locator(".ex-scene-toggle")
+    scene.click()
+    page.locator('#exAppearance #fieldTheme input[value=light]').check()
+    selected = planner.locator(".sc-modes .on")
+    expect(selected).to_have_css("color","rgb(255, 255, 255)")
+    page.locator('#exAppearance #fieldTheme input[value=dark]').check()
+    scene.click()
+    planner.get_by_role("link", name="К расписанию",exact=False).click()
+    expect(page).to_have_url(re.compile(r"#/schedule/2026-11-16$"))
+    expect(root.locator(".ex-dayrail")).to_be_visible()
+
+
+def check_schedule_day(page, root, owner, width):
+    page.evaluate("""id=>{
+        sessionStorage.setItem('mathh:theme-profile:v1:view:home:'+id,JSON.stringify({mode:'dark',accent:{id:'math',color:'#3974b8'}}));
+        localStorage.setItem('mathh:experimental-cabinet:transparency','30');
+    }""",owner)
+    page.reload(wait_until="domcontentloaded")
+    expect(page.locator("#homeSceneBackdrop img")).to_have_attribute("src","landscape-winter.webp",timeout=15000)
+    page.evaluate("""owner=>{
+      const db=JSON.parse(localStorage.getItem('__test_cabinet_db'));
+      const pupils=[['st-masha','Маша Иванова'],['st-petya','Петя Сидоров'],['extra-0','Анна'],['extra-1','Лев']];
+      for(const [id,name] of pupils) db.students.find(s=>s.id===id).name=name;
+      const pack={owner,student_id:'extra-0',kind:'pack',burn:'count',amount:12000,lessons:8,paid_on:'2026-11-15',start_on:'2026-11-15'};
+      db.week_templates=[{id:'active',owner,name:'Обычная неделя',is_active:true},{id:'short',owner,name:'Короткая неделя'}];
+      db.payments=[{...pack,id:'expired-pack',start_on:'2026-10-01',paid_on:'2026-10-01',end_on:'2026-10-30'},
+        {...pack,id:'test-pack',adjust:3},{...pack,id:'queued-pack',start_on:'2026-12-01',paid_on:'2026-11-17',lessons:12}];
+      db.lessons.push({id:'past-anna',owner,day:'2026-11-10',start_min:900,dur_min:45});
+      db.lesson_students.push({id:'person-past',lesson_id:'past-anna',owner,student_id:'extra-0',status:'done',pos:0});
+      const samples=[['morning',600,'','st-masha','done'],['planned',690,'Степени','st-petya','plan'],
+        ['moved',950,'','extra-0','move'],['cancelled',990,'','extra-1','skip']];
+      for(const [id,start_min,title,student_id,status] of samples){
+        db.lessons.push({id,owner,day:'2026-11-16',start_min,title,note:id==='moved'?'Служебное примечание':'',dur_min:45});
+        db.lesson_students.push({id:'person-'+id,lesson_id:id,owner,student_id,status,pos:0});
+      }
+      const write=(id,key,when,topics,extra={})=>{
+        const startedAt=Date.parse(when);
+        localStorage.setItem('lessonReports:v1:'+owner+':report:'+id+':'+key,JSON.stringify({
+          owner,studentId:id,startedAt,savedAt:startedAt+60000,topics:topics.map(name=>({name})),...extra}));
+      };
+      write('st-masha','old','2026-11-13T10:00:00',['Сложение дробей']);
+      write('st-masha','rating','2026-11-14T10:00:00',[],{rating:5});
+      write('st-masha','draft','2026-11-15T10:00:00',['Черновая тема'],{savedAt:null});
+      write('st-masha','late','2026-11-16T21:00:00',['После выбранного занятия']);
+      write('st-petya','old','2026-11-12T10:00:00',['Корни']);
+      write('extra-1','same','2026-11-16T17:00:00',['Многочлены'],{lessonId:'cancelled'});
+      localStorage.setItem('__test_cabinet_db',JSON.stringify(db));
+      CabinetExperiment.invalidate();
+      location.hash='#/schedule/2026-11-16';
+    }""", owner)
+    root.get_by_role("button", name="День", exact=True).click()
+    def row(lesson):
+        return root.locator('.ex-scheduled-row[data-lesson="'+lesson+'"]')
+    expected=[("morning","Сложение дробей · 9 класс","done"), ("planned","Степени","plan"),
+              ("moved","","move"), ("cancelled","Многочлены","skip")]
+    for lesson, subtitle, status in expected:
+        item=row(lesson)
+        expect(item.locator("small")).to_have_text(subtitle)
+        badge=item.locator(".rw-ic")
+        expect(badge).to_have_class(re.compile("st-"+status))
+        assert badge.evaluate("""(el,s)=>{
+          const classic=document.createElement('span');
+          classic.innerHTML=ScheduleRows.icon(s);
+          return el.innerHTML===classic.innerHTML && el.getAttribute('aria-label').includes(ScheduleRows.ST_NAME[s]);
+        }""", status)
+        assert item.evaluate("""el=>{
+          const box=s=>el.querySelector(s).getBoundingClientRect();
+          return box('time').right < box('strong').left && (el.querySelector('small').hidden || box('strong').bottom <= box('small').top)
+            && box('strong').right <= box('.rw-ic').left && box('.rw-ic').right <= box(':scope > svg').left;
+        }""")
+    expect(root.locator(".ex-scheduled-row .ex-pin,.ex-scheduled-row .ex-status")).to_have_count(0)
+    left=row("morning").locator("strong").bounding_box()["x"]
+    row("morning").click()
+    expect(row("morning")).to_have_attribute("aria-pressed","true")
+    assert abs(row("morning").locator("strong").bounding_box()["x"]-left)<1
+    expect(root.locator(".ex-lesson-details:visible header")).to_contain_text("Маша Иванова")
+    dest=os.getenv("MATHH_DAY_SCREENSHOTS")
+    if dest:
+        page.evaluate("window.scrollTo(0,0)")
+        page.screenshot(path=str(Path(dest)/f"День-{width}.png"),animations="disabled")
+    other=page.context.new_page()
+    other.goto(page.url.split("cabinet.html")[0]+"index.html",wait_until="domcontentloaded")
+    other.evaluate("""owner=>{
+      const key='lessonReports:v1:'+owner+':report:st-masha:after-save';
+      const startedAt=Date.parse('2026-11-15T13:00:00');
+      localStorage.setItem(key,JSON.stringify({owner,studentId:'st-masha',startedAt,savedAt:startedAt+60000,topics:[{label:'Уравнения'}]}));
+    }""",owner)
+    expect(row("morning").locator("small")).to_have_text("Уравнения · 9 класс")
+    expect(row("planned").locator("small")).to_have_text("Степени")
+    other.close()
+    row("moved").click()
+    pack=root.locator(".ex-packs:visible")
+    progress=pack.get_by_role("progressbar")
+    expect(progress).to_have_attribute("value","3")
+    expect(progress).to_have_attribute("max","8")
+    expect(pack.locator("dd")).to_have_text(["3 из 8","5"])
+    expect(root.locator(".ex-week-totals")).to_have_count(0)
+    inspector=root.locator(".ex-day-inspector")
+    assert inspector.evaluate("el=>el.firstElementChild.matches('.ex-packs')")
+    expect(inspector.get_by_role("link",name="Анна",exact=True)).to_have_attribute("href","#/students/extra-0")
+    expect(inspector.get_by_text("Тема этого занятия",exact=True)).to_be_hidden()
+    toggle=inspector.get_by_role("button",name="Темы занятия")
+    toggle.click()
+    field=inspector.get_by_label("Тема этого занятия",exact=True)
+    expect(inspector.locator('datalist option[value="Теорема Виета"]')).to_have_count(1)
+    field.fill("Теорема Виета")
+    inspector.get_by_role("button",name="Сохранить",exact=True).click()
+    expect(row("moved").locator("small")).to_have_text("Теорема Виета")
+    expect(toggle).to_have_attribute("aria-expanded","false")
+    expect(inspector.locator("[data-topic-preview]")).to_contain_text("Теорема Виета")
+    toggle.click()
+    inspector.get_by_role("button",name="Указать пройденную тему").click()
+    report=page.get_by_role("region",name="Отчёт об уроке")
+    report.get_by_role("button",name="Мои темы",exact=True).click()
+    report.get_by_role("textbox",name="Название своей темы").fill("Системы с параметром")
+    report.get_by_role("button",name="Добавить",exact=True).click()
+    report.get_by_role("button",name="Сохранить отчёт").click()
+    expect(report.get_by_role("status")).to_have_text("Отчёт сохранён")
+    report.get_by_role("button",name="Закрыть",exact=True).click()
+    toggle.click()
+    expect(inspector.locator("[data-topic-preview]")).to_contain_text("Системы с параметром")
+    saved=page.evaluate("JSON.parse(localStorage.getItem('__test_cabinet_db')).lessons.find(l=>l.id==='moved').title")
+    assert saved=="Теорема Виета"
+    inspector.get_by_role("button",name="Добавить ссылку на звонок").click()
+    editor=page.get_by_role("dialog",name="Ссылка на звонок")
+    editor.get_by_label("Адрес встречи").fill("meet.example.org/anna")
+    editor.get_by_role("button",name="Сохранить").click()
+    call=inspector.get_by_role("link",name="Позвонить")
+    expect(call).to_have_attribute("href","https://meet.example.org/anna")
+    expect(call).to_have_attribute("target","_blank")
+    page.context.route("https://meet.example.org/**",lambda route:route.fulfill(body="Тестовая встреча"))
+    with page.expect_popup() as popup:
+        call.click()
+    popup.value.wait_for_url("https://meet.example.org/anna")
+    popup.value.close()
+
+    # Ручная поправка меняет остаток абонемента даже в соседней вкладке без переписывания отметок дня.
+    payments=page.context.new_page()
+    payments.goto(page.url.split("#")[0]+"#/payments",wait_until="domcontentloaded")
+    used=payments.locator('[data-pay-pack="test-pack"]').get_by_role("spinbutton",name="Прошло занятий")
+    expect(used).to_have_value("3")
+    used.fill("4")
+    used.press("Tab")
+    expect(pack.locator("dd")).to_have_text(["4 из 8","4"])
+    expect(progress).to_have_attribute("value","4")
+    payments.close()
+    if dest:
+        page.evaluate("window.scrollTo(0,0)")
+        page.screenshot(path=str(Path(dest)/f"Абонемент-{width}.png"),animations="disabled")
+    check_full_planner(page, root, width)
+    stats=page.locator("#statsHost")
+    page.locator('.ex-head a[href="#/stats"]').click()
+    expect(stats.locator(".ex-stat-main > .st-cards > .pay-stat")).to_have_count(9)
+    expect(stats.locator(".ex-stat-chart button")).to_have_count(7)
+    expect(stats.locator(".ex-stat-folds summary")).to_have_count(7)
+    assert stats.locator(".ex-stat-main > .st-cards").evaluate("el=>getComputedStyle(el).gridTemplateColumns.split(' ').length")==(3 if width>600 else 2)
+    expect(stats.locator(".ex-stat-plot").first).to_have_css("height","174px" if width>680 else "140px")
+    assert stats.locator(".ex-stat-plot i").first.bounding_box()["width"]<=24
+    assert stats.locator("#stIncome").bounding_box()["x"] < stats.locator("#stGot").bounding_box()["x"]
+    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+    if dest:
+        page.evaluate("window.scrollTo(0,0)")
+        page.screenshot(path=str(Path(dest)/f"Статистика-{width}.png"),animations="disabled")
+        stats.locator('[data-stat-day="2026-11-16"]').click()
+        stats.locator(".ex-stat-week").screenshot(path=str(Path(dest)/f"График-{width}.png"),animations="disabled")
+        stats.locator(".ex-stat-folds").screenshot(path=str(Path(dest)/f"Разделы-{width}.png"),animations="disabled")
+        if width==1440:
+            page.set_viewport_size({"width":width,"height":980})
+            stats.locator(".ex-stat-week").evaluate("e=>window.scrollTo(0,e.getBoundingClientRect().top+scrollY-12)")
+            page.screenshot(path=str(Path(dest)/"График и разделы.png"),animations="disabled")
+            page.set_viewport_size({"width":width,"height":820})
+    def fold(name):
+        return stats.locator(".ex-stat-fold").filter(has=page.locator("summary",has_text=name))
+    students=fold("По ученикам")
+    students.locator("summary").click()
+    students.locator('[data-stat-student="st-masha"]').click()
+    expect(students.locator("#exPersonCalendar")).to_be_visible()
+    done=page.evaluate("""()=>{
+      const db=JSON.parse(localStorage.getItem('__test_cabinet_db'));
+      const week=new Set(db.lessons.filter(l=>l.day>='2026-11-16' && l.day<='2026-11-22' && !l.is_event).map(l=>l.id));
+      return db.lesson_students.filter(p=>week.has(p.lesson_id) && p.student_id==='st-masha' && p.status==='done').length;
+    }""")
+    expect(students.locator("#exPersonLessons b")).to_have_text(str(done))
+    students.locator("summary").click()
+    tpl=fold("Шаблон недели")
+    tpl.locator("summary").click()
+    tpl.get_by_role("button",name="Короткая неделя").click()
+    expect(tpl.locator('[data-stat-template="short"]')).to_have_attribute("aria-pressed","true")
+    expect(tpl.locator("#stTplCards > div")).to_have_count(3)
+    tpl.locator("summary").click()
+    calc=fold("Калькулятор сценариев")
+    calc.locator("summary").click()
+    calc.get_by_label("Сценарий",exact=True).select_option("0")
+    expect(calc.locator('[data-sc="price"]')).to_have_value("1000")
+    calc.locator("summary").click()
+    stats.locator('#stPer [data-p="month"]').click()
+    expect(stats.locator('#stPer [data-p="month"]')).to_have_attribute("aria-pressed","true")
+    stats.locator("#stPrev").click()
+    expect(page.locator("#tabStats [data-ex-period]")).to_contain_text("окт")
+    stats.locator('#stPer [data-p="week"]').click()
+    stats.locator("#stGrp").select_option("student:extra-0")
+    expect(stats.locator("#stLessons b")).to_have_text("0")
+    expect(stats.locator("#stGot b")).to_have_text(re.compile(r"12\s?000\s?₽"))
+    stats.locator('[data-stat-day="2026-11-16"]').click()
+    expect(stats.locator(".ex-stat-week aside")).to_contain_text("Проведено 0 из 1")
+    expect(stats.locator(".ex-stat-week li")).to_have_count(1)
+    expect(stats.locator(".ex-stat-week li")).to_contain_text("Анна")
+    monthly=stats.locator(".ex-stat-fold").filter(has=page.get_by_text("По месяцам",exact=True))
+    monthly.locator("summary").click()
+    expect(stats.locator("#stMonths")).to_be_visible()
+    expect(stats.locator("#stMonths .st-bt i").first).to_have_css("height","4px")
+    if dest:
+        monthly.screenshot(path=str(Path(dest)/f"По месяцам-{width}.png"),animations="disabled")
+    stats.locator(".ex-stat-week aside a").click()
+    expect(root.locator('[data-day="2026-11-16"]')).to_have_attribute("aria-pressed","true")
+    page.locator('.ex-head a[href="#/stats"]').click()
+    page.locator('#tabStats .ex-finance-switch a[href="#/payments"]').click()
+    expect(page.locator('#tabPayments [data-pay-pack="test-pack"]').get_by_role("spinbutton",name="Прошло занятий")).to_have_value("4")
+    expect(page.locator('.ex-head a[href="#/stats"]')).to_have_attribute("aria-current","page")
+    page.locator('#tabPayments .ex-finance-switch a[href="#/stats"]').click()
+    expect(stats.locator("#stGrp")).to_have_value("student:extra-0")
 
 
 def check_topic_drawings(page, root, nav, owner):
