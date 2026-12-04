@@ -113,22 +113,39 @@
   const glassKey = cabinet ? 'mathh:experimental-cabinet:transparency' : homeGlassKey;
   const glassDefault = 47;
   const glassMax = 85;
+  const blurKey = key + ':blur';
+  const blurMax = 12;
   const reducedGlass = matchMedia('(prefers-reduced-transparency: reduce)');
   let glass = glassDefault;
   let glassControl;
+  let blur = 0;
+  let blurControl;
+
+  function showRange(control, value, unit) {
+    const input = control.querySelector('input');
+    input.value = String(value);
+    input.setAttribute('aria-valuetext', value + unit);
+    control.querySelector('output').value = value + unit;
+  }
 
   function setGlass(value) {
     glass = Number.isFinite(value) ? Math.min(glassMax, Math.max(0, Math.round(value))) : glassDefault;
     root.style.setProperty('--home-glass-transparency', String(glass / 100));
     if (cabinet) root.toggleAttribute('data-clear-glass', glass >= 75 && !reducedGlass.matches);
     if (!glassControl) return;
-    const displayed = reducedGlass.matches ? 0 : glass;
-    const input = glassControl.querySelector('input');
-    input.disabled = reducedGlass.matches;
-    input.value = String(displayed);
-    input.setAttribute('aria-valuetext', displayed + '%');
-    glassControl.querySelector('output').value = displayed + '%';
+    glassControl.querySelector('input').disabled = reducedGlass.matches;
+    showRange(glassControl, reducedGlass.matches ? 0 : glass, '%');
     glassControl.querySelector('small').hidden = !reducedGlass.matches;
+  }
+
+  function setBlur(value) {
+    blur = Number.isFinite(value) ? Math.min(blurMax, Math.max(0, Math.round(value))) : 0;
+    root.style.setProperty('--home-scene-blur', blur + 'px');
+    if (blurControl) showRange(blurControl, blur, ' px');
+  }
+
+  function restoreBlur() {
+    try { setBlur(Number(localStorage.getItem(blurKey))); } catch { setBlur(0); }
   }
 
   function restoreGlass() {
@@ -143,29 +160,38 @@
     } catch { setGlass(glassDefault); }
   }
 
-  function mountGlassControl() {
+  function createRange(id, label, max, setValue, storageKey) {
+    const control = document.createElement('div');
+    control.className = 'home-landscape-control';
+    control.innerHTML = '<label for="' + id + '">' + label + '</label>' +
+      '<output for="' + id + '" aria-hidden="true"></output>' +
+      '<input id="' + id + '" type="range" min="0" max="' + max + '" step="1">';
+    const input = control.querySelector('input');
+    input.addEventListener('input', () => setValue(input.valueAsNumber));
+    input.addEventListener('change', () => {
+      try { localStorage.setItem(storageKey, input.value); } catch {}
+    });
+    return control;
+  }
+
+  function mountLandscapeControls() {
     const themeRow = document.querySelector(cabinet ? '#cabAppearance .field-settings-theme' : '#trainerFieldSettings .field-settings-theme');
     if (!themeRow || glassControl) return;
-    glassControl = document.createElement('div');
-    glassControl.className = 'home-glass-control';
-    glassControl.innerHTML = '<label for="homeGlassSlider">Прозрачность стекла</label>' +
-      '<output for="homeGlassSlider" aria-hidden="true"></output>' +
-      '<input id="homeGlassSlider" type="range" min="0" max="' + glassMax + '" step="1">' +
-      '<small hidden>В системе включено уменьшение прозрачности.</small>';
-    themeRow.after(glassControl);
-    const input = glassControl.querySelector('input');
-    input.addEventListener('input', () => setGlass(input.valueAsNumber));
-    input.addEventListener('change', () => {
-      try { localStorage.setItem(glassKey, String(glass)); } catch {}
-    });
+    glassControl = createRange('homeGlassSlider', 'Прозрачность стекла', glassMax, setGlass, glassKey);
+    glassControl.classList.add('home-glass-control');
+    glassControl.insertAdjacentHTML('beforeend', '<small hidden>В системе включено уменьшение прозрачности.</small>');
+    blurControl = createRange('homeSceneBlur', 'Размытие фона', blurMax, setBlur, blurKey);
+    themeRow.after(glassControl, blurControl);
     setGlass(glass);
+    setBlur(blur);
   }
 
   restoreGlass();
+  restoreBlur();
   reducedGlass.addEventListener('change', () => setGlass(glass));
   // Настройки создаются общим меню, в том числе после отложенной загрузки его модулей.
   document.addEventListener('click', event => {
-    if (event.target.closest?.('#menuFieldSettings, .ex-scene-toggle, [data-look]')) mountGlassControl();
+    if (event.target.closest?.('#menuFieldSettings, .ex-scene-toggle, [data-look]')) mountLandscapeControls();
   }, true);
 
   function apply(enabled) {
@@ -196,11 +222,12 @@
   // Восстанавливаем до появления фона, в том числе при возврате из истории.
   restore();
   window.addEventListener('pageshow', event => {
-    if (event.persisted) { restore(); restoreGlass(); }
+    if (event.persisted) { restore(); restoreGlass(); restoreBlur(); }
   });
   window.addEventListener('storage', event => {
     if (!event.key || event.key === key) restore();
     if (!event.key || event.key === glassKey) restoreGlass();
+    if (!event.key || event.key === blurKey) restoreBlur();
   });
 
   // Снимаем реальные текущие размеры, включая прерванный на полпути переход.
@@ -285,6 +312,7 @@
   window.addEventListener('resize', window.MathhLandscapePanel.stop);
 
   document.addEventListener('DOMContentLoaded', () => {
+    mountLandscapeControls();
     backdrop = document.getElementById('homeSceneBackdrop');
     notice = document.getElementById('homeSceneNotice');
     notice.querySelector('button').addEventListener('click', loadScene);

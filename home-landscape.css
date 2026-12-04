@@ -122,8 +122,21 @@
     inset: 0;
     z-index: -1;
     pointer-events: none;
+    overflow: hidden;
   }
-  #homeSceneBackdrop img { width: 100%; height: 100%; display: block; object-fit: cover; }
+  #homeSceneBackdrop img {
+    /* Запас за краями экрана скрывает прозрачную кайму размытой фотографии. */
+    --bleed: calc(3 * var(--home-scene-blur, 0px));
+    position: absolute;
+    top: calc(-1 * var(--bleed));
+    left: calc(-1 * var(--bleed));
+    width: calc(100% + 2 * var(--bleed));
+    height: calc(100% + 2 * var(--bleed));
+    max-width: none;
+    display: block;
+    object-fit: cover;
+    filter: blur(var(--home-scene-blur, 0px));
+  }
   #homeSceneBackdrop::after {
     content: "";
     position: absolute;
@@ -304,8 +317,8 @@
 }
 
 
-.home-glass-control { display: none; }
-html[data-home-landscape] .home-glass-control {
+.home-landscape-control { display: none; }
+html[data-home-landscape] .home-landscape-control {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   align-items: baseline;
@@ -313,8 +326,8 @@ html[data-home-landscape] .home-glass-control {
   font: 600 13px var(--font-ui);
   color: var(--home-meta-ink);
 }
-.home-glass-control output { font-variant-numeric: tabular-nums; }
-.home-glass-control input, .home-glass-control small { grid-column: 1 / -1; }
-.home-glass-control input { width: 100%; height: 28px; margin: 0; accent-color: var(--ink); }
+.home-landscape-control output { font-variant-numeric: tabular-nums; }
+.home-landscape-control input, .home-landscape-control small { grid-column: 1 / -1; }
+.home-landscape-control input { width: 100%; height: 28px; margin: 0; accent-color: var(--choice-ink, var(--ink)); }
 
 @media print { #homeSceneBackdrop, #homeSceneNotice { display: none; } }
