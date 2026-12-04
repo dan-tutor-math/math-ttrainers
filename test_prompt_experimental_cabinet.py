@@ -747,7 +747,7 @@ def check_schedule_day(page, root, owner, width):
     for lesson, subtitle, status in expected:
         item=row(lesson)
         expect(item.locator("small")).to_have_text(subtitle)
-        badge=item.locator(".rw-ic")
+        badge=item.locator("..").get_by_role("button",name=re.compile("Отметить:"))
         expect(badge).to_have_class(re.compile("st-"+status))
         assert badge.evaluate("""(el,s)=>{
           const classic=document.createElement('span');
@@ -756,8 +756,9 @@ def check_schedule_day(page, root, owner, width):
         }""", status)
         assert item.evaluate("""el=>{
           const box=s=>el.querySelector(s).getBoundingClientRect();
+          const badge=el.parentElement.querySelector('.rw-ic').getBoundingClientRect();
           return box('time').right < box('strong').left && (el.querySelector('small').hidden || box('strong').bottom <= box('small').top)
-            && box('strong').right <= box('.rw-ic').left && box('.rw-ic').right <= box(':scope > svg').left;
+            && box('strong').right <= badge.left && badge.right <= box(':scope > svg').left;
         }""")
     expect(root.locator(".ex-scheduled-row .ex-pin,.ex-scheduled-row .ex-status")).to_have_count(0)
     left=row("morning").locator("strong").bounding_box()["x"]

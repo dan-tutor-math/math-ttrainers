@@ -676,20 +676,69 @@ function canUseExperimentalCabinet(account){
     const grades=lesson.people.map(p=>model.people.get(p.student_id)).filter(Boolean).map(grade);
     return [subject,...new Set(grades)].filter(Boolean).join(' · ');
   }
-  function dayAttendance(lesson){
-    if(lesson.is_event) return '<span class="ex-status">Событие</span>';
+  const attendanceWrites=new Set();
+  const attendanceStatus=p=>Object.hasOwn(ScheduleRows.ST_NAME,p.status)?p.status:'plan';
+  function attendanceButtons(lesson){
     const groups=new Map();
     for(const person of lesson.people){
-      const status=Object.hasOwn(ScheduleRows.ST_NAME,person.status)?person.status:'plan';
+      const status=attendanceStatus(person);
       if(!groups.has(status)) groups.set(status,[]);
       groups.get(status).push(model.people.get(person.student_id)?.name || person.guest_name);
     }
+    const busy=attendanceWrites.has(lesson.id);
     const badges=[...groups].map(([status,people])=>{
-      const who=groups.size>1?people.filter(Boolean).join(', '):'';
-      const label=[who,ScheduleRows.ST_NAME[status],lesson.id===model.nearest && status==='plan'?'ближайшее занятие':''].filter(Boolean).join(' · ');
-      return '<span class="rw-ic st-'+status+'" role="img" aria-label="'+esc(label)+'" title="'+esc(label)+'">'+ScheduleRows.icon(status)+'</span>';
+      const next=ScheduleRows.NEXT[status];
+      const label=[people.filter(Boolean).join(', '),ScheduleRows.ST_NAME[status],lesson.id===model.nearest && status==='plan'?'ближайшее занятие':'',
+        'Отметить: '+ScheduleRows.ST_NAME[next]].filter(Boolean).join(' · ');
+      return '<button type="button" class="rw-ic st-'+status+'" data-attendance="'+status+'" aria-label="'+esc(label)+'" title="'+esc(label)+'"'+(busy?' aria-disabled="true"':'')+'>'+ScheduleRows.icon(status)+'</button>';
     });
-    return '<span class="ex-attendance">'+badges.join('')+'</span>';
+    return badges.join('');
+  }
+  async function cycleAttendance(button){
+    const box=button.closest('[data-attendance-lesson]');
+    const lesson=model.lessons.find(l=>l.id===box.dataset.attendanceLesson);
+    if(!lesson || attendanceWrites.has(lesson.id)) return;
+    const status=button.dataset.attendance, next=ScheduleRows.NEXT[status];
+    const participants=lesson.people.filter(p=>attendanceStatus(p)===status);
+    const edits=participants.map(p=>({
+      part:true,id:p.id,before:{status:p.status},after:{status:next}
+    }));
+    if(!edits.length) return;
+    const account=ownerId, state=model;
+    attendanceWrites.add(lesson.id);
+    box.querySelectorAll('button').forEach(b=>b.setAttribute('aria-disabled','true'));
+    let saved=false;
+    try{
+      await SC.applyEdits(edits);
+      saved=true;
+      for(const person of participants) person.status=next;
+    }catch(error){
+      if(account===ownerId) state.notify('Не удалось изменить отметку: '+error.message);
+    }finally{
+      attendanceWrites.delete(lesson.id);
+    }
+    if(account!==ownerId) return;
+    changedData(account);
+    Schedule.invalidateWeek();
+    if(!saved || model!==state){
+      if(model===state) rememberSelection();
+      model?.refresh?.();
+      return;
+    }
+    const previousNearest=model.nearest;
+    model.nearest=model.lessons.find(l=>!l.is_event && upcoming(l))?.id;
+    if(model.mode!=='day'){redraw(schedule);return;}
+    const affected=new Set([lesson.id]);
+    if(previousNearest!==model.nearest){affected.add(previousNearest);affected.add(model.nearest);}
+    for(const badges of host.querySelectorAll('[data-attendance-lesson]')){
+      if(!affected.has(badges.dataset.attendanceLesson)) continue;
+      const row=model.lessons.find(l=>l.id===badges.dataset.attendanceLesson);
+      let focusStatus=badges.contains(document.activeElement) && document.activeElement.dataset.attendance;
+      if(row===lesson && focusStatus===status) focusStatus=next;
+      badges.innerHTML=attendanceButtons(row);
+      if(focusStatus) badges.querySelector('[data-attendance="'+focusStatus+'"]')?.focus({preventScroll:true});
+    }
+    fillPacks(model.lessons.find(l=>l.id===model.picked));
   }
   function updateDayTopics(event){
     if(model?.view!=='schedule') return;
@@ -723,11 +772,11 @@ function canUseExperimentalCabinet(account){
     const days=(isDay?[day]:weekdays.map((_,i)=>P.addDays(mon,i))).map(day=>{
       const rows=lessons.filter(l=>l.day===day).map(l=>{
         const meta=scheduleSubtitle(l,isDay);
-        const status=isDay?dayAttendance(l):'<span class="ex-status">'+esc(l.id===model.nearest?'Ближайшее':lessonStatus(l))+'</span>';
+        const status=isDay?(l.is_event?'<span class="ex-status">Событие</span>':''):'<span class="ex-status">'+esc(l.id===model.nearest?'Ближайшее':lessonStatus(l))+'</span>';
         const row='<button type="button" class="ex-row ex-scheduled-row" data-lesson="'+esc(l.id)+'" aria-pressed="'+(l.id===current?.id)+'"><time>'+time(l.start_min)+'</time>'+
           '<span class="ex-lesson-copy"><strong>'+esc(lessonName(l))+'</strong>'+(meta || isDay?'<small'+(meta?'':' hidden')+'>'+esc(meta)+'</small>':'')+
           '</span>'+status+'<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></button>';
-        return '<div class="ex-slot">'+row+'</div>'+(current?.id===l.id?(isDay?'<div class="ex-inline-lesson" data-day-inline></div>':'<div class="ex-inline-lesson">'+lessonDetails(l)+'</div>'):'');
+        return '<div class="ex-slot">'+row+(isDay && !l.is_event?'<span class="ex-attendance" data-attendance-lesson="'+esc(l.id)+'">'+attendanceButtons(l)+'</span>':'')+'</div>'+(current?.id===l.id?(isDay?'<div class="ex-inline-lesson" data-day-inline></div>':'<div class="ex-inline-lesson">'+lessonDetails(l)+'</div>'):'');
       }).join('');
       return '<section class="ex-day"><header><h3>'+esc(date(day,{weekday:'long'}))+'</h3><button data-add="'+day+'" aria-label="Добавить строку на '+esc(pretty(day))+'">＋ Строка</button></header>'+(rows||empty('Занятий нет'))+'</section>';
     }).join('');
@@ -798,6 +847,7 @@ function canUseExperimentalCabinet(account){
       selectedStudent=d.student;rosterRows();
       if(phoneRoster.matches) host.querySelector('[data-student][aria-pressed=true]')?.scrollIntoView({block:'nearest'});
     }
+    else if (d.attendance) cycleAttendance(button);
     else if (d.lesson){model.picked=d.lesson;redraw(model.view==='today'?today:schedule);}
     else if(d.mode){
       model.mode=d.mode;
