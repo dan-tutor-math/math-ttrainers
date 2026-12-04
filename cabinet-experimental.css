@@ -181,7 +181,7 @@ html[data-experimental-cabinet][data-theme="light"][data-clear-glass] body{
   --ex-sub:color-mix(in srgb,var(--ex-text) 87%,var(--landscape-ink));
   --ex-primary-ink:var(--ex-daylight,#e3edf2);
   /* На стекле цвет букв берём у светлого оттенка пейзажа. У плотных полей свой фон. */
-  :is(.ex-bar,.ex-glass,.ex-finance-switch,.cb-top) {
+  :is(.ex-bar,.ex-glass,.ex-finance-switch,.cb-top,:where(#scHost):has(> .ex-planner-tools)) {
     --ex-text:var(--ex-primary-ink);
     --ex-sub:color-mix(in srgb,var(--ex-text) 96%,var(--landscape-ink));
     --ex-accent-text:var(--ex-text);
@@ -192,7 +192,7 @@ html[data-experimental-cabinet][data-theme="light"][data-clear-glass] body{
   :is(.cb-top,.cb-layout) {--ex-surface:var(--ex-frost)}
   .cb-card {background-color:var(--ex-well)}
   :is(.cb-top,.cb-folders) button[aria-pressed=true] {border-color:var(--ex-sub)}
-  :is(.ex-stat-main .st-grp,.ex-stat-main .st-nav input,.ex-stat-fold .field,.ex-plan-form input,.sc-ghead,.ex-planner-tools .field) {
+  :is(.ex-stat-main .st-grp,.ex-stat-main .st-nav input,.ex-stat-fold .field,.ex-plan-form input,:where(#scHost) .field) {
     --ex-text:var(--ex-day-ink,#204153);
     --ex-sub:var(--ex-text);
     --ex-ink:var(--ex-text);
@@ -496,15 +496,16 @@ html[data-experimental-cabinet][data-theme="dark"] #scHost .sc-grid :is(.sc-pt,.
 /* Редактор использует то же стекло, что и обзор недели. Цвета отметок
    посещения и пользовательскую окраску наложений задаёт само расписание. */
 #scHost:has(> .ex-planner-tools) {
+  --sc-fill:calc(100% - 100% * var(--ex-blend));
   --pencil:var(--ex-text);
   --ink:var(--ex-ice);
   --muted-2:var(--ex-sub);
   --muted-3:var(--ex-sub);
   --grid:var(--ex-line);
   --glass-border:var(--ex-line);
-  --card:var(--ex-surface);
+  --card:var(--ex-frost);
   --glass:var(--ex-frost);
-  --chip:var(--ex-well);
+  --chip:color-mix(in srgb,var(--ex-well) var(--sc-fill),transparent);
   padding:0;
   border:0;
   background:none;
@@ -514,7 +515,7 @@ html[data-experimental-cabinet][data-theme="dark"] #scHost .sc-grid :is(.sc-pt,.
   color:var(--ex-text);
 
   .ex-planner-title {flex-wrap:wrap}
-  .ex-planner-title .ex-button {min-height:36px;padding:8px 13px;text-decoration:none}
+  .ex-planner-title .ex-button {background:var(--ex-frost);min-height:36px;padding:8px 13px;text-decoration:none}
   .ex-planner-tools {padding:20px 24px}
   .seg {gap:6px;margin:0;padding:0;border:0;background:none}
   .seg button {
@@ -524,7 +525,7 @@ html[data-experimental-cabinet][data-theme="dark"] #scHost .sc-grid :is(.sc-pt,.
   .seg button.on {background:var(--ex-ice);color:var(--ex-primary-ink,#112836);border-color:transparent}
   .sc-head {margin:16px 0 0;align-items:center}
   .sc-range {font-weight:550;letter-spacing:-.04em}
-  .btn.quiet {border:1px solid var(--ex-line);border-radius:11px;background:var(--ex-well);color:var(--ex-text);font-weight:520}
+  .btn.quiet {border:1px solid var(--ex-line);border-radius:11px;background:var(--chip);color:var(--ex-text);font-weight:520}
   .btn.quiet:hover:not(:disabled) {background:color-mix(in srgb,var(--ex-ice) 18%,transparent)}
   .btn.quiet:disabled {background:transparent;color:var(--ex-sub);opacity:.55}
   .si-month {margin:14px 0 0;padding-top:12px;border-top:1px solid var(--ex-line)}
@@ -544,10 +545,10 @@ html[data-experimental-cabinet][data-theme="dark"] #scHost .sc-grid :is(.sc-pt,.
   .sc-days {grid-template-columns:repeat(auto-fit,minmax(min(100%,274px),1fr));gap:10px}
   .sc-day {
     padding:12px 10px 8px;border:1px solid var(--ex-line);border-radius:15px;
-    background:transparent;backdrop-filter:none;-webkit-backdrop-filter:none;
+    background:var(--chip);backdrop-filter:none;-webkit-backdrop-filter:none;
     box-shadow:none;
   }
-  .sc-day.today {background:var(--ex-well);border-color:color-mix(in srgb,var(--ex-ice) 50%,transparent)}
+  .sc-day.today {background:color-mix(in srgb,var(--ex-ice) calc(.2 * var(--sc-fill)),transparent);border-color:color-mix(in srgb,var(--ex-ice) 50%,transparent)}
   .sc-day.rw-target {box-shadow:inset 0 0 0 2px var(--ex-ice)}
   .sc-dh {align-items:center;gap:4px 8px;flex-wrap:wrap;padding:0 2px 8px;border-bottom:1px solid var(--ex-line)}
   .sc-dh b {font:570 16px/1.3 Onest,sans-serif;letter-spacing:-.025em}
@@ -569,10 +570,27 @@ html[data-experimental-cabinet][data-theme="dark"] #scHost .sc-grid :is(.sc-pt,.
   .rw-row:not(.multi) .nm {white-space:normal;overflow-wrap:anywhere}
   .rw-more {width:23px}
   .rw-add-visible {margin:7px 0 8px 3px}
-  .sc-dfoot {padding:8px 3px 2px;font-size:12px}
+  .sc-dfoot {padding:8px 3px 2px;font-size:12px;background:var(--chip);color:var(--muted-2);text-shadow:none}
   .sc-dfoot .sc-dsum {font:550 14px/1.3 Onest,sans-serif}
-  .sc-gwrap,.si-box,.sc-grp {background:var(--ex-well);box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none}
-  .sc-ghead {background:var(--ex-surface)}
+  .sc-gwrap,.si-box,.sc-grp {background:var(--chip);box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none}
+  .sc-ghead {background:var(--ex-frost)}
+  .sc-gbody {clip-path:inset(var(--sc-hidden-top,0px) 0 0)}
+  .sc-col.today {background-color:color-mix(in srgb,var(--card) 65%,transparent)}
+  .sc-ut {background:color-mix(in srgb,var(--hl-10) var(--sc-fill),transparent)}
+  /* Заливка берёт цвет из выбранной схемы статусов. Контур не зависит от её прозрачности. */
+  .sc-plate {
+    --sc-tone:var(--pl-plan);
+    background:color-mix(in srgb,var(--sc-tone) var(--sc-fill),transparent);
+    &.st-done {--sc-tone:var(--pl-done)}
+    &.st-skip {--sc-tone:var(--pl-skip)}
+    &.st-move {--sc-tone:var(--pl-move)}
+    &.open {--sc-tone:var(--pl-open)}
+  }
+  .rw-frame {background:color-mix(in srgb,var(--frame-tone) calc(.1 * var(--sc-fill)),transparent)}
+  [data-schedule-palette="custom"] & .rw-row:not(.editing,.ev) {
+    background-color:color-mix(in srgb,var(--rw-tone,transparent) calc(.6 * var(--sc-fill)),transparent);
+    &:hover {background-color:color-mix(in srgb,var(--rw-tone,transparent) calc(.64 * var(--sc-fill)),var(--hover-1))}
+  }
   .sc-gday .sc-dacts .sc-da:is([data-dact="copy"],[data-dact="paste"]) {
     width:28px;height:28px;padding:0;font:600 16px/1 var(--font-ui);
   }
@@ -607,4 +625,36 @@ html[data-experimental-cabinet][data-theme="dark"] #scHost .sc-grid :is(.sc-pt,.
     .sc-days {grid-template-columns:minmax(0,1fr)}
     .ex-day-actions summary {min-height:36px;min-width:36px}
   }
+}
+
+/* На прозрачном стекле оставляем видимыми границы дней, занятий и групп наложения. */
+html[data-clear-glass] #scHost:has(> .ex-planner-tools) {
+  --ex-line:color-mix(in srgb,var(--ex-text) 48%,transparent);
+  --grid:color-mix(in srgb,var(--ex-text) 28%,transparent);
+  .sc-plate,.rw-frame {
+    border-color:color-mix(in srgb,rgb(from var(--plate-border,var(--frame-tone)) r g b / .8) 44%,var(--ex-text));
+  }
+  .sc-dh,.sc-dfoot {border-color:var(--grid)}
+  .sc-day.today,.sc-col.today,.seg button.on {border-color:var(--ex-text)}
+  .seg button.on,.sc-gday.today b {
+    background:color-mix(in srgb,var(--ex-text) calc(9% + var(--sc-fill)),transparent);
+    color:var(--ex-text);
+  }
+  .seg button.on {font-weight:650}
+  .sc-gday.today b {box-shadow:inset 0 0 0 1px currentColor}
+}
+html[data-theme="light"][data-clear-glass] #scHost:has(> .ex-planner-tools) {
+  --ink:var(--ex-text);
+  --muted-1:var(--ex-sub);
+  --muted-7:var(--ex-sub);
+  --mathh-accent-text:var(--ex-text);
+  --mathh-control-text:var(--ex-text);
+  --ok:#b0efc9;--warn:#ffe1a6;--teacher:#ffc3bc;
+  --st-ok-c:var(--ok);--st-mv-c:#c9e2ff;--st-no-c:var(--teacher);
+  /* Под светлыми буквами приглушаем фотографию, в том числе под закреплёнными днями. */
+  --ex-frost:rgb(var(--ex-tint) / calc(1 - var(--ex-blend)));
+  --ex-blur:blur(2.5px) brightness(.60);
+  .ex-planner-title .ex-button {backdrop-filter:var(--ex-blur);-webkit-backdrop-filter:var(--ex-blur)}
+  .sc-ghead {backdrop-filter:blur(16px) brightness(.74);-webkit-backdrop-filter:blur(16px) brightness(.74)}
+  .btn:not(.quiet,.danger,.ok) {background:var(--ex-ice)}
 }

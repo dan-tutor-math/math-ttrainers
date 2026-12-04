@@ -1369,6 +1369,13 @@
     gs = src || weekSrc();
     const S = gs;
     const grid = host.querySelector('.sc-grid');
+    if (experimental) {
+      // Под прозрачной шапкой оставляем пейзаж, а прокрученные часы и занятия скрываем.
+      const wrap = grid.closest('.sc-gwrap'), body = grid.querySelector('.sc-gbody');
+      wrap.addEventListener('scroll', () => {
+        body.style.setProperty('--sc-hidden-top', Math.max(0, wrap.scrollTop) + 'px');
+      }, {passive:true});
+    }
     const a = Number(grid.dataset.a), b = Number(grid.dataset.b);
     const cols = Array.from(host.querySelectorAll('.sc-col'));
     const snap = m => Math.round(m / STEP) * STEP;
