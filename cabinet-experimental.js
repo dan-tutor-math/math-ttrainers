@@ -1,4 +1,8 @@
 // Представления кабинета используют те же записи и права, что и обычное расписание.
+function canUseExperimentalCabinet(account){
+  return !!account?.id && (!!account.app_metadata?.is_owner || account.app_metadata?.mathh_role === 'teacher');
+}
+
 (() => {
   if (!document.documentElement.hasAttribute('data-experimental-cabinet')) return;
   const C = window.CabinetCloud, SC = window.ScheduleCloud, P = window.Payments;
@@ -159,7 +163,6 @@
   const range=(start,end)=>cached('schedule:'+start+':'+end,()=>SC.listRange(start,end));
 
   function detachReports(){releaseReports?.();releaseReports=null;}
-  const allowed = user => !!user?.id && (!!user.app_metadata?.is_owner || user.app_metadata?.mathh_role === 'teacher');
   function leave(owner){
     closeMenu();
     setAppearance(false);
@@ -871,6 +874,6 @@
       if(version===generation) {model={view,refresh};host.innerHTML=title(view,day)+tile(empty(e.message)+'<button class="ex-button" data-retry>Повторить</button>');}
     } finally {clearTimeout(waiting);}
   }
-  window.CabinetExperiment={invalidate,allowed,header,leave,show,owns:v=>['today','schedule','students','boards','materials'].includes(v),
+  window.CabinetExperiment={invalidate,allowed:canUseExperimentalCabinet,header,leave,show,owns:v=>['today','schedule','students','boards','materials'].includes(v),
     denied(){host.hidden=false;host.innerHTML=tile('<h2>Кабинет преподавателя</h2><p>Для этого раздела нужен аккаунт преподавателя.</p>'+link('index.html','На главную'));}};
 })();

@@ -73,6 +73,7 @@ cab-student-call svg{width:16px;height:16px;flex:none;}
 .cab-sections{display:flex;align-items:center;min-width:0;gap:3px;padding:3px;border-radius:13px;background:var(--glass);border:1px solid var(--glass-border);}
 .cab-sections a{display:flex;align-items:center;justify-content:center;min-height:34px;padding:4px 12px;border-radius:10px;font-weight:600;font-size:14px;color:var(--muted-3);text-decoration:none;white-space:nowrap;}
 .cab-nav .cab-settings-link{display:grid;place-items:center;flex:none;width:36px;height:36px;padding:0;}
+.cab-nav .cab-view-link{flex:none;margin-inline-start:auto;white-space:nowrap;text-decoration:none;}
 .cab-sections a:hover{background:var(--hover-1);}
 .cab-sections a.on,.cab-settings-link.on{background:var(--ink);color:#fff;}
 .appearance-head{display:flex;align-items:center;justify-content:space-between;gap:8px;}
@@ -244,13 +245,16 @@ select.cs-in{cursor:pointer;-webkit-appearance:none;appearance:none;}
 @media (max-width:620px){
   .grid2{grid-template-columns:1fr;}
   body{padding-inline:max(6px,env(safe-area-inset-left)) max(6px,env(safe-area-inset-right));padding-bottom:40px;}
+  .panel{padding:12px 8px;border-radius:18px;}
+}
+@media (max-width:800px){
   .cab-head{position:relative;flex-wrap:wrap;gap:4px;margin-bottom:8px;}
   .cab-head>.btn{min-width:44px;min-height:44px;}
   .cab-nav{order:1;flex:0 0 100%;}
   .cab-sections{width:100%;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:2px;padding:2px;}
   .cab-sections a{min-height:36px;padding:3px 1px;font-size:clamp(12px,3.35vw,14px);}
   .cab-nav .cab-settings-link{position:absolute;inset-block-start:0;inset-inline-end:0;width:44px;height:44px;}
-  .panel{padding:12px 8px;border-radius:18px;}
+  .cab-nav .cab-view-link{position:absolute;inset-block-start:0;inset-inline-end:48px;min-height:44px;}
 }
 /* Собственное полотно прокрутки позволяет менять размер окна за любой край. */
 .cab-float{position:fixed;inset:0 auto auto 0;margin:0;transform-origin:top left;overscroll-behavior:contain;
@@ -375,6 +379,7 @@ html[data-theme="dark"]{--cab-window:#232940;}
         <a href="#/payments" data-tab="payments">Оплаты</a>
         <a href="#/stats" data-tab="stats">Статистика</a>
       </div>
+      <a class="btn quiet small cab-view-link" id="cabExperimentalLink" href="?view=new#/schedule" hidden>Экспериментальный вид</a>
       <a class="btn quiet cab-settings-link" href="#/settings" data-tab="settings" title="Настройки" aria-label="Настройки"></a>
     </nav>
     <button type="button" class="btn quiet" id="themeToggle" title="Светлая/тёмная тема" aria-label="Переключить тему">🌙</button>
@@ -557,7 +562,7 @@ html[data-theme="dark"]{--cab-window:#232940;}
 <script src="cabinet-experimental-boards.js"></script>
 <script src="cabinet-experimental-stats.js?v=20261203-day-stats"></script>
 <script src="cabinet-day-heading.js"></script>
-<script src="cabinet-experimental.js?v=20261203-glass-toolbar"></script>
+<script src="cabinet-experimental.js?v=20261204-classic-entry"></script>
 <script>
 (function(){
 'use strict';
@@ -619,7 +624,7 @@ function paintAccount(){
   $('auPassword').textContent = hasPassword() ? 'Сменить пароль' : 'Задать пароль';
 }
 function updateUser(next){
-  const changed = next?.id !== user?.id || (window.CabinetExperiment && CabinetExperiment.allowed(next) !== CabinetExperiment.allowed(user));
+  const changed = next?.id !== user?.id || canUseExperimentalCabinet(next) !== canUseExperimentalCabinet(user);
   const previous = user;
   user = next;
   if (changed && previous && window.CabinetExperiment){
@@ -813,6 +818,14 @@ async function route(){
   account.open = false;
   paintAccount();
   const experiment = window.CabinetExperiment;
+  const viewLink = $('cabExperimentalLink');
+  viewLink.hidden = !!experiment || !canUseExperimentalCabinet(user);
+  if (!viewLink.hidden){
+    const destination = new URL(location.href);
+    destination.searchParams.set('view', 'new');
+    destination.hash ||= '#/schedule';
+    viewLink.href = destination.href;
+  }
   experiment?.leave(user?.id);
   if (!user){ window.Schedule?.hide(); show('scrAuth'); return; }
   const [tab, id] = location.hash.replace(/^#\/?/, '').split('/');
