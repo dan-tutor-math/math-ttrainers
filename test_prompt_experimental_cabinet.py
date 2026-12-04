@@ -128,17 +128,26 @@ def visit(browser, base, width):
     scene.click()
     assert scroller.evaluate("el => el.scrollTop") == 0
     page.set_viewport_size(viewport)
-    tile = root.locator(".ex-dashboard .ex-tile").first
     bars = nav.locator(".ex-bar")
     expect(bars).to_have_count(2)
-    def check_toolbar_glass():
-        color = rgba(tile)
-        assert all(rgba(bar) == color for bar in bars.all())
+    def check_today_glass(blur_px):
+        for panel in [appearance, *bars.all(), *root.locator(".ex-dashboard .ex-glass").all()]:
+            assert rgba(panel)[3] == 0
+            expect(panel).to_have_css("background-image","none")
+            blur = panel.evaluate("el => getComputedStyle(el).backdropFilter")
+            value = re.fullmatch(r"blur\(([\d.]+)px\)", blur)
+            assert value and abs(float(value[1]) - blur_px) < .01, blur
+    tinted = appearance.get_by_role("radio", name="Тонированное", exact=True)
+    clear = appearance.get_by_role("radio", name="Бесцветное", exact=True)
+    expect(tinted).to_be_checked()
+    expect(appearance.get_by_role("button", name="Вернуть Полярную тему")).to_have_count(0)
+    assert rgba(appearance) == rgba(bars.first)
+    assert rgba(bars.first)[3] > 0
+    clear.check()
     slider.press("Home")
-    check_toolbar_glass()
-    assert rgba(tile)[3] == 255
+    check_today_glass(34)
     slider.fill("29")
-    check_toolbar_glass()
+    check_today_glass(24.72)
     assert page.evaluate("localStorage.getItem('mathh:experimental-landscape:transparency')")=="53"
     home=ctx.new_page()
     home.goto(base+"/index.html",wait_until="domcontentloaded")
@@ -164,28 +173,24 @@ def visit(browser, base, width):
     slider.press("End")
     expect(slider).to_have_attribute("aria-valuetext","85%")
     expect(appearance.locator(".home-glass-control output")).to_have_text("85%")
-    assert abs(rgba(tile)[3] / 255 - .15) < .01
-    check_toolbar_glass()
+    check_today_glass(6.8)
     expect(slider).to_have_css("color-scheme","dark")
     page.reload(wait_until="domcontentloaded")
     scene.click()
     expect(slider).to_have_value("85")
+    expect(clear).to_be_checked()
     assert page.evaluate("localStorage.getItem('mathh:experimental-landscape:transparency')")=="41"
     # Дневной кадр использует тёмный цвет действий, вечерний — светлый из макета.
     appearance.locator('#fieldTheme input[value=light]').check()
     expect(page.locator("#homeSceneBackdrop img")).to_have_attribute("src","landscape-autumn-day.webp")
-    assert abs(rgba(tile)[3] / 255 - .15) < .01
-    check_toolbar_glass()
+    check_today_glass(6.8)
+    expect(clear).to_be_hidden()
     expect(slider).to_have_css("color-scheme","light")
     slider.fill("53")
     expect(root.locator(".ex-primary")).to_have_css("background-color","rgb(73, 35, 51)")
-    plum = "rgb(72, 25, 47)"
-    expect(root.locator(".ex-card-head h2").first).to_have_css("color",plum)
-    expect(root.locator(".ex-hero h2")).to_have_css("color",plum)
-    expect(root.locator(".ex-agenda-row time").first).to_have_css("color","rgb(35, 32, 40)")
-    expect(root.locator(".ex-hero-meta")).to_have_css("color","rgb(68, 56, 64)")
-    expect(root.locator(".ex-card-head a").first).to_have_css("color","rgb(107, 27, 69)")
-    expect(root.locator(".day-title-toggle")).to_have_css("color","rgb(255, 255, 255)")
+    check_today_glass(17.04)
+    for selector in (".ex-card-head h2",".ex-hero h2",".ex-agenda-row time",".ex-hero-meta",".ex-card-head a"):
+        expect(root.locator(selector).first).to_have_css("color","rgb(244, 227, 233)")
     scene.click()
     root.get_by_role("button",name="Выбрать дату",exact=True).click()
     light_calendar=page.get_by_role("dialog",name="Выбрать дату")
@@ -195,7 +200,12 @@ def visit(browser, base, width):
     appearance.locator('#fieldTheme input[value=dark]').check()
     expect(page.locator("#homeSceneBackdrop img")).to_have_attribute("src","landscape-autumn.webp")
 
-    expect(root.locator(".ex-hero h2")).not_to_have_css("color",plum)
+    expect(clear).to_be_checked()
+    tinted.check()
+    expect(slider).to_have_value("53")
+    assert rgba(bars.first) == rgba(root.locator(".ex-hero"))
+    assert rgba(bars.first)[3] > 0
+    expect(root.locator(".ex-hero h2")).to_have_css("color","rgb(244, 248, 252)")
     scene.click()
     expect(appearance).to_be_hidden()
     scene.click()
@@ -633,7 +643,8 @@ def check_board_glass(page, root, width):
     scene.click()
     appearance.locator('#homeGlassSlider').fill('74')
     page.keyboard.press('Escape')
-    assert max(rgba(title,'color')[:3]) < 120
+    assert rgba(title,'color') == primary
+    assert rgba(root.locator('.cb-main'))[3] == 0
 
 
 def check_full_planner(page, root, width):
@@ -681,7 +692,8 @@ def check_full_planner(page, root, width):
     scene.click()
     page.locator('#exAppearance #fieldTheme input[value=light]').check()
     selected = planner.locator(".sc-modes .on")
-    expect(selected).to_have_css("color","rgb(255, 255, 255)")
+    expect(selected).to_have_css("color","rgb(227, 237, 242)")
+    assert rgba(planner.locator(".ex-planner-tools"))[3] == 0
     page.locator('#exAppearance #fieldTheme input[value=dark]').check()
     scene.click()
     planner.get_by_role("link", name="К расписанию",exact=False).click()

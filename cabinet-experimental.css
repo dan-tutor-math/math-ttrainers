@@ -167,16 +167,8 @@ html[data-experimental-cabinet]:not([data-theme=dark]) body{--ex-primary-ink:#ff
 .ex-spark{display:flex;align-items:end;gap:6px;height:55px}.ex-spark a{flex:1;min-width:14px;color:var(--ex-sub);text-align:center;text-decoration:none;font:500 10px Onest,sans-serif}.ex-spark i{display:block;border-radius:3px 3px 0 0;background:linear-gradient(to top,var(--ex-ice) var(--done),color-mix(in srgb,var(--ex-sub) 62%,transparent) var(--done));margin-bottom:4px}.ex-spark [aria-current]{color:var(--ex-accent-text,var(--ex-ice));font-weight:700}
 .ex-recent{flex-wrap:wrap;margin-top:12px}.ex-recent a{display:flex;align-items:center;gap:10px;color:inherit;text-decoration:none;flex:1}.ex-recent i{width:48px;height:48px;border-radius:12px;background:var(--ex-well);display:grid;place-items:center}.ex-recent small{display:block;color:var(--ex-sub)}
 .ex-day-totals{display:flex;gap:24px}.ex-day-totals small{display:block}
-/* Цвета текста на экране «Сегодня» задаём отдельно от заливок стекла и графика. */
-html[data-experimental-cabinet][data-theme="light"]:not([data-clear-glass]) body:has(#homeSceneBackdrop img[src*="autumn"]):has(#expView[data-view="today"]:not([hidden])) {
-  .ex-dashboard :is(h2,.ex-summary strong,.ex-day-totals strong) {color:#48192f}
-  :is(.ex-agenda-row time,.ex-agenda-row > span,.ex-recent a > span,.ex-scene-toggle,.ex-bar nav a[aria-current]) {color:#232028}
-  :is(.ex-hero-meta,.ex-hero p,.ex-dashboard small,.ex-empty,.ex-spark a,.ex-bar nav a:not([aria-current]),.ex-account button) {color:#443840}
-  :is(.ex-card-head a,.ex-hero-copy h3,.ex-agenda-row[aria-pressed="true"] .ex-status,.ex-spark a[aria-current]) {color:#6b1b45}
-  .day-title-toggle {color:#fff;text-shadow:0 1px 3px #24161cbb,0 2px 12px #24161c77}
-}
 /* На прозрачном стекле подписи остаются близки по тону к основному тексту. */
-html[data-experimental-cabinet][data-theme="light"][data-clear-glass] body{
+html[data-experimental-cabinet][data-theme="light"]:is([data-clear-glass],[data-colorless-glass]) body{
   --ex-text:var(--ex-day-ink,#204153);
   --ex-sub:color-mix(in srgb,var(--ex-text) 87%,var(--landscape-ink));
   --ex-primary-ink:var(--ex-daylight,#e3edf2);
@@ -188,6 +180,7 @@ html[data-experimental-cabinet][data-theme="light"][data-clear-glass] body{
     --ex-ink:var(--ex-text);
     --ex-muted:var(--ex-sub);
   }
+  .ex-dashboard .ex-glass {--ex-sub:var(--ex-text);--ex-muted:var(--ex-text)}
   /* В каталоге используем то же стекло, что и в расписании: две светлые заливки скрывают подписи. */
   :is(.cb-top,.cb-layout) {--ex-surface:var(--ex-frost)}
   .cb-card {background-color:var(--ex-well)}
@@ -202,6 +195,27 @@ html[data-experimental-cabinet][data-theme="light"][data-clear-glass] body{
   :is(.ex-title,.ex-title h1,.day-title-toggle,.day-calendar-trigger){color:var(--ex-primary-ink);text-shadow:none}
   :is(.ex-dayrail small,.ex-scheduled-row time,.ex-lesson-copy small,.ex-colheads,.ex-stat-main .label,.ex-stat-main small){font-weight:520}
 }
+/* У прозрачных рабочих панелей цвет даёт сам пейзаж. */
+html[data-colorless-glass] body {
+  --ex-frost:transparent;
+  --ex-planner-frost:transparent;
+  --ex-clear-blur:blur(calc(34px - 32px * var(--ex-blend)));
+  :is(.ex-glass,.ex-bar,.ex-appearance,.ex-finance-switch,#payHost,.sc-wk,.sc-body:not(:has(> .sc-weeks))) {
+    --ex-line:rgb(255 255 255 / .26);
+    background-color:transparent;
+    border-top-color:rgb(255 255 255 / .44);
+    box-shadow:0 6px 20px rgb(0 0 0 / .12),inset 0 1px 0 rgb(255 255 255 / .08);
+    -webkit-backdrop-filter:var(--ex-clear-blur);
+    backdrop-filter:var(--ex-clear-blur);
+  }
+  :is(.cb-top,.cb-layout) {--ex-surface:transparent}
+  .cb-card {background-color:var(--ex-well)}
+  :is(.ex-day-list,.ex-spark) {--ex-ice:var(--ex-accent-text,var(--ex-text))}
+}
+html[data-colorless-glass][data-theme="light"] #payHost > .cs-head h2 {
+  color:var(--ex-daylight,#e3edf2);
+}
+
 html[data-experimental-cabinet][data-theme="light"] {
   .ex-lesson-copy strong,.ex-tile .ex-lesson-details h2,.ex-packs dd {font-weight:650}
   .ex-packs strong {font-weight:610}
@@ -286,9 +300,53 @@ html[data-experimental-cabinet][data-theme="light"] {
 html[data-experimental-cabinet] .ex-signed .wrap{display:flex;flex-direction:column;min-height:calc(100dvh - max(24px,env(safe-area-inset-top)) - max(12px,env(safe-area-inset-bottom)));margin-bottom:max(12px,env(safe-area-inset-bottom))}
 .ex-scene-toggle,.ex-appearance{background:var(--ex-surface);color:var(--ex-ink);border:1px solid var(--ex-line);backdrop-filter:var(--ex-blur);-webkit-backdrop-filter:var(--ex-blur)}
 .ex-scene-toggle{display:flex;align-items:center;gap:7px;min-height:28px;padding:3px 11px;border-radius:20px;font:500 12px Onest,sans-serif;cursor:pointer}
-.ex-appearance{position:absolute;z-index:6;bottom:calc(100% - 12px);right:0;width:min(420px,100%);box-sizing:border-box;max-height:min(65dvh,520px);display:flex;flex-direction:column;overflow:hidden;border-radius:20px;padding:16px;--choice-ink:var(--ex-ice);color-scheme:light}
+.ex-appearance{background:var(--ex-frost);position:absolute;z-index:6;bottom:calc(100% - 12px);right:0;width:min(420px,100%);box-sizing:border-box;max-height:min(65dvh,520px);display:flex;flex-direction:column;overflow:hidden;border-radius:20px;padding:16px;--choice-ink:var(--ex-ice);color-scheme:light}
 [data-theme="dark"] .ex-appearance{color-scheme:dark}
 .ex-appearance .home-glass-control input{accent-color:var(--choice-ink)}
+html[data-colorless-glass][data-theme="light"] #exAppearance {
+  color:var(--ex-daylight,#e3edf2);
+  --choice-ink:var(--ex-daylight,#e3edf2);
+  --home-meta-ink:var(--choice-ink);
+  --muted-2:var(--choice-ink);
+  --muted-3:var(--choice-ink);
+  --landscape-well:rgb(0 0 0 / .12);
+}
+#exAppearance .field-settings-accent > .field-accent-reset {display:none}
+
+/* Все три позиции равны по ширине. Общая подложка следует за выбранной радиокнопкой. */
+#exAppearance #fieldTheme {
+  position:relative;isolation:isolate;
+  --theme-gap:3px;gap:var(--theme-gap);padding:var(--theme-gap);
+  &::before {
+    content:"";position:absolute;pointer-events:none;inset:var(--theme-gap) auto var(--theme-gap) var(--theme-gap);
+    width:calc((100% - 4 * var(--theme-gap)) / 3);border-radius:10px;
+    background:linear-gradient(155deg,#ffffff38,transparent 58%),var(--landscape-detail);
+    box-shadow:inset 0 0 0 1px #ffffff38,0 1px 5px #02142040;
+  }
+  &:has(input[value="light"]:checked)::before {transform:translateX(calc(100% + var(--theme-gap)))}
+  &:has(input[value="dark"]:checked)::before {transform:translateX(calc(200% + 2 * var(--theme-gap)))}
+  .field-icon-option input:checked + .field-icon-face {
+    background:none;border-color:transparent;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none;
+  }
+}
+.ex-glass-reveal {
+  display:grid;grid-template-rows:0fr;opacity:0;visibility:hidden;
+  > div {min-height:0;overflow:hidden}
+  fieldset {margin-bottom:10px}
+}
+[data-theme="dark"] .ex-glass-reveal {grid-template-rows:1fr;opacity:1;visibility:visible}
+@media (prefers-reduced-motion:no-preference) {
+  #exAppearance #fieldTheme::before {transition:transform 370ms cubic-bezier(.32,.72,0,1)}
+  .ex-glass-reveal {transition:grid-template-rows 240ms cubic-bezier(.32,.72,0,1),opacity 180ms ease,visibility 0s 240ms}
+  [data-theme="dark"] .ex-glass-reveal {transition-delay:0s}
+}
+.ex-glass-choice {
+  display:flex;gap:6px;min-width:0;margin:0;padding:0;border:0;
+  legend {margin-bottom:5px;font-weight:550}
+  label {display:flex;align-items:center;gap:6px;padding:7px 10px;border:1px solid var(--ex-line);border-radius:10px;cursor:pointer}
+  label:has(:checked) {background:var(--ex-well);border-color:var(--ex-ice)}
+  input {margin:0;accent-color:var(--ex-ice)}
+}
 .ex-appearance header{display:flex;justify-content:space-between;align-items:center}.ex-appearance header button{color:inherit;background:var(--ex-well);border:1px solid var(--ex-line);border-radius:10px;width:32px;height:32px;cursor:pointer;font-size:20px}
 .ex-appearance #cabAppearance{grid-auto-flow:row;grid-template:auto / minmax(0,1fr);gap:10px}
 .ex-appearance #cabAppearance .field-profile-error{grid-row:auto}
@@ -652,9 +710,54 @@ html[data-theme="light"][data-clear-glass] #scHost:has(> .ex-planner-tools) {
   --ok:#b0efc9;--warn:#ffe1a6;--teacher:#ffc3bc;
   --st-ok-c:var(--ok);--st-mv-c:#c9e2ff;--st-no-c:var(--teacher);
   /* Под светлыми буквами приглушаем фотографию, в том числе под закреплёнными днями. */
-  --ex-frost:rgb(var(--ex-tint) / calc(1 - var(--ex-blend)));
-  --ex-blur:blur(2.5px) brightness(.60);
+  --ex-frost:var(--ex-planner-frost,rgb(var(--ex-tint) / calc(1 - var(--ex-blend))));
+  --ex-blur:var(--ex-clear-blur,blur(2.5px) brightness(.60));
   .ex-planner-title .ex-button {backdrop-filter:var(--ex-blur);-webkit-backdrop-filter:var(--ex-blur)}
   .sc-ghead {backdrop-filter:blur(16px) brightness(.74);-webkit-backdrop-filter:blur(16px) brightness(.74)}
   .btn:not(.quiet,.danger,.ok) {background:var(--ex-ice)}
+}
+
+/* Карточку занятия и нижнюю полосу расписание добавляет прямо в body.
+   Берём материал на уровне кабинета, чтобы окно внутри плитки и окно поверх неё совпадали. */
+html[data-experimental-cabinet] body.ex-signed {
+  --ex-popup-face:var(--ex-frost);
+  --ex-popup-filter:var(--ex-clear-blur,var(--ex-blur));
+  --ex-popup-text:var(--ex-text);
+  --ex-popup-muted:var(--ex-sub);
+  --ex-popup-edge:var(--ex-line);
+
+  :is(.cab-float,.cab-window-tray,.sc-sheet,.sc-clip,.gm-menu,.si-pop,.sc-dtf,.sc-dtip,.pay-card,
+      .cs-menu,.ex-popover,dialog,.sy-box,.pay-view-menu,.pay-overdue-list,.cab-account-popup,
+      .lr-panel,.lr-offer,#smMenu,#smBar:not(.mini),#smUndo,#toast) {
+    --pencil:var(--ex-popup-text);--muted-1:var(--ex-popup-muted);--muted-2:var(--muted-1);--muted-3:var(--muted-1);
+    --ex-ink:var(--pencil);--day-ink:var(--pencil);--day-muted:var(--muted-1);
+    --glass-border:var(--ex-popup-edge);
+    --chip:color-mix(in srgb,var(--pencil) 10%,transparent);
+    --card:var(--chip);--glass:var(--chip);--glass-strong:var(--chip);
+    --cab-window:transparent;
+    --lr-ink:var(--pencil);--lr-muted:var(--muted-1);--lr-line:var(--glass-border);
+    --lr-field:var(--chip);--lr-soft:var(--chip);--lr-active:color-mix(in srgb,var(--pencil) 20%,transparent);
+    background:var(--ex-popup-face);
+    color:var(--pencil);
+    border-color:var(--glass-border);
+    -webkit-backdrop-filter:var(--ex-popup-filter);
+    backdrop-filter:var(--ex-popup-filter);
+  }
+  .cab-float :is(.sc-ed-head,.sc-sc-top) {
+    -webkit-backdrop-filter:var(--ex-popup-filter);
+    backdrop-filter:var(--ex-popup-filter);
+  }
+}
+html[data-colorless-glass] body.ex-signed {
+  --ex-popup-edge:rgb(255 255 255 / .30);
+}
+html[data-colorless-glass][data-theme="light"] body.ex-signed {
+  --ex-popup-text:var(--ex-daylight,#e3edf2);
+  --ex-popup-muted:var(--ex-popup-text);
+  :is(.cab-float,.sc-sheet,.pay-card,.si-pop,.sy-box,.cs-menu,.sc-dtf,dialog,.sc-clip,.lr-panel,.lr-offer) {
+    --mathh-accent-text:var(--ex-popup-text);--lr-accent:var(--ex-popup-text);
+    --lr-on-active:var(--ex-popup-text);
+    .btn.quiet:not(.danger,.on),.day-calendar-actions button {color:var(--ex-popup-text)}
+    select option {background:var(--bg);color:var(--ex-day-ink,#204153)}
+  }
 }

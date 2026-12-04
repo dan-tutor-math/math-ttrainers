@@ -106,11 +106,13 @@
     loadScene();
   }
   syncPalette();
-  new MutationObserver(loadScene).observe(root, {attributes:true, attributeFilter:['data-theme']});
   window.addEventListener('mathh-accent-change', syncPalette);
 
   const homeGlassKey = key + ':transparency';
   const glassKey = cabinet ? 'mathh:experimental-cabinet:transparency' : homeGlassKey;
+  const darkGlassKey = 'mathh:experimental-cabinet:dark-glass';
+  let darkGlass = 'tinted';
+  let darkGlassControl;
   const glassDefault = 47;
   const glassMax = 85;
   const blurKey = key + ':blur';
@@ -126,6 +128,25 @@
     input.value = String(value);
     input.setAttribute('aria-valuetext', value + unit);
     control.querySelector('output').value = value + unit;
+  }
+
+  function applyGlassMode() {
+    if (!cabinet) return;
+    const dark = root.dataset.theme === 'dark';
+    const available = !reducedGlass.matches && (CSS.supports('backdrop-filter','blur(1px)') || CSS.supports('-webkit-backdrop-filter','blur(1px)'));
+    root.toggleAttribute('data-colorless-glass', available && (!dark || darkGlass === 'clear'));
+    if (darkGlassControl) {
+      darkGlassControl.inert = !dark;
+      darkGlassControl.disabled = !dark || !available;
+      darkGlassControl.querySelector('input[value="' + darkGlass + '"]').checked = true;
+    }
+  }
+
+  function restoreGlassMode() {
+    if (!cabinet) return;
+    try { darkGlass = localStorage.getItem(darkGlassKey) === 'clear' ? 'clear' : 'tinted'; }
+    catch { darkGlass = 'tinted'; }
+    applyGlassMode();
   }
 
   function setGlass(value) {
@@ -182,13 +203,37 @@
     glassControl.insertAdjacentHTML('beforeend', '<small hidden>В системе включено уменьшение прозрачности.</small>');
     blurControl = createRange('homeSceneBlur', 'Размытие фона', blurMax, setBlur, blurKey);
     themeRow.after(glassControl, blurControl);
+    if (cabinet) {
+      darkGlassControl = document.createElement('fieldset');
+      darkGlassControl.className = 'ex-glass-choice';
+      darkGlassControl.innerHTML = '<legend>Стекло в тёмной теме</legend>' +
+        '<label><input type="radio" name="exGlassMode" value="tinted"><span>Тонированное</span></label>' +
+        '<label><input type="radio" name="exGlassMode" value="clear"><span>Бесцветное</span></label>';
+      darkGlassControl.addEventListener('change', event => {
+        darkGlass = event.target.value;
+        applyGlassMode();
+        try { localStorage.setItem(darkGlassKey, darkGlass); } catch {}
+      });
+      // Общая строка с ползунком позволяет свернуть выбор стекла без пустого промежутка в сетке.
+      const settings = document.createElement('div');
+      const reveal = document.createElement('div');
+      reveal.className = 'ex-glass-reveal';
+      const clip = document.createElement('div');
+      clip.append(darkGlassControl);
+      reveal.append(clip);
+      glassControl.before(settings);
+      settings.append(reveal, glassControl);
+      applyGlassMode();
+    }
     setGlass(glass);
     setBlur(blur);
   }
 
   restoreGlass();
   restoreBlur();
-  reducedGlass.addEventListener('change', () => setGlass(glass));
+  restoreGlassMode();
+  reducedGlass.addEventListener('change', () => { setGlass(glass); applyGlassMode(); });
+  new MutationObserver(() => { loadScene(); applyGlassMode(); }).observe(root, {attributes:true, attributeFilter:['data-theme']});
   // Настройки создаются общим меню, в том числе после отложенной загрузки его модулей.
   document.addEventListener('click', event => {
     if (event.target.closest?.('#menuFieldSettings, .ex-scene-toggle, [data-look]')) mountLandscapeControls();
@@ -222,12 +267,13 @@
   // Восстанавливаем до появления фона, в том числе при возврате из истории.
   restore();
   window.addEventListener('pageshow', event => {
-    if (event.persisted) { restore(); restoreGlass(); restoreBlur(); }
+    if (event.persisted) { restore(); restoreGlass(); restoreBlur(); restoreGlassMode(); }
   });
   window.addEventListener('storage', event => {
     if (!event.key || event.key === key) restore();
     if (!event.key || event.key === glassKey) restoreGlass();
     if (!event.key || event.key === blurKey) restoreBlur();
+    if (!event.key || event.key === darkGlassKey) restoreGlassMode();
   });
 
   // Снимаем реальные текущие размеры, включая прерванный на полпути переход.
