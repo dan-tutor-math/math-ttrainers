@@ -5,6 +5,7 @@
 
   const attached = new WeakMap();
   const originalModes = new WeakMap();
+  const listening = new WeakSet();
   const touch = () => navigator.maxTouchPoints > 0 || matchMedia('(any-pointer: coarse)').matches;
   const brackets = ['(', ')', '[', ']'];
   const setSymbols = ['∞', '+∞', '-∞', '∪', '∩'];
@@ -132,7 +133,10 @@
         beginNative();
         const field = nativeField;
         if (!field) return;
-        if (document.activeElement === field) field.blur();
+        if (field.ownerDocument.activeElement === field) field.blur();
+        // Метка связана с полем только в своём документе. В работе поле
+        // внутри кадра получает фокус прямо в обработчике касания.
+        if (field.ownerDocument !== document) field.focus({preventScroll:true});
         requestAnimationFrame(() => { if (nativeField === field && target === field) finishNative(); });
       } else {
         const button = event.target.closest('button');
@@ -441,7 +445,7 @@
     if (input.maxLength >= 0 && value.length > input.maxLength) return;
     input.value = value;
     if (input.selectionStart !== null) input.setSelectionRange(start + insert.length, start + insert.length);
-    input.dispatchEvent(new Event('input', {bubbles:true}));
+    input.dispatchEvent(new input.ownerDocument.defaultView.Event('input', {bubbles:true}));
   }
 
   // В альбомной ориентации цифры сохраняют привычные три столбца. Если поле
@@ -488,13 +492,23 @@
     pad.style.top = Math.round(Math.max(topEdge + 6, Math.min(y, bottomEdge - h - 6))) + 'px';
   }
 
+  function fieldRect(input) {
+    const r = input.getBoundingClientRect();
+    if (input.ownerDocument === document) return r;
+    // В работе внешний кадр масштабируется вместе с карточкой.
+    const frame = input.ownerDocument.defaultView.frameElement;
+    const box = frame.getBoundingClientRect();
+    const sx = box.width / frame.clientWidth, sy = box.height / frame.clientHeight;
+    return new DOMRect(box.left + r.left * sx, box.top + r.top * sy, r.width * sx, r.height * sy);
+  }
+
   function place() {
     syncSlotBar();
     if (options.slots && submitKey) {
       const label = target.value.includes('□') ? 'Дальше →' : (options.checkLabel || 'Проверить');
       if (submitKey.textContent !== label) submitKey.textContent = label;
     }
-    let r = target.getBoundingClientRect();
+    let r = fieldRect(target);
     const vv = window.visualViewport;
     const leftEdge = vv ? vv.offsetLeft : 0, topEdge = vv ? vv.offsetTop : 0;
     const rightEdge = leftEdge + (vv ? vv.width : innerWidth);
@@ -502,7 +516,7 @@
     if (r.width && r.height && performance.now() < revealUntil &&
         (r.bottom < topEdge || r.top > bottomEdge || r.right < leftEdge || r.left > rightEdge)) {
       target.scrollIntoView({block:'center', inline:'nearest', behavior:'instant'});
-      r = target.getBoundingClientRect();
+      r = fieldRect(target);
       revealUntil = 0;
     }
     const offscreen = !r.width || !r.height || r.bottom < topEdge || r.top > bottomEdge ||
@@ -534,12 +548,18 @@
   // Камера доски может сдвинуть поле без scroll/resize.
   function follow() {
     if (!target || !target.isConnected || target.readOnly || target.disabled ||
-        (document.activeElement !== target && !pad.contains(document.activeElement) && !nativeSelection)) {
+        (!hasFocus(target) && !pad.contains(document.activeElement) && !nativeSelection)) {
       hide();
       return;
     }
     place();
     raf = requestAnimationFrame(follow);
+  }
+
+  function hasFocus(input) {
+    const doc = input.ownerDocument;
+    return doc.activeElement === input &&
+      (doc === document || document.activeElement === doc.defaultView?.frameElement);
   }
 
   function show(input, config) {
@@ -549,7 +569,7 @@
     target = input;
     options = config;
     layout();
-    if (deviceLabel) {
+    if (deviceLabel && input.ownerDocument === document) {
       // У полей на доске и в «Ответ сразу» может быть только data-fid.
       if (!input.id) {
         let id;
@@ -557,7 +577,7 @@
         input.id = id;
       }
       deviceLabel.htmlFor = input.id;
-    }
+    } else deviceLabel?.removeAttribute('for');
     pad.classList.add('open');
     if (changed) {
       pad.scrollTop = 0;
@@ -579,7 +599,7 @@
   }
 
   function fieldOptions(input) {
-    if (!(input instanceof HTMLInputElement)) return null;
+    if (input.tagName !== 'INPUT') return null;
     return attached.get(input) || (resolveField && resolveField(input));
   }
 
@@ -602,6 +622,7 @@
     attached.set(input, config || {});
     input.dataset.bap = '1';
     prepare(input, attached.get(input));
+    listen(input.ownerDocument);
   }
 
   function install(resolver) {
@@ -619,39 +640,45 @@
       .observe(document.documentElement, {subtree:true, childList:true});
   }
 
-  document.addEventListener('pointerdown', event => {
-    const input = event.target;
-    if (pad && pad.contains(input)) return;
-    if (nativeField && input !== nativeField) endNative();
-    if (target && input !== target) hide();
-    if (input instanceof HTMLInputElement) prepare(input, fieldOptions(input));
-  }, true);
-  document.addEventListener('focus', event => {
-    // Autofocus при смене задания подготавливает поле, но панель открывает только ученик.
-    if (event.target instanceof HTMLInputElement) prepare(event.target, fieldOptions(event.target));
-  }, true);
-  document.addEventListener('click', event => {
-    const input = event.target;
-    // WebKit иногда доставляет click от метки до фокуса её control. Курсор
-    // восстанавливаем после стандартного действия, не на capture-фазе click.
-    if (input === nativeField) return;
-    if (!(input instanceof HTMLInputElement) || input.readOnly || input.disabled) return;
-    const config = fieldOptions(input);
-    if (!config) return;
-    prepare(input, config);
-    if (document.activeElement !== input) input.focus({preventScroll:true});
-    config.slots?.open();
-    show(input, config);
-  }, true);
-  document.addEventListener('blur', event => {
-    const input = event.target;
-    if (input === nativeField) {
-      if (nativeSelection) return;
-      endNative();
-    }
-    if (input === target && !(pad && pad.contains(event.relatedTarget))) hide();
-  }, true);
-  document.addEventListener('keydown', event => { if (target && event.key === 'Escape') hide(); });
+  function listen(doc) {
+    if (listening.has(doc)) return;
+    listening.add(doc);
+    doc.addEventListener('pointerdown', event => {
+      const input = event.target;
+      if (pad && pad.contains(input)) return;
+      if (nativeField && input !== nativeField) endNative();
+      if (target && input !== target) hide();
+      if (input.tagName === 'INPUT') prepare(input, fieldOptions(input));
+    }, true);
+    doc.addEventListener('focus', event => {
+      // Autofocus при смене задания подготавливает поле, но панель открывает только ученик.
+      if (event.target.tagName === 'INPUT') prepare(event.target, fieldOptions(event.target));
+    }, true);
+    doc.addEventListener('click', event => {
+      const input = event.target;
+      // WebKit иногда доставляет click от метки до фокуса её control. Курсор
+      // восстанавливаем после стандартного действия, не на capture-фазе click.
+      if (input === nativeField) return;
+      if (input.tagName !== 'INPUT' || input.readOnly || input.disabled) return;
+      const config = fieldOptions(input);
+      if (!config) return;
+      prepare(input, config);
+      if (!hasFocus(input)) input.focus({preventScroll:true});
+      config.slots?.open();
+      show(input, config);
+    }, true);
+    doc.addEventListener('blur', event => {
+      const input = event.target;
+      if (input === nativeField) {
+        if (nativeSelection) return;
+        endNative();
+      }
+      if (input === target && !(pad && pad.contains(event.relatedTarget))) hide();
+    }, true);
+    doc.addEventListener('keydown', event => { if (target && event.key === 'Escape') hide(); });
+  }
+
+  listen(document);
   window.addEventListener('pagehide', hide);
   window.BoardAnswerPad = {attach, install, hide, isOpen: () => !!target};
 })();

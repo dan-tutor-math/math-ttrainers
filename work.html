@@ -279,7 +279,10 @@
 <script src="supabase-config.js"></script>
 <script src="supabase-js.umd.js"></script>
 <script src="subjects-catalog.js"></script>
+<script src="task-key.js"></script>
 <script src="trainer-tasks.js"></script>
+<script src="trainer-answer-layout.js?v=6"></script>
+<script src="board-answer-pad.js?v=6"></script>
 <script src="video-links.js"></script>
 <script src="video-player.js"></script>
 <script src="exam-spec.js"></script>
@@ -647,6 +650,7 @@ const allViews = () => S.view === 'list' ? VIEWS : [...ONE.values()];
 function renderTasks(){
   const blocks = taskBlocks();
   if (!blocks.length){ fail('В работе пока нет заданий', 'Напиши учителю.'); return; }
+  BoardAnswerPad.hide();
   new Set([...VIEWS, ...ONE.values()]).forEach(v => { closeTrainer(v); liveUnwatch(v); });
   ONE.clear(); VIEWS = [];
   const host = $('wHost');
@@ -679,6 +683,7 @@ function oneView(i){
   return v;
 }
 function showOne(i){
+  BoardAnswerPad.hide();
   VIEWS.forEach(x => { if (x.i !== i){ closeTrainer(x); x.root.classList.add('parked'); x.root.classList.remove('cur'); } });
   const v = oneView(i);
   v.root.classList.remove('parked'); v.root.classList.add('cur'); v.root.style.width = '';
@@ -698,6 +703,7 @@ function parkFit(v){
 function viewOf(i){ return VIEWS.find(v => v.i === i) || null; }
 function setCur(i){
   if (i === S.cur) return;
+  BoardAnswerPad.hide();
   bankAndSave();
   S.cur = i; lsSet(LS.idx(), i);
   VIEWS.forEach(v => v.root.classList.toggle('cur', v.i === i));
@@ -848,10 +854,7 @@ function renderCard(v){
       t.fields.forEach((f, k) => {
         const r = hot.fields[k];
         const inp = el('input', 'tc-in');
-        inp.type = 'text'; inp.autocomplete = 'off'; inp.spellcheck = false;
-        inp.setAttribute('autocapitalize', 'off');
-        // слово и словосочетание (русский, обществознание, английский) — буквами (taFieldIsText в trainer-tasks.js)
-        inp.setAttribute('inputmode', taFieldIsText(f) ? 'text' : 'decimal');
+        inp.type = 'text'; inp.autocomplete = 'off';
         inp.placeholder = '?';
         inp.dataset.fid = f.id;
         if (sty.inBg) inp.style.background = sty.inBg;
@@ -859,9 +862,9 @@ function renderCard(v){
         if (sty.inBorder) inp.style.borderColor = sty.inBorder;
         inp.style.borderRadius = (sty.inRadius != null ? sty.inRadius : 10) + 'px';
         // шрифт — от высоты поля на картинке, как у живых заданий на доске
-        inp.style.fontSize = Math.max(15, r.h * H * 0.46) + 'px';
+        inp.style.fontSize = Math.max(16, r.h * H * 0.46) + 'px';
         place(inp, r);
-        wireInput(v, inp, f.id);
+        wireInput(v, inp, f);
         box.appendChild(inp);
         v.inputs.push(inp);
       });
@@ -905,8 +908,7 @@ function buildBelow(v){
         const row = el('div', 'below-row');
         const lbl = el('span', 'lbl'); lbl.textContent = taPlainLabel(f.label) || 'Ответ:';
         const inp = el('input', 'field'); inp.autocomplete = 'off'; inp.dataset.fid = f.id;
-        inp.setAttribute('inputmode', taFieldIsText(f) ? 'text' : 'decimal');
-        wireInput(v, inp, f.id);
+        wireInput(v, inp, f);
         row.appendChild(lbl); row.appendChild(inp);
         if (f.unit){ const u = el('span'); u.textContent = f.unit; row.appendChild(u); }
         below.appendChild(row);
@@ -1219,6 +1221,7 @@ function liveLoad(v){
   }
   const fr = el('iframe', 'live-frame');
   fr.title = 'Задание ' + (v.i + 1);
+  fr.inert = true;
   fr.setAttribute('scrolling', 'no');
   const lbox = el('div', 'tc-box live-box loading');
   lbox.style.width = LIVE_W + 'px'; lbox.style.height = v.H + 'px';
@@ -1271,6 +1274,9 @@ async function liveBoot(v, my){
       await wait(100);
       if (v.live !== my) return;
     }
+    // Восстановление примера в соседнем кадре может вызвать focus().
+    // До показа кадра оставляем курсор у ответа, который ученик сейчас вводит.
+    w.document.documentElement.inert = true;
     w.document.documentElement.setAttribute('data-theme', curTheme());
     w.MathhAccent?.preview(window.MathhAccent.get());
     // как в «Подсказках»: страница сначала достраивает свой первый экран
@@ -1294,6 +1300,8 @@ async function liveBoot(v, my){
     v.below.innerHTML = ''; v.below.hidden = true;
     v.inputs = []; v.opts = []; v.check = null; v.belowMode = false;
     liveMap(v, w, keep);
+    w.document.documentElement.inert = false;
+    my.fr.inert = false;
     liveMeasure(v, my);
     fitView(v); applyState(v);
   } catch (e) {
@@ -1379,7 +1387,7 @@ function liveMap(v, w, keep){
       const fid = String(t.fields[k].id);
       if (!inp.dataset.fid) inp.dataset.fid = fid;
       inp.classList.add('wl-c');
-      wireInput(v, inp, fid);
+      wireInput(v, inp, t.fields[k]);
       v.inputs.push(inp);
     });
     (opts || []).forEach(o => { o.classList.add('wl-c'); v.opts.push(o); });
@@ -1536,8 +1544,9 @@ function wireNotes(v){
   v.cv.addEventListener('pointercancel', end);
 }
 
-function wireInput(v, inp, fid){
+function wireInput(v, inp, field){
   const id = v.b.id;
+  const fid = field.id;
   inp.value = (draft(id).vals || {})[fid] || '';
   inp.addEventListener('input', () => {
     draft(id).vals[fid] = inp.value;
@@ -1546,6 +1555,21 @@ function wireInput(v, inp, fid){
     if (!feedbackEnd()) setMsg(v, '', '');
   });
   inp.addEventListener('keydown', e => { if (e.key === 'Enter'){ e.preventDefault(); check(v); } });
+  const b = v.b;
+  const [keyKind, keySource] = String(b.tkey || '').split(':');
+  const source = TaskKey.canonPage(b.href || b.gen?.href ||
+    MathhCatalog.trainers[b.tid || b.gen?.tid]?.href || b.tid || b.slug?.replace(/_n\d+$/, '') ||
+    (keyKind === 'gen' ? keySource : null))?.replace(/_embed$/, '') || '';
+  const trainerLayout = inp.ownerDocument !== document &&
+    inp.ownerDocument.defaultView.TrainerAnswerLayout?.forField(inp);
+  const keys = taFieldIsText(field) ? null :
+    TrainerAnswerLayout.forSavedField(field, source, b.exact?.curTask?.answerFormat, trainerLayout);
+  const pad = TrainerAnswerLayout.padOptions(keys, () => check(v), source === 'oge_part2');
+  inp.inputMode = pad ? 'decimal' : 'text';
+  inp.autocapitalize = 'off';
+  inp.setAttribute('autocorrect', 'off');
+  inp.spellcheck = false;
+  if (pad) BoardAnswerPad.attach(inp, pad);
 }
 function pick(v, k){
   const b = v.b, a = ans(b.id);
