@@ -165,6 +165,22 @@ def toolbar_sizes(browser, base):
                 page.locator("#lgMenuToggle").click()
                 page.locator("#homeLandscapeToggle").click()
                 page.keyboard.press("Escape")
+            for mode in ("lite", "full"):
+                page.evaluate("mode => MathhGlass.set(mode)", mode)
+                page.wait_for_function(r"""() => {
+                    const faces = document.querySelectorAll('.lg-side > .lg-glass, #homeDemoLink > .lg-glass');
+                    if (faces.length !== 2) return false;
+                    if (MathhGlass.mode() === 'full' && MathhGlass.canRefract &&
+                        [...faces].some(face => !face.classList.contains('lg-r-ready'))) return false;
+                    const [side, demo] = [...faces].map(face => getComputedStyle(face));
+                    const noFilterId = filter => filter.replace(/url\([^)]+\)/g, 'url()');
+                    return side.backgroundColor === demo.backgroundColor &&
+                        side.backgroundImage === demo.backgroundImage &&
+                        side.backgroundClip === demo.backgroundClip &&
+                        side.boxShadow === demo.boxShadow &&
+                        noFilterId(side.backdropFilter) === noFilterId(demo.backdropFilter);
+                }""")
+            page.evaluate("MathhGlass.set('lite')")
             buttons = page.locator(".lg-side > .lg-btn")
             expect(buttons).to_have_count(6)
             previous = 0
@@ -186,6 +202,12 @@ def toolbar_sizes(browser, base):
                     expect(buttons.first).to_have_css('width', '60px')
 
 
+def check_hint_style(page, hint):
+    brand = page.locator("#homeBrand").evaluate("el => getComputedStyle(el).color")
+    expect(hint).to_have_css("color", brand)
+    expect(hint).to_have_css("backdrop-filter", "none")
+
+
 def centered_hints(page, width):
     buttons = page.locator(".lg-side > .lg-btn")
     obstacles = page.locator(".lg-side > .lg-btn, #homeBrand, #homeDemoLink, #homeAccountBtn, #lgMenuToggle, #subjBar")
@@ -194,13 +216,12 @@ def centered_hints(page, width):
         item.hover()
         tip = item.locator(".lg-tip")
         expect(tip).to_have_css("opacity", "1")
+        check_hint_style(page, tip)
+        if item.get_attribute("id") == "ogePrintHome":
+            check_hint_style(page, tip.locator("small").first)
         hint, btn = tip.bounding_box(), item.bounding_box()
-        if name == "Доски":
-            assert hint["x"] + hint["width"] <= btn["x"], (width, name)
-        elif item.get_attribute("href") == "boards-panel.html":
-            assert hint["x"] >= btn["x"] + btn["width"], (width, name)
-        else:
-            assert hint["y"] >= btn["y"] + btn["height"], (width, name)
+        assert hint["y"] >= btn["y"] + btn["height"], (width, name)
+        assert abs(hint["x"] + hint["width"] / 2 - btn["x"] - btn["width"] / 2) <= 1, (width, name)
         assert 0 <= hint["x"] and hint["x"] + hint["width"] <= width + 1, (width, name)
         for neighbor in obstacles.all():
             box = neighbor.bounding_box()
@@ -208,6 +229,45 @@ def centered_hints(page, width):
             separate_y = hint["y"] >= box["y"] + box["height"] or box["y"] >= hint["y"] + hint["height"]
             assert separate_x or separate_y, (width, name, neighbor.get_attribute("aria-label"))
     page.mouse.move(0, 0)
+
+
+def home_settings_hints(browser, base):
+    with browser.new_context(viewport={"width": 820, "height": 850}, color_scheme="light",
+                             reduced_motion="reduce") as context:
+        mock_cloud(context)
+        page = context.new_page()
+        page.goto(base + "/index.html")
+        menu = page.locator("#lgMenuToggle")
+        floating = page.locator(".lg-ftip")
+        menu.hover()
+        expect(floating).to_have_text("Ещё")
+        expect(floating).to_have_css("opacity", "1")
+        check_hint_style(page, floating)
+        menu.click()
+        settings = page.locator("#menuFieldSettings")
+        settings.hover()
+        check_hint_style(page, page.locator(".lg-item").filter(has=settings).locator(".lg-label"))
+        settings.click()
+        panel = page.get_by_role("region", name="Настройки")
+        panel.locator(".field-icon-option").filter(
+            has=page.get_by_role("radio", name="Английский", exact=True)).hover()
+        expect(floating).to_have_text("Английский")
+        page.keyboard.press("Escape")
+        page.locator("#homeLandscapeToggle").click()
+        settings.click()
+        for width in (820, 390, 320):
+            page.set_viewport_size({"width": width, "height": 850})
+            for name in ("Как в системе", "Сумерки", "Крупная клетка", "Максимум"):
+                item = page.get_by_role("radio", name=name, exact=True)
+                panel.locator(".field-icon-option").filter(has=item).hover()
+                expect(floating).to_have_text(name)
+                expect(floating).to_have_css("opacity", "1")
+                check_hint_style(page, floating)
+                box = floating.bounding_box()
+                assert 0 <= box["x"] and box["x"] + box["width"] <= width + 1, (width, name, box)
+        page.keyboard.press("Escape")
+        expect(panel).to_be_hidden()
+        expect(floating).to_have_css("opacity", "0")
 
 
 def chooser_center(page):
@@ -479,6 +539,9 @@ def subject_accents(page):
         samples = []
         for button in page.locator("#subjBar button").all():
             button.click()
+            if theme == "light":
+                brand_color = page.locator("#homeBrand").evaluate("el => getComputedStyle(el).color")
+                expect(page.locator("#homeDemoLink")).to_have_css("color", brand_color)
             colors, contrast, icon_colors_match = page.evaluate("""() => {
                 const account = getComputedStyle(document.querySelector('#homeAccountBtn'));
                 const svg = [...document.querySelector('#homeBrand').children].map(el => getComputedStyle(el).fill);
@@ -493,12 +556,10 @@ def subject_accents(page):
                     return rgb[0] * 0.2126 + rgb[1] * 0.7152 + rgb[2] * 0.0722;
                 }
                 const bg = luminance(account.backgroundColor), fg = luminance(account.color);
-                const icons = document.querySelectorAll('.lg-side > .lg-btn > svg, #lgMenuToggle > svg');
-                const iconColorsMatch = icons.length === 7 && [...icons].every(icon => {
-                    const actual = luminance(getComputedStyle(icon).color);
-                    const original = luminance(getComputedStyle(icon.parentElement).color);
-                    return document.documentElement.dataset.theme === 'dark' ? actual > original : actual === original;
-                });
+                const tools = document.querySelectorAll('.lg-side > .lg-btn > svg, #lgMenuToggle > svg');
+                const menu = document.querySelectorAll('#lgMenuItems .lg-btn > svg');
+                const iconColorsMatch = tools.length === 7 && menu.length >= 4 &&
+                    [...tools, ...menu].every(icon => getComputedStyle(icon).color === svg[0]);
                 return [[...svg, account.backgroundColor, tab.color],
                     (Math.max(bg, fg) + 0.05) / (Math.min(bg, fg) + 0.05), iconColorsMatch];
             }""")
@@ -665,6 +726,7 @@ if __name__ == "__main__":
         browser = getattr(pw, os.environ.get("MATHH_BROWSER", "chromium")).launch()
         try:
             toolbar_sizes(browser, base)
+            home_settings_hints(browser, base)
             catalog_motion(browser, base)
             exam_subject_switch(browser, base)
             test_home(browser, base)

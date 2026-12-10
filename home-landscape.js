@@ -39,6 +39,68 @@
   let backdrop;
   let notice;
   let pendingPhoto;
+  const photoGlassAvailable = root.hasAttribute('data-home-photo-glass') && CSS.supports('clip-path', 'path("M0 0H1V1Z")');
+  const photoGlass = [
+    { id: 'homeToolsScene', surfaces: '.lg-side > .lg-glass, .home-demo-link > .lg-glass, .lg-menu-glass, #homeAccountBtn, .lg-tip, .lg-label' },
+    { id: 'homeCatalogScene', surfaces: '.subj-bar, .nav-tabs, .nav-subtabs, .topic, .feedback, footer' },
+    { id: 'homeSettingsScene', surfaces: '#trainerFieldSettings', overlay: true },
+    { id: 'homeHintScene', surfaces: '.lg-ftip.is-on', overlay: true }
+  ];
+  let photoGlassFrame = 0;
+
+  function glassOutline(surface, canvas) {
+    const box = surface.getBoundingClientRect();
+    const style = getComputedStyle(surface);
+    if (!box.width || !box.height || style.visibility !== 'visible' || Number(style.opacity) === 0) return '';
+    if (surface.style.clipPath.startsWith('polygon(')) {
+      // Окно в «Максимуме» открывается по контуру анимации, а не прямоугольником.
+      const points = surface.style.clipPath.slice(8, -1).split(',').map(point => {
+        const [x, y] = point.trim().split(/\s+/).map(parseFloat);
+        return [box.left - canvas.left + x * box.width / surface.offsetWidth,
+          box.top - canvas.top + y * box.height / surface.offsetHeight].join(' ');
+      });
+      return 'M' + points.join(' L') + ' Z';
+    }
+    const curtain = surface.closest('.catalog-window.is-opening, .catalog-exit')?.getBoundingClientRect();
+    const top = Math.max(box.top, curtain?.top ?? box.top);
+    const bottom = Math.min(box.bottom, curtain?.bottom ?? box.bottom);
+    if (bottom <= top || bottom <= canvas.top || top >= canvas.bottom) return '';
+    const x = box.left - canvas.left;
+    const y = top - canvas.top;
+    const right = x + box.width;
+    const end = bottom - canvas.top;
+    const radius = Math.min(parseFloat(style.borderTopLeftRadius) || 0, box.width / 2, (end - y) / 2);
+    // Контуры в одном пути складываются, поэтому стык двух плашек не вырезает фон.
+    return `M${x + radius} ${y} H${right - radius} A${radius} ${radius} 0 0 1 ${right} ${y + radius}
+      V${end - radius} A${radius} ${radius} 0 0 1 ${right - radius} ${end}
+      H${x + radius} A${radius} ${radius} 0 0 1 ${x} ${end - radius}
+      V${y + radius} A${radius} ${radius} 0 0 1 ${x + radius} ${y} Z`.replace(/\s+/g, ' ');
+  }
+
+  function queuePhotoGlass() {
+    if (photoGlassFrame || !photoGlassAvailable ||
+        !root.hasAttribute('data-home-landscape') || !backdrop?.firstElementChild) return;
+    photoGlassFrame = requestAnimationFrame(() => {
+      photoGlassFrame = 0;
+      if (!root.hasAttribute('data-home-landscape')) return;
+      const clips = photoGlass.map(({id, surfaces, overlay}) => {
+        const layer = document.getElementById(id);
+        const canvas = layer.getBoundingClientRect();
+        const targets = document.querySelectorAll(surfaces);
+        const path = Array.from(targets, el => glassOutline(el, canvas)).join(' ').trim();
+        const opacity = overlay && targets[0] ? getComputedStyle(targets[0]).opacity : '';
+        return {layer, clip: path ? `path("${path}")` : 'inset(100%)', opacity};
+      });
+      clips.forEach(({layer, clip, opacity}) => {
+        if (layer.style.clipPath !== clip) layer.style.clipPath = clip;
+        if (layer.style.opacity !== opacity) layer.style.opacity = opacity;
+      });
+      // При движении панели маска следует за её реальными границами до последнего кадра.
+      if (document.getAnimations().some(animation => animation.playState === 'running' &&
+          animation.effect?.getTiming().iterations !== Infinity &&
+          animation.effect?.target?.closest?.('.wrap, .lg-menu, .lg-side, .home-topbar, .lg-ftip'))) queuePhotoGlass();
+    });
+  }
 
   function clearSceneNotice() {
     pendingPhoto = null;
@@ -54,6 +116,7 @@
     const night = root.dataset.theme === 'dark';
     const file = 'landscape-' + palette.scene + (night ? '' : '-day') + '.webp';
     if (backdrop.firstElementChild?.getAttribute('src') === file) {
+      queuePhotoGlass();
       clearSceneNotice();
       return;
     }
@@ -81,6 +144,14 @@
     if (pendingPhoto !== photo) return;
     backdrop.replaceChildren(photo);
     backdrop.toggleAttribute('data-night', night);
+    if (photoGlassAvailable) {
+      for (const {id} of photoGlass) {
+        const layer = document.getElementById(id);
+        layer.replaceChildren(photo.cloneNode());
+        layer.toggleAttribute('data-night', night);
+      }
+      queuePhotoGlass();
+    }
     // Системный цвет меняется вместе с готовой фотографией, в том числе после повтора.
     root.style.setProperty('--home-sky', palette.sky[night ? 1 : 0]);
     root.style.setProperty('--home-ground', palette.ground[night ? 1 : 0]);
@@ -111,9 +182,9 @@
 
   const homeGlassKey = key + ':transparency';
   const glassKey = cabinet ? 'mathh:experimental-cabinet:transparency' : homeGlassKey;
-  const darkGlassKey = 'mathh:experimental-cabinet:dark-glass';
-  let darkGlass = 'tinted';
-  let darkGlassControl;
+  const glassModeKey = cabinet ? 'mathh:experimental-cabinet:dark-glass' : key + ':light-glass';
+  let glassMode = 'tinted';
+  let glassModeControl;
   const glassDefault = 47;
   const glassMax = 85;
   const blurKey = key + ':blur';
@@ -132,21 +203,27 @@
   }
 
   function applyGlassMode() {
-    if (!cabinet) return;
+    if (cabinetPage && !cabinet) return;
     const dark = root.dataset.theme === 'dark';
-    const available = !reducedGlass.matches && (CSS.supports('backdrop-filter','blur(1px)') || CSS.supports('-webkit-backdrop-filter','blur(1px)'));
-    root.toggleAttribute('data-colorless-glass', available && (!dark || darkGlass === 'clear'));
-    if (darkGlassControl) {
-      darkGlassControl.inert = !dark;
-      darkGlassControl.disabled = !dark || !available;
-      darkGlassControl.querySelector('input[value="' + darkGlass + '"]').checked = true;
+    const supported = cabinet
+      ? CSS.supports('backdrop-filter','blur(1px)') || CSS.supports('-webkit-backdrop-filter','blur(1px)')
+      : photoGlassAvailable;
+    const available = !reducedGlass.matches && supported;
+    // У кабинета и главной свои настройки оттенка для разных тем.
+    const colorless = cabinet ? !dark || glassMode === 'clear' : !dark && glassMode === 'clear';
+    root.toggleAttribute(cabinet ? 'data-colorless-glass' : 'data-home-colorless-glass', available && colorless);
+    if (glassModeControl) {
+      const activeTheme = cabinet ? dark : !dark;
+      glassModeControl.inert = !activeTheme;
+      glassModeControl.disabled = !activeTheme || !available;
+      glassModeControl.querySelector('input[value="' + glassMode + '"]').checked = true;
     }
   }
 
   function restoreGlassMode() {
-    if (!cabinet) return;
-    try { darkGlass = localStorage.getItem(darkGlassKey) === 'clear' ? 'clear' : 'tinted'; }
-    catch { darkGlass = 'tinted'; }
+    if (cabinetPage && !cabinet) return;
+    try { glassMode = localStorage.getItem(glassModeKey) === 'clear' ? 'clear' : 'tinted'; }
+    catch { glassMode = 'tinted'; }
     applyGlassMode();
   }
 
@@ -204,28 +281,34 @@
     glassControl.insertAdjacentHTML('beforeend', '<small hidden>В системе включено уменьшение прозрачности.</small>');
     blurControl = createRange('homeSceneBlur', 'Размытие фона', blurMax, setBlur, blurKey);
     themeRow.after(glassControl, blurControl);
+    glassModeControl = document.createElement('fieldset');
     if (cabinet) {
-      darkGlassControl = document.createElement('fieldset');
-      darkGlassControl.className = 'ex-glass-choice';
-      darkGlassControl.innerHTML = '<legend>Стекло в тёмной теме</legend>' +
+      glassModeControl.className = 'ex-glass-choice';
+      glassModeControl.innerHTML = '<legend>Стекло в тёмной теме</legend>' +
         '<label><input type="radio" name="exGlassMode" value="tinted"><span>Тонированное</span></label>' +
         '<label><input type="radio" name="exGlassMode" value="clear"><span>Бесцветное</span></label>';
-      darkGlassControl.addEventListener('change', event => {
-        darkGlass = event.target.value;
-        applyGlassMode();
-        try { localStorage.setItem(darkGlassKey, darkGlass); } catch {}
-      });
       // Общая строка с ползунком позволяет свернуть выбор стекла без пустого промежутка в сетке.
       const settings = document.createElement('div');
       const reveal = document.createElement('div');
       reveal.className = 'ex-glass-reveal';
       const clip = document.createElement('div');
-      clip.append(darkGlassControl);
+      clip.append(glassModeControl);
       reveal.append(clip);
       glassControl.before(settings);
       settings.append(reveal, glassControl);
-      applyGlassMode();
+    } else {
+      glassModeControl.className = 'home-light-glass-choice';
+      glassModeControl.innerHTML = '<legend>Оттенок стекла</legend><div class="field-icon-group">' +
+        '<label class="field-icon-option"><input type="radio" name="homeGlassMode" value="tinted"><span class="field-icon-face">Тонированное</span></label>' +
+        '<label class="field-icon-option"><input type="radio" name="homeGlassMode" value="clear"><span class="field-icon-face">Прозрачное</span></label></div>';
+      glassControl.before(glassModeControl);
     }
+    glassModeControl.addEventListener('change', event => {
+      glassMode = event.target.value;
+      applyGlassMode();
+      try { localStorage.setItem(glassModeKey, glassMode); } catch {}
+    });
+    applyGlassMode();
     setGlass(glass);
     setBlur(blur);
   }
@@ -274,7 +357,7 @@
     if (!event.key || event.key === key) restore();
     if (!event.key || event.key === glassKey) restoreGlass();
     if (!event.key || event.key === blurKey) restoreBlur();
-    if (!event.key || event.key === darkGlassKey) restoreGlassMode();
+    if (!event.key || event.key === glassModeKey) restoreGlassMode();
   });
 
   // Снимаем реальные текущие размеры, включая прерванный на полпути переход.
@@ -302,6 +385,8 @@
     const rowBox = row.getBoundingClientRect();
     const border = bar.clientLeft;
     const frames = [];
+    // Удерживаем последний кадр, пока не сняли временную раскладку.
+    const panelTiming = {...timing, fill:'forwards'};
     row.style.setProperty('--subject-row-height', rowBox.height + 'px');
     row.style.setProperty('--subject-panel-left', after.box.left - rowBox.left + 'px');
     row.classList.add('is-morphing');
@@ -323,28 +408,30 @@
     const surface = bar.animate([
       panelFrame(before, before.box.top - rowBox.top - shift),
       panelFrame(after, after.box.top - rowBox.top)
-    ], timing);
+    ], panelTiming);
     frames.push(surface);
     after.parts.forEach((next, index) => {
       const prev = before.parts[index];
       frames.push(next.button.animate([
         localFrame(prev.box, before.box), localFrame(next.box, after.box)
-      ], timing));
+      ], panelTiming));
       // Масштабируем подпись целиком, чтобы браузер не округлял ширину букв на каждом кадре.
       frames.push(next.label.animate([
         {transform: 'scale(' + prev.text.width / next.text.width + ',' + prev.text.height / next.text.height + ')'},
         {transform: 'none'}
-      ], timing));
+      ], panelTiming));
     });
     const selected = after.parts.find(part => part.button.classList.contains('active'));
     if (before.indicator && selected) {
       frames.push(bar.firstElementChild.animate([
         localFrame(before.indicator, before.box), localFrame(selected.box, after.box)
-      ], timing));
+      ], panelTiming));
     }
+    let settleFrame;
     const finish = () => {
       if (stopMorph !== finish) return;
       stopMorph = null;
+      cancelAnimationFrame(settleFrame);
       row.classList.remove('is-morphing');
       row.style.removeProperty('--subject-row-height');
       row.style.removeProperty('--subject-panel-left');
@@ -353,7 +440,18 @@
       alignIndicator();
     };
     stopMorph = finish;
-    surface.onfinish = finish;
+    // В конце кривой размеры уже совпадают с раскладкой. Возвращаем её до
+    // последнего кадра эффекта: WebKit иногда на этом кадре показывает начальную геометрию.
+    function settle(time) {
+      if (surface.startTime !== null && surface.playState === 'running' &&
+          time - surface.startTime >= timing.duration - 24) {
+        finish();
+      } else {
+        settleFrame = requestAnimationFrame(settle);
+      }
+    }
+    settleFrame = requestAnimationFrame(settle);
+    surface.finished.then(finish, () => {});
   }
   window.MathhLandscapePanel = { capture: capturePanel, animate: morphPanel, stop: () => stopMorph?.() };
   window.addEventListener('resize', window.MathhLandscapePanel.stop);
@@ -363,6 +461,20 @@
     backdrop = document.getElementById('homeSceneBackdrop');
     notice = document.getElementById('homeSceneNotice');
     notice.querySelector('button').addEventListener('click', loadScene);
+    if (photoGlassAvailable) {
+      // Изменения масок пропускаем, иначе каждая запись породит ещё один кадр.
+      new MutationObserver(records => {
+        if (records.some(record => !record.target.closest?.('.home-glass-scene'))) queuePhotoGlass();
+      }).observe(root, {attributes:true, childList:true, subtree:true, attributeFilter:['class', 'style', 'hidden', 'data-theme', 'data-home-landscape']});
+      window.addEventListener('resize', queuePhotoGlass);
+      window.addEventListener('scroll', queuePhotoGlass, {passive:true});
+      for (const event of ['pointerover', 'pointerout', 'focusin', 'focusout']) {
+        document.addEventListener(event, e => {
+          if (e.target.closest?.('.lg-side, .lg-menu')) queuePhotoGlass();
+        });
+      }
+      document.fonts.ready.then(queuePhotoGlass);
+    }
     if (cabinetPage) {
       apply(cabinet || root.hasAttribute('data-home-landscape'));
       return;

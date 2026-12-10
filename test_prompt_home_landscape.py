@@ -1,7 +1,7 @@
 """Локальный режим главной, возврат к исходному фону и гостевые действия."""
 from playwright.sync_api import expect, sync_playwright
 
-from test_prompt_home_sign_in import INVITED, mock_cloud, screenshot, site, wallpaper
+from test_prompt_home_sign_in import INVITED, check_hint_style, mock_cloud, screenshot, site, wallpaper
 
 
 def expect_photo(page, file):
@@ -32,8 +32,7 @@ def glass(element, maximum_alpha):
     expect(element).to_be_visible()
     opacity = rgba(element)[3] / 255
     assert 0 < opacity <= maximum_alpha, (element, opacity)
-    blur = element.evaluate("el => getComputedStyle(el).backdropFilter || getComputedStyle(el).webkitBackdropFilter")
-    assert "blur(" in blur, (element, blur)
+    expect(element).to_have_css("backdrop-filter", "none")
 
 
 def check_reflection(element):
@@ -54,6 +53,15 @@ def check_button_tint(page, custom):
     target = rgba(button, "--ink")[:3] if custom else [36, 87, 113]
     assert all(abs(a - b) <= 3 for a, b in zip(color, target)), (color, target)
     assert 0 < color[3] < 255, color
+
+
+def check_menu_icons(page):
+    letters = page.locator("#homeBrand > path:not(.home-brand-dot)").first
+    color = letters.evaluate("el => getComputedStyle(el).fill")
+    icons = page.locator(".lg-side > .lg-btn > :is(svg, small), .lg-menu .lg-btn > svg")
+    assert icons.count() >= 13
+    actual = icons.evaluate_all("els => els.map(el => getComputedStyle(el).color)")
+    assert all(ink == color for ink in actual), (color, actual)
 
 
 def centered_labels(page):
@@ -170,6 +178,9 @@ def check_motion(browser, base):
                     assert root.evaluate("""el => getComputedStyle(el).scrollbarWidth === 'none' ||
                         getComputedStyle(el,'::-webkit-scrollbar').display === 'none'""")
                     assert page.evaluate('document.scrollingElement.scrollHeight > innerHeight')
+                    # Каталог ещё может менять общую высоту после перехода панели предметов.
+                    page.wait_for_function("""!document.querySelector('.catalog-window.is-opening') &&
+                        document.querySelector('main').getAnimations().every(a => a.playState !== 'running')""")
                     page.keyboard.press('End')
                     page.wait_for_function('Math.ceil(scrollY + innerHeight) >= document.scrollingElement.scrollHeight - 1')
                     expect(page.locator('#topics a').last).to_be_in_viewport()
@@ -281,9 +292,21 @@ def check_transparency(page):
     slider = page.get_by_role('slider', name='Прозрачность стекла')
     expect(slider).to_have_attribute('max', '85')
     expect(slider).to_have_value('47')
-    glass_surfaces = ['.lg-side .lg-glass', '#subjBar','#mainTabs','#subTabs','#topics .topic','.feedback','footer']
+    glass_surfaces = ['.lg-side .lg-glass', '#homeDemoLink .lg-glass', '#subjBar', '#mainTabs', '#subTabs',
+                      '#topics .topic', '.feedback', 'footer', '#trainerFieldSettings', '.lg-side .lg-tip',
+                      '#homeLandscapeToggle .lg-label', '.lg-ftip']
+    tint = page.get_by_role('group', name='Оттенок стекла')
+    clear = tint.get_by_role('radio', name='Прозрачное', exact=True)
+    shadow = 'rgba(9, 25, 40, 0.4) 0px 1px 2px'
+    hints = page.locator('.lg-side .lg-tip, #ogePrintScope, .lg-menu .lg-label, .lg-ftip')
     for theme in ('dark','light'):
         page.locator(f'#fieldTheme input[value={theme}]').check()
+        for hint in hints.all():
+            expect(hint).to_have_css('text-shadow', shadow)
+        if theme == 'dark':
+            expect(tint).to_be_hidden()
+        else:
+            expect(tint.get_by_role('radio', name='Тонированное')).to_be_checked()
         for key, amount in [('Home',0),('End',85)]:
             slider.press(key)
             expect(slider).to_have_attribute('aria-valuetext', f'{amount}%')
@@ -296,10 +319,33 @@ def check_transparency(page):
                 assert min(r,g,b) > 240 and max(r,g,b)-min(r,g,b) < 6, colors
             else:
                 assert all(abs(a-b) <= 2 for a,b in zip((r,g,b), (32,48,59))), colors
+    clear.check()
+    labels = page.locator('#subjBar button, .home-demo-label, #trainerFieldSettings h2').or_(hints)
+    for label in labels.all():
+        expect(label).to_have_css('text-shadow', shadow)
+    for key, blur in [('Home', 'blur(34px)'), ('End', 'blur(6.8px)')]:
+        slider.press(key)
+        surfaces = page.locator('.lg-side > .lg-glass, #homeDemoLink > .lg-glass, .lg-menu-glass, #subjBar,'
+                                ' #trainerFieldSettings, .lg-side .lg-tip, #homeLandscapeToggle .lg-label, .lg-ftip')
+        for surface in surfaces.all():
+            expect(surface).to_have_css('background-color', 'rgba(0, 0, 0, 0)')
+            expect(surface).to_have_css('backdrop-filter', 'none')
+        filters = page.locator('.home-glass-scene > img').evaluate_all("imgs => imgs.map(img => getComputedStyle(img).filter)")
+        assert len(filters) == 4 and len(set(filters)) == 1 and blur in filters[0], filters
+        page.wait_for_function("document.querySelector('#homeSettingsScene').style.clipPath.startsWith('path(')")
+    page.locator('#fieldTheme input[value=dark]').check()
+    expect(tint).to_be_hidden()
+    assert rgba(page.locator('#homeDemoLink > .lg-glass'))[3] > 0
+    page.locator('#fieldTheme input[value=light]').check()
+    expect(clear).to_be_checked()
     page.reload()
     page.locator('#lgMenuToggle').click()
     page.locator('#menuFieldSettings').click()
     expect(slider).to_have_value('85')
+    expect(clear).to_be_checked()
+    assert rgba(page.locator('#homeDemoLink > .lg-glass'))[3] == 0
+    tint.get_by_role('radio', name='Тонированное').check()
+    assert rgba(page.locator('#homeDemoLink > .lg-glass'))[3] > 0
     expect_photo(page, 'landscape-winter-day.webp')
     expect(page.locator('.home-glass-control output')).to_have_text('85%')
     page.keyboard.press('Escape')
@@ -308,6 +354,7 @@ def check_transparency(page):
     page.locator('#homeLandscapeToggle').click()
     page.locator('#menuFieldSettings').click()
     expect(slider).to_have_count(0)
+    expect(tint).to_be_hidden()
     assert wallpaper(page)=='none'
 
 
@@ -441,6 +488,11 @@ def check_phone_edges(browser, base):
             expect(theme_bar).to_have_attribute('content', '#4f4666')
             page.locator('#fieldTheme input[value=light]').check()
             expect_photo(page, 'landscape-heather-day.webp')
+            if w <= 620:
+                page.get_by_role('radio', name='Прозрачное', exact=True).check()
+                assert rgba(panel)[3] == 0
+                assert rgba(page.locator('#homeDemoLink > .lg-glass'))[3] == 0
+                page.get_by_role('radio', name='Тонированное', exact=True).check()
             page.keyboard.press('Escape')
             page.keyboard.press('Escape')
             screenshot(page, f'{browser.browser_type.name}-Края-{w}x{h}')
@@ -527,6 +579,7 @@ def check(browser, base, mobile):
         assert page.locator("#lgMenuItems #homeLandscapeToggle").count() == 1
         menu.press("Enter")
         expect(mode).to_have_attribute("aria-pressed", "false")
+        check_menu_icons(page)
         expect(mode.locator(".lg-label")).to_have_css("opacity", "1")
         if mobile:
             label = mode.locator(".lg-label")
@@ -538,6 +591,15 @@ def check(browser, base, mobile):
             mode.press("Space")
         expect(mode).to_have_attribute("aria-pressed", "true")
         expect_photo(page, expected)
+        check_menu_icons(page)
+        for layer in ("#homeToolsScene", "#homeCatalogScene"):
+            expect(page.locator(layer + " img")).to_have_attribute("src", expected)
+            page.wait_for_function(
+                "selector => document.querySelector(selector).style.clipPath.startsWith('path(')", arg=layer
+            )
+        expect(mode.locator("svg")).to_have_css("color", "rgb(245, 250, 251)")
+        if not mobile:
+            expect(page.locator("#homeDemoLink")).to_have_css("color", "rgb(245, 250, 251)")
         assert normal == appearance(page)
         assert page.locator('#homeSceneBackdrop img').evaluate('image => image.complete && image.naturalWidth >= 1000')
         assert any(response.ok for response in requests)
@@ -548,16 +610,16 @@ def check(browser, base, mobile):
         glass(page.locator(".lg-menu-glass"), .55)
         check_reflection(page.locator(".lg-menu-glass"))
         glass(page.locator("#subjBar"), .55 if mobile else .72)
-        glass(mode.locator(".lg-label"), .55)
+        check_hint_style(page, mode.locator(".lg-label"))
         check_button_tint(page, mobile)
         page.locator("#menuFieldSettings").click()
         settings = page.get_by_role("region", name="Настройки")
-        glass(settings, .67)
+        glass(settings, .55)
         check_reflection(settings)
         screenshot(page, f"{prefix}-Настройки-{width}")
         page.keyboard.press("Escape")
         page.locator(".lg-menu .ts-share-btn").click()
-        glass(page.locator(".ts-share-pop"), .67)
+        glass(page.locator(".ts-share-pop"), .94 if mobile else .85)
         check_reflection(page.locator(".ts-share-pop"))
         page.locator(".lg-menu .ts-share-btn").click()
         page.keyboard.press("Escape")
@@ -567,7 +629,7 @@ def check(browser, base, mobile):
         page.locator("#homeAccountBtn").click()
         expect(page.locator("#homeAccountDialog")).to_be_visible()
         expect(page.locator("#homeEmail")).to_be_focused()
-        glass(page.locator("#homeAccountDialog"), .67)
+        glass(page.locator("#homeAccountDialog"), .94 if mobile else .85)
         check_reflection(page.locator("#homeAccountDialog"))
         expect(page.locator("main.wrap")).to_have_css("filter", "blur(8px)")
         screenshot(page, f"{prefix}-Вход-{width}")
@@ -620,6 +682,7 @@ def check(browser, base, mobile):
         assert page.locator("#subjBar").evaluate("el=>getComputedStyle(el).backgroundImage") == default_layers
         page.locator("#lgMenuToggle").click()
         expect(mode).to_have_attribute("aria-pressed", "false")
+        check_menu_icons(page)
 
 
 if __name__ == "__main__":

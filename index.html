@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="ru">
+<html lang="ru" data-home-photo-glass>
 <head>
 <meta charset="UTF-8">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
@@ -14,7 +14,7 @@
 <script src="mathh-accent.js"></script>
 <script src="mathh-theme-profile.js"></script>
 <script src="bg-style.js"></script>
-<script src="home-landscape.js?v=4"></script>
+<script src="home-landscape.js?v=7"></script>
 <script src="mathh-demo-session.js" defer></script>
 <!-- предмет ставим на <html> до первого кадра, как тему: от него зависит цвет
      всей страницы, и без этого русский на мгновение мигал бы синим -->
@@ -29,7 +29,7 @@
      liquid-glass.js — в <head>, чтобы режим «максимум» включился до первого кадра -->
 <link rel="stylesheet" href="liquid-glass.css">
 <script src="mathh-icons.js"></script>
-<script src="liquid-glass.js"></script>
+<script src="liquid-glass.js?v=2"></script>
 <script src="mathh-menu.js"></script>
 <link rel="stylesheet" href="field-settings.css">
 <script src="field-settings.js" data-icon-choices data-accent-choices defer></script>
@@ -352,7 +352,7 @@ html[data-theme="dark"][data-mathh-accent] .nav-bar{--tab-accent:color-mix(in sr
 .topic-header{width:100%;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:18px 22px;background:none;border:none;cursor:pointer;text-align:left;font-family:var(--font-ui);font-weight:700;font-size:18px;color:var(--pencil);}
 #ogePrintHome .lg-tip{border-radius:13px;text-align:left;line-height:1.4;}
 #ogePrintHome > svg{fill:none}
-#ogePrintHome .lg-tip small{display:block;color:var(--muted-3);font-size:12px;font-weight:500;}
+#ogePrintHome .lg-tip small{display:block;color:inherit;font-size:12px;font-weight:500;}
 .topic-header:hover{background:var(--hover-1);}
 .topic-header .count{font-family:var(--font-ui);font-weight:500;font-size:12px;color:var(--muted-1);margin-left:8px;}
 .chevron{flex:0 0 auto;width:22px;height:22px;color:var(--ink);transition:transform .25s ease;}
@@ -546,22 +546,39 @@ body .lg-menu > .field-settings-from-menu{max-height:calc(100dvh - var(--home-ac
 body .lg-menu:not(.is-open){width:var(--home-action-height)}
 body .lg-menu-toggle{width:var(--home-action-height);height:var(--home-action-height);margin:0}
 #homeAccountBtn{height:var(--home-action-height)}
-html[data-theme="dark"] :is(.lg-side > .lg-btn:not(.is-on), .lg-menu-toggle) > svg{
-  color:color-mix(in srgb,currentColor 80%,white);
+/* Значки обеих капсул берут цвет букв логотипа. */
+body{--home-brand-color:var(--ink-active)}
+html[data-theme="dark"] body{--home-brand-color:color-mix(in srgb,var(--ink) 40%,white)}
+.home-brand,
+.lg-side > .lg-btn,
+.lg-menu > .lg-menu-toggle,
+.lg-menu-items > .lg-item > .lg-btn{color:var(--home-brand-color)}
+/* Подсказка появляется поверх стекла. Свой фильтр фона пересчитывал бы соседние слои при наведении. */
+body :is(.lg-tip,.lg-label,.lg-ftip){
+  color:var(--home-brand-color);
+  -webkit-backdrop-filter:none;
+  backdrop-filter:none;
+}
+body > .lg-ftip{box-sizing:border-box;max-width:calc(100vw - 16px);white-space:normal}
+html[data-home-landscape] :is(.lg-side,.lg-menu) .lg-btn > :is(svg,small){
+  filter:drop-shadow(var(--home-brand-shadow));
 }
 /* Базовая линия на y=48: строчные занимают клетку, верхние штрихи выступают ещё на треть клетки.
    На самых узких экранах знак пропорционально уменьшается, оставляя место входу. */
-.home-brand{align-self:flex-start;flex:none;margin:-4px 0 0 8px;width:140px;height:38px;fill:currentColor;color:var(--ink-active)}
+.home-brand{align-self:flex-start;flex:none;margin:-4px 0 0 8px;width:140px;height:38px;fill:currentColor}
 .home-brand-dot{color:color-mix(in srgb,var(--ink) 72%,white);fill:currentColor}
-html[data-theme="dark"] .home-brand{color:color-mix(in srgb,var(--ink) 40%,white)}
 html[data-theme="dark"] .home-brand-dot{color:var(--mathh-accent-text,var(--ink-active))}
 .home-account-btn{border:0;border-radius:999px;background:var(--ink);color:white;padding:0 20px;min-height:44px;font:700 15px var(--font-ui);cursor:pointer;pointer-events:auto}
 .home-account-btn:hover{background:var(--ink-active)}
 .home-entry-actions{display:flex;align-items:center;gap:var(--home-action-gap);flex:none;margin-left:auto;}
-.home-demo-link{display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;height:var(--home-action-height);padding:0 12px;border:1px solid var(--glass-border);border-radius:999px;background:var(--glass-strong);color:var(--pencil);font:700 14px var(--font-ui);text-decoration:none;white-space:nowrap;pointer-events:auto;}
-.home-demo-link:hover{border-color:var(--ink);}
+.home-demo-link{position:relative;display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;height:var(--home-action-height);padding:0 13px;border-radius:999px;box-shadow:var(--shadow);color:var(--pencil);font:700 14px var(--font-ui);text-decoration:none;white-space:nowrap;pointer-events:auto;}
+.home-demo-label{position:relative;z-index:1}
+html[data-theme="light"] .home-demo-link{color:var(--home-brand-color)}
+html[data-theme="light"][data-home-landscape] .home-demo-label{text-shadow:var(--home-letter-shadow)}
+.home-demo-link:hover > .lg-glass{border-color:var(--ink)}
 @media(max-width:440px){
-  .home-entry-actions #homeAccountBtn,.home-demo-link{padding-inline:10px;font-size:13px;}
+  .home-entry-actions #homeAccountBtn{padding-inline:10px;font-size:13px;}
+  .home-demo-link{padding-inline:11px;font-size:13px;}
   .home-brand{flex:0 1 118px;min-width:0;margin-left:0;width:118px;}
 }
 html.ts-follower .home-demo-link{display:none;}
@@ -569,7 +586,8 @@ html.ts-follower .home-demo-link{display:none;}
 html[data-theme="dark"]:not([data-mathh-accent]) .home-account-btn{background:color-mix(in srgb,var(--ink) 74%,var(--bg))}
 html[data-theme="dark"]:not([data-mathh-accent]) .home-account-btn:hover{background:color-mix(in srgb,var(--ink) 66%,var(--bg))}
 @media(prefers-reduced-motion:no-preference){
-  .home-brand,.home-brand-dot{transition:color 240ms ease}
+  .home-brand,html[data-theme="light"] .home-demo-link{transition:color .15s}
+  .home-brand-dot{transition:color 240ms ease}
   .home-account-btn{transition:background-color 240ms ease}
 }
 .lg-side .experimental-cabinet > svg{translate:0 -10%}
@@ -590,25 +608,15 @@ body .lg-side{
 }
 @media(min-width:621px) and (max-width:980px) and (min-height:501px){
   body .lg-side{top:calc(var(--home-action-top) + var(--home-action-height) + 10px);left:calc(50% + (var(--home-safe-left) - var(--home-safe-right)) / 2);transform:translateX(-50%);flex-direction:row}
-  /* Средние кнопки подписываем под рядом, крайние — за его краями. */
-  .lg-side > .lg-btn:not(.boards-toggle):not(.panel-toggle) > .lg-tip{
+  /* В горизонтальном ряду подпись располагается под центром своей кнопки. */
+  .lg-side > .lg-btn > .lg-tip{
     left:50%;top:calc(100% + 8px);transform:translateX(-50%);
   }
-  .lg-side > .boards-toggle > .lg-tip{left:auto;right:calc(100% + 12px);transform:translateY(-50%)}
-  .lg-side > .panel-toggle > .lg-tip{left:calc(100% + 12px);transform:translateY(-50%)}
   #ogePrintHome .lg-tip{display:flex;align-items:baseline;gap:8px}
   .lg-side:has(> .lg-btn:focus-visible) > .lg-btn:not(:focus-visible) > .lg-tip,
   .lg-side:not(:has(> .lg-btn:focus-visible)):has(> .lg-btn:hover) > .lg-btn:not(:hover) > .lg-tip{visibility:hidden}
   body{--home-top-space:150px;padding-top:calc(var(--home-top-space) + var(--home-safe-top))}
   .wrap .nav-bar{top:calc(var(--home-top-space) + var(--home-safe-top))}
-}
-@media(min-width:621px) and (max-width:850px) and (min-height:501px){
-  /* Слева от «Досок» мало места для подписи на одной высоте с логотипом. */
-  .lg-side > .boards-toggle > .lg-tip{top:calc(100% + 8px);transform:none}
-}
-@media(min-width:621px) and (max-width:980px) and (min-height:501px){
-  /* Между капсулой и входом мало места: подпись остаётся справа, но ниже кнопки входа. */
-  .lg-side > .panel-toggle > .lg-tip{top:calc(100% + 8px);transform:none}
 }
 @media(max-width:620px){
   body{--home-top-space:130px;padding-top:calc(var(--home-top-space) + var(--home-safe-top))}
@@ -651,12 +659,16 @@ body .lg-side{
 #homeAccountError:empty{display:none}
 #homeAccountEmail{overflow-wrap:anywhere;margin:0}
 </style>
-<link rel="stylesheet" href="home-landscape.css?v=3">
+<link rel="stylesheet" href="home-landscape.css?v=10">
 <link rel="stylesheet" href="katex-0.18.5.css" id="katexCss">
 <script src="katex-0.18.5.js"></script>
 </head>
 <body>
 <div id="homeSceneBackdrop" aria-hidden="true"></div>
+<div id="homeToolsScene" class="home-glass-scene" aria-hidden="true"></div>
+<div id="homeCatalogScene" class="home-glass-scene" aria-hidden="true"></div>
+<div id="homeSettingsScene" class="home-glass-scene" aria-hidden="true"></div>
+<div id="homeHintScene" class="home-glass-scene" aria-hidden="true"></div>
 <div id="homeSceneNotice" hidden>
   <span role="status"></span>
   <button type="button" hidden>Повторить</button>
@@ -671,7 +683,10 @@ body .lg-side{
     <path class="home-brand-dot" d="M134.36 36.68Q132.62 36.68 131.38 35.6Q130.13 34.51 130.13 32.45Q130.13 30.36 131.41 29.19Q132.7 28.01 134.4 28.01Q136.1 28.01 137.33 29.17Q138.55 30.32 138.55 32.42Q138.55 34.51 137.33 35.6Q136.1 36.68 134.36 36.68Z"/>
   </svg>
   <div class="home-entry-actions">
-    <a class="home-demo-link" id="homeDemoLink" href="cabinet.html?demo=1" data-demo-entry aria-label="Попробовать Mathh без регистрации">Попробовать</a>
+    <a class="home-demo-link" id="homeDemoLink" href="cabinet.html?demo=1" data-demo-entry aria-label="Попробовать Mathh без регистрации">
+      <span class="lg-glass lg lg-r" aria-hidden="true"></span>
+      <span class="home-demo-label">Попробовать</span>
+    </a>
     <button class="home-account-btn" id="homeAccountBtn" type="button" aria-haspopup="dialog" aria-controls="homeAccountDialog">Войти</button>
   </div>
 </header>
@@ -765,6 +780,11 @@ body .lg-side{
   MathhGlass.pressable('.subj-btn, .nav-tab, .nav-subtab');
   // названия у кнопок левой капсулы — при наведении, справа от кнопки
   MathhGlass.tips('.lg-side > a, .lg-side > button', 'right');
+  MathhGlass.floatTips(
+    '#lgMenuToggle, #trainerFieldSettings .field-icon-option:is([title],[data-title])',
+    button => button.id === 'lgMenuToggle' ? 'left' : 'top',
+    { keepInViewport: true, preferLiveTitle: true }
+  );
 })();</script>
 <main class="wrap catalog-centered" aria-label="Банк заданий">
   <div class="subj-row"><div class="subj-bar" id="subjBar" role="group" aria-label="Предмет"><span class="catalog-indicator" id="subjectIndicator" aria-hidden="true"></span></div></div>

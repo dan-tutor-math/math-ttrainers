@@ -27,6 +27,9 @@
   }
   html[data-home-landscape] body {
     isolation: isolate;
+    --home-brand-color: #f5fafb;
+    --home-brand-shadow: 0 1px 3px rgba(9, 25, 40, .38);
+    --home-letter-shadow: 0 1px 2px rgb(9 25 40 / .4);
     --home-glass-alpha: calc(1 - var(--home-glass-transparency, .47));
     --home-glass-rgb: 245 247 249;
     --glass: rgb(var(--home-glass-rgb) / var(--home-glass-alpha));
@@ -39,7 +42,8 @@
     --catalog-secondary-ink: var(--catalog-ink);
     --catalog-letter-shadow: none;
     --home-meta-ink: #122831;
-    --landscape-blur: blur(13px) saturate(125%);
+    --home-glass-radius: 13px;
+    --landscape-blur: blur(var(--home-glass-radius)) saturate(125%);
     --landscape-detail: rgba(250, 254, 255, .41);
     --landscape-rim-tail: rgb(64 96 111 / .32);
     --landscape-well: rgba(214, 233, 243, .30);
@@ -64,7 +68,7 @@
     --muted-8: #d3e2e8;
   }
   html[data-home-landscape][data-mathh-accent] body { --landscape-action: var(--ink); }
-  /* В режиме по умолчанию цвет инструментов принадлежит Полярной теме. */
+  /* В режиме по умолчанию акцент оформления принадлежит Полярной теме. */
   html[data-home-landscape]:not([data-mathh-accent]) body {
     --ink: #245771;
     --ink-active: #184259;
@@ -115,8 +119,9 @@
   }
   /* Фон закреплён отдельным слоем: на iPhone background-attachment: fixed
      привязывается к длине списка. Тот же слой остаётся под раскрытым каталогом. */
-  #homeSceneBackdrop, #homeSceneNotice { display: none; }
-  html[data-home-landscape] #homeSceneBackdrop:not(:empty) {
+  #homeSceneBackdrop, .home-glass-scene, #homeSceneNotice { display: none; }
+  html[data-home-landscape] #homeSceneBackdrop:not(:empty),
+  html[data-home-landscape] .home-glass-scene:not(:empty) {
     display: block;
     position: fixed;
     inset: 0;
@@ -124,7 +129,8 @@
     pointer-events: none;
     overflow: hidden;
   }
-  #homeSceneBackdrop img {
+  #homeSceneBackdrop img,
+  .home-glass-scene img {
     /* Запас за краями экрана скрывает прозрачную кайму размытой фотографии. */
     --bleed: calc(3 * var(--home-scene-blur, 0px));
     position: absolute;
@@ -137,13 +143,26 @@
     object-fit: cover;
     filter: blur(var(--home-scene-blur, 0px));
   }
-  #homeSceneBackdrop::after {
+  .home-glass-scene { clip-path: inset(100%); }
+  .home-glass-scene img {
+    filter: blur(var(--home-scene-blur, 0px)) blur(var(--home-glass-radius)) saturate(125%);
+  }
+  /* В прозрачном режиме все поверхности показывают фотографию с одной матовостью. */
+  html:not([data-home-colorless-glass]) #homeCatalogScene img {
+    filter: blur(var(--home-scene-blur, 0px)) blur(var(--home-glass-radius)) saturate(115%) contrast(.52) brightness(1.43);
+  }
+  html[data-theme="dark"] #homeCatalogScene img {
+    filter: blur(var(--home-scene-blur, 0px)) blur(var(--home-glass-radius)) saturate(115%) brightness(.78);
+  }
+  html[data-home-landscape] #homeSettingsScene:not(:empty) { z-index: 209; }
+  html[data-home-landscape] #homeHintScene:not(:empty) { z-index: 999; }
+  :is(#homeSceneBackdrop, .home-glass-scene)::after {
     content: "";
     position: absolute;
     inset: 0;
     background: linear-gradient(180deg, rgba(7, 24, 39, .38), transparent 22%), rgba(36, 44, 40, .025);
   }
-  #homeSceneBackdrop[data-night]::after { background-color: rgba(4, 17, 27, .25); }
+  :is(#homeSceneBackdrop, .home-glass-scene)[data-night]::after { background-color: rgba(4, 17, 27, .25); }
 
   html[data-home-landscape] #homeSceneNotice:not([hidden]) {
     position: fixed;
@@ -185,13 +204,15 @@
     font: inherit; text-decoration: underline; cursor: pointer;
   }
   html[data-home-landscape] .lg-ambient { display: none; }
-  html[data-home-landscape] #homeBrand,
-  html[data-home-landscape] #homeBrand .home-brand-dot {
-    color: #f5fafb;
-    filter: drop-shadow(0 1px 3px rgba(9, 25, 40, .38));
+  html[data-home-landscape] :is(#homeBrand, #homeBrand .home-brand-dot) {
+    filter: drop-shadow(var(--home-brand-shadow));
   }
   html[data-home-landscape] #homeBrand .home-brand-dot {
     color: color-mix(in srgb, var(--ink) 24%, white);
+  }
+  /* Светлый акцент тёмной темы оставляет белый значок без контраста. */
+  html[data-home-landscape] #homeLandscapeToggle.is-on {
+    background-color: var(--landscape-action);
   }
   html[data-home-landscape] .grade-head,
   html[data-home-landscape] footer {
@@ -209,7 +230,7 @@
   }
   /* Команды и каталог пропускают пейзаж, под условиями и формами стекло гуще. */
   html[data-home-landscape][data-subject][data-theme] body
-    :is(.lg-glass, .lg-menu-glass, .lg-label, .lg-tip, .subj-bar, .nav-tabs, .nav-subtabs,
+    :is(.lg-glass, .lg-menu-glass, .lg-label, .lg-tip, .lg-ftip, .subj-bar, .nav-tabs, .nav-subtabs,
         .topic, .feedback, footer, .field-settings-panel, .ts-share-pop, .home-account-dialog, .vb-plate) {
     background: var(--glass-strong);
     -webkit-backdrop-filter: var(--landscape-blur);
@@ -218,6 +239,31 @@
   html[data-home-landscape][data-subject][data-theme] body
     :is(.topic, .feedback, .field-settings-panel, .ts-share-pop, .home-account-dialog, .vb-plate) {
     background: var(--glass);
+  }
+  html[data-home-landscape] :is(.lg-label, .lg-tip, .lg-ftip) {
+    /* Тень остаётся на буквах, чтобы не затемнять стекло под подсказкой. */
+    text-shadow: var(--home-letter-shadow);
+  }
+  /* У бесцветного стекла ползунок меняет матовость фотографии под плашкой. */
+  html[data-home-landscape][data-home-colorless-glass][data-theme="light"] body {
+    --home-glass-radius: calc(34px - 32px * var(--home-glass-transparency, .47));
+  }
+  html[data-home-landscape][data-home-colorless-glass][data-theme="light"][data-subject] body
+    :is(.lg-glass, .lg-menu-glass, .lg-label, .lg-tip, .lg-ftip, .subj-bar, .nav-tabs, .nav-subtabs, #trainerFieldSettings) {
+    background-color: transparent;
+  }
+  html[data-home-landscape][data-home-colorless-glass][data-theme="light"] :is(#subjBar, #mainTabs, #subTabs) {
+    --catalog-ink: var(--home-brand-color);
+    --catalog-letter-shadow: var(--home-letter-shadow);
+  }
+  html[data-home-landscape][data-home-colorless-glass][data-theme="light"] #trainerFieldSettings
+    :is(h2, .field-settings-row > label, .field-icon-heading, .field-choice-name, .home-light-glass-choice legend,
+        .home-landscape-control, #fieldThemeScopeSource, .field-accent-reset) {
+    color: var(--home-brand-color);
+    text-shadow: var(--home-letter-shadow);
+  }
+  html[data-home-landscape]:not([data-home-colorless-glass])[data-subject][data-theme] #trainerFieldSettings {
+    background-color: var(--glass-strong);
   }
   html[data-home-landscape] :is(#subjBar, #mainTabs, #subTabs) button,
   html[data-home-landscape] :is(#topics, .catalog-exit) :is(.topic-item, .topic-header, .group-header, .section-title, .grade-head, .coming-soon-tab) {
@@ -233,10 +279,10 @@
   html[data-home-landscape] :is(#subjBar, #mainTabs, #subTabs) button.active { color: #fff; }
   @media not (prefers-reduced-transparency: reduce) {
     html[data-home-landscape][data-theme="light"] :is(#subjBar, #mainTabs, #subTabs, #topics, .catalog-exit) {
-      --landscape-blur: blur(13px) saturate(115%) contrast(.52) brightness(1.43);
+      --landscape-blur: blur(var(--home-glass-radius)) saturate(115%) contrast(.52) brightness(1.43);
     }
     html[data-home-landscape][data-theme="dark"] :is(#subjBar, #mainTabs, #subTabs, #topics, .catalog-exit) {
-      --landscape-blur: blur(13px) saturate(115%) brightness(.78);
+      --landscape-blur: blur(var(--home-glass-radius)) saturate(115%) brightness(.78);
     }
   }
   html[data-home-landscape] :is(.field-icon-group, .home-account-dialog input, .ts-share-pop input) {
@@ -273,7 +319,7 @@
   }
   /* Свет приходит сверху слева. Градиент ограничен шириной обводки, в том числе при движении капсулы. */
   html[data-home-landscape][data-subject][data-theme] body
-    :is(.lg-glass, .lg-menu-glass, .lg-label, .lg-tip, .subj-bar, .nav-tabs, .nav-subtabs,
+    :is(.lg-glass, .lg-menu-glass, .lg-label, .lg-tip, .lg-ftip, .subj-bar, .nav-tabs, .nav-subtabs,
         .catalog-indicator, .topic, .feedback, footer, .field-settings-panel, .ts-share-pop, .home-account-dialog,
         .home-account-btn, :where(.field-icon-option input:checked) + .field-icon-face, .vb-plate) {
     --glass-inset: transparent;
@@ -297,15 +343,40 @@
     }
   }
   html[data-home-landscape] .home-account-dialog::backdrop { background: rgba(7, 23, 36, .31); }
+  /* На главной размытие относится только к фотографии. Плашки поверх неё
+     больше не читают фон друг друга и не оставляют границы областей перерисовки. */
+  html[data-home-landscape][data-home-photo-glass] body *,
+  html[data-home-landscape][data-home-photo-glass] body *::before,
+  html[data-home-landscape][data-home-photo-glass] body *::after {
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+  }
+  html[data-home-landscape][data-home-photo-glass] :is(.lg, .lg-s)::before {
+    /* Блик рисуется своим градиентом, без смешивания с соседними слоями. */
+    mix-blend-mode: normal;
+    opacity: .42;
+  }
+  html[data-home-landscape][data-home-photo-glass][data-subject][data-theme] body
+    :is(.ts-share-pop, .home-account-dialog, .vb-plate, .ts-inv-card, .ts-ended-card) {
+    /* Под открытой формой могут остаться крупные надписи главной. */
+    background-color: color-mix(in srgb, var(--glass) 36%, var(--bg));
+  }
+  @media (max-width: 620px) {
+    html[data-home-landscape][data-home-photo-glass][data-subject][data-theme] body
+      :is(.ts-share-pop, .home-account-dialog, .vb-plate, .ts-inv-card, .ts-ended-card) {
+      background-color: color-mix(in srgb, var(--glass) 20%, var(--bg));
+    }
+  }
   /* WebKit иногда убирает размытие под диалогом системного верхнего слоя.
      Размываем сам каталог и инструменты, чтобы их надписи не читались в полях. */
   html[data-home-landscape] body:has(.home-account-dialog[open]) > :is(.wrap, .home-topbar, .lg-side, .lg-menu) {
     filter: blur(8px);
   }
   @media (max-aspect-ratio: 1/1) {
-    #homeSceneBackdrop img { object-position: 40% center; }
+    :is(#homeSceneBackdrop, .home-glass-scene) img { object-position: 40% center; }
   }
   @media (prefers-reduced-transparency: reduce) {
+    html[data-home-landscape] .home-glass-scene:not(:empty) { display: none; }
     html[data-home-landscape][data-theme] body {
       --home-glass-alpha: 1;
       --landscape-blur: none;
@@ -330,4 +401,17 @@ html[data-home-landscape] .home-landscape-control {
 .home-landscape-control input, .home-landscape-control small { grid-column: 1 / -1; }
 .home-landscape-control input { width: 100%; height: 28px; margin: 0; accent-color: var(--choice-ink, var(--ink)); }
 
-@media print { #homeSceneBackdrop, #homeSceneNotice { display: none; } }
+.home-light-glass-choice {
+  display: none;
+  min-inline-size: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  color: var(--home-meta-ink);
+}
+html[data-home-landscape][data-theme="light"] .home-light-glass-choice { display: block; }
+.home-light-glass-choice legend { margin-bottom: 5px; font-weight: 600; }
+.home-light-glass-choice .field-icon-face { padding-inline: 5px; }
+.home-light-glass-choice:disabled .field-icon-option { opacity: .58; cursor: default; }
+
+@media print { #homeSceneBackdrop, .home-glass-scene, #homeSceneNotice { display: none; } }

@@ -405,7 +405,7 @@
   // прокручивается на узком экране. Поэтому здесь одна общая плашка на
   // странице, прикреплённая к экрану, и её ставим к кнопке под курсором.
   // side(кнопка) говорит, с какой стороны показывать: 'top' | 'left' | 'right'
-  var ftip = null, ftipFor = null, ftipStripped = [];
+  var ftip = null, ftipFor = null, ftipStripped = [], ftipKeepInViewport = false;
   // opts.fullOnly — только в «максимуме»; в обычном режиме у кнопок остаётся
   // их системная подсказка title, как было
   function floatTips(sel, side, opts) {
@@ -416,15 +416,23 @@
         ftip.className = 'lg-ftip lg'; ftip.setAttribute('aria-hidden', 'true');
         document.body.appendChild(ftip);
       }
+      var hide = function () { ftipFor = null; ftip.classList.remove('is-on'); };
       var show = function (b) {
         if (opts.fullOnly && cur !== 'full') return;
-        var text = b.getAttribute('data-tip') || b.getAttribute('data-title') || b.title || b.getAttribute('aria-label') || '';
+        var storedTitle = b.getAttribute('data-title');
+        var title = opts.preferLiveTitle ? b.title || storedTitle : storedTitle || b.title;
+        var text = b.getAttribute('data-tip') || title || b.getAttribute('aria-label') || '';
         // в title инструментов часто пояснение после тире — в подсказку идёт
         // только название, полный текст остаётся у кнопки в data-title
         text = text.split(' — ')[0];
-        if (b.title) { b.setAttribute('data-title', b.title); b.removeAttribute('title'); ftipStripped.push(b); }
+        if (b.title) {
+          b.setAttribute('data-title', b.title);
+          b.removeAttribute('title');
+          if (opts.fullOnly) ftipStripped.push(b);
+        }
         if (!text) return;
         ftipFor = b;
+        ftipKeepInViewport = !!opts.keepInViewport;
         ftip.textContent = text;
         var sd = (typeof side === 'function' ? side(b) : side) || 'top';
         ftip.setAttribute('data-side', sd);
@@ -435,15 +443,19 @@
         if (e.pointerType === 'touch') return;
         var b = e.target.closest && e.target.closest(sel);
         if (b && b !== ftipFor) show(b);
-        else if (!b && ftipFor) { ftipFor = null; ftip.classList.remove('is-on'); }
+        else if (!b && ftipFor) hide();
       });
       document.addEventListener('focusin', function (e) { var b = e.target.closest && e.target.closest(sel); if (b && b.matches(':focus-visible')) show(b); });
-      document.addEventListener('focusout', function () { ftipFor = null; ftip.classList.remove('is-on'); });
-      document.addEventListener('pointerdown', function () { ftipFor = null; ftip.classList.remove('is-on'); }, true);
+      document.addEventListener('focusout', hide);
+      document.addEventListener('pointerdown', hide, true);
+      if (opts.keepInViewport) {
+        window.addEventListener('resize', placeTip);
+        window.addEventListener('keydown', function (e) { if (e.key === 'Escape') hide(); }, true);
+      }
       // вернулись в обычный режим — возвращаем кнопкам их title
       if (opts.fullOnly) listeners.push(function (m) {
         if (m === 'full') return;
-        ftipFor = null; ftip.classList.remove('is-on');
+        hide();
         ftipStripped.forEach(function (b) { if (!b.title && b.getAttribute('data-title')) b.title = b.getAttribute('data-title'); });
         ftipStripped = [];
       });
@@ -458,6 +470,14 @@
     if (sd === 'left') { x = r.left - 12; y = r.top + r.height / 2; }
     else if (sd === 'right') { x = r.right + 12; y = r.top + r.height / 2; }
     else { x = r.left + r.width / 2; y = r.top - 10; }
+    if (ftipKeepInViewport) {
+      // Привязываем к кнопке, учитывая полный размер плашки у края экрана.
+      var w = ftip.offsetWidth, h = ftip.offsetHeight, gap = 8;
+      var left = sd === 'left' ? w : sd === 'right' ? 0 : w / 2;
+      var top = sd === 'top' ? h : h / 2;
+      x = Math.max(left + gap, Math.min(x, root.clientWidth - (w - left) - gap));
+      y = Math.max(top + gap, Math.min(y, window.innerHeight - (h - top) - gap));
+    }
     ftip.style.left = x + 'px'; ftip.style.top = y + 'px';
   }
 
