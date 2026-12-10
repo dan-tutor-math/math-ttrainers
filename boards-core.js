@@ -7605,6 +7605,7 @@ function applyDockLayout(){
   // css-переменная дока до неё не достаёт («--dock-scale» не наследуется
   // между соседями), поэтому дублируем её сюда явно
   optbar.style.setProperty('--dock-scale', dockScale);
+  railEl.style.setProperty('--dock-scale', dockScale);
   railEl.classList.remove('pos-left','pos-top');
   // у презентации (промпт №85б) таблетка всегда в верхней строке: слева
   // от слайда стоит лента миниатюр
@@ -7774,6 +7775,8 @@ dockResizeHandle.addEventListener('pointermove', (e) => {
   dockScale = clamp(st.scale + delta/140, 0.7, 1.6);
   dockEl.style.setProperty('--dock-scale', dockScale);
   optbar.style.setProperty('--dock-scale', dockScale);
+  railEl.style.setProperty('--dock-scale', dockScale);
+  layoutZoomPop();
   // панель выросла — не даём ей вылезти за край экрана
   clampDockOffset();
   layoutOptbar();
@@ -11764,7 +11767,7 @@ document.getElementById('railZoomOut').addEventListener('click', () => setZoom(c
 
 /* ═══ Промпт №20: точный масштаб — поле с процентами и бегунок ═══
    Шаг кнопок «+/−» в 25 % бывает слишком крупным: нужное «чуть ближе» лежит
-   между двумя нажатиями. Двойное нажатие на проценты открывает рядом панель
+   между двумя нажатиями. Одно нажатие на проценты открывает рядом панель
    с бегунком, а сами проценты становятся полем — можно ввести число и Enter.
    Масштабируем всегда вокруг середины видимой части доски, как кнопки «+/−»:
    точка, на которую смотрели, остаётся на месте. */
@@ -11780,14 +11783,11 @@ const zoomSliderEl = document.getElementById('bdZoomSlider');
 const ZOOM_LN_MIN = Math.log(ZOOM_MIN), ZOOM_LN_MAX = Math.log(ZOOM_MAX);
 const zoomToFrac = (z) => clamp((Math.log(z) - ZOOM_LN_MIN) / (ZOOM_LN_MAX - ZOOM_LN_MIN), 0, 1);
 const fracToZoom = (f) => Math.exp(ZOOM_LN_MIN + clamp(f, 0, 1) * (ZOOM_LN_MAX - ZOOM_LN_MIN));
-// Окно двойного нажатия. Своё, а не событие dblclick: на iPhone dblclick на
-// кнопке не приходит вовсе, а щелчок и двойное нажатие надо различать сами —
-// одиночный щелчок сбрасывает масштаб на 100 %, и сработай он сразу, первое
-// нажатие двойного уже дёрнуло бы доску
+// На сенсорных экранах двойное касание определяем сами: dblclick ненадёжен.
 const ZOOM_DBL_MS = 350;
 let zoomPopOpen = false;
-let zoomInputDirty = false;   // человек набирает число — не перебивать его
-let zoomLastTap = 0, zoomResetTimer = null;
+let zoomInputDirty = false;
+let zoomLastTap = 0;
 
 zoomSliderEl.style.setProperty('--f1', zoomToFrac(1).toFixed(4));
 zoomSliderEl.setAttribute('aria-valuemin', String(Math.round(ZOOM_MIN * 100)));
@@ -11866,25 +11866,14 @@ function applyZoomInput(){
 }
 function onZoomTap(){
   const now = performance.now();
-  if (now - zoomLastTap < ZOOM_DBL_MS){
+  if (zoomLastTap && now - zoomLastTap < ZOOM_DBL_MS){
     zoomLastTap = 0;
-    clearTimeout(zoomResetTimer); zoomResetTimer = null;
-    if (zoomPopOpen) closeZoomPop(true); else openZoomPop();
+    closeZoomPop(false);
+    zoomAroundCenter(1);
     return;
   }
   zoomLastTap = now;
-  // одиночный щелчок по закрытым процентам — прежний сброс на 100 %, но
-  // только когда стало ясно, что второго нажатия не будет
-  if (!zoomPopOpen){
-    clearTimeout(zoomResetTimer);
-    zoomResetTimer = setTimeout(() => {
-      zoomResetTimer = null;
-      // Промпт №85е: у презентации «обычный» масштаб — слайд вписан в
-      // экран (около 70 %), а не 100 %
-      if (B && B.kind === 'deck' && typeof deckResetZoom === 'function') deckResetZoom();
-      else zoomAroundCenter(1);
-    }, ZOOM_DBL_MS);
-  }
+  if (!zoomPopOpen) openZoomPop();
 }
 zoomLabelEl.addEventListener('click', onZoomTap);
 zoomInputEl.addEventListener('click', onZoomTap);

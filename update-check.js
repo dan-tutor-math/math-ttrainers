@@ -5,7 +5,7 @@
   'use strict';
   if (window.__boardViewer) return;
 
-  const RELEASE_VERSION = 2;
+  const RELEASE_VERSION = 3;
   const EVERY_MS = 10 * 60 * 1000;
   let busy = false;
 
