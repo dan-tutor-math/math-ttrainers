@@ -12,7 +12,14 @@ def run(browser, width):
     page.set_default_timeout(7000)
     errors = []
     page.on("pageerror", lambda error: errors.append(str(error)))
-    page.goto(f"{BASE}/index.html")
+    page.goto(f"{BASE}/index.html?subject=soc")
+    page.evaluate("""async () => {
+      await MathhThemeProfile.firstAppearance;
+      await MathhThemeProfile.write('tab', {mode:'dark', accent:null, background:'lines'});
+    }""")
+    expect(page.locator("html")).to_have_attribute("data-theme", "dark")
+    expect(page.locator("html")).to_have_attribute("data-bg", "lines")
+    assert page.evaluate("MathhAccent.get()") is None
     legacy = '{"boards":[{"id":"private-board","name":"Личная доска"}]}'
     page.evaluate("value => localStorage.setItem('ogeBoards:v1', value)", legacy)
     page.locator("#homeDemoLink").click()
@@ -20,6 +27,10 @@ def run(browser, width):
     frame = page.frame_locator("#mathhDemoFrame")
     frame.locator("#tabSchedule").wait_for()
     frame.locator("#scHost").get_by_text("Аня", exact=True).first.wait_for()
+    expect(frame.locator("html")).to_have_attribute("data-theme", "dark")
+    expect(frame.locator("html")).to_have_attribute("data-bg", "lines")
+    expect(frame.locator("html")).to_have_attribute("data-mathh-accent", "soc")
+    assert "demoAppearance" not in page.url
     assert frame.locator("#scrAuth").is_hidden()
     assert frame.locator("body").evaluate(
         '() => indexedDB === null && localStorage.getItem("ogeBoards:v1") === null'
@@ -280,10 +291,48 @@ def run(browser, width):
     context.close()
 
 
+def test_entry_custom_appearance(browser, width):
+    context = browser.new_context(viewport={"width": width, "height": 850}, color_scheme="dark")
+    context.route("https://**/*", lambda route: route.abort())
+    page = context.new_page()
+    page.goto(f"{BASE}/index.html")
+    accent = {"id": "custom", "color": "#603abb"}
+    page.evaluate("""async accent => {
+      await MathhThemeProfile.firstAppearance;
+      await MathhThemeProfile.write('tab', {mode:'light', accent, background:'dots'});
+    }""", accent)
+    page.locator("#lgMenuToggle").click()
+    page.locator("#homeLandscapeToggle").click()
+    page.keyboard.press("Escape")
+    scene = page.locator("#homeSceneBackdrop img")
+    expect(scene).to_be_visible()
+    photo = scene.get_attribute("src")
+    source_ink = page.locator("html").evaluate("el => getComputedStyle(el).getPropertyValue('--ink')")
+    page.locator("#homeDemoLink").click()
+    frame = page.frame_locator("#mathhDemoFrame")
+    root = frame.locator("html")
+    expect(root).to_have_attribute("data-theme", "light")
+    expect(root).to_have_attribute("data-bg", "dots")
+    assert root.evaluate("() => MathhAccent.get()") == accent
+    assert root.evaluate("el => getComputedStyle(el).getPropertyValue('--ink')") == source_ink
+    expect(frame.locator("#homeSceneBackdrop img")).to_have_attribute("src", photo)
+    page.locator(".demo-session-notice").get_by_role("link", name="Работы").click()
+    expect(frame.locator("#workList .wcard").first).to_be_visible()
+    expect(root).to_have_attribute("data-theme", "light")
+    expect(root).to_have_attribute("data-bg", "dots")
+    assert root.evaluate("() => MathhAccent.get()") == accent
+    page.reload()
+    expect(root).to_have_attribute("data-theme", "light")
+    expect(root).to_have_attribute("data-bg", "dots")
+    expect(frame.locator("#homeSceneBackdrop img")).to_have_attribute("src", photo)
+    context.close()
+
+
 if __name__ == "__main__":
     with local_server(), sync_playwright() as pw:
         for engine, width in ((pw.chromium, 1280), (pw.webkit, 390)):
             browser = engine.launch()
             run(browser, width)
+            test_entry_custom_appearance(browser, width)
             browser.close()
             print(f"OK {engine.name}, {width}px")

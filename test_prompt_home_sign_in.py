@@ -99,7 +99,7 @@ def header(page, width, account_label="Войти"):
     expect(logo).to_be_visible()
     expect(account).to_have_text(account_label)
     expect(logo).to_have_accessible_name("mathh.")
-    selectors = ["#homeBrand", "#homeAccountBtn", ".lg-side", "#lgMenuToggle", "#subjBar"]
+    selectors = ["#homeBrand", "#homeDemoLink", "#homeAccountBtn", ".lg-side", "#lgMenuToggle", "#subjBar"]
     if page.locator("#navBar").is_visible():
         selectors.append("#mainTabs")
     boxes = []
@@ -114,8 +114,8 @@ def header(page, width, account_label="Войти"):
             intersect_y = min(rect["y"] + rect["height"], other["y"] + other["height"]) - max(rect["y"], other["y"])
             assert min(intersect_x, intersect_y) <= 1, (width, selector, previous, rect, other)
         boxes.append((selector, rect))
-    brand_box, account_box = boxes[0][1], boxes[1][1]
-    menu = boxes[3][1]
+    bounds = dict(boxes)
+    brand_box, demo_box, account_box, menu = (bounds[key] for key in selectors[:3] + ["#lgMenuToggle"])
     monitor = width >= 1800 and page.viewport_size["height"] >= 900
     expected_height = 66 if monitor else 44
     page.wait_for_function("""() => {
@@ -124,7 +124,8 @@ def header(page, width, account_label="Войти"):
         return button.width === glass.width && button.height === glass.height;
     }""")
     glass = page.locator(".lg-menu-glass").bounding_box()
-    assert glass == menu and menu["height"] == menu["width"] == account_box["height"] == expected_height, (width, glass, menu)
+    assert glass == menu and menu["height"] == menu["width"] == account_box["height"] == demo_box["height"] == expected_height, (width, glass, menu)
+    assert demo_box["y"] == account_box["y"] and abs(account_box["x"] - demo_box["x"] - demo_box["width"] - 6) < 1, width
     if monitor:
         expect(account).to_have_css("font-size", "22.5px")
         for button in page.locator(".lg-side > .lg-btn").all():
@@ -135,17 +136,23 @@ def header(page, width, account_label="Войти"):
         "letters => letters.map(el => [el.getBoundingClientRect().top, el.getBoundingClientRect().bottom])")
     assert len(letters) == 5
     scale = brand_box["width"] / 140
-    assert (0.7 <= scale < 1 if width < 376 else scale == 1), (width, scale)
+    assert (0.65 <= scale < 1 if width <= 440 else scale == 1), (width, scale)
     for (top, bottom), height in zip(letters, (24, 24, 32, 32, 32)):
         assert abs(bottom - top - height * scale) < 1 and abs(bottom - 48) < 1.1, (width, letters)
     tools = page.locator(".lg-side")
-    if width >= 1024 or width <= 620:
-        tools_box = boxes[2][1]
-        assert tools_box["x"] == 16 and brand_box["x"] == 24, width
+    tools_box = bounds[".lg-side"]
+    if width >= 981 or width <= 620:
+        assert tools_box["x"] == 16 and brand_box["x"] == (16 if width <= 440 else 24), width
         assert tools_box["y"] >= brand_box["y"] + brand_box["height"], width
         expect(tools).to_have_css("flex-direction", "row" if width <= 620 else "column")
+    if 621 <= width <= 980:
+        expect(tools).to_have_css("flex-direction", "row")
+        assert tools_box["y"] >= account_box["y"] + account_box["height"] + 8, width
     assert brand_box["x"] < width / 2 < account_box["x"] + account_box["width"], width
-    assert min(brand_box["y"] + brand_box["height"], account_box["y"] + account_box["height"]) > max(brand_box["y"], account_box["y"]), width
+    if width <= 360:
+        assert brand_box["y"] + brand_box["height"] < demo_box["y"] < tools_box["y"], width
+    else:
+        assert demo_box["y"] < brand_box["y"] + brand_box["height"], width
 
 
 def toolbar_sizes(browser, base):
@@ -181,7 +188,7 @@ def toolbar_sizes(browser, base):
 
 def centered_hints(page, width):
     buttons = page.locator(".lg-side > .lg-btn")
-    obstacles = page.locator(".lg-side > .lg-btn, #homeBrand, #homeAccountBtn, #lgMenuToggle, #subjBar")
+    obstacles = page.locator(".lg-side > .lg-btn, #homeBrand, #homeDemoLink, #homeAccountBtn, #lgMenuToggle, #subjBar")
     for item in buttons.all():
         name = item.get_attribute("aria-label")
         item.hover()
@@ -620,7 +627,7 @@ def test_home(browser, base):
         page.reload(wait_until="domcontentloaded")
         expect(account).to_have_text("Аккаунт")
         expect(account).to_have_css("background-color", guest_color)
-        for width in (320, 390, 621, 768, 1024, 1440, 1920):
+        for width in (320, 360, 375, 390, 621, 768, 850, 980, 1024, 1440, 1920):
             page.set_viewport_size({"width": width, "height": 900})
             header(page, width, "Аккаунт")
         saved_session = page.evaluate("""() => {

@@ -3,7 +3,8 @@
   const key = 'mathh:experimental-landscape';
   const root = document.documentElement;
   const cabinet = root.hasAttribute('data-experimental-cabinet');
-  if (document.getElementById('expView') && !cabinet) return;
+  const cabinetPage = !!document.getElementById('expView');
+  if (cabinetPage && !cabinet && !window.MathhDemo?.active) return;
   let item;
   // Оттенки неба и земли взяты у верхнего и нижнего краёв дневного и вечернего кадров.
   const palettes = {
@@ -362,7 +363,10 @@
     backdrop = document.getElementById('homeSceneBackdrop');
     notice = document.getElementById('homeSceneNotice');
     notice.querySelector('button').addEventListener('click', loadScene);
-    if (cabinet) { apply(true); return; }
+    if (cabinetPage) {
+      apply(cabinet || root.hasAttribute('data-home-landscape'));
+      return;
+    }
     const menu = MathhMenu.mount();
     item = menu.add({
       id: 'homeLandscapeToggle',

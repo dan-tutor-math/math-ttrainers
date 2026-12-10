@@ -4,7 +4,28 @@
   'use strict';
 
   const url = new URL(location.href);
-  if (url.searchParams.get('demo') !== '1' || url.searchParams.has('s')) return;
+  const appearanceParam = 'demoAppearance';
+
+  if (url.searchParams.get('demo') !== '1' || url.searchParams.has('s')) {
+    function prepareDemoLink(event) {
+      const link = event.target.closest?.('a[data-demo-entry][href]');
+      if (!link) return;
+      const destination = new URL(link.href);
+      if (destination.origin !== url.origin || destination.searchParams.get('demo') !== '1') return;
+      const root = document.documentElement;
+      const landscape = root.hasAttribute('data-home-landscape');
+      const subject = root.dataset.subject;
+      const palette = window.MathhAccent;
+      const accent = palette?.get() || (!landscape && Object.hasOwn(palette?.colors || {}, subject)
+        ? { id: subject, color: palette.colors[subject] } : null);
+      destination.searchParams.set(appearanceParam, JSON.stringify({
+        mode: root.dataset.theme, accent, background: root.dataset.bg, landscape,
+      }));
+      link.href = destination.href;
+    }
+    for (const event of ['click', 'auxclick', 'contextmenu']) document.addEventListener(event, prepareDemoLink, true);
+    return;
+  }
   const isHost = window === window.top && url.pathname.endsWith('/cabinet.html');
   if (!isHost) {
     // Публичные страницы могут быть открыты во внешнем iframe.
@@ -68,25 +89,60 @@
     return;
   }
 
-  // Переносим только настройки вида, без идентификатора и данных аккаунта.
+  function entryAppearance() {
+    const raw = url.searchParams.get(appearanceParam);
+    if (raw === null) return history.state?.mathhDemoAppearance || null;
+    let value;
+    try { value = JSON.parse(raw); } catch { /* Ссылка может открыть обычное демо без снимка. */ }
+    let snapshot = null;
+    if (['light', 'dark'].includes(value?.mode)) {
+      const accent = value.accent;
+      const validAccent = ['math', 'inf', 'phys', 'rus', 'soc', 'eng', 'custom'].includes(accent?.id) &&
+        /^#[0-9a-f]{6}$/i.test(accent.color);
+      snapshot = {
+        mode: value.mode,
+        accent: validAccent ? { id: accent.id, color: accent.color } : null,
+        background: ['none', 'grid', 'big', 'dots', 'lines'].includes(value.background) ? value.background : 'auto',
+        landscape: value.landscape === true,
+      };
+    }
+    url.searchParams.delete(appearanceParam);
+    history.replaceState({ ...history.state, mathhDemoAppearance: snapshot }, '', url);
+    return snapshot;
+  }
+
+  // Копируем только оформление. Настройки вкладки старого аккаунта остаются у исходной страницы.
+  const entry = entryAppearance();
+  const themePrefix = 'mathh:theme-profile:v1:';
   const appearance = new Map();
   try {
     for (const key of ['theme', 'bgPreset', 'mathh:accent:v1', 'mathh-fx',
       'mathh:experimental-cabinet:transparency', 'mathh:experimental-cabinet:dark-glass',
-      'mathh:experimental-landscape', 'mathh:experimental-landscape:blur']) {
+      'mathh:experimental-landscape', 'mathh:experimental-landscape:transparency', 'mathh:experimental-landscape:blur']) {
       const value = localStorage.getItem(key);
       if (value !== null) appearance.set(key, value);
     }
-    const prefix = 'mathh:theme-profile:v1:';
-    const owner = JSON.parse(localStorage.getItem(prefix + 'lastOwner'));
-    const profile = JSON.parse(localStorage.getItem(prefix + 'data:' + (owner || 'guest')));
-    const getView = ({ mode, accent, background }) => ({ mode, accent, background });
-    if (profile?.home) {
-      const snapshot = { home: getView(profile.home) };
-      if (profile.sections?.cabinet) snapshot.sections = { cabinet: getView(profile.sections.cabinet) };
-      appearance.set(prefix + 'data:guest', JSON.stringify(snapshot));
+    if (!entry) {
+      const owner = JSON.parse(localStorage.getItem(themePrefix + 'lastOwner'));
+      const profile = JSON.parse(localStorage.getItem(themePrefix + 'data:' + (owner || 'guest')));
+      const getView = ({ mode, accent, background }) => ({ mode, accent, background });
+      if (profile?.home) {
+        const snapshot = { home: getView(profile.home) };
+        if (profile.sections?.cabinet) snapshot.sections = { cabinet: getView(profile.sections.cabinet) };
+        appearance.set(themePrefix + 'data:guest', JSON.stringify(snapshot));
+      }
     }
   } catch (error) { /* При закрытом хранилище используются настройки вкладки. */ }
+  if (entry) {
+    const { landscape, ...home } = entry;
+    appearance.set(themePrefix + 'data:guest', JSON.stringify({ home }));
+    appearance.set('theme', home.mode);
+    appearance.set('bgPreset', home.background);
+    if (home.accent) appearance.set('mathh:accent:v1', JSON.stringify(home.accent));
+    else appearance.delete('mathh:accent:v1');
+    if (landscape) appearance.set('mathh:experimental-landscape', 'on');
+    else appearance.delete('mathh:experimental-landscape');
+  }
 
   const content = window.MathhDemoContent;
   const date = new Date();
@@ -279,7 +335,7 @@
       if (inWorks) works.setAttribute('aria-current', 'page');
       else works.removeAttribute('aria-current');
       const syncNotice = () => {
-        const style = child.getComputedStyle(root);
+        const style = child.getComputedStyle(child.document.body);
         for (const name of ['--pencil', '--ink', '--ink-text', '--glass', '--glass-strong', '--glass-border', '--font-ui',
           '--paper', '--bg', '--muted-2', '--hover-1', '--mathh-control-text']) {
           notice.style.setProperty(name, style.getPropertyValue(name));
