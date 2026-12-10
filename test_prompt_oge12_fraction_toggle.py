@@ -74,6 +74,8 @@ def open_page(browser, width=1300, height=1000, ctx=None):
     if ctx is None:
         ctx = browser.new_context(viewport={"width": width, "height": height})
     page = ctx.new_page()
+    # Здесь проверяем ограничения генератора, а не числа банка.
+    page.add_init_script("localStorage.setItem('fipiMix:filter', '{\"fipi\":false,\"own\":true}')")
     errors = []
     page.on("pageerror", lambda e: errors.append(str(e)))
     page.route("https://**/*", lambda route: route.abort())

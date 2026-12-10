@@ -3201,6 +3201,42 @@ function writeLocalView(id, v){
      там человек может смотреть в другое место той же доски. */
 let shownViewAt = 0;              // время вида, который сейчас на экране этой вкладки
 let pendingView = null;           // { id, v } — запомнено, но ещё ждёт паузы перед записью
+let boardViewWrite = Promise.resolve();
+async function readAccountBoardView(id){
+  const owner = window.CURRENT_USER?.id;
+  if (!owner || window.__boardViewer || !window.CabinetCloud) return null;
+  let timeout;
+  try {
+    // При недоступной сети доска остаётся доступна по локальному сохранению.
+    const settings = await Promise.race([
+      window.CabinetCloud.getSettings(owner),
+      new Promise(resolve => { timeout = setTimeout(resolve, 2500); }),
+    ]);
+    if (window.CURRENT_USER?.id === owner) return settings?.boardViews?.[id] || null;
+    return null;
+  } catch (e) {
+    return null;
+  } finally {
+    clearTimeout(timeout);
+  }
+}
+function writeAccountBoardView(id, view, owner){
+  if (!owner || window.__boardViewer || !window.CabinetCloud) return;
+  // Пишем личную настройку отдельно от объектов доски. При одновременной
+  // работе двух браузеров побеждает время движения, включая повтор запроса.
+  boardViewWrite = boardViewWrite.then(() => {
+    if (window.CURRENT_USER?.id !== owner) return;
+    return window.CabinetCloud.changeSettings(owner, settings => {
+      const views = { ...settings.boardViews };
+      const restore = newerView(views[id], view);
+      if (restore !== view) return settings;
+      views[id] = view;
+      Object.keys(views).sort((a, b) => (views[b]?.at || 0) - (views[a]?.at || 0))
+        .slice(VIEW_LS_MAX).forEach(key => { delete views[key]; });
+      return { ...settings, boardViews: views };
+    });
+  }).catch(() => {});
+}
 function camMovedSinceRemembered(){
   const c = lastViewCam;
   return !(c && c.x === cam.x && c.y === cam.y && c.zoom === cam.zoom);
@@ -3209,6 +3245,7 @@ function flushPendingView(){
   clearTimeout(viewSaveTimer); viewSaveTimer = null;
   if (!pendingView) return;
   writeLocalView(pendingView.id, pendingView.v);
+  writeAccountBoardView(pendingView.id, pendingView.v, pendingView.owner);
   pendingView = null;
 }
 // now = true — при уходе с доски и закрытии вкладки: localStorage пишем
@@ -3220,7 +3257,7 @@ function rememberView(now){
     B.view = viewOf();
     lastViewCam = { x: cam.x, y: cam.y, zoom: cam.zoom };
     shownViewAt = B.view.at;
-    pendingView = { id: B.id, v: B.view };
+    pendingView = { id: B.id, v: B.view, owner: boardIsDeck(B) ? null : window.CURRENT_USER?.id };
   }
   // камера стоит там же, где её запомнили, и записывать нечего — молчим:
   // иначе давно открытая вкладка проштамповала бы свой старый вид как свежий
@@ -3236,7 +3273,8 @@ function rememberView(now){
   }, 700);
 }
 function rememberViewIfMoved(){
-  if (!viewReady || !boardActive) return;
+  // При автопереходе запоминаем конечное положение, когда показано задание.
+  if (!viewReady || !boardActive || taskFollowFrame) return;
   if (!camMovedSinceRemembered()) return;
   rememberView();
 }
@@ -3673,24 +3711,26 @@ function doRedo(){
   scheduleRedraw(); saveDB();
 }
 
+let boardOpenRequest = 0;
 function openBoard(id){
   const b = DB.boards.find(x => x.id === id);
   if (!b) return;
-  // Промпт №47: у этой доски могут быть ещё не подгружены штрихи/картинки
-  // (см. ensureBoardLoaded) — раньше это делалось для ВСЕХ досок сразу при
-  // заходе на сайт; теперь только для той, что реально открывают
-  ensureBoardLoaded(b).then(() => {
-    // №96: презентацию открываем, когда подгружен её модуль; обычной доске ждать нечего
-    if (!boardIsDeck(b) || deckModuleReady()) return openBoardReady(b, id);
-    return ensureDeckModule().then(() => openBoardReady(b, id), deckLoadFailed);
+  const request = ++boardOpenRequest;
+  // Вид аккаунта и локальные объекты можно запросить одновременно.
+  const accountViewRequest = boardIsDeck(b) ? null : readAccountBoardView(id);
+  Promise.all([ensureBoardLoaded(b), accountViewRequest]).then(([, accountView]) => {
+    if (request !== boardOpenRequest) return;
+    const show = () => openBoardReady(b, id, accountView, request);
+    if (!boardIsDeck(b) || deckModuleReady()) return show();
+    return ensureDeckModule().then(show, deckLoadFailed);
   }, alertBoardReadFailed);
 }
-function openBoardReady(b, id){
-  // пока ждали модуль презентации, доску могла выгрузить отложенная выгрузка
-  // (см. unloadBoard). Читаем заново: строка «B.objects || []» ниже показала бы
-  // её пустой, и первое же сохранение затёрло бы на диске весь урок
+function openBoardReady(b, id, accountView, request){
+  if (request !== boardOpenRequest) return;
+  // Во время ожидания сеть или модуль презентации могли задержать открытие.
+  // Доску, которую успели выгрузить, снова читаем из хранилища.
   if (b.objects === undefined){
-    return ensureBoardLoaded(b).then(() => openBoardReady(b, id), alertBoardReadFailed);
+    return ensureBoardLoaded(b).then(() => openBoardReady(b, id, accountView, request), alertBoardReadFailed);
   }
   // «Вид и вкладки»: недописанный вид прошлой доски — дописать сейчас, пока
   // B не стала другой доской
@@ -3783,13 +3823,14 @@ function openBoardReady(b, id){
   applyRefPanel();
 
   requestAnimationFrame(() => {
+    if (!boardActive || B !== b) return;
     resizeCanvas();
     // Промпт №39: если доска уже открывалась — возвращаемся ровно туда, где
     // работали в прошлый раз; проверяем числа на вменяемость, чтобы испорченная
     // запись не выкинула доску в пустоту (тогда просто открываем как раньше)
     // «Вставка и вид доски»: свежий из двух — индекса и localStorage (туда вид пишется
     // и при закрытии вкладки крестиком, см. rememberView)
-    const v = newerView(B.view, readLocalViews()[B.id]);
+    const v = newerView(newerView(B.view, readLocalViews()[B.id]), accountView);
     // «Вид и вкладки»: время вида на экране — по нему вкладка потом решает,
     // свежее ли вид, запомненный в соседней (adoptFresherView)
     shownViewAt = v ? (v.at || 0) : 0;
@@ -3829,6 +3870,7 @@ function openBoardReady(b, id){
 }
 
 function backToList(){
+  boardOpenRequest++;
   closeZoomPop(false);   // Промпт №20: панель масштаба не переживает выход из доски
   rememberView(true);
   clearTimeout(viewSaveTimer); viewSaveTimer = null;
@@ -8316,18 +8358,75 @@ function findSpotBeside(src, w, h, dir){
   }
   return r;
 }
-// новое задание должно появиться на глазах: если оно вышло за край видимого
-// участка — сдвигаем камеру ровно настолько, чтобы его стало видно целиком
-function revealWorldRect(r){
+const taskFollowToggle = document.getElementById('bdTaskFollowToggle');
+const taskFollowLast = document.getElementById('bdTaskFollowLast');
+let followAddedTask = true;
+try { followAddedTask = localStorage.getItem('boardsTaskFollow') !== '0'; } catch (e) {}
+let taskFollowFrame = 0;
+
+function latestAddedTask(){
+  let last = null;
+  for (const o of B?.objects || []){
+    if (o.type !== 'image' || (!o.task && !o.gen && !(o.variantBatch && o.css))) continue;
+    if ((o.addedAt || 0) >= (last?.addedAt || 0)) last = o;
+  }
+  return last;
+}
+function syncTaskFollow(){
+  taskFollowToggle.checked = followAddedTask;
+  taskFollowLast.hidden = followAddedTask;
+  if (!followAddedTask) taskFollowLast.disabled = !latestAddedTask();
+}
+function cancelTaskFollow(){
+  cancelAnimationFrame(taskFollowFrame);
+  taskFollowFrame = 0;
+}
+taskFollowToggle.addEventListener('change', () => {
+  followAddedTask = taskFollowToggle.checked;
+  try { localStorage.setItem('boardsTaskFollow', followAddedTask ? '1' : '0'); } catch (e) {}
+  if (!followAddedTask) cancelTaskFollow();
+  syncTaskFollow();
+});
+taskFollowLast.addEventListener('click', () => {
+  const last = latestAddedTask();
+  if (last){
+    document.querySelector('[aria-controls="bdSettingsPop"][aria-expanded="true"]')?.click();
+    revealWorldRect({...last.points[0], w:last.w, h:last.h});
+  }
+});
+canvas.addEventListener('pointerdown', cancelTaskFollow);
+
+// Сдвигаем только камеру, ровно настолько, чтобы карточка была видна.
+// Начинаем с текущего положения: следующая вставка может прийти до финиша.
+function revealWorldRect(r, smooth = true){
+  cancelTaskFollow();
+  if (guidedView) return;
   const v = visibleBoardRect();
-  let dx = 0, dy = 0;
-  if (r.w <= v.w){ if (r.x < v.x) dx = r.x - v.x; else if (r.x + r.w > v.x + v.w) dx = r.x + r.w - (v.x + v.w); }
-  else dx = r.x - v.x;
-  if (r.h <= v.h){ if (r.y < v.y) dy = r.y - v.y; else if (r.y + r.h > v.y + v.h) dy = r.y + r.h - (v.y + v.h); }
-  else dy = r.y - v.y;
+  const dx = r.w > v.w || r.x < v.x ? r.x - v.x : Math.max(0, r.x + r.w - v.x - v.w);
+  const dy = r.h > v.h || r.y < v.y ? r.y - v.y : Math.max(0, r.y + r.h - v.y - v.h);
   if (!dx && !dy) return;
-  cam.x += dx; cam.y += dy;
-  clampCam(); scheduleRedraw(); rememberView();
+  if (!smooth || matchMedia('(prefers-reduced-motion: reduce)').matches){
+    cam.x += dx; cam.y += dy;
+    clampCam(); requestFrame(); rememberView();
+    return;
+  }
+  const board = B, {x, y, zoom} = cam;
+  const start = performance.now();
+  let projectedX = x, projectedY = y;
+  function step(now){
+    taskFollowFrame = 0;
+    if (B !== board || !boardActive || guidedView || cam.zoom !== zoom ||
+        cam.x !== projectedX || cam.y !== projectedY) return;
+    const t = Math.min(1, (now - start) / 280);
+    const eased = (1 - Math.cos(t * Math.PI)) / 2;
+    cam.x = x + dx * eased; cam.y = y + dy * eased;
+    clampCam();
+    projectedX = cam.x; projectedY = cam.y;
+    requestFrame();
+    if (t < 1) taskFollowFrame = requestAnimationFrame(step);
+    else rememberView();
+  }
+  taskFollowFrame = requestAnimationFrame(step);
 }
 
 // размер картинки задания на доске: предел крупнее, чем у обычной вставленной
@@ -8621,7 +8720,9 @@ async function insertTaskImage(dataUrl, task, gen, beside, shot, cw, place){
   // Б3 кабинета: событие «на доске» ученику текущей сессии (board-memory.js);
   // в объект доски о памяти ничего не пишется
   if (window.BoardMemory) window.BoardMemory.taskAdded(obj);
-  revealWorldRect({ x: pt.x, y: pt.y, w: sz.w, h: sz.h });
+  if (B.kind === 'deck' || followAddedTask) {
+    revealWorldRect({ x: pt.x, y: pt.y, w: sz.w, h: sz.h }, B.kind !== 'deck');
+  }
   return obj;
 }
 
@@ -8806,6 +8907,39 @@ function layoutVariantCards(cards, direction, obstacles, anchor){
   }
   return positions;
 }
+function layoutCompactVariant(cards, obstacles, anchor){
+  const sw = sheetWpx(), sh = sheetHpx(), gap = Math.min(24,sw/12,sh/12);
+  if (sw < sh) return layoutVariantCards(cards, 'down', obstacles, anchor);
+  const positions = [];
+  let col = clamp(Math.floor(anchor.x/sw),0,SHEET_COLS-1), row = clamp(Math.floor(anchor.y/sh),0,SHEET_ROWS-1);
+  let x = Math.max(col*sw+gap,anchor.x), y = Math.max(row*sh+gap,anchor.y);
+  let rowBottom = y, visited = 0;
+  for (const card of cards){
+    while (true){
+      if (y+card.h > (row+1)*sh-gap+.5){
+        if (++visited >= SHEET_COLS*SHEET_ROWS) throw Error('Не хватает места для варианта');
+        if (++col === SHEET_COLS){col=0; row=(row+1)%SHEET_ROWS;}
+        x = col*sw+gap; y = row*sh+gap; rowBottom = y;
+      }
+      if (x+card.w > (col+1)*sw-gap+.5){
+        x = col*sw+gap; y = rowBottom+gap; rowBottom = y;
+        continue;
+      }
+      const hit = obstacles.find(b => b.maxX+gap>x+.5 && b.minX-gap<x+card.w-.5 &&
+        b.maxY+gap>y+.5 && b.minY-gap<y+card.h-.5);
+      if (hit){
+        x = hit.maxX+gap;
+        rowBottom = Math.max(rowBottom,hit.maxY);
+        continue;
+      }
+      positions.push({x,y});
+      x += card.w+gap;
+      rowBottom = Math.max(rowBottom,y+card.h);
+      break;
+    }
+  }
+  return positions;
+}
 // Для печати нужен целиком свободный лист, по одному на каждую страницу PDF.
 function layoutVariantPages(pages,direction,boxes,anchor){
   const sw=sheetWpx(), sh=sheetHpx(), gap=Math.min(24,sw/12,sh/12);
@@ -8898,7 +9032,8 @@ async function insertBoardVariant(p){
     objects.forEach((o,i)=>{o.points=[positions[i]];});
   }
   if (!paper){
-    const group=variantGroup(objects[0]), direction=p.layout==='right'?'right':'down';
+    const group=variantGroup(objects[0]), compact=p.layout==='compact';
+    const direction=p.layout==='right' || compact && sw>=sh ? 'right' : 'down';
     const previous=B.objects.filter(o=>variantGroup(o)===group);
     const last=previous.at(-1);
     let anchor={x:col*sw+gap,y:row*sh+gap};
@@ -8906,7 +9041,9 @@ async function insertBoardVariant(p){
       const pt=last.points[0];
       anchor={x:pt.x+(direction==='right'?last.w+gap:0),y:pt.y+(direction==='down'?last.h+gap:0)};
     }
-    const positions=layoutVariantCards(objects,direction,boxes,anchor);
+    const positions = compact
+      ? layoutCompactVariant(objects,boxes,last && direction==='right' ? last.points[0] : anchor)
+      : layoutVariantCards(objects,direction,boxes,anchor);
     objects.forEach((o,i)=>{o.points=[positions[i]];});
   }
   pushUndo({ids:[]});
@@ -8914,7 +9051,7 @@ async function insertBoardVariant(p){
   saveDB(); scheduleRedraw();
   const first = objects[0];
   // Учитель, вернувшись из каталога, сразу увидит начало варианта.
-  revealWorldRect({...first.points[0],w:first.w,h:first.h});
+  if (paper || followAddedTask) revealWorldRect({...first.points[0],w:first.w,h:first.h}, !paper);
   if (!paper && window.BoardMemory) objects.forEach(o => BoardMemory.taskAdded(o));
   showLinkToast((paper ? 'Добавлено листов: ' : 'Добавлено заданий: ') + objects.length);
   boardLink.stateChanged();
@@ -9549,6 +9686,11 @@ function taskLayer(){
        сразу над холстом и под любой панелью */
     #bdTaskLayer{position:absolute;inset:0;left:var(--bd-inset,0px);z-index:1;pointer-events:none;overflow:hidden;}
     .bd-task{position:absolute;pointer-events:none;}
+    .bd-story-toggle,.bd-story-close{pointer-events:auto;font:600 14px/1.2 system-ui,sans-serif;color:#26476d;background:#edf4fd;border:1px solid #c9daee;border-radius:8px;padding:5px 10px;cursor:pointer;}
+    .bd-story-toggle{position:absolute;top:10px;left:15px;transform-origin:top left;}
+    .bd-story-panel{position:absolute;box-sizing:border-box;overflow:auto;overscroll-behavior:contain;pointer-events:auto;transform-origin:top left;color:#17253a;background:#fff;border:1px solid #c9daee;border-radius:12px;padding:15px 18px;font:17px/1.45 Onest,system-ui,sans-serif;--card-ink:#17253a;--card-size:17px;}
+    .bd-story-panel[hidden]{display:none;}
+    .bd-story-close{display:block;position:sticky;top:0;margin-bottom:12px;}
     .bd-task-face{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);}
     .bd-task-in{position:absolute;box-sizing:border-box;pointer-events:auto;margin:0;padding:0 .35em;
       border:2px solid color-mix(in srgb,var(--pencil) 27%,var(--bg));background:var(--bg);color:var(--pencil);text-align:center;outline:none;
@@ -9660,6 +9802,108 @@ function taskHasExtendedPad(obj){
   return window.TaskKey?.canonPage(source) === 'oge_part2';
 }
 
+let openedVariantStory = null;
+const storyShowText = 'Показать общее условие';
+const storyHideText = 'Скрыть общее условие';
+
+function variantStorySlot(obj, w, h){
+  const sw = sheetWpx(), sh = sheetHpx(), gap = Math.min(24,sw/12,sh/12);
+  const p = obj.points[0];
+  const left = Math.floor(p.x/sw)*sw, top = Math.floor(p.y/sh)*sh;
+  const boxes = B.objects.map(objectBBox);
+  function vacant(x,y){
+    return x >= left+gap-.5 && x+w <= left+sw-gap+.5 && y+h <= top+sh-gap+.5 &&
+      !boxes.some(b=>b.maxX+gap>x+.5 && b.minX-gap<x+w-.5 && b.maxY+gap>y+.5 && b.minY-gap<y+h-.5);
+  }
+  const x = Math.min(left+sw-gap-w, Math.max(left+gap,p.x));
+  const below = p.y+obj.h+gap;
+  if (vacant(x,below)) return {x,y:below};
+  const beside = p.x+obj.w+gap;
+  if (vacant(beside,p.y)) return {x:beside,y:p.y};
+  // Если рядом занято, оставляем записи на месте, условие открываем
+  // продолжением карточки на ближайшем листе с подходящим местом.
+  return layoutVariantCards([{w,h}], 'down', boxes, {x,y:top+gap})[0];
+}
+function buildVariantStoryToggle(rec, obj){
+  const button = document.createElement('button');
+  const panel = document.createElement('section');
+  const close = document.createElement('button');
+  button.type = close.type = 'button';
+  button.className = 'bd-story-toggle'; close.className = 'bd-story-close';
+  panel.className = 'bd-story-panel'; panel.hidden = true;
+  panel.id = 'bd-story-' + obj.id;
+  button.textContent = storyShowText;
+  button.setAttribute('aria-controls',panel.id);
+  button.setAttribute('aria-expanded','false');
+  close.textContent = storyHideText;
+  panel.append(close);
+  rec.root.append(button,panel);
+  rec.story = {button,panel,close,body:null};
+  async function toggle(){
+    const current = taskObjById(obj.id);
+    if (!current) return;
+    if (openedVariantStory?.obj === current){
+      if (openedVariantStory.rect){
+        const {x,y} = current.points[0];
+        revealWorldRect({x,y,w:current.w,h:current.h});
+      }
+      openedVariantStory = null;
+      scheduleRedraw();
+      return;
+    }
+    const opening = {board:B,obj:current,body:null,rect:null};
+    openedVariantStory = opening;
+    button.disabled = true;
+    try {
+      opening.body = await BoardVariantCard.story(current.variantSource.story);
+      await Promise.all([...opening.body.querySelectorAll('img')].map(img => img.decode()));
+      if (openedVariantStory !== opening || opening.board !== B || taskObjById(current.id) !== current) return;
+      const gap = Math.min(24,sheetWpx()/12,sheetHpx()/12);
+      const w = Math.min(sheetWpx()-2*gap,Math.max(430,current.w));
+      panel.style.width = w + 'px';
+      panel.style.maxHeight = Math.min(sheetHpx()-2*gap,visibleBoardRect().h) + 'px';
+      panel.replaceChildren(close,opening.body);
+      panel.hidden = false;
+      panel.style.visibility = 'hidden';
+      panel.style.transform = 'none';
+      const h = panel.offsetHeight;
+      panel.style.visibility = '';
+      opening.rect = {...variantStorySlot(current,w,h),w,h,maxHeight:panel.style.maxHeight};
+      revealWorldRect(opening.rect);
+    } catch (e) {
+      if (openedVariantStory === opening){
+        openedVariantStory = null;
+        taskFlash(obj.id, 'Не удалось открыть общее условие');
+      }
+    } finally {
+      button.disabled = false;
+      scheduleRedraw();
+    }
+  }
+  button.addEventListener('click',toggle);
+  close.addEventListener('click',toggle);
+  panel.addEventListener('wheel',e => e.stopPropagation(), {passive:true});
+}
+function syncVariantStory(rec, obj, p0){
+  if (!rec.story) return 0;
+  const {button,panel,close} = rec.story;
+  const opened = openedVariantStory;
+  const open = opened?.board === B && opened.obj === obj && !!opened.rect;
+  button.setAttribute('aria-expanded',String(open));
+  button.textContent = open ? storyHideText : storyShowText;
+  button.style.transform = 'scale(' + Math.max(.45, obj.w / obj.css.w * cam.zoom) + ')';
+  panel.hidden = !open;
+  if (!open) return 0;
+  if (panel.lastChild !== opened.body) panel.replaceChildren(close,opened.body);
+  const r = opened.rect, p = worldToScreen(r);
+  panel.style.left = (p.x-p0.x) + 'px';
+  panel.style.top = (p.y-p0.y) + 'px';
+  panel.style.width = r.w + 'px';
+  panel.style.maxHeight = r.maxHeight;
+  panel.style.transform = 'scale(' + cam.zoom + ')';
+  return p.y-p0.y+r.h*cam.zoom;
+}
+
 function buildTaskOverlay(obj){
   const root = document.createElement('div');
   root.className = 'bd-task';
@@ -9671,6 +9915,7 @@ function buildTaskOverlay(obj){
   const id = obj.id;
   if (obj.gen) buildMoreButton(rec, id);
   if (obj.sol) buildSolutionToggle(rec, obj);
+  if (obj.variantSource?.story) buildVariantStoryToggle(rec, obj);
   // клик по живому элементу не должен начинать жест доски под ним
   root.addEventListener('pointerdown', (e) => e.stopPropagation());
   if (!obj.task || !obj.task.hot){
@@ -10338,6 +10583,7 @@ window.boardsMoveLayer = moveLayer;
 // вызывается на каждый кадр перерисовки: создать/подвинуть/убрать живые
 // элементы у заданий, которые сейчас в кадре
 function syncTaskOverlays(){
+  syncTaskFollow();
   const layer = taskLayer();
   const seen = new Set();
   if (boardActive && B && Array.isArray(B.objects)){
@@ -10353,16 +10599,19 @@ function syncTaskOverlays(){
       const hasSol = !!(o.sol && o.sol.hot);
       // метка «уже было у ученика» (board-memory.js) — и у задания без полей и «ещё такое же»
       const mem = !!(o.tkey && window.BoardMemory && window.BoardMemory.marksOn());
-      if (!live && !o.gen && !hasSol && !mem) continue;
+      const story = o.variantSource?.story;
+      const storyOpen = openedVariantStory?.board === B && openedVariantStory.obj === o;
+      if (!live && !o.gen && !hasSol && !mem && !story) continue;
       const x = o.points[0].x, y = o.points[0].y;
-      if (x + o.w < vx0 || x > vx1 || y + o.h < vy0 || y > vy1) continue;
+      if (!storyOpen && (x + o.w < vx0 || x > vx1 || y + o.h < vy0 || y > vy1)) continue;
       // №117: задание за рамкой слайда обрезано на холсте — поля без него не нужны
       if (fr && (x + o.w <= fr.x || x >= fr.x + fr.w || y + o.h <= fr.y || y >= fr.y + fr.h)) continue;
       seen.add(o.id);
       let rec = taskEls.get(o.id);
       // форма живого слоя: у задания могли смениться места полей (новая
       // ширина, её отмена, правка собеседника) — тогда слой собираем заново
-      const shape = (live ? 'L' + JSON.stringify(o.task.hot) : '') + (o.gen ? 'G' : '') + (hasSol ? 'S' + JSON.stringify(o.sol.hot) + o.sol.src.length : '');
+      const shape = (live ? 'L' + JSON.stringify(o.task.hot) : '') + (o.gen ? 'G' : '') +
+        (hasSol ? 'S' + JSON.stringify(o.sol.hot) + o.sol.src.length : '') + (story ? 'T' + story.id : '');
       if (rec && rec.shape !== shape){ rec.root.remove(); taskEls.delete(o.id); rec = null; }
       if (!rec){ rec = buildTaskOverlay(o); rec.shape = shape; taskEls.set(o.id, rec); }
       const sig = live ? JSON.stringify(o.task.st || null) : '';
@@ -10418,6 +10667,12 @@ function syncTaskOverlays(){
       rec.face.style.width = fw + 'px'; rec.face.style.height = fh + 'px';
       rec.face.style.transform = turns ? 'translate(-50%,-50%) rotate(' + (turns * 90) + 'deg)' : '';
       if (hasSol) syncSolutionToggle(rec, o, fw, fh, sh);
+      if (story){
+        const expandedHeight = syncVariantStory(rec,o,p0);
+        root.style.height = Math.max(sh,expandedHeight) + 'px';
+        rec.face.style.top = sh/2 + 'px';
+      }
+
       if (window.BoardMemory) window.BoardMemory.markTask(rec.root, o);
       // шрифт и скругления — в масштабе картинки: сколько экранных пикселей
       // приходится на один CSS-пиксель тренажёра
@@ -12132,19 +12387,24 @@ function rotateDataUrl(src, dir){
   });
 }
 
-/* Промпт №81: последнее состояние галочек окна вставки. Это настройка
-   человека, а не данные доски, поэтому localStorage, как тема и док: общая
-   для всех досок и не уезжает к ученику вместе с доской */
+// Настройку привязки запоминаем в браузере, закрепление — отдельно
+// для каждого аккаунта, чтобы на общий компьютер не переходил чужой выбор.
 const IMG_OPTS_KEY = 'boardsImgInsertOpts';
+function imageLockKey(){
+  const owner = window.CURRENT_USER?.id;
+  return owner ? IMG_OPTS_KEY + ':lock:' + owner : IMG_OPTS_KEY + ':lock';
+}
 function loadImgInsertOpts(){
   try {
     const v = JSON.parse(localStorage.getItem(IMG_OPTS_KEY) || 'null');
-    if (v && typeof v === 'object') return { lock: !!v.lock, snap: !!v.snap };
-  } catch (e) {}
-  return { lock: false, snap: false };
+    return { lock: localStorage.getItem(imageLockKey()) !== '0', snap: !!v?.snap };
+  } catch (e) { return { lock: true, snap: false }; }
 }
 function saveImgInsertOpts(lock, snap){
-  try { localStorage.setItem(IMG_OPTS_KEY, JSON.stringify({ lock: !!lock, snap: !!snap })); } catch (e) {}
+  try {
+    localStorage.setItem(imageLockKey(), lock ? '1' : '0');
+    localStorage.setItem(IMG_OPTS_KEY, JSON.stringify({ snap: !!snap }));
+  } catch (e) {}
 }
 
 async function openImageModal(src, worldPt){
@@ -12163,12 +12423,8 @@ async function openImageModal(src, worldPt){
   cropRect = null;
   document.getElementById('imgModalPreview').innerHTML = previewHTML(src);
   setCropUI();
-  // Промпт №81: «Закрепить» и «Привязка к сетке» — как при прошлой вставке.
-  // Картинки на урок вставляют сериями (условия, чертежи), и галочку
-  // приходилось ставить заново на каждой. Самый первый раз — выключены:
-  // свежую картинку обычно сразу двигают и растягивают по месту.
-  // «Сохранить в библиотеку» не запоминаем нарочно: забытая галочка тихо
-  // копила бы каждую картинку в тяжёлой части доски (см. HANDOFF, раздел 6)
+  // По умолчанию изображение закреплено. Явный выбор при прошлой вставке
+  // пригодится при добавлении серии. Библиотека пополняется только явно.
   const imgOpts = loadImgInsertOpts();
   document.getElementById('imgOptLock').checked = imgOpts.lock;
   document.getElementById('imgOptSnap').checked = imgOpts.snap;

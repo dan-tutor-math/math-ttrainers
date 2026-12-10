@@ -19,7 +19,7 @@
     return cv.toDataURL('image/png');
   }
 
-  async function taskPictures(blocks, status, numbers) {
+  async function taskPictures(blocks, status, numbers, story) {
     const cards = await WorkPrint.cardsOf(blocks);
     const stage = document.createElement('div');
     stage.style.cssText = 'position:absolute;left:-10000px;top:0;width:440px;pointer-events:none';
@@ -33,6 +33,9 @@
         const task = controls(b.task) ? b.task : (controls(card?.answer) ? card.answer : null);
         const number = numbers[i];
         let source = BoardVariantCard.recipe(b);
+        if (source && story?.blocks.has(b.id) && card?.slug === 'oge1_5'){
+          source.story = story.source;
+        }
         if (!source && b.tkey) source=await BoardVariantCard.findOld(b.tkey).catch(()=>null);
         let picture;
         if (card || source){
@@ -106,6 +109,17 @@
       let work;
       try { work = editor.current(); } catch (e) { editor.notice(e.message); return; }
       const variant = work.variants[0];
+      const five = variant.blocks.slice(0,5);
+      const firstBlock = five[0], instance = firstBlock?.series?.link?.instance;
+      const linkedFive = five.length === 5 && !!instance && five.every((b,i) =>
+        b.series?.link?.instance === instance && b.series.link.part === i+1);
+      const bankFive = window.OgeStories?.forTask(firstBlock?.card?.replace(/^fipi:/,''));
+      const exactFive = bankFive?.complete && five.length === 5 && five.every((b,i) =>
+        b.card === 'fipi:'+bankFive.ids[i]);
+      const storySource = (linkedFive || exactFive) && BoardVariantCard.recipe(firstBlock);
+      const story = storySource && {blocks:new Set(five.map(b=>b.id)), source:storySource};
+      const compact = variant.blocks.length === 25 &&
+        five.every(b=>b.tid==='oge1_5' || b.slug==='oge1_5');
       const box = document.createElement('dialog');
       dialog = box;
       box.className = 'wb-dialog';
@@ -116,6 +130,7 @@
       document.body.append(box);
       const q = id => box.querySelector('#' + id);
       const status = text => { q('wbStatus').textContent = text; };
+      if (compact) q('wbLayout').add(new Option('По формату листа', 'compact', true, true), 0);
       q('wbTitle').textContent = work.title;
       q('wbCount').textContent = 'Вариант ' + variant.num + ' · заданий: ' + variant.blocks.length;
       const groups = box.querySelector('.wb-groups');
@@ -183,7 +198,7 @@
         const key = indices ? 'cards:'+indices.join(',') : selection(mode);
         const batches=indices ? session.batches : pageBatches;
         if (!batches.has(key)) batches.set(key,crypto.randomUUID());
-        const result = await client.send('add-task',{variant:mode,boardId,batch:batches.get(key),items,group:session.id,layout:q('wbLayout').value});
+        const result = await client.send('add-task',{variant:mode,boardId,batch:batches.get(key),items,group:session.id,layout:mode === 'pages' && q('wbLayout').value === 'compact' ? null : q('wbLayout').value});
         if (result !== 'ok') throw Error('Доска не приняла вариант. Проверьте свободные листы и подключение.');
         delivered.add(key);
         if (indices){
@@ -220,7 +235,7 @@
       q('wbCards').onclick = () => run(async () => {
         checkBoard();
         const rows=selected(), indices=rows.map(row=>row.i);
-        if (rows.length) await send('cards',await taskPictures(rows.map(row=>row.b),status,indices.map(i=>i+1)),indices);
+        if (rows.length) await send('cards',await taskPictures(rows.map(row=>row.b),status,indices.map(i=>i+1),story),indices);
       });
       q('wbPaper').onclick = q('wbOrient').onchange = q('wbBlank').onchange = () => run(preview);
       q('wbSend').onclick = () => run(() => send('pages',pages));

@@ -459,6 +459,8 @@ h1{font-family:var(--font-ui);font-weight:700;letter-spacing:-.02em;font-size:cl
 .home-btn:hover{border-color:var(--ink)}
 .home-btn:active{transform:scale(.92)}
 
+.fipi-count,.fipi-source{color:var(--muted-5);font:500 13px/1.35 var(--font-ui);margin-top:5px}
+.fipi-source{margin:0 0 8px}
 </style>
 <link rel="stylesheet" href="katex-0.18.5.css" id="katexCss">
 <script src="katex-0.18.5.js"></script>
@@ -650,6 +652,7 @@ h1{font-family:var(--font-ui);font-weight:700;letter-spacing:-.02em;font-size:cl
     <div class="mode-card random" data-id="random">
       <div class="mtitle">🎲 Случайно — из всех типов</div>
     </div>
+    <div id="fipiFilter"></div>
     <div id="modesGrid"></div>
   </div>
 
@@ -694,6 +697,7 @@ h1{font-family:var(--font-ui);font-weight:700;letter-spacing:-.02em;font-size:cl
             <button class="check-btn" id="checkAnswerBtn">Проверить</button>
           </div>
           </div>
+          <div class="fipi-source" id="fipiSource" hidden></div>
           <div class="card-btn-row" id="card1BtnRow" style="display:none">
             <button class="refresh-inline-btn icon-only" id="refreshInlineBtn" title="Обновить пример">⟳</button>
             <button class="refresh-inline-btn icon-only" id="basketInlineBtn" title="В подборку">📥</button>
@@ -767,6 +771,10 @@ h1{font-family:var(--font-ui);font-weight:700;letter-spacing:-.02em;font-size:cl
 <script src="exam-nav.js"></script>
 <script src="reference-panel.js" data-oge-reference></script>
 <script src="task-nav.js"></script>
+<script src="task-key.js"></script>
+<script src="task-captions.js"></script>
+<script src="fipi-mix.js"></script>
+<script src="oge12-fipi-bank.js"></script>
 <script src="lazy-libs.js" data-preload="html2canvas jspdf"></script>
 <script src="lesson-history.js"></script>
 <script>
@@ -974,16 +982,17 @@ const SIN_FRAC_POOL_T5 = [
   {p:1,q:8},{p:3,q:8},{p:5,q:8},{p:7,q:8},
   {p:1,q:10},{p:3,q:10},{p:7,q:10},{p:9,q:10}
 ];
-function task_f5(d1, d2, sn){
+function task_f5(missing, given, sn, which = 1){
+  const known = 3 - which;
   const {p, q} = sn;
-  const S = r2(d1 * d2 * p / (2 * q));
+  const S = r2(missing * given * p / (2 * q));
   // сверка: при трёх знаках S округлилась бы, и d₁ по показанным числам не вышло бы
-  const exact = Math.abs(S * 2 * q - d1 * d2 * p) < 1e-6;
+  const exact = Math.abs(S * 2 * q - missing * given * p) < 1e-6;
   return {
-    prompt: `Площадь ${tex('S')} четырёхугольника, диагонали которого равны ${tex('d_1')} и ${tex('d_2')}, а угол между ними равен ${tex('\\alpha')}, вычисляется по формуле ${tex('S = \\dfrac{d_1 d_2 \\sin\\alpha}{2}')}. Пользуясь этой формулой, найдите ${tex('d_1')}, если ${tex(`S = ${texNum(S)}`)}, ${tex(`d_2 = ${texNum(d2)}`)}, ${tex(`\\sin\\alpha = \\dfrac{${p}}{${q}}`)}.`,
-    correctValue: d1,
-    nums: exact ? [S, d2, d1] : [NaN],
-    explain: `${tex(`d_1 = \\dfrac{2S}{d_2\\sin\\alpha} = \\dfrac{2\\cdot ${texNum(S)}}{${texNum(d2)}\\cdot \\frac{${p}}{${q}}} = ${texNum(d1)}`)}.`
+    prompt: `Площадь ${tex('S')} четырёхугольника, диагонали которого равны ${tex('d_1')} и ${tex('d_2')}, а угол между ними равен ${tex('\\alpha')}, вычисляется по формуле ${tex('S = \\dfrac{d_1 d_2 \\sin\\alpha}{2}')}. Пользуясь этой формулой, найдите ${tex(`d_${which}`)}, если ${tex(`S = ${texNum(S)}`)}, ${tex(`d_${known} = ${texNum(given)}`)}, ${tex(`\\sin\\alpha = \\dfrac{${p}}{${q}}`)}.`,
+    correctValue: missing,
+    nums: exact ? [S, given, missing] : [NaN],
+    explain: `${tex(`d_${which} = \\dfrac{2S}{d_${known}\\sin\\alpha} = \\dfrac{2\\cdot ${texNum(S)}}{${texNum(given)}\\cdot \\frac{${p}}{${q}}} = ${texNum(missing)}`)}.`
   };
 }
 const SPEC_F5 = {
@@ -1108,6 +1117,33 @@ const GROUPS = [
   ]},
 ];
 const ALL_MODES = GROUPS.flatMap(g => g.modes);
+const FIPI_PAGE = 'oge12';
+const showUncheckedFipi = new URLSearchParams(location.search).get('all') === '1';
+const fipiBuilders = {
+  f1: task_f1, f2: task_f2, f3: task_f3, f4: task_f4, f5: task_f5, f6: task_f6,
+  f7: task_f7, f8: task_f8, f9: task_well, f10: task_well,
+};
+for (const mode of ALL_MODES) {
+  const rows = window.OGE12_FIPI?.tasks.filter(row => row.type === mode.id && (row.checked || showUncheckedFipi)) || [];
+  if (!rows.length) continue;
+  mode.fipiList = rows.map(row => ({
+    fipi: row.fipi,
+    make: () => ({
+      ...fipiBuilders[mode.id](...row.args),
+      genKind: mode.id,
+      answerFormat: ['f1', 'f2'].includes(mode.id) ? 'plain' : 'unsigned',
+      ...(row.checked ? {} : { unchecked: true }),
+    }),
+  }));
+  mode.ownGen = mode.gen;
+  mode.gen = hard => FipiMix.next(FIPI_PAGE, mode.id, mode.fipiList, () => mode.ownGen(hard));
+}
+// Порядок банка общий для стрелок и подписи истории в панели доски.
+window.oge12BankType = value => {
+  const mode = ALL_MODES.find(m => m.id === value || m.fipiList?.some(row => row.fipi === value));
+  return mode?.fipiList ? { id:mode.id, examples:mode.fipiList.map(row => row.fipi) } : null;
+};
+
 // «Случайно» берёт только генераторы: нулевой тип из демоверсии — всегда одно
 // и то же задание, в случайной подборке оно выпадало бы снова и снова
 const RANDOM_MODES = ALL_MODES.filter(m => !m.demo);
@@ -1121,6 +1157,7 @@ function genUnique(m){
   const task = NoRepeat.pick('oge12:' + curMode, () => m.gen(hard), { avoid: [curTask].concat(addedTasks.map(bt => bt && bt.task)) });
   // В случайной подборке и на карточках рядом температуры могут соседствовать с длинами.
   task.answerFormat = m.id === 'f1' || m.id === 'f2' ? 'plain' : 'unsigned';
+  task.genKind = m.id;
   return task;
 }
 
@@ -1372,8 +1409,9 @@ function renderPicker() {
       ${g.modes.map(m => {
         const p = loadProg(m.id);
         const meds = p && p.medals;
+        const count = m.fipiList ? FipiMix.countLabel(FIPI_PAGE, m.id, m.fipiList) : '';
         const badges = meds ? ['gold', 'silver', 'bronze'].filter(t => meds[t]).map(t => `${MEDAL_EMOJI[t]}${meds[t]}`).join(' ') : '';
-        return `<div class="mode-card${m.demo ? ' demo' : ''}" data-id="${m.id}"><div class="mtitle">${m.title}</div>${badges ? `<div class="mode-medals">${badges}</div>` : ''}</div>`;
+        return `<div class="mode-card${m.demo ? ' demo' : ''}" data-id="${m.id}"><div class="mtitle">${m.title}</div>${count ? `<div class="fipi-count">${count}</div>` : ''}${badges ? `<div class="mode-medals">${badges}</div>` : ''}</div>`;
       }).join('')}
     </div>
   `).join('');
@@ -1437,7 +1475,7 @@ els.refreshBtn.onclick = guardStudentAction('refreshAll', () => { if (curSubMode
 // задача 54: «◀ Предыдущее / Следующее задание ▶» рядом с типами и «Все типы» в углу
 if (window.TaskNav) TaskNav.mount({
   page: 'oge12', key: () => curMode, next: () => newTask(), current: () => curTask,
-  modes: ALL_MODES,
+  modes: ALL_MODES, finiteLabel: true,
 });
 
 els.basketAddBtn = document.getElementById('basketAddBtn');
@@ -1486,6 +1524,10 @@ function renderCurrentTask() {
   window.scrollTo(0, 0);
   els.questionPanel.style.display = 'block';
   els.questionPromptText.innerHTML = curTask.prompt;
+  const source = document.getElementById('fipiSource');
+  const sourceText = curTask.unchecked ? 'ФИПИ · ответ ещё не сверён' : FipiMix.sourceText(curTask);
+  source.textContent = [sourceText, curTask.fipiNotice].filter(Boolean).join(' · ');
+  source.hidden = !source.textContent;
 
   els.answerInput.dataset.answerFormat = curTask.answerFormat || 'plain';
   els.answerInput.value = '';
@@ -1515,6 +1557,7 @@ function newTask(opts) {
   // его показываем тем же путём, но не выбираем заново и не пишем в память ФИПИ
   const back = window.TaskNav ? TaskNav.take() : null;
   curTask = back || genUnique(m);
+  if (!back && m.fipiList) FipiMix.commit(FIPI_PAGE, m.id, curTask, m.fipiList);
   if (window.TaskNav) TaskNav.seen(curTask);
   taskAnswered = false;
   hadWrongPick = false;
@@ -1533,8 +1576,14 @@ function newTask(opts) {
 
 // при входе в прототип — восстановить последний пример (если есть), а не выдавать новый
 function resumeOrNewTask() {
-  if (curMode !== 'random' && curProg && curProg.task) {
-    curTask = curProg.task;
+  const saved = curProg?.task;
+  const mode = ALL_MODES.find(m => m.id === curMode);
+  const filter = mode?.fipiList && FipiMix.filter();
+  const allowed = saved && (!filter || (saved.fipi
+    ? filter.fipi && mode.fipiList.some(row => row.fipi === saved.fipi)
+    : filter.own));
+  if (curMode !== 'random' && allowed) {
+    curTask = saved;
     taskAnswered = !!curProg.answered;
     hadWrongPick = !!curProg.hadWrongPick;
 
@@ -1563,8 +1612,7 @@ function resumeOrNewTask() {
 
 /* Каталог для конструктора вариантов (works.html) и кнопки «＋ В вариант»
    (exam-nav.js) — тот же контракт, что у oge9: list / openAt / current.
-   банка ФИПИ у №12 пока нет: у прототипов только наш генератор (fipi пуст),
-   место pos ничего не выбирает — openAt выдаёт новое задание генератора.
+   pos внутри банка выбирает конкретное задание в порядке каталога.
    openAt включает экран задания напрямую, а не через openTask/newTask: те
    пишут прогресс прототипа (ogeProg:*), память «ФИПИ решены» и рассылают
    снимок в совместную сессию (TrainerSession.push) — учитель собирает
@@ -1600,7 +1648,7 @@ window.__trainerCatalog = {
     curMode = protoId;
     curSubMode = 'exam';
     curProg = freshProg();
-    curTask = task;
+    curTask = { ...task, genKind: m.id, answerFormat: ['f1', 'f2'].includes(m.id) ? 'plain' : 'unsigned' };
     taskAnswered = false;
     hadWrongPick = false;
     els.picker.style.display = 'none';
@@ -1622,12 +1670,20 @@ window.__trainerCatalog = {
   },
 };
 
+function recordFipiAttempt(task, isCorrect){
+  if (!task.fipi || task.unchecked) return;
+  window.StudentMemory?.recordAttempt(task, { page:FIPI_PAGE, mode:curMode, ok:isCorrect });
+  if (isCorrect) FipiMix.markDone(FIPI_PAGE, task.genKind || curMode, task);
+}
+
 function submitInputAnswer() {
   if (taskAnswered) return;
   const raw = els.answerInput.value.trim().replace(',', '.');
   if (raw === '') return;
   const val = parseFloat(raw);
   const isCorrect = Number.isFinite(val) && Math.abs(val - curTask.correctValue) < 1e-9;
+
+  recordFipiAttempt(curTask, isCorrect);
 
   if (isCorrect) {
     els.answerInput.classList.remove('bad');
@@ -1698,6 +1754,7 @@ els.nextBtn.onclick = newTask;
 let solutionShown = false;
 function revealSolution() {
   solutionShown = true;
+  recordFipiAttempt(curTask, false);
   els.showSolutionBtn.textContent = 'Скрыть решение и ответ';
   els.mainPanel.style.display = 'block';
   els.explainBox.style.display = 'block';
@@ -1968,6 +2025,8 @@ function submitAddedAnswer(idx){
   if (raw === '') return;
   const val = parseFloat(raw);
   const isCorrect = Number.isFinite(val) && Math.abs(val - bt.task.correctValue) < 1e-9;
+
+  recordFipiAttempt(bt.task, isCorrect);
 
   if (isCorrect || bt.hadWrongPick) {
     if (!isCorrect) inp.value = String(bt.task.correctValue);
@@ -2268,7 +2327,7 @@ document.getElementById('homeBtn').addEventListener('click', function(e){
    скачка красиво анимирует высоту — весь интерфейс ниже плавно
    "съезжает" на новое место, сохраняя одинаковый отступ всегда. */
 function setupAutoHeightAnimation(el, duration){
-  if(!el || typeof ResizeObserver==='undefined') return;
+  if(!el || typeof ResizeObserver==='undefined' || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
   duration = duration || 280;
   let lastH = null, resizing = false, settleTimer = null;
   const ro = new ResizeObserver(entries=>{
@@ -2449,4 +2508,10 @@ document.querySelectorAll(PANEL_ANIM_SELECTOR).forEach(p=>setupAutoHeightAnimati
 </script>
 
 <script src="student-memory.js"></script>
+<script>
+  if (ALL_MODES.some(m => m.fipiList)) {
+    FipiMix.mountFilter(document.getElementById('fipiFilter'), renderPicker);
+  }
+  TaskCaptions.onChange(() => window.TaskNav?.sync(), { progress: true });
+</script>
 </body></html>

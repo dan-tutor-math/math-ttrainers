@@ -303,6 +303,7 @@ html[data-theme="dark"] .bl-card-menu:hover{background:rgba(255,255,255,.18);}
 .bd-stepper span{min-width:32px;text-align:center;font-family:var(--font-mono);font-size:13px;}
 .bd-set-btnrow{display:flex;gap:6px;}
 .bd-set-btnrow button{flex:1;font-size:12.5px;font-weight:600;color:var(--ink);background:var(--glass);border:1px solid var(--glass-border);border-radius:9px;padding:7px 4px;cursor:pointer;}
+.bd-set-btnrow button:disabled{opacity:.5;cursor:default;}
 .bd-set-btnrow button.active{background:var(--ink);color:#fff;}
 .bd-set-note{font-size:11.5px;line-height:1.4;color:var(--muted-2);padding-top:2px;border-top:1px solid var(--glass-border);}
 .bd-set-row-wrap{align-items:flex-start;}
@@ -1545,6 +1546,13 @@ function resolveBasketTexInHtml(html){
         <span><b>Нумерация страниц</b></span>
         <input type="checkbox" id="bdPageNumbersToggle">
       </label>
+      <label class="bd-modal-toggle-row bd-set-pagenum-row">
+        <span><b>Автоматически переходить к добавленному заданию</b></span>
+        <input type="checkbox" id="bdTaskFollowToggle" checked>
+      </label>
+      <div class="bd-set-btnrow">
+        <button type="button" id="bdTaskFollowLast" hidden disabled>Показать последнее добавленное задание</button>
+      </div>
       <div class="bd-set-note">Доска — сплошное полотно на 200×200 листов; страницы — лишь условная разметка, а не отдельные карточки. Средний лист, с которого всё начинается, — координата 0,0; вправо и вверх — числа растут, влево и вниз — уменьшаются.</div>
     </div>
   </div>
@@ -2235,7 +2243,7 @@ window.__boardViewer = /[?&]s=[^&#]/.test(location.search);</script>
 <script src="mathh-theme-profile.js"></script>
 <script src="board-task-paper.js"></script>
 <script src="boards-core.js"></script>
-<!-- сигнал «есть обновление платформы»: сверяет ETag boards-core.js, плашку ставит placeTopBanner из boards-core.js -->
+<!-- сигнал обновления: сверяет номер выпуска из updates.json, плашку ставит placeTopBanner из boards-core.js -->
 <script src="update-check.js"></script>
 <!-- Промпт №17: готовые фигуры — плоские (поля fig у poly/circle), меню и
      панель; тела и 3D-конструктор догружаются из него же по требованию -->

@@ -1634,10 +1634,15 @@
       return row.querySelector('[data-p$="|' + person + '"], .rw-p[data-pid="' + person + '"] .nm') || row;
     };
   }
-  function floatAgenda(item, anchor, motion, title, dismiss){
+  function cabinetHeaderBottom(){
+    const header = [...document.querySelectorAll('.cab-head, .ex-head')].find(el => el.offsetHeight);
+    // Верхняя грань окна остаётся ниже шапки и после возврата прокрутки к началу.
+    return header ? Math.ceil(header.getBoundingClientRect().bottom + scrollY) : 0;
+  }
+  function floatAgenda(item, anchor, motion, title, dismiss, topInset){
     item.floating = window.CabinetFloating?.attach(item.el, {
       sourceTile:() => anchor()?.closest('.sc-plate'),
-      anchor, motion, title, dismiss, scroll:true, canEscape:() => !modal && !document.querySelector('.pay-card'),
+      anchor, motion, title, dismiss, topInset, scroll:true, canEscape:() => !modal && !document.querySelector('.pay-card'),
       // Для планера границы дня важнее границ одной плашки: соседние записи этого дня видны.
       avoid:() => anchor()?.closest('.sc-col, .sc-day') || anchor(),
       avoidVertically:() => anchor()?.closest('.sc-plate, .rw-row') || anchor(),
@@ -2085,7 +2090,7 @@
     });
     paintPanel(panel);
     if (panels.get(l.id) === panel) floatAgenda(panel, anchor, motion,
-      () => st.byId[panel.sid]?.name || 'Занятие', panel.dismiss);
+      () => st.byId[panel.sid]?.name || 'Занятие', panel.dismiss, cabinetHeaderBottom);
   }
   function onPanelClick(panel, e){
     const t = e.target.closest('button, a');

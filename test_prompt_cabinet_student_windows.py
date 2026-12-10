@@ -551,6 +551,42 @@ def check_lesson_sources(browser, base):
         print("✓ По повторному щелчку закрываются окна ученика и занятия. Полные карточки открываются поверх планера")
 
 
+def check_lesson_header(browser, base):
+    with fixture.new_context(browser, bar_open=False) as context:
+        context.add_init_script("localStorage.setItem('mathh:cabinet:window-motion', 'off')")
+        page = boot(context, base, "schedule/2026-11-16")
+        for width, height in ((1280, 900), (390, 844)):
+            page.set_viewport_size({"width": width, "height": height})
+            page.goto(f"{base}/cabinet.html#/schedule/2026-11-16")
+            source = page.locator('.sc-plate[data-id="sun-early"] .sc-pt')
+            panel = page.get_by_role("dialog", name="Занятие", exact=True)
+            appearance = page.get_by_role("link", name="Настройки", exact=True)
+            close = panel.get_by_role("button", name="Закрыть", exact=True)
+
+            source.click()
+            page.evaluate("window.scrollTo(0, 0)")
+            grip = panel.locator(".cab-timing-grip").bounding_box()
+            x, y = grip["x"] + grip["width"] / 2, grip["y"] + grip["height"] / 2
+            page.mouse.move(x, y)
+            page.mouse.down()
+            page.mouse.move(width - 5, 6, steps=8)
+            page.mouse.up()
+            assert not overlap(appearance.bounding_box(), close.bounding_box())
+            appearance.click(trial=True)
+            shot(page, f"lesson-header-{width}.png")
+            close.click()
+            expect(panel).to_be_hidden()
+
+            source.click()
+            appearance.click()
+            theme = page.locator("#fieldTheme")
+            expect(theme).to_be_visible()
+            theme.get_by_label("Тёмная" if width == 1280 else "Светлая", exact=True).check()
+            expect(page.locator("html")).to_have_attribute("data-theme", "dark" if width == 1280 else "light")
+            expect(panel).to_be_hidden()
+    print("✓ Настройки и закрытие окна занятия доступны отдельно на 1280 и 390 px, в том числе после перетаскивания")
+
+
 def check_lesson_timing(browser, base):
     def values(dialog, start, end):
         for name, value in [("Часы начала", start[:2]), ("Минуты начала", start[3:]),
@@ -699,6 +735,7 @@ if __name__ == "__main__":
             check_touch_limits(browser, base)
             check_desktop_sources(browser, base)
             check_lesson_sources(browser, base)
+            check_lesson_header(browser, base)
             check_stacked_lessons(browser, base)
             check_lesson_timing(browser, base)
             browser.close()

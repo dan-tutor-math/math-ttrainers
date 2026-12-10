@@ -111,14 +111,17 @@
   // ключ задания, открытого сейчас в кадре панели (то, что «Добавить» положит)
   // tid и win можно передать снаружи: панель-устройство (boards-panel.html)
   // держит тренажёр в своём кадре и знает свой id сама; на доске — как раньше
-  function frameTaskKey(tidArg, winArg){
-    if (!window.TaskKey) return null;
-    let tid = tidArg || null, win = winArg || null;
+  function frameContext(tid, win){
     if (!tid && !win){
       try { tid = typeof trainersOpenId !== 'undefined' ? trainersOpenId : null; } catch (e) {}
       const fr = document.getElementById('bdTrainersIframe');
       try { win = fr && fr.contentWindow; void win.document; } catch (e) { win = null; }
     }
+    return { tid, win };
+  }
+  function frameTaskKey(tidArg, winArg){
+    if (!window.TaskKey) return null;
+    const { tid, win } = frameContext(tidArg, winArg);
     if (!tid || !win) return null;
     try {
       const page = window.TaskKey.canonPage(tid);
@@ -161,21 +164,37 @@
     };
     return [part('hw', 'в ДЗ'), part('board', 'на доске'), solveChain(s.events, opt)].filter(Boolean).join(' · ');
   }
-  function panelText(m, key, name, opt){
+  function panelText(m, key, name, opt, win, board){
     const summary = m.summary(key);
     const text = labelText(summary, name, opt);
-    return key.startsWith('gen:') && summary?.total ? 'По этому типу: ' + text : text;
+    const generated = key.startsWith('gen:');
+    const base = generated && summary?.total ? 'По этому типу: ' + text : text;
+    if (!key.startsWith('fipi:oge:') && !key.startsWith('gen:oge12:')) return base;
+    const id = key.split(':').pop();
+    const type = win?.oge12BankType?.(id);
+    if (!type) return base;
+    const added = type.examples.filter(fipi => (fipi === id ? summary : m.summary('fipi:oge:' + fipi))?.board);
+    const sameType = added.length ? 'По этому типу добавляли: ' + added.join(', ') : '';
+    if (generated) return [base, sameType].filter(Boolean).join(' · ');
+    const onBoard = board?.objects?.some(obj => keyOf(obj) === key);
+    const history = summary?.board ? 'Этот пример уже добавляли' : 'Этот пример ещё не добавляли';
+    const current = board ? (onBoard ? 'Этот пример на этой доске' : 'Этого примера нет на этой доске') : history;
+    const legacy = m.summary('gen:oge12:' + type.id);
+    const typeHistory = legacy?.total ? 'По типу без номера: ' + labelText(legacy, name, opt) : '';
+    return [current, sameType, summary?.total ? text : '', typeHistory].filter(Boolean).join(' · ');
   }
   let labelEl = null, labelSig = '';
   function renderLabel(){
     const row = document.getElementById('bdTrainersActions');
     if (!row) return;
     const m = SM();
-    let text = '', key = null;
+    let text = '', key = null, bankDetails = false;
     const cur = m && !m.isFollower() ? m.current() : null;
     if (cur && labelsMode().labels !== 'off'){
-      key = frameTaskKey();
-      if (key) text = panelText(m, key, cur.name || 'ученика', labelsMode());
+      const { tid, win } = frameContext();
+      bankDetails = tid === 'oge12';
+      key = frameTaskKey(tid, win);
+      if (key) text = panelText(m, key, cur.name || 'ученика', labelsMode(), win, curBoard());
     }
     const sig = key + '|' + text;
     if (sig === labelSig) return;
@@ -193,7 +212,9 @@
       row.parentNode.insertBefore(labelEl, row);
     }
     labelEl.textContent = text;
-    labelEl.title = key;
+    labelEl.title = text;
+    labelEl.style.whiteSpace = bankDetails ? 'normal' : 'nowrap';
+    labelEl.style.width = bankDetails ? 'max-content' : '';
   }
 
   /* ── подпись в панели-устройстве (boards-panel.html) ──
@@ -206,21 +227,24 @@
   function mountPanelLabel(o){
     let sig = null;
     function upd(){
-      let text = '', key = null;
+      let text = '', key = null, bankDetails = false;
       try {
         const m = o.memory?.() || SM();
         const cur = m && !m.isFollower() ? m.current() : null;
         if (cur && labelsMode().labels !== 'off'){
-          key = frameTaskKey(o.tid(), o.win());
-          if (key) text = panelText(m, key, cur.name || 'ученика', labelsMode());
+          const tid = o.tid(), win = o.win();
+          bankDetails = tid === 'oge12';
+          key = frameTaskKey(tid, win);
+          if (key) text = panelText(m, key, cur.name || 'ученика', labelsMode(), win);
         }
       } catch (e) {}
       const s2 = key + '|' + text;
       if (s2 === sig) return;
       sig = s2;
       o.el.textContent = text;
-      o.el.title = key || '';
+      o.el.title = text;
       o.el.style.display = text ? '' : 'none';
+      o.el.style.whiteSpace = bankDetails ? 'normal' : '';
     }
     const m0 = SM();
     if (m0 && m0.onChange) m0.onChange(upd);

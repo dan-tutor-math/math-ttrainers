@@ -87,6 +87,57 @@
     if (b.exact?.curTask && GeneratedCard.fromBlock(b)) return {tid:b.tid,curTask:b.exact.curTask};
     return b.variantMarkup ? {markup:b.variantMarkup} : null;
   }
+  function splitStory(body){
+    // У пятёрок ФИПИ первый div — общая часть, следующие — вопрос.
+    const text = body.querySelector('.cr-text');
+    const [common, question] = text?.children || [];
+    if (!common?.matches('div') || !question?.matches('div')) return null;
+    return {text, common, question};
+  }
+  function compactStory(body, card){
+    const parts = splitStory(body);
+    if (!parts) return;
+    const {common, question} = parts;
+    const num = common.querySelector('.cr-num');
+    const assets = [...common.querySelectorAll('img, table')];
+    const family = card.proto.split('fipi_')[0];
+    const needed = assets.filter(asset => {
+      // Эти задачи используют собственную таблицу или схему из вопроса.
+      if ((family === 'flat' || family.startsWith('plot_')) && card.n === 5) return false;
+      if (family === 'bath') return [1,3,4].includes(card.n) && asset.matches('table');
+      if (family === 'tariff') return asset.matches('img') || [2,3,5].includes(card.n);
+      return true;
+    });
+    const data = document.createElement('div');
+    // У графика две шкалы. В компактном виде сохраняем, какая линия
+    // относится к каждой шкале, а в вопросе про лимит — значение пакета.
+    if (family === 'tariff'){
+      const paragraphs = [...common.querySelectorAll('p')];
+      const legend = paragraphs[0];
+      if (legend && !legend.querySelector('img')) data.append(legend);
+      if (card.n === 3){
+        const limit = paragraphs.find(p=>/пакет интернета/i.test(p.textContent));
+        if (limit) data.append(limit);
+      }
+    }
+    // Если таблица содержит рисунок, сохраняем его вместе с таблицей.
+    needed.filter(el => !el.matches('table img')).forEach(el => data.append(el));
+    if (num) question.prepend(num);
+    if (data.childNodes.length) question.append(data);
+    common.remove();
+  }
+  async function story(source){
+    const card = await bankCard(source);
+    if (!card || card.slug !== 'oge1_5') throw Error('Общее условие не найдено');
+    await CardRender.ready([card],{root:''});
+    const body = CardRender.render(card,{base:'cards/',print:true});
+    const parts = splitStory(body);
+    if (!parts) throw Error('Общее условие не найдено');
+    const {text, common} = parts;
+    text.replaceChildren(common);
+    body.replaceChildren(text);
+    return body;
+  }
   async function shot(source, task, num, width, minHeight, readyCard){
     let card = readyCard;
     if (!card && source?.slug) card = await bankCard(source);
@@ -96,6 +147,7 @@
     if (card){
       await CardRender.ready([card],{root:''});
       body = CardRender.render(card,{base:'cards/',print:true,num});
+      if (source?.story) compactStory(body, card);
     } else {
       const template=document.createElement('template');
       template.innerHTML=source.markup;
@@ -108,6 +160,7 @@
     const stage=document.createElement('div'),el=document.createElement('div');
     stage.style.cssText='position:absolute;left:-10000px;top:0;pointer-events:none';
     el.style.cssText='box-sizing:border-box;padding:16px 18px;background:#fff;color:#17253a;border:1px solid #d3dceb;border-radius:12px;font:17px/1.4 Onest,system-ui;--card-ink:#17253a;--card-size:17px;';
+    if (source?.story) el.style.paddingTop = '47px';
     el.style.width=width+'px'; el.append(body); stage.append(el); document.body.append(stage);
     try {
       await Promise.all(Array.from(body.querySelectorAll('img'),im=>im.decode()));
@@ -124,5 +177,5 @@
       return result;
     } finally { stage.remove(); }
   }
-  window.BoardVariantCard={findOld,recipe,shot,snapshot};
+  window.BoardVariantCard={findOld,recipe,shot,snapshot,story};
 })();

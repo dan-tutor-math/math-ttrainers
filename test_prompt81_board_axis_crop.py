@@ -191,9 +191,8 @@ def run():
 
         # ═══ 1. окно вставки помнит «Закрепить» и «Привязку» ═════════════════
         open_modal(page)
-        check("1. самый первый раз «Закрепить» выключено",
-              not page.is_checked("#imgOptLock") and not page.is_checked("#imgOptSnap"))
-        page.check("#imgOptLock")
+        check("1. при первой вставке закрепление включено, привязка выключена",
+              page.is_checked("#imgOptLock") and not page.is_checked("#imgOptSnap"))
         page.check("#imgOptSnap")
         page.check("#imgOptLib")
         page.click("#imgModalInsert")

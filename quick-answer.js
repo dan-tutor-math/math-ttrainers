@@ -212,11 +212,11 @@
       ctl.key = null;
     }
 
-    function build(fields, key, host){
+    function build(fields, key, host, below){
       drop();
       const panel = document.createElement('div');
       panel.className = 'panel qa-panel';
-      panel.innerHTML = '<div class="qa-title">Знаешь ответ — впиши сразу. Или реши по шагам ниже.</div>' +
+      panel.innerHTML = '<div class="qa-title">' + (below ? 'Знаешь ответ? Можешь ввести его сразу.' : 'Знаешь ответ — впиши сразу. Или реши по шагам ниже.') + '</div>' +
         fields.map((f, i) => `
           <div class="qa-row">
             ${f.label ? `<span class="qa-label">${f.label}</span>` : ''}
@@ -226,7 +226,8 @@
             ${i === fields.length - 1 ? '<button class="qa-check" type="button">Проверить</button>' : ''}
           </div>`).join('') +
         '<div class="qa-msg"></div>';
-      host.parentNode.insertBefore(panel, host);
+      if (below) host.after(panel);
+      else host.before(panel);
       panel.querySelectorAll('.qa-input').forEach(inp => {
         inp.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); check(); } });
         inp.addEventListener('input', () => { inp.classList.remove('bad'); });
@@ -251,8 +252,9 @@
       });
       ctl.panel.querySelector('.qa-check').disabled = done;
       let text = ctl.msg, cls = ctl.msgCls;
-      if (q && q.res === 'ok') { text = 'Верно! Засчитано. Решение по шагам — ниже, если хочешь его разобрать.'; cls = 'good'; }
-      else if (q && q.res === 'fail') { text = 'Верный ответ подставлен. Разбери решение по шагам ниже.'; cls = 'bad'; }
+      const below = opts.below?.();
+      if (q && q.res === 'ok') { text = below ? 'Верно! Ответ засчитан.' : 'Верно! Засчитано. Решение по шагам — ниже, если хочешь его разобрать.'; cls = 'good'; }
+      else if (q && q.res === 'fail') { text = below ? 'Верный ответ подставлен. Разбери решение по шагам.' : 'Верный ответ подставлен. Разбери решение по шагам ниже.'; cls = 'bad'; }
       else if (q && q.res === 'bad' && !text) { text = 'Неверно. Исправь ответ или реши по шагам.'; cls = 'bad'; }
       const m = ctl.panel.querySelector('.qa-msg');
       m.textContent = text || '';
@@ -270,7 +272,9 @@
       // решено по шагам без «сразу ответа» — панель больше не нужна
       if (!fields || !S || (S.phase === 'done' && !S.quick)) { drop(); ctl.lastSig = null; return; }
       const key = hashOf([opts.getP(), fields]);
-      if (!ctl.panel || ctl.key !== key || !ctl.panel.isConnected || ctl.panel.nextElementSibling !== host) build(fields, key, host);
+      const below = opts.below?.();
+      const neighbor = below ? ctl.panel?.previousElementSibling : ctl.panel?.nextElementSibling;
+      if (!ctl.panel || ctl.key !== key || !ctl.panel.isConnected || neighbor !== host) build(fields, key, host, below);
       const sig = JSON.stringify([key, S.quick || null, S.phase, ctl.msg]);
       if (!force && sig === ctl.lastSig) return;
       ctl.lastSig = sig;

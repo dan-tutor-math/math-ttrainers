@@ -122,7 +122,9 @@
     return { element, prev, next, count, update({ index, total }) {
       prev.disabled = total === 1 || (total == null && index <= 0);
       next.disabled = total === 1;
-      count.textContent = total == null ? 'Пример ' + (index + 1) : (index + 1) + ' из ' + total;
+      const number = index + 1;
+      count.textContent = total == null ? 'Пример ' + number
+        : (opts?.finiteLabel ? 'Пример ' : '') + number + ' из ' + total;
     } };
   }
   function mountCard(after, task, change) {

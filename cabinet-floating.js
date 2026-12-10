@@ -269,7 +269,7 @@
 
   let order = 0;
   function attach(el, { anchor, avoid = anchor, avoidVertically = anchor, motion = true,
-    title, dismiss, sourceTile, canEscape = () => true, scroll = false, fitBeside = false }){
+    title, dismiss, sourceTile, canEscape = () => true, scroll = false, fitBeside = false, topInset = () => 0 }){
     let x = 0, y = 0, gesture = null, placed = false, sized = false, closed = false, closing = false;
     const events = new AbortController();
     const options = { signal:events.signal };
@@ -282,14 +282,16 @@
     }
     el.classList.add('cab-float');
 
+    const minTop = () => topInset() + GAP;
     function put(left, top){
       x = clamp(left, GAP, document.documentElement.clientWidth - el.offsetWidth - GAP);
       // Панель открытых окон не должна закрывать нижние кнопки карточки занятия.
       const dock = !placed && scroll && tray?.getBoundingClientRect();
       const bottom = dock && x < dock.right && x + el.offsetWidth > dock.left ? dock.top : innerHeight;
-      if (el.offsetHeight > bottom - 2 * GAP && bottom < innerHeight)
-        el.style.setProperty('--cab-float-limit', Math.floor(bottom - 2 * GAP) + 'px');
-      y = clamp(top, GAP, bottom - el.offsetHeight - GAP);
+      const topLimit = minTop();
+      const available = Math.max(0, Math.floor(bottom - topLimit - GAP));
+      if (el.offsetHeight > available) el.style.setProperty('--cab-float-limit', available + 'px');
+      y = clamp(top, topLimit, bottom - el.offsetHeight - GAP);
       el.style.transform = 'translate3d(' + x + 'px,' + y + 'px,0)';
     }
 
@@ -310,7 +312,7 @@
         return;
       }
       const lesson = rectOf(avoidVertically()) || source;
-      const above = lesson.top - 2 * GAP, below = innerHeight - lesson.bottom - 2 * GAP;
+      const above = lesson.top - minTop() - GAP, below = innerHeight - lesson.bottom - 2 * GAP;
       const top = above > below, available = top ? above : below;
       if (available >= 148) el.style.setProperty('--cab-float-limit', Math.floor(available) + 'px');
       put(source.left + (source.width - w) / 2, top ? lesson.top - GAP - el.offsetHeight : lesson.bottom + GAP);
@@ -322,16 +324,16 @@
     }
     function limits(){
       const w = document.documentElement.clientWidth - 2 * GAP;
-      const h = innerHeight - 2 * GAP;
+      const h = innerHeight - minTop() - GAP;
       return { w, h, minW:Math.min(fitBeside ? 250 : 295, w), minH:Math.min(190, h) };
     }
     function resize(start, edge, dx, dy){
-      const { w, h, minW, minH } = limits();
+      const { w, minW, minH } = limits();
       let left = start.x, top = start.y, right = start.x + start.w, bottom = start.y + start.h;
       if (edge.includes('w')) left = clamp(left + dx, GAP, right - minW);
       if (edge.includes('e')) right = clamp(right + dx, left + minW, w + GAP);
-      if (edge.includes('n')) top = clamp(top + dy, GAP, bottom - minH);
-      if (edge.includes('s')) bottom = clamp(bottom + dy, top + minH, h + GAP);
+      if (edge.includes('n')) top = clamp(top + dy, minTop(), bottom - minH);
+      if (edge.includes('s')) bottom = clamp(bottom + dy, top + minH, innerHeight - GAP);
       size(right - left, bottom - top);
       put(left, top);
     }

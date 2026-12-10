@@ -218,12 +218,36 @@ h1{font-family:var(--font-ui);font-weight:700;letter-spacing:-.02em;font-size:cl
   transform:translateY(-1px);
   transition:all .15s;
 }
-.term.target{
-  outline:2px dashed var(--teacher);
-  outline-offset:2px;
-  animation:pulseTarget 1s infinite;
+.term.target,.term.coach-target{
+  outline:2px solid var(--ink);
+  outline-offset:1px;
+  background:var(--hl-16);
 }
-@keyframes pulseTarget{50%{outline-color:transparent}}
+.term.coach-group{border-color:var(--hl-35)}
+.sheet[data-coach="false"] .term.target{outline:2px dashed var(--teacher);background:var(--hl-06)}
+.term.coach-result{animation:coach-result 240ms cubic-bezier(.23,1,.32,1)}
+@keyframes coach-result{from{transform:translateY(-5px);opacity:.5}}
+@media (prefers-reduced-motion: reduce){
+  @keyframes coach-result{from{opacity:.55}}
+}
+.sheet[data-coach="true"]{min-height:0;padding-top:calc(var(--cell) + 10px)}
+.sheet[data-coach="true"] .eqline{height:auto;min-height:var(--cell)}
+.sheet[data-coach="true"] ~ #linearStepPanel{margin-top:8px}
+.sheet[data-coach="true"] .refresh-btn,.sheet[data-coach="true"] .basket-add-btn{
+  background:transparent;color:var(--muted-5)
+}
+.sheet[data-coach="true"] ~ #linearStepPanel input.num:not(.good),
+.sheet[data-coach="true"] input.num{outline:2px solid var(--ink);outline-offset:1px}
+.sheet[data-coach="true"] ~ #linearStepPanel .hint{max-height:none}
+#linearStepPanel + .qa-panel .qa-check{
+  background:var(--glass-strong);color:var(--ink);border:1px solid var(--glass-border);box-shadow:none
+}
+#linearStepPanel + .qa-panel .qa-title{font-size:14px}
+#brResults:empty{display:none}
+@media (prefers-reduced-motion: reduce){
+  .term.pop,.term.shake{animation:none}
+  .term.tap:hover,.term.highlight{transform:none}
+}
 .term.struck-soft{opacity:.35;text-decoration:line-through}
 .fountain-svg{position:fixed;left:0;top:0;width:100vw;height:100vh;pointer-events:none;z-index:40}
 .fountain-path{fill:none;stroke:var(--teacher);stroke-width:3;stroke-linecap:round;opacity:.85}
@@ -235,12 +259,6 @@ h1{font-family:var(--font-ui);font-weight:700;letter-spacing:-.02em;font-size:cl
   0%{transform:scale(1)}
   50%{transform:scale(1.6)}
   100%{transform:scale(1)}
-}
-@keyframes signPop{
-  0%   { transform:scale(1) rotate(0deg); color:inherit; }
-  25%  { transform:scale(2.4) rotate(-18deg); color:var(--teacher); }
-  55%  { transform:scale(2.4) rotate(14deg); color:var(--teacher); }
-  100% { transform:scale(1) rotate(0deg); color:var(--moved); }
 }
 /* летящий клон */
 .flyer{
@@ -256,12 +274,9 @@ h1{font-family:var(--font-ui);font-weight:700;letter-spacing:-.02em;font-size:cl
   font-size:24px;
   color:var(--ink);
   pointer-events:none;
-  transition:left .65s cubic-bezier(.4,.1,.3,1), top .65s cubic-bezier(.4,.1,.3,1);
   white-space:nowrap;
 }
-.flyer.flip{color:var(--moved);animation:pop .6s}
-.flyer-sign{display:inline-block}
-.flyer.flip .flyer-sign{animation:signPop .6s ease}
+.flyer.flip{color:var(--moved)}
 /* дроби */
 .frac{
   display:inline-flex;
@@ -306,6 +321,12 @@ input.slot{
   padding:5px 8px;
   animation:fadein .4s .5s backwards;
 }
+.sheet[data-coach="true"] input.slot,
+.sheet[data-coach="true"] .divcolon,
+.sheet[data-coach="true"] ~ #linearStepPanel input.slot{animation:none}
+@media (prefers-reduced-motion: reduce){
+  input.slot,.divcolon{animation:none}
+}
 .eqline input.num.slot{height:28px;padding:0 8px}
 .check-line{
   font-family:var(--font-ui);
@@ -335,6 +356,10 @@ input.num{
 }
 input.num:focus{outline:none;border-color:var(--ink)}
 input.num.shake{animation:shake .35s}
+@media (prefers-reduced-motion: reduce){
+  input.num.shake{animation:none}
+  .strikeable::after,.strikeable.struck{transition:none}
+}
 input.num.good{border-color:var(--ok);background:#F0FAF4}
 .num-wrap{display:inline-flex;align-items:stretch;vertical-align:middle}
 .spin{display:flex;flex-direction:column;border:1px solid var(--glass-border);background:var(--card);border-radius:0 14px 14px 0;overflow:hidden;}
@@ -375,6 +400,7 @@ button.go:active{transform:scale(.96)}
   :root{--cell:30px}
   .eqline{font-size:21px}
   input.num{width:90px}
+  .sheet[data-coach="true"] ~ #linearStepPanel{padding-left:36px}
 }
 
 /* ─── калькулятор в столбик (свой пример) — встраивает настоящие тренажёры через iframe ─── */
@@ -671,11 +697,11 @@ html[data-focus="on"] .hint{
     <div id="live"></div>
   </div>
 
-  <div class="panel">
+  <div class="panel" id="linearStepPanel">
     <div class="prompt" id="prompt"></div>
     <div class="inrow" id="inputArea"></div>
     <button class="next-btn" id="nextBtn" style="display:none">Следующее уравнение →</button>
-    <div class="hint" id="hint"></div>
+    <div class="hint" id="hint" role="status"></div>
   </div>
 
   <div class="calc-tools" id="calcTools">
@@ -876,7 +902,7 @@ function nrKeysP(p){
   return { exact: NoRepeat.stable(p, ['id', 'moved']), answer: window.QuickAnswer && QuickAnswer.answerOf ? QuickAnswer.answerOf(p) : null };
 }
 function newProblem(){
-  clearFountain();
+  stepPending = false;
   P = NoRepeat.pick('linear:' + curLevel, () => gen(curLevel), { keys: nrKeysP, avoid: [P] });
   taskCounter++;
   S = {
@@ -924,6 +950,8 @@ function misplaced(){
 
 /* ───────── отрисовка ───────── */
 function renderAll(){
+  document.querySelector('.fountain-svg')?.remove();
+  document.querySelector('.sheet').dataset.coach = String(!S.exam);
   document.getElementById('frozen').innerHTML = S.frozen.join('');
   const live = document.getElementById('live');
   if(S.phase==='preview'){
@@ -950,7 +978,7 @@ function renderAll(){
       const idxP = steps.indexOf(side+'p'), idxQ = steps.indexOf(side+'q');
       const pClass = cur===side+'p' ? 'target' : (idxP<pos ? 'struck-soft' : '');
       const qClass = cur===side+'q' ? 'target' : (idxQ<pos ? 'struck-soft' : '');
-      return `<span class="term" id="br${side}M">${mDisp}</span><span style="font-size:24px">(</span>`+
+      return `<span class="term ${!S.exam && cur?.[0]===side ? 'coach-target' : ''}" id="br${side}M">${mDisp}</span><span style="font-size:24px">(</span>`+
         `<span class="term ${pClass}" id="br${side}P">${termText(innerP,true)}</span>`+
         `<span class="term ${qClass}" id="br${side}Q">${termText(innerQ,false)}</span>`+
         `<span style="font-size:24px">)</span>`;
@@ -964,7 +992,7 @@ function renderAll(){
         ${mkBr(P.bR,'R')}${exHTML(P.exR)}
       </div>
       <div class="eqline" id="brResults">${doneHTML}</div>`;
-    if(cur) drawFountain('br'+cur[0]+'M', 'br'+cur[0]+(cur[1]==='p'?'P':'Q'));
+    if (S.exam && cur) drawExamFountain('br'+cur[0]+'M', 'br'+cur[0]+cur[1].toUpperCase());
   } else if(S.phase==='bracket'){
     const innerP={coef:P.p,isX:true}, innerQ={coef:P.q,isX:false};
     const mDisp = numText(P.m);
@@ -976,33 +1004,44 @@ function renderAll(){
       (S.br.doneQ ? `<span class="term pop" style="color:var(--teacher)">${termText({coef:P.B,isX:false}, !S.br.doneP)}</span>` : '');
     live.innerHTML = `
       <div class="eqline" id="brEq">
-        <span class="term" id="brM">${mDisp}</span><span style="font-size:24px">(</span>
+        <span class="term ${S.exam ? '' : 'coach-target'}" id="brM">${mDisp}</span><span style="font-size:24px">(</span>
         <span class="term ${pClass}" id="brP">${termText(innerP,true)}</span>
         <span class="term ${qClass}" id="brQ">${termText(innerQ,false)}</span>
         <span style="font-size:24px">)</span><span class="eq-sign">=</span>${rightHTML}
       </div>
       <div class="eqline" id="brResults">${doneHTML}</div>`;
-    drawFountain('brM', S.br.step==='p' ? 'brP' : 'brQ');
+    if (S.exam) drawExamFountain('brM', 'br' + S.br.step.toUpperCase());
   } else if(S.phase==='move'){
-    const chip = (t,i,side)=>
-      `<span class="term tap ${t.moved?'moved':''}" data-id="${t.id}" data-side="${side}">${termText(t,i===0)}</span>`;
+    const chip = (t,i,side) => {
+      const cls = !S.exam && t.isX === (side==='R') ? ' coach-target' : '';
+      return `<span class="term tap${cls}${t.moved?' moved':''}" role="button" tabindex="0" data-id="${t.id}" data-side="${side}">${termText(t,i===0)}</span>`;
+    };
     live.innerHTML = `<div class="eqline" id="liveEq">${S.L.map((t,i)=>chip(t,i,'L')).join('')}<span class="eq-sign">=</span>${S.R.map((t,i)=>chip(t,i,'R')).join('')}</div>`;
-    live.querySelectorAll('.term').forEach(el=>el.onclick=()=>tapTerm(el));
+    live.querySelectorAll('.term').forEach(el => {
+      el.onclick = () => tapTerm(el);
+      el.onkeydown = e => {
+        if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); tapTerm(el, true); }
+      };
+    });
   } else if(S.phase==='collect'){
     live.innerHTML = '';
+    if (!S.exam) document.querySelectorAll('#frozen .eqline:last-child .term').forEach(term => term.classList.add('coach-group'));
   } else if(S.phase==='divide'){
     live.innerHTML = `<div class="eqline">
-      <span class="term tap" id="chipK">${numText(S.K)}</span><span style="font-size:24px">x</span>
+      <span class="term tap ${S.exam ? '' : 'coach-target'}" id="chipK">${numText(S.K)}</span><span style="font-size:24px">x</span>
       <span class="eq-sign">=</span>
-      <span class="term tap" id="chipM">${numText(S.M)}</span>
+      <span class="term ${S.exam ? 'tap' : ''}" id="chipM">${numText(S.M)}</span>
       <span class="divbar"></span><span class="divcolon">:</span>
-      <input class="num slot" id="inDiv" type="text" inputmode="none" placeholder="?">
+      <input class="num slot" id="inDiv" type="text" inputmode="none" placeholder="?" aria-label="Делитель обеих частей">
     </div>`;
     document.getElementById('chipK').onclick = ()=>fillDiv(S.K, 'chipK');
-    document.getElementById('chipM').onclick = ()=>fillDiv(S.M, 'chipM');
+    document.getElementById('chipM').onclick = () => {
+      if (S.exam) fillDiv(S.M, 'chipM');
+      else setHint('Выбери число перед x или запиши его в поле.');
+    };
     const inD = document.getElementById('inDiv');
     inD.addEventListener('keydown', e=>{ if(e.key==='Enter') submitDiv(); });
-    setTimeout(()=>inD.focus(), 600);
+    if (S.exam) setTimeout(()=>inD.focus(), 600);
   } else if(S.phase==='cancel'){
     live.innerHTML = `<div class="eqline eqline-frac">
       <span class="frac"><span class="num"><span class="strikeable" id="k1">${numText(S.K)}</span>x</span><span class="den"><span class="strikeable" id="k2">${numText(S.K)}</span></span></span>
@@ -1022,6 +1061,23 @@ function renderAll(){
 
 function setPrompt(){
   const p = document.getElementById('prompt');
+  if (!S.exam) {
+    const prompts = {
+      preview: 'Нажми «Начать», чтобы решить уравнение.',
+      move: 'Коснись выделенного слагаемого. Оно перейдёт через «=» с обратным знаком.',
+      collect: 'Сложи отдельно слагаемые с x и числа. Запиши оба результата.',
+      divide: 'Коснись числа перед x или запиши его. На него делятся обе части.',
+      xval: 'Вычисли, чему равен x, и введи ответ.',
+    };
+    if (S.phase === 'move' && !misplaced().length) {
+      p.textContent = 'Слагаемые с x слева, числа справа. Проверь перенос.';
+      return;
+    }
+    if (prompts[S.phase]) {
+      p.textContent = prompts[S.phase];
+      return;
+    }
+  }
   switch(S.phase){
     case 'preview':
       p.innerHTML = `Посмотри на уравнение спокойно — спешить некуда.<br>Когда будешь готов, жми «Начать».`;
@@ -1034,13 +1090,13 @@ function setPrompt(){
           const term = cur[1]==='p' ? termText({coef:b.p,isX:true},true) : termText({coef:b.q,isX:false},true);
           const mDisp = numText(b.m);
           const side = cur[0]==='L' ? 'слева' : 'справа';
-          p.innerHTML = `Фонтанчик ${side}: множитель обязан долететь до каждого слагаемого в своей скобке.<br>${mDisp} · ${term} = ?`;
+          p.innerHTML = !S.exam ? `Умножь выделенные выражения ${side}: <b>${mDisp} · ${term.startsWith('−') ? `(${term})` : term}</b>. Введи произведение.` : `Фонтанчик ${side}: множитель обязан долететь до каждого слагаемого в своей скобке.<br>${mDisp} · ${term} = ?`;
         }
         break;
       }
       const term = S.br.step==='p' ? termText({coef:P.p,isX:true},true) : termText({coef:P.q,isX:false},true);
       const mDisp = numText(P.m);
-      p.innerHTML = `Фонтанчик умножения: множитель обязан долететь до <b>каждого</b> слагаемого в скобках.<br>${mDisp} · ${term} = ?`;
+      p.innerHTML = !S.exam ? `Умножь выделенные выражения: <b>${mDisp} · ${term.startsWith('−') ? `(${term})` : term}</b>. Введи произведение.` : `Фонтанчик умножения: множитель обязан долететь до <b>каждого</b> слагаемого в скобках.<br>${mDisp} · ${term} = ?`;
       break;
     }
     case 'move':
@@ -1075,20 +1131,20 @@ function renderInputs(){
     else { needsX = S.br.step==='p'; }
     const placeholder = needsX ? 'напр. 12x' : 'напр. −4';
     area.innerHTML = `
-      <input class="num slot" id="brAns" type="text" inputmode="none" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="${placeholder}">
-      <button class="go" id="goBtn">ОК</button>`;
+      <input class="num slot" id="brAns" aria-label="Произведение" type="text" inputmode="none" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="${placeholder}">
+      <button class="go" id="goBtn">${S.exam ? 'ОК' : 'Проверить произведение'}</button>`;
     document.getElementById('goBtn').onclick = submitBracket;
     document.getElementById('brAns').addEventListener('keydown', e=>{ if(e.key==='Enter') submitBracket(); });
-    setTimeout(()=>{ const el=document.getElementById('brAns'); if(el) el.focus(); }, 500);
+    if (S.exam) setTimeout(()=>document.getElementById('brAns')?.focus(), 500);
   } else if(S.phase==='move'){
-    area.innerHTML = `<button class="go" id="goBtn">Готово</button>`;
+    area.innerHTML = `<button class="go" id="goBtn">${S.exam ? 'Готово' : 'Проверить перенос'}</button>`;
     document.getElementById('goBtn').onclick = checkMoveDone;
   } else if(S.phase==='collect'){
     area.innerHTML = `
-      <input class="num" id="inK" type="text" inputmode="none" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="напр. −11x">
+      <input class="num" id="inK" aria-label="Сумма слагаемых с x" type="text" inputmode="none" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="напр. −11x">
       <span class="lbl">=</span>
-      <input class="num" id="inM" type="text" inputmode="none" placeholder="?">
-      <button class="go" id="goBtn">${S.exam?'Готово':'ОК'}</button>`;
+      <input class="num" id="inM" aria-label="Сумма чисел" type="text" inputmode="none" placeholder="?">
+      <button class="go" id="goBtn">${S.exam?'Готово':'Проверить сумму'}</button>`;
     document.getElementById('goBtn').onclick = submitCollect;
     area.querySelectorAll('input').forEach(i=>i.addEventListener('keydown',e=>{if(e.key==='Enter')submitCollect();}));
     const inK = document.getElementById('inK'), inM = document.getElementById('inM');
@@ -1096,17 +1152,17 @@ function renderInputs(){
     inK.addEventListener('blur',  ()=>highlightCollectType(true, false));
     inM.addEventListener('focus', ()=>highlightCollectType(false, true));
     inM.addEventListener('blur',  ()=>highlightCollectType(false, false));
-    setTimeout(()=>inK.focus(),30);
+    if (S.exam) setTimeout(()=>inK.focus(),30);
   } else if(S.phase==='xval'){
     area.innerHTML = `
       <span class="lbl">x&nbsp;=</span>
-      <input class="num" id="inX" type="text" inputmode="none" placeholder="?">
-      <button class="go" id="goBtn">${S.exam?'Готово':'ОК'}</button>`;
+      <input class="num" id="inX" aria-label="Значение x" type="text" inputmode="none" placeholder="?">
+      <button class="go" id="goBtn">${S.exam?'Готово':'Проверить ответ'}</button>`;
     document.getElementById('goBtn').onclick = submitX;
     document.getElementById('inX').addEventListener('keydown',e=>{if(e.key==='Enter')submitX();});
-    setTimeout(()=>document.getElementById('inX').focus(),30);
+    if (S.exam) setTimeout(()=>document.getElementById('inX')?.focus(),30);
   } else if(S.phase==='divide'){
-    area.innerHTML = `<button class="go" id="goBtn">${S.exam?'Готово':'ОК'}</button>`;
+    area.innerHTML = `<button class="go" id="goBtn">${S.exam?'Готово':'Проверить делитель'}</button>`;
     document.getElementById('goBtn').onclick = submitDiv;
   } else {
     area.innerHTML = '';
@@ -1127,31 +1183,34 @@ function setHint(t, good=false){
 }
 
 /* ───────── фаза 0: скобки (фонтанчик) ───────── */
-let fountainSvg = null;
-function clearFountain(){ if(fountainSvg){ fountainSvg.remove(); fountainSvg=null; } }
-function drawFountain(fromId, toId){
-  clearFountain();
-  const a = document.getElementById(fromId), b = document.getElementById(toId);
-  if(!a || !b) return;
-  const ra=a.getBoundingClientRect(), rb=b.getBoundingClientRect();
-  const x1=ra.left+ra.width/2, y1=ra.top;
-  const x2=rb.left+rb.width/2, y2=rb.top;
-  const midX=(x1+x2)/2, midY=Math.min(y1,y2)-55;
-  const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');
-  svg.setAttribute('class','fountain-svg');
-  const path=document.createElementNS('http://www.w3.org/2000/svg','path');
-  path.setAttribute('d', `M ${x1} ${y1} Q ${midX} ${midY} ${x2} ${y2}`);
-  path.setAttribute('class','fountain-path');
+const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+let stepPending = false;
+// В экзамене остаётся прежняя дуга от множителя до текущего слагаемого.
+function drawExamFountain(fromId, toId){
+  const from = document.getElementById(fromId).getBoundingClientRect();
+  const to = document.getElementById(toId).getBoundingClientRect();
+  const x = from.left + from.width / 2;
+  const y = to.left + to.width / 2;
+  const ns = 'http://www.w3.org/2000/svg';
+  const svg = document.createElementNS(ns, 'svg');
+  svg.setAttribute('class', 'fountain-svg');
+  svg.setAttribute('aria-hidden', 'true');
+  const path = document.createElementNS(ns, 'path');
+  path.setAttribute('class', 'fountain-path');
+  path.setAttribute('d', `M ${x} ${from.top} Q ${(x+y)/2} ${Math.min(from.top,to.top)-55} ${y} ${to.top}`);
   svg.appendChild(path);
   document.body.appendChild(svg);
-  const len = path.getTotalLength();
-  path.style.strokeDasharray = len;
-  path.style.strokeDashoffset = len;
-  requestAnimationFrame(()=>{
-    path.style.transition='stroke-dashoffset .5s ease';
-    path.style.strokeDashoffset = 0;
-  });
-  fountainSvg = svg;
+}
+function afterStep(ms, next){
+  const step = S;
+  const run = () => {
+    if (S !== step) return;
+    stepPending = false;
+    next();
+  };
+  if (!ms || reducedMotion.matches) { run(); return; }
+  stepPending = true;
+  setTimeout(run, ms);
 }
 
 function parseBracketInput(raw){
@@ -1196,17 +1255,21 @@ function landingSpot(row, fallbackTop){
   return {left:r.left+4, top:r.top || fallbackTop};
 }
 
-function flyNumber(fromEl, destRect, text){
-  if(!fromEl || !destRect) return;
-  const a = fromEl.getBoundingClientRect();
+function flyNumber(fromEl, dest, text, nextText){
+  if (reducedMotion.matches || !fromEl || !dest) return;
+  const start = fromEl instanceof Element ? fromEl.getBoundingClientRect() : fromEl;
   const fly = document.createElement('span');
-  fly.className='flyer';
+  fly.className = 'flyer';
   fly.textContent = text;
-  fly.style.left = a.left+'px';
-  fly.style.top = a.top+'px';
+  fly.style.left = start.left + 'px';
+  fly.style.top = start.top + 'px';
   document.body.appendChild(fly);
-  requestAnimationFrame(()=>{ fly.style.left=destRect.left+'px'; fly.style.top=destRect.top+'px'; });
-  setTimeout(()=>fly.remove(), 680);
+  const animation = fly.animate([
+    { transform:'translate(0, 0)' },
+    { transform:`translate(${dest.left-start.left}px, ${dest.top-start.top}px)` },
+  ], { duration:280, easing:'cubic-bezier(.77,0,.175,1)' });
+  if (nextText) setTimeout(() => { fly.textContent = nextText; fly.classList.add('flip'); }, 140);
+  animation.onfinish = () => fly.remove();
 }
 
 function doubleResultsHTML(pos){
@@ -1217,17 +1280,21 @@ function doubleResultsHTML(pos){
   let html='';
   if(pos>=1) html += chip(P.bL.A, true, true, pos===1);
   if(pos>=2) html += chip(P.bL.B, false, false, pos===2);
-  if(pos>=2) html += plain(P.exL, pos===2);
+  if(pos>=2 && P.exL) html += plain(P.exL, pos===2);
   if(pos>=2) html += `<span class="eq-sign">=</span>`;
   if(pos>=3) html += chip(P.bR.A, true, true, pos===3);
   if(pos>=4) html += chip(P.bR.B, false, false, pos===4);
-  if(pos>=4) html += plain(P.exR, pos===4);
+  if(pos>=4 && P.exR) html += plain(P.exR, pos===4);
   return html;
 }
 
 function submitBracket(){
   const inp = document.getElementById('brAns');
-  if(!inp || inp.value==='') return;
+  if(stepPending || !inp) return;
+  if (!inp.value.trim()) {
+    if (!S.exam) setHint('Запиши произведение в выделенное поле.');
+    return;
+  }
   if(P.isDouble) submitBracketDouble(inp);
   else submitBracketSingle(inp);
 }
@@ -1254,19 +1321,17 @@ function submitBracketDouble(inp){
   const fromEl = document.getElementById('br'+cur[0]+(needsX?'P':'Q'));
   const resultsRow = document.getElementById('brResults');
   flyNumber(fromEl, landingSpot(resultsRow, fromEl?fromEl.getBoundingClientRect().top+50:0), termText({coef:exp,isX:needsX}, S.br.pos===0));
-  setHint(pick(['Верно!','Точно!','Отлично!']), true);
+  setHint(S.exam ? 'Верно!' : `Произведение: <b>${termText({coef:exp,isX:needsX}, true)}</b>.`, true);
   inp.value='';
   S.errStep = 0;
-  S.br.pos++;
-  if(S.br.pos >= steps.length){
-    setTimeout(finishBracketDouble, 680);
-  } else {
-    setTimeout(()=>{ renderAll(); setPrompt(); renderInputs(); }, 680);
-  }
+  afterStep(280, () => {
+    S.br.pos++;
+    if (S.br.pos >= steps.length) finishBracketDouble();
+    else { renderAll(); setPrompt(); renderInputs(); }
+  });
 }
 
 function finishBracketDouble(){
-  clearFountain();
   const mkFrozenBr = (b) => {
     const mDisp = numText(b.m);
     const innerP={coef:b.p,isX:true}, innerQ={coef:b.q,isX:false};
@@ -1308,20 +1373,22 @@ function submitBracketSingle(inp){
   const fromEl = document.getElementById(isP ? 'brP' : 'brQ');
   const resultsRow = document.getElementById('brResults');
   flyNumber(fromEl, landingSpot(resultsRow, fromEl?fromEl.getBoundingClientRect().top+50:0), termText({coef:exp,isX:isP}, !S.br.doneP));
-  if(isP){ S.br.doneP = true; S.br.step='q'; }
-  else { S.br.doneQ = true; }
-  setHint(pick(['Верно!','Точно!','Отлично!']), true);
+  setHint(S.exam ? 'Верно!' : `Произведение: <b>${termText({coef:exp,isX:isP}, true)}</b>.`, true);
   inp.value='';
   S.errStep = 0;
-  if(S.br.doneP && S.br.doneQ){
-    setTimeout(finishBracket, 680);
-  } else {
-    setTimeout(()=>{ renderAll(); setPrompt(); renderInputs(); }, 680);
-  }
+  afterStep(280, () => {
+    if (isP) {
+      S.br.doneP = true;
+      S.br.step = 'q';
+      renderAll(); setPrompt(); renderInputs();
+    } else {
+      S.br.doneQ = true;
+      finishBracket();
+    }
+  });
 }
 
 function finishBracket(){
-  clearFountain();
   const mDisp = numText(P.m);
   const innerP={coef:P.p,isX:true}, innerQ={coef:P.q,isX:false};
   const rightHTML = P.R.map((t,i)=>`<span class="term">${termText(t,i===0)}</span>`).join('');
@@ -1338,62 +1405,33 @@ function finishBracket(){
 }
 
 /* ───────── фаза 1: перенос ───────── */
-function tapTerm(el){
-  if(S.phase!=='move') return;
+function tapTerm(el, usingKeyboard = false){
+  if (S.phase !== 'move' || stepPending) return;
   const id = Number(el.dataset.id), side = el.dataset.side;
-  const arr = side==='L' ? S.L : S.R;
-  const t = arr.find(x=>x.id===id);
-  // переносим что угодно куда угодно — без подсказок и блокировок в процессе;
-  // правильность расстановки проверяется только по нажатию «Готово»
-  performMove(t, side, el);
-}
-
-function flyerHTML(text){
-  return `<span class="flyer-sign">${text[0]}</span>${text.slice(1)}`;
-}
-
-function performMove(t, side, el){
-  const from = side==='L' ? S.L : S.R;
-  const to   = side==='L' ? S.R : S.L;
-  const oldText = termText(t, false);
-  // убираем из старой стороны, добавляем с новым знаком
-  from.splice(from.indexOf(t),1);
-  const nt = {...t, coef:-t.coef, moved:true};
-  to.push(nt);
-
-  const startRect = el.getBoundingClientRect();
-  renderAll();
-  const newEl = document.querySelector(`#liveEq .term[data-id="${t.id}"]`) ||
-                document.querySelector(`.term[data-id="${t.id}"]`);
-  const endEl = document.querySelector(`#liveEq .term[data-id="${nt.id}"]`);
-  // найдём приземлившийся чип (id сохранился)
-  const target = endEl || newEl;
-  if(target){
-    const endRect = target.getBoundingClientRect();
-    target.style.visibility='hidden';
-    const fly = document.createElement('span');
-    fly.className='flyer';
-    fly.innerHTML = flyerHTML(oldText.replace('+ ','+').replace('− ','−'));
-    fly.style.left = startRect.left+'px';
-    fly.style.top = startRect.top+'px';
-    document.body.appendChild(fly);
-    requestAnimationFrame(()=>{
-      fly.style.left = endRect.left+'px';
-      fly.style.top = endRect.top+'px';
-    });
-    setTimeout(()=>{   // середина полёта: знак меняется!
-      fly.innerHTML = flyerHTML(termText(nt,false).replace('+ ','+').replace('− ','−'));
-      fly.classList.add('flip');
-    }, 320);
-    setTimeout(()=>{
-      fly.remove();
-      target.style.visibility='';
-      target.classList.add('pop');
-      afterMove(t, nt);
-    }, 680);
-  } else {
-    afterMove(t, nt);
+  const from = side === 'L' ? S.L : S.R;
+  const to = side === 'L' ? S.R : S.L;
+  const t = from.find(term => term.id === id);
+  if (!t) return;
+  if (!S.exam && t.isX !== (side === 'R')) {
+    setHint(t.isX ? 'Это слагаемое с x уже слева.' : 'Это число уже справа.');
+    return;
   }
+  const start = el.getBoundingClientRect();
+  from.splice(from.indexOf(t), 1);
+  const nt = { ...t, coef:-t.coef, moved:true };
+  to.push(nt);
+  renderAll();
+  setPrompt();
+  const target = document.querySelector(`#liveEq .term[data-id="${id}"]`);
+  if (target && !reducedMotion.matches) {
+    target.style.visibility = 'hidden';
+    flyNumber(start, target.getBoundingClientRect(), termText(t, false), termText(nt, false));
+  }
+  afterStep(280, () => {
+    if (target) target.style.visibility = '';
+    afterMove(t, nt);
+    if (usingKeyboard) (document.querySelector('#liveEq .coach-target') || document.getElementById('goBtn'))?.focus();
+  });
 }
 
 function goCollect(){
@@ -1413,16 +1451,17 @@ function afterMove(t, nt){
 }
 
 function checkMoveDone(){
+  if (stepPending || S.phase !== 'move') return;
   const badL = S.L.some(t=>!t.isX), badR = S.R.some(t=>t.isX);
   if(!badL && !badR){
     setHint('Перенос верный.', true);
-    setTimeout(goCollect, 400);
+    afterStep(S.exam ? 400 : 0, goCollect);
     return;
   }
   S.errTotal++;
   const msg = [];
-  if(badL) msg.push('Слева остались лишние слагаемые.');
-  if(badR) msg.push('Справа остались лишние слагаемые.');
+  if(badL) msg.push(S.exam ? 'Слева остались лишние слагаемые.' : 'Перенеси выделенное число слева направо.');
+  if(badR) msg.push(S.exam ? 'Справа остались лишние слагаемые.' : 'Перенеси выделенное слагаемое с x справа налево.');
   setHint(msg.join('<br>'));
 }
 
@@ -1431,7 +1470,7 @@ function parseRuNumber(raw){
   if(raw==null) return NaN;
   const s=String(raw).trim();
   if(s==='') return NaN;
-  const plain=s.replace(',','.');
+  const plain=s.replace(',','.').replace(/[−–—]/g,'-');
   if(/^[+-]?\d+(\.\d+)?$/.test(plain)) return Number(plain);
   return parseRuNumberWords(s);
 }
@@ -1480,6 +1519,7 @@ function submitCollect(){
     setHint(pick(['Верно!','Точно!','Отлично!']), true);
     S.phase='divide'; S.errStep=0;
     renderAll(); setPrompt(); renderInputs();
+    if (!S.exam) document.querySelectorAll('#chipK, #chipM').forEach(term => term.classList.add('coach-result'));
     return;
   }
   S.errStep++; S.errTotal++;
@@ -1506,28 +1546,23 @@ function submitCollect(){
 
 /* ───────── фаза 3: деление ───────── */
 function fillDiv(v, chipId){
-  const inD = document.getElementById('inDiv');
+  const input = document.getElementById('inDiv');
+  if (stepPending || !input) return;
   const chip = document.getElementById(chipId);
-  if(!inD) return;
-  const land = ()=>{ inD.value=v; if(!S.exam) submitDiv(); };
-  // число перелетает из уравнения за черту
-  if(chip){
-    const a = chip.getBoundingClientRect(), b = inD.getBoundingClientRect();
-    const fly = document.createElement('span');
-    fly.className='flyer';
-    fly.textContent = numText(v);
-    fly.style.left=a.left+'px'; fly.style.top=a.top+'px';
-    document.body.appendChild(fly);
-    requestAnimationFrame(()=>{ fly.style.left=b.left+'px'; fly.style.top=b.top+'px'; });
-    setTimeout(()=>{ fly.remove(); land(); }, 680);
-  } else {
-    land();
-  }
+  flyNumber(chip, input.getBoundingClientRect(), numText(v));
+  afterStep(280, () => {
+    input.value = v;
+    if (!S.exam) submitDiv();
+  });
 }
 
 function submitDiv(){
   const inD = document.getElementById('inDiv');
-  if(!inD || inD.value==='') return;
+  if(stepPending || !inD) return;
+  if (!inD.value.trim()) {
+    if (!S.exam) setHint('Выбери число перед x или запиши его в поле.');
+    return;
+  }
   const v = parseRuNumber(inD.value);
   if(v === S.K){
     setHint(`Верно: делим обе части на ${numText(S.K)}.`, true);
@@ -1565,27 +1600,34 @@ function proceedCancel(){
   S.errStep = 0;
   S.phase='cancel';
   renderAll(); setPrompt(); renderInputs();
-  setTimeout(()=>{
-    document.getElementById('k1').classList.add('struck');
-    document.getElementById('k2').classList.add('struck');
-  }, 700);
-  setTimeout(()=>{
-    // строка с сокращением остаётся в решении навсегда
-    S.frozen.push(
-      `<div class="eqline eqline-frac frozen">`+
-      `<span class="frac"><span class="num"><span class="strikeable struck">${numText(S.K)}</span>x</span><span class="den"><span class="strikeable struck">${numText(S.K)}</span></span></span>`+
-      `<span class="eq-sign">=</span>`+
-      `<span class="frac"><span class="num">${numText(S.M)}</span><span class="den">${numText(S.K)}</span></span>`+
-      `</div>`);
-    S.phase='xval';
-    renderAll(); setPrompt(); renderInputs();
-  }, 2800);
+  // Обе дроби видны до сокращения. Затем остаются в тетради рядом с ответом.
+  afterStep(S.exam ? 700 : 280, () => {
+    document.getElementById('k1')?.classList.add('struck');
+    document.getElementById('k2')?.classList.add('struck');
+    afterStep(S.exam ? 2100 : 280, finishCancel);
+  });
 }
+
+function finishCancel(){
+  // строка с сокращением остаётся в решении навсегда
+  S.frozen.push(
+    `<div class="eqline eqline-frac frozen">`+
+    `<span class="frac"><span class="num"><span class="strikeable struck">${numText(S.K)}</span>x</span><span class="den"><span class="strikeable struck">${numText(S.K)}</span></span></span>`+
+    `<span class="eq-sign">=</span>`+
+    `<span class="frac"><span class="num">${numText(S.M)}</span><span class="den">${numText(S.K)}</span></span>`+
+    `</div>`);
+  S.phase='xval';
+  renderAll(); setPrompt(); renderInputs();
+}
+
 
 /* ───────── фаза 4: значение x ───────── */
 function submitX(){
   const iX = document.getElementById('inX');
-  if(iX.value==='') return;
+  if (!iX.value.trim()) {
+    if (!S.exam) setHint('Запиши значение x в выделенное поле.');
+    return;
+  }
   const v = parseRuNumber(iX.value);
   if(v !== P.x0){
     S.errStep++; S.errTotal++;
@@ -1700,9 +1742,10 @@ newProblem();
    общей сессии учитель и ученик реально смотрят на один и тот же столбик, а
    не каждый на свой. Доска подмешивается сюда же. */
 /* ═══ Промпт №67: ответ можно вписать сразу, без решения по шагам ═══
-   Панель «Ответ» над панелью шагов — quick-answer.js. Итог лежит в S.quick
+   В обучении быстрый ответ идёт ниже шагов; в экзамене остаётся сверху. Итог лежит в S.quick
    и уходит собеседнику вместе с S; счёт ведём здесь, как в finish(). */
 QuickAnswer.mount({
+  below: () => !S.exam,
   fields: P => typeof P.x0 === 'number' ? [{ id: 'main', label: 'x =', type: 'num', value: String(P.x0) }] : null,
   getP: () => P, getS: () => S,
   onRight(){
@@ -1751,6 +1794,7 @@ function tsApplyState(state){
     same = JSON.stringify([curLevel, P, S]) === JSON.stringify([state.curLevel, state.P, state.S]);
   } catch (e) {}
   if (same) return;
+  stepPending = false;
   curLevel = state.curLevel;
   P = state.P;
   S = state.S;
@@ -1853,7 +1897,7 @@ function setupAutoHeightAnimation(el, duration){
     const newH = (entry.borderBoxSize && entry.borderBoxSize[0])
       ? entry.borderBoxSize[0].blockSize
       : entry.contentRect.height + parseFloat(cs.paddingTop) + parseFloat(cs.paddingBottom) + parseFloat(cs.borderTopWidth) + parseFloat(cs.borderBottomWidth);
-    if(lastH===null){ lastH=newH; return; }
+    if(lastH===null || !S.exam || reducedMotion.matches){ lastH=newH; return; }
     if(Math.abs(newH-lastH)<1) return;
     const oldH = lastH;
     lastH = newH;

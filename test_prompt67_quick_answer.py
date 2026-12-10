@@ -4,7 +4,8 @@
 Над панелью шагов — панель «Знаешь ответ — впиши сразу» с полем и
 «Проверить» (как в ОГЭ). Проверяем на каждом тренажёре (столбики, уравнения,
 дроби, НОД; до промпта №80 — и оба движка уравнений в ОГЭ №9):
-  1. Панель стоит прямо над панелью шагов и видна сразу, до «Начать».
+  1. Панель находится рядом с шагами и видна до «Начать». В учебных уровнях
+     линейных уравнений сначала идёт пошаговое решение.
   2. Верный ответ с первой попытки — зелёным, «решено» +1, серия +1, ★★★,
      появляется «Следующий пример», поле больше не правится.
   3. Первая ошибка — красным, серия обнуляется, можно исправить; верный
@@ -125,7 +126,7 @@ def stats(page, prefix=""):
         solved: document.getElementById('stSolved').textContent,
         streak: document.getElementById('stStreak').textContent,
         stars: document.getElementById('stStars').textContent,
-        next: getComputedStyle(document.querySelector('.qa-panel').nextElementSibling.querySelector('.next-btn')).display,
+        next: getComputedStyle(document.querySelector('#prompt').closest('.panel').querySelector('.next-btn')).display,
     })""")
 
 
@@ -172,10 +173,12 @@ def run():
         for name, (url, getp, newp) in PAGES.items():
             page = open_page(ctx, name, errors)
             place = page.evaluate("""() => { const qa = document.querySelector('.qa-panel');
-                const next = qa.nextElementSibling;
-                return { beforeSteps: !!(next && next.querySelector('#prompt')), visible: qa.offsetParent !== null }; }""")
-            check(f"{name}: 1. панель ответа стоит над панелью шагов и видна сразу",
-                  place["beforeSteps"] and place["visible"])
+                const steps = document.querySelector('#prompt').closest('.panel');
+                return { beforeSteps: qa.nextElementSibling === steps, afterSteps: qa.previousElementSibling === steps,
+                    visible: qa.offsetParent !== null }; }""")
+            side = 'afterSteps' if name == 'linear' else 'beforeSteps'
+            check(f"{name}: 1. быстрый ответ рядом с шагами и виден сразу",
+                  place[side] and place["visible"])
 
             # 2. верно с первой попытки
             P = page.evaluate(getp)

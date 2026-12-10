@@ -6,6 +6,7 @@ from playwright.sync_api import expect, sync_playwright
 import test_prompt15_works_stage1 as works
 
 STUDENT = "aaaaaaaa-0000-4000-8000-0000000000a1"
+OTHER_STUDENT = "aaaaaaaa-0000-4000-8000-0000000000a2"
 ROOT = Path(__file__).parent
 
 
@@ -109,8 +110,8 @@ def run():
         if (window.StudentMemory){
           StudentMemory.fetchLog = async () => window.__prior;
           StudentMemory.loadLog = async () => {};
-          StudentMemory.listStudents = async () => [{id: '%s', name:'Ваня'}];
-        }""" % STUDENT
+          StudentMemory.listStudents = async () => [{id: '%s', name:'Ваня'}, {id:'%s', name:'Маша'}];
+        }""" % (STUDENT, OTHER_STUDENT)
         ctx.route("**/student-memory.js", lambda r: r.fulfill(
             content_type="application/javascript", body=source + "\nwindow.__prior=" + json.dumps(previous) + ";" + stub))
         errors = []
@@ -141,6 +142,14 @@ def run():
         ed.on("pageerror", lambda err: errors.append(str(err)))
         ed.wait_for_selector("#wkSaved:text('Черновик сохранён')", timeout=45000)
         report_url = ed.url
+        recipients = ed.locator(".sheet-row:has(#wkTitle) + #lessonRecipients")
+        expect(recipients.get_by_role("group", name="Для учеников")).to_be_visible()
+        expect(recipients.get_by_role("button", name="Убрать Ваня")).to_be_visible()
+        default_title = ed.input_value("#wkTitle")
+        recipients.locator("#wkForAdd").select_option(OTHER_STUDENT)
+        expect(recipients.locator(".mem-chip")).to_have_count(2)
+        expect(recipients.get_by_role("button", name="Убрать Маша")).to_be_visible()
+        expect(ed.locator("#wkTitle")).to_have_value(default_title)
         blocks = lambda: ed.evaluate("__works.E.blocks.map(b=>({k:b.tkey,id:b.id,type:b.type,note:b._lessonNote}))")
         b = blocks()
         assert len(b) == 7, b
@@ -186,6 +195,10 @@ def run():
         ed.goto(works.BASE + "/works.html")
         ed.click("#lessonNew"); ed.select_option("#lessonStudent", STUDENT); ed.click("#lessonGo")
         expect(ed.locator("#wkTitle")).to_have_value("Домашняя к пятнице")
+        expect(recipients.get_by_role("button", name="Убрать Маша")).to_be_visible()
+        recipients.get_by_role("button", name="Убрать Маша").click()
+        expect(recipients.locator(".mem-chip")).to_have_count(1)
+        expect(ed.locator("#wkSaved")).to_contain_text("Черновик сохранён")
         assert blocks() == expected
         stale = ctx.new_page()
         stale.goto(report_url)

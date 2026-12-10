@@ -582,6 +582,7 @@ async function captureTrainerNode(el, task, opts){
   let paper = null, colors = null;
   const scale = opts.scale > 0 ? opts.scale : ttCaptureScale();
   let hot = null;
+  const drawings = [];
   const mark = 'c' + ttUid();
   el.setAttribute('data-bd-cap', mark);
   // html2canvas старается разобрать все стили страницы, в том числе внешние
@@ -651,6 +652,23 @@ async function captureTrainerNode(el, task, opts){
         // принимает только обычный rgb, в том числе после замера второй палитры.
         flattenModernColors(c);
       }
+      // html2canvas сериализует SVG вместе с отступами страницы и обрезает
+      // часть схемы. Сохраняем геометрию в SVG, а поля — в координатах клона.
+      const bounds = c.getBoundingClientRect();
+      c.querySelectorAll('svg.geom-figure').forEach(svg => {
+        const {left, top, width, height} = svg.getBoundingClientRect();
+        if (!width || !height) return;
+        const {color, font} = cloneDoc.defaultView.getComputedStyle(svg);
+        const drawing = svg.cloneNode(true);
+        drawing.removeAttribute('style');
+        drawing.querySelectorAll('[style]').forEach(node => node.removeAttribute('style'));
+        drawing.style.color = color;
+        drawing.style.font = font;
+        const img = new Image();
+        img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(new XMLSerializer().serializeToString(drawing));
+        drawings.push({img, x:left-bounds.left, y:top-bounds.top, width, height});
+        svg.style.visibility = 'hidden';
+      });
     },
   };
   // узел шире окна кадра — окно клона раздвигаем, иначе правый край срежется
@@ -660,6 +678,14 @@ async function captureTrainerNode(el, task, opts){
   let canvas;
   try { canvas = await Promise.race([canvasPromise, timeoutPromise]); }
   finally { el.removeAttribute('data-bd-cap'); }
+  if (drawings.length){
+    await Promise.all(drawings.map(({img}) => img.decode()));
+    const ctx = canvas.getContext('2d');
+    ctx.save();
+    ctx.setTransform(scale, 0, 0, scale, 0, 0);
+    drawings.forEach(({img, x, y, width, height}) => ctx.drawImage(img, x, y, width, height));
+    ctx.restore();
+  }
   let cw = canvas.width / scale, ch = canvas.height / scale;
   if (paper && (Math.abs(paper.w - cw) > 1 || Math.abs(paper.h - ch) > 1)) paper = null;
   if (task && hot) {

@@ -143,6 +143,11 @@ body.editing .tc-dot[data-scope="type"]{background-color:var(--muted-2);}
 .mem-chip button:hover{color:var(--ink);background:var(--hl-10);}
 .mem-line .mem-group{flex-basis:auto;margin:0;}
 .mem-add{width:auto;max-width:190px;padding:5px 8px;font-size:13px;}
+#lessonRecipients:empty{display:none;}
+#lessonRecipients .mem-pick{padding:9px 10px;border:1px solid var(--glass-border);border-radius:12px;background:var(--glass);}
+#lessonRecipients .mem-line{gap:6px;}
+#lessonRecipients .mem-chip{max-width:100%;overflow-wrap:anywhere;}
+#lessonRecipients .mem-chip button{flex:none;}
 .add-cap{display:inline-flex;align-items:center;min-width:12px;}
 .add-skip{margin:0 4px 0 0;}
 .ti-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:8px;}
@@ -474,6 +479,7 @@ html.rv-on{overflow:hidden;}
           <label class="label" for="wkTitle">Название</label>
           <input class="field" id="wkTitle" maxlength="200" placeholder="Например: Проценты, 6 класс">
         </div>
+        <div class="sheet-row" id="lessonRecipients"></div>
         <div class="sheet-row" id="lessonGrow" hidden>
           <div class="lesson-grow-line">
             <span class="label" id="lessonGrowLabel">Увеличить весь лист</span>
@@ -529,15 +535,19 @@ html.rv-on{overflow:hidden;}
           </div>
         </div>
         <div class="sheet-row" id="wkMemRow" hidden>
-          <span class="label">Для учеников</span>
+          <div class="mem-pick" id="wkMemPick" role="group" aria-labelledby="wkMemLabel">
+            <span class="label" id="wkMemLabel">Для учеников</span>
+            <div class="mem-line">
+              <span class="mem-for" id="wkFor"></span>
+              <select class="field mem-add" id="wkForAdd" aria-label="Подбирать задания для ученика"></select>
+              <button class="btn quiet small" id="wkGroupSave" type="button" hidden title="Запомнить выбранных учеников группой — она появится в списке здесь и вкладкой в списке учеников кабинета">Сохранить группой</button>
+              <span class="hint mem-group" id="wkGroupName"></span>
+            </div>
+          </div>
           <div class="mem-line">
-            <span class="mem-for" id="wkFor"></span>
-            <select class="field mem-add" id="wkForAdd" aria-label="Подбирать задания для ученика"></select>
-            <button class="btn quiet small" id="wkGroupSave" type="button" hidden title="Запомнить выбранных учеников группой — она появится в списке здесь и вкладкой в списке учеников кабинета">Сохранить группой</button>
             <button class="btn small" id="wkIssued" type="button" title="Записать в журнал учеников, что все задания этого варианта выданы им в домашнюю работу"></button>
             <label class="check-line"><input type="checkbox" id="wkSkipSolved"> Не брать уже решённые</label>
             <span id="wkCapToggle"></span>
-            <span class="hint mem-group" id="wkGroupName"></span>
             <div class="hint" id="wkForNote"></div>
             <div class="hint" id="wkIssuedNote"></div>
           </div>
@@ -2811,10 +2821,13 @@ function pickIds(){
   const a = E.settings.pickFor;
   return Array.isArray(a) ? a.map(String).filter(Boolean) : [];
 }
+function pickName(id){
+  return issuedNames.get(id) || (homework?.env.studentId === id && homework.env.studentName) || '…';
+}
 // кому выдана работа: выбранные «Для учеников»; иначе запомненный в settings; иначе ученик сессии
 function issuedList(){
   const ss = sessionStudent();
-  const nameOf = id => (ss && ss.id === id) ? ss.name : (issuedNames.get(id) || '…');
+  const nameOf = id => (ss && ss.id === id) ? ss.name : pickName(id);
   const ids = pickIds();
   if (ids.length) return ids.map(id => ({ id, name: nameOf(id), remembered: true }));
   const id = E.settings.issuedTo ? String(E.settings.issuedTo) : null;
@@ -2831,7 +2844,7 @@ function applyPick(){
   if (sig === pickApplied) return;
   pickApplied = sig;
   if (!ids.length){ TaskCaptions.setStudents(null); pushPickToFrame(); $('wkForNote').textContent = ''; return; }
-  const list = () => ids.map(id => ({ id, name: issuedNames.get(id) || '…' }));
+  const list = () => ids.map(id => ({ id, name: pickName(id) }));
   TaskCaptions.setStudents(list());
   pushPickToFrame();
   $('wkForNote').textContent = 'Загружаем, что ' + (ids.length > 1 ? 'ученики уже решали' : 'ученик уже решал') + '…';
@@ -2849,7 +2862,7 @@ function applyPick(){
 // тех же учеников — в тренажёр в панели добавления: там свой TaskCaptions
 // (точки в списках, «Решено K из N» по группе). Кадр того же адреса, журналы
 // он читает из той же копии в localStorage; новая страница в кадре — снова сюда
-function pickList(){ return pickIds().map(id => ({ id, name: issuedNames.get(id) || '…' })); }
+function pickList(){ return pickIds().map(id => ({ id, name: pickName(id) })); }
 function pushPickToFrame(){
   let tc = null;
   try { tc = $('trFrame').contentWindow.TaskCaptions; } catch (e) { return; }
@@ -2871,10 +2884,11 @@ function renderPick(){
     const chip = document.createElement('span');
     chip.className = 'mem-chip';
     chip.dataset.id = id;
-    chip.appendChild(document.createTextNode(issuedNames.get(id) || '…'));
+    const name = pickName(id);
+    chip.appendChild(document.createTextNode(name));
     const x = document.createElement('button');
     x.type = 'button'; x.textContent = '×'; x.title = 'Не подбирать для этого ученика';
-    x.setAttribute('aria-label', 'Убрать ' + (issuedNames.get(id) || 'ученика'));
+    x.setAttribute('aria-label', 'Убрать ' + (name === '…' ? 'ученика' : name));
     x.onclick = () => setPick(pickIds().filter(v => v !== id));
     chip.appendChild(x);
     box.appendChild(chip);
@@ -2924,6 +2938,10 @@ function renderMem(){
   applyPick();
   const who = issuedList();
   const tc = TCAP();
+  const picker = $('wkMemPick');
+  const parent = homework ? $('lessonRecipients') : row;
+  if (picker.parentElement !== parent) parent.prepend(picker);
+  $('lessonRecipients').hidden = !(homework && (who.length || studentsList.length));
   row.hidden = !(who.length || tc || studentsList.length);
   if (row.hidden) return;
   renderPick();
@@ -2933,7 +2951,6 @@ function renderMem(){
     btn.textContent = 'Выдано: ' + who.map(w => w.name).join(', ');
     const k = (curVar().blocks || []).filter(isTask).length;
     btn.disabled = !k;
-    if (who.some(w => w.remembered && w.name === '…') && window.StudentMemory) loadStudents().then(l => { if (l.length) renderMem(); });
   }
   $('wkSkipSolved').checked = skipSolvedOn;
   $('wkSkipSolved').closest('label').hidden = !tc;
@@ -2951,7 +2968,7 @@ $('wkForAdd').addEventListener('change', () => {
 });
 $('wkGroupSave').addEventListener('click', async () => {
   const ids = pickIds(); if (ids.length < 2) return;
-  const def = ids.map(id => issuedNames.get(id) || '…').slice(0, 3).join(', ') + (ids.length > 3 ? '…' : '');
+  const def = ids.map(pickName).slice(0, 3).join(', ') + (ids.length > 3 ? '…' : '');
   let name = prompt('Название группы', def);
   if (name == null) return;
   name = name.trim().slice(0, 40) || def;
@@ -4308,7 +4325,7 @@ async function lessonRecipe(recipe){
 async function lessonEnv(report){
   const [data, index] = await Promise.all([HW.history(report), catIndex().catch(() => null)]);
   if (!index) data.incomplete = true;
-  return { ...data, groupFor:HW.groups(index || {}), materialize:lessonBlock, fromRecipe:lessonRecipe };
+  return { ...data, studentName:report.studentName, groupFor:HW.groups(index || {}), materialize:lessonBlock, fromRecipe:lessonRecipe };
 }
 function sourceName(item, env){
   const g = env.groupFor(item);
