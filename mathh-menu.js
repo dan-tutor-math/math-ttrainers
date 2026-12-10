@@ -22,6 +22,59 @@
   var I = function (n) { return window.MathhIcons ? window.MathhIcons.html(n) : ''; };
   var inst = null;
 
+  // Журнал загружается отдельно от страницы: его можно прочитать до перезагрузки.
+  async function openUpdates() {
+    var old = document.getElementById('mathhUpdates');
+    if (old) { if (!old.open) old.showModal(); return; }
+    var dialog = document.createElement('dialog');
+    dialog.id = 'mathhUpdates';
+    dialog.setAttribute('aria-labelledby', 'mathhUpdatesTitle');
+    dialog.innerHTML = '<header><h2 id="mathhUpdatesTitle">Что нового</h2><button type="button" class="mu-close" aria-label="Закрыть">×</button></header><div class="mu-content" aria-live="polite">Загружаем обновления…</div>';
+    if (!document.getElementById('mathhUpdatesStyle')) {
+      var style = document.createElement('style');
+      style.id = 'mathhUpdatesStyle';
+      style.textContent = '#mathhUpdates{box-sizing:border-box;width:min(540px,calc(100vw - 32px));max-height:min(680px,calc(100dvh - 32px));margin:auto;padding:0;border:1px solid var(--glass-border,rgba(0,0,0,.14));border-radius:20px;background:var(--paper,#fff);color:var(--pencil,#202534);font:15px/1.5 var(--font-ui,system-ui,sans-serif);box-shadow:0 16px 50px rgba(0,0,0,.22)}' +
+        '#mathhUpdates::backdrop{background:rgba(10,18,35,.35)}#mathhUpdates header{position:sticky;top:0;display:flex;align-items:center;justify-content:space-between;gap:16px;padding:20px 24px 12px;background:var(--paper,#fff);z-index:1}' +
+        '#mathhUpdates h2{margin:0;font-size:21px;line-height:1.2}#mathhUpdates .mu-close{border:0;background:transparent;color:inherit;font:inherit;font-size:26px;line-height:1;width:40px;height:40px;cursor:pointer;border-radius:10px}' +
+        '#mathhUpdates button:focus-visible{outline:2px solid var(--ink,#004c99);outline-offset:2px}#mathhUpdates .mu-content{padding:0 24px 24px}#mathhUpdates section{padding:16px 0;border-top:1px solid var(--glass-border,rgba(0,0,0,.14))}' +
+        '#mathhUpdates h3{margin:0 0 8px;font-size:15px}#mathhUpdates ul{padding-left:20px;margin:0}#mathhUpdates li+li{margin-top:7px}#mathhUpdates .mu-retry{margin-top:12px;padding:8px 12px;border:1px solid currentColor;border-radius:8px;background:transparent;color:inherit;font:inherit;cursor:pointer}';
+      document.head.appendChild(style);
+    }
+    document.body.appendChild(dialog);
+    dialog.querySelector('.mu-close').addEventListener('click', function () { dialog.close(); });
+    dialog.addEventListener('close', function () { dialog.remove(); });
+    dialog.showModal();
+    var body = dialog.querySelector('.mu-content');
+    async function load() {
+      body.textContent = 'Загружаем обновления…';
+      try {
+        var response = await fetch('updates.json', { cache: 'no-store' });
+        if (!response.ok) throw new Error('updates');
+        var data = await response.json();
+        if (!Array.isArray(data.releases) || !data.releases.length) throw new Error('updates');
+        body.textContent = '';
+        data.releases.forEach(function (release) {
+          if (!release || typeof release.title !== 'string' || !Array.isArray(release.changes)) return;
+          var section = document.createElement('section');
+          var title = document.createElement('h3');
+          title.textContent = release.title;
+          var list = document.createElement('ul');
+          release.changes.forEach(function (change) {
+            if (typeof change !== 'string') return;
+            var item = document.createElement('li'); item.textContent = change; list.appendChild(item);
+          });
+          section.appendChild(title); section.appendChild(list); body.appendChild(section);
+        });
+        if (!body.children.length) throw new Error('updates');
+      } catch (e) {
+        body.textContent = 'Не удалось загрузить список обновлений. Проверьте подключение и попробуйте ещё раз.';
+        var retry = document.createElement('button'); retry.type = 'button'; retry.className = 'mu-retry'; retry.textContent = 'Попробовать снова'; retry.addEventListener('click', load); body.appendChild(retry);
+      }
+    }
+    load();
+  }
+  window.MathhUpdates = { open: openUpdates };
+
   function mount() {
     if (inst) return inst;
     var wrap = document.createElement('div');
@@ -182,6 +235,7 @@
     window.addEventListener('resize', measure);
     measure();
     inst = { el: wrap, add: add, adopt: adopt, adoptShare: adoptShare, open: function () { setOpen(true); }, close: function () { setOpen(false); }, measure: measure };
+    if (!/[?&]s=[^&#]/.test(location.search)) add({ id: 'mnUpdatesBtn', icon: 'history', label: 'Что нового', onClick: openUpdates });
     return inst;
   }
 
