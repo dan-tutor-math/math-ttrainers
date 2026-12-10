@@ -75,6 +75,14 @@ def run(browser):
     student.mouse.up()
     expect(teacher.locator(".bd-temporary-marks img")).to_have_count(1, timeout=10000)
     assert teacher.evaluate("JSON.stringify(B.objects)") == original
+
+    mode = f.locator("#bdNoteMode")
+    mode.get_by_role("button", name="Ответы").click()
+    expect(pen).to_be_hidden()
+    expect(f.locator('.bd-temporary-marks [data-phase="confirmed"]')).to_be_visible()
+    mode.get_by_role("button", name="Пометки").click()
+    expect(pen).to_be_visible()
+    assert editor.evaluate("B.objects.length") == 1
     editor.wait_for_function("B.objects.length===1")
     expect(teacher.locator('.bd-temporary-marks [data-phase="confirmed"]')).to_have_count(1)
     assert f.evaluate("!!window.skippedNote")
@@ -185,9 +193,12 @@ def run(browser):
     expect(pen).to_be_visible(timeout=10000)
     editor = next(frame for frame in student.frames if frame.url.startswith("about:srcdoc"))
     editor.wait_for_function("B.objects.length===6")
+    previous_editor = editor.frame_element()
 
     teacher.get_by_role("button", name="Очистить временные пометки").click()
     expect(teacher.locator(".bd-temporary-marks img")).to_have_count(0)
+    # Сначала закрывается старый редактор, потом открывается чистый.
+    previous_editor.wait_for_element_state("hidden", timeout=10000)
     expect(pen).to_be_visible(timeout=10000)
     # Пишем стилусом в текущей точке экрана и завершаем урок с незакрытой панелью.
     editor = next(frame for frame in student.frames if frame.url.startswith("about:srcdoc"))

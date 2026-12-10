@@ -1048,6 +1048,11 @@ html[data-theme="dark"] .deck-nav{box-shadow:var(--shadow),inset 0 1px 0 rgba(25
 #boardCv.deck-in-vb,#bdTaskLayer.deck-in-vb{animation:deckInVb .26s cubic-bezier(.2,.8,.2,1)}
 #boardCv.deck-in-h,#bdTaskLayer.deck-in-h{animation:deckInH .26s cubic-bezier(.2,.8,.2,1)}
 #boardCv.deck-in-hb,#bdTaskLayer.deck-in-hb{animation:deckInHb .26s cubic-bezier(.2,.8,.2,1)}
+#bdNoteMode{position:fixed;bottom:max(10px,env(safe-area-inset-bottom));left:max(12px,env(safe-area-inset-left));z-index:10;display:flex;gap:3px;padding:3px;border:1px solid var(--glass-border);border-radius:12px;background:var(--glass-strong);box-shadow:var(--shadow);}
+#bdNoteMode[hidden]{display:none;}
+#bdNoteMode button{min-height:34px;padding:0 10px;border:0;border-radius:8px;background:transparent;color:var(--pencil);font:600 13px var(--font-ui,system-ui);cursor:pointer;touch-action:manipulation;user-select:none;-webkit-user-select:none;}
+#bdNoteMode button[aria-pressed="true"],#bdNoteMode button:active{background:var(--ink);color:#fff;}
+@media(pointer:coarse){#bdNoteMode button{min-height:44px;}}
 
 /* Промпт №85: лента миниатюр. Ширина постоянная — миниатюры разного
    формата вписываются в одну рамку 116×80 */
@@ -2293,6 +2298,7 @@ window.__boardViewer = /[?&]s=[^&#]/.test(location.search);</script>
      нового списка): учитель показывает открытую доску, ученик смотрит -->
 <script src="session-share.js"></script>
 <script src="board-stage.js"></script>
+<script src="board-session-answers.js"></script>
 <script src="board-session-notes.js"></script>
 <script src="student-memory.js"></script>
 <script src="board-memory.js"></script>

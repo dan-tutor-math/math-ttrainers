@@ -3724,7 +3724,7 @@ function openBoard(id){
   const request = ++boardOpenRequest;
   // Вид аккаунта и локальные объекты можно запросить одновременно.
   const accountViewRequest = boardIsDeck(b) ? null : readAccountBoardView(id);
-  Promise.all([ensureBoardLoaded(b), accountViewRequest]).then(([, accountView]) => {
+  return Promise.all([ensureBoardLoaded(b), accountViewRequest]).then(([, accountView]) => {
     if (request !== boardOpenRequest) return;
     const show = () => openBoardReady(b, id, accountView, request);
     if (!boardIsDeck(b) || deckModuleReady()) return show();
@@ -9770,7 +9770,7 @@ function taskLayer(){
   // обработчиков самих полей, фокус и ввод это не ломает)
   taskLayerEl.addEventListener('pointerdown', (e) => {
     const r = e.target.closest && e.target.closest('.bd-task');
-    if (e.button === 0 && r && r.dataset.id) raiseTaskCard(r.dataset.id);   // колесо и правая — панорама, не подъём
+    if (!window.__boardViewer && e.button === 0 && r && r.dataset.id) raiseTaskCard(r.dataset.id);
   }, true);
   // колесо над полем или вариантом — всё равно масштаб/прокрутка доски
   bindBoardTrackpad(taskLayerEl);
@@ -9952,19 +9952,25 @@ function buildTaskOverlay(obj){
       inp.setAttribute('inputmode', isText ? 'text' : 'decimal');
       if (isText){ inp.setAttribute('autocapitalize', 'off'); inp.setAttribute('autocorrect', 'off'); }
       inp.placeholder = '?';
+      inp.setAttribute('aria-label', t.fields.length === 1 ? 'Ответ' : 'Ответ, поле ' + (i + 1));
       inp.dataset.fid = f.id;
       // Порядок полей меняется при движении камеры. На обоих экранах
       // адрес поля должен определяться экземпляром карточки и самим полем.
       inp.id = 'bd-answer:' + encodeURIComponent(id) + ':' + encodeURIComponent(f.id);
       taskPlace(inp, r);
       inp.addEventListener('input', () => {
+        if (window.__boardViewer && window.BoardSessionAnswers?.canAnswer() && inp.readOnly) return;
         taskDraft(id).vals[f.id] = inp.value;
         inp.classList.remove('bad');   // исправляет — красное снимаем, пока не проверит
-        taskLiveOut(id, false);
+        if (window.__boardViewer) window.BoardSessionAnswers?.edit(id, f.id, inp.value);
+        else taskLiveOut(id, false);
       });
-      inp.addEventListener('keydown', (e) => { if (e.key === 'Enter'){ e.preventDefault(); taskCheck(id); } });
+      inp.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.isComposing){ e.preventDefault(); taskCheck(id); } });
       if (window.BoardAnswerPad && !isText) {
-        const extendedMath = taskHasExtendedPad(obj);
+        // На сцене у карточки может остаться только тип поля. Для списков,
+        // множеств и пар всё равно нужны скобки и разделитель.
+        const extendedMath = taskHasExtendedPad(obj) ||
+          (!!window.__boardViewer && ['nums', 'set', 'pairs'].includes(f.type));
         // У прежних карточек второй части кнопка разбора была только в тренировке.
         const practice = obj.gen?.mode ? obj.gen.mode === 'practice' : !!obj.sol;
         BoardAnswerPad.attach(inp, {
@@ -10006,6 +10012,9 @@ function buildTaskOverlay(obj){
   msg.className = 'bd-task-msg';
   root.appendChild(msg);
   rec.msg = msg;
+  if (window.__boardViewer) {
+    root.querySelectorAll('button:not(.bd-task-btn,.bd-task-opt)').forEach(button => { button.tabIndex = -1; });
+  }
   taskLayer().appendChild(root);
   return rec;
 }
@@ -10159,7 +10168,7 @@ function applyTaskState(rec, obj, remote){
       const mark = st && st.marks ? st.marks[fid] : null;
       inp.classList.toggle('good', mark === true);
       inp.classList.toggle('bad', mark === false && inp.value === (st.vals || {})[fid]);
-      inp.readOnly = !!window.__boardViewer || !!(st && st.res === 'ok');
+      inp.readOnly = !!(st && st.res === 'ok');
     });
     if (rec.check) rec.check.disabled = !!(st && st.res === 'ok');
   } else if (t.kind === 'choice'){
@@ -10183,13 +10192,32 @@ function applyTaskState(rec, obj, remote){
     });
     if (rec.check) rec.check.disabled = !!(st && st.res === 'ok');
   }
+  if (window.__boardViewer) syncTaskViewerControls(rec, obj);
 }
 
 function taskMayAnswer(){ return boardAccess !== 'view'; }
 
+function syncTaskViewerControls(rec, obj){
+  const enabled = !!window.BoardSessionAnswers?.canAnswer() && obj.task?.st?.res !== 'ok';
+  rec.inputs.forEach(inp => {
+    inp.readOnly = !enabled;
+    inp.tabIndex = enabled ? 0 : -1;
+  });
+  rec.opts.forEach(button => { button.disabled = !enabled; });
+  if (rec.check) rec.check.disabled = !enabled;
+}
+
+function taskAnswerValues(obj){
+  const rec = taskEls.get(obj.id), draft = taskDrafts.get(obj.id);
+  return Object.fromEntries(obj.task.fields.map(f => {
+    const inp = rec?.inputs.find(x => x.dataset.fid === f.id);
+    return [f.id, String(inp?.value ?? draft?.vals[f.id] ?? obj.task.st?.vals?.[f.id] ?? '').trim()];
+  }));
+}
+
 function taskFlash(id, text){
   const rec = taskEls.get(id);
-  if (!rec) return;
+  if (!rec) return text;
   rec.msg.textContent = text;
   const anchor = rec.inputs[0] || rec.check;
   rec.msg.style.top = anchor ? 'calc(' + anchor.style.top + ' + ' + anchor.style.height + ' + 6px)' : '100%';
@@ -10197,6 +10225,7 @@ function taskFlash(id, text){
   rec.msg.classList.add('show');
   clearTimeout(rec.msgTimer);
   rec.msgTimer = setTimeout(() => rec.msg.classList.remove('show'), 2600);
+  return text;
 }
 
 // записать итог в объект: это обычная правка доски — с отменой, сохранением
@@ -10215,32 +10244,27 @@ function commitTaskState(obj, st){
 
 function taskCheck(id){
   const obj = taskObjById(id);
-  if (!obj || !obj.task || !taskMayAnswer()) return;
+  if (!obj?.task) return;
+  if (window.__boardViewer) { window.BoardSessionAnswers?.submit(obj); return; }
+  if (!taskMayAnswer()) return;
   const t = obj.task, prev = t.st || null;
   if (prev && prev.res === 'ok') return;
   if (t.kind === 'fields'){
-    const rec = taskEls.get(id);
-    const vals = {};
-    t.fields.forEach(f => {
-      const inp = rec && rec.inputs.find(x => x.dataset.fid === f.id);
-      vals[f.id] = inp ? inp.value.trim() : '';
-    });
+    const vals = taskAnswerValues(obj);
     const marks = {};
     if (t.fields.some(f => vals[f.id].includes('□'))){
-      taskFlash(id, 'Впишите числа во все пустые окошки');
-      return;
+      return taskFlash(id, 'Впишите числа во все пустые окошки');
     }
     let unparsed = false;
     t.fields.forEach(f => { const r = taCheckField(f, vals[f.id]); if (r === null) unparsed = true; marks[f.id] = r; });
     if (unparsed){
       const empty = t.fields.some(f => !vals[f.id]);
       const f0 = t.fields.find(f => marks[f.id] === null) || t.fields[0];
-      taskFlash(id, empty ? 'Сначала впишите ответ'
+      return taskFlash(id, empty ? 'Сначала впишите ответ'
         : (f0.seq ? (f0.exactLen ? 'Цифры подряд, без запятых: ровно ' + String(f0.value).length : 'Цифры подряд, без запятых — например, 135')
           : f0.type === 'yesno' ? (f0.choices && f0.choices.length ? 'Впишите номер варианта: ' + f0.choices.join(', ') : 'Ответьте «да» или «нет»')
           : (f0.type === 'word' || f0.type === 'term') ? 'Впишите слово'
           : (f0.type === 'nums' ? 'Числа через «;», например: −2; 5' : 'Запишите числом, например 2,5 или 3/4')));
-      return;
     }
     const ok = t.fields.every(f => marks[f.id] === true);
     commitTaskState(obj, { res: ok ? 'ok' : 'bad', vals, marks, tries: ((prev && prev.tries) || 0) + 1 });
@@ -10251,7 +10275,7 @@ function taskCheck(id){
   if (t.kind === 'multi'){
     const d = taskDraft(id);
     const picks = (d.picks || (prev && prev.picks) || []).slice().sort((a, b) => a - b);
-    if (!picks.length){ taskFlash(id, 'Отметьте верные утверждения'); return; }
+    if (!picks.length) return taskFlash(id, 'Отметьте верные утверждения');
     const ok = picks.length === t.correct.length && picks.every(i => t.correct.indexOf(i) >= 0);
     commitTaskState(obj, { res: ok ? 'ok' : 'bad', picks, tries: ((prev && prev.tries) || 0) + 1 });
     d.picks = picks.slice();
@@ -10261,10 +10285,12 @@ function taskCheck(id){
 
 function taskPick(id, i){
   const obj = taskObjById(id);
-  if (!obj || !obj.task || !taskMayAnswer()) return;
+  const viewer = !!window.__boardViewer;
+  if (!obj?.task || !(viewer ? window.BoardSessionAnswers?.canAnswer() : taskMayAnswer())) return;
   const t = obj.task, prev = t.st || null;
   if (prev && prev.res === 'ok') return;
   if (t.kind === 'choice'){
+    if (viewer) { window.BoardSessionAnswers.pick(obj, i); return; }
     // как в тренажёре: выбрал — сразу видно, верно ли; неверный можно
     // сменить на другой
     if (prev && prev.pick === i) return;
@@ -10280,7 +10306,8 @@ function taskPick(id, i){
     if (k >= 0) d.picks.splice(k, 1); else d.picks.push(i);
     const rec = taskEls.get(id);
     if (rec) applyTaskState(rec, obj);
-    taskLiveOut(id, true);
+    if (viewer) window.BoardSessionAnswers.select(obj, d.picks);
+    else taskLiveOut(id, true);
   }
 }
 
@@ -10326,11 +10353,13 @@ function taskLivePayload(id){
   return p;
 }
 function taskLiveOut(id, now){
-  if (typeof window.boardsTaskLiveSend !== 'function') return;
+  if (typeof window.boardsTaskLiveSend !== 'function' && !window.BoardSessionAnswers?.canPublish()) return;
   const send = () => {
     taskLiveTimers.delete(id);
     const p = taskLivePayload(id);
-    if (p) window.boardsTaskLiveSend(p);
+    if (!p) return;
+    window.boardsTaskLiveSend?.(p);
+    window.BoardSessionAnswers?.publish(p);
   };
   if (now){ clearTimeout(taskLiveTimers.get(id)); send(); return; }
   // по символу, но пачкой за 90 мс: быстрый набор не забивает канал, а

@@ -2558,6 +2558,8 @@
   document.addEventListener('input', (e) => {
     const el = e.target;
     if (!canMirror() || !mirrorableInput(el)) return;
+    // Ученический ответ проходит через проверку текущей карточки у учителя.
+    if (window.__boardViewer && el.id.startsWith('bd-answer:')) return;
     el.__tsLocalAt = Date.now();
     broadcastEvent('gin', { k: domPath(el), v: el.value, t: trainerSlug, g: currentSig() });
   }, true);
@@ -2593,6 +2595,7 @@
     // Старая вкладка или сохранённый снимок адресовали карточку по месту в слое.
     // У зрителя на этом месте может быть другое задание.
     if (typeof k === 'string' && k.startsWith('#bdTaskLayer>')) return;
+    if (window.BoardSessionAnswers?.ownsMirrorKey(k)) { pendingInputs.delete(k); return; }
     const el = resolvePath(k);
     if (!el || !mirrorableInput(el)) { pendingInputs.set(k, { v: v, at: Date.now() }); return; }
     // сам сейчас печатает — не перебиваем, но и не теряем: поставим, когда
@@ -2615,7 +2618,7 @@
   }, 150);
   onEvent('gin', (d) => { if (mirrorFits(d)) setMirroredInput(d.k, String(d.v == null ? '' : d.v)); });
   onEvent('gkey', (d) => {
-    if (!mirrorFits(d)) return;
+    if (!mirrorFits(d) || window.BoardSessionAnswers?.ownsMirrorKey(d.k)) return;
     const el = resolvePath(d.k);
     if (!el) return;
     replay(() => {

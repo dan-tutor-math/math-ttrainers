@@ -79,11 +79,13 @@
       port.postMessage({ mark, object: obj });
     });
   }
-  function boot() {
+  async function boot() {
     boardsStorageLocked = true;
     B = { id: 'temporary', name: 'Временные пометки', objects: [], imageLib: [], rev: 0 };
     DB.boards = [B];
-    openBoardReady(B, B.id);
+    // Обычный вход регистрирует запрос открытия. До этого доска ещё скрыта.
+    await openBoard(B.id);
+    if (!boardActive) return;
     // Даже при повторном рендере фон должен оставаться прозрачным: под ним
     // настоящая доска с живым письмом учителя.
     window.render = function (c, w, h, v, screen, rd = dpr) {
@@ -110,6 +112,8 @@
         window.boardsSetGuidedView({ x: x + center.x / zoom, y: y + center.y / zoom, zoom });
       }
       if ('editable' in data) {
+        // Режим можно сменить сразу после штриха, до очередного опроса холста.
+        if (!data.editable) changes();
         editable = data.editable;
         if (!editable) {
           cancelDrafts();
@@ -125,6 +129,6 @@
     if (e.source !== parent || e.data !== 'mathh-note-editor' || !e.ports[0]) return;
     removeEventListener('message', bind);
     port = e.ports[0];
-    boot();
+    void boot();
   });
 })();

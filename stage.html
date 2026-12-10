@@ -629,15 +629,14 @@ html,body{margin:0;height:100%;background:var(--stage-bg);overflow:hidden;touch-
       const k = f.offsetWidth ? r.width / f.offsetWidth : scale;
       return { x: r.left + p.clientX * k, y: r.top + p.clientY * k };
     };
-    // одним пальцем двигаем сцену, где ученик ничего не нажимает сам: доска
-    // учителя (просмотр) — или когда включена «рука» (тогда сверху накладка
-    // #pan, и касания вообще приходят в сцену)
-    const canPan = () => { try { return !!w.__boardViewer; } catch (_) { return false; } };
+    // На доске сдвиг одним пальцем начинается вне поля, клавиатуры и кнопок режима.
+    const canPan = (target) => !!w.__boardViewer && !w.BoardSessionAnswers?.allowsTarget(target) &&
+      !target?.closest?.('#bdNoteMode');
     ['touchstart', 'touchmove', 'touchend', 'touchcancel'].forEach((t) => {
       w.addEventListener(t, (e) => {
         if (f !== active) return;
         const kind = t === 'touchstart' ? 'start' : t === 'touchmove' ? 'move' : 'end';
-        const took = onTouches(kind, listOf(e.touches, toStage), canPan());
+        const took = onTouches(kind, listOf(e.touches, toStage), canPan(e.target));
         if ((took || e.touches.length > 1) && e.cancelable) e.preventDefault();
         if (kind === 'end') { try { window.MathhWakeLock && window.MathhWakeLock.poke(); } catch (_) {} }
       }, { passive: false, capture: true });

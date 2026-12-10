@@ -62,7 +62,39 @@
   notice.style.cssText =
     'position:fixed;top:8px;right:12px;z-index:10;pointer-events:none;color:var(--ink);background:var(--paper,#fff);border-radius:8px;padding:4px 10px;font:13px system-ui;';
   notice.hidden = true;
-  if (viewer) document.body.append(notice);
+  let writing = false, writeOnOpen = true;
+  const mode = document.createElement('div');
+  mode.id = 'bdNoteMode';
+  mode.setAttribute('role', 'group');
+  mode.setAttribute('aria-label', 'Режим работы на доске');
+  mode.hidden = true;
+  const answersMode = modeButton('Ответы', false);
+  const notesMode = modeButton('Пометки', true);
+  if (viewer) document.body.append(notice, mode);
+  function modeButton(label, write) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.textContent = label;
+    button.onclick = () => {
+      if (!editor?.ready || writer !== ts.clientId()) return;
+      writeOnOpen = write;
+      setWriting(write);
+    };
+    mode.append(button);
+    return button;
+  }
+  function setWriting(on) {
+    writing = on;
+    answersMode.setAttribute('aria-pressed', String(!on));
+    notesMode.setAttribute('aria-pressed', String(on));
+    if (editor) {
+      editor.frame.hidden = !on;
+      if (on) place();
+      editor.port.postMessage({ editable: on });
+    }
+    window.BoardSessionAnswers?.pause(on);
+    updateSurface();
+  }
   function message(text) {
     if (notice.textContent !== text) notice.textContent = text;
     notice.hidden = !text;
@@ -79,6 +111,12 @@
   surface.append(scene);
   const boardId = () => (boardActive && B && B.kind !== 'deck' ? B.id : '');
   const send = (data) => ts.broadcastEvent(event, data);
+  function updateSurface() {
+    const boardVisible = !!boardId() && (!viewer || document.documentElement.classList.contains('bd-viewer-on'));
+    if (editor) editor.frame.hidden = !boardVisible || !writing || writer !== ts.clientId();
+    mode.hidden = !boardVisible || !editor?.ready || writer !== ts.clientId();
+    surface.hidden = !boardVisible || !scene.childElementCount || (viewer && !!editor && !editor.frame.hidden);
+  }
 
   function marks() {
     if (!sheets.has(context)) sheets.set(context, new Map());
@@ -266,6 +304,7 @@
       editor.port.close();
       editor.frame.remove();
       editor = null;
+      setWriting(false);
     }
     lastView = '';
     pending.clear();
@@ -281,6 +320,7 @@
     frame.title = 'Временные пометки ученика';
     frame.setAttribute('sandbox', 'allow-scripts');
     frame.style.cssText = 'position:fixed;border:0;background:transparent;z-index:8';
+    frame.hidden = true;
     const pipe = new MessageChannel();
     const current = (editor = { frame, port: pipe.port1, ready: false });
     current.timer = setTimeout(() => {
@@ -294,7 +334,7 @@
       if (data.ready) {
         current.ready = true;
         clearTimeout(current.timer);
-        message('Временные пометки');
+        message('');
         if (models.has(scope)) {
           const restored = [...models.get(scope).values()]
             .sort((a, b) => a.order - b.order)
@@ -303,8 +343,8 @@
         }
         lastView = '';
         place();
-        current.port.postMessage({ editable: writer === ts.clientId() });
-      } else if (writer === ts.clientId() && data.preview && validMark(data.preview)) {
+        setWriting(writer === ts.clientId() && writeOnOpen);
+      } else if (writer === ts.clientId() && writing && data.preview && validMark(data.preview)) {
         if (ts.socketBacklog() < 32000) void transmit('preview', data.preview, ++sequence);
       } else if (writer === ts.clientId() && validMark(data.mark)) {
         const item = { mark: data.mark, object: data.object, seq: ++sequence, last: 0 };
@@ -545,6 +585,7 @@
       models.delete(data.clearedScope);
     }
     if (scope !== data.scope) {
+      if (scope !== data.clearedScope || writer !== data.writer) writeOnOpen = true;
       discardEditor();
       context = data.scope;
       scene.replaceChildren(...(sheets.get(context)?.values() || []));
@@ -555,6 +596,7 @@
     writer = data.writer;
     const allowed = writer === ts.clientId();
     if (editor && !allowed) {
+      writeOnOpen = true;
       discardEditor();
       message('');
     }
@@ -567,6 +609,7 @@
     const code = ts.getCode();
     if (lastCode !== code) {
       lastCode = code;
+      writeOnOpen = true;
       writer = '';
       context = '';
       scope = '';
@@ -621,18 +664,12 @@
         announce();
       buttons();
     }
-    surface.hidden =
-      !boardId() || !scene.childElementCount || (viewer && !!editor && writer === ts.clientId());
+    updateSurface();
     if (!renderLoop && (editor || scene.childElementCount)) renderLoop = requestAnimationFrame(paint);
     if (!viewer && !ts.isLeader()) {
       surface.hidden = true;
       return;
     }
-    if (editor)
-      editor.frame.hidden =
-        writer !== ts.clientId() ||
-        !boardId() ||
-        !document.documentElement.classList.contains('bd-viewer-on');
   }, 250);
   function paint() {
     renderLoop = 0;
