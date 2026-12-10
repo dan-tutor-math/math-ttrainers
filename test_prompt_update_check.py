@@ -45,11 +45,12 @@ def run(browser_type, name, width):
     page.locator('#bdUpdate').wait_for(state='visible')
     assert page.locator('#bdUpdate').evaluate('(el) => el.getBoundingClientRect().right <= innerWidth'), 'Плашка должна помещаться на экране'
     assert page.evaluate('window.__testStillHere') == 1, 'Нельзя перезагружать страницу автоматически'
-    page.get_by_role('button', name='Что нового', exact=True).last.click()
+    page.locator('#bdUpdate').get_by_role('button', name='Есть обновление платформы — посмотреть, что нового').click()
     dialog = page.locator('#mathhUpdates')
     dialog.wait_for(state='visible')
     dialog.get_by_text(DATA['releases'][0]['title']).wait_for()
     assert dialog.get_by_text('4 декабря 2026').count() == 1
+    assert dialog.get_by_role('button', name='Обновить платформу').count() == 0, 'Окно показывает только изменения'
     assert page.evaluate('window.__testStillHere') == 1
     page.keyboard.press('Escape')
     dialog.wait_for(state='detached')
@@ -67,6 +68,16 @@ def run(browser_type, name, width):
     page.locator('#mnUpdatesBtn').click(force=True)
     page.locator('#mathhUpdates').get_by_text(DATA['releases'][0]['title']).wait_for()
     assert page.locator('#mathhUpdates').evaluate("el => getComputedStyle(el).color === 'rgb(242, 243, 245)'"), 'Текст должен быть светлым в тёмной теме'
+    # Меняем оформление при открытом окне: оно должно следовать за настройками сразу.
+    for theme in ('light', 'dark'):
+        page.evaluate("theme => document.documentElement.setAttribute('data-theme', theme)", theme)
+        variants = []
+        for color in ('#d22a60', '#1c8b73'):
+            page.evaluate("color => window.MathhAccent.preview({id:'custom', color})", color)
+            variants.append(page.locator('#mathhUpdates').evaluate("el => [getComputedStyle(el).backgroundImage, getComputedStyle(el.querySelector('h3')).color, getComputedStyle(el).color]"))
+        assert variants[0][0] != variants[1][0], f'Фон окна должен следовать оттенку ({theme})'
+        assert variants[0][1] != variants[1][1], f'Заголовок должен следовать оттенку ({theme})'
+    page.screenshot(path=str(shot / f'Обновления-тема-{name}-{width}.png'))
     page.locator('#mathhUpdates .mu-close').click()
     state['error'] = True
     page.locator('#lgMenuToggle').click()
@@ -76,6 +87,16 @@ def run(browser_type, name, width):
     page.get_by_role('button', name='Попробовать снова').click()
     page.locator('#mathhUpdates').get_by_text(DATA['releases'][0]['title']).wait_for()
     page.locator('#mathhUpdates .mu-close').click()
+    # При прямом обновлении окно изменений не создаётся даже на мгновение.
+    page.evaluate("""() => {
+      sessionStorage.removeItem('test:updates-dialog');
+      new MutationObserver(records => records.forEach(record => record.addedNodes.forEach(node => {
+        if (node.id === 'mathhUpdates') sessionStorage.setItem('test:updates-dialog', 'shown');
+      }))).observe(document.body, {childList:true});
+    }""" )
+    page.locator('#bdUpdate').get_by_role('button', name='Обновить', exact=True).click()
+    page.wait_for_function('window.__testStillHere !== 1')
+    assert page.evaluate("sessionStorage.getItem('test:updates-dialog')") is None, 'Обновление не должно открывать список изменений'
     context.close()
 
     context = browser.new_context(viewport={'width': width, 'height': 850})

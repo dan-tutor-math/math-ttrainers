@@ -5,7 +5,7 @@
   'use strict';
   if (window.__boardViewer) return;
 
-  const RELEASE_VERSION = 1;
+  const RELEASE_VERSION = 2;
   const EVERY_MS = 10 * 60 * 1000;
   let busy = false;
 
@@ -42,9 +42,9 @@
         + 'backdrop-filter:blur(20px) saturate(180%);-webkit-backdrop-filter:blur(20px) saturate(180%)}'
         + '#bdUpdate button{flex:none;font:inherit;font-weight:700;border:1px solid currentColor;border-radius:8px;'
         + 'padding:4px 12px;cursor:pointer;background:transparent;color:inherit}'
+        + '#bdUpdate .bd-update-news{border:0;padding:4px 0;text-decoration:underline;text-underline-offset:3px}'
         + '#bdUpdate .tb-short{display:none}#bdUpdate.mini .tb-long{display:none}#bdUpdate.mini .tb-short{display:inline}'
-        + '@media(max-width:500px){#bdUpdate .tb-long{display:none}#bdUpdate .tb-short{display:inline}}'
-        + '@media(max-width:360px){#bdUpdate .tb-short{display:none}}';
+        + '@media(max-width:500px){#bdUpdate .tb-long{display:none}#bdUpdate .tb-short{display:inline}}';
       document.head.appendChild(css);
     }
     const bar = document.createElement('div');
@@ -62,9 +62,11 @@
     btn.addEventListener('click', () => location.reload());
     const news = document.createElement('button');
     news.type = 'button';
-    news.textContent = 'Что нового';
+    news.className = 'bd-update-news';
+    news.setAttribute('aria-label', 'Есть обновление платформы — посмотреть, что нового');
+    news.appendChild(long); news.appendChild(short);
     news.addEventListener('click', () => { if (window.MathhUpdates) window.MathhUpdates.open(); });
-    bar.appendChild(long); bar.appendChild(short); bar.appendChild(news); bar.appendChild(btn);
+    bar.appendChild(news); bar.appendChild(btn);
     document.body.appendChild(bar);
     if (typeof window.keepTopBannerPlaced === 'function') window.keepTopBannerPlaced(bar);
   }
