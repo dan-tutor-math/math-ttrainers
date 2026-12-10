@@ -2,6 +2,10 @@
 <html lang="ru">
 <head>
 <meta charset="UTF-8">
+<script src="mathh-demo-session.js"></script>
+<style>
+html[data-mathh-demo] :is(#wkLink,#wkLinkTop,#wkCopy,#wkCopyTop,#rsLinkBox,#rsMoreLinks){display:none!important;}
+</style>
 <script src="mathh-accent.js"></script>
 <script src="field-settings.js" data-icon-choices data-accent-choices defer></script>
 <script src="mathh-linked-theme.js"></script>
@@ -662,6 +666,7 @@ html.rv-on{overflow:hidden;}
 <script src="works-cloud.js"></script>
 <!-- группы учеников для «Для учеников» = «сортировки» кабинета (settings.studentCats) -->
 <script src="cabinet-cloud.js"></script>
+<script src="mathh-demo-data.js"></script>
 <script src="teacher-settings.js"></script>
 <script>
 (function(){
@@ -740,6 +745,7 @@ function previewVideo(b){
 /* ── вход ── */
 let user = null;
 async function boot(){
+  if (window.MathhDemo?.active){ user = await C.currentUser(); route(); return; }
   if (!C.client()){ show('scrAuth'); $('auMsg').textContent = 'Нет настроек подключения к серверу (supabase-config.js)'; $('auGo').disabled = true; return; }
   user = await C.currentUser();
   C.client().auth.onAuthStateChange((ev, session) => {
@@ -754,7 +760,7 @@ function renderAcct(){
   if (!user){ a.hidden = true; return; }
   a.innerHTML = 'Вы вошли: <b>' + esc(user.email || '') + '</b> <button class="btn quiet small" id="auOut">Выйти</button>';
   a.hidden = false;
-  $('auOut').addEventListener('click', async () => { await C.signOut(); user = null; route(); });
+  $('auOut').addEventListener('click', async () => { await C.signOut(); if (!window.MathhDemo?.active){ user = null; route(); } });
 }
 $('auGo').addEventListener('click', async () => {
   const email = $('auEmail').value.trim(), pw = $('auPass').value;
@@ -843,8 +849,16 @@ async function openList(){
     const nx = el.querySelector('[data-a="next"]'); if (nx) nx.addEventListener('click', () => nextWork(w.id));
     // несколько вариантов — все ссылки сразу, по строке на вариант: так их
     // удобно вставить в чат группы и раздать
-    if (v) el.querySelector('[data-a="copy"]').addEventListener('click', () => copyText(vs.length > 1
-      ? vs.map(x => 'Вариант ' + x.num + ': ' + C.linkFor(x.code)).join('\n') : C.linkFor(v.code)));
+    if (v){
+      const share = el.querySelector('[data-a="copy"]');
+      if (window.MathhDemo?.active){
+        share.textContent = 'Открыть как ученик';
+        share.addEventListener('click', () => window.MathhDemo.navigate(C.linkFor(v.code)));
+      } else {
+        share.addEventListener('click', () => copyText(vs.length > 1
+          ? vs.map(x => 'Вариант ' + x.num + ': ' + C.linkFor(x.code)).join('\n') : C.linkFor(v.code)));
+      }
+    }
     el.querySelector('[data-a="del"]').addEventListener('click', async () => {
       if (!confirm('Удалить «' + (w.title || 'работу') + '» вместе со всеми результатами учеников? Это не отменить.')) return;
       try { await C.deleteWork(w.id); toast('Работа удалена'); openList(); } catch (e) { toast(e.message); }

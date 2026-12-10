@@ -2,6 +2,10 @@
 <html lang="ru" data-bg-default="none">
 <head>
 <meta charset="UTF-8">
+<script src="mathh-demo-session.js"></script>
+<style>
+html[data-mathh-demo] :is(#blSnapshots,#blRebuild,#blImportBoard,#blPanelLink,#bdTrainersLinkBtn){display:none!important;}
+</style>
 <script src="mathh-accent.js"></script>
 <script src="mathh-linked-theme.js"></script>
 <script>
@@ -2282,28 +2286,18 @@ window.__boardViewer = /[?&]s=[^&#]/.test(location.search);</script>
      supabase-js лежит локальным файлом рядом с приложением (а не грузится
      со стороннего CDN на лету), чтобы вход не зависел от доступности
      этого CDN у конкретного провайдера/региона -->
-<script src="supabase-js.umd.js"></script>
-<script src="supabase-config.js"></script>
-<!-- №94: «Проверка связи» — пункт в «⋯» и кнопка в плашке о связи на доске -->
-<script src="net-check.js"></script>
-<script src="boards-cloud.js"></script>
-<script src="cabinet-cloud.js"></script>
-<script src="board-lesson-schedule.js"></script>
-<script src="board-follow.js"></script>
-<!-- №89: картинки досок — файлами в хранилище Supabase, в доске ссылка -->
-<script src="image-store.js"></script>
-<!-- №90: все доски — на сервер (облачные), браузер — копия -->
-<script src="cloud-migrate.js"></script>
-<!-- совместная сессия тренажёров и доска учителя у ученика (промпт №11
-     нового списка): учитель показывает открытую доску, ученик смотрит -->
-<script src="session-share.js"></script>
-<script src="board-stage.js"></script>
-<script src="board-session-answers.js"></script>
-<script src="board-session-notes.js"></script>
-<script src="student-memory.js"></script>
-<script src="board-memory.js"></script>
-<script src="reference-panel.js"></script>
-<script src="reference-library.js"></script>
+<script>
+  // Штатные облачные модули загружаются в прежнем порядке вне гостевого сеанса.
+  const boardAccountScripts = [
+    'supabase-js.umd.js', 'supabase-config.js', 'net-check.js', 'boards-cloud.js',
+    'cabinet-cloud.js', 'board-lesson-schedule.js', 'board-follow.js',
+    'image-store.js', 'cloud-migrate.js', 'session-share.js', 'board-stage.js', 'board-session-answers.js',
+    'board-session-notes.js', 'student-memory.js', 'board-memory.js', 'reference-panel.js', 'reference-library.js'
+  ];
+  for (const src of window.MathhDemo?.active ? ['reference-panel.js'] : boardAccountScripts) {
+    document.write('<script src="' + src + '"><\/script>');
+  }
+</script>
 <link rel="stylesheet" href="board-tire3d.css">
 <script src="tire-math.js"></script>
 <script src="board-tire3d.js"></script>

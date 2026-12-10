@@ -22,7 +22,8 @@ function clonePts(obj){ return { points: obj.points.map(p => ({ x: p.x, y: p.y }
    не мегабайты, а сотни мегабайт (обычно доли свободного места на диске).
    localStorage остаётся только как аварийный запасной вариант — и как
    источник для одноразового переезда старых досок. */
-let DB = { folders: [], boards: [] };
+const guestBoardSession = window.MathhDemo?.active ? window.MathhDemo.state : null;
+let DB = guestBoardSession?.db || { folders: [], boards: [] };
 
 const IDB_NAME = 'ogeBoardsDB';
 const IDB_STORE = 'state';
@@ -111,7 +112,7 @@ function idbGet(key){
    его только перезагрузка с новым кодом — сама страница не
    перезагружается, идёт урок. Любой новый путь записи в IndexedDB обязан
    проверять этот флаг. */
-let boardsStorageLocked = false;
+let boardsStorageLocked = !!guestBoardSession;
 function storedIsNewer(stored){
   return !!stored && typeof stored.__v === 'number' && stored.__v > IDB_INDEX_VERSION;
 }
@@ -1006,6 +1007,7 @@ function pingOtherTabs(){
 // visibleToo — на вкладку вернулись: тогда и камера переезжает на более
 // свежий вид из соседней вкладки, даже если эта видима (см. adoptFresherView)
 function refreshFromStore(visibleToo){
+  if (guestBoardSession) return Promise.resolve();
   return idbGet('db').then(stored => {
     // Замок: соседняя вкладка уже на новом коде — её индекс в память не
     // сливаем (его формат нам непонятен), а запись останавливаем сразу,
@@ -1121,7 +1123,7 @@ function flushPendingSave(){
   idbSaveDB();
 }
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') flushPendingSave(); });
-loadDB();
+if (!guestBoardSession) loadDB();
 
 /* ───────── экспорт/импорт отдельной доски файлом ─────────
    Обычные доски хранятся только в этом браузере (IndexedDB), на сервере —
@@ -3003,6 +3005,10 @@ document.getElementById('blSearch').addEventListener('input', (e) => {
   renderList();
 });
 document.getElementById('blCreateBoard').addEventListener('click', () => {
+  if (guestBoardSession && DB.boards.filter(b => !guestBoardSession.examples.has(b.id) && !boardIsDeck(b)).length >= 2){
+    alert('В демо можно создать до двух своих досок.');
+    return;
+  }
   const b = {
     id: uid(), name: 'Доска без названия',
     folderId: curRealFolderId(),
@@ -3718,7 +3724,15 @@ function doRedo(){
 }
 
 let boardOpenRequest = 0;
+function restoreDemoExample(id){
+  const example = guestBoardSession?.examples.get(id);
+  if (!example) return;
+  const index = DB.boards.findIndex(b => b.id === id);
+  if (index >= 0) DB.boards[index] = structuredClone(example);
+}
+
 function openBoard(id){
+  if (!boardActive || B?.id !== id) restoreDemoExample(id);
   const b = DB.boards.find(x => x.id === id);
   if (!b) return;
   const request = ++boardOpenRequest;
@@ -3904,6 +3918,7 @@ function backToList(){
   // idbSaveDB здесь, а не идём дальше сразу же), иначе при сбое записи
   // выгрузка удалит из памяти то, что ещё не успело сохраниться
   const leaving = B;
+  restoreDemoExample(leaving?.id);
   const completedFirstLoad = cloudLoadComplete(leaving);
   idbSaveDB()
     .catch(() => false)
@@ -9166,7 +9181,7 @@ function renderBoardLink(){
 function linkFollowBoard(){
   try { if (boardLink) boardLink.setBoard(B && boardActive ? B.id : null); } catch (e) {}
 }
-const boardLink = (window.BoardLink && !window.__boardViewer) ? BoardLink.createHost({
+const boardLink = (window.BoardLink && !window.__boardViewer && !guestBoardSession) ? BoardLink.createHost({
   isBusy: boardLinkBusy,
   insert: boardLinkInsert,
   placeManual: (p, dev) => {
@@ -13473,6 +13488,13 @@ window.boardsBootReady = new Promise(r => { resolveBoardsBootReady = r; });
 window.boardsAppBoot = function(){
   if (window.__boardsBooted) return;
   window.__boardsBooted = true;
+  if (guestBoardSession){
+    if (/^#decks\b/.test(location.hash)) listKind = 'decks';
+    renderList();
+    resolveBoardsBootReady();
+    openBoardFromHash();
+    return;
+  }
   // сначала дочитываем доски из IndexedDB (и, если надо, переносим туда
   // старые), и только потом рисуем список — иначе на экране мелькнул бы
   // пустой список или устаревшее содержимое
@@ -13516,7 +13538,7 @@ window.boardsAppBoot = function(){
     }
   });
 };
-if (!window.__hasCloudGate) window.boardsAppBoot();
+if (!window.__hasCloudGate || guestBoardSession) window.boardsAppBoot();
 // сохранение «на всякий случай» при уходе со страницы и при сворачивании
 // вкладки — теперь тоже в IndexedDB (обычное сохранение и так идёт на каждое
 // изменение, это лишь подстраховка)
@@ -13540,5 +13562,9 @@ function openBoardFromHash(){
 window.openBoardFromHash = openBoardFromHash;
 window.addEventListener('hashchange', openBoardFromHash);
 window.addEventListener('beforeunload', () => { if (B) { rememberView(true); idbSaveDB(); } });
-window.addEventListener('pagehide', () => { if (B) rememberView(true); });
+window.addEventListener('pagehide', () => {
+  if (!B) return;
+  rememberView(true);
+  restoreDemoExample(B.id);
+});
 document.addEventListener('visibilitychange', () => { if (document.hidden && B) { rememberView(true); idbSaveDB(); } });

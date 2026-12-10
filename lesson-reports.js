@@ -2,7 +2,7 @@
    модального слоя. Идентификатор сессии общий у вкладок одного урока. */
 (function(){
   'use strict';
-  if (window.LessonReports || window.top !== window.self) return;
+  if (window.LessonReports || (window.top !== window.self && !window.MathhDemo?.active)) return;
 
   const base = document.currentScript.src;
   const prefix = 'lessonReports:v1:';

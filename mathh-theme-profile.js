@@ -71,7 +71,10 @@
   window.addEventListener('pageshow', () => { navigating = false; });
   const previews = new Map();
   let channel;
-  try { channel = new BroadcastChannel(prefix + 'preview'); } catch { /* Сохранённые изменения приходят через storage. */ }
+  // Вид демо хранится в памяти общей вкладки и не рассылается другим кабинетам.
+  if (!window.MathhDemo?.active && !window.MathhDemo?.host) {
+    try { channel = new BroadcastChannel(prefix + 'preview'); } catch { /* Сохранённые изменения приходят через storage. */ }
+  }
   let board = null, boardId = null, student = null;
   let seed = fallback, readVersion = 0, linkVersion = 0, lastEvent = '', lastMirror = '';
 

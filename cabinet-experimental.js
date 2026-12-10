@@ -7,7 +7,7 @@ function canUseExperimentalCabinet(account){
   if (!document.documentElement.hasAttribute('data-experimental-cabinet')) return;
   const C = window.CabinetCloud, SC = window.ScheduleCloud, P = window.Payments;
   const host = document.getElementById('expView');
-  const sections = { today:'Сегодня', schedule:'Расписание', students:'Ученики', boards:'Доски', materials:'Материалы', stats:'Статистика' };
+  const sections = { today:'Сегодня', schedule:'Расписание', works:'Работы', students:'Ученики', boards:'Доски', materials:'Материалы', stats:'Статистика' };
   const nav = document.createElement('header');
   nav.className = 'ex-head';
   nav.hidden = true;
@@ -31,7 +31,7 @@ function canUseExperimentalCabinet(account){
   };
   const icon = key => '<svg class="ex-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+paths[key]+'</svg>';
   nav.innerHTML = '<div class="ex-bar"><a class="ex-brand" href="index.html" aria-label="Mathh, на главную">mathh<span>.</span></a>'+
-    '<nav aria-label="Разделы экспериментального кабинета">'+Object.entries(sections).map(([k,v])=>'<a href="#/'+k+'">'+icon(k)+v+'</a>').join('')+'</nav></div>'+
+    '<nav aria-label="Разделы экспериментального кабинета">'+Object.entries(sections).map(([k,v])=>'<a href="'+(k==='works'?'works.html':'#/'+k)+'">'+icon(k==='works'?'report':k)+v+'</a>').join('')+'</nav></div>'+
     '<div class="ex-bar ex-account"><button type="button" data-pop="account" aria-expanded="false" aria-controls="exPopover">'+icon('account')+'Преподаватель</button>'+
     '<button type="button" data-pop="options" aria-label="Общие настройки" aria-expanded="false" aria-controls="exPopover">⋯</button></div>'+
     '<div id="exPopover" class="ex-popover" role="region" hidden></div>';
@@ -55,7 +55,7 @@ function canUseExperimentalCabinet(account){
     const account=trigger.dataset.pop==='account';
     pop.setAttribute('aria-label',account?'Аккаунт преподавателя':'Общие настройки');
     pop.innerHTML=account ? '<strong>Преподаватель</strong><p>'+esc(document.getElementById('acctEmail').textContent)+'</p><a href="#/settings">Настройки аккаунта</a><button type="button" data-signout>Выйти</button>' :
-      '<a href="#/student-tools">Таблица учеников</a><a href="#/settings">Настройки кабинета</a><button type="button" data-look>Оформление</button><a href="cabinet.html#/schedule">Обычный кабинет</a>';
+      '<a href="#/student-tools">Таблица учеников</a><a href="#/settings">Настройки кабинета</a><button type="button" data-look>Оформление</button><a href="cabinet.html'+(window.MathhDemo?.active?'?view=classic':'')+'#/schedule">Обычный кабинет</a>';
     pop.hidden=false;
     pop.querySelector('a,button')?.focus({preventScroll:true});
   });
