@@ -7,6 +7,9 @@ import sys
 
 from playwright.sync_api import sync_playwright, expect
 import test_prompt11_board_stage as bs
+from test_prompt14_keypad_everywhere import new_ctx
+from test_prompt_board_solution import add, close_panel, focus_on, open_trainer
+from test_prompt_stage_card_answers import SEED, card, field
 
 bs.t11.PORT = 18987 if "webkit" in sys.argv else 18986
 bs.BASE = bs.t11.BASE = bs.P.BASE = f"http://127.0.0.1:{bs.t11.PORT}"
@@ -163,7 +166,30 @@ def run(browser):
     teacher.wait_for_function("TrainerSession.studentDevices().length >= 2")
     spectator = bs.frame(observer)
     expect(spectator.locator('iframe[title="Временные пометки ученика"]')).to_have_count(0)
+    spectator_marks = spectator.locator('.bd-temporary-marks [data-phase="confirmed"]')
+    expect(spectator_marks).to_have_count(6, timeout=10000)
     capsule.evaluate("e=>e.click()")
+    theme_switch = teacher.locator('#tsNoteTheme')
+    teacher.evaluate("""() => {
+        document.documentElement.dataset.theme = 'dark';
+        localStorage.setItem('boards:paper', '#243244');
+        localStorage.setItem('boards:paper:tasks', 'light');
+        document.documentElement.dataset.boardPaper = '#243244';
+        document.documentElement.style.setProperty('--custom-sheet', '#243244');
+        document.documentElement.dataset.taskTheme = 'light';
+    }""")
+    for participant in (f, spectator):
+        expect(participant.locator("html")).to_have_attribute("data-theme", "dark", timeout=7000)
+        expect(participant.locator("html")).to_have_attribute("data-board-paper", "#243244")
+        expect(participant.locator("html")).to_have_attribute("data-task-theme", "light")
+        assert participant.evaluate("boardPaperColor()") == "#243244"
+    expect(editor.locator("html")).to_have_attribute("data-theme", "dark")
+    theme_switch.click()
+    for participant in (f, spectator):
+        expect(participant.locator("html")).to_have_attribute("data-theme", "light")
+        assert participant.locator("html").get_attribute("data-board-paper") is None
+    theme_switch.click()
+    expect(spectator.locator("html")).to_have_attribute("data-theme", "dark")
     # Последнее сообщение реально отправлено учеником. Даём учителю отозвать
     # право, пока браузер ещё проверяет подпись этой правки.
     teacher.evaluate("""() => {
@@ -181,6 +207,41 @@ def run(browser):
     teacher.evaluate("releaseNotes()")
     expect(pen).to_be_hidden()
     expect(teacher.locator(".bd-temporary-marks img")).to_have_count(6)
+    expect(spectator_marks).to_have_count(6)
+
+    # Второй ученик видит прежние записи и с собственным пером.
+    # Первый восстанавливает новый штрих, даже если его рассылку потеряли.
+    observer_id = spectator.evaluate("TrainerSession.clientId()")
+    grant_observer = teacher.locator(f'#tsDevList [data-device="{observer_id}"] .ts-note-grant')
+    grant_observer.click()
+    observer_editor = spectator.frame_locator('iframe[title="Временные пометки ученика"]')
+    observer_editor.locator('[data-tool="pen"]').click()
+    expect(spectator_marks).to_have_count(6)
+    assert all(mark.is_visible() for mark in spectator_marks.all())
+    teacher.evaluate("""() => {
+        const send = TrainerSession.broadcastEvent;
+        TrainerSession.broadcastEvent = (name, data) => {
+            if (name === 'board_notes_v1' && data.kind === 'visible_mark' && !window.skippedVisibleMark) {
+                window.skippedVisibleMark = true;
+                return;
+            }
+            send(name, data);
+        };
+    }""")
+    area = observer_editor.locator('#boardCv').bounding_box()
+    ox, oy = area["x"] + area["width"] * .43, area["y"] + area["height"] * .37
+    observer.mouse.move(ox, oy)
+    observer.mouse.down()
+    observer.mouse.move(ox + 45, oy + 18, steps=8)
+    observer.mouse.up()
+    first_marks = f.locator('.bd-temporary-marks [data-phase="confirmed"]')
+    expect(first_marks).to_have_count(7, timeout=10000)
+    assert teacher.evaluate("window.skippedVisibleMark") is True
+    observer_editor.locator('#undoBtn').click()
+    expect(first_marks).to_have_count(6)
+    expect(teacher.locator('.bd-temporary-marks [data-phase="confirmed"]')).to_have_count(6)
+    grant_observer.click()
+
     # Обновление доски посреди того же урока возвращает пометки, разрешение выдаётся заново.
     teacher.reload()
     teacher.evaluate(bs.BOOT_JS)
@@ -197,6 +258,7 @@ def run(browser):
 
     teacher.get_by_role("button", name="Очистить временные пометки").click()
     expect(teacher.locator(".bd-temporary-marks img")).to_have_count(0)
+    expect(spectator_marks).to_have_count(0)
     # Сначала закрывается старый редактор, потом открывается чистый.
     previous_editor.wait_for_element_state("hidden", timeout=10000)
     expect(pen).to_be_visible(timeout=10000)
@@ -241,6 +303,7 @@ def run(browser):
         student.mouse.move(x + 30, y + 12, steps=6)
         student.mouse.up()
     expect(teacher.locator('.bd-temporary-marks [data-phase="confirmed"]')).to_have_count(2)
+    expect(spectator_marks).to_have_count(2)
     assert teacher.evaluate("JSON.stringify(B.objects)") == saved
     teacher.locator("#tsEnd").click()
     teacher.locator("#tsEndYes").click()
@@ -257,8 +320,84 @@ def run(browser):
     context.close()
 
 
+def exercise_touch(browser, landscape=False):
+    with new_ctx(browser, has_touch=True, is_mobile=True) as ctx:
+        teacher_size = (900, 440) if landscape else (1100, 800)
+        student_size = (844, 390) if landscape else (390, 844)
+        teacher = bs.P.participant(ctx, "T", *teacher_size)
+        teacher.goto(bs.BASE + "/boards.html?tsnew=RTYXABCD")
+        teacher.wait_for_function("() => TrainerSession.getCode()")
+        teacher.evaluate(bs.BOOT_JS)
+        teacher.evaluate("() => window.boardsBootReady")
+        teacher.evaluate(SEED)
+        # Настоящая карточка №12 с формулой перевода градусов Фаренгейта.
+        open_trainer(teacher, "oge12", "oge12.html",
+                     "__trainerCatalog.openAt('f1',0); curTask=task_f1(-25); renderCurrentTask()")
+        ident = add(teacher)[0]["id"]
+        close_panel(teacher)
+        focus_on(teacher, ident)
+
+        student = bs.P.participant(ctx, "S", *student_size)
+        student.goto(bs.BASE + "/boards.html?s=" + teacher.evaluate("TrainerSession.getCode()"))
+        viewer = bs.t11.wait_stage(student)
+        answer = field(viewer, ident)
+        expect(answer).to_be_editable(timeout=15000)
+        answer.tap()
+        pad = viewer.locator("#bdAnsPad")
+        expect(pad).to_be_visible()
+        if landscape:
+            viewer.wait_for_function("document.getElementById('bdAnsPad')?.hasAttribute('data-fit')")
+        keys = pad.locator(".bap-actions [data-k]")
+        expect(keys).to_have_count(2)
+        assert keys.evaluate_all("""buttons => buttons.every(button => {
+            const bounds = button.getBoundingClientRect();
+            const text = document.createRange();
+            text.selectNodeContents(button);
+            return [...text.getClientRects()].every(r => r.left >= bounds.left - 1 &&
+                r.right <= bounds.right + 1 && r.top >= bounds.top - 1 && r.bottom <= bounds.bottom + 1);
+        })"""), "Подпись клавиши выходит за её границы"
+        pad.locator('[data-k="-"]').tap()
+        pad.locator('[data-k="2"]').tap()
+        expect(field(teacher, ident)).to_have_value("-2")
+        # Выдача инструментов снимает фокус, возвращение сохраняет ввод.
+        teacher.locator(".ts-share-btn").evaluate("e => e.click()")
+        grant = teacher.locator(".ts-note-grant").first
+        expect(grant).to_be_enabled(timeout=15000)
+        grant.click()
+        writing = viewer.frame_locator('iframe[title="Временные пометки ученика"]')
+        expect(writing.locator('[data-tool="pen"]')).to_be_visible(timeout=15000)
+        mode = viewer.locator("#bdNoteMode")
+        for tool in ("select", "hand"):
+            writing.locator(f'[data-tool="{tool}"]').tap()
+            expect(answer).to_be_editable()
+            answer.tap()
+            expect(pad).to_be_visible()
+            expect(answer).to_have_value("-2")
+            expect(mode.get_by_role("button", name="Ответы")).to_have_attribute("aria-pressed", "true")
+            mode.get_by_role("button", name="Пометки").tap()
+            expect(writing.locator(f'[data-tool="{tool}"]')).to_be_visible()
+        mode.get_by_role("button", name="Ответы").tap()
+        expect(writing.locator('[data-tool="pen"]')).not_to_be_visible()
+        answer.tap()
+        # Нажатие по центру поля ставит курсор внутрь текста в WebKit.
+        answer.evaluate("e => e.setSelectionRange(e.value.length, e.value.length)")
+        pad.locator('[data-k="5"]').tap()
+        expect(field(teacher, ident)).to_have_value("-25")
+        pad.locator('[data-k="check"]').tap()
+        expect(card(teacher, ident).locator(".bd-task-in.good")).to_have_value("-25")
+        expect(card(viewer, ident).locator(".bd-task-in.good")).to_have_value("-25")
+        mode.get_by_role("button", name="Пометки").tap()
+        expect(writing.locator('[data-tool="pen"]')).to_be_visible()
+        grant.click()
+        expect(mode).not_to_be_visible()
+
+
 if __name__ == "__main__":
     with bs.t11.local_server(), sync_playwright() as pw:
         with getattr(pw, sys.argv[1] if len(sys.argv) > 1 else "chromium").launch() as browser:
             run(browser)
+            print("Пометки и тема в трёх окнах — готовы", flush=True)
+            exercise_touch(browser)
+            exercise_touch(browser, landscape=True)
+            print("Переход к ответу и подписи клавиш в двух ориентациях — готовы", flush=True)
     print("готово")

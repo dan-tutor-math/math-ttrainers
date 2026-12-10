@@ -362,7 +362,8 @@
 
     const isColor = value => /^#[0-9a-f]{6}$/i.test(value);
     function syncTaskMode() {
-      const mode = read(taskModeKey) || window.MathhLinkedTheme.paperMode(root);
+      const linked = window.mathhLinkedAppearance?.board;
+      const mode = (linked ? linked.taskMode : read(taskModeKey)) || window.MathhLinkedTheme.paperMode(root);
       if (root.dataset.taskTheme !== mode) root.dataset.taskTheme = mode;
       taskMode.setValue(mode);
     }
@@ -407,6 +408,8 @@
     }
 
     function sync() {
+      const linked = window.mathhLinkedAppearance?.board;
+      if (linked) { show(linked.paper || 'auto'); return; }
       const saved = read(paperKey);
       const remembered = read(customPaperKey);
       lastColor = isColor(remembered) ? remembered : null;
@@ -432,6 +435,7 @@
       window.addEventListener('mathh:theme-profile', sync);
       systemTheme.addEventListener('change', sync);
     }
+    window.addEventListener('mathh:board-session-appearance', sync);
     sync();
     return sync;
   }

@@ -1,10 +1,17 @@
-/* Временные записи в совместной сессии. Редактор ученика живёт в изолированном
-   документе; у учителя поверх холста только изображения, без объектов в его B. */
+/* Временные записи в совместной сессии. Редактор ученика живёт отдельно,
+   учитель показывает остальным только принятые изображения пометок. */
 (() => {
   'use strict';
   const ts = window.TrainerSession;
   if (!ts?.clientId || !window.isSecureContext || !crypto.subtle || !crypto.randomUUID) return;
   const viewer = !!window.__boardViewer;
+  const root = document.documentElement;
+  const saved = (key) => { try { return localStorage.getItem(key); } catch { return null; } };
+  const personalPaper = saved('boards:paper') || root.dataset.boardPaper;
+  const personalTaskTheme = saved('boards:paper:tasks') || root.dataset.taskTheme;
+  const personalAccent = window.MathhAccent?.get();
+  const personalMode = saved('theme');
+  let followAppearance = true, appearanceKey = '', appearance = null;
   const event = 'board_notes_v1';
   const token = () => crypto.randomUUID();
   let context = '',
@@ -36,6 +43,8 @@
     lastHello = 0;
   const incarnation = token();
   let teacherPage = '', clearedScope = '';
+  let visibleRevision = 0, receivedRevision = null, announcedRevision = null, pageRequestAt = 0;
+  let receivedPage = null;
   const bytes = (data) =>
     new TextEncoder().encode(JSON.stringify([data.scope, data.lease, data.kind, data.seq, data.mark]));
   const encode = (buf) => btoa(String.fromCharCode(...new Uint8Array(buf)));
@@ -92,9 +101,21 @@
       if (on) place();
       editor.port.postMessage({ editable: on });
     }
-    window.BoardSessionAnswers?.pause(on);
+    updateAnswerAccess();
     updateSurface();
   }
+  function updateAnswerAccess() {
+    const through = writing && !!editor?.answerPointer;
+    root.classList.toggle('bd-note-answer-hit', through);
+    window.BoardSessionAnswers?.pause(writing && !through);
+  }
+  if (viewer) document.addEventListener('pointerdown', (ev) => {
+    if (!writing || !editor?.answerPointer || ev.button !== 0 ||
+        !ev.target.closest?.('#bdTaskLayer .bd-task-in:not([readonly])')) return;
+    // input остаётся целью настоящего касания, поэтому браузер может открыть клавиатуру.
+    writeOnOpen = false;
+    setWriting(false);
+  }, true);
   function message(text) {
     if (notice.textContent !== text) notice.textContent = text;
     notice.hidden = !text;
@@ -111,11 +132,29 @@
   surface.append(scene);
   const boardId = () => (boardActive && B && B.kind !== 'deck' ? B.id : '');
   const send = (data) => ts.broadcastEvent(event, data);
+  const markKey = (author, id) => author + '/' + id;
+  let displaySync;
+  const style = document.createElement('style');
+  style.textContent = `
+    .bd-temporary-marks[data-writing] [data-local-mark]{visibility:hidden;}
+    html.bd-note-answer-hit #bdTaskLayer{z-index:9;}
+    .ts-note-theme{display:flex;align-items:center;gap:8px;min-height:36px;font-size:12px;cursor:pointer;touch-action:manipulation;}
+    .ts-note-theme[hidden]{display:none;}
+    .ts-note-theme input{position:absolute;opacity:0;}
+    .ts-note-theme-track{width:34px;height:20px;flex:none;border-radius:20px;background:var(--ts-bd,rgba(130,140,155,.45));position:relative;}
+    .ts-note-theme-track::after{content:'';position:absolute;left:2px;top:2px;width:16px;height:16px;border-radius:50%;background:#fff;}
+    .ts-note-theme input:checked + .ts-note-theme-track{background:var(--ink,#2f6fed);}
+    .ts-note-theme input:checked + .ts-note-theme-track::after{left:16px;}
+    .ts-note-theme input:focus-visible + .ts-note-theme-track{outline:2px solid currentColor;outline-offset:2px;}
+  `;
+  document.head.append(style);
   function updateSurface() {
-    const boardVisible = !!boardId() && (!viewer || document.documentElement.classList.contains('bd-viewer-on'));
+    const boardVisible = !!boardId() && (!viewer || (root.classList.contains('bd-viewer-on') &&
+      (displaySync === undefined || displaySync === window.bdAnswerStageContext?.()?.sync)));
     if (editor) editor.frame.hidden = !boardVisible || !writing || writer !== ts.clientId();
     mode.hidden = !boardVisible || !editor?.ready || writer !== ts.clientId();
-    surface.hidden = !boardVisible || !scene.childElementCount || (viewer && !!editor && !editor.frame.hidden);
+    surface.toggleAttribute('data-writing', !!editor && !editor.frame.hidden);
+    surface.hidden = !boardVisible || !scene.childElementCount;
   }
 
   function marks() {
@@ -144,8 +183,12 @@
     node.style.width = mark.w + 'px';
     node.style.height = mark.h + 'px';
     node.style.zIndex = mark.order;
-    node.src = mark.src;
-    if (!transient) node.note = mark;
+    if (node.getAttribute('src') !== mark.src) node.src = mark.src;
+    if (!transient) {
+      node.note = mark;
+      node.toggleAttribute('data-local-mark', viewer && key === markKey(ts.clientId(), mark.id) &&
+        (pending.has(mark.id) || models.get(scope)?.has(mark.id)));
+    }
   }
   // Только при уходе с доски: во время письма ни диск, ни sessionStorage не используются.
   // В этот ключ не входят права писать, черновик жеста или содержимое самой доски.
@@ -189,7 +232,9 @@
       for (const [id, entries] of data.models) models.set(id, new Map(entries));
       for (const [id, entries] of data.pages) {
         context = id;
-        for (const [key, mark] of entries) if (validMark(mark) && !mark.remove) display(mark, key);
+        for (const [key, mark] of entries) {
+          if (validMark(mark) && !mark.remove) display(mark, viewer && key === mark.id ? markKey(ts.clientId(), key) : key);
+        }
       }
       scene.replaceChildren();
       context = '';
@@ -223,6 +268,98 @@
     } catch {
       return false;
     }
+  }
+  function validKey(key, mark) {
+    return typeof key === 'string' && key.length <= 180 && key.endsWith('/' + mark.id);
+  }
+  const themeMode = mode => mode === 'light' || mode === 'dark';
+  const themePaper = paper => typeof paper === 'string' && (themeMode(paper) || /^#[0-9a-f]{6}$/i.test(paper)) ? paper : '';
+  function applyPaper(paper, taskMode) {
+    if (paper) root.dataset.boardPaper = paper;
+    else delete root.dataset.boardPaper;
+    if (paper?.startsWith('#')) {
+      root.style.setProperty('--custom-sheet', paper);
+      const light = window.MathhLinkedTheme?.paperMode(root) === 'light';
+      root.style.setProperty('--custom-sheet-pencil', light ? 'var(--pencil-light)' : 'var(--pencil-dark)');
+    }
+    if (themeMode(taskMode)) root.dataset.taskTheme = taskMode;
+    else delete root.dataset.taskTheme;
+  }
+  function applyAppearance(source) {
+    const prefs = source && themeMode(source.mode) ? { ...source, paper: themePaper(source.paper) } : {
+      mode: themeMode(personalMode) ? personalMode : 'system',
+      taskMode: personalTaskTheme, paper: themePaper(personalPaper), accent: personalAccent,
+    };
+    const key = JSON.stringify(prefs);
+    if (key === appearanceKey) return;
+    appearance = prefs;
+    appearanceKey = key;
+    window.MathhLinkedTheme?.apply(document, prefs);
+    if (window.mathhLinkedAppearance) window.mathhLinkedAppearance.board = { paper: prefs.paper, taskMode: prefs.taskMode };
+    applyPaper(prefs.paper, prefs.taskMode);
+    window.dispatchEvent(new Event('mathh:board-session-appearance'));
+    if (editor?.ready) editor.port.postMessage({ appearance: prefs });
+  }
+  function resetVisible() {
+    receivedRevision = null;
+    announcedRevision = null;
+    receivedPage = null;
+    pageRequestAt = 0;
+  }
+  function sendVisiblePage(data, to) {
+    if (data.page !== incarnation || data.scope !== scope || !context || boardId() !== context ||
+        !ts.studentDevices().some(device => device.uid === to) || ts.socketBacklog() > 40000) return;
+    const sheet = marks();
+    const start = data.rev === visibleRevision && Number.isSafeInteger(data.offset) &&
+      data.offset >= 0 && data.offset < sheet.size ? data.offset : 0;
+    const entries = [];
+    let index = 0, size = 0;
+    for (const [key, node] of sheet) {
+      if (index++ < start) continue;
+      const entrySize = node.note.src.length + key.length + 180;
+      // Поздний вход дозапрашивает пометки небольшими порциями.
+      if (size + entrySize > 44000 || entries.length >= 20) break;
+      entries.push([key, node.note]);
+      size += entrySize;
+    }
+    const end = start + entries.length;
+    send({ kind: 'visible_page', to, page: incarnation, scope, rev: visibleRevision,
+      offset: start, next: end < sheet.size ? end : null, entries });
+  }
+  function requestVisiblePage() {
+    if (!scope || !teacherPage || !boardId() || announcedRevision === null || receivedRevision === announcedRevision ||
+        ts.getConnState() !== 'online' || Date.now() < pageRequestAt) return;
+    pageRequestAt = Date.now() + 1300;
+    send({ kind: 'visible_ask', page: teacherPage, scope,
+      rev: receivedPage?.rev ?? null, offset: receivedPage?.offset ?? 0 });
+  }
+  function receiveVisiblePage(data) {
+    if (data.to !== ts.clientId() || !Number.isSafeInteger(data.rev) ||
+        data.rev < announcedRevision || data.rev === receivedRevision || !Array.isArray(data.entries)) return;
+    if (data.offset === 0 && receivedPage?.rev !== data.rev) {
+      receivedPage = { rev: data.rev, offset: 0, marks: new Map() };
+    }
+    if (!receivedPage || receivedPage.rev !== data.rev || receivedPage.offset !== data.offset) return;
+    for (const entry of data.entries) {
+      if (!Array.isArray(entry)) continue;
+      const [key, mark] = entry;
+      if (validMark(mark) && !mark.remove && validKey(key, mark)) receivedPage.marks.set(key, mark);
+    }
+    announcedRevision = data.rev;
+    if (data.next !== null) {
+      receivedPage.offset = data.next;
+      pageRequestAt = 0;
+      return;
+    }
+    const incoming = receivedPage.marks;
+    for (const [key, node] of marks()) {
+      if (!incoming.has(key)) display({ id: node.note.id, remove: true }, key);
+    }
+    for (const [key, mark] of incoming) display(mark, key);
+    receivedRevision = data.rev;
+    receivedPage = null;
+    place();
+    updateSurface();
   }
   function place() {
     if ((!editor && !scene.childElementCount) || !boardId()) return;
@@ -269,6 +406,7 @@
     doc.head.prepend(policy);
     for (const file of [
       'board-note-editor.js',
+      'mathh-accent.js',
       'mathh-linked-theme.js',
       'katex-0.18.5.js',
       'subjects-catalog.js',
@@ -317,6 +455,7 @@
     const html = await template;
     if (scope !== activeScope || writer !== ts.clientId() || editor) return;
     const frame = document.createElement('iframe');
+    frame.className = 'bd-notes-editor';
     frame.title = 'Временные пометки ученика';
     frame.setAttribute('sandbox', 'allow-scripts');
     frame.style.cssText = 'position:fixed;border:0;background:transparent;z-index:8';
@@ -335,6 +474,7 @@
         current.ready = true;
         clearTimeout(current.timer);
         message('');
+        if (appearance) current.port.postMessage({ appearance });
         if (models.has(scope)) {
           const restored = [...models.get(scope).values()]
             .sort((a, b) => a.order - b.order)
@@ -344,6 +484,9 @@
         lastView = '';
         place();
         setWriting(writer === ts.clientId() && writeOnOpen);
+      } else if (typeof data.answerPointer === 'boolean') {
+        current.answerPointer = data.answerPointer;
+        updateAnswerAccess();
       } else if (writer === ts.clientId() && writing && data.preview && validMark(data.preview)) {
         if (ts.socketBacklog() < 32000) void transmit('preview', data.preview, ++sequence);
       } else if (writer === ts.clientId() && validMark(data.mark)) {
@@ -360,7 +503,7 @@
       { once: true }
     );
     frame.srcdoc = html;
-    document.body.append(frame);
+    screenBoard.append(frame);
     lastView = '';
     place();
   }
@@ -398,9 +541,12 @@
   }
   function announce() {
     if (!ts.isLeader() || !ts.getCode()) return;
-    if (!writer && !lastAnnouncement && !document.querySelector('.ts-share-pop.open')) return;
+    if (!ts.hasViewers() && !lastAnnouncement && !document.querySelector('.ts-share-pop.open')) return;
     lastAnnouncement = Date.now();
-    send({ kind: 'control', page: incarnation, scope, clearedScope, lease, writer, seq: ++serial });
+    send({ kind: 'control', page: incarnation, scope, clearedScope, lease, writer, seq: ++serial,
+      rev: visibleRevision, sync: window.bdAnswerStageContext?.()?.sync ?? null,
+      appearance: followAppearance && boardId()
+        ? { ...linkedTrainerTheme(), paper: root.dataset.boardPaper || '' } : null });
   }
   function grant(uid) {
     if (!boardId() || !ts.isLeader()) return;
@@ -437,6 +583,21 @@
     }
     const list = document.querySelector('#tsDevList');
     if (!list) return;
+    let theme = document.getElementById('tsNoteTheme');
+    if (!theme) {
+      theme = document.createElement('label');
+      theme.id = 'tsNoteTheme';
+      theme.className = 'ts-note-theme';
+      theme.innerHTML = '<input type="checkbox" role="switch"><span class="ts-note-theme-track" aria-hidden="true"></span>Оформление учителя';
+      theme.firstElementChild.onchange = (e) => {
+        followAppearance = e.target.checked;
+        try { sessionStorage.setItem('tsBoardNotes:appearance:' + ts.getCode(), String(followAppearance)); } catch {}
+        announce();
+      };
+      list.after(theme);
+    }
+    theme.hidden = !active;
+    theme.firstElementChild.checked = followAppearance;
     let clear = document.getElementById('tsNoteClear');
     if (!clear) {
       clear = document.createElement('button');
@@ -469,6 +630,10 @@
   ts.onEvent(event, async (data, from) => {
     if (!data || !from) return;
     if (!viewer && ts.isLeader()) {
+      if (data.kind === 'visible_ask') {
+        sendVisiblePage(data, from);
+        return;
+      }
       if (data.kind === 'ask') {
         announce();
         return;
@@ -523,10 +688,12 @@
       )
         return;
       if (data.kind === 'preview') {
-        if (data.mark.remove || versions.has(from + '/' + data.mark.id)) return;
+        const key = markKey(from, data.mark.id);
+        if (data.mark.remove || versions.has(key)) return;
         display(data.mark, '', true);
         previewUntil = Date.now() + 1000;
         place();
+        if (ts.socketBacklog() < 32000) send({ kind: 'visible_preview', page: incarnation, scope, lease, key, mark: data.mark });
         return;
       }
       if (!Number.isSafeInteger(data.seq) || data.seq <= 0) return;
@@ -534,11 +701,15 @@
         preview.remove();
         preview = null;
       }
-      const key = from + '/' + data.mark.id;
+      const key = markKey(from, data.mark.id);
       if (data.seq > (versions.get(key) || 0)) {
         versions.set(key, data.seq);
         display(data.mark, key);
         place();
+        visibleRevision++;
+        if (ts.socketBacklog() < 40000) {
+          send({ kind: 'visible_mark', page: incarnation, scope, key, mark: data.mark, rev: visibleRevision });
+        }
       }
       send({ kind: 'ack', to: from, scope, lease, id: data.mark.id, seq: data.seq });
       return;
@@ -557,9 +728,31 @@
       const confirmed = models.get(scope);
       if (item.mark.remove) confirmed.delete(data.id);
       else confirmed.set(data.id, { object: item.object, order: item.mark.order });
-      display(item.mark, data.id);
+      display(item.mark, markKey(ts.clientId(), data.id));
       pending.delete(data.id);
       return;
+    }
+    if (from === host && data.page === teacherPage && scope && data.scope === scope) {
+      if (data.kind === 'visible_page') { receiveVisiblePage(data); return; }
+      if (data.kind === 'visible_mark' && Number.isSafeInteger(data.rev) && data.rev > (receivedRevision ?? -1) &&
+          data.rev >= announcedRevision && validMark(data.mark) && validKey(data.key, data.mark)) {
+        announcedRevision = data.rev;
+        if (receivedRevision !== null && data.rev === receivedRevision + 1) receivedRevision = data.rev;
+        preview?.remove();
+        preview = null;
+        display(data.mark, data.key);
+        place();
+        updateSurface();
+        return;
+      }
+      if (data.kind === 'visible_preview' && data.lease === lease && writer && writer !== ts.clientId() &&
+          validMark(data.mark) && !data.mark.remove && validKey(data.key, data.mark) && !marks().has(data.key)) {
+        display(data.mark, '', true);
+        previewUntil = Date.now() + 1000;
+        place();
+        updateSurface();
+        return;
+      }
     }
     if (
       data.kind !== 'control' ||
@@ -572,10 +765,14 @@
     if (typeof data.page !== 'string') return;
     if (host === from && teacherPage === data.page && data.seq <= serial) return;
     if (host === from && teacherPage !== data.page && Date.now() - lastControl < 6500) return;
+    if (host !== from || teacherPage !== data.page || scope !== data.scope) resetVisible();
     teacherPage = data.page;
     lastControl = Date.now();
     host = from;
     serial = data.seq;
+    if (Number.isSafeInteger(data.rev)) announcedRevision = Math.max(announcedRevision ?? 0, data.rev);
+    displaySync = 'sync' in data ? data.sync : undefined;
+    if ('appearance' in data) applyAppearance(data.appearance);
     if (Date.now() - lastHello > 2500) {
       lastHello = Date.now();
       hello().catch(() => message('Не удалось подготовить временные пометки.'));
@@ -590,7 +787,11 @@
       context = data.scope;
       scene.replaceChildren(...(sheets.get(context)?.values() || []));
     }
-    if (lease !== data.lease) pending.clear();
+    if (lease !== data.lease) {
+      pending.clear();
+      preview?.remove();
+      preview = null;
+    }
     scope = data.scope;
     lease = data.lease;
     writer = data.writer;
@@ -609,6 +810,17 @@
     const code = ts.getCode();
     if (lastCode !== code) {
       lastCode = code;
+      try { followAppearance = sessionStorage.getItem('tsBoardNotes:appearance:' + code) !== 'false'; } catch {}
+      if (viewer && appearance) {
+        window.MathhLinkedTheme?.clear(document);
+        applyPaper(themePaper(personalPaper), personalTaskTheme);
+        window.dispatchEvent(new Event('mathh:board-session-appearance'));
+        appearance = null;
+        appearanceKey = '';
+      }
+      resetVisible();
+      visibleRevision = 0;
+      displaySync = undefined;
       writeOnOpen = true;
       writer = '';
       context = '';
@@ -643,6 +855,7 @@
           send({ kind: 'ask' });
         }
       }
+      requestVisiblePage();
       pump();
     } else if (ts.isLeader()) {
       selectBoard(boardId());
@@ -652,17 +865,17 @@
         versions.clear();
         announce();
       }
-      if (preview && Date.now() > previewUntil) {
-        preview.remove();
-        preview = null;
-      }
       if (
-        (writer || document.querySelector('.ts-share-pop.open')) &&
+        (context || document.querySelector('.ts-share-pop.open')) &&
         Date.now() - lastAnnouncement > 1800 &&
         ts.hasViewers()
       )
         announce();
       buttons();
+    }
+    if (preview && Date.now() > previewUntil) {
+      preview.remove();
+      preview = null;
     }
     updateSurface();
     if (!renderLoop && (editor || scene.childElementCount)) renderLoop = requestAnimationFrame(paint);

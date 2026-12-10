@@ -672,8 +672,9 @@
     st.textContent = `
       /* На сцене можно нажимать только разрешённые элементы карточек. */
       html.bd-viewer #screenList{display:none!important;}
-      html.bd-viewer #screenBoard > *:not(#boardCv):not(#deckDepth):not(#bdTaskLayer):not(#bdViewerWait):not(#bdRefToggle):not(#bdRefPanel){display:none!important;}
+      html.bd-viewer #screenBoard > *:not(#boardCv):not(#deckDepth):not(#bdTaskLayer):not(#bdViewerWait):not(#bdRefToggle):not(#bdRefPanel):not(.bd-notes-editor){display:none!important;}
       html.bd-viewer #screenBoard, html.bd-viewer #screenBoard *{pointer-events:none!important;}
+      html.bd-viewer #screenBoard > .bd-notes-editor{pointer-events:auto!important;}
       html.bd-viewer.bd-session-answering #screenBoard #bdTaskLayer :is(.bd-task-in:not([readonly]),.bd-task-btn:not(:disabled),.bd-task-opt:not(:disabled)){pointer-events:auto!important;}
       @media(pointer:coarse){html.bd-viewer.bd-session-answering #bdTaskLayer .bd-task-in[inputmode="text"]{font-size:max(16px,1em);}}
       /* справочные материалы учителя: кнопка в углу ученику видна и
@@ -917,7 +918,7 @@
     let view = null;
 
     function applySettings(s) {
-      window.MathhAccent?.preview?.(s?.accent);
+      if (!window.mathhLinkedAppearance) window.MathhAccent?.preview?.(s?.accent);
       if (!s) return;
       ['cellSize', 'sheetCols', 'sheetRows', 'pageOrder', 'gridColor', 'showPageNumbers'].forEach((k) => {
         if (s[k] !== undefined) VB[k] = s[k];

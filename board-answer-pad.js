@@ -68,12 +68,14 @@
     #bdAnsPad[data-fit] [data-k]{height:var(--fit-key-height,36px);padding:0 2px;}
     #bdAnsPad[data-fit] .bap-extra{grid-area:auto!important;order:1;}
     #bdAnsPad[data-fit] .bap-long{grid-column:span 2!important;font-size:12px;}
-    #bdAnsPad[data-fit] .bap-actions{display:grid;grid-column:1/-1;order:2;gap:3px;
+    #bdAnsPad[data-fit] .bap-actions{display:grid;grid-column:1/-1;order:2;gap:3px;container-type:inline-size;
       grid-template-columns:minmax(0,2fr) minmax(0,3fr);}
     #bdAnsPad[data-fit][data-stack-actions] .bap-actions{grid-template-columns:1fr;}
-    #bdAnsPad[data-fit] .bap-actions [data-k]{grid-area:auto!important;}
+    #bdAnsPad[data-fit] .bap-actions [data-k]{grid-area:auto!important;display:grid;place-items:center;
+      min-height:28px;padding-block:2px;white-space:normal;overflow-wrap:anywhere;line-height:1.05;}
+    #bdAnsPad[data-fit] .bap-actions .go{font-size:clamp(10px,7cqw,14px);}
     #bdAnsPad[data-fit] .bap-actions .bap-mode{grid-column:1/-1!important;}
-    #bdAnsPad[data-fit] .bap-device{font-size:12px;line-height:1.05;}
+    #bdAnsPad[data-fit] .bap-actions .bap-device{font-size:clamp(10px,7cqw,12px);}
     #bdAnsPad[data-fit="wide"] [data-k]:not(.bap-extra):not(.go):not(.bap-device){grid-area:auto!important;}
     @media (prefers-reduced-motion:no-preference){
       #bdAnsPad.open{animation:bap-open 135ms ease-out;transform-origin:center top;}
@@ -480,7 +482,11 @@
       pad.style.setProperty('--fit-cols', cols);
       const actionRows = getComputedStyle(grid.querySelector('.bap-actions')).gridTemplateRows.split(' ').length;
       const rows = getComputedStyle(grid).gridTemplateRows.split(' ').length + actionRows - 1;
-      const keyHeight = Math.floor((availableHeight - slotHeight - 12 - (rows - 1) * 3) / rows);
+      const heightForButtons = availableHeight - slotHeight - 12 - (rows - 1) * 3;
+      const naturalHeight = heightForButtons / rows;
+      // Подпись системной клавиатуры нередко занимает две строки.
+      const keyHeight = Math.floor(naturalHeight >= 28 ? naturalHeight
+        : (heightForButtons - actionRows * 28) / Math.max(1, rows - actionRows));
       pad.style.setProperty('--fit-key-height', Math.min(42, Math.max(18, keyHeight)) + 'px');
     }
     if (pad.dataset.side !== side) pad.dataset.side = side;

@@ -21,7 +21,14 @@
     editable = false,
     previousRev = -1;
   const previous = new Map();
-  let lastPen = '';
+  let lastPen = '', answerPointer = false;
+  function updateAnswerPointer() {
+    const allowed = editable && (tool === 'hand' || tool === 'select') &&
+      !document.querySelector('.s3d.open, #imgModalBackdrop.open, #pdfModalBackdrop.open');
+    if (allowed === answerPointer) return;
+    answerPointer = allowed;
+    port.postMessage({ answerPointer });
+  }
   function bitmap(obj, order) {
     if (obj.type === 'image' && !getImg(obj.src)?.naturalWidth) return null;
     const b = objectBBox(obj);
@@ -97,6 +104,10 @@
       if (screen) renderOverlay(c, v, rd);
     };
     setInterval(changes, 120);
+    setInterval(updateAnswerPointer, 120);
+    for (const event of ['click', 'keydown']) {
+      document.addEventListener(event, () => queueMicrotask(updateAnswerPointer), true);
+    }
     port.onmessage = ({ data }) => {
       if (Array.isArray(data.restore)) {
         B.objects = data.restore;
@@ -111,6 +122,18 @@
         const center = visibleCenterPx();
         window.boardsSetGuidedView({ x: x + center.x / zoom, y: y + center.y / zoom, zoom });
       }
+      if (data.appearance) {
+        const root = document.documentElement;
+        const paper = data.appearance.paper;
+        if (paper) root.dataset.boardPaper = paper;
+        else delete root.dataset.boardPaper;
+        if (/^#[0-9a-f]{6}$/i.test(paper || '')) {
+          root.style.setProperty('--custom-sheet', paper);
+          const light = window.MathhLinkedTheme?.paperMode(root) === 'light';
+          root.style.setProperty('--custom-sheet-pencil', light ? 'var(--pencil-light)' : 'var(--pencil-dark)');
+        }
+        window.MathhLinkedTheme?.apply(document, data.appearance);
+      }
       if ('editable' in data) {
         // Режим можно сменить сразу после штриха, до очередного опроса холста.
         if (!data.editable) changes();
@@ -121,6 +144,7 @@
         }
         document.documentElement.classList.toggle('writing', editable);
         setBoardAccess(editable ? 'full' : 'view');
+        updateAnswerPointer();
       }
     };
     port.postMessage({ ready: true });
