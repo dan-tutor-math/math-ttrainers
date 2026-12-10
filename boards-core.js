@@ -3452,6 +3452,8 @@ let multiSelectIds = [];     // групповое выделение рамко
    вставил на любой другой, хоть завтра, хоть в соседней вкладке. */
 let clipboardObjs = null;    // что скопировано (в памяти — для мгновенной вставки)
 let clipboardFrom = '';      // с какой доски скопировано — показываем в подсказке
+let clipboardBoardId = null;
+let clipboardCut = false;
 const CLIP_KEY = 'clipboard';               // ключ в IndexedDB
 const CLIP_PING = 'boardsClipboardPing';    // как соседние вкладки узнают об изменении
 
@@ -3468,13 +3470,15 @@ function updatePasteUI(){
     ? `Вставить ${n} ${word}` + (clipboardFrom ? ` с доски «${clipboardFrom}»` : '')
     : 'Вставить';
 }
-function setClipboard(objs, fromName){
+function setClipboard(objs, fromName, cut = false){
   clipboardObjs = objs.map(o => JSON.parse(JSON.stringify(o)));
   clipboardFrom = fromName || '';
+  clipboardBoardId = B?.id ?? null;
+  clipboardCut = cut;
   updatePasteUI();
   // сохраняем рядом с досками; если вдруг не вышло (переполнение и т.п.) —
   // в этой вкладке буфер всё равно работает, просто не переживёт перезагрузку
-  idbPut(CLIP_KEY, { objects: clipboardObjs, from: clipboardFrom, at: nowTs() })
+  idbPut(CLIP_KEY, { objects: clipboardObjs, from: clipboardFrom, boardId: clipboardBoardId, cut, at: nowTs() })
     .then(() => { try { localStorage.setItem(CLIP_PING, String(Date.now())); } catch (e) {} })
     .catch(() => {});
 }
@@ -3483,6 +3487,8 @@ function loadClipboard(){
     if (saved && Array.isArray(saved.objects) && saved.objects.length){
       clipboardObjs = saved.objects;
       clipboardFrom = saved.from || '';
+      clipboardBoardId = saved.boardId ?? null;
+      clipboardCut = saved.cut === true;
     }
     updatePasteUI();
   }).catch(() => {});
@@ -13066,7 +13072,7 @@ document.addEventListener('keydown', (e) => {
   }
   if ((e.ctrlKey||e.metaKey) && e.key.toLowerCase()==='x'){
     const sel = getSelectedObjects();
-    if (sel.length){ e.preventDefault(); setClipboard(sel, B && B.name); deleteSelected(); }
+    if (sel.length){ e.preventDefault(); setClipboard(sel, B && B.name, true); deleteSelected(); }
     return;
   }
   if (e.key === 'Escape'){
@@ -13178,7 +13184,7 @@ document.getElementById('bdCtxMenu').addEventListener('click', (e) => {
   } else if (act === 'copy'){
     if (sel.length) setClipboard(sel, B && B.name);
   } else if (act === 'cut'){
-    if (sel.length){ setClipboard(sel, B && B.name); deleteSelected(); }
+    if (sel.length){ setClipboard(sel, B && B.name, true); deleteSelected(); }
   } else if (act === 'paste'){
     pasteClipboard({ x: e.clientX, y: e.clientY });
   } else if (act === 'savelib'){
@@ -13258,6 +13264,9 @@ function pasteClipboard(clientPt){
   // чтобы новая копия была видна поверх исходника, а не легла точно на него
   if (Math.abs(dx) < 1 && Math.abs(dy) < 1){ const off=(B.cellSize||20)/2; dx+=off; dy+=off; }
   const newIds = [];
+  const addedTasks = [];
+  // В старом буфере нет ID исходной доски. Для него безопаснее начать с пустого ответа.
+  const freshCopy = !clipboardCut && (clipboardBoardId === null || clipboardBoardId !== B.id);
   clipboardObjs.forEach(src => {
     const obj = JSON.parse(JSON.stringify(src));
     obj.id = uid();
@@ -13267,6 +13276,12 @@ function pasteClipboard(clientPt){
     // и не часть стопки заданий (промпт №13 «раскладка заданий»): иначе копия
     // заняла бы чужое место в раскладке столбиков
     delete obj.stack;
+    if (freshCopy && (obj.task || obj.gen || obj.tkey)){
+      if (obj.task) delete obj.task.st;
+      if (obj.sol) obj.sol.open = false;
+      obj.addedAt = Date.now();
+      addedTasks.push(obj);
+    }
     B.objects.push(obj);
     newIds.push(obj.id);
   });
@@ -13282,6 +13297,7 @@ function pasteClipboard(clientPt){
   // иначе «рука» потащила бы её только после двойного клика
   if (hasImage && newIds.length === 1) armedHandId = newIds[0];
   saveDB(); scheduleRedraw(); updateContextMenu();
+  if (window.BoardMemory) addedTasks.forEach(o => BoardMemory.taskAdded(o));
 }
 document.getElementById('bdCtxZoomIn').addEventListener('click', () => setZoom(cam.zoom*1.25, cam.x+cssW/2/cam.zoom, cam.y+cssH/2/cam.zoom, cssW/2, cssH/2));
 document.getElementById('bdCtxZoomOut').addEventListener('click', () => setZoom(cam.zoom/1.25, cam.x+cssW/2/cam.zoom, cam.y+cssH/2/cam.zoom, cssW/2, cssH/2));
