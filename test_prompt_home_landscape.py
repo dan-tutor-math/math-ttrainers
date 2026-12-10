@@ -31,7 +31,10 @@ def rgba(element, property_name="background-color"):
 def glass(element, maximum_alpha):
     expect(element).to_be_visible()
     opacity = rgba(element)[3] / 255
-    assert 0 < opacity <= maximum_alpha, (element, opacity)
+    if maximum_alpha == 0:
+        assert opacity == 0, (element, opacity)
+    else:
+        assert 0 < opacity <= maximum_alpha, (element, opacity)
     expect(element).to_have_css("backdrop-filter", "none")
 
 
@@ -290,8 +293,10 @@ def check_subject_switches(browser, base):
 
 def check_transparency(page):
     slider = page.get_by_role('slider', name='Прозрачность стекла')
+    blur_slider = page.get_by_role('slider', name='Размытие фона')
     expect(slider).to_have_attribute('max', '85')
-    expect(slider).to_have_value('47')
+    expect(slider).to_have_value('75')
+    expect(blur_slider).to_have_value('3')
     glass_surfaces = ['.lg-side .lg-glass', '#homeDemoLink .lg-glass', '#subjBar', '#mainTabs', '#subTabs',
                       '#topics .topic', '.feedback', 'footer', '#trainerFieldSettings', '.lg-side .lg-tip',
                       '#homeLandscapeToggle .lg-label', '.lg-ftip']
@@ -346,6 +351,12 @@ def check_transparency(page):
     assert rgba(page.locator('#homeDemoLink > .lg-glass'))[3] == 0
     tint.get_by_role('radio', name='Тонированное').check()
     assert rgba(page.locator('#homeDemoLink > .lg-glass'))[3] > 0
+    blur_slider.press('Home')
+    page.reload()
+    page.locator('#lgMenuToggle').click()
+    page.locator('#menuFieldSettings').click()
+    expect(tint.get_by_role('radio', name='Тонированное')).to_be_checked()
+    expect(blur_slider).to_have_value('0')
     expect_photo(page, 'landscape-winter-day.webp')
     expect(page.locator('.home-glass-control output')).to_have_text('85%')
     page.keyboard.press('Escape')
@@ -460,6 +471,9 @@ def check_phone_edges(browser, base):
         toggle.click()
         expect_photo(page, 'landscape-winter-day.webp')
         page.locator('#menuFieldSettings').click()
+        expect(page.get_by_role('radio', name='Прозрачное', exact=True)).to_be_checked()
+        expect(page.get_by_role('slider', name='Прозрачность стекла')).to_have_value('75')
+        expect(page.get_by_role('slider', name='Размытие фона')).to_have_value('3')
         page.get_by_role('radio', name='Сумерки', exact=True).check()
         expect_photo(page, 'landscape-heather-day.webp')
         expect(theme_bar).to_have_attribute('content', '#41678f')
@@ -474,7 +488,8 @@ def check_phone_edges(browser, base):
             else:
                 page.evaluate("""insets=>{for(const [edge,n] of Object.entries(insets))
                     document.documentElement.style.setProperty('--home-safe-'+edge,n+'px')}""", insets)
-            assert page.locator('#homeSceneBackdrop img').bounding_box() == dict(x=0,y=0,width=w,height=h)
+            assert page.locator('#homeSceneBackdrop').bounding_box() == dict(x=0,y=0,width=w,height=h)
+            assert page.locator('#homeSceneBackdrop img').bounding_box() == dict(x=-9,y=-9,width=w+18,height=h+18)
             for sel in ('#homeBrand','#homeAccountBtn','#lgMenuToggle','.lg-side','#subjBar'):
                 b = page.locator(sel).bounding_box()
                 assert b['x'] >= left and b['y'] >= top and b['x']+b['width'] <= w-right+1 and b['y']+b['height'] <= h-bottom+1, (sel,b,insets)
@@ -513,6 +528,7 @@ def check_day_and_evening(browser, base):
         page.locator('#subTabs [data-id=oge]').click()
         page.locator('#lgMenuToggle').click()
         page.locator('#menuFieldSettings').click()
+        page.get_by_role('radio', name='Тонированное', exact=True).check()
         for theme, file in [('dark', 'landscape-winter.webp'), ('light', 'landscape-winter-day.webp')]:
             page.locator(f'#fieldTheme input[value={theme}]').check()
             expect(page.locator('html')).to_have_attribute('data-theme',theme)
@@ -607,14 +623,20 @@ def check(browser, base, mobile):
 
         prefix = browser.browser_type.name
         screenshot(page, f"{prefix}-Меню-{width}")
-        glass(page.locator(".lg-menu-glass"), .55)
+        glass_alpha = .55 if mobile else 0
+        glass(page.locator(".lg-menu-glass"), glass_alpha)
         check_reflection(page.locator(".lg-menu-glass"))
-        glass(page.locator("#subjBar"), .55 if mobile else .72)
+        glass(page.locator("#subjBar"), glass_alpha)
         check_hint_style(page, mode.locator(".lg-label"))
         check_button_tint(page, mobile)
         page.locator("#menuFieldSettings").click()
         settings = page.get_by_role("region", name="Настройки")
-        glass(settings, .55)
+        glass(settings, glass_alpha)
+        expect(page.get_by_role('slider', name='Прозрачность стекла')).to_have_value('75')
+        expect(page.get_by_role('slider', name='Размытие фона')).to_have_value('3')
+        if not mobile:
+            expect(page.get_by_role('radio', name='Прозрачное', exact=True)).to_be_checked()
+            expect(page.locator('#homeCatalogScene img')).to_have_css('filter', 'blur(3px) blur(10px) saturate(1.25)')
         check_reflection(settings)
         screenshot(page, f"{prefix}-Настройки-{width}")
         page.keyboard.press("Escape")
@@ -646,13 +668,13 @@ def check(browser, base, mobile):
         expect(task).to_be_visible()
         for selector in ("#subjBar", "#mainTabs", "#subTabs"):
             capsule = page.locator(selector)
-            glass(capsule, .55 if mobile else .72)
+            glass(capsule, glass_alpha)
             selection = capsule.locator(".catalog-indicator.is-visible")
             glass(selection, .92)
             expected_tint = [35,76,53] if mobile else [24,76,90]
             assert all(abs(a-b) <= 1 for a,b in zip(rgba(selection)[:3], expected_tint))
             expect(selection).to_have_css("border-top-width", "1px")
-            ink = 'rgb(255, 255, 255)' if mobile else 'rgb(16, 56, 73)'
+            ink = 'rgb(255, 255, 255)' if mobile else 'rgb(245, 250, 251)'
             assert capsule.locator("button").evaluate_all("(bs, ink)=>bs.every(b=>getComputedStyle(b).color===(b.matches('.active') ? 'rgb(255, 255, 255)' : ink))", ink)
             check_reflection(capsule)
             check_reflection(selection)

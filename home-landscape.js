@@ -183,16 +183,18 @@
   const homeGlassKey = key + ':transparency';
   const glassKey = cabinet ? 'mathh:experimental-cabinet:transparency' : homeGlassKey;
   const glassModeKey = cabinet ? 'mathh:experimental-cabinet:dark-glass' : key + ':light-glass';
-  let glassMode = 'tinted';
+  const glassModeDefault = cabinet ? 'tinted' : 'clear';
+  let glassMode = glassModeDefault;
   let glassModeControl;
-  const glassDefault = 47;
+  const glassDefault = cabinet ? 47 : 75;
   const glassMax = 85;
   const blurKey = key + ':blur';
+  const blurDefault = cabinet ? 0 : 3;
   const blurMax = 12;
   const reducedGlass = matchMedia('(prefers-reduced-transparency: reduce)');
   let glass = glassDefault;
   let glassControl;
-  let blur = 0;
+  let blur = blurDefault;
   let blurControl;
 
   function showRange(control, value, unit) {
@@ -222,8 +224,10 @@
 
   function restoreGlassMode() {
     if (cabinetPage && !cabinet) return;
-    try { glassMode = localStorage.getItem(glassModeKey) === 'clear' ? 'clear' : 'tinted'; }
-    catch { glassMode = 'tinted'; }
+    try {
+      const saved = localStorage.getItem(glassModeKey);
+      glassMode = saved === 'clear' || saved === 'tinted' ? saved : glassModeDefault;
+    } catch { glassMode = glassModeDefault; }
     applyGlassMode();
   }
 
@@ -238,13 +242,16 @@
   }
 
   function setBlur(value) {
-    blur = Number.isFinite(value) ? Math.min(blurMax, Math.max(0, Math.round(value))) : 0;
+    blur = Number.isFinite(value) ? Math.min(blurMax, Math.max(0, Math.round(value))) : blurDefault;
     root.style.setProperty('--home-scene-blur', blur + 'px');
     if (blurControl) showRange(blurControl, blur, ' px');
   }
 
   function restoreBlur() {
-    try { setBlur(Number(localStorage.getItem(blurKey))); } catch { setBlur(0); }
+    try {
+      const saved = localStorage.getItem(blurKey);
+      setBlur(saved?.trim() ? Number(saved) : blurDefault);
+    } catch { setBlur(blurDefault); }
   }
 
   function restoreGlass() {
