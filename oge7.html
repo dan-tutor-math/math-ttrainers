@@ -456,15 +456,22 @@ button.go:disabled{opacity:.5;cursor:not-allowed;transform:none;box-shadow:none}
 .frac-den{font-family:var(--font-mono);font-size:.85em;color:var(--ink);text-align:center;}
 
 /* ─── числовая прямая ─── */
-.numline-wrap{margin:8px 0 18px;padding:26px 14px 34px;background:var(--card);border:1px solid var(--glass-border);border-radius:16px;}
-.numline{position:relative;height:2px;background:var(--pencil);margin:0 8px;}
-.numline::after{content:'';position:absolute;right:-8px;top:-4px;border:5px solid transparent;border-left-color:var(--pencil);}
-.nl-tick{position:absolute;top:0;transform:translateX(-50%);text-align:center;}
-.nl-tickmark{display:block;width:2px;height:10px;background:var(--pencil);margin:-4px auto 0;}
-.nl-ticklabel{display:block;font-family:var(--font-mono);font-size:13px;color:var(--muted-3);margin-top:4px;white-space:nowrap;}
-.nl-point{position:absolute;top:0;transform:translate(-50%,-50%);text-align:center;}
-.nl-dot{display:block;width:9px;height:9px;border-radius:50%;background:var(--teacher);margin:0 auto;box-shadow:0 0 0 3px var(--card);}
-.nl-plabel{position:absolute;top:-22px;left:50%;transform:translateX(-50%);font-family:var(--font-ui);font-weight:700;font-size:15px;color:var(--teacher);white-space:nowrap;}
+.numline-wrap{margin:8px 0 18px;padding:31px 12px 33px;background:var(--card);border:1px solid var(--glass-border);border-radius:16px;container-type:inline-size;color:var(--pencil);}
+.numline{position:relative;height:2px;background:currentColor;max-width:560px;margin:0 auto;}
+.numline::after{content:'';position:absolute;right:-1px;top:-3px;border:solid transparent;border-width:4px 0 4px 13px;border-left-color:currentColor;}
+.nl-tick,.nl-point{position:absolute;top:1px;transform:translate(-50%,-50%);text-align:center;}
+.nl-tickmark{display:block;width:2px;height:14px;background:currentColor;}
+.nl-ticklabel,.nl-plabel{position:absolute;left:50%;transform:translateX(-50%);white-space:nowrap;font:17px/1 "Times New Roman",serif;}
+.nl-ticklabel{top:16px;}
+.nl-dot{display:block;width:7px;height:7px;border-radius:50%;background:currentColor;}
+.nl-plabel{bottom:7px;font-style:italic;font-size:20px;}
+.nl-below .nl-plabel{bottom:auto;top:12px;}
+.nl-dense .nl-ticklabel{font-size:clamp(11px,5.6cqw,17px);}
+@container (max-width:360px){
+  .nl-tickmark{width:1px;height:12px;}
+  .nl-dot{width:5px;height:5px;}
+  .nl-plabel{font-size:16px;}
+}
 
 /* ─── MCQ ─── */
 .mcq-title{font-family:var(--font-ui);font-weight:600;font-size:15px;color:var(--muted-3);margin-bottom:10px;}
@@ -840,17 +847,22 @@ function listRu(arr){
 }
 
 /* ═══════════════ числовая прямая ═══════════════ */
-function numberLineHTML(minV, maxV, ticks, points){
-  const span = maxV-minV;
-  const tickHtml = ticks.map(t=>{
-    const pct = ((t-minV)/span*100).toFixed(2);
-    return `<div class="nl-tick" style="left:${pct}%"><span class="nl-tickmark"></span><span class="nl-ticklabel">${t}</span></div>`;
+// Все отметки — соседи на одной оси. Эти же проценты читают подборка и карточки.
+function numberLineHTML(minV,maxV,ticks,points,{step=0,pad=.07,below=false}={}){
+  const pos = frac => ((pad + frac*(1-2*pad))*100).toFixed(3)+'%';
+  const marks = step ? Array.from({length:Math.round((maxV-minV)/step)+1},(_,i)=>minV+i*step) : ticks;
+  const tickHtml = marks.map(v=>{
+    const label = ticks.some(t=>Math.abs(t-v)<1e-8) ? n7Fmt(v) : '';
+    return `<div class="nl-tick" style="left:${pos((v-minV)/(maxV-minV))}"><span class="nl-tickmark"></span><span class="nl-ticklabel">${label}</span></div>`;
   }).join('');
-  const pointHtml = points.map(p=>{
-    const pct = (p.frac*100).toFixed(2);
-    return `<div class="nl-point" style="left:${pct}%"><span class="nl-plabel">${p.label}</span><span class="nl-dot"></span></div>`;
-  }).join('');
-  return `<div class="numline-wrap"><div class="numline">${tickHtml}${pointHtml}</div></div>`;
+  const pointHtml = points.map(p=>
+    `<div class="nl-point" style="left:${pos(p.frac)}"><span class="nl-plabel">${p.label}</span><span class="nl-dot"></span></div>`
+  ).join('');
+  return `<div class="numline-wrap"><div class="numline${below?' nl-below':''}${ticks.length>5?' nl-dense':''}">${tickHtml}${pointHtml}</div></div>`;
+}
+
+function n7UnitLine(x,label,min=0,max=9){
+  return numberLineHTML(min,max,[0,1],[{label,frac:(x-min)/(max-min)}],{step:1,below:label==='a' && x>2});
 }
 
 /* ───────── ввод ответа словами: "тридцать четыре" наравне с "34" ───────── */
@@ -1460,19 +1472,32 @@ function n7Eval(s,env){
   const v=sum();if(i!==tokens.length)throw Error('Не разобран вариант');return v;
 }
 function n7Inequality(s,env){const m=s.match(/^(.*?)([<>≤≥])(.*)$/);if(!m)throw Error('Знак варианта');const v=n7Eval(m[1],env)-n7Eval(m[3],env);return m[2]==='<'?v<0:m[2]==='>'?v>0:m[2]==='≤'?v<=0:v>=0;}
-function n7Line(min,max,labels,points,step){
-  const minor=[];
-  if(step>0)for(let k=Math.ceil(min/step);k*step<=max+1e-8;k++){const v=Math.round(k*step*1e8)/1e8;if(!labels.some(t=>Math.abs(t-v)<1e-8))minor.push(`<div class="nl-tick" style="left:${((v-min)/(max-min)*100).toFixed(2)}%"><span class="nl-tickmark"></span></div>`);}
-  const line=numberLineHTML(min,max,labels,points).replace(/(<span class="nl-ticklabel">)([^<]+)/g,(_,tag,v)=>tag+n7Fmt(Number(v)));
-  return line.replace('</div></div>',minor.join('')+'</div></div>');
+// В банке для этих рисунков записаны лишь порядок букв или целый интервал.
+// По оригиналам ФИПИ восстановлены доли между крайними буквами (8–10)
+// и координаты a в единицах шкалы (11). На проверку ответа они не влияют.
+const n7Positions = {
+  '2C9735':[0.3518, 0.4525], '37F463':[0.2922, 0.5716], '714C50':[0.6823, 0.7418], '983402':[0.8426, 0.9121],
+  'BA6A17':[0.6823, 0.9121], 'BA76BA':[0.122, 0.6227], 'BD5F9E':[0.1007, 0.4113], 'D05DE1':[0.3121, 0.8922],
+  'D2322E':[0.4113, 0.8525], 'E4D3B7':[0.0809, 0.1816], 'EC80EC':[0.3418, 0.4525], 'F742C9':[0.5617, 0.8723],
+  '89913D':0.7013, '8C0E23':0.1748, 'A7075E':0.3429, 'DBE8C2':0.7013,
+  'FA9985':0.7013, '01C720':0.4093, '3069CE':0.3606, '3ACC7D':0.7765,
+  '68B11A':0.5553, '993392':0.2987, 'D0C118':0.2588, 'F38B2D':0.8385,
+  '7F3494':5.58, '89DAC4':4.42, '8A5E07':4.25, '8FDDC0':4.65,
+  '9DBC28':6.41, 'A04F76':6.26, 'A796FE':6.75, 'B3D324':7.74,
+  'B71988':7.59, 'BBB673':5.25, 'CBA7D0':7.41, 'F9B223':5.74
+};
+function n7OrderedLine(order,inner,below){
+  const fractions=[0,...inner,1];
+  return numberLineHTML(0,1,[],order.map((label,i)=>({label,frac:fractions[i]})),{pad:below ? .19 : .08,below});
 }
+
 function n7FipiTask(g,d){
   let prompt='',numline='',options=[],truth=[],plan='Сопоставим положение точек на числовой прямой с каждым вариантом ответа.',lines=[];
+  const layout=n7Layouts.get(n7LayoutKey(g,d));
   const val=n7Value,f=n7Fmt,T=n7Math,frac=fracStr;
   if(g==='point_on_line_int'||g==='point_on_line_decimal'||g==='sqrt_choice'){
-    const [lo,hi]=d.point_A_interval.map(val),labels=d.axis.labels.map(val),step=val(d.axis.step);
+    const [lo,hi]=d.point_A_interval.map(val),labels=d.axis.labels.map(val);
     const min=Math.min(...labels,Math.floor(lo)),max=Math.max(...labels,Math.ceil(hi));
-    numline=n7Line(min,max,labels,[{frac:((lo+hi)/2-min)/(max-min),label:'A'}],step);
     lines.push('По подписанным делениям и середине единичного отрезка на рисунке: '+T(`${f(lo)}<A<${f(hi)}`)+'.');
     if(g==='sqrt_choice'){
       options=d.radicands.map(sqrtStr);truth=d.radicands.map(n=>lo*lo<n&&n<hi*hi);
@@ -1483,15 +1508,20 @@ function n7FipiTask(g,d){
       d.values.forEach(([p,q],i)=>{const whole=Math.floor(p/q),r=p-whole*q;lines.push(`Вариант ${i+1}: `+T(`${p}=${q}\\cdot ${whole}+${r}`),frac(p,q)+' = '+whole+' + '+frac(r,q)+' ≈ '+f(p/q)+'. '+(truth[i]?'Попадает':'Не попадает')+' в отмеченный участок.');});
     }
     const chosen=truth.indexOf(true),point=g==='sqrt_choice'?Math.sqrt(d.radicands[chosen]):val(d.values[chosen]);
-    numline=n7Line(min,max,labels,[{frac:(point-min)/(max-min),label:'A'}],step);
+    if(g==='point_on_line_int') numline=n7UnitLine(point,'A');
+    else {
+      const ticks=g==='point_on_line_decimal' ? Array.from({length:11},(_,i)=>min+i/10) : labels;
+      numline=numberLineHTML(min,max,ticks,[{frac:(point-min)/(max-min),label:'A'}]);
+    }
     prompt=`Одно из чисел ${listRu(options)} отмечено на числовой прямой точкой <b>A</b>. Какое это число?`;
   }else if(g==='sqrt_point_at_letter'||g==='point_value_at_letter'){
     const root=g==='sqrt_point_at_letter',x=root?Math.sqrt(d.radicand):val(d.target),labels=d.axis.labels.map(val),bounds=Object.values(d.points).flat().map(val);
     const min=Math.min(...labels,...bounds),max=Math.max(...labels,...bounds);
-    numline=n7Line(min,max,labels,Object.entries(d.points).map(([label,b])=>({label,frac:((val(b[0])+val(b[1]))/2-min)/(max-min)})),val(d.axis.step));
     options=d.options;truth=options.map(l=>{const [lo,hi]=d.points[l].map(val);return root?lo*lo<d.radicand&&d.radicand<hi*hi:lo<x&&x<hi;});
-    const chosenLetter=options[truth.indexOf(true)];
-    numline=n7Line(min,max,labels,Object.entries(d.points).map(([label,b])=>({label,frac:((label===chosenLetter?x:(val(b[0])+val(b[1]))/2)-min)/(max-min)})),val(d.axis.step));
+    // Как в оригинале, у всех четырёх букв одинаковые отступы от рисок.
+    numline=numberLineHTML(min,max,labels,Object.entries(d.points).map(([label,b])=>({
+      label,frac:((val(b[0])+val(b[1]))/2-min)/(max-min)
+    })),{pad:.16});
     const target=root?sqrtStr(d.radicand):frac(...d.target);
     prompt=`На координатной прямой отмечены точки ${listRu(d.options)}. Одна из них соответствует числу <b>${target}</b>. Какая это точка?`;
     if(!root){const [p,q]=d.target,whole=Math.floor(p/q),r=p-whole*q;lines.push(T(`${p}=${q}\\cdot ${whole}+${r}`),frac(p,q)+' = '+whole+' + '+frac(r,q)+' ≈ '+f(x)+'.');}
@@ -1499,26 +1529,25 @@ function n7FipiTask(g,d){
   }else if(g==='decimal_order'){
     const values=d.values.map(val),sorted=[...values].sort((a,b)=>a-b),rank=sorted.indexOf(val(d.target));options=d.options;truth=options.map(l=>l===d.order[rank]);
     prompt=`На координатной прямой точки ${listRu(d.order)} соответствуют числам ${d.values.map(v=>f(val(v))).join('; ')}. Какой точке соответствует число <b>${f(val(d.target))}</b>?`;
-    numline=numberLineHTML(0,3,[],d.order.map((label,i)=>({label,frac:i/3})));
+    numline=n7OrderedLine(d.order,layout ?? [.28,.65],false);
     lines.push('Слева направо числа возрастают: '+T(d.order.join('<'))+'.','Упорядочим числа: '+T(sorted.map(f).join('<'))+'.',`Число ${f(val(d.target))} занимает ${rank+1}-е место слева — это точка ${d.order[rank]}.`);
   }else if(g.startsWith('sign_diff_')){
     const positive=g==='sign_diff_positive',pairs=d.options.slice(0,3).map(s=>s.match(/[a-z]/g));options=[...d.options.slice(0,3).map(T),d.options[3]];
     truth=pairs.map(([a,b])=>positive?d.order.indexOf(a)>d.order.indexOf(b):d.order.indexOf(a)<d.order.indexOf(b));truth.push(!truth.some(Boolean));
     const exprs=d.options.slice(0,3).map(T);prompt=`На координатной прямой отмечены числа ${listRu(d.order)}. Какая из разностей ${listRu(exprs)} ${positive?'положительна':'отрицательна'}?`;
-    numline=numberLineHTML(0,2,[],d.order.map((label,i)=>({label,frac:i/2})));
+    numline=n7OrderedLine(d.order,[layout ?? .4],true);
     lines.push('По рисунку слева направо: '+T(d.order.join('<'))+'.','Из большего вычитаем меньшее — разность положительна; из меньшего большее — отрицательна.');
     pairs.forEach(([a,b],i)=>{const pos=d.order.indexOf(a)>d.order.indexOf(b);lines.push(`Вариант ${i+1}: `+T(`${a}${pos?'>':'<'}${b}`)+', поэтому '+T(`${a}-${b}${pos?'>':'<'}0`)+'.');});
   }else if(g==='ineq_single'){
-    const [lo,hi]=d.point_a_interval.map(val),x=(lo+hi)/2,labels=d.axis.labels.map(val),min=Math.min(...labels,lo)-1,max=Math.max(...labels,hi)+1;
-    numline=n7Line(min,max,labels,[{label:'a',frac:(x-min)/(max-min)}],val(d.axis.step));
+    const [lo,hi]=d.point_a_interval.map(val),x=(lo+hi)/2;
+    numline=n7UnitLine(layout ?? x,'a');
     options=d.options.map(T);truth=d.options.map(s=>n7Inequality(s,{a:x}));
     prompt='На координатной прямой отмечено число <b>a</b>. Какое из утверждений для этого числа является верным?';
     lines.push('По рисунку: '+T(`${f(lo)}<a<${f(hi)}`)+'.');
     d.options.forEach((s,i)=>{const expr=s.match(/^(.*?)[<>≤≥]/)[1],left=n7Eval(expr,{a:lo}),right=n7Eval(expr,{a:hi});lines.push(`Вариант ${i+1}: `+T(`${f(Math.min(left,right))}<${expr}<${f(Math.max(left,right))}`)+'. Неравенство '+T(s)+' — '+(truth[i]?'верно.':'неверно.'));});
   }else if(g==='ineq_double'){
     const env=Object.fromEntries(Object.entries(d.signs).map(([name,sign])=>[name,sign*(name===d.abs_greater?3:1)]));
-    const min=Math.min(0,...Object.values(env))-1,max=Math.max(0,...Object.values(env))+1;
-    numline=numberLineHTML(min,max,[0],Object.entries(env).map(([label,v])=>({label,frac:(v-min)/(max-min)})));
+    numline=numberLineHTML(-5,5,[0],Object.entries(env).map(([label,v])=>({label,frac:(v+5)/10})),{below:true});
     options=d.options.map(T);truth=d.options.map(s=>n7Inequality(s,env));
     prompt=`На координатной прямой отмечены числа ${listRu(Object.keys(d.signs))}. Какое из следующих неравенств верно?`;
     lines.push('На рисунке: '+T(d.order.join('<'))+'.','Дальше от нуля находится '+d.abs_greater+', поэтому его модуль больше. Знак суммы чисел разных знаков совпадает со знаком числа с большим модулем.','Знак произведения определяется знаками множителей; квадрат ненулевого числа положителен. В разности сравниваем порядок точек.');
@@ -1543,6 +1572,8 @@ function build_point_on_line_int(data){
   const target = nums[correctIndex];
   const opts = nums.map(x=>fracStr(x.num,D));
   const frac = target.ip + target.rem/D;
+  // Если остаток очень мал, на телефоне длинная шкала слила бы точку с риской.
+  const zoom = Math.abs(frac-Math.round(frac)) < .16;
   return {
     prompt: `Одно из чисел ${listRu(opts)} отмечено на числовой прямой точкой <b>A</b>. Какое это число?`,
     plan: `У всех вариантов разные целые части, поэтому достаточно узнать, между какими целыми числами лежит точка A, и сравнить с целой частью каждой дроби. Выбери любую дробь и раздели её в столбик, чтобы найти целую часть — если не подойдёт, проверь другую.`,
@@ -1550,7 +1581,9 @@ function build_point_on_line_int(data){
       {type:'choice', question:`С какой дроби начнём проверку? Выбери любую — разделим её в столбик и найдём целую часть.`,
         candidates: nums, decimal:false},
     ],
-    numline: numberLineHTML(base, base+4, [base,base+1,base+2,base+3,base+4], [{frac:(frac-base)/4, label:'A'}]),
+    numline: zoom
+      ? numberLineHTML(base,base+4,[base,base+1,base+2,base+3,base+4],[{frac:(frac-base)/4,label:'A'}])
+      : n7UnitLine(frac,'A',0,Math.max(9,base+4)),
     options: opts, correctIndex,
     explain: `${fracStr(target.num,D)} = ${target.ip} целых ${fracStr(target.rem,D)}. На прямой отмечено число между ${target.ip} и ${target.ip+1} — это и есть ${fracStr(target.num,D)}.`
   };
@@ -1617,7 +1650,7 @@ function build_point_value_at_letter(data){
       {type:'mixed', question:`Запишем дробь в виде смешанного числа — впиши целую часть, числитель и знаменатель остатка сам. Целая часть укажет нужный отрезок прямой.`,
         sourceNum: num, sourceDen: D, whole: ip, num: rem, den: D},
     ],
-    numline: numberLineHTML(base, base+2, [base,base+1,base+2], cands),
+    numline: numberLineHTML(base, base+2, [base,base+1,base+2], cands,{pad:.16}),
     options, correctIndex,
     explain: `${fracStr(num,D)} = ${ip} целых ${fracStr(rem,D)} ≈ ${(ip+rem/D).toFixed(2)}. На прямой это ближе всего к точке ${options[best]}.`
   };
@@ -1689,7 +1722,7 @@ function build_decimal_order(data){
     prompt: `На координатной прямой точки A, B, C и D соответствуют числам ${vals.map(fmt).join('; ')}. Какой точке соответствует число <b>${fmt(target)}</b>?`,
     plan: `На координатной прямой точки всегда идут по возрастанию слева направо: A < B < C < D. Значит достаточно расставить числа по возрастанию — их порядок и укажет, какой букве соответствует каждое число.`,
     steps: [{type:'qa', question:`Чтобы расставить точки по порядку, начнём с самого маленького числа. Упорядочи числа по возрастанию. Какое из них наименьшее?`, answer: fmt(sorted[0])}],
-    numline: numberLineHTML(0,3,[], sorted.map((v,i)=>({frac:i/3, label:letters[i]}))),
+    numline: n7OrderedLine(letters,sorted.slice(1,3).map((v,i)=>.09*(i+1)+.73*(v-sorted[0])/(sorted[3]-sorted[0])),false),
     options: letters, correctIndex,
     explain: `Упорядочим числа: ${sorted.map(fmt).join(' < ')}. Так как на координатной прямой A < B < C < D, числу ${fmt(target)} соответствует точка ${letters[correctIndex]}.`
   };
@@ -1724,7 +1757,7 @@ function build_sign_diff_core(data){
     prompt: `На координатной прямой отмечены числа ${listRu(letters)}. Какая из разностей ${listRu(exprs)} ${askPositive?'положительна':'отрицательна'}?`,
     plan: `Разность двух чисел положительна, если из большего вычесть меньшее, и отрицательна — если наоборот. Поэтому сначала нужно понять, как буквы расположены друг относительно друга на прямой (левее — меньше, правее — больше), а потом проверить каждую разность по очереди.`,
     steps: [{type:'qa', question:`Чтобы сравнивать числа, определим порядок букв на прямой. Какая буква расположена правее всех (то есть больше всех)?`, answer: order[2]}],
-    numline: numberLineHTML(0,2,[], order.map((l,i)=>({frac:i/2, label:l}))),
+    numline: n7OrderedLine(order,[.4],true),
     options: opts, correctIndex,
     explain: `${lines}. ${correctIndex===3 ? 'Ни одна из разностей не подходит.' : `Подходит: ${exprs[correctIndex]}.`}`
   };
@@ -1779,19 +1812,8 @@ function build_ineq_single(data){
   const explainLines = [bases[trueBaseIdx].trueE, ...falseBaseIdxs.map(i=>bases[i].falseE)]
     .map(e => `${e} → ${e.replace(/a/g, subStr)}`).join('; ');
 
-  // числовая прямая: если a левее нуля, раздвигаем прямую симметрично вокруг нуля,
-  // чтобы ноль оказался примерно посередине и слева было место для a
-  let numline;
-  if(zone==='left'){
-    const minV = IP-1, maxV = 1-IP; // симметрично относительно 0
-    numline = numberLineHTML(minV, maxV, [0,1], [{frac:(sampleA-minV)/(maxV-minV), label:'a'}]);
-  } else {
-    numline = numberLineHTML(0, IP+2, [0,1], [{frac:sampleA/(IP+2), label:'a'}]);
-  }
+  const numline=n7UnitLine(sampleA,'a',Math.min(0,IP-1),IP<0 ? 2 : 9);
 
-  // после того как известно, между какими целыми лежит a, ученик по очереди
-  // проверяет истинность КАЖДОГО из четырёх вариантов и только затем сам
-  // нажимает на тот, что оказался верным
   const optionSteps = shuffled.map((optText,i)=>({
     type:'qa',
     question:`Вариант <b>${i+1}) ${optText}</b> — верно ли это утверждение для нашего a? Введи 1, если верно, и 0, если неверно.`,
@@ -1882,7 +1904,7 @@ function build_ineq_double(data){
       {type:'qa', question:`Убедимся, что верно определили знаки чисел по рисунку. Какой знак у произведения ${N1}·${N2}? Введи «-» или «+».`, answer:prodSign},
       ...optionSteps,
     ],
-    numline: numberLineHTML(minV, maxV, [0], [{frac:(v1-minV)/span, label:N1},{frac:(v2-minV)/span, label:N2}]),
+    numline: numberLineHTML(minV, maxV, [0], [{frac:(v1-minV)/span, label:N1},{frac:(v2-minV)/span, label:N2}],{below:true}),
     options: shuffled, correctIndex,
     explain: `${pictureDesc} Пусть ${N1} ≈ ${subVal(v1)}, ${N2} ≈ ${subVal(v2)} (для проверки знаков конкретные значения неважны). ${explainLines}.`
   };
@@ -2129,6 +2151,14 @@ const FIPI_BUILD = { int_bracket: build_int_bracket, decimal_interval: build_dec
   between_fracs: build_between_fracs, segment_member: build_segment_member,
   sqrt_bracket: build_sqrt_bracket, sqrt_segment: build_sqrt_segment ,
   point_on_line_int: build_point_on_line_int, point_on_line_decimal: build_point_on_line_decimal, point_value_at_letter: build_point_value_at_letter, decimal_order: build_decimal_order, sign_diff_positive: build_sign_diff_positive, sign_diff_negative: build_sign_diff_negative, ineq_single: build_ineq_single, ineq_double: build_ineq_double, sqrt_point_at_letter: build_sqrt_point_at_letter, sqrt_choice: build_sqrt_choice };
+// При восстановлении и в типах 9–10 приходят копии параметров.
+function n7LayoutKey(g,d){
+  return JSON.stringify([g,d.order,d.options,d.values,d.point_a_interval]);
+}
+const n7Layouts = new Map();
+for(const t of FIPI_BANK?.tasks || []){
+  if(t.fipi in n7Positions) n7Layouts.set(n7LayoutKey(t.g,t.args[0]),n7Positions[t.fipi]);
+}
 if (FIPI_BANK && window.FipiMix) {
   MODES.forEach(m => {
     if (m.demo || !FIPI_BUILD[m.id]) return;
@@ -2686,6 +2716,11 @@ function resumeOrNewTask(){
   }
   if (curMode !== 'random' && curProg && curProg.task) {
     curTask = curProg.task;
+    // В сохранённом задании может остаться старая шкала. Сохраняем ответ и шаги.
+    if(curTask.fipi && curTask.numline){
+      const source=FIPI_BANK?.tasks.find(t=>t.fipi===curTask.fipi);
+      if(source) curTask.numline=FIPI_BUILD[source.g](...source.args).numline;
+    }
     // задание сохраняется вместе с шагами, которые вставил выбор дроби, —
     // решение по шагам начнётся заново, и они бы задвоились
     curTask.steps = (curTask.steps || []).filter(st => !st.fromChoice);

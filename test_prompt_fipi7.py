@@ -387,6 +387,64 @@ def test_all_answers_and_new_types(browser,bank):
     check('новые виды: без ошибок JS',not errors+err2,str(errors+err2))
     ctx2.close();ctx.close()
 
+def test_number_lines(browser):
+    ctx, page, errors = new_page(browser, f"{BASE}/oge7.html")
+    for width, theme in [(320, 'light'), (375, 'dark'), (1280, 'light')]:
+        page.set_viewport_size({'width':width, 'height':900})
+        # Раньше проценты были верными, но отсчитывались от ширины точки.
+        # Проверяем координаты после вёрстки, в том числе у копий из снимка.
+        count, bad = page.evaluate("""theme => {
+          document.documentElement.dataset.theme=theme;
+          startMode('point_on_line_decimal');
+          const host=document.querySelector('#questionNumlineHost');
+          const center=e=>{const r=e.getBoundingClientRect();return r.left+r.width/2};
+          let count=0, bad=[];
+          for(const t of structuredClone(FIPI_BANK.tasks)){
+            const d=t.args[0];
+            if(!d.bank) continue;
+            count++;
+            host.innerHTML=FIPI_BUILD[t.g](...t.args).numline;
+            const line=host.querySelector('.numline'), box=line.getBoundingClientRect();
+            const ticks=[...line.querySelectorAll('.nl-tickmark')].map(center);
+            const labels=[...line.querySelectorAll('.nl-ticklabel')].map(e=>e.textContent);
+            const pts=[...line.querySelectorAll('.nl-point')];
+            const x=pts.map(center);
+            const check=(ok,msg)=>{if(!ok) bad.push([t.fipi,msg])};
+            check(box.width>100 && !line.querySelector('.nl-point .nl-tick'),'ось');
+            check([...ticks,...x].every(v=>v>box.left && v<box.right-13),'поля');
+            check(ticks.slice(2).every((v,i)=>Math.abs(v-ticks[i+1]-ticks[1]+ticks[0])<.2),'шаг');
+            const unit=['point_on_line_int','ineq_single'].includes(t.g);
+            if(unit){
+              check(ticks.length===10 && labels.join('|')==='0|1||||||||','0…9');
+            }
+            if(t.g==='point_on_line_decimal'){
+              check(labels.join('|')==='0|0,1|0,2|0,3|0,4|0,5|0,6|0,7|0,8|0,9|1','десятые');
+            }
+            if(d.axis){
+              const value=v=>Number(labels[0])+(v-ticks[0])/(ticks[1]-ticks[0])*Number(d.axis.step);
+              pts.forEach((p,i)=>{
+                const name=p.querySelector('.nl-plabel').textContent;
+                const [lo,hi]=(d.points?.[name] || d.point_A_interval || d.point_a_interval).map(n7Value);
+                check(lo<value(x[i]) && value(x[i])<hi,'положение '+name);
+              });
+            }
+            if(d.order && !d.signs){
+              check(x.every((v,i)=>!i || v>x[i-1]+9),'расстояние');
+              if(t.fipi==='89913D') check(Math.abs((x[1]-x[0])/(x[2]-x[0])-.7013)<.001,'пропорция');
+            }
+            if(d.signs){
+              const delta=x.map(v=>v-ticks[0]);
+              const names=pts.map(p=>p.querySelector('.nl-plabel').textContent);
+              check(delta.every((v,i)=>Math.sign(v)===d.signs[names[i]]),'знак');
+              check(names[+(Math.abs(delta[1])>Math.abs(delta[0]))]===d.abs_greater,'модуль');
+            }
+          }
+          return [count,bad];
+        }""", theme)
+        check(f'110 прямых, {width} px, {theme}', count==110 and not bad and not errors, str((bad[:4],errors[:1])))
+    ctx.close()
+
+
 def main():
     generator_contract()
     bank = load_bank()
@@ -395,6 +453,7 @@ def main():
     q = "" if all(t["checked"] for t in bank["tasks"]) else "?all=1"
     with local_server(), sync_playwright() as pw:
         browser = pw.chromium.launch()
+        test_number_lines(browser)
         test_builders(browser, bank)
         test_all_answers_and_new_types(browser,bank)
         test_picker(browser, q)
