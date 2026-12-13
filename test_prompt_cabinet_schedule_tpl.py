@@ -14,7 +14,8 @@ template_slot_students, их каскады и «активный шаблон �
   C. дублировать (копия со слотами и участниками), удалить копию;
   D. «Шаблон недели» в шапке → вставка в неделю: занятие, уже стоящее в то
      же время, не затирается (пропуск), создаются настоящие занятия
-     (from_slot, формат, ученики); повторная вставка видит всё занятым;
+     (from_slot, формат, ученики); окно показывает только сводку и открывает
+     выбранный шаблон; повторная вставка видит всё занятым;
   E. после перезагрузки занятия с форматом и учениками видны в «Строках» и
      в «Неделе»;
   F. правка пары: формат, добавить/убрать ученика — доходит до слота
@@ -442,8 +443,15 @@ def main():
         page.locator(".gm-menu.on").get_by_role("menuitem", name="Осенний", exact=True).click()
         page.click("#tplAct")
         page.wait_for_selector(".sc-act")
-        page.click("#tplSel")
+        before_preview = lessons()
+        mode("week")
+        page.click("#scTplMenu")
         page.locator(".gm-menu.on").get_by_role("menuitem", name="Осенний (копия)", exact=True).click()
+        page.click("#insOpenTpl")
+        page.wait_for_selector(".sc-modes [data-mode=tpl].on")
+        check("C3b переход из окна выбирает именно неосновной шаблон и ничего не вставляет",
+              page.input_value("#tplName") == "Осенний (копия)" and lessons() == before_preview and
+              page.locator(".sc-insert-confirm:popover-open, .sc-act").count() == 0)
         page.click("#tplDel")
         page.wait_for_selector(".sc-ask-btns .btn.danger")
         check("C4 удаление шаблона спрашивает подтверждение", len(tbl("week_templates")) == 2)
@@ -456,13 +464,38 @@ def main():
         page.wait_for_selector(".sc-days")
         page.click("#scTplMenu")
         page.click(".gm-menu.on .gm-item:has-text('Осенний')")
-        page.wait_for_selector(".sc-ins")
-        rows = page.locator(".sc-ins-row")
-        check("D1 окно вставки: 3 слота, один занят (вт 10:45)",
-              rows.count() == 3 and page.locator(".sc-ins-row.busy").count() == 1 and "уже занято" in page.inner_text(".sc-ins-row.busy"), page.inner_text(".sc-ins"))
+        page.wait_for_selector(".sc-insert-confirm")
+        check("D1 в окне видны даты и число пересечений, список времени и учеников отсутствует",
+              page.inner_text("#insConflict") == "Пересечения с расписанием: 1 слот." and
+              "16 – 22 ноября" in page.inner_text(".sc-insert-confirm") and
+              not page.locator(".sc-insert-conflicts ul").is_visible() and
+              page.locator(".sc-modal").count() == 0 and
+              "Маша" not in page.inner_text(".sc-insert-confirm") and
+              "10:45" not in page.inner_text(".sc-insert-confirm"))
+        page.get_by_text("Показать пересечения", exact=True).click()
+        conflict_rows = page.locator(".sc-insert-conflicts li")
+        check("D1a по запросу раскрывается только слот с пересечением",
+              conflict_rows.count() == 1 and conflict_rows.is_visible() and
+              "10:30" in conflict_rows.inner_text() and "10:45" in conflict_rows.inner_text())
+        page.get_by_text("Скрыть пересечения", exact=True).click()
+        page.wait_for_selector(".sc-insert-conflicts ul", state="hidden")
         check("D2 кнопка «Только свободные (2)»", "Только свободные (2)" in page.inner_text("#insFree"))
+        page.evaluate("""() => {
+          const add = ScheduleCloud.addLesson;
+          let calls = 0;
+          ScheduleCloud.addLesson = (...args) => {
+            if (++calls === 2) {
+              ScheduleCloud.addLesson = add;
+              return Promise.reject(new Error('Тестовый сбой записи'));
+            }
+            return add(...args);
+          };
+        }""")
         page.click("#insFree")
-        wait_db(lambda: len(lessons()) == 3, "вставленные занятия")
+        page.wait_for_selector("#insMsg:has-text('Вставлено 1 из 2')")
+        check("D2a при сбое первая запись сохранена", len(lessons()) == 2)
+        page.click("#insFree")
+        wait_db(lambda: len(lessons()) == 3, "вставленные занятия после повтора без дубля")
         L = lessons()
         mon_l = [l for l in L if l["day"] == "2026-11-16"]
         check("D3 созданы пн 15:00 (90, пара) и пт 18:00; вторник не затёрт",
@@ -474,11 +507,12 @@ def main():
         check("D6 во вторнике по-прежнему одно занятие (seed)", len([l for l in L if l["day"] == "2026-11-17"]) == 1)
         page.click("#scTplMenu")
         page.click(".gm-menu.on .gm-item:has-text('Осенний')")
-        page.wait_for_selector(".sc-ins")
+        page.wait_for_selector(".sc-insert-confirm")
         check("D7 повторная вставка: всё занято, «Только свободные» нет",
-              page.locator(".sc-ins-row.busy").count() == 3 and page.locator("#insFree").count() == 0 and page.locator("#insAll").count() == 1)
+              page.inner_text("#insConflict") == "Все слоты шаблона (3) пересекаются с расписанием." and
+              page.locator("#insFree").count() == 0 and page.inner_text("#insAll") == "Всё равно вставить (3)")
         page.click("#insCancel")
-        page.wait_for_selector(".sc-modal", state="detached")
+        page.wait_for_selector(".sc-insert-confirm", state="hidden")
         check("D8 отмена ничего не создала", len(lessons()) == 3)
 
         # ── E. после перезагрузки — оба вида

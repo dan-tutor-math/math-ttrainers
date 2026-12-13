@@ -31,15 +31,13 @@
   const byTime = (a, b) => (a.start_min == null ? -1 : a.start_min) - (b.start_min == null ? -1 : b.start_min);
   const tplCur = () => X.st.tpls.find(t => t.id === X.st.tplId) || null;
   const tplName = t => t.name || 'Без названия';
-  const slotTime = s => X.timeText(s);
-  const slotPeople = s => (s.is_event ? esc(s.title || 'событие') : s.people.length ? s.people.map(p => esc(X.personName(p))).join(', ') : '<span class="hint">нет учеников</span>');
-
   /* ── вставка основного шаблона и выбор другого в шапке недели ── */
+  let insertPanel = null;
   function weekMenuHtml(mon){
     const active = X.st.tpls.find(t => t.is_active);
     const label = active ? 'Вставить основной шаблон «' + tplName(active) + '»' : 'Выбрать шаблон для вставки';
     return '<div class="sc-tpl-split" data-tpl-week="' + esc(mon || X.st.week) + '" role="group" aria-label="Вставить шаблон">' +
-      X.iconButton('template', label, active ? '' : ' aria-haspopup="menu" aria-expanded="false"', 'sc-tpl-main') +
+      X.iconButton('template', label, active ? ' aria-haspopup="dialog"' : ' aria-haspopup="menu" aria-expanded="false"', 'sc-tpl-main') +
       X.iconButton('down', 'Выбрать шаблон недели', (mon ? '' : ' id="scTplMenu"') +
         ' aria-haspopup="menu" aria-expanded="false"', 'sc-tplbtn') +
       '</div>';
@@ -50,7 +48,7 @@
       const menu = anchor => {
         const ts = X.st.tpls;
         const items = ts.length ? [{ head: 'Вставить в эту неделю' }].concat(ts.map(t => ({
-          label: (t.is_active ? '★ ' : '') + tplName(t), act: () => openInsert(t, mon)
+          label: (t.is_active ? '★ ' : '') + tplName(t), act: () => openInsert(t, mon, anchor)
         })), [{ sep: true }]) : [];
         items.push({ label: 'Управлять шаблонами…', act: () => { X.st.mode = 'tpl'; X.render(); } });
         R().openMenu(anchor, items, { followAnchor: () => anchor.isConnected ? anchor : null });
@@ -60,58 +58,140 @@
         const active = X.st.tpls.find(t => t.is_active);
         if (active) {
           R().closeMenu();
-          openInsert(active, mon);
+          openInsert(active, mon, e.currentTarget);
         } else menu(e.currentTarget);
       });
     });
   }
 
+  function positionInsertPanel(sheet, anchor){
+    const r = anchor.getBoundingClientRect();
+    const margin = 8, gap = 7;
+    const below = innerHeight - r.bottom - gap - margin;
+    const above = r.top - gap - margin;
+    const height = sheet.scrollHeight + sheet.offsetHeight - sheet.clientHeight;
+    // Учитываем высоту списка сразу, чтобы кнопка раскрытия не прыгала на другую сторону.
+    const expectedHeight = sheet.querySelector('.sc-insert-conflicts') ? Math.max(height, 430) : height;
+    const up = expectedHeight > below && above > below;
+    sheet.style.maxHeight = Math.max(0, up ? above : below) + 'px';
+    sheet.style.left = Math.max(margin, Math.min(r.right - sheet.offsetWidth, innerWidth - sheet.offsetWidth - margin)) + 'px';
+    sheet.style.top = (up ? r.top - gap - sheet.offsetHeight : r.bottom + gap) + 'px';
+  }
+  function showInsertPanel(sheet, mon, anchor){
+    insertPanel?.hidePopover();
+    X.closeModal();
+    const host = anchor.closest('#scHost');
+    const trigger = anchor.classList.contains('sc-tplbtn') ? '.sc-tplbtn' : '.sc-tpl-main';
+    const getAnchor = () => host?.querySelector('[data-tpl-week="' + mon + '"] ' + trigger);
+    const refresh = () => {
+      if (!sheet.matches(':popover-open')) return;
+      const button = getAnchor();
+      const bounds = button?.getBoundingClientRect();
+      if (!bounds || !bounds.height || bounds.bottom < 0 || bounds.top > innerHeight) sheet.hidePopover();
+      else positionInsertPanel(sheet, button);
+    };
+    const observer = new ResizeObserver(refresh);
+    const stop = new AbortController();
+    sheet.addEventListener('toggle', e => {
+      if (e.newState !== 'closed') return;
+      stop.abort();
+      observer.disconnect();
+      sheet.remove();
+      if (insertPanel === sheet) insertPanel = null;
+    });
+    insertPanel = sheet;
+    document.body.appendChild(sheet);
+    sheet.showPopover({ source: anchor });
+    refresh();
+    observer.observe(sheet);
+    window.addEventListener('resize', refresh, { signal: stop.signal });
+    window.addEventListener('scroll', refresh, { capture: true, signal: stop.signal });
+    sheet.addEventListener('toggle', refresh, { capture: true, signal: stop.signal });
+    return refresh;
+  }
+
   /* ── вставка шаблона в неделю ── */
   // занятие недели пересекается со слотом по времени (или уже пришло из этого слота)
-  function clashOf(s, day){
-    return X.st.lessons.find(l => l.day === day && (l.from_slot === s.id ||
+  function clashesOf(s, day){
+    return X.st.lessons.filter(l => l.day === day && (l.from_slot === s.id ||
       (s.start_min != null && l.start_min != null && l.start_min < s.start_min + s.dur_min && s.start_min < l.start_min + l.dur_min)));
   }
-  function openInsert(t, wkMon){
+  function insertPeople(item){
+    return esc(item.is_event ? item.title || 'Событие' :
+      item.people.map(p => X.personName(p)).join(', ') || 'Нет учеников');
+  }
+  function openInsert(t, wkMon, anchor){
     const st = X.st, mon = wkMon || st.week;
     const items = t.slots.slice().sort((a, b) => a.weekday - b.weekday || byTime(a, b))
-      .map(s => { const day = X.addDays(mon, s.weekday - 1); return { s, day, clash: clashOf(s, day) }; });
-    const m = X.modalShell('Вставить шаблон');
-    const free = items.filter(i => !i.clash), busy = items.length - free.length;
-    m.sheet.innerHTML =
-      '<div class="sc-ed-head"><b>Вставить «' + esc(tplName(t)) + '»</b><button type="button" class="sc-x" aria-label="Закрыть">×</button></div>' +
-      '<div class="hint">Неделя ' + esc(X.rangeText(mon)) + '. Будут созданы настоящие занятия — их можно двигать и отмечать как обычные.</div>' +
-      (items.length ? '<div class="sc-ins">' + items.map(i =>
-        '<div class="sc-ins-row' + (i.clash ? ' busy' : '') + '"><b>' + X.DAY_SHORT[i.s.weekday - 1] + '</b> <span class="mono">' + esc(slotTime(i.s)) + '</span> ' + slotPeople(i.s) +
-        (i.clash ? ' <span class="sc-busy">уже занято: ' + esc(X.timeText(i.clash)) + '</span>' : '') + '</div>').join('') + '</div>'
-        : '<div class="empty">В шаблоне пока нет слотов.</div>') +
-      '<div class="form-msg" id="insMsg"></div>' +
+      .map(s => { const day = X.addDays(mon, s.weekday - 1); return { s, day, clashes: clashesOf(s, day) }; });
+    const title = 'Вставить «' + tplName(t) + '»?';
+    const sheet = document.createElement('section');
+    sheet.className = 'sc-insert-confirm panel';
+    sheet.popover = 'auto';
+    sheet.setAttribute('role', 'dialog');
+    sheet.setAttribute('aria-labelledby', 'scInsertTitle');
+    const free = items.filter(i => !i.clashes.length);
+    const busy = items.filter(i => i.clashes.length);
+    const conflict = busy.length === items.length
+      ? 'Все слоты шаблона (' + busy.length + ') пересекаются с расписанием.'
+      : 'Пересечения с расписанием: ' + X.plural(busy.length, 'слот', 'слота', 'слотов') + '.';
+    sheet.innerHTML =
+      '<div class="sc-ed-head"><b id="scInsertTitle">' + esc(title) + '</b><button type="button" class="sc-x" aria-label="Закрыть">×</button></div>' +
+      '<div>Неделя ' + esc(X.rangeText(mon)) + '.</div>' +
+      (busy.length ? '<div class="sc-insert-conflict sc-ask-warn" id="insConflict">' + conflict + '</div>' +
+        '<details class="sc-insert-conflicts"><summary class="btn quiet small">' +
+          '<span>Показать пересечения</span><span>Скрыть пересечения</span>' + X.toolIcon('down') + '</summary>' +
+          '<ul aria-label="Пересекающиеся слоты">' + busy.map(({ s, clashes }) =>
+            '<li><b>' + X.DAY_SHORT[s.weekday - 1] + ' · ' + esc(X.timeText(s)) + '</b> ' + insertPeople(s) +
+              '<span class="hint">В расписании: ' + clashes.map(l => esc(X.timeText(l)) + ' ' + insertPeople(l)).join('; ') + '</span></li>'
+          ).join('') + '</ul></details>' : '') +
+      (!items.length ? '<div class="hint">В шаблоне пока нет слотов.</div>' : '') +
+      '<button type="button" class="btn quiet small" id="insOpenTpl">Перейти к шаблону</button>' +
+      '<div class="form-msg" id="insMsg" role="status"></div>' +
       '<div class="row-btns sc-ed-foot">' +
         '<button type="button" class="btn quiet" id="insCancel">Отмена</button>' +
-        (busy && free.length ? '<button type="button" class="btn quiet" id="insAll">Вставить все (' + items.length + ')</button>' : '') +
-        (busy && !free.length ? '<button type="button" class="btn quiet" id="insAll">Всё равно вставить (' + items.length + ')</button>' : '') +
-        (free.length ? '<button type="button" class="btn" id="insFree">' + (busy ? 'Только свободные (' + free.length + ')' : 'Вставить (' + free.length + ')') + '</button>' : '') +
+        (busy.length && free.length ? '<button type="button" class="btn quiet" id="insAll">Вставить все (' + items.length + ')</button>' : '') +
+        (busy.length && !free.length ? '<button type="button" class="btn quiet" id="insAll">Всё равно вставить (' + items.length + ')</button>' : '') +
+        (free.length ? '<button type="button" class="btn" id="insFree">' + (busy.length ? 'Только свободные (' + free.length + ')' : 'Вставить (' + free.length + ')') + '</button>' : '') +
       '</div>';
-    const q = s => m.sheet.querySelector(s);
-    q('.sc-x').addEventListener('click', X.closeModal);
-    q('#insCancel').addEventListener('click', X.closeModal);
+    const q = s => sheet.querySelector(s);
+    const close = () => { if (sheet.matches(':popover-open')) sheet.hidePopover(); };
+    q('.sc-x').addEventListener('click', close);
+    q('#insCancel').addEventListener('click', close);
+    q('#insOpenTpl').addEventListener('click', () => {
+      close();
+      st.tplId = t.id;
+      st.mode = 'tpl';
+      X.render();
+      document.getElementById('tplSel')?.focus();
+    });
+    const reposition = showInsertPanel(sheet, mon, anchor);
+    q('#insCancel').focus({ preventScroll: true });
+    const inserted = new Set();
     const run = async list => {
-      m.sheet.querySelectorAll('button').forEach(b => { b.disabled = true; });
-      let n = 0;
+      sheet.querySelectorAll('button').forEach(b => { b.disabled = true; });
       try {
         for (const i of list) {
+          if (inserted.has(i)) continue;
           const s = i.s;
           const l = await X.SC.addLesson({ day: i.day, start_min: s.start_min, dur_min: s.dur_min, format: s.format, is_event: s.is_event,
             title: s.title, note: s.note, group_id: s.group_id, from_slot: s.id }, s.people.map(p => p.student_id ? { student_id: p.student_id } : { guest_name: p.guest_name }));
-          st.lessons.push(l); n++;
+          st.lessons.push(l);
+          inserted.add(i);
         }
       } catch (e) {
         X.render();
-        if (X.getModal() === m) { q('#insMsg').textContent = 'Вставлено ' + n + ' из ' + list.length + ': ' + e.message; m.sheet.querySelectorAll('button').forEach(b => { b.disabled = false; }); }
+        if (sheet.matches(':popover-open')) {
+          const completed = list.filter(i => inserted.has(i)).length;
+          q('#insMsg').textContent = 'Вставлено ' + completed + ' из ' + list.length + ': ' + e.message;
+          sheet.querySelectorAll('button').forEach(b => { b.disabled = false; });
+          reposition();
+        }
         return;
       }
-      X.closeModal(); X.render();
-      toast('Вставлено занятий: ' + n);
+      close();
+      X.render();
+      toast('Вставлено занятий: ' + inserted.size);
     };
     if (q('#insFree')) q('#insFree').addEventListener('click', () => run(free));
     if (q('#insAll')) q('#insAll').addEventListener('click', () => run(items));
@@ -642,6 +722,6 @@
   function paneHtml(){ return X.st.mode === 'groups' ? groupsHtml() : tplHtml(); }
   function bindPane(host){ if (X.st.mode === 'groups') bindGroups(host); else bindTpl(host); }
 
-  window.ScheduleTpl = { attach, weekMenuHtml, bindWeekMenu, toolbarHtml, paneHtml, bindPane, openInsert, dayKind,
+  window.ScheduleTpl = { attach, weekMenuHtml, bindWeekMenu, toolbarHtml, paneHtml, bindPane, dayKind,
     cancelEdit: () => rowsT?.cancel() };
 })();
