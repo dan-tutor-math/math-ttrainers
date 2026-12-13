@@ -1,10 +1,11 @@
-"""Проверка журнала и сигнала новой версии на доске и главной.
+"""Проверка журнала, его отдельной страницы и сигнала новой версии.
 Запуск: ~/.venvs/trainers/bin/python test_prompt_update_check.py
 """
 import json
+import os
 import re
 from pathlib import Path
-from playwright.sync_api import sync_playwright
+from playwright.sync_api import expect, sync_playwright
 import test_prompt48_unload_on_close as server
 
 server.PORT = 9252
@@ -17,6 +18,152 @@ assert DATA['releases'] and all(
     and release.get('changes') and all(isinstance(item, str) and item.strip() for item in release['changes'])
     for release in DATA['releases']
 ), 'У каждого выпуска должны быть название и непустое описание изменений'
+BY_DATE = {}
+for release in DATA['releases']:
+    BY_DATE.setdefault(release['title'], []).extend(release['changes'])
+DATES = list(BY_DATE)
+SCREENSHOTS = os.environ.get('MATHH_UPDATES_SCREENSHOTS')
+
+
+def screenshot(page, filename):
+    if SCREENSHOTS:
+        folder = Path(SCREENSHOTS)
+        folder.mkdir(parents=True, exist_ok=True)
+        page.screenshot(path=str(folder / filename))
+
+
+def surface_alpha(surface):
+    return surface.evaluate("""el => {
+      const ctx = document.createElement('canvas').getContext('2d');
+      ctx.fillStyle = getComputedStyle(el).backgroundColor;
+      ctx.fillRect(0, 0, 1, 1);
+      return ctx.getImageData(0, 0, 1, 1).data[3];
+    }""")
+
+
+def check_dates(dialog, name, width):
+    days = dialog.locator('.mu-day')
+    expect(days.locator('h3, summary')).to_have_text(DATES)
+    expect(days.locator('ul:visible')).to_have_count(3)
+    for day, date in zip(days.all(), DATES):
+        expect(day.locator('li')).to_have_text(BY_DATE[date])
+    separator = days.first.locator('li + li').first
+    assert separator.evaluate("""el => {
+      const line = getComputedStyle(el, '::before');
+      return line.borderTopWidth === '1px' && +line.opacity > 0 && +line.opacity < 1;
+    }"""), 'Между изменениями одной даты должна быть полупрозрачная линия'
+
+    for day in dialog.locator('details.mu-day').all():
+        summary = day.locator('summary')
+        items = day.locator('ul')
+        chevron = summary.locator('.mu-chevron')
+        expect(items).to_be_hidden()
+        # У поворота на 45° положительный косинус, а на 225° — отрицательный.
+        expect(chevron).to_have_css('transform', re.compile(r'^matrix\(0\.7'))
+        summary.click()
+        expect(items).to_be_visible()
+        expect(chevron).to_have_css('transform', re.compile(r'^matrix\(-0\.7'))
+        items.scroll_into_view_if_needed()
+        screenshot(dialog.page, f'Обновления-архив-{name}-{width}.png')
+        summary.press('Enter')
+        expect(items).to_be_hidden()
+
+
+def check_full_page(source, archive, name, width):
+    expect(archive).to_have_url(BASE + '/updates.html')
+    expect(archive.get_by_role('heading', name='Что нового', level=1)).to_be_visible()
+    days = archive.locator('#updatesList .mu-day')
+    expect(days.locator('h2')).to_have_text(DATES)
+    expect(days.locator('ul:visible')).to_have_count(len(DATES))
+    for day, date in zip(days.all(), DATES):
+        expect(day.locator('li')).to_have_text(BY_DATE[date])
+    assert archive.evaluate("document.documentElement.scrollWidth <= innerWidth")
+    assert days.first.evaluate("""el => {
+      const date = el.querySelector('h2').getBoundingClientRect();
+      const list = el.querySelector('ul').getBoundingClientRect();
+      const item = el.querySelector('li');
+      const text = new Range();
+      text.selectNodeContents(item);
+      return date.bottom < list.top && Math.abs(date.left - text.getBoundingClientRect().left) < 1;
+    }""")
+    expect(archive.get_by_role('link', name='На главную')).to_have_attribute('href', 'index.html')
+    expect(source.locator('#mathhUpdates')).to_be_visible()
+    assert archive.evaluate('window.opener === null')
+    archive.evaluate('window.MathhThemeProfile.firstAppearance')
+    root = archive.locator('html')
+    date = days.first.locator('h2')
+    for mode in ('light', 'dark'):
+        archive.evaluate("mode => MathhThemeProfile.write('home', {mode, accent:null})", mode)
+        expect(root).to_have_attribute('data-theme', mode)
+        expect(root).not_to_have_attribute('data-home-landscape', '')
+        screenshot(archive, f'Все-изменения-классика-{mode}-{name}-{width}.png')
+
+    controller = archive.context.new_page()
+    controller.goto(BASE + '/updates.json')
+    controller.evaluate("""() => {
+      localStorage.setItem('ogeNav:subject', 'rus');
+      localStorage.setItem('mathh:experimental-landscape', 'on');
+    }""")
+    expect(root).to_have_attribute('data-subject', 'rus')
+    expect(root).to_have_attribute('data-home-landscape', '')
+    expect(date).to_have_css('color', 'rgb(235, 161, 179)')
+    scene = archive.locator('#homeSceneBackdrop img')
+    expect(scene).to_have_attribute('src', 'landscape-autumn.webp')
+    screenshot(archive, f'Все-изменения-пейзаж-dark-{name}-{width}.png')
+
+    # Меняем прозрачность при открытых странице и окне, как при настройке из другой вкладки.
+    sheet = archive.locator('.updates-sheet')
+    dialog = source.locator('#mathhUpdates')
+    def set_transparency(level):
+        controller.evaluate("level => localStorage.setItem('mathh:experimental-landscape:transparency', level)", str(level))
+        expected = f'--home-glass-transparency: {level / 100:g}'
+        for page in (archive, source):
+            expect(page.locator('html')).to_have_attribute('style', re.compile(re.escape(expected)))
+
+    def check_alpha(expected):
+        main_glass = source.locator('#subjBar')
+        main_color = main_glass.evaluate('el => getComputedStyle(el).backgroundColor')
+        for surface in (main_glass, sheet, dialog):
+            alpha = surface_alpha(surface)
+            assert abs(alpha - expected) <= 1, (surface, alpha, expected)
+            expect(surface).to_have_css('background-color', main_color)
+
+    archive.evaluate("""() => MathhThemeProfile.write('home', {
+      mode:'light', accent:{id:'custom', color:'#1c8b73'}
+    })""")
+    expect(root).to_have_attribute('data-theme', 'light')
+    expect(root).to_have_attribute('data-mathh-accent', 'custom')
+    expect(scene).to_have_attribute('src', 'landscape-river-day.webp')
+    expect(date).not_to_have_css('color', 'rgb(158, 42, 71)')
+    expect(root).to_have_attribute('data-home-colorless-glass', '')
+    expect(source.locator('html')).to_have_attribute('data-home-colorless-glass', '')
+    for level in (0, 75, 85):
+        set_transparency(level)
+        check_alpha(0)
+        radius = f'{34 - 32 * level / 100:g}px'
+        expect(source.locator('#homeToolsScene img')).to_have_css('filter', f'blur(3px) blur({radius}) saturate(1.25)')
+        for surface in (sheet, dialog):
+            expect(surface).to_have_css('backdrop-filter', f'blur({radius}) saturate(1.25)')
+    set_transparency(75)
+    screenshot(archive, f'Все-изменения-пейзаж-light-clear-{name}-{width}.png')
+    if width == 1440:
+        screenshot(source, f'Окно-что-нового-пейзаж-light-clear-{name}.png')
+    controller.evaluate("localStorage.setItem('mathh:experimental-landscape:light-glass', 'tinted')")
+    expect(root).not_to_have_attribute('data-home-colorless-glass', '')
+    expect(source.locator('html')).not_to_have_attribute('data-home-colorless-glass', '')
+    for level in (0, 75, 85):
+        set_transparency(level)
+        check_alpha(round(255 * (1 - level / 100)))
+    set_transparency(75)
+    screenshot(archive, f'Все-изменения-пейзаж-light-{name}-{width}.png')
+    controller.close()
+
+    archive.route('**/updates.json', lambda route: route.fulfill(status=503, body=''))
+    archive.reload(wait_until='domcontentloaded')
+    expect(archive.get_by_text('Не удалось загрузить список обновлений.', exact=False)).to_be_visible()
+    archive.unroute('**/updates.json')
+    archive.get_by_role('button', name='Попробовать снова').click()
+    expect(days.locator('h2')).to_have_text(DATES)
 
 
 def run(browser_type, name, width):
@@ -50,6 +197,11 @@ def run(browser_type, name, width):
     dialog.wait_for(state='visible')
     dialog.get_by_text(DATA['releases'][0]['title']).wait_for()
     assert dialog.get_by_text('4 декабря 2026', exact=True).count() == 1
+    with page.expect_popup() as popup:
+        dialog.get_by_role('link', name='Все изменения (новая вкладка)').click()
+    expect(popup.value.locator('.mu-day h2')).to_have_text(DATES)
+    popup.value.close()
+    check_dates(dialog, name, width)
     assert dialog.get_by_role('button', name='Обновить платформу').count() == 0, 'Окно показывает только изменения'
     assert page.evaluate('window.__testStillHere') == 1
     page.keyboard.press('Escape')
@@ -59,9 +211,7 @@ def run(browser_type, name, width):
     page.locator('#mnUpdatesBtn').click(force=True)
     page.locator('#mathhUpdates').get_by_text(DATA['releases'][0]['title']).wait_for()
     assert page.locator('#mathhUpdates').evaluate('(el) => { const r = el.getBoundingClientRect(); return r.width <= innerWidth - 20 && Math.abs((r.left + r.right) / 2 - innerWidth / 2) < 2; }')
-    shot = Path('/Users/daniilkolesnikov/.codex/visualizations/2026/12/10/01a25f19-5c55-72a3-a60a-d16c36e675b9/output')
-    shot.mkdir(parents=True, exist_ok=True)
-    page.screenshot(path=str(shot / f'Обновления-{name}-{width}.png'))
+    screenshot(page, f'Обновления-{name}-{width}.png')
     page.locator('#mathhUpdates .mu-close').click()
     page.evaluate("document.documentElement.setAttribute('data-theme', 'dark')")
     page.locator('#lgMenuToggle').click()
@@ -72,12 +222,13 @@ def run(browser_type, name, width):
     for theme in ('light', 'dark'):
         page.evaluate("theme => document.documentElement.setAttribute('data-theme', theme)", theme)
         variants = []
-        for color in ('#d22a60', '#1c8b73'):
-            page.evaluate("color => window.MathhAccent.preview({id:'custom', color})", color)
-            variants.append(page.locator('#mathhUpdates').evaluate("el => [getComputedStyle(el).backgroundImage, getComputedStyle(el.querySelector('h3')).color, getComputedStyle(el).color]"))
+        for accent in ({'id': 'math'}, {'id': 'rus'}, {'id': 'custom', 'color': '#1c8b73'}):
+            page.evaluate("accent => window.MathhAccent.preview(accent)", accent)
+            variants.append(dialog.evaluate("el => [getComputedStyle(el).backgroundImage, getComputedStyle(el.querySelector('h3')).color, getComputedStyle(el.querySelector('summary')).color]"))
         assert variants[0][0] != variants[1][0], f'Фон окна должен следовать оттенку ({theme})'
-        assert variants[0][1] != variants[1][1], f'Заголовок должен следовать оттенку ({theme})'
-    page.screenshot(path=str(shot / f'Обновления-тема-{name}-{width}.png'))
+        assert len({variant[1] for variant in variants}) == 3, f'Заголовок должен следовать оттенку ({theme})'
+        assert all(variant[1] == variant[2] for variant in variants), f'Архив должен следовать оттенку ({theme})'
+    screenshot(page, f'Обновления-тема-{name}-{width}.png')
     page.locator('#mathhUpdates .mu-close').click()
     state['error'] = True
     page.locator('#lgMenuToggle').click()
@@ -109,15 +260,18 @@ def run(browser_type, name, width):
     assert page.locator('#bdUpdate').count() == 0, 'Старая версия с сервера не должна показывать уведомление'
     context.close()
 
-    context = browser.new_context(viewport={'width': width, 'height': 850})
+    context = browser.new_context(viewport={'width': width, 'height': 1050 if width == 1440 else 850})
     page = context.new_page()
     page.goto(BASE + '/index.html', wait_until='domcontentloaded')
     page.locator('#lgMenuToggle').click()
     page.locator('#mnUpdatesBtn').click(force=True)
     page.locator('#mathhUpdates').get_by_text(DATA['releases'][0]['title']).wait_for()
+    with page.expect_popup() as popup:
+        page.get_by_role('link', name='Все изменения (новая вкладка)').press('Enter')
+    check_full_page(page, popup.value, name, width)
     context.close()
     browser.close()
-    print(f'[OK] {name}, {width}px: версии, кнопки, журнал, ошибка и повтор')
+    print(f'[OK] {name}, {width}px: версии, окно, отдельная страница, оформление, ошибка и повтор')
 
 
 def viewer(browser_type):

@@ -29,15 +29,30 @@
     var dialog = document.createElement('dialog');
     dialog.id = 'mathhUpdates';
     dialog.setAttribute('aria-labelledby', 'mathhUpdatesTitle');
-    dialog.innerHTML = '<header><h2 id="mathhUpdatesTitle">Что нового</h2><button type="button" class="mu-close" aria-label="Закрыть">×</button></header><div class="mu-content" aria-live="polite">Загружаем обновления…</div>';
+    dialog.innerHTML = '<header><h2 id="mathhUpdatesTitle">Что нового</h2><div class="mu-actions">' +
+      '<a class="mu-archive" href="updates.html" target="_blank" rel="noopener" ' +
+      'aria-label="Все изменения (новая вкладка)" title="Все изменения (новая вкладка)">' +
+      '<span>Все изменения</span><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" ' +
+      'stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+      '<path d="M13 5H6a1 1 0 0 0-1 1v12a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-7M12 12l8-8m-5 0h5v5"/></svg></a>' +
+      '<button type="button" class="mu-close" aria-label="Закрыть" autofocus>×</button></div></header>' +
+      '<div class="mu-content" aria-live="polite">Загружаем обновления…</div>';
     if (!document.getElementById('mathhUpdatesStyle')) {
       var style = document.createElement('style');
       style.id = 'mathhUpdatesStyle';
       style.textContent = '#mathhUpdates{box-sizing:border-box;width:min(540px,calc(100vw - 32px));max-height:min(680px,calc(100dvh - 32px));margin:auto;padding:0;border:1px solid var(--glass-border,rgba(0,0,0,.14));border-radius:20px;background-color:var(--paper,#fff);background-image:linear-gradient(var(--card,var(--paper,#fff)),var(--card,var(--paper,#fff)));color:var(--pencil,#202534);font:15px/1.5 var(--font-ui,system-ui,sans-serif);box-shadow:0 16px 50px rgba(0,0,0,.22)}' +
-        '#mathhUpdates::backdrop{background:rgba(10,18,35,.35)}#mathhUpdates header{position:sticky;top:0;display:flex;align-items:center;justify-content:space-between;gap:16px;padding:20px 24px 12px;background-color:var(--paper,#fff);background-image:linear-gradient(var(--card,var(--paper,#fff)),var(--card,var(--paper,#fff)));z-index:1}' +
+        '#mathhUpdates[open]{display:flex;flex-direction:column;overflow:hidden}#mathhUpdates::backdrop{background:rgba(10,18,35,.35)}' +
+        '#mathhUpdates header{flex:none;display:flex;align-items:center;justify-content:space-between;gap:16px;padding:20px 24px 12px}' +
         '#mathhUpdates h2{margin:0;font-size:21px;line-height:1.2}#mathhUpdates .mu-close{border:0;background:transparent;color:inherit;font:inherit;font-size:26px;line-height:1;width:40px;height:40px;cursor:pointer;border-radius:10px}' +
-        '#mathhUpdates button:focus-visible{outline:2px solid var(--ink,#004c99);outline-offset:2px}#mathhUpdates .mu-content{padding:0 24px 24px}#mathhUpdates section{padding:16px 0;border-top:1px solid var(--glass-border,rgba(0,0,0,.14))}' +
-        '#mathhUpdates h3{margin:0 0 8px;font-size:15px;color:var(--mathh-accent-text,var(--pencil,#202534))}#mathhUpdates ul{padding-left:20px;margin:0}#mathhUpdates li+li{margin-top:7px}#mathhUpdates .mu-retry{margin-top:12px;padding:8px 12px;border:1px solid currentColor;border-radius:8px;background:transparent;color:inherit;font:inherit;cursor:pointer}';
+        '#mathhUpdates .mu-actions{display:flex;align-items:center;gap:4px}#mathhUpdates .mu-archive{display:flex;align-items:center;justify-content:center;gap:6px;min-width:44px;min-height:44px;padding:0 6px;box-sizing:border-box;border-radius:10px;font-size:13px;font-weight:650;white-space:nowrap;color:var(--mathh-accent-text,var(--pencil,#202534));text-decoration:none}' +
+        '#mathhUpdates .mu-archive:hover{background:var(--hover-1,rgba(127,127,127,.1))}#mathhUpdates .mu-archive:hover span{text-decoration:underline}@media(max-width:440px){#mathhUpdates .mu-archive span{display:none}}' +
+        '#mathhUpdates :is(a,button,summary):focus-visible{outline:2px solid var(--mathh-accent-text,var(--ink,#004c99));outline-offset:2px}#mathhUpdates .mu-content{overflow:auto;padding:0 24px 24px}' +
+        '#mathhUpdates .mu-day{border-top:1px solid var(--glass-border,rgba(0,0,0,.14))}#mathhUpdates :is(h3,summary){margin:0;padding:12px 0;font-size:15px;font-weight:700;color:var(--mathh-accent-text,var(--pencil,#202534))}' +
+        '#mathhUpdates summary{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:44px;box-sizing:border-box;cursor:pointer;list-style:none}#mathhUpdates summary::-webkit-details-marker{display:none}' +
+        '#mathhUpdates .mu-chevron{width:7px;height:7px;margin:0 6px;flex:none;border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(45deg)}#mathhUpdates details[open] .mu-chevron{transform:rotate(225deg)}' +
+        '#mathhUpdates ul{padding:0 0 14px 20px;margin:0}#mathhUpdates li+li{position:relative;margin-top:8px;padding-top:8px}#mathhUpdates li+li::before{content:"";position:absolute;inset:0 0 auto -20px;border-top:1px solid currentColor;opacity:.16}' +
+        '@media(prefers-reduced-motion:no-preference){#mathhUpdates .mu-chevron{transition:transform .18s ease}#mathhUpdates details[open]>ul{animation:mathhUpdatesReveal .18s ease-out}@keyframes mathhUpdatesReveal{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:translateY(0)}}}' +
+        '#mathhUpdates .mu-retry{margin-top:12px;padding:8px 12px;border:1px solid currentColor;border-radius:8px;background:transparent;color:inherit;font:inherit;cursor:pointer}';
       document.head.appendChild(style);
     }
     document.body.appendChild(dialog);
@@ -45,35 +60,60 @@
     dialog.addEventListener('close', function () { dialog.remove(); });
     dialog.showModal();
     var body = dialog.querySelector('.mu-content');
-    async function load() {
-      body.textContent = 'Загружаем обновления…';
-      try {
-        var response = await fetch('updates.json', { cache: 'no-store' });
-        if (!response.ok) throw new Error('updates');
-        var data = await response.json();
-        if (!Array.isArray(data.releases) || !data.releases.length) throw new Error('updates');
-        body.textContent = '';
-        data.releases.forEach(function (release) {
-          if (!release || typeof release.title !== 'string' || !Array.isArray(release.changes)) return;
-          var section = document.createElement('section');
-          var title = document.createElement('h3');
-          title.textContent = release.title;
-          var list = document.createElement('ul');
-          release.changes.forEach(function (change) {
-            if (typeof change !== 'string') return;
-            var item = document.createElement('li'); item.textContent = change; list.appendChild(item);
-          });
-          section.appendChild(title); section.appendChild(list); body.appendChild(section);
-        });
-        if (!body.children.length) throw new Error('updates');
-      } catch (e) {
-        body.textContent = 'Не удалось загрузить список обновлений. Проверьте подключение и попробуйте ещё раз.';
-        var retry = document.createElement('button'); retry.type = 'button'; retry.className = 'mu-retry'; retry.textContent = 'Попробовать снова'; retry.addEventListener('click', load); body.appendChild(retry);
-      }
-    }
-    load();
+    loadUpdates(body, true);
   }
-  window.MathhUpdates = { open: openUpdates };
+
+  async function loadUpdates(body, compact) {
+    body.textContent = 'Загружаем обновления…';
+    try {
+      var response = await fetch('updates.json', { cache: 'no-store' });
+      if (!response.ok) throw new Error('updates');
+      var data = await response.json();
+      if (!Array.isArray(data.releases) || !data.releases.length) throw new Error('updates');
+      // Записи идут от новых к старым. Объединяем выпуски одной даты,
+      // чтобы три открытых списка соответствовали трём разным датам.
+      var days = new Map();
+      data.releases.forEach(function (release) {
+        if (!release || typeof release.title !== 'string' || !Array.isArray(release.changes)) return;
+        var date = release.title.trim();
+        if (!date) return;
+        release.changes.forEach(function (change) {
+          if (typeof change !== 'string' || !change.trim()) return;
+          if (!days.has(date)) days.set(date, []);
+          days.get(date).push(change);
+        });
+      });
+      if (!days.size) throw new Error('updates');
+      var content = document.createDocumentFragment();
+      days.forEach(function (changes, date) {
+        var archived = compact && content.childElementCount >= 3;
+        var day = document.createElement(archived ? 'details' : 'section');
+        day.className = 'mu-day';
+        var title = document.createElement(archived ? 'summary' : compact ? 'h3' : 'h2');
+        title.textContent = date;
+        if (archived) {
+          var chevron = document.createElement('span');
+          chevron.className = 'mu-chevron';
+          chevron.setAttribute('aria-hidden', 'true');
+          title.appendChild(chevron);
+        }
+        var list = document.createElement('ul');
+        changes.forEach(function (change) {
+          var item = document.createElement('li');
+          item.textContent = change;
+          list.appendChild(item);
+        });
+        day.append(title, list);
+        content.appendChild(day);
+      });
+      body.replaceChildren(content);
+    } catch (e) {
+      body.textContent = 'Не удалось загрузить список обновлений. Проверьте подключение и попробуйте ещё раз.';
+      var retry = document.createElement('button'); retry.type = 'button'; retry.className = 'mu-retry'; retry.textContent = 'Попробовать снова'; retry.addEventListener('click', function () { loadUpdates(body, compact); }); body.appendChild(retry);
+    }
+  }
+
+  window.MathhUpdates = { open: openUpdates, load: loadUpdates };
 
   function mount() {
     if (inst) return inst;

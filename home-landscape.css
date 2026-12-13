@@ -248,6 +248,30 @@
   html[data-home-landscape][data-home-colorless-glass][data-theme="light"] body {
     --home-glass-radius: calc(34px - 32px * var(--home-glass-transparency, .47));
   }
+  html[data-home-landscape] :is(#mathhUpdates, .updates-sheet, .updates-home) {
+    background: var(--glass);
+    -webkit-backdrop-filter: var(--landscape-blur);
+    backdrop-filter: var(--landscape-blur);
+  }
+  html[data-home-landscape][data-home-colorless-glass] :is(#mathhUpdates, .updates-sheet, .updates-home) {
+    --updates-accent: var(--home-brand-color);
+    background: transparent;
+    color: var(--home-brand-color);
+    text-shadow: var(--home-letter-shadow);
+  }
+  html[data-home-landscape][data-home-colorless-glass] #mathhUpdates :is(h3, summary, .mu-archive) {
+    color: inherit;
+  }
+  html[data-home-landscape][data-theme="light"]:not([data-home-colorless-glass]) :is(#mathhUpdates, .updates-sheet) {
+    color: var(--catalog-ink);
+    --landscape-blur: blur(var(--home-glass-radius)) saturate(115%) contrast(.52) brightness(1.43);
+  }
+  @media (prefers-reduced-transparency: reduce) {
+    html[data-home-landscape] :is(#mathhUpdates, .updates-sheet, .updates-home) {
+      background: rgb(var(--home-glass-rgb));
+      --landscape-blur: none;
+    }
+  }
   html[data-home-landscape][data-home-colorless-glass][data-theme="light"][data-subject] body
     :is(.lg-glass, .lg-menu-glass, .lg-label, .lg-tip, .lg-ftip, .subj-bar, .nav-tabs, .nav-subtabs, #trainerFieldSettings) {
     background-color: transparent;
@@ -351,6 +375,11 @@
     -webkit-backdrop-filter: none !important;
     backdrop-filter: none !important;
   }
+  /* Диалог в верхнем слое: маски стекла каталога не покрывают его поверхность. */
+  html[data-home-landscape][data-home-photo-glass] #mathhUpdates {
+    -webkit-backdrop-filter: var(--landscape-blur) !important;
+    backdrop-filter: var(--landscape-blur) !important;
+  }
   html[data-home-landscape][data-home-photo-glass] :is(.lg, .lg-s)::before {
     /* Блик рисуется своим градиентом, без смешивания с соседними слоями. */
     mix-blend-mode: normal;
@@ -369,7 +398,7 @@
   }
   /* WebKit иногда убирает размытие под диалогом системного верхнего слоя.
      Размываем сам каталог и инструменты, чтобы их надписи не читались в полях. */
-  html[data-home-landscape] body:has(.home-account-dialog[open]) > :is(.wrap, .home-topbar, .lg-side, .lg-menu) {
+  html[data-home-landscape] body:has(:is(.home-account-dialog, #mathhUpdates)[open]) > :is(.wrap, .home-topbar, .lg-side, .lg-menu) {
     filter: blur(8px);
   }
   @media (max-aspect-ratio: 1/1) {

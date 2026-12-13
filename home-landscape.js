@@ -2,6 +2,7 @@
 (() => {
   const key = 'mathh:experimental-landscape';
   const root = document.documentElement;
+  const passive = root.hasAttribute('data-home-landscape-passive');
   const cabinet = root.hasAttribute('data-experimental-cabinet');
   const cabinetPage = !!document.getElementById('expView');
   if (cabinetPage && !cabinet && !window.MathhDemo?.active) return;
@@ -172,7 +173,7 @@
         if (distance < closest) { id = option; closest = distance; }
       }
     }
-    palette = palettes[id] || palettes.math;
+    palette = palettes[id || (passive ? root.dataset.subject : 'math')] || palettes.math;
     root.style.setProperty('--landscape-ink', palette.ink);
     root.style.setProperty('--landscape-selection', palette.selected);
     loadScene();
@@ -207,7 +208,7 @@
   function applyGlassMode() {
     if (cabinetPage && !cabinet) return;
     const dark = root.dataset.theme === 'dark';
-    const supported = cabinet
+    const supported = cabinet || passive
       ? CSS.supports('backdrop-filter','blur(1px)') || CSS.supports('-webkit-backdrop-filter','blur(1px)')
       : photoGlassAvailable;
     const available = !reducedGlass.matches && supported;
@@ -481,6 +482,11 @@
         });
       }
       document.fonts.ready.then(queuePhotoGlass);
+    }
+    if (passive) {
+      new MutationObserver(syncPalette).observe(root, {attributes:true, attributeFilter:['data-subject']});
+      apply(root.hasAttribute('data-home-landscape'));
+      return;
     }
     if (cabinetPage) {
       apply(cabinet || root.hasAttribute('data-home-landscape'));

@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="ru" data-bg-default="none" data-home-landscape-passive>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0B0E1A">
+<title>Что нового — Mathh</title>
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="onest.css">
+<link rel="stylesheet" href="home-landscape.css">
+<script>
+(() => {
+  const key = 'ogeNav:subject';
+  function applySubject() {
+    let subject;
+    try { subject = localStorage.getItem(key); } catch {}
+    document.documentElement.dataset.subject = /^(math|rus|soc|eng|phys|inf)$/.test(subject) ? subject : 'math';
+  }
+  applySubject();
+  window.addEventListener('storage', event => {
+    if (!event.key || event.key === key) applySubject();
+  });
+  window.addEventListener('pageshow', event => { if (event.persisted) applySubject(); });
+})();
+</script>
+<script src="mathh-accent.js"></script>
+<script src="mathh-theme-profile.js"></script>
+<script src="bg-style.js"></script>
+<script src="home-landscape.js"></script>
+<script src="liquid-glass.js" defer></script>
+<script src="supabase-config.js" defer></script>
+<script src="supabase-js.umd.js" defer></script>
+<script src="cabinet-cloud.js" defer></script>
+<style>
+:root {
+  color-scheme: light;
+  --font-ui: 'Onest', system-ui, sans-serif;
+  --bg: #eef1f7;
+  --paper: #fdfcf7;
+  --card: rgba(255,255,255,.82);
+  --pencil: #1d1d1f;
+  --glass-border: rgba(255,255,255,.85);
+  --shadow: 0 10px 34px rgba(20,30,60,.08);
+  --updates-subject: #004c99;
+}
+html[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #0b0e1a;
+  --paper: #151a2c;
+  --card: rgba(30,37,64,.82);
+  --pencil: #f2f3f5;
+  --glass-border: rgba(255,255,255,.12);
+  --shadow: 0 10px 40px rgba(0,0,0,.4);
+  --updates-subject: #a9dbff;
+}
+html[data-subject="rus"] { --updates-subject: #9e2a47; }
+html[data-subject="soc"] { --updates-subject: #17694f; }
+html[data-subject="phys"] { --updates-subject: #a3480f; }
+html[data-subject="inf"] { --updates-subject: #0b6577; }
+html[data-subject="eng"] { --updates-subject: #5b3596; }
+html[data-theme="dark"][data-subject="rus"] { --updates-subject: #eba1b3; }
+html[data-theme="dark"][data-subject="soc"] { --updates-subject: #8dceb8; }
+html[data-theme="dark"][data-subject="phys"] { --updates-subject: #f1b58b; }
+html[data-theme="dark"][data-subject="inf"] { --updates-subject: #93d5df; }
+html[data-theme="dark"][data-subject="eng"] { --updates-subject: #cabbf0; }
+body {
+  min-height: 100dvh;
+  box-sizing: border-box;
+  margin: 0;
+  padding: max(24px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right))
+    max(40px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
+  color: var(--pencil);
+  font: 16px/1.6 var(--font-ui);
+  --updates-accent: var(--mathh-accent-text, var(--updates-subject));
+  --updates-rule: color-mix(in srgb, currentColor 16%, transparent);
+}
+.updates-page { max-width: 880px; margin-inline: auto; }
+.updates-home {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding-inline: 14px;
+  border: 1px solid var(--glass-border);
+  border-radius: 999px;
+  background: var(--card);
+  color: var(--updates-accent);
+  font-size: 14px;
+  font-weight: 650;
+  text-decoration: none;
+}
+.updates-home:hover { text-decoration: underline; text-underline-offset: 3px; }
+:is(a, button):focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }
+.updates-sheet {
+  margin-top: 16px;
+  padding: clamp(18px, 4vw, 40px);
+  border: 1px solid var(--glass-border);
+  border-radius: 20px;
+  background: linear-gradient(var(--card), var(--card)), var(--paper);
+  box-shadow: var(--shadow);
+}
+html[data-home-landscape] .updates-home {
+  color: var(--home-brand-color);
+  text-shadow: var(--home-letter-shadow);
+  box-shadow: inset 0 1px 0 var(--glass-inset), var(--shadow);
+}
+html[data-home-landscape][data-theme="light"]:not([data-home-colorless-glass]) .updates-home {
+  color: var(--catalog-ink);
+  text-shadow: none;
+}
+html[data-home-landscape][data-fx="full"] .updates-sheet {
+  box-shadow: inset 0 1px 0 var(--glass-inset), var(--shadow);
+}
+.updates-sheet h1 {
+  margin: 0 0 18px;
+  font-size: clamp(26px, 4vw, 36px);
+  letter-spacing: -.025em;
+  line-height: 1.2;
+}
+.mu-day {
+  padding-block: 20px;
+  border-top: 1px solid var(--updates-rule);
+}
+.mu-day:last-child { padding-bottom: 0; }
+.mu-day h2 { margin: 0 0 8px; font-size: 1em; color: var(--updates-accent); }
+.mu-day ul { margin: 0; padding: 0; overflow-wrap: anywhere; }
+.mu-day li + li { position: relative; margin-top: 10px; padding-top: 10px; }
+.mu-day li + li::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto;
+  border-top: 1px solid var(--updates-rule);
+}
+.mu-retry {
+  display: block;
+  margin-top: 12px;
+  padding: 8px 14px;
+  border: 1px solid currentColor;
+  border-radius: 10px;
+  background: var(--card);
+  color: var(--updates-accent);
+  font: inherit;
+  cursor: pointer;
+}
+@media (max-width: 640px) {
+  .mu-day { padding-block: 15px; }
+}
+</style>
+</head>
+<body>
+<div id="homeSceneBackdrop" aria-hidden="true"></div>
+<div id="homeSceneNotice" hidden>
+  <span role="status"></span>
+  <button type="button" hidden>Повторить</button>
+</div>
+<main class="updates-page">
+  <a class="updates-home" href="index.html">← На главную</a>
+  <div class="updates-sheet">
+    <h1>Что нового</h1>
+    <div id="updatesList" aria-live="polite">
+      <noscript>Включите JavaScript, чтобы посмотреть изменения.</noscript>
+    </div>
+  </div>
+</main>
+<script src="mathh-menu.js"></script>
+<script>window.MathhUpdates.load(document.getElementById('updatesList'));</script>
+</body>
+</html>
