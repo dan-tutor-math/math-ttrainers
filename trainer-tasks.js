@@ -1440,7 +1440,19 @@ function ttShowEgeRecipe(win, g, advance) {
       try {
         if (!findProto(n, recipe.pid)) throw new Error('прототип задания недоступен');
         if (${advance} && S.n !== n) openTask(n, recipe.pid);
-        openTask(n, ${advance} ? pidAfter(recipe.pid) : recipe.pid);
+        let pid = recipe.pid;
+        const priority = window.__boardPlusPriority;
+        if (${advance} && priority){
+          const p = findProto(n, pid);
+          if (p.generated){
+            pid = priority.generate(() => pidAfter(recipe.pid));
+          } else {
+            const list = sibs(pid);
+            const solved = new Set(list.filter(q => typeof pickerSolved === 'function' && pickerSolved(q)).map(q => q.id));
+            pid = priority.exam(list.map(q => q.id), solved);
+          }
+        } else if (${advance}) pid = pidAfter(pid);
+        openTask(n, pid);
         render();
         resolve();
       } catch (error) { reject(error); }
@@ -1467,27 +1479,63 @@ async function genShowSameInFrame(win, g){
   await genWait(250);
 }
 
-async function genNewTaskInFrame(win, g){
-  const doc = win.document;
-  if (g.kind === 'ege'){
-    await ttShowEgeRecipe(win, g, true);
-  } else if (g.kind === 'engine'){
-    // Промпт №80: движков уравнений в №9 больше нет, а на досках остались
-    // задания, снятые с них. «Ещё такое же» к ним — задание №9 того же вида
-    // уравнения: «Случайно» среди линейных или квадратных прототипов
-    const api = win.__trainerState;
-    if (!api || !api.apply) throw new Error('нет __trainerState');
-    api.apply({ picker: false, curMode: g.mode === 'quadratic' ? 'randomQuad' : 'randomLin', curSubMode: 'exam' });
-    await genWait(120);
-    api.newTask();
-  } else {
-    const api = win.__trainerState;
-    const snap = plainCopy(g.snap);
-    if (api && api.apply) api.apply(snap); else win.tsApplyState(snap);
-    await genWait(120);
-    if (api && api.newTask) api.newTask();
-    else if (typeof win.newTask === 'function') win.newTask();
-    else throw new Error('нет newTask');
+// В ОГЭ №1–5 и №19 банк доступен через каталог без FipiMix.
+async function ttPlusFromCatalog(win, g, priority){
+  const catalog = win.__trainerCatalog;
+  if (win.FipiMix || !catalog?.openAt || !g.snap?.curTask?.fipi) return false;
+  const proto = (await catalog.list()).find(item => item.id === g.snap.curMode);
+  if (!proto?.fipi?.length) return false;
+  const list = proto.fipi.map((fipi, pos) => ({ fipi, pos }));
+  const pool = priority.bank(g.tid, list, [], false);
+  const choice = pool[Math.floor(Math.random() * pool.length)];
+  return (await catalog.openAt(proto.id, choice.pos))?.ok;
+}
+
+async function genNewTaskInFrame(win, g, priority){
+  // У генератора без конечного каталога перебор ограничен, иначе «+»
+  // зависнет на типе с единственным условием.
+  function generate(next, score){
+    let best, min = Infinity, last;
+    for (let i = 0; i < 16; i++){
+      last = next();
+      const rank = score(last);
+      if (rank < min){ min = rank; best = last; }
+      if (!rank) break;
+    }
+    return { best, last };
+  }
+  if (priority) win.__boardPlusPriority = {
+    bank: priority.bank,
+    exam: (ids, solved) => priority.exam(g, ids, solved),
+    generate: next => generate(next, pid => priority.score({ ...g, pid })).best
+  };
+  try {
+    if (g.kind === 'ege'){
+      await ttShowEgeRecipe(win, g, true);
+    } else {
+      const api = win.__trainerState;
+      const apply = snap => api?.apply ? api.apply(snap) : win.tsApplyState(snap);
+      // Старый движок №9 заменён случайным прототипом того же вида.
+      if (g.kind === 'engine'){
+        apply({ picker:false, curMode:g.mode === 'quadratic' ? 'randomQuad' : 'randomLin', curSubMode:'exam' });
+      } else apply(plainCopy(g.snap));
+      await genWait(120);
+      const next = () => api?.newTask ? api.newTask() : win.newTask();
+      if (!priority) next();
+      else if (!await ttPlusFromCatalog(win, g, priority)){
+        const { best, last } = generate(() => {
+          next();
+          return stripTrainerSnap(api?.get ? api.get(-1) : win.tsGetState());
+        }, snap => {
+          // Для одного фиксированного типа банк уже отфильтрован целиком.
+          if (win.FipiMix && snap?.curTask?.fipi && !/^random/i.test(snap.curMode)) return 0;
+          return priority.score({ kind:'state', tid:g.tid, snap });
+        });
+        if (best !== last) apply(best);
+      }
+    }
+  } finally {
+    if (priority) delete win.__boardPlusPriority;
   }
   await genWait(250);
 }

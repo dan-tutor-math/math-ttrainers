@@ -68,6 +68,15 @@
     list = list || [];
     if (f.fipi && list.length) {
       const r = rec(page, mode);
+      // Только скрытый кадр кнопки «+». Отбираем до NoRepeat, чтобы
+      // недавний нерешённый пример не уступил уже решённому.
+      if (window.__boardPlusPriority){
+        const pool = window.__boardPlusPriority.bank(page, list, r.done, f.own);
+        if (pool.length) return withFipi(pick(pool));
+        const t = ownGen();
+        t.basedOnFipi = true;
+        return t;
+      }
       const open = list.filter(x => r.done.indexOf(x.fipi) < 0);
       // кабинет (Б4): в сессии в положении «скрывать решённые» пропускаем задания,
       // которые у ученика уже были (task-captions.js; вне сессии skipFipi всегда false)

@@ -8743,6 +8743,7 @@ async function insertTaskImage(dataUrl, task, gen, beside, shot, cw, place){
   B.objects.push(obj);
   // Б3 кабинета: событие «на доске» ученику текущей сессии (board-memory.js);
   // в объект доски о памяти ничего не пишется
+  plusRemember(B, obj);
   if (window.BoardMemory) window.BoardMemory.taskAdded(obj);
   if (B.kind === 'deck' || followAddedTask) {
     revealWorldRect({ x: pt.x, y: pt.y, w: sz.w, h: sz.h }, B.kind !== 'deck');
@@ -9529,6 +9530,99 @@ trainersManualBtn.addEventListener('click', async () => {
   else showTrainersToast('Не получилось добавить задание');
 });
 
+// Журнал ученика объединяет примеры одного типа. Для «+» различаем сами
+// условия и помним их после удаления карточки, не меняя формат доски.
+function plusTaskKey(g, tkey){
+  const key = tkey || window.TaskKey?.fromRecipe(g);
+  if (key?.startsWith('fipi:')) return key;
+  if (!g) return null;
+  if (g.kind === 'ege') return 'pid:' + g.tid + ':' + g.pid;
+  const s = g.snap, t = s?.curTask || s?.task;
+  const text = t?.prompt || t?.text || t?.expr;
+  const condition = text ? [text, t.statements, t.fields, t.correctValue] : t || s?.P || s || g.html;
+  if (!condition) return null;
+  const str = JSON.stringify(condition);
+  let a = 2166136261, b = 5381;
+  for (let i = 0; i < str.length; i++){
+    a = Math.imul(a ^ str.charCodeAt(i), 16777619);
+    b = Math.imul(b, 33) ^ str.charCodeAt(i);
+  }
+  return 'task:' + g.tid + ':' + (a >>> 0).toString(36) + '.' + (b >>> 0).toString(36);
+}
+
+const plusHistory = new Map(), plusRecorded = new WeakMap();
+function plusLog(board){
+  const name = 'mathh.boardPlus.v1:' + board.id;
+  if (!plusHistory.has(name)){
+    let entries;
+    try { entries = JSON.parse(localStorage.getItem(name)); } catch (_) {}
+    plusHistory.set(name, { name, ranks: Object.assign(Object.create(null), entries) });
+  }
+  return plusHistory.get(name);
+}
+function plusRemember(board, obj){
+  if (!board || !(obj.gen || obj.tkey)) return;
+  const rank = obj.task?.st?.res === 'ok' ? 2 : 1;
+  const last = plusRecorded.get(obj);
+  if (last && last.board === board.id && last.rank >= rank && last.gen === obj.gen && last.key === obj.tkey) return;
+  plusRecorded.set(obj, { board: board.id, rank, gen: obj.gen, key: obj.tkey });
+  const key = plusTaskKey(obj.gen, obj.tkey);
+  if (!key) return;
+  const log = plusLog(board);
+  if (log.ranks[key] >= rank) return;
+  log.ranks[key] = rank;
+  // При открытии большой доски записываем все карточки одним пакетом.
+  if (log.pending) return;
+  log.pending = true;
+  queueMicrotask(() => {
+    log.pending = false;
+    try {
+      const other = JSON.parse(localStorage.getItem(log.name) || '{}');
+      for (const k in other) log.ranks[k] = Math.max(other[k], log.ranks[k] || 0);
+      localStorage.setItem(log.name, JSON.stringify(log.ranks));
+    } catch (_) {} // без хранилища история доступна до закрытия страницы
+  });
+}
+function plusPriority(board){
+  for (const obj of board.objects) plusRemember(board, obj);
+  const { ranks } = plusLog(board);
+  const cache = new Map();
+  function rank(key){
+    if (!key) return 0;
+    if (!cache.has(key)){
+      let value = ranks[key] || 0;
+      if (key.startsWith('fipi:')){
+        const s = window.StudentMemory?.summary?.(key);
+        if (s?.ok) value = 2;
+      }
+      cache.set(key, value);
+    }
+    return cache.get(key);
+  }
+  function best(list, score){
+    let min = Infinity, pool = [];
+    for (const item of list){
+      const r = score(item);
+      if (r < min){ min = r; pool = []; }
+      if (r === min) pool.push(item);
+    }
+    return { min, pool };
+  }
+  return {
+    score: g => rank(plusTaskKey(g)),
+    exam(g, ids, solved){
+      const { pool } = best(ids, pid => solved.has(pid) ? 2 : rank(plusTaskKey({ kind:'ege', tid:g.tid, pid })));
+      return pool[Math.floor(Math.random() * pool.length)];
+    },
+    bank(page, list, done, own){
+      const solved = new Set(done);
+      const { min, pool } = best(list, x => solved.has(x.fipi) ? 2 :
+        rank(window.TaskKey?.fromTask(page, { fipi:x.fipi })));
+      return min && own ? [] : pool;
+    }
+  };
+}
+
 let genChain = Promise.resolve();   // по одному: кадр у тренажёра один
 function makeSimilarTask(srcId, dir){
   const run = async () => {
@@ -9539,7 +9633,7 @@ function makeSimilarTask(srcId, dir){
     const frame = await genFrameFor(g.href, g.vw);
     const win = frame.contentWindow;
     applyTrainerTaskTheme(win.document);
-    await genNewTaskInFrame(win, g);
+    await genNewTaskInFrame(win, g, plusPriority(boardAtStart));
     const nodes = collectTrainerCaptureNodes(win.document, g.tid);
     const main = nodes.filter(n => n.el.id !== 'theoryContent' && !(n.el.closest && n.el.closest('.added-task-card')));
     nodes.forEach(n => { if (n !== main[0] && n.restore) n.restore(); });
@@ -9558,6 +9652,7 @@ function makeSimilarTask(srcId, dir){
       // может быть любым, поэтому force)
       const sol = src.sol ? trainerSolutionHTML(win, g.tid, el, true) : null;
       const shot = await captureTaskWithSolution(el, info, cw, sol);
+      shot.tkey = trainerTaskKey(win, g.tid, gen);
       // пока снимали, могли уйти с доски или удалить исходное задание
       const srcNow = taskObjById(srcId);
       if (B !== boardAtStart || !srcNow) throw new Error('доска сменилась');
@@ -10254,6 +10349,7 @@ function commitTaskState(obj, st){
   saveDB();
   scheduleRedraw();
   // Б3 кабинета: итог проверки — в память ученика сессии (board-memory.js)
+  plusRemember(B, obj);
   if (window.BoardMemory) window.BoardMemory.taskChecked(obj, prev);
 }
 
@@ -10646,6 +10742,7 @@ function syncTaskOverlays(){
     for (let oi = 0; oi < B.objects.length; oi++){
       const o = B.objects[oi];
       if (o.type !== 'image' || !o.points || !o.points[0]) continue;
+      plusRemember(B, o);
       // живые поля — у заданий с ответом; кнопка «ещё такое же» (промпт №68)
       // — у любого задания с тренажёра, даже если ответ доске не известен
       const live = !!(o.task && o.task.hot);

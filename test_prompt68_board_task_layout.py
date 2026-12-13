@@ -19,7 +19,7 @@
   4. «Ещё такое же»: кнопка у задания, выбор направления (вниз выделено и в
      фокусе, Enter — вниз), новое задание того же типа/уровня вплотную
      снизу; если снизу занято — ниже занятого; вверх, влево, вправо.
-     ОГЭ №6, сложение в столбик (уровень), ЕГЭ база (следующий прототип),
+     ОГЭ №6, сложение в столбик (уровень), ЕГЭ база (новый прототип),
      движок линейных уравнений ОГЭ №9 (уровень), ОГЭ №8. Отмена убирает
      новое задание. Невидимый кадр генерации — без совместной сессии.
   5. Только просмотр — кнопки «ещё» нет.
@@ -406,20 +406,21 @@ def run():
               (a2.get("task") or {}).get("fields", [{}])[0].get("value") == str(P2.get("topVal", 0) + P2.get("bottomVal", 0)))
         check("4. столбики: пример другой", json.dumps(P2, sort_keys=True) != json.dumps(a1["gen"]["snap"]["P"], sort_keys=True))
 
-        # ЕГЭ база: следующий прототип того же номера
+        # ЕГЭ база: новый прототип того же номера
         open_panel(page)
         open_trainer(page, "egeb8", "ege_base.html?n=8", "document.querySelectorAll('.mode-card')[0].click()")
         add_to_board(page)
         e1 = obj(page)
         page.evaluate("() => setTrainersPanel('collapsed')")
         page.wait_for_timeout(200)
-        want = page.evaluate(f"() => {FRAME}.contentWindow.eval('pidAfter(' + JSON.stringify({json.dumps(e1['gen']['pid'])}) + ')')")
+        pool = page.evaluate(f"() => {FRAME}.contentWindow.eval('sibs(S.pid).map(p=>p.id)')")
         e2 = more(page, e1, "right")
-        check("4. ЕГЭ база: следующий прототип того же номера",
-              e2["gen"]["kind"] == "ege" and e2["gen"]["n"] == 8 and e2["gen"]["pid"] == want and e2["gen"]["pid"] != e1["gen"]["pid"])
+        check("4. ЕГЭ база: новый прототип того же номера",
+              e2["gen"]["kind"] == "ege" and e2["gen"]["n"] == 8 and e2["gen"]["pid"] in pool and e2["gen"]["pid"] != e1["gen"]["pid"])
         check("4. ЕГЭ база: у нового задания строка ответа", (e2.get("task") or {}).get("kind") == "fields")
         e3 = more(page, e2, "right")
-        check("4. ЕГЭ база: дальше — по кругу за новым", e3["gen"]["pid"] == page.evaluate(f"() => {FRAME}.contentWindow.eval('pidAfter(' + JSON.stringify({json.dumps(e2['gen']['pid'])}) + ')')"))
+        check("4. ЕГЭ база: сначала новые из той же группы", e3["gen"]["pid"] in pool and
+              (len(pool) <= 2 or e3["gen"]["pid"] not in (e1["gen"]["pid"], e2["gen"]["pid"])))
 
         # ОГЭ №9 (промпт №80 — прототипы, как №6): «ещё такое же» — тот же прототип
         open_panel(page)
