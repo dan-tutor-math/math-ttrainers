@@ -19,7 +19,7 @@
     return cv.toDataURL('image/png');
   }
 
-  async function taskPictures(blocks, status, numbers, story) {
+  async function taskPictures(blocks, status, numbers, story, interactive = false) {
     const cards = await WorkPrint.cardsOf(blocks);
     const stage = document.createElement('div');
     stage.style.cssText = 'position:absolute;left:-10000px;top:0;width:440px;pointer-events:none';
@@ -37,14 +37,17 @@
           source.story = story.source;
         }
         if (!source && b.tkey) source=await BoardVariantCard.findOld(b.tkey).catch(()=>null);
+        const oldHot = b.hot && { ...b.hot, fields:b.hot.fields || [], opts:b.hot.opts || [] };
+        const savedPicture = src && (!task || (oldHot && hotIsUsable(task,oldHot)));
         let picture;
-        if (card || source){
+        if ((card || source) && !(interactive && savedPicture && !card)){
           const wide = card?.table?.length > 0;
-          const shot = await BoardVariantCard.shot(source,task,number,wide ? 640 : 440,0,card);
+          const shot = await BoardVariantCard.shot(source,task,number,wide ? 640 : 440,0,card,interactive && b.mode === 'train');
           picture = {img:shot.dataUrl,css:shot.css,card:shot.card,task:task ? {...task,hot:shot.hot} : null};
-        } else if (src && (!task || (b.hot && hotIsUsable(task,{...b.hot,fields:b.hot.fields || [],opts:b.hot.opts || []})))){
+          if (shot.sol) picture.sol = shot.sol;
+        } else if (savedPicture){
           const im = await loadImage(src);
-          picture = {img:png(im),css:b.css || {w:b.hot?.w || im.width,h:b.hot?.h || im.height},task:task ? {...task,hot:b.hot} : null};
+          picture = {img:png(im),css:b.css || {w:b.hot?.w || im.width,h:b.hot?.h || im.height},task:task ? {...task,hot:oldHot} : null};
         } else {
           if (!src) throw Error('Нет условия задания ' + number);
           const im=await loadImage(src);
@@ -57,7 +60,11 @@
         picture.number = number;
         picture.blockId = b.id;
         if (source) picture.source = source;
-        if (picture.task) delete picture.task.st;
+        if (picture.task) {
+          delete picture.task.st;
+          picture.task.hot = { ...picture.task.hot, fields: picture.task.hot.fields || [],
+            opts: picture.task.hot.opts || [] };
+        }
         picture.tkey = b.tkey;
         items.push(picture);
       }
@@ -249,5 +256,12 @@
     refresh(client.state());
     return {open};
   }
-  window.WorkBoardVariant = {connect};
+  async function singleTask(block, number, status, recipe) {
+    const [{img, css, card, task, sol, tkey, source}] = await taskPictures([block], status, [number], null, true);
+    if (!task) throw Error('Для этого задания нет данных для проверки ответа.');
+    const gen = await recipe(block, source);
+    return {img, css, card, task, sol, tkey, gen};
+  }
+
+  window.WorkBoardVariant = {connect, singleTask};
 })();

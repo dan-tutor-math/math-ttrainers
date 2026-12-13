@@ -138,7 +138,7 @@
     body.replaceChildren(text);
     return body;
   }
-  async function shot(source, task, num, width, minHeight, readyCard){
+  async function shot(source, task, num, width, minHeight, readyCard, withSolution){
     let card = readyCard;
     if (!card && source?.slug) card = await bankCard(source);
     if (!card && source?.curTask) card = GeneratedCard.fromBlock({tid:source.tid,exact:{curTask:source.curTask},task});
@@ -165,7 +165,9 @@
     try {
       await Promise.all(Array.from(body.querySelectorAll('img'),im=>im.decode()));
       if (document.fonts) await document.fonts.ready;
-      const render=()=>captureTrainerNode(el,task,{width,scale:2,printPaper:true});
+      const solution = withSolution && card.solution
+        ? CardRender.render(card,{base:'cards/',solution:true,print:true}).querySelector('.cr-sol') : null;
+      const render=()=>captureTrainerNode(el,task,{width,scale:2,printPaper:true,solRow:!!solution});
       let result=await render();
       // При увеличении высоты оставляем место под решение. Размер букв
       // остаётся прежним, а кнопка проверки переезжает вместе с полем.
@@ -174,6 +176,14 @@
         result=await render();
       }
       if (task && !result.hot) throw Error('Не удалось разместить поля ответа');
+      if (solution && result.solHot){
+        try {
+          const image = await captureSolutionImage(el,{cls:'cr',html:solution.innerHTML},result.css.w,2);
+          result.sol = {...image,v:1,hot:result.solHot,open:false};
+        } catch (e) {
+          result = await captureTrainerNode(el,task,{width,scale:2,printPaper:true});
+        }
+      }
       return result;
     } finally { stage.remove(); }
   }

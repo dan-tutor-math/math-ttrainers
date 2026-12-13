@@ -378,6 +378,12 @@ html.rv-on{overflow:hidden;}
 
 #wkBoardActions[hidden],.wb-dialog [hidden]{display:none!important}
 .wb-dialog{margin:auto;color:var(--pencil);background:var(--bg,#fff);border:1px solid var(--glass-border);border-radius:16px;padding:22px;width:min(760px,94vw);max-height:90vh;box-sizing:border-box;overflow:auto}
+.wb-dialog.work-board-picker{width:min(420px,94vw);background:var(--card);font-family:var(--font-ui,inherit);color-scheme:light}
+html[data-theme="dark"] .work-board-picker{color-scheme:dark}
+.work-board-picker select{display:block;width:100%;margin:8px 0 16px;padding:8px;font:inherit;color:var(--pencil);background:var(--card);border:1px solid var(--glass-border);border-radius:8px}
+.work-board-picker :focus-visible{outline:2px solid var(--mathh-accent-text,var(--ink));outline-offset:2px}
+.work-board-picker [role="status"]:empty{display:none}
+.rv-head .work-board-add{margin-left:auto;white-space:nowrap}
 .wb-dialog::backdrop{background:rgba(20,30,50,.4);backdrop-filter:blur(3px)}
 .wb-dialog header,.wb-options,.wb-foot{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
 .wb-dialog h2{margin:4px 0}.wb-dialog header{margin-bottom:15px}
@@ -657,6 +663,7 @@ html.rv-on{overflow:hidden;}
 <script src="generated-card.js"></script>
 <script src="variant-set.js"></script>
 <script src="board-link.js"></script>
+<script src="board-work-transfer.js"></script>
 <script src="board-variant-card.js"></script>
 <script src="work-board-variant.js"></script>
 <script defer src="works-fipi-offline.js"></script>
@@ -686,6 +693,82 @@ function toast(msg, ms){
   const t = $('toast'); t.textContent = msg; t.classList.remove('act'); t.classList.add('show');
   clearTimeout(toast._t); toast._t = setTimeout(() => t.classList.remove('show'), ms || 2800);
 }
+const sentWorkTasks = new Map();
+BoardWorkTransfer.channel?.addEventListener('message', ({data}) => {
+  const name = sentWorkTasks.get(data?.id);
+  if (!name) return;
+  sentWorkTasks.delete(data.id);
+  if (data.type === 'added') toast('Задание добавлено на доску «' + name + '».');
+  if (data.type === 'invalid') toast('Доска «' + name + '» не смогла прочитать карточку.', 5000);
+});
+
+function addToBoardButton(b, number, busy = false) {
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.className = 'btn quiet small work-board-add';
+  button.textContent = 'На доску';
+  button.setAttribute('aria-label', 'Добавить на доску задание ' + number);
+  button.disabled = busy;
+  button.onclick = () => pickTaskBoard(b, number, button);
+  return button;
+}
+
+async function pickTaskBoard(b, number, trigger) {
+  const block = cleanBlock(b);
+  const dialog = document.createElement('dialog');
+  dialog.className = 'wb-dialog work-board-picker';
+  dialog.setAttribute('aria-labelledby', 'workBoardTitle');
+  dialog.innerHTML = '<header><h2 id="workBoardTitle">Задание ' + number + ' на доску</h2>'
+    + '<button type="button" class="btn quiet small" aria-label="Закрыть">✕</button></header>'
+    + '<form><label for="workBoardChoice">Доска в этом браузере</label><select id="workBoardChoice" required></select>'
+    + '<div class="wb-foot"><button class="btn" type="submit" disabled>Добавить</button></div>'
+    + '<p role="status">Загружаем доски…</p></form>';
+  const select = dialog.querySelector('select');
+  const submit = dialog.querySelector('[type=submit]');
+  const status = text => { dialog.querySelector('[role=status]').textContent = text; };
+  dialog.querySelector('header button').onclick = () => dialog.close();
+  dialog.addEventListener('close', () => { dialog.remove(); trigger.focus(); }, { once: true });
+  document.body.append(dialog);
+  dialog.showModal();
+  let boards, owner;
+  try {
+    [boards, owner] = await Promise.all([BoardWorkTransfer.listBoards(), C.currentUser()]);
+  } catch (e) {
+    status('Не удалось загрузить список досок.');
+    return;
+  }
+  if (!dialog.open) return;
+  if (!owner?.id || !boards.length) {
+    status(owner?.id ? 'Откройте раздел «Доски» в этом браузере, чтобы загрузить список.' : 'Войдите в аккаунт преподавателя.');
+    return;
+  }
+  select.add(new Option('Выберите доску', ''));
+  for (const board of boards) {
+    select.add(new Option(board.folder ? board.folder + ' / ' + board.name : board.name, board.id));
+  }
+  select.onchange = () => { submit.disabled = !select.value; };
+  select.focus();
+  status('');
+  dialog.querySelector('form').onsubmit = async event => {
+    event.preventDefault();
+    const board = boards.find(entry => entry.id === select.value);
+    if (!board || submit.disabled) return;
+    select.disabled = submit.disabled = true;
+    try {
+      const item = await WorkBoardVariant.singleTask(block, number, status, taskBoardRecipe);
+      if (!dialog.open) return;
+      const id = await BoardWorkTransfer.send(owner.id, board.id, item);
+      sentWorkTasks.set(id, board.name);
+      setTimeout(() => sentWorkTasks.delete(id), 8000);
+      dialog.close();
+      toast('Задание отправлено на доску «' + board.name + '». Если она закрыта, карточка появится при открытии.', 5000);
+    } catch (e) {
+      console.warn('[работы] отправка задания на доску', e);
+      status(e.message || 'Не удалось отправить задание.');
+    } finally { select.disabled = submit.disabled = false; }
+  };
+}
+
 function show(id){
   // кнопка «назад» в браузере уводит с результатов, а просмотр лежит поверх страницы
   closeReview();
@@ -1227,6 +1310,7 @@ function taskRow(b, i, tasks, isMaster, num, inSeries){
       : im.url ? '<img alt="Задание ' + num + '">' : '<div class="ti-ph">' + (busy ? 'Создаётся…' : 'Нет картинки') + '</div>') + '</div>'
       + '<div class="ti-row"><span class="ti-name">' + esc(b.name || trainerName(b.tid)) + '</span>' + modeUi + posUi
       + '<div class="ti-btns' + (lessonRow ? ' lesson-actions' : '') + '">' + btns + '</div></div>' + note + '</div>';
+    el.querySelector('.ti-btns.lesson-actions, .ti-row > .ti-btns').prepend(addToBoardButton(b, num, busy));
     if (cardUi) fillCardBox(el.querySelector('.ti-card'), b);
     const img = cardUi ? null : el.querySelector('.ti-img img');
     if (img){
@@ -2192,6 +2276,38 @@ async function fillCardBox(box, b, opts){
   try { await CardRender.ready([c], { root: '' }); } catch (e) {}
   box.innerHTML = '';
   box.appendChild(CardRender.render(c, Object.assign({ base: 'cards/' }, opts || {})));
+}
+
+async function taskBoardRecipe(b, source) {
+  if (b.gen && ['state', 'ege', 'engine'].includes(b.gen.kind)) return b.gen;
+  if (!source?.id || !source.slug) return null;
+  const card = (await cardsOf(source.slug))?.byId.get(source.id);
+  const trainer = b.tid && b.href ? { tid: b.tid, href: b.href } : card && trainerOf(card.slug, card.n);
+  if (!card || !trainer) return null;
+  const { tid, href } = trainer;
+  const n = nOfHref(href) ?? b.gen?.at?.n ?? b.series?.n;
+  const fid = card.id.replace(/^fipi:/, '');
+  const units = await catalogOf(href, n);
+  const unit = units.find(entry => entry.id === card.proto && entry.fipi?.some(id => sameFipi(id, fid)));
+  const pos = unit?.fipi.findIndex(id => sameFipi(id, fid)) ?? -1;
+  if (pos < 0) return null;
+  // Карточки групп могут храниться без gen. Открываем именно их номер ФИПИ,
+  // чтобы штатный плюс получил исходный тип, уровень и режим тренажёра.
+  const run = async () => {
+    const win = (await genFrameFor(href, null)).contentWindow;
+    const result = await win.__trainerCatalog?.openAt(unit.id, pos, n);
+    if (!result?.ok || !sameFipi(result.fipi, fid)) return null;
+    const nodes = collectTrainerCaptureNodes(win.document, tid);
+    try {
+      const main = nodes.find(({el}) => el.id !== 'theoryContent' && !el.closest('.added-task-card'));
+      const gen = main && trainerGenInfo(win, tid, href, main.el);
+      if (gen) delete gen.html;
+      return gen;
+    } finally { nodes.forEach(({restore}) => restore?.()); }
+  };
+  const pending = genQ.then(run, run);
+  genQ = pending.catch(() => {});
+  return pending;
 }
 
 // каталог прототипов тренажёра — из невидимого кадра, один раз на tid|n.
@@ -3343,6 +3459,7 @@ function rvCard(b, a, ti, total, v){
   const { st } = taskMark(a);
   head.innerHTML = '<div><b>Задание ' + (ti + 1) + ' из ' + total + '</b> <small>' + esc(b.name || '') + (v && RS.byVar.size > 1 ? ' · вариант ' + v.num : '') + '</small></div>'
     + '<span class="rv-st ' + st + '">' + esc(statusName(a)[0].toUpperCase() + statusName(a).slice(1)) + '</span>';
+  head.append(addToBoardButton(b, ti + 1));
   card.appendChild(head);
   const th = b.theory && b.theory.img, thIm = th && (th[curTheme()] || th.light || th.dark);
   if (thIm && thIm.url){
@@ -3454,6 +3571,7 @@ $('rvPrevS').addEventListener('click', () => rvStudent(-1));
 $('rvNextS').addEventListener('click', () => rvStudent(1));
 document.addEventListener('keydown', e => {
   if (!RV) return;
+  if (document.querySelector('dialog.work-board-picker[open]')) return;
   if (e.key === 'Escape') closeReview();
   else if (RV.one && e.key === 'ArrowLeft' && RV.cur > 0) rvGo(RV.cur - 1);
   else if (RV.one && e.key === 'ArrowRight' && RV.cur < RS.tasks.length - 1) rvGo(RV.cur + 1);

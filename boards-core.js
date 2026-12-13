@@ -3878,6 +3878,7 @@ function openBoardReady(b, id, accountView, request){
     // потом на чужом месте
     lastViewCam = { x: cam.x, y: cam.y, zoom: cam.zoom };
     viewReady = true;
+    receiveWorkTasks();
     if (typeof deckFlushEarlyGo === 'function') deckFlushEarlyGo();   // листнули до этого кадра
     updateZoomLabel();
     updateSettingsUI();
@@ -8689,6 +8690,10 @@ async function insertTaskImage(dataUrl, task, gen, beside, shot, cw, place){
   const card = shot && shot.card;
   const sz = await taskImageSize(dataUrl);
   const css = shot && shot.css;
+  if (typeof place === 'function'){
+    place = place();
+    if (!place) return null;
+  }
   let pt, gap, stack = null;
   if (place){
     sz.w = place.w; sz.h = place.h;
@@ -8729,7 +8734,7 @@ async function insertTaskImage(dataUrl, task, gen, beside, shot, cw, place){
   // Промпт №66: задание с тренажёра сразу закреплено — ластиком его не
   // стереть и случайным касанием не сдвинуть (двигают его после двойного
   // клика, как любую закреплённую картинку; открепить — из меню)
-  const obj = { id: uid(), type:'image', src: dataUrl, points:[pt], w: sz.w, h: sz.h, natW: sz.natW, natH: sz.natH, locked: true };
+  const obj = { id: place?.id || uid(), type:'image', src: dataUrl, points:[pt], w: sz.w, h: sz.h, natW: sz.natW, natH: sz.natH, locked: true };
   if (task) obj.task = task;
   if (gen) obj.gen = gen;   // Промпт №68: из чего делать «ещё такое же»
   if (card && card.r > 0) obj.card = card;   // Промпт №70: скругление карточки (renderImageObject)
@@ -8745,7 +8750,7 @@ async function insertTaskImage(dataUrl, task, gen, beside, shot, cw, place){
   // в объект доски о памяти ничего не пишется
   plusRemember(B, obj);
   if (window.BoardMemory) window.BoardMemory.taskAdded(obj);
-  if (B.kind === 'deck' || followAddedTask) {
+  if (B.kind === 'deck' || followAddedTask || place?.fromWork) {
     revealWorldRect({ x: pt.x, y: pt.y, w: sz.w, h: sz.h }, B.kind !== 'deck');
   }
   return obj;
@@ -8905,6 +8910,62 @@ function boardLinkPayload(p){
       // ключ задания для журнала кабинета (А1/Б3); кривой — просто без ключа
       tkey: (typeof p.tkey === 'string' && /^[a-z0-9_]+:[^\s]{1,190}$/.test(p.tkey)) ? p.tkey : undefined } };
 }
+let workTasksRunning = false, workTasksWake = false, workTasksTimer;
+async function receiveWorkTasks(){
+  const target = B, owner = window.CURRENT_USER?.id;
+  if (!owner || window.__boardViewer || guestBoardSession || !viewReady || !boardActive
+      || !target || boardIsDeck(target) || isTrashed(target) || boardAccess === 'view' || boardsStorageLocked) return;
+  if (workTasksRunning){ workTasksWake = true; return; }
+  clearTimeout(workTasksTimer);
+  const active = () => boardActive && viewReady && B === target && window.CURRENT_USER?.id === owner
+    && !boardIsDeck(target) && !isTrashed(target) && !boardsStorageLocked
+    && !boardLinkBusy() && !penStroke && !eraseGesture && !dragMode;
+  workTasksRunning = true;
+  try {
+    const done = await BoardWorkTransfer.receive(owner, target.id, async (id, item) => {
+      if (!active()) return false;
+      const it = boardLinkPayload(item);
+      const hot = it?.task?.hot;
+      if (!it || !it.shot.css || !hot || !Array.isArray(hot.fields) || !Array.isArray(hot.opts)
+          || !hotIsUsable(it.task, hot)) return 'invalid';
+      let card = target.objects.find(o => o.id === id);
+      if (!card){
+        const src = getImg(it.img);
+        try { await src.decode(); } catch (e) { return 'invalid'; }
+        card = await insertTaskImage(it.img, it.task, it.gen, null, it.shot, it.cw, () => {
+          if (!active()) return null;
+          const css = it.shot.css, view = taskViewRect();
+          const scale = Math.min(scaleForNewStack(css), .85 * view.w / css.w, .85 * view.h / css.h);
+          return { ...findFreeSpotInView(css.w * scale, css.h * scale), id, fromWork: true };
+        });
+        if (!card) return false;
+        saveDB();
+        scheduleRedraw();
+      }
+      // Оставляем работу в очереди до подтверждённого штатного сохранения.
+      if (B !== target) return false;
+      cancelPendingSave();
+      const saved = await idbSaveDB();
+      if (!saved || !target.objects?.some(o => o.id === id)) return false;
+      if (B === target) showLinkToast('Задание добавлено из «Работ»');
+      return 'added';
+    });
+    if (!done && B === target && boardActive) workTasksTimer = setTimeout(receiveWorkTasks, 1200);
+  } catch (error) {
+    console.warn('[доски] вставка задания из работы', error);
+  } finally {
+    workTasksRunning = false;
+    if (workTasksWake){
+      workTasksWake = false;
+      queueMicrotask(receiveWorkTasks);
+    }
+  }
+}
+BoardWorkTransfer.channel?.addEventListener('message', ({data}) => {
+  if (data?.type === 'queued' && data.boardId === B?.id) receiveWorkTasks();
+});
+window.addEventListener('focus', receiveWorkTasks);
+
 function variantGroup(o){
   return o?.variantBatch && (o.variantGroup || o.variantBatch);
 }
