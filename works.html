@@ -63,6 +63,7 @@ body.editing .tc-dot[data-scope="type"]{background-color:var(--muted-2);}
 .wcard .wk{font-size:12px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--muted-2);}
 .wcard .wt{font-size:18px;font-weight:700;line-height:1.25;}
 .wcard .wm{font-size:13.5px;color:var(--muted-2);line-height:1.45;}
+.wcard .wrecipients{overflow-wrap:anywhere;}
 .wcard .wb{display:flex;gap:8px;flex-wrap:wrap;margin-top:4px;}
 .wcard.closed{opacity:.75;}
 .badge{display:inline-block;font-size:11.5px;font-weight:700;padding:2px 8px;border-radius:8px;background:var(--warn-tint);color:var(--warn);margin-left:6px;vertical-align:2px;}
@@ -818,9 +819,26 @@ async function route(){
 /* ── список работ ── */
 let worksCache = [];
 async function openList(){
+  const token = lessonRoute;
   show('scrLoading');
-  try { worksCache = await C.listWorks(); }
-  catch (e) { show('scrList'); $('workList').innerHTML = '<div class="empty">' + esc(e.message) + '</div>'; return; }
+  let works;
+  try { works = await C.listWorks(); }
+  catch (e) {
+    if (token !== lessonRoute) return;
+    show('scrList'); $('workList').innerHTML = '<div class="empty">' + esc(e.message) + '</div>'; return;
+  }
+  if (token !== lessonRoute) return;
+  const recipients = new Map(works.filter(w => w.kind === 'hw')
+    .map(w => [w.id, [...new Set(savedRecipientIds(w.settings))]])
+    .filter(([, ids]) => ids.length));
+  const names = new Map();
+  if (recipients.size){
+    // Имена берём из кабинета, включая архив. В настройках по ссылке остаются только id.
+    const students = await CabinetCloud.listStudents().catch(() => []);
+    students.forEach(s => names.set(String(s.id), s.name));
+  }
+  if (token !== lessonRoute) return;
+  worksCache = works;
   show('scrList');
   $('lessonPicker').hidden = true;
   const box = $('workList');
@@ -833,11 +851,13 @@ async function openList(){
     const nv = v ? (v.blocks || []).filter(isVideo).length : 0;
     const atts = w.work_attempts || [];
     const fin = atts.filter(a => a.finished_at).length;
+    const recipientNames = (recipients.get(w.id) || []).map(id => names.get(id) || 'Имя недоступно');
     const el = document.createElement('div');
     el.className = 'panel wcard' + (w.closed ? ' closed' : '');
     el.dataset.id = w.id;
     el.innerHTML = '<div class="wk">' + esc(C.kindLabel(w.kind, w.settings)) + (w.closed ? '<span class="badge">приём закрыт</span>' : '') + '</div>'
       + '<div class="wt">' + esc(w.title || 'Без названия') + '</div>'
+      + (recipientNames.length ? '<div class="wm wrecipients">Кому: ' + esc(recipientNames.join(', ')) + '</div>' : '')
       + '<div class="wm">Заданий: ' + n + (nv ? ' · видео: ' + nv : '') + (vs.length > 1 ? ' · вариантов: ' + vs.length : '') + ' · ' + (w.settings && w.settings.feedback === 'end' ? 'результат в конце' : 'результат сразу')
       + '<br>Начали: ' + atts.length + ' · сдали: ' + fin + ' · создана ' + esc(fmtDate(w.created_at)) + '</div>'
       + '<div class="wb"><button class="btn small" data-a="res">Результаты</button><button class="btn quiet small" data-a="edit">Изменить</button>'
@@ -2831,9 +2851,14 @@ function sessionStudent(){
   try { const m = window.StudentMemory; return (m && !m.isFollower()) ? m.current() : null; } catch (e) { return null; }
 }
 // для кого подбираем: выбранные чипами (settings.pickFor, только id)
-function pickIds(){
-  const a = E.settings.pickFor;
-  return Array.isArray(a) ? a.map(String).filter(Boolean) : [];
+function pickIds(settings = E.settings){
+  const ids = settings?.pickFor;
+  return Array.isArray(ids) ? ids.filter(Boolean).map(String) : [];
+}
+function savedRecipientIds(settings){
+  const ids = pickIds(settings || {});
+  if (ids.length) return ids;
+  return settings?.issuedTo ? [String(settings.issuedTo)] : [];
 }
 function pickName(id){
   return issuedNames.get(id) || (homework?.env.studentId === id && homework.env.studentName) || '…';
@@ -2842,10 +2867,8 @@ function pickName(id){
 function issuedList(){
   const ss = sessionStudent();
   const nameOf = id => (ss && ss.id === id) ? ss.name : pickName(id);
-  const ids = pickIds();
+  const ids = savedRecipientIds(E.settings);
   if (ids.length) return ids.map(id => ({ id, name: nameOf(id), remembered: true }));
-  const id = E.settings.issuedTo ? String(E.settings.issuedTo) : null;
-  if (id) return [{ id, name: nameOf(id), remembered: true }];
   return ss ? [{ id: ss.id, name: ss.name, remembered: false }] : [];
 }
 function issuedTo(){ return issuedList()[0] || null; }
