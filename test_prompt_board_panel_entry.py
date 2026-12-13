@@ -111,7 +111,10 @@ def run():
             page.wait_for_function("() => location.pathname.endsWith('boards-panel.html') && window.__boardPanel")
             check(f"2. {label}: подключённое устройство — сразу список тренажёров",
                   not page.evaluate("() => document.body.classList.contains('bp-pairing')") and page.evaluate("() => document.querySelectorAll('.bd-trainers-item').length > 10"))
-            check(f"4. {label}: на панели ссылка «На главную»", page.evaluate("() => !!document.querySelector('.bp-list a[href=\"index.html\"]')"))
+            home = page.locator('.bp-head [data-workspace-home]')
+            check(f"4. {label}: в шапке видна ссылка «На главную»",
+                  home.is_visible() and home.get_attribute("href") == "index.html"
+                  and home.get_attribute("aria-label") == "На главную")
             ctx.close()
 
         ctx = browser.new_context(viewport={"width": 375, "height": 800}, is_mobile=True, has_touch=True)

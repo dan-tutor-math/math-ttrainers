@@ -179,8 +179,8 @@ def run():
         send(panel)
         check("3. задание — на «Анну»", count(ta) == 1 and count(tb) == 1, f"{count(ta)} / {count(tb)}")
         panel.click("#bpStatus")
-        panel.wait_for_function("() => document.querySelectorAll('#bpBoards .bp-board').length === 2")
-        panel.click("#bpBoards .bp-board:has-text('Семён Лис')")
+        panel.click("#bpBoards")
+        panel.get_by_role("listbox").get_by_role("option", name="Семён Лис", exact=True).click()
         check("3. кнопкой в списке — снова «Семён», без кода", wait_status(panel, "Подключено к доске «Семён Лис»"), status(panel))
         send(panel)
         check("3. задание — на «Семёна»", count(ta) == 2 and count(tb) == 1, f"{count(ta)} / {count(tb)}")
@@ -213,7 +213,8 @@ def run():
         browser.close()
 
 
-with local_server():
-    run()
-print("\nИТОГ: " + ("всё прошло" if not FAILS else f"упало {len(FAILS)}: " + "; ".join(FAILS)))
-sys.exit(1 if FAILS else 0)
+if __name__ == "__main__":
+    with local_server():
+        run()
+    print("\nИТОГ: " + ("всё прошло" if not FAILS else f"упало {len(FAILS)}: " + "; ".join(FAILS)))
+    sys.exit(1 if FAILS else 0)

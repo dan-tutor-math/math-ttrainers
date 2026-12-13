@@ -674,6 +674,14 @@ html[data-theme="dark"] .bd-ref-panel{box-shadow:var(--shadow), inset 0 1px 0 rg
 .bd-link-row{display:flex;gap:8px;flex-wrap:wrap;margin:14px 20px 0;}
 .bd-link-btn{border:1.5px solid var(--ink);border-radius:11px;padding:8px 14px;background:var(--card);color:var(--ink);font-family:var(--font-ui);font-size:13px;font-weight:700;cursor:pointer;}
 .bd-link-btn:hover{background:var(--hover-2);}
+.bd-link-scope{display:flex;align-items:center;gap:9px;width:fit-content;margin:14px 20px 4px;color:var(--pencil);font-size:14px;font-weight:650;cursor:pointer;}
+.bd-link-scope[hidden]{display:none;}
+.bd-link-scope input{appearance:none;display:grid;align-items:center;flex:none;width:36px;height:21px;margin:0;padding:2px;border:1px solid var(--glass-border);border-radius:999px;background:var(--hover-2);cursor:pointer;}
+.bd-link-scope input::before{content:"";width:15px;height:15px;border-radius:50%;background:var(--muted-2);}
+.bd-link-scope input:checked{background:var(--lesson-action-bg,var(--ink));}
+.bd-link-scope input:checked::before{transform:translateX(15px);background:#fff;}
+.bd-link-scope input:focus-visible{outline:2px solid var(--mathh-accent-text,var(--ink));outline-offset:3px;}
+#linkScopeHint{margin:0 20px;}
 .bd-link-primary{background:var(--ink);color:#fff;}
 .bd-link-primary:hover{background:var(--ink);opacity:.9;}
 .bd-link-title{margin:18px 20px 0;font-family:var(--font-ui);font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.03em;color:var(--muted-2);}
@@ -2048,6 +2056,8 @@ function resolveBasketTexInHtml(html){
         <button class="bd-modal-close" id="linkModalClose">✕</button>
       </div>
       <div class="bd-modal-note">Задание снимает панель, а доске приходит готовая картинка — вкладка доски не тормозит на трансляции. Размер и место на доске выбирает доска, как при обычном «Добавить на доску». У каждой доски свой код: подключённое устройство шлёт задания на эту доску, даже если открыта другая.</div>
+      <label class="bd-link-scope" id="linkScope"><input type="checkbox" id="linkAllBoards" role="switch" aria-describedby="linkScopeHint">Доступ ко всем доскам</label>
+      <div class="bd-link-hint" id="linkScopeHint">Только доски, которые уже разрешены для этой панели.</div>
       <div class="bd-link-row">
         <button class="bd-link-btn" id="linkOpenTab">Открыть в новой вкладке</button>
         <button class="bd-link-btn" id="linkOpenWin">Открыть в отдельном окне</button>

@@ -69,6 +69,15 @@
   // досками панель переключается без кода
   const LS_PANEL_LINKS = 'bdPanel:links';
   const PANEL_LINKS_MAX = 30;
+  const LS_PANEL_LAUNCH = 'bdPanel:launch';
+  const SS_PANEL_SCOPE = 'bdPanel:scope';
+
+  function takePanelLaunch(token){
+    const launch = lsGet(LS_PANEL_LAUNCH, null);
+    if (!launch || launch.token !== token || Date.now() >= launch.expires) return [];
+    localStorage.removeItem(LS_PANEL_LAUNCH);
+    return launch.links;
+  }
 
   function panelLinks(){
     const l = lsGet(LS_PANEL_LINKS, []);
@@ -490,7 +499,7 @@
         ch.post({ t: 'reject', to: m.from, nonce: m.nonce, reason: 'busy' });
         return;
       }
-      const dev = { name: cleanName(m.name) };
+      const dev = { name: cleanName(m.name), allBoards: m.catalogAccess === true && !!opts.accessCatalog?.() };
       lastAskAt = Date.now();
       asking = dev; change();
       let ok = false;
@@ -502,11 +511,30 @@
       try {
         const kp = await makeKeyPair();
         const key = await deriveSecret(kp.priv, m.pub);
+        const originId = boardId;
+        const eligible = dev.allBoards ? opts.accessCatalog?.() : null;
+        if (ch !== pairChan || (dev.allBoards && !eligible)){
+          ch.post({ t: 'reject', to: m.from, nonce: m.nonce, reason: 'denied' });
+          return;
+        }
+        const grants = eligible ? eligible.filter(b => b.id !== originId).map(b => ({
+          boardId: b.id, board: b.name, key: b64url(randBytes(32)), devId: newId(),
+          name: dev.name, at: Date.now(),
+        })) : [];
+        // Канал кода публичный. Названия других досок и ключи передаём
+        // только в конверте для устройства, которое учитель подтвердил.
+        const access = eligible ? b64url(await sealJson(grants, key)) : undefined;
+        if (ch !== pairChan || (eligible && !opts.accessCatalog?.())){
+          ch.post({ t: 'reject', to: m.from, nonce: m.nonce, reason: 'denied' });
+          return;
+        }
+        if (access && access.length > REMOTE_SAFE_BYTES) throw new Error('board catalog exceeds message limit');
+        for (const grant of grants) storeGrantedDevice(grant);
         const d = { id: newId(), name: dev.name, key, addedAt: Date.now() };
         devices.push(d); saveDevices();
         seenAt.set(d.id, Date.now());
         syncChannels();
-        ch.post({ t: 'approve', to: m.from, nonce: m.nonce, pub: kp.pub, devId: d.id, name: d.name, boardId, board: boardName() });
+        ch.post({ t: 'approve', to: m.from, nonce: m.nonce, pub: kp.pub, devId: d.id, name: d.name, boardId, board: boardName(), access });
         change();
       } catch (e) {
         console.error('[board-link] pairing failed', e);
@@ -665,6 +693,14 @@
     setTimeout(sweep, 15000);
     setInterval(sweep, 30 * 60 * 1000);
 
+    function storeGrantedDevice(grant){
+      const storageKey = LS_DEVICES + ':' + grant.boardId;
+      const list = lsGet(storageKey, []);
+      const known = Array.isArray(list) ? list : [];
+      known.push({ id: grant.devId, name: grant.name, key: grant.key, addedAt: grant.at, local: !!grant.local });
+      lsSet(storageKey, known);
+    }
+
     return {
       get code(){ return code; },
       get active(){ return active; },
@@ -702,7 +738,7 @@
       // «Открыть панель в отдельной вкладке» этого же браузера: localStorage
       // у вкладок общий, поэтому код не нужен — ключ кладём панели прямо
       // туда. Окошко «Разрешить» тут лишнее: открыл её сам учитель с доски
-      linkLocalPanel(){
+      linkLocalPanel(catalog){
         if (!boardId) return;
         let d = devices.find(x => x.local);
         if (!d){
@@ -714,6 +750,18 @@
         lsSet(LS_PANEL, link);
         rememberPanelLink(link);
         syncChannels(); change();
+        if (!catalog) return 'restricted';
+        const links = catalog.filter(b => b.id !== boardId).map(b => {
+          const known = lsGet(LS_DEVICES + ':' + b.id, []);
+          const device = Array.isArray(known) ? known.find(item => item.local) : null;
+          const grant = { key: device?.key || b64url(randBytes(32)), devId: device?.id || newId(),
+            name: d.name, at: Date.now(), local: true, boardId: b.id, board: b.name };
+          if (!device) storeGrantedDevice(grant);
+          return grant;
+        });
+        const token = newId();
+        lsSet(LS_PANEL_LAUNCH, { token, links, expires: Date.now() + 30000 });
+        return token;
       },
       pump,
       stateChanged(){
@@ -750,12 +798,26 @@
      и доска второй раз его не вставит (doneMap). */
   function createClient(opts = {}){
     const me = newId();
+    let scope = [];
+    if (opts.persistScope){
+      try {
+        scope = opts.launch ? takePanelLaunch(opts.launch) : JSON.parse(sessionStorage.getItem(SS_PANEL_SCOPE) || '[]');
+      } catch (e) {}
+      saveScope();
+    }
+    function saveScope(){
+      if (opts.persistScope) try { sessionStorage.setItem(SS_PANEL_SCOPE, JSON.stringify(scope)); } catch (e) {}
+    }
+    function visibleLinks(){
+      const known = panelLinks();
+      return known.concat(scope.filter(x => !known.some(item => item.boardId === x.boardId)));
+    }
     let link = lsGet(LS_PANEL, null);
     if (opts.boardId && link?.boardId !== opts.boardId)
-      link = panelLinks().find(item => item.boardId === opts.boardId) || null;
+      link = visibleLinks().find(item => item.boardId === opts.boardId) || null;
     if (!link || typeof link.key !== 'string') link = null;
     // ключ с этапа 1 (до списка досок) — в список, чтобы не потерялся
-    if (link && !panelLinks().some(x => x.key === link.key)) rememberPanelLink(link);
+    if (link && !visibleLinks().some(x => x.key === link.key)) rememberPanelLink(link);
     let chan = null;
     const lastKnownBoard = () => ({ ref: null, board: link?.board || '', student: link?.student || '', theme: link?.theme || null, queue: 0 });
     let lastPong = 0, board = lastKnownBoard();
@@ -821,7 +883,8 @@
           link.board = m.board || link.board;
           link.student = board.student;
           link.theme = board.theme;
-          updatePanelLink(link);
+          if (scope.some(x => x.key === link.key)) saveScope();
+          else updatePanelLink(link);
         }
         (m.pending || []).forEach(id => { const o = outbox.find(x => x.id === id); if (o) o.heardAt = Date.now(); });
         if (!was) flush();
@@ -886,7 +949,11 @@
       const stored = lsGet(LS_PANEL, null);
       if (link && stored && stored.key === link.key){ try { localStorage.removeItem(LS_PANEL); } catch (e) {} }
       const gone = link ? link.key : null;
-      if (link) forgetPanelLink(link.key);
+      if (link){
+        forgetPanelLink(link.key);
+        scope = scope.filter(x => x.key !== link.key);
+        saveScope();
+      }
       link = null;
       board = lastKnownBoard();
       if (chan){ chan.close(); chan = null; }
@@ -940,6 +1007,12 @@
             if (m.t !== 'approve' || typeof m.pub !== 'string') return;
             try {
               const key = await deriveSecret(kp.priv, m.pub);
+              const grants = opts.persistScope && m.access ? await openJson(unb64url(m.access), key) : null;
+              if (finished) return;
+              if (Array.isArray(grants)){
+                scope = grants.filter(x => typeof x?.key === 'string' && typeof x.boardId === 'string');
+                saveScope();
+              }
               link = { key, devId: m.devId, name: m.name || nm, at: Date.now(), boardId: m.boardId || null, board: m.board || '' };
               lsSet(LS_PANEL, link);
               rememberPanelLink(link);
@@ -949,7 +1022,7 @@
             } catch (e) { end('error'); }
           }, { remote: true });
           const to = setTimeout(() => end('timeout'), HELLO_TIMEOUT_MS);
-          ch.post({ t: 'hello', from: me, nonce, name: nm, pub: kp.pub });
+          ch.post({ t: 'hello', from: me, nonce, name: nm, pub: kp.pub, catalogAccess: !!opts.persistScope });
         });
       },
       // → Promise, итог: 'ok' | 'fail' | 'placed' | 'cancelled' | 'revoked'
@@ -963,14 +1036,17 @@
       },
       unpair: forget,
       // доски, к которым подключали панель, — для выбора без кода
-      links: () => panelLinks().map(x => ({ key: x.key, board: x.board || '', boardId: x.boardId || null, local: !!x.local, active: !!link && x.key === link.key })),
+      links: () => visibleLinks().map(x => ({ key: x.key, board: x.board || '', boardId: x.boardId || null, local: !!x.local, active: !!link && x.key === link.key })),
       // переключиться на другую доску из списка (без кода)
       use(key){
-        const x = panelLinks().find(l => l.key === key);
+        const x = visibleLinks().find(l => l.key === key);
         if (!x) return false;
+        if (link?.key === x.key) return true;
         link = x; revokedFlag = false;
-        lsSet(LS_PANEL, link);
-        rememberPanelLink(link);
+        if (!scope.some(item => item.key === key)){
+          lsSet(LS_PANEL, link);
+          rememberPanelLink(link);
+        }
         openWork(); tick();
         return true;
       },

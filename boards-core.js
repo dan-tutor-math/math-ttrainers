@@ -8865,6 +8865,15 @@ const linkQueueEl = document.getElementById('linkQueue');
 const linkToastEl = document.getElementById('linkToast');
 const LINK_ASK_TIMEOUT_MS = 110000;   // чуть меньше, чем панель ждёт ответа
 let linkAskResolve = null;
+const linkAllBoards = document.getElementById('linkAllBoards');
+function canShareBoardCatalog(){
+  return !!B && boardActive && boardAccess === 'full' && (!B.cloudBoardId || B.cloudRole === 'owner');
+}
+function boardLinkCatalog(){
+  if (!linkModalEl.classList.contains('open') || !linkAllBoards.checked || !canShareBoardCatalog()) return null;
+  return liveBoards().filter(b => !boardIsDeck(b) && (!b.cloudBoardId || b.cloudRole === 'owner'))
+    .map(b => ({ id: b.id, name: b.name || '' }));
+}
 function boardLinkPanelUrl(code){
   const u = new URL('boards-panel.html', location.href);
   u.search = '';
@@ -9107,7 +9116,9 @@ function boardLinkState(){
 }
 function boardLinkAsk(dev){
   return new Promise(resolve => {
-    document.getElementById('linkAskText').textContent = 'Подключить «' + dev.name + '»?';
+    document.getElementById('linkAskText').textContent = dev.allBoards
+      ? 'Разрешить «' + dev.name + '» отправлять задания на все ваши доски?'
+      : 'Подключить «' + dev.name + '»?';
     linkAskEl.classList.add('show');
     // ушли от доски и не ответили — отказ: висящее окошко держало бы все
     // остальные запросы и задания
@@ -9137,6 +9148,14 @@ function renderBoardLink(){
   linkQueueEl.classList.toggle('show', n > 0);
   if (!linkModalEl.classList.contains('open')) return;
   const code = boardLink.code;
+  const canShare = canShareBoardCatalog();
+  linkAllBoards.disabled = !canShare;
+  if (!canShare) linkAllBoards.checked = false;
+  document.getElementById('linkScope').hidden = !canShare;
+  document.getElementById('linkScopeHint').hidden = !canShare;
+  document.getElementById('linkScopeHint').textContent = linkAllBoards.checked
+    ? 'Панель сможет отправлять задания на все ваши доски.'
+    : 'Только доски, которые уже разрешены для этой панели.';
   document.getElementById('linkModalTitle').textContent = 'Панель тренажёров для доски «' + ((B && B.name) || 'Без названия') + '»';
   document.getElementById('linkCode').textContent = BoardLink.formatCode(code);
   document.getElementById('linkUrl').textContent = boardLinkPanelUrl('').replace(/^https?:\/\//, '');
@@ -9192,6 +9211,7 @@ const boardLink = (window.BoardLink && !window.__boardViewer && !guestBoardSessi
   },
   state: boardLinkState,
   ask: boardLinkAsk,
+  accessCatalog: boardLinkCatalog,
   onChange: renderBoardLink,
 }) : null;
 linkFollowBoard();
@@ -9207,6 +9227,7 @@ new MutationObserver(() => {
   refreshTrainerTheme();
 }).observe(document.documentElement, {attributes:true, attributeFilter:['data-theme', 'data-mathh-accent', 'data-task-theme']});
 function openLinkModal(){
+  linkAllBoards.checked = false;
   linkModalEl.classList.add('open');
   if (boardLink) boardLink.setPairingVisible(true);   // телефон подключают, глядя на это окно
   renderBoardLink();
@@ -9219,6 +9240,7 @@ function closeLinkModal(){
   if (boardLink) boardLink.setPairingVisible(false);
   if (boardLink) boardLink.pump();
 }
+linkAllBoards.addEventListener('change', renderBoardLink);
 const linkBtnEl = document.getElementById('bdTrainersLinkBtn');
 if (!boardLink) linkBtnEl.style.display = 'none';
 linkBtnEl.addEventListener('click', openLinkModal);
@@ -9231,8 +9253,9 @@ document.getElementById('linkChangeCode').addEventListener('click', () => { if (
 // остального: после паузы браузер счёл бы его всплывающим и не открыл
 function openPanelElsewhere(asWindow){
   if (!boardLink) return;
-  boardLink.linkLocalPanel();
+  const launch = boardLink.linkLocalPanel(boardLinkCatalog());
   const panel = new URL(boardLinkPanelUrl(''));
+  if (launch) panel.hash = new URLSearchParams({ launch }).toString();
   panel.searchParams.set('board', B.id);
   const href = panel.href;
   const url = window.StudentMemory?.handoffUrl(href) || href;

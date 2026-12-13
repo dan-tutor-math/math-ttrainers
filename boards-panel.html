@@ -59,12 +59,17 @@ body.bp-pairing .bp-list,body.bp-pairing .bp-frame-wrap{display:none!important;}
 .bp-pair label{display:flex;flex-direction:column;gap:5px;font-size:12px;font-weight:700;color:var(--muted-2);}
 .bp-pair input{border:1px solid var(--glass-border);border-radius:11px;background:var(--card);padding:11px 12px;font-size:16px;color:var(--pencil);font-family:var(--font-ui);}
 .bp-pair input.bp-code{font-family:var(--font-mono);font-size:24px;letter-spacing:.1em;text-transform:uppercase;text-align:center;}
+.bp-code-entry{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;}
+.bp-code-entry input{width:100%;min-width:0;}
+.bp-code-keys{display:grid;gap:4px;padding:6px;border:1px solid var(--glass-border);border-radius:11px;background:var(--card);}
+.bp-code-keys[hidden]{display:none;}
+.bp-code-row{display:flex;justify-content:center;gap:3px;}
+.bp-code-row button{flex:1;min-width:0;max-width:37px;min-height:37px;padding:0 2px;border:0;border-radius:6px;background:var(--hover-2);color:var(--pencil);font-size:14px;font-weight:650;cursor:pointer;}
+.bp-code-row button:focus-visible{outline:2px solid var(--mathh-accent-text,var(--ink));outline-offset:1px;}
 .bp-pair-msg{font-size:13.5px;min-height:1.4em;}
 .bp-boards{display:flex;flex-direction:column;gap:10px;margin-bottom:10px;}
-.bp-boards-list{display:flex;flex-direction:column;gap:6px;}
-.bp-board{display:flex;align-items:center;gap:10px;width:100%;text-align:left;border:1px solid var(--glass-border);border-radius:12px;background:var(--card);padding:11px 12px;font-size:15px;font-weight:600;color:var(--pencil);cursor:pointer;}
-.bp-board.on{border-color:var(--ink);box-shadow:inset 0 0 0 1.5px var(--ink);}
-.bp-board small{margin-left:auto;font-size:12px;font-weight:500;color:var(--muted-2);}
+.bp-board-select{width:100%;min-height:44px;background:var(--card);border:1px solid var(--glass-border);border-radius:11px;padding:8px 12px;color:var(--pencil);font:650 15px var(--font-ui);text-overflow:ellipsis;}
+.bp-board-select:focus-visible,.bp-boards a:focus-visible{outline:2px solid var(--mathh-accent-text,var(--ink));outline-offset:2px;}
 .bp-pair-msg.bad{color:var(--bad);}
 .bp-btn{border:none;border-radius:12px;padding:12px 18px;font-size:14px;font-weight:700;background:var(--ink);color:#fff;cursor:pointer;}
 .bp-btn:disabled{opacity:.6;cursor:default;}
@@ -117,13 +122,17 @@ body.bp-desktop .bp-frame-resize{display:block;}
   <!-- доски, к которым эту панель уже подключали: у каждой доски свой код,
        и между досками учеников переключаются одной кнопкой, без кода -->
   <div class="bp-boards" id="bpBoardsWrap" style="display:none">
-    <h1>Куда отправлять задания</h1>
-    <div class="bp-boards-list" id="bpBoards"></div>
+    <h1 id="bpBoardsTitle">Куда отправлять задания</h1>
+    <select class="bp-board-select" id="bpBoards" aria-labelledby="bpBoardsTitle"></select>
+    <a class="bp-link" id="bpOpenBoard" target="_blank" rel="noopener" hidden>Открыть доску</a>
   </div>
   <h1 id="bpPairTitle">Подключение к доске</h1>
   <p>На доске откройте «Тренажёры» → значок телефона и введите код, который там показан. У каждой доски свой код. На доске появится вопрос — нажмите «Разрешить». Дальше эта доска есть в списке, и подключаться к ней снова не нужно.</p>
   <label>Имя этого устройства<input id="bpName" maxlength="40" autocomplete="off"></label>
-  <label>Код с доски<input id="bpCode" class="bp-code" maxlength="7" placeholder="K7M-4QX" autocomplete="off" autocapitalize="characters" spellcheck="false"></label>
+  <div class="bp-code-entry" id="bpCodeEntry">
+    <label>Код с доски<input id="bpCode" class="bp-code" lang="en" inputmode="text" autocorrect="off" placeholder="K7M-4QX" autocomplete="off" autocapitalize="characters" spellcheck="false"></label>
+    <div class="bp-code-keys" id="bpCodeKeys" role="group" aria-label="Английская клавиатура для кода" hidden></div>
+  </div>
   <button class="bp-btn" id="bpPairBtn">Подключить</button>
   <div class="bp-pair-msg" id="bpPairMsg"></div>
   <button class="bp-link" id="bpPairBack" style="display:none">Вернуться к тренажёрам</button>
@@ -210,7 +219,9 @@ body.bp-desktop .bp-frame-resize{display:block;}
     if (/Windows/.test(ua)) return 'Компьютер Windows';
     return 'Устройство';
   }
-  let st = null, bankMemory = null;
+  let st = null, bankMemory = null, client = null;
+  let boardOptionsSignature = '';
+  const panelHash = new URLSearchParams(location.hash.slice(1));
   // Подписи в кадре и под ним смотрят на ученика подключённой доски.
   // Сама сессия и запись ответа остаются в тех вкладках, где шёл урок.
   iframe.mathhBankMemory = () => bankMemory || window.StudentMemory;
@@ -249,50 +260,64 @@ body.bp-desktop .bp-frame-resize{display:block;}
     $('bpSwitch').style.display = s.paired ? '' : 'none';
     $('bpSwitch').textContent = (s.boardName ? 'Доска «' + s.boardName + '»' : 'Доска') + ' — сменить…';
     if (!s.paired) document.body.classList.add('bp-pairing');
+    if (client && document.body.classList.contains('bp-pairing')) renderBoards();
   }
-  const client = BoardLink.createClient({ onChange: renderStatus, boardId: new URLSearchParams(location.search).get('board') });
+  client = BoardLink.createClient({
+    onChange: renderStatus, boardId: new URLSearchParams(location.search).get('board'),
+    launch: panelHash.get('launch'), persistScope: true,
+  });
   $('bpBuild').addEventListener('click', () => {
     const id = client.state().boardId;
     if (id) location.href = 'works.html?board=' + encodeURIComponent(id) + '#/build';
   });
 
   function renderBoards(){
-    const links = client.links();
+    const links = client.links().sort((a, b) => a.board.localeCompare(b.board, 'ru', { numeric: true }));
+    const active = links.find(l => l.active);
+    const signature = JSON.stringify(links);
     $('bpBoardsWrap').style.display = links.length ? '' : 'none';
     $('bpPairTitle').textContent = links.length ? 'Подключить ещё доску' : 'Подключение к доске';
-    const box = $('bpBoards');
-    box.innerHTML = '';
-    links.forEach(l => {
-      const b = document.createElement('button');
-      b.className = 'bp-board' + (l.active ? ' on' : '');
-      b.textContent = l.board ? '«' + l.board + '»' : 'Доска без названия';
-      const note = document.createElement('small');
-      note.textContent = l.active ? 'сейчас' : (l.local ? 'этот браузер' : '');
-      b.appendChild(note);
-      b.addEventListener('click', () => {
-        client.use(l.key);
-        hidePair();
-        toast('Задания — на доску ' + (l.board ? '«' + l.board + '»' : 'без названия'));
-      });
-      box.appendChild(b);
-    });
+    $('bpPairBack').style.display = client.state().paired ? '' : 'none';
+    if (signature !== boardOptionsSignature){
+      boardOptionsSignature = signature;
+      $('bpBoards').replaceChildren(
+        new Option('Выберите доску', '', false, !active),
+        ...links.map(l => new Option(l.board || 'Доска без названия', l.key, false, l.active))
+      );
+      $('bpBoards').options[0].disabled = true;
+      $('bpBoards').options[0].hidden = !!active;
+    }
+    const open = $('bpOpenBoard');
+    open.hidden = !active?.boardId;
+    if (active?.boardId) open.href = 'boards.html#board=' + encodeURIComponent(active.boardId);
+    else open.removeAttribute('href');
   }
-  function showPair(fromUser){
+  $('bpBoards').addEventListener('change', () => {
+    if (busy || $('bpPairBtn').disabled || !client.use($('bpBoards').value)){
+      $('bpBoards').value = client.links().find(l => l.active)?.key || '';
+      return;
+    }
+    toast('Задания — на доску «' + (client.state().boardName || 'Без названия') + '»');
+  });
+  function showPair(){
+    if (busy) return;
     document.body.classList.add('bp-pairing');
     renderBoards();
-    $('bpPairBack').style.display = (fromUser && client.state().paired) ? '' : 'none';
     $('bpName').value = $('bpName').value || client.savedName() || guessName();
   }
-  function hidePair(){ document.body.classList.remove('bp-pairing'); }
+  function hidePair(){
+    document.body.classList.remove('bp-pairing');
+    $('bpCodeKeys').hidden = true;
+  }
   // строка связи в шапке — и выбор доски: у каждой доски свой код, и
   // переключаются между досками учеников отсюда
-  $('bpStatus').addEventListener('click', () => showPair(true));
+  $('bpStatus').addEventListener('click', () => showPair());
   $('bpPairBack').addEventListener('click', hidePair);
-  $('bpSwitch').addEventListener('click', () => showPair(true));
+  $('bpSwitch').addEventListener('click', () => showPair());
   $('bpUnpair').addEventListener('click', () => {
     const bn = client.state().boardName;
     if (!confirm('Отключить эту панель от доски' + (bn ? ' «' + bn + '»' : '') + '? Подключиться снова можно по её коду.')) return;
-    client.unpair(); showPair(false);
+    client.unpair(); showPair();
   });
   const PAIR_MSG = {
     badcode: 'Код из 6 знаков, например K7M-4QX — проверьте его на доске.',
@@ -306,26 +331,87 @@ body.bp-desktop .bp-frame-resize{display:block;}
     const msg = $('bpPairMsg');
     msg.className = 'bp-pair-msg'; msg.textContent = 'Ждём «Разрешить» на доске…';
     $('bpPairBtn').disabled = true;
+    $('bpBoards').disabled = true;
     const r = await client.pair($('bpCode').value, $('bpName').value);
     $('bpPairBtn').disabled = false;
+    $('bpBoards').disabled = busy;
     if (r === 'ok'){ msg.textContent = ''; $('bpCode').value = ''; hidePair(); toast('Подключено к доске'); return; }
     msg.className = 'bp-pair-msg bad'; msg.textContent = PAIR_MSG[r] || PAIR_MSG.error;
   });
-  $('bpCode').addEventListener('keydown', (e) => { if (e.key === 'Enter') $('bpPairBtn').click(); });
-  // ссылка из QR-кода на доске: код уже в адресе — после «#», чтобы не
-  // уходить на сервер. Из адреса его сразу убираем: в истории браузера и при
-  // пересылке ссылки он не нужен
-  (function readHash(){
-    const m = /(?:^|[#&])pair=([A-Za-z0-9-]+)/.exec(location.hash || '');
-    if (m){
-      $('bpCode').value = BoardLink.formatCode(BoardLink.normCode(m[1])) || m[1];
-      try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {}
-      // QR другой доски, а панель уже подключена к какой-то — всё равно экран
-      // подключения: у каждой доски свой код, это новая доска
-      showPair(true);
+  const codeField = $('bpCode');
+  const codeCyrillic = 'ЙЦУКЕНГШЩЗФЫВАПРОЛДЯЧСМИТЬ';
+  const codeLatin = 'QWERTYUIOPASDFGHJKLZXCVBNM';
+  function codeChars(value){
+    return value.toUpperCase().replace(/[А-ЯЁ]/g, ch => codeLatin[codeCyrillic.indexOf(ch)] || '')
+      .replace(/[^A-Z0-9]/g, '').slice(0, BoardLink.CODE_LEN);
+  }
+  function formatCodeField(){
+    const chars = codeChars(codeField.value);
+    const before = codeChars(codeField.value.slice(0, codeField.selectionStart)).length;
+    const formatted = chars.length >= 3 ? BoardLink.formatCode(chars) : chars;
+    if (formatted === codeField.value) return;
+    codeField.value = formatted;
+    const caret = before + (before >= 3 ? 1 : 0);
+    codeField.setSelectionRange(caret, caret);
+  }
+  codeField.addEventListener('input', e => { if (!e.isComposing) formatCodeField(); });
+  codeField.addEventListener('compositionend', formatCodeField);
+  codeField.addEventListener('beforeinput', e => {
+    const caret = codeField.selectionStart;
+    // Backspace сразу за дефисом удаляет предыдущий знак кода.
+    if (e.inputType === 'deleteContentBackward' && e.cancelable && caret === 4 &&
+        caret === codeField.selectionEnd && codeField.value[3] === '-'){
+      e.preventDefault();
+      codeField.setRangeText('', 2, 4, 'start');
+      formatCodeField();
     }
-  })();
-  if (!client.state().paired) showPair(false);
+  });
+  codeField.addEventListener('keydown', e => {
+    if (e.key === 'Enter' && !e.isComposing) $('bpPairBtn').click();
+  });
+  // На сенсорном экране даём клавиши кода прямо в панели, чтобы ввод
+  // не зависел от установленных раскладок системной клавиатуры.
+  if (matchMedia('(pointer: coarse)').matches){
+    codeField.inputMode = 'none';
+    const keys = $('bpCodeKeys');
+    const entry = $('bpCodeEntry');
+    for (const symbols of ['23456789', 'QWERTYUP', 'ASDFGHJK', 'ZXCVBNM⌫']){
+      const row = document.createElement('div');
+      row.className = 'bp-code-row';
+      for (const symbol of symbols){
+        const key = document.createElement('button');
+        key.type = 'button';
+        key.textContent = symbol;
+        const backspace = symbol === '⌫';
+        if (backspace) key.setAttribute('aria-label', 'Удалить символ');
+        key.addEventListener('mousedown', e => e.preventDefault());
+        key.addEventListener('click', () => {
+          let start = codeField.selectionStart;
+          const end = codeField.selectionEnd;
+          if (backspace && start === end) start = Math.max(0, start - (codeField.value[start - 1] === '-' ? 2 : 1));
+          codeField.setRangeText(backspace ? '' : symbol, start, end, 'end');
+          formatCodeField();
+        });
+        row.appendChild(key);
+      }
+      keys.appendChild(row);
+    }
+    codeField.addEventListener('focus', () => { keys.hidden = false; });
+    entry.addEventListener('focusout', e => {
+      if (!entry.contains(e.relatedTarget)) keys.hidden = true;
+    });
+    entry.addEventListener('keydown', e => { if (e.key === 'Escape') codeField.blur(); });
+  }
+  // Код и ссылка на локальный запуск нужны только при первом открытии.
+  const qrCode = BoardLink.normCode(panelHash.get('pair'));
+  if (qrCode){
+    codeField.value = BoardLink.formatCode(qrCode);
+    showPair();
+  }
+  if (panelHash.has('pair') || panelHash.has('launch')){
+    history.replaceState(history.state, '', location.pathname + location.search);
+  }
+  if (!client.state().paired) showPair();
 
   /* ── список и кадр тренажёра ── */
   const bank = ttMountTrainerBank($('bpBank'), $('bpGroups'), $('bpSearch'), {
@@ -438,10 +524,11 @@ body.bp-desktop .bp-frame-resize{display:block;}
     $('bpManualBtn').disabled = v;
     // пока снимаем, пример в кадре менять нельзя — снялось бы полузаменённое
     $('bpRefreshBtn').disabled = v;
+    $('bpBoards').disabled = v;
   }
   function needPair(){
     if (client.state().paired) return false;
-    showPair(false);
+    showPair();
     toast('Сначала подключитесь к доске');
     return true;
   }
