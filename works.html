@@ -383,7 +383,15 @@ html[data-theme="dark"] .work-board-picker{color-scheme:dark}
 .work-board-picker select{display:block;width:100%;margin:8px 0 16px;padding:8px;font:inherit;color:var(--pencil);background:var(--card);border:1px solid var(--glass-border);border-radius:8px}
 .work-board-picker :focus-visible{outline:2px solid var(--mathh-accent-text,var(--ink));outline-offset:2px}
 .work-board-picker [role="status"]:empty{display:none}
+.ti-btns .work-board-add{width:auto;padding-inline:9px;white-space:nowrap}
 .rv-head .work-board-add{margin-left:auto;white-space:nowrap}
+.work-board-pop{position:fixed;z-index:2500;box-sizing:border-box;width:min(290px,calc(100vw - 24px));
+  padding:6px;border:1px solid var(--glass-border);border-radius:12px;background:var(--card);color:var(--pencil);
+  box-shadow:0 10px 24px rgba(20,30,50,.18);font:500 14px var(--font-ui);overflow:auto}
+.work-board-pop button{display:block;width:100%;padding:8px 10px;border:0;border-radius:8px;
+  background:transparent;color:inherit;font:inherit;text-align:left;overflow-wrap:anywhere;cursor:pointer}
+.work-board-pop button:hover:not(:disabled),.work-board-pop button:focus-visible{background:var(--hl-10);color:var(--mathh-accent-text,var(--ink))}
+.work-board-pop [role="status"]{margin:4px 8px;padding:4px 0}
 .wb-dialog::backdrop{background:rgba(20,30,50,.4);backdrop-filter:blur(3px)}
 .wb-dialog header,.wb-options,.wb-foot{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
 .wb-dialog h2{margin:4px 0}.wb-dialog header{margin-bottom:15px}
@@ -702,34 +710,92 @@ BoardWorkTransfer.channel?.addEventListener('message', ({data}) => {
   if (data.type === 'invalid') toast('Доска «' + name + '» не смогла прочитать карточку.', 5000);
 });
 
+let currentBoardPicker = null;
+
 function addToBoardButton(b, number, busy = false) {
   const button = document.createElement('button');
   button.type = 'button';
   button.className = 'btn quiet small work-board-add';
   button.textContent = 'На доску';
+  button.dataset.block = b.id;
   button.setAttribute('aria-label', 'Добавить на доску задание ' + number);
+  button.setAttribute('aria-expanded', 'false');
   button.disabled = busy;
   button.onclick = () => pickTaskBoard(b, number, button);
   return button;
 }
 
 async function pickTaskBoard(b, number, trigger) {
+  if (currentBoardPicker?.anchor() === trigger){ currentBoardPicker.close(); return; }
+  currentBoardPicker?.close(false);
   const block = cleanBlock(b);
-  const dialog = document.createElement('dialog');
-  dialog.className = 'wb-dialog work-board-picker';
-  dialog.setAttribute('aria-labelledby', 'workBoardTitle');
-  dialog.innerHTML = '<header><h2 id="workBoardTitle">Задание ' + number + ' на доску</h2>'
-    + '<button type="button" class="btn quiet small" aria-label="Закрыть">✕</button></header>'
-    + '<form><label for="workBoardChoice">Доска в этом браузере</label><select id="workBoardChoice" required></select>'
-    + '<div class="wb-foot"><button class="btn" type="submit" disabled>Добавить</button></div>'
-    + '<p role="status">Загружаем доски…</p></form>';
-  const select = dialog.querySelector('select');
-  const submit = dialog.querySelector('[type=submit]');
-  const status = text => { dialog.querySelector('[role=status]').textContent = text; };
-  dialog.querySelector('header button').onclick = () => dialog.close();
-  dialog.addEventListener('close', () => { dialog.remove(); trigger.focus(); }, { once: true });
-  document.body.append(dialog);
-  dialog.showModal();
+  const mobile = matchMedia('(max-width: 600px)').matches || !!window.MathhAppearance?.mobile;
+  const picker = document.createElement(mobile ? 'dialog' : 'div');
+  picker.className = mobile ? 'wb-dialog work-board-picker' : 'work-board-picker work-board-pop';
+  picker.id = 'workBoardPicker';
+  picker.setAttribute('aria-label', 'Задание ' + number + ' на доску');
+  picker.innerHTML = (mobile
+    ? '<header><h2>Задание ' + number + ' на доску</h2><button type="button" class="btn quiet small" aria-label="Закрыть">✕</button></header>'
+      + '<form><label for="workBoardChoice">Доска в этом браузере</label><select id="workBoardChoice" required></select>'
+      + '<div class="wb-foot"><button class="btn" type="submit" disabled>Добавить</button></div></form>'
+    : '<div class="work-board-list" role="group" aria-label="Выберите доску"></div>')
+    + '<p role="status">Загружаем доски…</p>';
+  const list = picker.querySelector('.work-board-list');
+  const select = picker.querySelector('select');
+  const submit = picker.querySelector('[type=submit]');
+  const status = text => { picker.querySelector('[role=status]').textContent = text; };
+  const events = new AbortController();
+  const scope = trigger.closest('#rvBody, #wkTasks');
+  const anchor = () => trigger.isConnected ? trigger
+    : scope?.querySelector('.work-board-add[data-block="' + CSS.escape(b.id) + '"]');
+  function close(focus = true) {
+    if (!picker.isConnected) return;
+    events.abort();
+    currentBoardPicker = null;
+    anchor()?.setAttribute('aria-expanded', 'false');
+    anchor()?.removeAttribute('aria-controls');
+    picker.remove();
+    if (focus) anchor()?.focus({preventScroll:true});
+  }
+  function position() {
+    const button = anchor();
+    if (!button?.getClientRects().length) { close(false); return; }
+    button.setAttribute('aria-expanded', 'true');
+    button.setAttribute('aria-controls', picker.id);
+    const rect = button.getBoundingClientRect();
+    const below = innerHeight - rect.bottom - 18;
+    const above = rect.top - 18;
+    const belowFits = below >= Math.min(picker.scrollHeight, 300) || below >= above;
+    picker.style.maxHeight = Math.max(48, Math.min(300, belowFits ? below : above)) + 'px';
+    picker.style.left = Math.max(12, Math.min(rect.left, innerWidth - picker.offsetWidth - 12)) + 'px';
+    picker.style.top = (belowFits ? rect.bottom + 6 : Math.max(12, rect.top - picker.offsetHeight - 6)) + 'px';
+  }
+  currentBoardPicker = {anchor, close};
+  trigger.setAttribute('aria-expanded', 'true');
+  trigger.setAttribute('aria-controls', picker.id);
+  const host = mobile ? document.body : trigger.closest('#rv') || document.body;
+  host.append(picker);
+  if (mobile) {
+    picker.querySelector('header button').onclick = () => close();
+    picker.addEventListener('close', () => close(), {once:true});
+    picker.showModal();
+  } else {
+    position();
+    const options = {capture:true, signal:events.signal};
+    document.addEventListener('pointerdown', e => {
+      if (!picker.contains(e.target) && !anchor()?.contains(e.target)) close(false);
+    }, options);
+    document.addEventListener('keydown', e => {
+      if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); close(); }
+    }, options);
+    window.addEventListener('scroll', position, options);
+    window.addEventListener('resize', position, options);
+    if (scope){
+      const observer = new MutationObserver(position);
+      observer.observe(scope, {childList:true, subtree:true});
+      events.signal.addEventListener('abort', () => observer.disconnect(), {once:true});
+    }
+  }
   let boards, owner;
   try {
     [boards, owner] = await Promise.all([BoardWorkTransfer.listBoards(), C.currentUser()]);
@@ -737,39 +803,61 @@ async function pickTaskBoard(b, number, trigger) {
     status('Не удалось загрузить список досок.');
     return;
   }
-  if (!dialog.open) return;
+  if (!picker.isConnected) return;
   if (!owner?.id || !boards.length) {
     status(owner?.id ? 'Откройте раздел «Доски» в этом браузере, чтобы загрузить список.' : 'Войдите в аккаунт преподавателя.');
+    if (!mobile) position();
     return;
   }
-  select.add(new Option('Выберите доску', ''));
-  for (const board of boards) {
-    select.add(new Option(board.folder ? board.folder + ' / ' + board.name : board.name, board.id));
-  }
-  select.onchange = () => { submit.disabled = !select.value; };
-  select.focus();
-  status('');
-  dialog.querySelector('form').onsubmit = async event => {
-    event.preventDefault();
-    const board = boards.find(entry => entry.id === select.value);
-    if (!board || submit.disabled) return;
-    select.disabled = submit.disabled = true;
+  let busy = false;
+  async function send(board) {
+    if (!board || busy) return;
+    const choices = mobile ? [select, submit] : [...list.querySelectorAll('button')];
+    busy = true;
+    choices.forEach(control => { control.disabled = true; });
     try {
-      const item = await WorkBoardVariant.singleTask(block, number, status, taskBoardRecipe);
-      if (!dialog.open) return;
+      const item = await WorkBoardVariant.singleTask(block, number, status, taskBoardRecipe, correctText);
+      if (!picker.isConnected) return;
       const id = await BoardWorkTransfer.send(owner.id, board.id, item);
       sentWorkTasks.set(id, board.name);
       setTimeout(() => sentWorkTasks.delete(id), 8000);
-      dialog.close();
+      close();
       toast('Задание отправлено на доску «' + board.name + '». Если она закрыта, карточка появится при открытии.', 5000);
     } catch (e) {
       console.warn('[работы] отправка задания на доску', e);
       status(e.message || 'Не удалось отправить задание.');
-    } finally { select.disabled = submit.disabled = false; }
-  };
+    } finally {
+      busy = false;
+      choices.forEach(control => { control.disabled = false; });
+      if (!mobile && picker.isConnected) position();
+    }
+  }
+  const label = board => board.folder ? board.folder + ' / ' + board.name : board.name;
+  status('');
+  if (mobile) {
+    select.add(new Option('Выберите доску', ''));
+    boards.forEach(board => select.add(new Option(label(board), board.id)));
+    select.onchange = () => { submit.disabled = !select.value; };
+    select.focus();
+    picker.querySelector('form').onsubmit = event => {
+      event.preventDefault();
+      send(boards.find(board => board.id === select.value));
+    };
+  } else {
+    boards.forEach(board => {
+      const option = document.createElement('button');
+      option.type = 'button';
+      option.textContent = label(board);
+      option.onclick = () => send(board);
+      list.append(option);
+    });
+    position();
+    list.firstElementChild?.focus({preventScroll:true});
+  }
 }
 
 function show(id){
+  currentBoardPicker?.close(false);
   // кнопка «назад» в браузере уводит с результатов, а просмотр лежит поверх страницы
   closeReview();
   ['scrLoading', 'scrAuth', 'scrList', 'scrEdit', 'scrResults', 'scrBuild'].forEach(s => { $(s).hidden = s !== id; });
@@ -3388,6 +3476,7 @@ function openReview(ri, cur, one, from){
 }
 function closeReview(){
   if (!RV) return;
+  currentBoardPicker?.close(false);
   const from = RV.from;
   RV = null;
   $('rv').hidden = true;
@@ -3571,7 +3660,7 @@ $('rvPrevS').addEventListener('click', () => rvStudent(-1));
 $('rvNextS').addEventListener('click', () => rvStudent(1));
 document.addEventListener('keydown', e => {
   if (!RV) return;
-  if (document.querySelector('dialog.work-board-picker[open]')) return;
+  if (currentBoardPicker) return;
   if (e.key === 'Escape') closeReview();
   else if (RV.one && e.key === 'ArrowLeft' && RV.cur > 0) rvGo(RV.cur - 1);
   else if (RV.one && e.key === 'ArrowRight' && RV.cur < RS.tasks.length - 1) rvGo(RV.cur + 1);

@@ -19,7 +19,36 @@
     return cv.toDataURL('image/png');
   }
 
-  async function taskPictures(blocks, status, numbers, story, interactive = false) {
+  async function addSavedSolution(picture, stage, block, answerText){
+    const img = await loadImage(picture.img);
+    const {w,h} = picture.css, scale = img.naturalWidth / w;
+    const canvas = document.createElement('canvas');
+    canvas.width = img.naturalWidth;
+    canvas.height = img.naturalHeight;
+    const ctx = canvas.getContext('2d');
+    ctx.drawImage(img, 0, 0);
+    const pixel = ctx.getImageData(Math.round(canvas.width * .1), canvas.height - 2, 1, 1).data;
+    const bg = pixel[3] < 128 ? '#f2f6fa' : 'rgb(' + [...pixel.slice(0,3)].join(',') + ')';
+    const row = bakeSolutionRow(canvas,w,h,bg,scale,{l:14,b:8});
+    const rowCtx = row.canvas.getContext('2d');
+    rowCtx.globalCompositeOperation = 'destination-over';
+    rowCtx.fillStyle = bg;
+    rowCtx.fillRect(0,canvas.height,row.canvas.width,row.canvas.height-canvas.height);
+    const heightScale = h / row.h;
+    const fix = r => r && {...r,y:r.y * heightScale,h:r.h * heightScale};
+    const hot = picture.task.hot;
+    picture.task.hot = {...hot,h:row.h,fields:hot.fields.map(fix),opts:hot.opts.map(fix),check:fix(hot.check)};
+    picture.css = {...picture.css,h:row.h};
+    picture.img = row.canvas.toDataURL('image/png');
+    const explanation = block.exact?.curTask?.explain;
+    const html = typeof explanation === 'string' && explanation
+      ? BoardVariantCard.answerMarkup(answerText,explanation) : '';
+    const image = await BoardVariantCard.solutionImage(stage,w,answerText,html);
+    const btn = row.btn;
+    picture.sol = {...image,v:1,open:false,hot:{x:btn.x/w,y:btn.y/row.h,w:btn.w/w,h:btn.h/row.h}};
+  }
+
+  async function taskPictures(blocks, status, numbers, story, answerFor) {
     const cards = await WorkPrint.cardsOf(blocks);
     const stage = document.createElement('div');
     stage.style.cssText = 'position:absolute;left:-10000px;top:0;width:440px;pointer-events:none';
@@ -31,6 +60,7 @@
         const src = b.img?.light?.url || b.img?.dark?.url;
         const card = cards.get(b);
         const task = controls(b.task) ? b.task : (controls(card?.answer) ? card.answer : null);
+        const answerText = answerFor && task ? answerFor(task) : undefined;
         const number = numbers[i];
         let source = BoardVariantCard.recipe(b);
         if (source && story?.blocks.has(b.id) && card?.slug === 'oge1_5'){
@@ -40,9 +70,9 @@
         const oldHot = b.hot && { ...b.hot, fields:b.hot.fields || [], opts:b.hot.opts || [] };
         const savedPicture = src && (!task || (oldHot && hotIsUsable(task,oldHot)));
         let picture;
-        if ((card || source) && !(interactive && savedPicture && !card)){
+        if ((card || source) && !(answerText != null && savedPicture && !card && !source?.slug)){
           const wide = card?.table?.length > 0;
-          const shot = await BoardVariantCard.shot(source,task,number,wide ? 640 : 440,0,card,interactive && b.mode === 'train');
+          const shot = await BoardVariantCard.shot(source,task,number,wide ? 640 : 440,0,card,answerText);
           picture = {img:shot.dataUrl,css:shot.css,card:shot.card,task:task ? {...task,hot:shot.hot} : null};
           if (shot.sol) picture.sol = shot.sol;
         } else if (savedPicture){
@@ -65,6 +95,7 @@
           picture.task.hot = { ...picture.task.hot, fields: picture.task.hot.fields || [],
             opts: picture.task.hot.opts || [] };
         }
+        if (answerText != null && picture.task && !picture.sol) await addSavedSolution(picture,stage,b,answerText);
         picture.tkey = b.tkey;
         items.push(picture);
       }
@@ -256,8 +287,8 @@
     refresh(client.state());
     return {open};
   }
-  async function singleTask(block, number, status, recipe) {
-    const [{img, css, card, task, sol, tkey, source}] = await taskPictures([block], status, [number], null, true);
+  async function singleTask(block, number, status, recipe, answerFor) {
+    const [{img, css, card, task, sol, tkey, source}] = await taskPictures([block], status, [number], null, answerFor);
     if (!task) throw Error('Для этого задания нет данных для проверки ответа.');
     const gen = await recipe(block, source);
     return {img, css, card, task, sol, tkey, gen};

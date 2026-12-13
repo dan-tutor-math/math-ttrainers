@@ -18,13 +18,16 @@ def open_board(page, identity, user):
     page.wait_for_function("(id) => boardActive && viewReady && B.id === id", arg=identity)
 
 
-def send(page, button, target):
+def send(page, button, target, *, mobile=False):
     button.click()
-    expect(page.locator("#workBoardChoice")).to_contain_text("Урок")
-    page.locator("#workBoardChoice").select_option(target)
-    page.get_by_role("button", name="Добавить", exact=True).click()
-    expect(page.locator("dialog.work-board-picker")).to_have_count(0, timeout=20000)
-
+    picker = page.locator("#workBoardPicker")
+    if mobile:
+        expect(picker.locator("#workBoardChoice")).to_contain_text("Урок")
+        picker.locator("#workBoardChoice").select_option(target)
+        picker.get_by_role("button", name="Добавить", exact=True).click()
+    else:
+        picker.get_by_role("button", name={"bA": "Урок", "bB": "Урок 2"}[target], exact=True).click()
+    expect(picker).to_have_count(0, timeout=20000)
 
 def card_on_board(page, identity, answer):
     page.wait_for_function("() => B.objects.some(o => o.id.startsWith('work-'))")
@@ -74,7 +77,7 @@ def main():
           const primary = cards[0], alternative = cards.find(c =>
             c.proto === primary.proto && c.id !== primary.id && c.answer.fields[0].value !== primary.answer.fields[0].value);
           const block = (card,id,src) => ({ id, src, type:'card', slug: card.slug, card:card.id,
-            tid:'oge15_18', href:'oge15_18.html', name:'Геометрия', mode:'train',
+            tid:'oge15_18', href:'oge15_18.html', name:'Геометрия', mode:'exam',
             task:card.answer,tkey:'fipi:oge:'+card.id.slice(5) });
           const work = {id:'w1', title:'Работа', kind:'hw', settings:{}, work_variants:[
             {id:'v1', num:1, code:'AAA', blocks:[block(primary,'t1')]},
@@ -91,14 +94,32 @@ def main():
         works.locator("#rvAll").click()
         expect(works.locator("#rvBody .work-board-add")).to_have_count(1)
         works.locator("#rvOne").click()
-        works.locator("#rvBody .work-board-add").click()
-        expect(works.locator("#workBoardChoice")).to_contain_text("Урок")
+        trigger = works.locator("#rvBody .work-board-add")
+        trigger.click()
+        picker = works.locator(".work-board-pop")
+        expect(picker.get_by_role("button")).to_have_count(2)
+        assert not works.locator("dialog[open]").count()
+        anchor, box = trigger.bounding_box(), picker.bounding_box()
+        assert abs(box["y"] - anchor["y"] - anchor["height"]) <= 8
+        light_color = picker.evaluate("(el) => getComputedStyle(el).backgroundColor")
+        works.evaluate("() => document.documentElement.dataset.theme = 'dark'")
+        assert picker.evaluate("(el) => getComputedStyle(el).backgroundColor") != light_color
+        works.evaluate("() => document.documentElement.dataset.theme = 'light'")
+        works.locator("#rvName").click()
+        expect(picker).to_have_count(0)
+        trigger.click()
         works.keyboard.press("Escape")
         expect(works.locator("#rv")).to_be_visible()
-        send(works, works.locator("#rvBody .work-board-add"), "bA")
+        expect(trigger).to_be_focused()
+        send(works, trigger, "bA")
         received = card_on_board(board, *data[1])
         assert board.evaluate("() => cam.x > 6900 && cam.zoom === 1.8")
-        expect(board.locator(f'[data-id="{received["id"]}"] .bd-task-solbtn')).to_have_count(1)
+        original_card = board.locator(f'[data-id="{received["id"]}"]')
+        solution = original_card.locator(".bd-task-solbtn")
+        expect(solution).to_have_count(1)
+        solution.click()
+        expect(original_card.locator(".bd-task-sol.open img")).to_be_visible()
+        solution.click()
         successor = more(board, received, "down")
         assert successor["gen"]["tid"] == received["gen"]["tid"]
         assert successor["gen"]["snap"]["curMode"] == received["gen"]["snap"]["curMode"]
@@ -110,6 +131,9 @@ def main():
         works.locator("#auPass").fill(TEACHER["password"])
         works.locator("#auGo").click()
         works.wait_for_selector("#scrEdit:not([hidden]) .work-board-add")
+        works.locator("#scrEdit .work-board-add").click()
+        expect(works.locator(".work-board-pop button")).to_have_count(2)
+        works.keyboard.press("Escape")
         works.set_viewport_size({"width": 390, "height": 780})
         works.evaluate("() => document.documentElement.dataset.theme = 'dark'")
         works.locator("#scrEdit .work-board-add").click()
@@ -124,7 +148,7 @@ def main():
         works.evaluate("() => document.documentElement.dataset.theme = 'light'")
         assert picker.evaluate("(el) => getComputedStyle(el).colorScheme") == "light"
         works.keyboard.press("Escape")
-        send(works, works.locator("#scrEdit .work-board-add"), "bB")
+        send(works, works.locator("#scrEdit .work-board-add"), "bB", mobile=True)
         assert board.evaluate("() => B.objects.filter(o => o.id.startsWith('work-')).length") == 1
         closed = ctx.new_page()
         closed.goto(BASE + "/boards.html")
@@ -149,10 +173,10 @@ def main():
           __works.E.variants[0].blocks.push(block);
           __works.renderTasks();
         }""", received["gen"])
-        send(works, works.locator("#scrEdit .work-board-add").nth(1), "bA")
+        send(works, works.locator("#scrEdit .work-board-add").nth(1), "bA", mobile=True)
         board.wait_for_function("() => B.objects.filter(o => o.id.startsWith('work-')).length === 2")
         assert board.evaluate("""() => B.objects.some(o => o.id.startsWith('work-')
-          && o.task.fields[0].value === '23' && o.gen?.snap?.curMode && o.task.hot.check)""")
+          && o.task.fields[0].value === '23' && o.gen?.snap?.curMode && o.task.hot.check && o.sol?.hot)""")
         # WebKit выдаёт это уведомление при захвате карточек и на прежней доске.
         if engine == "webkit":
             errors = [e for e in errors if e != "ResizeObserver loop completed with undelivered notifications."]
