@@ -19,6 +19,51 @@ assert DATA['releases'] and all(
 ), 'У каждого выпуска должны быть название и непустое описание изменений'
 
 
+def banner_in_corner(page):
+    return page.locator('#bdUpdate').evaluate("""el => {
+      const r = el.getBoundingClientRect();
+      return getComputedStyle(el).position === 'fixed' && r.top === 56
+        && r.right === innerWidth - 12 && r.left >= 0;
+    }""")
+
+
+def check_on_open_board(page):
+    board = server.light_board('update-test', 'Проверка обновления')
+    server.seed_split_db(page, [board], {'update-test': {'objects': [], 'imageLib': []}})
+    page.evaluate(server.BOOT_JS)
+    page.wait_for_function("() => window.getDB?.().boards.some(b => b.id === 'update-test')")
+    before = page.locator('#bdUpdate').bounding_box()
+    page.evaluate("window.openBoard('update-test')")
+    page.locator('#boardCv').wait_for(state='visible')
+    page.wait_for_function("() => window.getCurrentBoard()?.id === 'update-test'")
+    page.evaluate("""() => {
+      // Кнопка карточки пересекает место плашки и имитирует старую причину скачка.
+      const cardButton = document.createElement('button');
+      cardButton.id = 'update-test-card';
+      const r = document.querySelector('#bdUpdate').getBoundingClientRect();
+      cardButton.style.cssText = 'position:fixed;left:' + r.left + 'px;top:' + r.top + 'px';
+      cardButton.textContent = 'Кнопка карточки';
+      document.querySelector('#screenBoard').appendChild(cardButton);
+    }""")
+    camera = page.evaluate('window.boardsViewCenter()')
+    page.mouse.move(page.viewport_size['width'] // 2, 340)
+    page.mouse.down(button='middle')
+    page.mouse.move(page.viewport_size['width'] // 2 - 100, 440, steps=6)
+    page.mouse.up(button='middle')
+    moved = page.evaluate('window.boardsViewCenter()')
+    assert (camera['x'], camera['y']) != (moved['x'], moved['y']), 'Панорамирование должно переместить камеру'
+    page.locator('#railZoomIn').click()
+    assert page.evaluate('window.boardsViewCenter().zoom') != moved['zoom']
+    page.wait_for_timeout(650)
+    assert page.locator('#bdUpdate').bounding_box() == before, 'Движение доски не должно сдвигать плашку'
+    assert page.locator('#bdUpdate').evaluate("""el => {
+      const banner = el.getBoundingClientRect();
+      const header = document.querySelector('.bd-topbar').getBoundingClientRect();
+      return banner.top >= header.top && banner.bottom <= header.bottom;
+    }"""), 'Плашка должна занимать место в шапке'
+    page.evaluate("document.getElementById('update-test-card').remove()")
+
+
 def run(browser_type, name, width):
     browser = browser_type.launch()
     context = browser.new_context(viewport={'width': width, 'height': 850})
@@ -36,14 +81,16 @@ def run(browser_type, name, width):
     page.route('**/updates.json', updates)
     page.goto(BASE + '/boards.html', wait_until='domcontentloaded')
     page.wait_for_function('window.__updateCheck && window.MathhUpdates')
-    page.evaluate("document.documentElement.removeAttribute('data-opening-board-list'); document.getElementById('authGate').style.display = 'none'")
     page.wait_for_timeout(500)
     assert page.locator('#bdUpdate').count() == 0, 'Одинаковая версия не должна показывать уведомление'
     page.evaluate('window.__testStillHere = 1')
     state['version'] += 1
     page.evaluate('window.__updateCheck.check()')
+    page.locator('#bdUpdate').wait_for(state='attached')
+    page.evaluate("document.documentElement.removeAttribute('data-opening-board-list'); document.getElementById('authGate').style.display = 'none'")
     page.locator('#bdUpdate').wait_for(state='visible')
-    assert page.locator('#bdUpdate').evaluate('(el) => el.getBoundingClientRect().right <= innerWidth'), 'Плашка должна помещаться на экране'
+    assert banner_in_corner(page), 'Плашка должна быть в правом верхнем углу'
+    check_on_open_board(page)
     assert page.evaluate('window.__testStillHere') == 1, 'Нельзя перезагружать страницу автоматически'
     page.locator('#bdUpdate').get_by_role('button', name='Есть обновление платформы — посмотреть, что нового').click()
     dialog = page.locator('#mathhUpdates')
@@ -116,8 +163,18 @@ def run(browser_type, name, width):
     page.locator('#mnUpdatesBtn').click(force=True)
     page.locator('#mathhUpdates').get_by_text(DATA['releases'][0]['title']).wait_for()
     context.close()
+    context = browser.new_context(viewport={'width': width, 'height': 850})
+    page = context.new_page()
+    state['version'] = DATA['version'] + 1
+    page.route('**/updates.json', updates)
+    page.goto(BASE + '/cabinet.html#/schedule', wait_until='domcontentloaded')
+    page.locator('#bdUpdate').wait_for(state='visible')
+    assert banner_in_corner(page), 'В расписании плашка должна быть на том же месте'
+    page.locator('#bdUpdate .bd-update-news').click()
+    page.locator('#mathhUpdates').get_by_text(DATA['releases'][0]['title']).wait_for()
+    context.close()
     browser.close()
-    print(f'[OK] {name}, {width}px: версии, кнопки, журнал, ошибка и повтор')
+    print(f'[OK] {name}, {width}px: доска, расписание, версии, кнопки и журнал')
 
 
 def viewer(browser_type):

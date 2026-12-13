@@ -320,7 +320,7 @@ html[data-theme="dark"] .bl-card-menu:hover{background:rgba(255,255,255,.18);}
    наверх (горизонтально), когда сама панель инструментов встаёт слева,
    чтобы они не накладывались друг на друга ── */
 .bd-rail{position:fixed;z-index:250;display:flex;gap:calc(6px*var(--dock-scale,1));background:var(--glass-strong);backdrop-filter:blur(24px) saturate(180%);-webkit-backdrop-filter:blur(24px) saturate(180%);border:1px solid var(--glass-border);border-radius:calc(16px*var(--dock-scale,1));padding:calc(6px*var(--dock-scale,1));box-shadow:var(--shadow),inset 0 1px 0 rgba(255,255,255,.5);}
-.bd-rail.pos-left{left:calc(14px + var(--bd-inset,0px));top:70px;flex-direction:column;max-height:calc(100vh - 80px);overflow-y:auto;}
+.bd-rail.pos-left{left:calc(14px + var(--bd-inset,0px));top:calc(70px + var(--bd-update-row,0px));flex-direction:column;max-height:calc(100vh - 80px - var(--bd-update-row,0px));overflow-y:auto;}
 /* когда рейл уезжает наверх (см. applyDockLayout — это происходит только
    когда сама панель инструментов встаёт слева), он садится прямо в строку
    верхней панели — на уровень названия доски, а не отдельной плашкой под
@@ -1038,7 +1038,7 @@ html[data-theme="dark"] .bd-fig-panel{--fg-line:rgba(255,255,255,.18);}
 @media print{ .theme-toggle,.lg-menu,.ts-share-btn,.ts-share-pop,.bd-topbar,.bd-rail,.bd-dock,.bd-optbar,.bd-fig-menu,.bd-fig-panel,.bd-drop-overlay{display:none!important;} }
 
 /* Промпт №84: презентация — полоса листания и сдвиг холста при перелистывании */
-.deck-nav{position:fixed;left:50%;top:64px;transform:translateX(-50%);z-index:245;display:flex;align-items:center;gap:4px;padding:5px;border-radius:16px;background:var(--glass-strong);backdrop-filter:blur(24px) saturate(180%);-webkit-backdrop-filter:blur(24px) saturate(180%);border:1px solid var(--glass-border);box-shadow:var(--shadow),inset 0 1px 0 rgba(255,255,255,.5);}
+.deck-nav{position:fixed;left:50%;top:calc(64px + var(--bd-rail-row,0px) + var(--bd-update-row,0px));transform:translateX(-50%);z-index:245;display:flex;align-items:center;gap:4px;padding:5px;border-radius:16px;background:var(--glass-strong);backdrop-filter:blur(24px) saturate(180%);-webkit-backdrop-filter:blur(24px) saturate(180%);border:1px solid var(--glass-border);box-shadow:var(--shadow),inset 0 1px 0 rgba(255,255,255,.5);}
 .deck-nav[hidden]{display:none}
 html[data-theme="dark"] .deck-nav{box-shadow:var(--shadow),inset 0 1px 0 rgba(255,255,255,.08);}
 .deck-nav-btn{height:34px;min-width:34px;border:none;border-radius:11px;background:transparent;color:var(--ink);display:inline-flex;align-items:center;justify-content:center;cursor:pointer;font-family:var(--font-ui);font-weight:600;font-size:13px;padding:0 6px;transition:background .12s;}
@@ -1068,7 +1068,7 @@ html[data-theme="dark"] .deck-nav{box-shadow:var(--shadow),inset 0 1px 0 rgba(25
 
 /* Промпт №85: лента миниатюр. Ширина постоянная — миниатюры разного
    формата вписываются в одну рамку 116×80 */
-.deck-strip{position:fixed;left:calc(14px + var(--bd-inset,0px));top:70px;bottom:96px;width:156px;z-index:240;display:flex;flex-direction:column;gap:6px;padding:8px 6px 8px 4px;border-radius:18px;background:var(--glass-strong);backdrop-filter:blur(24px) saturate(180%);-webkit-backdrop-filter:blur(24px) saturate(180%);border:1px solid var(--glass-border);box-shadow:var(--shadow),inset 0 1px 0 rgba(255,255,255,.5);}
+.deck-strip{position:fixed;left:calc(14px + var(--bd-inset,0px));top:calc(70px + var(--bd-rail-row,0px) + var(--bd-update-row,0px));bottom:96px;width:156px;z-index:240;display:flex;flex-direction:column;gap:6px;padding:8px 6px 8px 4px;border-radius:18px;background:var(--glass-strong);backdrop-filter:blur(24px) saturate(180%);-webkit-backdrop-filter:blur(24px) saturate(180%);border:1px solid var(--glass-border);box-shadow:var(--shadow),inset 0 1px 0 rgba(255,255,255,.5);}
 .deck-strip[hidden]{display:none}
 html[data-theme="dark"] .deck-strip{box-shadow:var(--shadow),inset 0 1px 0 rgba(255,255,255,.08);}
 .deck-strip.collapsed{width:auto;bottom:auto;padding:5px}
@@ -1103,9 +1103,7 @@ html.deck-mode .bd-back{font-size:0;gap:0}
 @media (max-width:1000px){
   /* Узкая шапка не вмещает инструменты масштаба рядом с навигацией. */
   #screenBoard:has(.bd-rail.pos-top){--bd-rail-row:48px}
-  #screenBoard .bd-rail.pos-top{left:8px;right:auto;top:56px;max-width:calc(100% - 16px);overflow-x:auto}
-  #screenBoard .deck-nav{top:calc(64px + var(--bd-rail-row,0px))}
-  #screenBoard .deck-strip{top:calc(70px + var(--bd-rail-row,0px))}
+  #screenBoard .bd-rail.pos-top{left:8px;right:auto;top:calc(56px + var(--bd-update-row,0px));max-width:calc(100% - 16px);overflow-x:auto}
 }
 @media (max-width:480px){
   .bd-topbar{gap:4px}
@@ -1120,6 +1118,9 @@ html.deck-mode .bd-back{font-size:0;gap:0}
   .bd-topbar .bd-back,.bd-topbar .bd-imp-btn{padding-inline:4px;margin-right:0}
   .bd-topbar .bd-gear{width:28px}
 }
+/* Плашка обновления закреплена в отдельной строке шапки над рабочей зоной. */
+html:not(.deck-show):has(body > #bdUpdate) #screenBoard{--bd-update-row:44px}
+html:not(.deck-show):has(body > #bdUpdate) .bd-topbar{min-height:100px;padding-bottom:calc(10px + var(--bd-update-row))}
 /* перенос миниатюры, как значка на Android: поднялась и едет за пальцем,
    соседи расступаются */
 .deck-strip-list.sorting .deck-thumb{transition:transform .18s cubic-bezier(.2,.8,.2,1)}
@@ -2260,7 +2261,7 @@ window.__boardViewer = /[?&]s=[^&#]/.test(location.search);</script>
 <script src="mathh-theme-profile.js"></script>
 <script src="board-task-paper.js"></script>
 <script src="boards-core.js"></script>
-<!-- сигнал обновления: сверяет номер выпуска из updates.json, плашку ставит placeTopBanner из boards-core.js -->
+<!-- Сигнал обновления по номеру выпуска из updates.json. -->
 <script src="update-check.js"></script>
 <!-- Промпт №17: готовые фигуры — плоские (поля fig у poly/circle), меню и
      панель; тела и 3D-конструктор догружаются из него же по требованию -->

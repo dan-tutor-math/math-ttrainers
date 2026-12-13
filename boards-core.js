@@ -600,8 +600,7 @@ function clearSaveFailedWarning(){
    Экраны переключаются без событий, поэтому пока плашка на странице —
    сверяемся раз в полсекунды. Плашки живут в body, а не в #screenBoard:
    показ презентации (deck-toolbar.js) прячет всё на #screenBoard, кроме
-   своего списка, а эти плашки в показе должны оставаться видны.
-   Ею пользуется и update-check.js (window.placeTopBanner). */
+   своего списка, а эти плашки в показе должны оставаться видны. */
 const TOP_BANNER_BLOCKERS = '#screenList button, #screenList a, #screenList input, #screenList .bl-title, '
   + '#screenBoard button, #screenBoard a, #screenBoard input, .bd-rail, #bdShareBtn, #lgMenuToggle, '
   + '.ag-user-pill, .ag-pill-handle, #agPwBanner, #bdOutdated, #bdUpdate, #dtbShowBar';
