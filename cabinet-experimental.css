@@ -144,7 +144,7 @@ html[data-experimental-cabinet] .wrap{
 .ex-tile .ex-contacts div{display:grid;grid-template-columns:minmax(65px,.4fr) minmax(0,1fr);gap:10px;padding:9px 0;border-bottom:1px solid var(--ex-line)}
 .ex-tile .ex-contacts dd{text-align:left;font-weight:480;font-size:14px}.ex-contacts a{color:var(--ex-accent-text,var(--ex-ice));text-decoration:underline}
 .ex-button,.ex-day header button,.ex-switch button,.ex-dayrail button{font:550 13px Onest,sans-serif;border:1px solid var(--ex-line);border-radius:12px;gap:6px}
-.ex-button.ex-primary,.ex-switch [aria-pressed=true],.ex-dayrail [aria-pressed=true]{background:var(--ex-ice);color:var(--ex-primary-ink,#112836);border-color:transparent}
+.ex-button.ex-primary,.ex-switch [aria-pressed=true]{background:var(--ex-ice);color:var(--ex-primary-ink,#112836);border-color:transparent}
 html[data-experimental-cabinet]:not([data-theme=dark]) body{--ex-primary-ink:#fff}
 .ex-prep,.ex-card-head,.ex-weeknav,.ex-summary,.ex-recent,.ex-switch,.ex-dayrail,.ex-hero-meta{display:flex;align-items:center;gap:10px}
 .ex-card-head,.ex-prep,.ex-summary{justify-content:space-between}
@@ -173,7 +173,7 @@ html[data-experimental-cabinet][data-theme="light"]:is([data-clear-glass],[data-
   --ex-sub:color-mix(in srgb,var(--ex-text) 87%,var(--landscape-ink));
   --ex-primary-ink:var(--ex-daylight,#e3edf2);
   /* На стекле цвет букв берём у светлого оттенка пейзажа. У плотных полей свой фон. */
-  :is(.ex-bar,.ex-glass,.ex-finance-switch,.cb-top,:where(#scHost):has(> .ex-planner-tools)) {
+  :is(.ex-bar,.ex-glass,.ex-weeknav,.ex-finance-switch,.cb-top,:where(#scHost):has(> .ex-planner-tools)) {
     --ex-text:var(--ex-primary-ink);
     --ex-sub:color-mix(in srgb,var(--ex-text) 96%,var(--landscape-ink));
     --ex-accent-text:var(--ex-text);
@@ -200,7 +200,7 @@ html[data-colorless-glass] body {
   --ex-frost:transparent;
   --ex-planner-frost:transparent;
   --ex-clear-blur:blur(calc(34px - 32px * var(--ex-blend)));
-  :is(.ex-glass,.ex-bar,.ex-appearance,.ex-finance-switch,#payHost,.sc-wk,.sc-body:not(:has(> .sc-weeks))) {
+  :is(.ex-glass,.ex-bar,.ex-appearance,.ex-weeknav a,.ex-finance-switch,#payHost,.sc-wk,.sc-body:not(:has(> .sc-weeks))) {
     --ex-line:rgb(255 255 255 / .26);
     background-color:transparent;
     border-top-color:rgb(255 255 255 / .44);
@@ -224,17 +224,44 @@ html[data-experimental-cabinet][data-theme="light"] {
   .ex-recent small {font-weight:465}
 }
 #expView[data-view=schedule] .ex-split{grid-template-columns:minmax(0,1.58fr) minmax(245px,.8fr);gap:17px}
-.ex-period{flex-wrap:wrap;justify-content:space-between}
-.ex-period h1{flex:1 1 auto;text-align:left}.ex-period .ex-weeknav{gap:7px}.ex-weeknav a{min-width:36px;color:var(--ex-text);background:var(--ex-surface)}
+.ex-period{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px}
+.ex-period h1{text-align:left}
+.ex-period .ex-weeknav{gap:7px;justify-content:flex-end}
+.ex-weeknav a{
+  min-width:36px;color:var(--ex-text);background:var(--ex-frost);
+  -webkit-backdrop-filter:var(--ex-blur);backdrop-filter:var(--ex-blur);
+}
+.ex-weeknav .ex-current-week[data-current]{visibility:hidden}
 .ex-week{margin-bottom:20px;flex-shrink:0}.ex-switch{gap:7px}
 .ex-switch button{cursor:pointer;padding:8px 14px;min-height:38px;border-radius:20px;font:400 13px/1.25 Onest,sans-serif;background:var(--ex-frost);color:var(--ex-text)}
-.ex-switch button[aria-pressed=true],.ex-dayrail button[aria-pressed=true]{color:var(--ex-primary-ink,#112836);background:var(--ex-ice);border-color:var(--ex-ice)}
-.ex-dayrail{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;padding-bottom:18px;border-bottom:1px solid var(--ex-line);margin:0 0 20px}
+.ex-switch button[aria-pressed=true]{color:var(--ex-primary-ink,#112836);background:var(--ex-ice);border-color:var(--ex-ice)}
+.ex-dayrail{
+  --ex-day-gap:4px;
+  position:relative;isolation:isolate;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:var(--ex-day-gap);
+  padding-bottom:18px;border-bottom:1px solid var(--ex-line);margin:0 0 20px;flex-shrink:0;
+}
+.ex-dayrail::before{
+  content:"";position:absolute;z-index:-1;inset:0 auto 18px 0;width:calc((100% - 6 * var(--ex-day-gap)) / 7);
+  border-radius:11px;background:var(--ex-ice);pointer-events:none;
+  transform:translateX(calc(var(--ex-day-index,0) * (100% + var(--ex-day-gap))));
+}
+.ex-dayrail button[aria-pressed=true]{color:var(--ex-primary-ink,#112836)}
 .ex-dayrail button{display:grid;justify-items:center;place-content:center;gap:2px;padding:8px 0 5px;border:1px solid transparent;border-radius:11px;background:transparent;color:var(--ex-text);font:400 16px/1.1 Onest,sans-serif;font-variant-numeric:tabular-nums;cursor:pointer}
 .ex-dayrail small{color:var(--ex-sub);font-size:11px;font-weight:400}.ex-dayrail b{font-size:20px;font-weight:550;letter-spacing:-.04em}
 .ex-dayrail i{min-height:7px;font:400 5px/1.4 Onest,sans-serif;letter-spacing:1px;color:var(--ex-accent-text,var(--ex-ice))}
 .ex-dayrail [aria-pressed=true] small,.ex-dayrail [aria-pressed=true] i{color:inherit}
-.ex-dayrail{flex-shrink:0}
+.ex-schedule-skeleton{display:grid;gap:12px;padding:4px 0}
+.ex-schedule-skeleton span{
+  display:block;height:16px;width:62%;border-radius:8px;background:color-mix(in srgb,var(--ex-sub) 20%,transparent);
+}
+.ex-schedule-skeleton span:nth-child(even){width:44%}
+.ex-schedule-list>.ex-schedule-skeleton span{height:48px;width:100%;border-radius:10px}
+@media(prefers-reduced-motion:no-preference){
+  .ex-dayrail::before{transition:transform 240ms cubic-bezier(.22,.75,.3,1)}
+  .ex-schedule-skeleton span{animation:ex-schedule-pulse 1.15s ease-in-out infinite alternate}
+  @keyframes ex-schedule-pulse{from{opacity:.55}to{opacity:1}}
+}
+@media(max-width:740px){[data-schedule-aside][aria-busy]{display:none}}
 /* Высоту списка задаёт место между шапкой и кнопкой пейзажа. */
 @media(min-width:741px){
   .wrap:has(#expView:not([hidden]) .ex-schedule-list){
@@ -279,7 +306,7 @@ html[data-experimental-cabinet][data-theme="light"] {
 @media(max-width:980px){#expView[data-view=schedule] .ex-main{padding:19px}}
 @media(max-width:740px){#expView[data-view=schedule] .ex-main{padding:19px 18px}}
 @media(max-width:680px){.ex-switch button{min-height:42px}.ex-week{margin-bottom:12px}.ex-slot .ex-scheduled-row{gap:7px}.ex-schedule-list[data-mode=week] .ex-scheduled-row{grid-template-columns:39px minmax(0,1fr) auto 11px;gap:5px}}
-@media(max-width:400px){.ex-dayrail{gap:1px}.ex-switch button{padding-inline:10px}}
+@media(max-width:400px){.ex-dayrail{--ex-day-gap:1px}.ex-switch button{padding-inline:10px}}
 .ex-lesson-details{padding-top:16px;border-top:1px solid var(--ex-line);margin-top:10px}.ex-lesson-details dl div{display:block;padding:5px 0}.ex-lesson-details dt{color:var(--ex-sub);font-size:12px}.ex-lesson-details dd{text-align:left;font-weight:500}.ex-week-totals{font-size:13px}
 .ex-inline-lesson{display:none}
 @media(max-width:1050px){.ex-bar .ex-brand{width:92px}.ex-brand svg{width:72px}.ex-bar nav{padding-left:6px}.ex-bar nav a{padding:0 8px}.ex-head{gap:6px}}
@@ -293,7 +320,8 @@ html[data-experimental-cabinet][data-theme="light"] {
  .ex-search,.ex-tools button.ex-button{height:42px}.ex-tools button.ex-button span{display:none}.ex-colheads{margin:14px 0 5px}
  #exRoster .ex-row{grid-template-columns:32px minmax(0,1fr) auto 9px;min-height:60px;gap:6px;padding:4px}.ex-row .ex-initial{width:32px;height:32px}
  .ex-inline-profile .ex-tile{border:0;border-radius:0;box-shadow:none;background:none;backdrop-filter:none;padding:8px 6px}.ex-inline-profile .ex-tile>h2,.ex-inline-profile .ex-tile>h2+p{display:none}
- .ex-period{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px}.ex-period .ex-weeknav{display:grid;grid-template-columns:repeat(2,32px);gap:3px}.ex-period .ex-weeknav a{min-width:32px}.ex-period .ex-weeknav a:nth-child(3){grid-column:span 2;font-size:11px}.ex-title.ex-period h1{font-size:clamp(23px,6.4vw,36px)}
+ .ex-period{align-items:start;gap:6px}.ex-period .ex-weeknav{gap:3px}.ex-period .ex-weeknav a{min-width:32px;padding-inline:7px}
+ .ex-period .ex-current-week{font-size:11px;white-space:nowrap}.ex-title.ex-period h1{font-size:clamp(23px,6.4vw,36px)}
  .ex-hero{min-height:195px}.ex-title h1{font-size:38px}.ex-status{max-width:74px}
 
  .ex-inline-lesson{display:block;margin-left:10px}.ex-inline-lesson .ex-lesson-details{margin:0;padding:8px 4px}.ex-inline-lesson dd{margin:0}
@@ -374,20 +402,27 @@ html[data-colorless-glass][data-theme="light"] #exAppearance {
 .cb-top button[aria-pressed=true],.cb-folders button[aria-pressed=true]{color:var(--ex-accent-text,var(--ex-ice));border-color:var(--ex-ice)}
 .cb-top button small{font-size:10px;padding:1px 5px;border-radius:4px;background:var(--ex-well);color:var(--ex-sub)}
 .cb-layout{display:grid;grid-template-columns:minmax(0,1.9fr) minmax(225px,.8fr);align-items:start;gap:14px}
-.cb-main,.cb-side{padding:clamp(16px,2.1vw,26px)}.cb-main{container:board-list / inline-size}
+.cb-main,.cb-side{padding:clamp(16px,2.1vw,26px)}
+.cb-main{display:flex;flex-direction:column;min-height:0;box-sizing:border-box}
+.cb-tools,.cb-folders{flex-shrink:0}
+.cb-folders{max-height:30%;overflow:auto}
+.cb-scroll{container:board-list / inline-size;padding:2px 6px 2px 2px}
+.cb-side{box-sizing:border-box;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:var(--ink) transparent}
+.cb-topic-list{padding-inline-start:20px;margin:12px 0 0;font-size:14px;overflow-wrap:anywhere}
+.cb-topic-list li+li{margin-top:8px}
 .cb-tools{flex-wrap:nowrap;padding-bottom:14px;border-bottom:1px solid var(--ex-line);gap:10px}
 .cb-tools label{flex:1;min-width:0;cursor:text;min-height:40px;padding:0 10px;background:var(--ex-well)}
 .cb-tools input,.cb-sort select{width:100%;min-width:0;color:inherit;background:transparent;border:0;font:inherit;padding:9px 0}
 .cb-tools input::placeholder{color:var(--ex-sub)}.cb-tools .cb-sort{flex:0 1 auto;cursor:pointer}.cb-sort select{cursor:pointer}.cb-sort select option{background:var(--paper);color:var(--pencil)}
 .cb-folders{margin:12px 0 16px}.cb-folders button,.cb-actions button{background:transparent;min-height:32px;font-size:12px;padding:5px 9px}
-.cb-grid{--cb-side:100cqi;display:grid;grid-template-columns:minmax(0,1fr);align-items:start;gap:10px}
+.cb-grid{--cb-side:100cqi;display:grid;grid-template-columns:minmax(0,1fr);align-content:start;align-items:start;gap:10px}
 @container board-list (min-width:315px){.cb-grid{--cb-side:calc((100cqi - 10px)/2);grid-template-columns:repeat(2,minmax(0,1fr))}}
 @container board-list (min-width:535px){.cb-grid{--cb-side:calc((100cqi - 20px)/3);grid-template-columns:repeat(3,minmax(0,1fr))}}
 @container board-list (min-width:1050px){.cb-grid{--cb-side:calc((100cqi - 50px)/6);grid-template-columns:repeat(6,minmax(0,1fr))}}
 .cb-card{min-width:0;min-height:var(--cb-side);display:flex;flex-direction:column;box-sizing:border-box;padding:6px;border:1px solid var(--ex-line);border-radius:13px;background:color-mix(in srgb,var(--ex-surface) 65%,transparent)}
 .cb-card[data-active],.cb-card:focus-within{border-color:var(--ex-ice)}.cb-open{min-width:0;display:flex;flex-direction:column;flex:1;text-decoration:none;color:inherit}
 .cb-art{--cb-pigment:var(--subject-color,var(--ex-ice));--cb-paper:color-mix(in srgb,var(--cb-pigment) 24%,#eef1f3);--cb-grid:color-mix(in srgb,currentColor 12%,transparent);
-  position:relative;min-height:68px;flex:1;display:grid;place-items:center;overflow:hidden;border-radius:8px;
+  position:relative;aspect-ratio:7 / 4;flex:none;display:grid;place-items:center;overflow:hidden;border-radius:8px;
   color:color-mix(in srgb,var(--cb-pigment) 36%,#14252c);background-color:var(--cb-paper);
   background-image:linear-gradient(var(--cb-grid) 1px,transparent 1px),linear-gradient(90deg,var(--cb-grid) 1px,transparent 1px);background-size:13px 13px}
 html[data-experimental-cabinet]:not([data-theme=dark]) .cb-art{--cb-paper:color-mix(in srgb,var(--cb-pigment) 12%,white);color:color-mix(in srgb,var(--cb-pigment) 28%,#14252c)}
@@ -400,7 +435,22 @@ html[data-experimental-cabinet]:not([data-theme=dark]) .cb-art{--cb-paper:color-
 .cb-recent,.cb-record{display:flex;align-items:center;gap:9px;padding:12px 0;border-top:1px solid var(--ex-line);text-decoration:none;color:inherit;font-size:14px;overflow-wrap:anywhere}
 .cb-record{display:grid;gap:4px;margin-top:8px}.cb-record time,.cb-record small{font-size:12px;color:var(--ex-sub)}.cb-record p{margin:0;font-size:13px;white-space:pre-line}.cb-inline{grid-column:1/-1;border:1px solid var(--ex-line);border-radius:13px;padding:16px;background:var(--ex-surface)}
 @media(min-width:1540px){html[data-experimental-cabinet] .wrap:has(.cb-layout){width:min(1780px,93vw)}.cb-layout{grid-template-columns:minmax(0,1fr) clamp(230px,18vw,315px)}}
-@media(max-width:920px){.cb-layout{grid-template-columns:minmax(0,1fr)}}
+/* Как в недельном расписании, список занимает место до нижней панели. */
+@media(min-width:921px){
+  html[data-experimental-cabinet] .ex-signed .wrap:has(#expView:not([hidden]) .cb-layout){
+    height:calc(100dvh - max(24px,env(safe-area-inset-top)) - max(12px,env(safe-area-inset-bottom)));
+    #scrMain,#expView,.ex-board-catalog{display:flex;flex-direction:column;flex:1;min-height:0}
+    #scrMain{min-height:350px}
+    .cb-top,.ex-title,.ex-head,.ex-footer{flex-shrink:0}
+    .cb-layout{flex:1;min-height:0;grid-template-rows:minmax(0,1fr)}
+    .cb-main{height:100%}
+    .cb-side{max-height:100%}
+  }
+}
+@media(max-width:920px){
+  .cb-layout{grid-template-columns:minmax(0,1fr)}
+  .cb-main{max-height:max(350px,calc(100dvh - 220px))}
+}
 @media(max-width:550px){.cb-tools{flex-wrap:wrap}.cb-tools label:first-child{flex-basis:100%}.cb-top button,.cb-full{min-height:36px}.cb-top>div{gap:5px}}
 
 /* Сводка и оплаты делят навигацию, а цифры сохраняют единые правила расчёта кабинета. */

@@ -382,6 +382,8 @@ function canUseExperimentalCabinet(account){
     const revision=++packRevision, box=host.querySelector('.ex-day-inspector .ex-packs');
     if(!box || !lesson) return;
     const state=model;
+    if(!box.childElementCount) box.innerHTML=scheduleSkeleton('Загружаем данные ученика',2);
+    box.setAttribute('aria-busy','true');
     state.pastSlots ||= new Map();
     const pupils=[...new Set(lesson.people.map(p=>p.student_id))].map(id=>state.people.get(id)).filter(Boolean);
     const rows=await Promise.all(pupils.map(async student=>{
@@ -404,6 +406,7 @@ function canUseExperimentalCabinet(account){
     }));
     if(box.isConnected && state===model && revision===packRevision){
       box.innerHTML=rows.join('');
+      box.removeAttribute('aria-busy');
       refreshTopicFields(lesson);
     }
   }
@@ -756,19 +759,64 @@ function canUseExperimentalCabinet(account){
   }
   window.addEventListener('lessonreportschange',updateDayTopics);
   window.addEventListener('storage',updateDayTopics);
-  function schedule(){
-    const mon=model.mon, lessons=model.lessons;
-    const isDay=model.mode==='day', day=model.day;
+  function scheduleSkeleton(label,count){
+    return '<div class="ex-schedule-skeleton" role="status" aria-label="'+label+'">'+
+      '<span aria-hidden="true"></span>'.repeat(count)+'</div>';
+  }
+  function scheduleMode(owner,day){
+    if(location.hash==='#/schedule/'+day+'/day') return 'day';
+    try{if(sessionStorage.getItem('mathh:experimental-week:'+owner)==='day') return 'day';}catch{}
+    return 'week';
+  }
+  function updateWeekLinks(day){
+    for(const a of host.querySelectorAll('[data-week-step]')){
+      a.href='#/schedule/'+P.addDays(day,Number(a.dataset.weekStep));
+    }
+  }
+  function scheduleFrame(mon,day,mode,loading=false){
+    const isDay=mode==='day';
+    const weekLink=(delta,label)=>'<a class="ex-button" data-week-step="'+delta+'" aria-label="'+
+      (delta<0?'Предыдущая неделя':'Следующая неделя')+'">'+label+'</a>';
+    const heading='<header class="ex-title ex-period"><h1>'+esc(weekPeriod(mon))+'</h1><nav class="ex-weeknav" aria-label="Недели">'+
+      '<a class="ex-button ex-current-week" href="#/schedule"'+(Schedule.mondayOf(P.today())===mon?' data-current':'')+'>Эта неделя</a>'+
+      weekLink(-7,'‹')+weekLink(7,'›')+'</nav></header>';
+    const top='<header class="ex-tools ex-week"><div class="ex-switch">'+['day','week'].map(key=>
+      '<button type="button" data-mode="'+key+'"'+(loading?' disabled':'')+' aria-pressed="'+(mode===key)+'">'+
+      (key==='day'?'День':'Неделя')+'</button>').join('')+'</div></header>';
+    const rail=isDay?'<div class="ex-dayrail" aria-label="Дни недели">'+weekdays.map((name,i)=>{
+      const d=P.addDays(mon,i);
+      return '<button type="button" data-day="'+d+'" aria-label="'+esc(date(d,{weekday:'long',day:'numeric',month:'long'}))+
+        '" aria-pressed="'+(d===day)+'"><small>'+name+'</small><b>'+Number(d.slice(-2))+'</b><i aria-hidden="true"></i></button>';
+    }).join('')+'</div>':'';
+    const list='<div class="ex-scroll ex-schedule-list" data-mode="'+mode+'"'+(loading?' aria-busy="true"':'')+'>'+
+      (loading?scheduleSkeleton('Загружаем расписание',5):'')+'</div>';
+    const side='<div data-schedule-aside'+(loading?' aria-busy="true"':'')+'>'+
+      (loading?scheduleSkeleton('Загружаем данные ученика',3):'')+'</div>'+
+      '<div class="ex-week-links">'+link('#/stats','Статистика')+link('#/planner/'+day,'Полное расписание')+'</div>';
+    host.innerHTML=heading+split(top+rail+list,tile(side));
+    updateWeekLinks(day);
+    updateDayRail(day,[]);
+  }
+  function updateDayRail(day,lessons){
+    const rail=host.querySelector('.ex-dayrail');
+    if(!rail) return;
+    for(const [index,button] of [...rail.children].entries()){
+      const selected=button.dataset.day===day;
+      button.setAttribute('aria-pressed',String(selected));
+      if(selected) rail.style.setProperty('--ex-day-index',index);
+      const dots='●'.repeat(Math.min(4,lessons.filter(l=>l.day===button.dataset.day).length));
+      const mark=button.querySelector('i');
+      if(mark.textContent!==dots) mark.textContent=dots;
+    }
+  }
+  function schedule(keepFrame=false){
+    const {mon,lessons,mode,day}=model, isDay=mode==='day';
     const visible=isDay?lessons.filter(l=>l.day===day):lessons;
     const current=visible.find(l=>l.id===model.picked) || visible.find(upcoming) || visible[0];
     model.picked=current?.id;
-    const weekLink=(delta,label)=>'<a class="ex-button" href="#/schedule/'+P.addDays(day,delta)+'" aria-label="'+(delta<0?'Предыдущая неделя':'Следующая неделя')+'">'+label+'</a>';
-    const heading='<header class="ex-title ex-period"><h1>'+esc(weekPeriod(mon))+'</h1><div class="ex-weeknav">'+weekLink(-7,'‹')+weekLink(7,'›')+(Schedule.mondayOf(P.today())!==mon?link('#/schedule','Эта неделя'):'')+'</div></header>';
-    const top='<header class="ex-tools ex-week"><div class="ex-switch">'+['day','week'].map(key=>'<button type="button" data-mode="'+key+'" aria-pressed="'+(isDay===(key==='day'))+'">'+(key==='day'?'День':'Неделя')+'</button>').join('')+'</div></header>';
-    const rail=isDay?'<div class="ex-dayrail" aria-label="Дни недели">'+weekdays.map((name,i)=>{
-      const d=P.addDays(mon,i);
-      return '<button data-day="'+d+'" aria-label="'+esc(date(d,{weekday:'long',day:'numeric',month:'long'}))+'" aria-pressed="'+(d===day)+'"><small>'+name+'</small><b>'+Number(d.slice(-2))+'</b><i aria-hidden="true">'+('●'.repeat(Math.min(4,lessons.filter(l=>l.day===d).length)))+'</i></button>';
-    }).join('')+'</div>':'';
+    if(!keepFrame) scheduleFrame(mon,day,mode);
+    updateDayRail(day,lessons);
+    updateWeekLinks(day);
     const days=(isDay?[day]:weekdays.map((_,i)=>P.addDays(mon,i))).map(day=>{
       const rows=lessons.filter(l=>l.day===day).map(l=>{
         const meta=scheduleSubtitle(l,isDay);
@@ -782,9 +830,26 @@ function canUseExperimentalCabinet(account){
     }).join('');
     const count=actualLessons(visible), done=count.filter(completed).length;
     const stats=sectionHead(isDay?pretty(day):'Неделя в цифрах')+'<div class="ex-summary"><div><strong>'+count.length+'</strong><small>занятий в расписании</small></div></div><progress value="'+done+'" max="'+Math.max(1,count.length)+'"></progress><dl class="ex-week-totals">'+field('Проведено',done+' из '+count.length)+field('Ещё по плану',count.filter(planned).length)+'</dl>';
-    const more='<div class="ex-week-links">'+link('#/stats','Статистика')+link('#/planner/'+day,'Полное расписание')+'</div>';
-    host.innerHTML=heading+split(top+rail+'<div class="ex-scroll ex-schedule-list" data-mode="'+(isDay?'day':'week')+'">'+days+'</div>',tile((isDay?'<div data-day-aside>'+ (current?dayInspector(current):'')+'</div>':stats+lessonDetails(current))+more));
+    const list=host.querySelector('.ex-schedule-list');
+    list.innerHTML=days;
+    list.removeAttribute('aria-busy');
+    const side=host.querySelector('[data-schedule-aside]');
+    side.removeAttribute('aria-busy');
+    side.innerHTML=isDay?'<div data-day-aside>'+(current?dayInspector(current):'')+'</div>':stats+lessonDetails(current);
+    host.querySelector('.ex-week-links a:last-child').href='#/planner/'+day;
     if(isDay && current){bindInspector(current);fillPacks(current);}
+  }
+  function selectScheduleDay(id,owner){
+    const day=validDay(id)?id:P.today();
+    if(owner!==ownerId || model?.view!=='schedule' || model.mode!=='day' || model.day===day ||
+       model.mon!==Schedule.mondayOf(day) || !host.querySelector('.ex-dayrail')) return false;
+    const saved=history.state?.expSelection;
+    const restoring=saved?.owner===owner && saved.view==='schedule' && saved.day===day;
+    model.day=day;
+    model.picked=restoring?saved.picked:undefined;
+    schedule(true);
+    host.querySelector('.ex-schedule-list').scrollTop=restoring?saved.scroll:0;
+    return true;
   }
   function addRow(day){
     const dialog=document.createElement('dialog');
@@ -839,8 +904,15 @@ function canUseExperimentalCabinet(account){
   host.addEventListener('input', e=>{if(e.target.id==='exSearch'){ query=e.target.value; rosterRows(); }});
   host.addEventListener('click', e=>{
     const button=e.target.closest('button');
-    if (!button || !model) return;
+    if (!button) return;
     const d=button.dataset;
+    if(d.day && host.dataset.view==='schedule'){
+      if(model?.day===d.day) return;
+      rememberSelection();
+      location.hash='#/schedule/'+d.day;
+      return;
+    }
+    if(!model) return;
     if ('category' in d){filter=d.category;roster();}
     else if ('newStudent' in d || 'newCategory' in d) rosterForm('newStudent' in d);
     else if (d.student){
@@ -853,15 +925,18 @@ function canUseExperimentalCabinet(account){
       model.mode=d.mode;
       try{sessionStorage.setItem('mathh:experimental-week:'+ownerId,d.mode);}catch{}
       schedule();
-    } else if(d.day && model.view==='schedule'){location.hash='#/schedule/'+d.day;}
-    else if (d.add) addRow(d.add);
+    } else if (d.add) addRow(d.add);
     else if ('retry' in d) model.refresh();
   });
   async function show(view,id,owner,{exams,refresh,notify,studentsChanged}){
     const version=generation, day=validDay(id)?id:P.today(), mon=Schedule.mondayOf(day);
     host.hidden=false;host.dataset.view=view;
     if(view==='materials'){materials();return;}
-    const waiting=setTimeout(()=>{if(version===generation) host.innerHTML=title(view,day)+empty('Загружаем…');},120);
+    const mode=view==='schedule'?scheduleMode(owner,day):'week';
+    if(view==='schedule') scheduleFrame(mon,day,mode,true);
+    const waiting=view==='schedule'?null:setTimeout(()=>{
+      if(version===generation) host.innerHTML=title(view,day)+empty('Загружаем…');
+    },120);
     try {
       const currentMon=Schedule.mondayOf(P.today()), sharedEnd=P.addDays(mon,mon===currentMon?13:6);
       const end=view==='students'?P.addDays(day,27):view==='schedule'||day!==P.today()?P.addDays(mon,6):P.addDays(day,7);
@@ -873,12 +948,8 @@ function canUseExperimentalCabinet(account){
       ]);
       const lessons=week.concat(extra).filter(l=>l.day<=end && (view!=='students'||l.day>=day));
       if(version!==generation) return;
-      model={view,mode:'week',day,mon,exams,refresh,notify,studentsChanged,next:new Map(),nextOrder:new Map(),boardTimes:new Map(),settings:settings||{},students:students.slice().sort(byName),people:new Map(students.map(s=>[s.id,s])),lessons:lessons.map(l=>({...l})),
+      model={view,mode,day,mon,exams,refresh,notify,studentsChanged,next:new Map(),nextOrder:new Map(),boardTimes:new Map(),settings:settings||{},students:students.slice().sort(byName),people:new Map(students.map(s=>[s.id,s])),lessons:lessons.map(l=>({...l})),
         boards:boardList,tpl:tpls.find(t=>t.is_active)};
-      if(view==='schedule'){
-        try{model.mode=sessionStorage.getItem('mathh:experimental-week:'+owner)==='day'?'day':'week';}catch{}
-        if(location.hash==='#/schedule/'+day+'/day') model.mode='day';
-      }
       const saved=history.state?.expSelection;
       const restoring=saved?.owner===owner && saved.view===view;
       if(restoring){selectedStudent=saved.student;filter=saved.filter || '';model.picked=saved.picked;}
@@ -898,7 +969,10 @@ function canUseExperimentalCabinet(account){
         }
       }
       model.recentPending=view==='today' && recentIds().length>0;
-      ({students:roster,schedule,boards,today})[view]();
+      if(view==='schedule'){
+        schedule(true);
+        for(const button of host.querySelectorAll('.ex-switch button')) button.disabled=false;
+      }else ({students:roster,boards,today})[view]();
       if(view==='today'){
         const state=model;
         // Задержка каталога или шаблона не должна закрывать ближайший урок индикатором загрузки.
@@ -924,6 +998,6 @@ function canUseExperimentalCabinet(account){
       if(version===generation) {model={view,refresh};host.innerHTML=title(view,day)+tile(empty(e.message)+'<button class="ex-button" data-retry>Повторить</button>');}
     } finally {clearTimeout(waiting);}
   }
-  window.CabinetExperiment={invalidate,allowed:canUseExperimentalCabinet,header,leave,show,owns:v=>['today','schedule','students','boards','materials'].includes(v),
+  window.CabinetExperiment={invalidate,allowed:canUseExperimentalCabinet,header,leave,show,selectScheduleDay,owns:v=>['today','schedule','students','boards','materials'].includes(v),
     denied(){host.hidden=false;host.innerHTML=tile('<h2>Кабинет преподавателя</h2><p>Для этого раздела нужен аккаунт преподавателя.</p>'+link('index.html','На главную'));}};
 })();

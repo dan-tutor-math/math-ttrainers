@@ -421,7 +421,7 @@ html[data-theme="dark"]{--cab-window:#232940;}
 <link rel="stylesheet" href="cabinet-nav.css">
 <script defer src="mathh-icons.js"></script>
 <link rel="stylesheet" href="home-landscape.css">
-<link rel="stylesheet" href="cabinet-experimental.css?v=20261204-attendance">
+<link rel="stylesheet" href="cabinet-experimental.css?v=20261214-cabinet">
 <link rel="stylesheet" href="cabinet-day-heading.css">
 <script defer src="cabinet-nav.js"></script>
 </head>
@@ -653,10 +653,10 @@ html[data-theme="dark"]{--cab-window:#232940;}
 <script src="schedule-sync.js"></script>
 <script src="home-landscape.js?v=20261204-appearance-motion"></script>
 <script src="cabinet-topic-art.js"></script>
-<script src="cabinet-experimental-boards.js"></script>
+<script src="cabinet-experimental-boards.js?v=20261214-board-topics"></script>
 <script src="cabinet-experimental-stats.js?v=20261203-day-stats"></script>
 <script src="cabinet-day-heading.js"></script>
-<script src="cabinet-experimental.js?v=20261204-attendance"></script>
+<script src="cabinet-experimental.js?v=20261214-cabinet"></script>
 <script>
 (function(){
 'use strict';
@@ -833,7 +833,7 @@ $('auGo').addEventListener('click', async () => {
 }));
 
 /* ── маршруты: #/students, #/students/<id>, #/schedule, #/settings ── */
-window.addEventListener('hashchange', () => route());
+window.addEventListener('hashchange', () => route(true));
 let students = null;      // кэш списка: открыть карточку и вернуться без сети
 let cardRequest = 0, cardNumber = 0;
 const studentWindows = new Map();
@@ -921,14 +921,16 @@ function clearStudentWindows(){
   studentWindows.clear();
 }
 
-async function route(){
+async function route(fromHash=false){
+  const experiment = window.CabinetExperiment;
+  const [tab, id] = location.hash.replace(/^#\/?/, '').split('/');
+  if(fromHash===true && tab==='schedule' && experiment?.allowed(user) && experiment.selectScheduleDay(id,user.id)) return;
   const request = ++cardRequest;
   CabinetLessonTiming.close();
   clearStudentWindows();
   unmountCard(directCard);
   account.open = false;
   paintAccount();
-  const experiment = window.CabinetExperiment;
   const viewLink = $('cabExperimentalLink');
   viewLink.hidden = !!experiment || !canUseExperimentalCabinet(user);
   if (!viewLink.hidden){
@@ -939,7 +941,6 @@ async function route(){
   }
   experiment?.leave(user?.id);
   if (!user){ window.Schedule?.hide(); show('scrAuth'); return; }
-  const [tab, id] = location.hash.replace(/^#\/?/, '').split('/');
   if (experiment){
     show('scrMain');
     $('tabs').hidden = true;

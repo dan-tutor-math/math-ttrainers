@@ -448,6 +448,7 @@ def visit(browser, base, width):
     check_schedule_day(page, root, user["id"], width)
     check_week_scroll(page, root, user["id"], width)
     check_day_glass(page, root, user["id"], width)
+    check_day_navigation(page, root, user["id"], width)
     check_board_glass(page, root, width)
     assert not errors, errors
     ctx.close()
@@ -598,6 +599,107 @@ def check_day_glass(page, root, owner, width):
     page.keyboard.press('Escape')
     expect(recent).to_have_css('font-weight','490')
     expect(recent.locator('small')).to_have_css('font-weight','465')
+
+
+def check_day_navigation(page, root, owner, width):
+    monday,tuesday="2026-12-07","2026-12-08"
+    page.evaluate("""([owner,monday,tuesday])=>{
+      const db=JSON.parse(localStorage.getItem('__test_cabinet_db'));
+      for(const [day,id,sid] of [[monday,'nav-monday','st-masha'],[tuesday,'nav-tuesday','extra-7']]){
+        db.lessons.push({owner,id,day,start_min:900,dur_min:60});
+        db.lesson_students.push({owner,id:'part-'+id,lesson_id:id,student_id:sid,status:'plan'});
+      }
+      localStorage.setItem('__test_cabinet_db',JSON.stringify(db));
+      window.navRange=ScheduleCloud.listRange;
+      window.navStudent=Payments.loadStudent;
+      window.navRangeReads=0;
+      ScheduleCloud.listRange=(...args)=>{
+        window.navRangeReads++;
+        return navRange(...args);
+      };
+      Payments.loadStudent=(student,...args)=>student.id==='extra-7'
+        ? new Promise(resolve=>{window.finishNavStudent=()=>resolve(navStudent(student,...args));})
+        : navStudent(student,...args);
+      CabinetExperiment.invalidate();
+      location.hash='/schedule/'+monday+'/day';
+    }""",[owner,monday,tuesday])
+    rail=root.locator(".ex-dayrail")
+    listing=root.locator(".ex-schedule-list")
+    expect(listing.locator('[data-lesson="nav-monday"]')).to_be_visible()
+    page.evaluate("""()=>{
+      window.railBefore=document.querySelector('.ex-dayrail');
+      window.weekBefore=document.querySelector('.ex-weeknav');
+      window.daySliderMoved=false;
+      railBefore.addEventListener('transitionrun',e=>{
+        if(e.pseudoElement==='::before' && e.propertyName==='transform') window.daySliderMoved=true;
+      },{once:true});
+    }""")
+    reads=page.evaluate("navRangeReads")
+    next_day=rail.locator('[data-day="'+tuesday+'"]')
+    next_day.click()
+    expect(next_day).to_have_attribute("aria-pressed","true")
+    expect(listing.locator('[data-lesson="nav-tuesday"]')).to_be_visible()
+    assert page.evaluate("""navRangeReads===%d && railBefore===document.querySelector('.ex-dayrail') &&
+      weekBefore===document.querySelector('.ex-weeknav')""" % reads)
+    page.wait_for_function("daySliderMoved")
+    inspector=root.locator(".ex-day-inspector .ex-packs")
+    expect(inspector.locator(".ex-schedule-skeleton")).to_be_visible()
+    expect(root.locator(".ex-schedule-skeleton")).to_have_count(1)
+    page.evaluate("finishNavStudent()")
+    expect(inspector.locator(".ex-schedule-skeleton")).to_have_count(0)
+    page.go_back()
+    expect(listing.locator('[data-lesson="nav-monday"]')).to_be_visible()
+    assert page.evaluate("railBefore===document.querySelector('.ex-dayrail')")
+    page.emulate_media(reduced_motion="reduce")
+    assert rail.evaluate("el=>getComputedStyle(el,'::before').transitionDuration")=="0s"
+    page.emulate_media(reduced_motion="no-preference")
+
+    prev_week=root.get_by_role("link",name="Предыдущая неделя")
+    next_week=root.get_by_role("link",name="Следующая неделя")
+    return_week=root.get_by_role("link",name="Эта неделя")
+    def arrows():
+        return [(b["x"],b["y"]) for b in (prev_week.bounding_box(),next_week.bounding_box())]
+    page.evaluate("window.scrollTo(0,0)")
+    before=arrows()
+    assert return_week.bounding_box()["x"] < before[0][0]
+    return_week.click()
+    expect(return_week).to_be_hidden()
+    expect(root.locator(".ex-period h1")).to_have_text("16 — 22 ноября")
+    assert all(abs(a-b)<1 for old,new in zip(before,arrows()) for a,b in zip(old,new))
+    scene=page.locator(".ex-scene-toggle")
+    appearance=page.locator("#exAppearance")
+    scene.click()
+    appearance.locator('#fieldTheme input[value=dark]').check()
+    appearance.locator('#homeGlassSlider').fill('20')
+    tinted=rgba(prev_week)
+    appearance.locator('#homeGlassSlider').fill('85')
+    assert rgba(prev_week)[3]<tinted[3]
+    appearance.locator('#fieldTheme input[value=light]').check()
+    appearance.locator('#homeGlassSlider').fill('80')
+    assert rgba(prev_week)[3]==0
+    scene.click()
+
+    page.evaluate("""()=>{
+      CabinetExperiment.invalidate();
+      ScheduleCloud.listRange=(...args)=>new Promise(resolve=>{
+        window.finishNavWeek=()=>resolve(navRange(...args));
+      });
+    }""")
+    next_week.click()
+    expect(root.locator(".ex-period h1")).to_have_text("23 — 29 ноября")
+    expect(rail.locator('button')).to_have_count(7)
+    expect(listing.locator(".ex-schedule-skeleton")).to_be_visible()
+    waiting_card=root.locator("[data-schedule-aside] .ex-schedule-skeleton")
+    if width>740:
+        expect(waiting_card).to_be_visible()
+    else:
+        expect(waiting_card).to_be_hidden()
+    expect(root.locator(".ex-schedule-skeleton")).to_have_count(2)
+    assert return_week.bounding_box()["x"] < prev_week.bounding_box()["x"]
+    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+    page.evaluate("ScheduleCloud.listRange=navRange; Payments.loadStudent=navStudent; finishNavWeek()")
+    expect(root.locator(".ex-schedule-skeleton")).to_have_count(0)
+    expect(listing.get_by_text("Занятий нет")).to_be_visible()
 
 
 def check_board_glass(page, root, width):
@@ -955,6 +1057,7 @@ def check_topic_drawings(page, root, nav, owner):
     expect(root.locator('[data-board="board-01"] [data-school-art]')).to_have_attribute("data-school-art", "Обыкновенные дроби")
     expect(root.locator('[data-board="board-04"] [data-school-art]')).to_have_attribute("data-school-art", "Симметрия")
     check_board_report_cover(page,root,owner)
+    check_board_topics_and_scroll(page,root,owner)
     nav.get_by_text("Сегодня",exact=True).click()
     root.locator('[data-lesson="lesson-1"]').click()
     expect(root.locator(".ex-hero")).to_contain_text("Практика, Обыкновенные дроби")
@@ -1047,6 +1150,90 @@ def check_board_report_cover(page, root, owner):
       window.dispatchEvent(new CustomEvent('lessonreportschange',{detail:key}));
     }""",owner)
     expect(board.locator('.cb-copy small,[data-school-art]')).to_have_count(0)
+
+
+def check_board_topics_and_scroll(page, root, owner):
+    width=page.viewport_size["width"]
+    listing=root.get_by_role("region", name="Список досок")
+    board=root.locator('[data-card="board-01"]')
+    search=root.get_by_role("searchbox")
+    topics=["Обыкновенные дроби", "Линейные уравнения", "Умножение и деление обыкновенных дробей",
+            "Действия с десятичными дробями", "Последняя тема"]
+    def save_topics(names):
+        page.evaluate("""([owner,names])=>{
+          const key='lessonReports:v1:'+owner+':report:st-masha:board-cover-session';
+          const row=JSON.parse(localStorage.getItem(key));
+          localStorage.setItem(key,JSON.stringify({...row,topics:names.map(name=>({id:name,name}))}));
+          window.dispatchEvent(new CustomEvent('lessonreportschange',{detail:key}));
+        }""",[owner,names])
+
+    expect(board.locator("[data-topics]")).to_have_count(0)
+    save_topics(topics)
+    expect(board.locator(".cb-copy small")).to_have_text(topics[0])
+    sizes=listing.locator(".cb-art").evaluate_all(
+        "covers=>covers.map(cover=>[cover.offsetWidth,cover.offsetHeight])")
+    assert len(sizes)>10 and len(set(map(tuple,sizes)))==1, sizes
+    assert abs(sizes[0][1] - sizes[0][0]*4/7) < 2, sizes[0]
+    assert listing.evaluate("el=>el.scrollHeight>el.clientHeight")
+    if width>920:
+        assert page.evaluate("document.scrollingElement.scrollHeight <= innerHeight+1")
+    listing.hover()
+    search_top=search.bounding_box()["y"]
+    page.mouse.wheel(0,480)
+    page.wait_for_function("document.querySelector('.cb-scroll').scrollTop > 0")
+    assert abs(search.bounding_box()["y"]-search_top)<1
+    listing.evaluate("el=>el.scrollTop=0")
+
+    button=board.get_by_role("button", name="Все темы · 5")
+    button.press("Enter")
+    panel=root.locator(".cb-side" if width>920 else ".cb-inline")
+    expect(button).to_have_attribute("aria-expanded","true")
+    expect(panel.get_by_role("heading",name="Все темы")).to_be_visible()
+    expect(panel.get_by_role("listitem")).to_have_text(topics)
+    if width>920:
+        expect(panel.get_by_role("heading",name="Все темы")).to_be_in_viewport()
+    else:
+        page.set_viewport_size({"width":320,"height":820})
+        expect(panel.get_by_role("button",name="Закрыть список тем")).to_be_in_viewport()
+        assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+        page.set_viewport_size({"width":width,"height":820})
+
+    scene=page.locator(".ex-scene-toggle")
+    appearance=page.locator("#exAppearance")
+    cover=board.locator(".cb-art")
+    paper=rgba(cover,"background-color")
+    scene.click()
+    appearance.locator('#fieldTheme input[value=dark]').check()
+    expect(page.locator("html")).to_have_attribute("data-theme","dark")
+    dark_paper=rgba(cover,"background-color")
+    assert dark_paper!=paper
+    appearance.get_by_label("Выбрать свой оттенок").evaluate("""el=>{
+      el.value='#b35078';
+      el.dispatchEvent(new Event('change',{bubbles:true}));
+    }""")
+    page.wait_for_function("MathhAccent.get()?.color==='#b35078'")
+    assert rgba(cover,"background-color")!=dark_paper
+    appearance.locator('#fieldAccent input[value=inf]').check()
+    appearance.locator('#fieldTheme input[value=light]').check()
+    scene.click()
+    expect(panel.get_by_role("listitem")).to_have_text(topics)
+    # После взаимодействия с настройками возвращаем фокус в список для Escape.
+    panel.get_by_role("button",name="Закрыть список тем").focus()
+
+    save_topics(topics[:-1]+["Обновлённая тема"])
+    expect(panel.get_by_role("listitem").last).to_have_text("Обновлённая тема")
+    page.keyboard.press("Escape")
+    expect(button).to_be_focused()
+    expect(button).to_have_attribute("aria-expanded","false")
+    expect(root.locator(".cb-topic-list")).to_have_count(0)
+    search.fill("Обновлённая тема")
+    expect(listing.locator("[data-card]")).to_have_count(2)
+    expect(board).to_be_visible()
+    button.click()
+    panel.get_by_role("button",name="Закрыть список тем").click()
+    expect(button).to_have_attribute("aria-expanded","false")
+    search.fill("")
+    save_topics([])
 
 
 if __name__=="__main__":
