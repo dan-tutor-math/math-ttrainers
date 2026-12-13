@@ -20,7 +20,7 @@ schedule.js/schedule-tpl.js).
      запланированное), 1 750 ₽ за час; окно «Статистика по ученикам»:
      Ваня 3 занятия, 6 000 ₽; Петя 2, 1 000 ₽;
   C. итог месяца над неделей: ноябрь 13 000 ₽ · 8 занятий · 7 часов ·
-     впереди 2 000 ₽; ✓ у 18.11 сразу меняет итог; «Пересчитать месяц»
+     впереди 2 000 ₽; ✓ у 18.11 сразу меняет итог; «Сбросить ручные суммы»
      снимает ручной итог 05.11 (строка day_totals удалена);
   D. «−2 000 ₽» за прогул у 12.11 (неделя 09–15.11);
   E. шаблон: «Кто уже в шаблоне» — Ваня ×2 (нормы нет), Петя 1/2; итог
@@ -34,8 +34,8 @@ schedule.js/schedule-tpl.js).
   G. телефон 375 px: блоки без прокрутки вбок; нет ошибок JavaScript;
   P. телефон 393 px (тёмная тема, касание): вкладки кабинета — одной
      строкой без прокрутки, «Занятия / Шаблоны недели / Пары и группы» —
-     одной строкой, ‹ › «Сегодня» — в одном ряду, «Шаблон недели» и
-     «Очистить неделю» — в одном ряду одинаковой ширины, имена в строках
+     одной строкой, ‹ › «Сегодня» — в одном ряду, действия недели
+     умещаются в одной строке, имена в строках
      не обрезаются; у шаблона кнопки не вылезают за ячейки;
   H. «Статистика» (на чистых данных): средний чек 1 857 ₽ (13 000 на 7
      оплаченных участий), рабочих дней 6 — по 2 167 ₽ в день; у группы
@@ -142,12 +142,19 @@ def main():
         p.click(f".rw-row[data-id='L18'] .rw-p[data-sid='{VANYA}'] [data-pst]")
         p.wait_for_function("() => /15\\s000/.test(document.querySelector('#scMonthSum').innerText)", timeout=5000)
         check("C3 ✓ 18.11 → 15 000 ₽", True)
+        check("C3a сброс скрыт в сводке", not p.is_visible("#scRecalc"))
+        p.click(".si-month-details summary")
+        p.click("#scRecalc")
+        p.click(".sc-ask-btns .btn.quiet")
+        p.wait_for_selector("#scRecalc:enabled")
+        check("C3b отмена сохраняет ручную сумму", bool(db().get("day_totals")))
         p.click("#scRecalc")
         p.click(".sc-ask-btns .btn.danger")
         ok = wait_db(p, lambda d: not d.get("day_totals"))
-        check("C4 «Пересчитать месяц» удалил ручной итог 05.11", ok, str(db().get("day_totals")))
+        check("C4 «Сбросить ручные суммы» удалил ручной итог 05.11", ok, str(db().get("day_totals")))
         p.wait_for_function("() => /14\\s000/.test(document.querySelector('#scMonthSum').innerText)", timeout=5000)
-        check("C5 итог без ручного — 14 000 ₽", True)
+        check("C5 итог без ручного — 14 000 ₽, действие сброса исчезло",
+              p.locator(".si-month-details, #scRecalc").count() == 0)
 
         # ── D. «−N» за прогул ──
         p.click("#scPrev")
@@ -273,15 +280,17 @@ def main():
         check("P2 разделы расписания — одной строкой", len(set(tops(".sc-modes button"))) == 1, str(tops(".sc-modes button")))
         check("P3 ‹ › и «Сегодня» в одном ряду", len({abs(a - b) < 12 for a, b in [(tops("#scPrev")[0], tops("#scNext")[0]), (tops("#scNext")[0], tops("#scToday")[0])]}) == 1
               and abs(tops("#scPrev")[0] - tops("#scToday")[0]) < 12, str(tops("#scPrev") + tops("#scNext") + tops("#scToday")))
-        w = p.eval_on_selector_all(".sc-week-actions .btn", "els => els.map(e => [Math.round(e.getBoundingClientRect().top), Math.round(e.getBoundingClientRect().width)])")
-        check("P4 четыре действия недели — две равные колонки", len(w) == 4 and len({width for _, width in w}) == 1
-              and w[0][0] == w[1][0] < w[2][0] == w[3][0], str(w))
+        w = tops(".sc-week-actions .btn")
+        check("P4 обе части вставки и три действия недели в одной строке", len(w) == 5 and len(set(w)) == 1, str(w))
+        views_week = p.locator(".sc-views").bounding_box()
         check("P5 имена в строках не обрезаны", fits(".rw-p .nm"))
         check("P6 страница без прокрутки вбок", p.evaluate("document.documentElement.scrollWidth") <= 393)
         p.click(".sc-modes button[data-mode='tpl']")
         p.wait_for_selector(".sc-tplbar")
         check("P7 кнопки шаблона не вылезают за свои ячейки", fits(".sc-tplbar .btn"))
-        check("P8 нет ошибок JavaScript", not errors, str(errors))
+        check("P8 один переключатель на том же месте в шаблоне",
+              p.locator(".sc-views").bounding_box() == views_week and p.locator(".sc-views").count() == 1)
+        check("P9 нет ошибок JavaScript", not errors, str(errors))
         browser.close()
     print("FAILS:", len(B1.FAILS))
     sys.exit(1 if B1.FAILS else 0)

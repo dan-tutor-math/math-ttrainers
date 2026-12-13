@@ -202,11 +202,13 @@
     try { const v = localStorage.getItem(VIEW_KEY); if (v === 'list' || v === 'grid') return v; } catch (e) {}
     return window.matchMedia && window.matchMedia('(max-width: 700px)').matches ? 'list' : 'grid';
   }
+  let revealView = false;
   function setView(v){
     if (v === st.view) return;
     st.view = v;
+    revealView = true;
     try { localStorage.setItem(VIEW_KEY, v); } catch (e) {}
-    if (!applyWin()) render();
+    if (!applyWin() || host?.querySelector('.sc-views')?.dataset.view !== v) render();
   }
   /* ── окно данных: одна неделя или весь месяц ──
      В виде «Строки» (если не выключено в «Вид → Показ») недели месяца идут
@@ -855,38 +857,84 @@
       [['week', 'Занятия'], ['tpl', 'Шаблоны недели'], ['groups', 'Пары и группы']].map(m =>
         '<button type="button" data-mode="' + m[0] + '" class="' + (st.mode === m[0] ? 'on' : '') + '">' + m[1] + '</button>').join('') + '</div>';
   }
+  function viewsHtml(){
+    return '<div class="seg sc-views" id="' + (st.mode === 'tpl' ? 'tplViews' : 'scViews') +
+      '" role="group" aria-label="Вид расписания" data-view="' + st.view + '">' +
+      '<span class="sc-view-thumb" aria-hidden="true"></span>' +
+      [['list', 'Строки'], ['grid', 'Планер']].map(([view, label]) => {
+        const on = view === st.view;
+        return '<button type="button" data-v="' + view + '" aria-pressed="' + on +
+          '"' + (on ? ' class="on"' : '') + '>' + label + '</button>';
+      }).join('') + '</div>';
+  }
+  function bindViews(oldViews, focusView, oldThumbTransform){
+    let views = host.querySelector('.sc-views');
+    if (!views) return;
+    if (oldViews && oldViews.id === views.id) {
+      views.replaceWith(oldViews);
+      views = oldViews;
+      const changed = views.dataset.view !== st.view;
+      views.dataset.view = st.view;
+      if (changed && oldThumbTransform && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        const thumb = views.querySelector('.sc-view-thumb');
+        thumb.getAnimations().forEach(animation => animation.cancel());
+        thumb.animate([{ transform: oldThumbTransform }, { transform: getComputedStyle(thumb).transform }],
+          { duration: 230, easing: 'cubic-bezier(.2,.8,.25,1)' });
+      }
+      views.querySelectorAll('button').forEach(b => {
+        const on = b.dataset.v === st.view;
+        b.classList.toggle('on', on);
+        b.setAttribute('aria-pressed', String(on));
+      });
+      if (focusView) views.querySelector('button[data-v="' + focusView + '"]').focus({ preventScroll: true });
+    } else {
+      views.addEventListener('click', e => {
+        const b = e.target.closest('button[data-v]');
+        if (!b || b.dataset.v === st.view) return;
+        if (st.mode === 'tpl') TPL().cancelEdit();
+        else rows.cancel();
+        setView(b.dataset.v);
+      });
+    }
+  }
+  function toolAttrs(label){ return ' aria-label="' + esc(label) + '" title="' + esc(label) + '"'; }
+  function iconButton(icon, label, attrs = '', classes = ''){
+    return '<button type="button" class="btn quiet small sc-tool ' + classes + '"' +
+      toolAttrs(label) + attrs + '>' + toolIcon(icon) + '</button>';
+  }
   const MONTHS_NOM = ['Январь', 'Февраль', 'Март', 'Апрель', 'Май', 'Июнь', 'Июль', 'Август', 'Сентябрь', 'Октябрь', 'Ноябрь', 'Декабрь'];
   // неделя, с которой открывается месяц: первая, у которой четверг в этом месяце
   const firstWeekOf = ym => mondayOf(addDays(ym + '-01', 3));
   const addMonth = (ym, d) => { const y = Number(ym.slice(0, 4)), m = Number(ym.slice(5)) - 1 + d; return new Date(y, m, 1).getFullYear() + '-' + pad(new Date(y, m, 1).getMonth() + 1); };
   function headHtml(){
-    if (st.mode !== 'week') return modesHtml();
+    if (st.mode === 'groups') return modesHtml();
+    if (st.mode === 'tpl') return modesHtml() +
+      '<div class="sc-head sc-head-tpl"><div class="sc-head-modes">' + viewsHtml() + '</div>' +
+        ((!st.loading && !st.err) ? TPL().toolbarHtml() : '') + '</div>';
     const mm = monthMode(), ym = monthKey(st.week);
     const nav = mm
       ? '<div class="sc-nav sc-nav-m">' +
           '<a class="btn quiet small sc-arrow" id="scPrev" href="' + esc(api.weekHref(firstWeekOf(addMonth(ym, -1)))) + '" aria-label="Предыдущий месяц">‹</a>' +
           '<span class="sc-range" id="scRange">' + MONTHS_NOM[Number(ym.slice(5)) - 1] + ' ' + ym.slice(0, 4) + '</span>' +
           '<a class="btn quiet small sc-arrow" id="scNext" href="' + esc(api.weekHref(firstWeekOf(addMonth(ym, 1)))) + '" aria-label="Следующий месяц">›</a>' +
-          '<a class="btn quiet small" id="scToday" href="' + esc(api.weekHref(null)) + '"' + (mondayOf(today()) === st.week ? ' aria-current="true"' : '') + '>Сегодня</a>' +
+          '<a class="btn quiet small sc-tool" id="scToday" href="' + esc(api.weekHref(null)) + '"' + toolAttrs('Сегодня') + (mondayOf(today()) === st.week ? ' aria-current="true"' : '') + '>' + toolIcon('today') + '</a>' +
         '</div>'
       : '<div class="sc-nav">' +
           '<a class="btn quiet small sc-arrow" id="scPrev" href="' + esc(api.weekHref(addDays(st.week, -7))) + '" aria-label="Предыдущая неделя">‹</a>' +
           '<span class="sc-range" id="scRange">' + esc(rangeText(st.week)) + '</span>' +
           (st.loading || st.err ? '' : weekMoneyHtml()) +
           '<a class="btn quiet small sc-arrow" id="scNext" href="' + esc(api.weekHref(addDays(st.week, 7))) + '" aria-label="Следующая неделя">›</a>' +
-          '<a class="btn quiet small" id="scToday" href="' + esc(api.weekHref(null)) + '"' + (mondayOf(today()) === st.week ? ' aria-current="true"' : '') + '>Сегодня</a>' +
+          '<a class="btn quiet small sc-tool" id="scToday" href="' + esc(api.weekHref(null)) + '"' + toolAttrs('Сегодня') + (mondayOf(today()) === st.week ? ' aria-current="true"' : '') + '>' + toolIcon('today') + '</a>' +
         '</div>';
     return modesHtml() + '<div class="sc-head">' +
-        '<div class="sc-head-modes"><div class="seg sc-views" role="group" aria-label="Вид расписания">' +
-          '<button type="button" data-v="list" class="' + (st.view === 'list' ? 'on' : '') + '">Строки</button>' +
-          '<button type="button" data-v="grid" class="' + (st.view === 'grid' ? 'on' : '') + '">Планер</button>' +
-        '</div><button type="button" class="btn quiet small" id="scUndo" aria-keyshortcuts="Meta+Z Control+Z">Отменить</button></div>' +
+        '<div class="sc-head-modes">' + viewsHtml() +
+          iconButton('undo', 'Отменить', ' id="scUndo" aria-keyshortcuts="Meta+Z Control+Z"') + '</div>' +
         '<div class="sc-head-main">' + nav +
           // В месяце действия принадлежат каждой неделе. В шапке они идут
           // после переключателя, чтобы двойное нажатие не открыло очистку.
           (mm ? '' : '<div class="sc-week-actions">' + TPL().weekMenuHtml() + weekActionsHtml('week:') + '</div>') +
         '</div>' +
-        '<button type="button" class="btn quiet small sc-lookbtn" id="scLook" aria-haspopup="menu" aria-expanded="false" title="Как показывать время, пары и группы">Вид <span aria-hidden="true">▾</span></button>' +
+        iconButton('look', 'Вид', ' id="scLook" aria-haspopup="menu" aria-expanded="false"', 'sc-lookbtn') +
       '</div>';
   }
 
@@ -1086,7 +1134,7 @@
           '<i class="sc-wkcar" aria-hidden="true">' + (open ? '▾' : '▸') + '</i>' +
           '<b>Неделя ' + weekTitle(mon) + '</b>' +
           (ws.any ? '<span class="sc-wsum"' + (cur ? ' id="scWeekSum"' : '') + '>' + esc(window.Payments.money(ws.sum)) + '</span>' : '<span class="sc-wsum none">—</span>') +
-          TPL().weekMenuHtml(mon) + weekActionsHtml('week:' + mon) +
+          '<div class="sc-week-actions">' + TPL().weekMenuHtml(mon) + weekActionsHtml('week:' + mon) + '</div>' +
         '</div>' +
         (open ? '<div class="sc-wkbody">' + daysHtml(mon) + (INS() ? INS().weekBlocksHtml(mon) : '') + '</div>' : '') +
       '</section>';
@@ -2330,6 +2378,22 @@
   const dayCopyIcon = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="12" height="13" rx="2"/><path d="M15 5V4a1 1 0 0 0-1-1H5a2 2 0 0 0-2 2v10a1 1 0 0 0 1 1h1"/></svg>';
   const dayPasteIcon = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8.5 5H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2.5"/><rect x="8.5" y="2.5" width="7" height="5" rx="1.5"/><path d="M8 12h8m-8 4h6"/></svg>';
   const dayHoursIcon = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="m3 6 5 5 5-5"/></svg>';
+  const toolPaths = {
+    undo: '<path d="M8 5 3 10l5 5M3 10h11a5 5 0 0 1 0 10h-2"/>',
+    today: '<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3v4m10-4v4M3 10h18"/><circle cx="12" cy="15.5" r="1.5" fill="currentColor" stroke="none"/>',
+    look: '<path d="M5 4v5m0 4v7M12 4v9m0 4v3M19 4v3m0 4v9M2.5 9h5m2 8h5m2-10h5"/>',
+    add: '<path d="M12 5v14M5 12h14"/>',
+    star: '<path d="m12 3 2.8 5.7 6.3.9-4.6 4.5 1.1 6.3-5.6-3-5.6 3 1.1-6.3-4.6-4.5 6.3-.9z"/>',
+    clear: '<path d="m8 18-4-4a2 2 0 0 1 0-3l7-7a2 2 0 0 1 3 0l6 6a2 2 0 0 1 0 3l-5 5H8Zm-1-9 9 9m-5 2h10"/>',
+    delete: '<path d="M4 6h16M9 6V3h6v3m3 0-1 14H7L6 6m4 4v6m4-6v6"/>',
+    template: '<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3v4m10-4v4M3 10h18m-9 3v5m-2.5-2.5h5"/>'
+  };
+  function toolIcon(name){
+    if (name === 'copy') return dayCopyIcon;
+    if (name === 'paste') return dayPasteIcon;
+    if (name === 'down') return dayHoursIcon;
+    return '<svg viewBox="0 0 24 24" aria-hidden="true">' + toolPaths[name] + '</svg>';
+  }
   function dayButton(ref, act, sign, title, disabled, expanded){
     return '<button type="button" class="sc-da" data-dact="' + act + '" data-ref="' + esc(ref) + '"' +
       (expanded == null ? '' : ' aria-expanded="' + expanded + '"') +
@@ -2357,12 +2421,13 @@
   function weekActionsHtml(ref){
     const all = ref === 'tpl:' ? TPL().dayKind.all() : weekLessons(keyOf(ref) || st.week);
     const tpl = ref === 'tpl:', mon = keyOf(ref) || st.week, clip = clipRead();
-    const action = (act, label, enabled) => '<button type="button" class="btn quiet small" data-week-' + act + '="' + esc(ref) + '"' +
-      (enabled && !dayBusy && !st.loading && !st.err ? '' : ' disabled') + '>' + label + '</button>';
+    const action = (act, label, enabled) => iconButton(act, label,
+      ' data-week-' + act + '="' + esc(ref) + '"' +
+      (enabled && !dayBusy && !st.loading && !st.err ? '' : ' disabled'));
     let buttons = tpl ? '' : action('copy', 'Скопировать неделю', all.length);
     buttons += action('paste', 'Вставить неделю', clip && clip.kind === 'week' && (tpl || clip.mon !== mon));
-    return buttons + '<button type="button" class="btn quiet small sc-wclear" data-wclear="' + esc(ref) + '"' + (all.length && !dayBusy ? '' : ' disabled') +
-      ' title="' + (ref === 'tpl:' ? 'Удалить все слоты шаблона' : 'Удалить все занятия этой недели') + '">✕ ' + (ref === 'tpl:' ? 'Очистить шаблон' : 'Очистить неделю') + '</button>';
+    return buttons + iconButton('clear', tpl ? 'Очистить шаблон' : 'Очистить неделю',
+      ' data-wclear="' + esc(ref) + '"' + (all.length && !dayBusy ? '' : ' disabled'), 'sc-wclear');
   }
 
   // своё стеклянное окно вопроса вместо confirm(): ответ — value кнопки или null
@@ -2558,6 +2623,10 @@
     if (rowsBusy && !loading) { pending = true; return; }
     pending = false;
     if (!host || !st.week) return;
+    const oldViews = host.querySelector('.sc-views');
+    const oldThumbTransform = oldViews && oldViews.dataset.view !== st.view
+      ? getComputedStyle(oldViews.querySelector('.sc-view-thumb')).transform : null;
+    const focusView = oldViews?.contains(document.activeElement) ? document.activeElement.dataset.v : null;
     const gw = host.querySelector('.sc-gwrap');
     const scroll = gw ? [gw.scrollLeft, gw.scrollTop] : null;
     let body;
@@ -2578,7 +2647,11 @@
         '<a class="ex-button" href="' + agenda + '">← К расписанию</a></header>' +
         '<div class="ex-glass ex-planner-tools">' + controls + '</div>';
     }
-    host.innerHTML = heading + '<div class="sc-body sc-v-' + st.view + '" id="scBody">' + body + '</div>';
+    const appear = revealView && !loading && !st.err;
+    if (appear) revealView = false;
+    host.innerHTML = heading + '<div class="sc-body sc-v-' + st.view +
+      (appear ? ' sc-view-appear' : '') + '" id="scBody">' + body + '</div>';
+    bindViews(oldViews, focusView, oldThumbTransform);
     paintSteps();
     host.querySelector('#scStepsToggle').addEventListener('click', () => {
       st.steps.open = !st.steps.open;
@@ -2592,7 +2665,6 @@
       st.wopen[mondayOf(today())] = true;
       if (mondayOf(today()) === st.week) { e.preventDefault(); if (location.hash !== tb.getAttribute('href')) history.replaceState(null, '', tb.getAttribute('href')); render(); }
     });
-    host.querySelectorAll('.sc-views button').forEach(b => b.addEventListener('click', () => { rows.cancel(); setView(b.dataset.v); }));
     const undoBtn = host.querySelector('#scUndo');
     if (undoBtn) { paintUndo(); undoBtn.addEventListener('click', undoLast); }
     host.querySelectorAll('.sc-modes button').forEach(b => b.addEventListener('click', () => { rows.cancel(); st.mode = b.dataset.mode; closeModal(); closePanels(); closeStudentCards(); render(); }));
@@ -2671,7 +2743,7 @@
     const ctx = { st, SC, api: () => api, esc, pad, hm, addDays, toDate, mondayOf, DAY_SHORT, DAY_LONG, FMT_HINT, fmtLabel, plural, rangeText, dayText,
       timeText, timeVal, readTime, parseQuick, norm, resolveNames, resolveEntry, activeStudents, personName, durFor, defaultFormat, groupOf,
       modalShell, closeModal, getModal: () => modal, render, reload: () => load(), look: () => look, setBusy: v => { rowsBusy = v; if (!v && pending) render(); },
-      dayActions, dayEventButton, weekActionsHtml, itemOf,
+      dayActions, dayEventButton, weekActionsHtml, itemOf, iconButton, toolIcon, toolAttrs,
       // общая сетка «Неделя» (шаблону) и сводки (schedule-insights.js)
       gridHtml, bindGrid, setView, view: () => st.view, settings, lessonsOf, askSheet };
     TPL().attach(ctx);

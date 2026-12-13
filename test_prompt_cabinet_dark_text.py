@@ -32,8 +32,9 @@ def check_text(page, selector, expected=None):
     }""")
     if expected:
         assert max(abs(a - b) for a, b in zip(rgb, bytes.fromhex(expected))) <= 3, (selector, rgb, expected)
-    # Снимаем фон под буквами, чтобы учесть стекло, градиент и наложение карточек.
-    image = Image.open(io.BytesIO(item.screenshot(style="*{-webkit-text-fill-color:transparent!important;text-shadow:none!important}"))).convert("RGB")
+    # Снимаем фон без букв и пиктограмм, чтобы учесть стекло и градиент.
+    background = "*{-webkit-text-fill-color:transparent!important;text-shadow:none!important} svg{visibility:hidden!important}"
+    image = Image.open(io.BytesIO(item.screenshot(style=background))).convert("RGB")
     w, h = image.size
     points = [image.getpixel((int(w*x), int(h*.5))) for x in (.25, .5, .75)]
     fg = luminance(rgb)
@@ -93,6 +94,7 @@ def run(browser, base, width):
             check_text(page, planned)
             check_text(page, "#scLook")
             check_text(page, "#scToday[aria-current]")
+            check_text(page, "#scViews button.on")
         set_accent(page, "soc")
         page.locator('[data-id="L18"] [data-p]').first.click()
         check_text(page, ".sc-scard .cab-timing-time button", bytes(time_color).hex())

@@ -129,16 +129,19 @@ def main():
         # Двойной щелчок в прежнюю точку не должен вызвать очистку недели.
         grid_button = p.locator('.sc-views button[data-v="grid"]')
         list_button = p.locator('.sc-views button[data-v="list"]')
+        # Замеряем обе кнопки в одном кадре: загрузка данных заменяет шапку.
+        def header_boxes():
+            return p.evaluate("""() => ['.sc-views button[data-v="grid"]', '#scLook'].map(selector =>
+              document.querySelector(selector).getBoundingClientRect().toJSON())""")
+
         for width in (1280, 820, 375, 320):
             p.set_viewport_size({"width": width, "height": 900})
             grid_button.scroll_into_view_if_needed()
-            before = grid_button.bounding_box()
-            before_look = look_button.bounding_box()
+            before, before_look = header_boxes()
             lesson_ids = [x["id"] for x in db()["lessons"]]
             p.mouse.dblclick(before["x"] + before["width"] / 2, before["y"] + before["height"] / 2, delay=90)
             expect(p.locator(".sc-gwrap")).to_be_visible()
-            after = grid_button.bounding_box()
-            after_look = look_button.bounding_box()
+            after, after_look = header_boxes()
             assert abs(before["x"] - after["x"]) < 1 and abs(before["y"] - after["y"]) < 1, (width, before, after)
             assert abs(before_look["x"] - after_look["x"]) < 1, (width, before_look, after_look)
             expect(p.locator(".sc-ask-btns")).to_have_count(0)

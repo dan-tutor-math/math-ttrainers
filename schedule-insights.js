@@ -15,7 +15,7 @@
      окно «Статистика по ученикам» за неделю;
    - «Статистика шаблона» прямо в шаблоне и деньги шаблона в сводке;
    - итог месяца над неделей (только ✓ в прошедших днях, «впереди N ₽») и
-     «Пересчитать месяц» — снять ручные итоги дней месяца разом.
+     сброс ручных сумм — в раскрываемом итоге месяца.
 
    Почему отдельный файл: schedule.js и так большой, а сводки нужны и
    неделе, и шаблону. Данные берём из состояния расписания (ctx от
@@ -40,6 +40,7 @@
   const money = v => P().money(Math.round(v));
   const fold = {};            // раскрыт ли блок: «сеанс помнит», по неделе и шаблону отдельно
   const month = { key: null, lessons: null, totals: null, tok: 0, err: '' };
+  let monthOpen = null, resettingMonth = false;
   let pop = null;             // всплывашка «ученик за месяц»
 
   function attach(ctx){ X = ctx; }
@@ -240,7 +241,7 @@
   function monthCalc(){
     const ps = P().paySettings(X.settings()), now = today(), byDay = {}, totals = monthTotals();
     monthLessons().forEach(l => { if (!l.is_event) (byDay[l.day] = byDay[l.day] || []).push(l); });
-    let inc = 0, ahead = 0, n = 0, hours = 0, manual = 0;
+    let inc = 0, ahead = 0, n = 0, hours = 0;
     const days = new Set(Object.keys(byDay).concat(Object.keys(totals)));
     days.forEach(day => {
       const ls = byDay[day] || [];
@@ -252,13 +253,13 @@
         else if (b.plan && pr != null) plan += pr;
       }));
       if (day <= now) {
-        if (day in totals) { inc += totals[day]; manual++; } else inc += done;
+        inc += day in totals ? totals[day] : done;
         const dl = ls.filter(l => l.people.some(p => p.status === 'done'));
         dl.forEach(l => { n += l.people.filter(p => p.status === 'done').length; });
         hours += P().busyHours(dl);
       } else { inc += done; ahead += plan; }
     });
-    return { inc, ahead, n, hours, manual };
+    return { inc, ahead, n, hours, manual: Object.keys(totals).length };
   }
   function monthHtml(){ return '<div class="si-month" id="scMonth">' + monthInner() + '</div>'; }
   function monthInner(){
@@ -266,33 +267,64 @@
     if (month.key !== ym || (!month.lessons && !month.err)) return '<span class="hint">' + MON_NAME[mi] + ' · считаем…</span>';
     if (month.err) return '<span class="hint">Итог месяца не загрузился: ' + esc(month.err) + '</span>';
     const M = monthCalc();
-    return '<span class="si-mtot" title="Только занятия, отмеченные ✓ «проведено», и ручные итоги дней. Будущие запланированные — в «впереди»">' +
+    const figures = '<span class="si-mtot" title="Только занятия, отмеченные ✓ «проведено», и ручные итоги дней. Будущие запланированные — в «впереди»">' +
         '<span class="label">' + MON_NAME[mi] + ' ' + ym.slice(0, 4) + '</span> <b id="scMonthSum">' + esc(money(M.inc)) + '</b></span>' +
       '<span class="hint" id="scMonthSub">за ' + MON_NAME[mi].toLowerCase() + ' · ' + P().plural(M.n, 'занятие', 'занятия', 'занятий') + ' · ' + hoursText(M.hours) +
-        (M.ahead ? ' · впереди ' + money(M.ahead) : '') + '</span>' +
-      '<button type="button" class="btn quiet small" id="scRecalc" title="Убрать ручные итоги дней за месяц и считать доход по ставкам учеников">Пересчитать месяц</button>';
+        (M.ahead ? ' · впереди ' + money(M.ahead) : '') + '</span>';
+    if (!M.manual) return figures;
+    const manual = P().plural(M.manual, 'ручная сумма', 'ручные суммы', 'ручных сумм');
+    return '<details class="si-month-details"' + (monthOpen === ym ? ' open' : '') + '>' +
+      '<summary>' + figures + '<span class="si-month-more" title="Ручные суммы за месяц">' +
+        '<span class="si-manual-count">' + manual + '</span>' +
+        X.toolIcon('down') + '</span></summary>' +
+      '<div class="si-month-tools">' +
+      '<button type="button" class="btn quiet small" id="scRecalc"' +
+        (resettingMonth ? ' disabled' : '') + '>Сбросить ручные суммы</button></div></details>';
   }
   function paintMonth(){
     const el = document.getElementById('scMonth');
     if (el) { el.innerHTML = monthInner(); bindMonth(el); }
   }
   function bindMonth(el){
-    const b = el.querySelector('#scRecalc');
-    if (!b) return;
+    const details = el.querySelector('.si-month-details');
+    if (!details) return;
+    const ym = monthOfWeek();
+    details.addEventListener('toggle', () => {
+      if (details.isConnected) monthOpen = details.open ? ym : null;
+    });
+    const b = details.querySelector('#scRecalc');
     b.addEventListener('click', async () => {
-      const ym = monthOfWeek(), mi = Number(ym.slice(5)) - 1;
-      const days = month.lessons ? Object.keys(monthTotals()) : [];
-      if (!days.length) { X.api().toast('В ' + MON_IN[mi] + ' все итоги и так считаются автоматически'); return; }
-      const ok = await X.askSheet('Пересчитать месяц', 'Убрать ' + P().plural(days.length, 'ручной итог', 'ручных итога', 'ручных итогов') + ' за ' + MON_NAME[mi].toLowerCase() + ' и считать доход по ставкам учеников?',
-        [{ value: '', label: 'Отмена', cls: 'quiet' }, { value: 'go', label: 'Пересчитать', cls: 'danger' }]);
-      if (ok !== 'go') return;
+      const days = month.key === ym && month.lessons ? Object.keys(monthTotals()) : [];
+      if (resettingMonth || !days.length) return;
+      resettingMonth = true;
+      b.disabled = true;
+      let removed = 0;
       try {
-        for (const d of days) await P().setDayTotal(d, null);
-        days.forEach(d => { delete st().totals[d]; });
-        X.api().toast('Ручные итоги сняты: ' + days.length);
-      } catch (e) { X.api().toast('Не сохранилось: ' + e.message); }
-      await loadMonth(true);
-      X.render();
+        const mi = Number(ym.slice(5)) - 1;
+        const ok = await X.askSheet('Сбросить ручные суммы', 'Убрать ' +
+          P().plural(days.length, 'ручную сумму', 'ручные суммы', 'ручных сумм') +
+          ' в ' + MON_IN[mi] + ' и считать доход по ставкам учеников?',
+          [{ value: '', label: 'Отмена', cls: 'quiet' }, { value: 'go', label: 'Сбросить', cls: 'danger' }]);
+        if (ok !== 'go') return;
+        st().edits++;
+        try {
+          for (const day of days) {
+            await P().setDayTotal(day, null);
+            delete st().totals[day];
+            if (month.key === ym) delete month.totals[day];
+            removed++;
+          }
+          X.api().toast('Ручные суммы сброшены: ' + removed);
+        } catch (e) {
+          X.api().toast('Сброшено ' + removed + ' из ' + days.length + ': ' + e.message);
+        } finally {
+          st().edits++;
+          await loadMonth(true);
+        }
+      } finally {
+        resettingMonth = false;
+        X.render();
+      }
     });
   }
 

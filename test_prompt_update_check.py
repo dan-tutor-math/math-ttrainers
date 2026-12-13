@@ -49,7 +49,7 @@ def run(browser_type, name, width):
     dialog = page.locator('#mathhUpdates')
     dialog.wait_for(state='visible')
     dialog.get_by_text(DATA['releases'][0]['title']).wait_for()
-    assert dialog.get_by_text('4 декабря 2026').count() == 1
+    assert dialog.get_by_text('4 декабря 2026', exact=True).count() == 1
     assert dialog.get_by_role('button', name='Обновить платформу').count() == 0, 'Окно показывает только изменения'
     assert page.evaluate('window.__testStillHere') == 1
     page.keyboard.press('Escape')

@@ -8,8 +8,7 @@
    student_groups, student_group_members).
 
    Три раздела внутри «Расписания» (решения Даниила, schedule-audit.md):
-     «Занятия»         — неделя; в шапке выпадающий список «Шаблон недели»:
-                         вставить шаблон в эту неделю;
+     «Занятия»         — основной шаблон по кнопке, список по стрелке;
      «Шаблоны недели»  — несколько шаблонов, активный один; слоты по дням
                          со временем, форматом и учениками; создать,
                          дублировать, переименовать, удалить;
@@ -35,19 +34,36 @@
   const slotTime = s => X.timeText(s);
   const slotPeople = s => (s.is_event ? esc(s.title || 'событие') : s.people.length ? s.people.map(p => esc(X.personName(p))).join(', ') : '<span class="hint">нет учеников</span>');
 
-  /* ── меню «Шаблон недели» в шапке: своё, стеклянное (не браузерный select) ── */
-  // mon — неделя списка (у каждой своя кнопка); без неё — кнопка шапки текущей недели
+  /* ── вставка основного шаблона и выбор другого в шапке недели ── */
   function weekMenuHtml(mon){
-    return '<button type="button" class="btn quiet small sc-tplbtn"' + (mon ? ' data-wk="' + mon + '"' : ' id="scTplMenu"') + ' aria-haspopup="menu" title="Вставить шаблон в эту неделю или открыть шаблоны">Шаблон недели <span aria-hidden="true">▾</span></button>';
+    const active = X.st.tpls.find(t => t.is_active);
+    const label = active ? 'Вставить основной шаблон «' + tplName(active) + '»' : 'Выбрать шаблон для вставки';
+    return '<div class="sc-tpl-split" data-tpl-week="' + esc(mon || X.st.week) + '" role="group" aria-label="Вставить шаблон">' +
+      X.iconButton('template', label, active ? '' : ' aria-haspopup="menu" aria-expanded="false"', 'sc-tpl-main') +
+      X.iconButton('down', 'Выбрать шаблон недели', (mon ? '' : ' id="scTplMenu"') +
+        ' aria-haspopup="menu" aria-expanded="false"', 'sc-tplbtn') +
+      '</div>';
   }
   function bindWeekMenu(host){
-    host.querySelectorAll('.sc-tplbtn').forEach(btn => btn.addEventListener('click', e => {
-      e.stopPropagation();
-      const mon = btn.dataset.wk || X.st.week, ts = X.st.tpls;
-      const items = ts.length ? [{ head: 'Вставить в эту неделю' }].concat(ts.map(t => ({ label: (t.is_active ? '★ ' : '') + tplName(t), act: () => openInsert(t, mon) })), [{ sep: true }]) : [];
-      items.push({ label: 'Управлять шаблонами…', act: () => { X.st.mode = 'tpl'; X.render(); } });
-      window.ScheduleRows.openMenu(btn, items);
-    }));
+    host.querySelectorAll('.sc-tpl-split').forEach(group => {
+      const mon = group.dataset.tplWeek;
+      const menu = anchor => {
+        const ts = X.st.tpls;
+        const items = ts.length ? [{ head: 'Вставить в эту неделю' }].concat(ts.map(t => ({
+          label: (t.is_active ? '★ ' : '') + tplName(t), act: () => openInsert(t, mon)
+        })), [{ sep: true }]) : [];
+        items.push({ label: 'Управлять шаблонами…', act: () => { X.st.mode = 'tpl'; X.render(); } });
+        R().openMenu(anchor, items, { followAnchor: () => anchor.isConnected ? anchor : null });
+      };
+      group.querySelector('.sc-tplbtn').addEventListener('click', e => menu(e.currentTarget));
+      group.querySelector('.sc-tpl-main').addEventListener('click', e => {
+        const active = X.st.tpls.find(t => t.is_active);
+        if (active) {
+          R().closeMenu();
+          openInsert(active, mon);
+        } else menu(e.currentTarget);
+      });
+    });
   }
 
   /* ── вставка шаблона в неделю ── */
@@ -152,23 +168,28 @@
     });
     return rowsT;
   }
+  function toolbarHtml(){
+    const t = tplCur();
+    const add = X.iconButton('add', 'Создать шаблон', ' id="tplNew"');
+    if (!t) return '<div class="sc-tplbar">' + add + '</div>';
+    return '<div class="sc-tplbar">' +
+      '<button type="button" class="btn quiet sc-tplpick" id="tplSel" aria-haspopup="menu"' +
+        X.toolAttrs('Шаблон: ' + tplName(t)) + '><span>' + (t.is_active ? '★ ' : '') +
+        esc(tplName(t)) + '</span>' + X.toolIcon('down') + '</button>' +
+      '<input class="field" id="tplName" maxlength="80" value="' + esc(t.name) +
+        '" aria-label="Название шаблона" placeholder="Название">' +
+      '<div class="sc-tpl-tools">' + add +
+        X.iconButton('copy', 'Дублировать шаблон', ' id="tplDup"') +
+        (t.is_active ? '<span class="sc-tool sc-act" role="img"' + X.toolAttrs('Основной шаблон') +
+          '>' + X.toolIcon('star') + '</span>' : X.iconButton('star', 'Сделать основным', ' id="tplAct"')) +
+        X.weekActionsHtml('tpl:') +
+        X.iconButton('delete', 'Удалить шаблон', ' id="tplDel"', 'danger sc-delete') +
+      '</div></div>';
+  }
   function tplHtml(){
-    const st = X.st, t = tplCur();
-    if (!t) return '<div class="empty">Шаблонов пока нет. Шаблон — заготовка недели: слоты по дням со временем и учениками; «вставить» создаёт по ним занятия.' +
-      '<div style="margin-top:10px"><button type="button" class="btn" id="tplNew">Создать шаблон</button></div></div>';
-    let h = '<div class="sc-tplbar">' +
-      '<button type="button" class="btn quiet sc-tplpick" id="tplSel" aria-haspopup="menu" aria-label="Шаблон: ' + esc(tplName(t)) + '">' + (t.is_active ? '★ ' : '') + esc(tplName(t)) + ' <span aria-hidden="true">▾</span></button>' +
-      '<input class="field" id="tplName" maxlength="80" value="' + esc(t.name) + '" aria-label="Название шаблона" placeholder="Название">' +
-      '<button type="button" class="btn quiet small" id="tplNew">Новый</button>' +
-      '<button type="button" class="btn quiet small" id="tplDup">Дублировать</button>' +
-      (t.is_active ? '<span class="sc-act" title="Активный шаблон — тот, что стоит первым в списке вставки">★ активный</span>' : '<button type="button" class="btn quiet small" id="tplAct">Сделать активным</button>') +
-      X.weekActionsHtml('tpl:') +
-      '<button type="button" class="btn danger small" id="tplDel">Удалить</button>' +
-      // тот же переключатель «Строки / Неделя», что у занятий: вид общий
-      '<div class="seg sc-views" id="tplViews" role="group" aria-label="Вид шаблона">' +
-        '<button type="button" data-v="list" class="' + (X.view() === 'list' ? 'on' : '') + '">Строки</button>' +
-        '<button type="button" data-v="grid" class="' + (X.view() === 'grid' ? 'on' : '') + '">Неделя</button></div></div>' +
-      '<div class="form-msg" id="tplMsg"></div>';
+    const t = tplCur();
+    if (!t) return '<div class="empty">Шаблонов пока нет. Нажмите «Создать шаблон», чтобы собрать расписание недели.</div>';
+    let h = '<div class="form-msg" id="tplMsg"></div>';
     if (X.view() === 'grid') h += '<div class="sc-v-grid sc-tplgrid">' + X.gridHtml(gridSrc()) + '</div>';
     else {
       h += '<div class="sc-days sc-tpldays">';
@@ -353,22 +374,23 @@
       X.render();
     });
     host.querySelector('#tplDup').addEventListener('click', async e => {
-      e.target.disabled = true;
+      const b = e.currentTarget;
+      b.disabled = true;
       try {
         const nt = await X.SC.duplicateTemplate(t, (t.name || 'Шаблон') + ' (копия)', st.tpls.length);
         st.tpls.push(nt); st.tplId = nt.id; X.render();
         toast('Шаблон скопирован');
-      } catch (er) { e.target.disabled = false; fail(er); X.reload(); }
+      } catch (er) { b.disabled = false; fail(er); X.reload(); }
     });
     const act = host.querySelector('#tplAct');
     if (act) act.addEventListener('click', async () => {
       try { await X.SC.setActiveTemplate(t.id); st.tpls.forEach(x => { x.is_active = x === t; }); X.render(); } catch (e) { fail(e); }
     });
-    let armed = false;
     const del = host.querySelector('#tplDel');
     del.addEventListener('click', async () => {
-      // второе нажатие — подтверждение: в шаблоне может быть вся неделя
-      if (!armed) { armed = true; del.textContent = 'Точно удалить?'; return; }
+      const ok = await X.askSheet('Удалить шаблон', 'Удалить шаблон «' + esc(tplName(t)) + '» со всеми его слотами?',
+        [{ value: '', label: 'Отмена', cls: 'quiet' }, { value: 'go', label: 'Удалить', cls: 'danger' }]);
+      if (ok !== 'go') return;
       del.disabled = true;
       try {
         await X.SC.deleteTemplate(t.id);
@@ -377,7 +399,6 @@
         X.render(); toast('Шаблон удалён');
       } catch (e) { del.disabled = false; fail(e); }
     });
-    host.querySelectorAll('#tplViews button').forEach(b => b.addEventListener('click', () => { tplRows().cancel(); X.setView(b.dataset.v); }));
     if (X.view() === 'grid') X.bindGrid(gridSrc());
     else tplRows().bind(host.querySelector('.sc-tpldays'));
     if (window.ScheduleInsights) window.ScheduleInsights.bind(host, { kind: 'tpl', insert: addToSlot });
@@ -621,5 +642,6 @@
   function paneHtml(){ return X.st.mode === 'groups' ? groupsHtml() : tplHtml(); }
   function bindPane(host){ if (X.st.mode === 'groups') bindGroups(host); else bindTpl(host); }
 
-  window.ScheduleTpl = { attach, weekMenuHtml, bindWeekMenu, paneHtml, bindPane, openInsert, dayKind };
+  window.ScheduleTpl = { attach, weekMenuHtml, bindWeekMenu, toolbarHtml, paneHtml, bindPane, openInsert, dayKind,
+    cancelEdit: () => rowsT?.cancel() };
 })();

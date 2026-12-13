@@ -47,8 +47,48 @@
 }
 .wrap.sc-wide{max-width:1280px;}
 .sc-head{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:start;gap:8px;margin-bottom:14px;}
-.sc-head-modes{display:flex;align-items:center;gap:6px;}
+/* Один заголовок держит переключатель на месте и над занятиями, и над шаблоном. */
+.sc-head.sc-head-tpl{grid-template-columns:auto minmax(0,1fr);}
+.sc-head .seg.sc-views{--view-pad:3px;position:relative;isolation:isolate;box-sizing:border-box;
+  display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0;flex:none;width:168px;min-height:40px;
+  padding:var(--view-pad);border:1px solid var(--glass-border);border-radius:14px;
+  background:color-mix(in srgb,var(--ink) 8%,var(--glass-strong));}
+.sc-view-thumb{position:absolute;z-index:-1;top:var(--view-pad);bottom:var(--view-pad);left:var(--view-pad);
+  width:calc(50% - var(--view-pad));border-radius:10px;background:var(--ink);
+  box-shadow:0 2px 6px color-mix(in srgb,var(--ink) 25%,transparent);pointer-events:none;transform:translateX(0);}
+.sc-views[data-view="grid"] .sc-view-thumb{transform:translateX(100%);}
+.sc-head .seg.sc-views button{min-width:0;padding:6px;border:0;border-radius:10px;white-space:nowrap;transition:color .18s ease;}
+.sc-head .seg.sc-views button.on{background:transparent;color:#fff;}
+.sc-head .seg.sc-views button:focus-visible,.sc-tool:focus-visible,.si-month-details summary:focus-visible{
+  outline:2px solid var(--mathh-accent-text,var(--ink));outline-offset:2px;}
+.sc-view-appear{animation:scViewAppear .22s ease-out;}
+@keyframes scViewAppear{from{opacity:.42;transform:translateY(3px);}to{opacity:1;transform:none;}}
+@media(prefers-reduced-motion:reduce){
+  .sc-view-appear{animation:none;}
+  .sc-head .seg.sc-views button{transition:none;}
+}
+.sc-tool,.sc-head .btn.small.sc-tool{display:inline-flex;align-items:center;justify-content:center;flex:none;
+  box-sizing:border-box;width:40px;height:40px;padding:0;vertical-align:middle;}
+.sc-tool svg,.sc-tplpick svg,.si-month-more svg{width:19px;height:19px;flex:none;fill:none;stroke:currentColor;
+  stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round;pointer-events:none;}
+.sc-tool.sc-lookbtn svg{width:20px;height:20px;}
+.sc-tool.sc-delete{color:var(--teacher);}
+.sc-tool.sc-act{color:var(--mathh-accent-text,var(--ink));}
+.sc-tool.sc-act svg{fill:currentColor;width:18px;height:18px;}
+.sc-tpl-split{display:inline-flex;flex:none;align-items:stretch;}
+.sc-tpl-split .sc-tool.sc-tpl-main{width:51px;border-radius:11px 0 0 11px;
+  background:color-mix(in srgb,var(--ink) 9%,var(--glass-strong));}
+.sc-tpl-split .sc-tool.sc-tplbtn{width:29px;border-inline-start-color:color-mix(in srgb,var(--ink) 18%,var(--glass-border));border-radius:0 11px 11px 0;}
+.sc-tpl-split .sc-tool.sc-tplbtn svg,.sc-tplpick svg,.si-month-more svg{width:14px;height:14px;}
+.sc-tpl-split .sc-tool:focus-visible{z-index:1;}
+.sc-tpl-split .sc-tool[aria-expanded="true"]{background:var(--hl-10);}
+.ex-planner-tools .sc-head .seg.sc-views{background:var(--chip);}
+.ex-planner-tools .sc-view-thumb{background:var(--ex-ice);}
+.ex-planner-tools .sc-head .seg.sc-views button.on{color:var(--ex-primary-ink,#112836);}
+.ex-planner-tools + .sc-body .sc-wk:not(.open)>.sc-wkh>.sc-week-actions{display:none;}
+.sc-head-modes{display:flex;align-self:start;align-items:center;gap:6px;}
 .sc-head-main,.sc-week-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap;}
+.sc-wkh>.sc-week-actions{justify-content:flex-end;}
 .sc-nav,.sc-week-actions,.sc-head>.sc-lookbtn{min-height:40px;}
 .sc-nav{display:flex;align-items:center;gap:8px;flex-wrap:wrap;}
 .sc-nav .btn{text-decoration:none;}
@@ -375,10 +415,11 @@ html[data-theme="dark"][data-schedule-palette="custom"] .sc-days .rw-row:not(.ed
 
 /* ── В1б: шаблоны недели, пары и группы (schedule-tpl.js) ── */
 .sc-modes{margin:0 0 10px;}
-.sc-tplmenu{width:auto;min-width:150px;padding:6px 10px;font-size:13.5px;}
-.sc-tplbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:8px;}
-.sc-tplbar .field{width:auto;min-width:150px;flex:1 1 160px;max-width:260px;}
-.sc-act{font-size:13px;color:var(--muted-2);padding:0 4px;white-space:nowrap;}
+.sc-tplbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;min-width:0;}
+.sc-tplbar .field{box-sizing:border-box;min-height:40px;padding-block:7px;width:auto;min-width:0;flex:1 1 124px;max-width:260px;}
+.sc-tplpick{display:inline-flex;align-items:center;gap:6px;max-width:min(100%,240px);min-width:0;font-size:14px;padding:9px 12px;}
+.sc-tplpick span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.sc-tpl-tools{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-left:auto;}
 .sc-ins{display:flex;flex-direction:column;gap:4px;margin:10px 0;max-height:46vh;overflow:auto;}
 .sc-ins-row{padding:6px 8px;border-radius:10px;background:var(--hl-10);font-size:13.5px;}
 .sc-ins-row .mono{font-family:var(--font-mono);font-variant-numeric:tabular-nums;}
@@ -477,11 +518,19 @@ html[data-theme="dark"] .sc-day.today{background:color-mix(in srgb,var(--glass) 
 .sc-gwrap::-webkit-scrollbar-thumb:hover{background-color:color-mix(in srgb,var(--ink) 55%,transparent);}
 
 /* ══ сводки под неделей и шаблоном (schedule-insights.js) ══ */
-.si-month{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 12px;margin:2px 0 10px;font-size:14px;}
+.si-month,.si-month-details summary{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 12px;font-size:14px;}
+.si-month{margin:2px 0 10px;}
+.si-month-details{width:100%;min-width:0;}
+.si-month-details summary{cursor:pointer;list-style:none;border-radius:8px;}
+.si-month-details summary::-webkit-details-marker{display:none;}
+.si-month-more{display:inline-flex;gap:6px;align-items:center;margin-left:auto;align-self:center;color:var(--muted-2);}
+.si-manual-count{border-radius:999px;background:var(--chip);padding:2px 7px;font-size:12px;font-variant-numeric:tabular-nums;}
+.si-month-details[open] .si-month-more svg{transform:rotate(180deg);}
+.si-month-tools{display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:6px 12px;margin-top:8px;
+  padding:7px 10px;color:var(--muted-2);background:var(--glass);border:1px solid var(--glass-border);border-radius:12px;}
 .si-mtot{display:inline-flex;align-items:baseline;gap:10px;white-space:nowrap;}
 .si-mtot .label{color:var(--muted-2);}
 .si-mtot b{font-size:20px;font-variant-numeric:tabular-nums;}
-.si-month .btn{margin-left:auto;}
 .si-blocks{display:flex;flex-direction:column;gap:10px;margin-top:14px;}
 .si-box{border:1px solid var(--glass-border);border-radius:16px;background:var(--card);padding:10px 14px;
   backdrop-filter:blur(18px) saturate(160%);-webkit-backdrop-filter:blur(18px) saturate(160%);}
@@ -519,7 +568,6 @@ html[data-theme="dark"] .sc-day.today{background:color-mix(in srgb,var(--glass) 
 .rw-row.picked{box-shadow:inset 3px 0 0 var(--ok);}
 .sc-plate.picked:not(.cab-window-source,.hl){box-shadow:inset 3px 0 var(--plate-border),inset 0 1px 0 var(--pl-hi),var(--pl-sh);}
 .sc-dlost{color:var(--teacher);font-size:13px;font-weight:600;margin-right:6px;white-space:nowrap;}
-.sc-tplbar .sc-views{margin-left:auto;}
 
 /* ══ телефон: расписание и шаблон без пустых полей, кнопки ровной сеткой ══
    (просьба Даниила 14.11 по скриншотам: «Пары и группы» уезжали на вторую
@@ -531,17 +579,20 @@ html[data-theme="dark"] .sc-day.today{background:color-mix(in srgb,var(--glass) 
   .sc-head-main{display:contents;}
   .sc-head-modes{grid-area:modes;}
   .sc-head .sc-lookbtn{grid-area:look;}
-  .sc-head .sc-week-actions{grid-area:actions;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:100%;min-width:0;}
+  .sc-head.sc-head-tpl{grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"modes modes" "tools tools";}
+  .sc-head .sc-week-actions{grid-area:actions;justify-content:flex-end;min-width:0;}
+  .sc-head .seg.sc-views{width:150px;}
+  .sc-wkh>.sc-week-actions{flex:1 1 100%;min-width:0;min-height:0;gap:6px;}
+  .sc-week-actions .sc-tool,.sc-tpl-tools .sc-tool{height:36px;}
   .sc-nav{grid-area:nav;display:grid;grid-template-columns:34px 1fr 34px auto;grid-template-areas:"p r n t" "p s n t";gap:0 6px;align-items:center;}
   #scPrev{grid-area:p;} #scNext{grid-area:n;} #scToday{grid-area:t;}
   #scPrev,#scNext{padding:7px 0;text-align:center;}
   .sc-range{grid-area:r;text-align:center;font-size:15.5px;padding:0;}
   .sc-wsum{grid-area:s;text-align:center;font-size:12px;}
   .sc-head .btn.small{padding:7px 6px;font-size:13px;text-align:center;}
-  .sc-head .sc-views{display:flex;}
-  .sc-head .sc-views button,.sc-tplbar .sc-views button{flex:1;padding:7px 4px;font-size:13px;}
   .sc-lookbtn{justify-content:center;}
-  .si-month{gap:2px 8px;margin:0 2px 8px;font-size:12.5px;}
+  .si-month,.si-month-details summary{gap:2px 8px;font-size:12.5px;}
+  .si-month{margin:0 2px 8px;}
   .si-mtot b{font-size:17px;}
   .si-month .btn{padding:4px 8px;font-size:12px;}
   .si-month .hint{order:3;flex-basis:100%;}
@@ -561,22 +612,13 @@ html[data-theme="dark"] .sc-day.today{background:color-mix(in srgb,var(--glass) 
   .rw-add{font-size:14px;}
   .sc-dfoot{font-size:14px;padding:8px 6px 2px;}
   .sc-dfoot .sc-dsum{font-size:15px;}
-  /* шапка шаблона: выбор и название — в строку, кнопки — по три в ряд */
-  .sc-tplbar{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;}
-  .sc-tplbar>*{min-width:0;width:100%;max-width:none;justify-content:center;text-align:center;}
-  .sc-tplbar .sc-tplpick{grid-column:span 3;padding:7px 6px;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
-  .sc-tplbar .field{grid-column:span 3;min-width:0;padding:7px 10px;font-size:14px;}
-  .sc-tplbar .btn.small,.sc-tplbar .sc-act{grid-column:span 2;padding:7px 4px;font-size:12.5px;white-space:nowrap;}
-  .sc-tplbar .sc-wclear,.sc-tplbar #tplDel{grid-column:span 3;}
-  .sc-tplbar .sc-views{grid-column:1 / -1;margin:0;display:flex;}
+  .sc-tplbar{grid-area:tools;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;}
+  .sc-tplbar .sc-tplpick,.sc-tplbar .field{width:100%;max-width:none;padding:7px 8px;font-size:13px;}
+  .sc-tpl-tools{grid-column:1 / -1;margin-left:0;justify-content:flex-end;}
   .si-blocks{gap:8px;margin-top:10px;}
   .si-box{padding:8px 10px;border-radius:14px;}
   .si-box>summary{font-size:14px;}
   .si-stu{margin-left:0;}
-}
-@media (max-width:620px){
-  .sc-tplbar .btn.sc-wclear,.sc-tplbar .btn#tplDel{grid-column:span 3;}
-  .sc-tplbar .seg.sc-views{width:100%;}
 }
 
 /* строка шагов загрузки: локальная копия › облако › старое приложение */

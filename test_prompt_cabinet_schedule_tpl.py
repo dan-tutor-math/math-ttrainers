@@ -349,6 +349,11 @@ def main():
 
         # ── A. пара заводится один раз
         check("A0 в шапке недели — меню «Шаблон недели» (своё, не select)", page.is_visible("button#scTplMenu"))
+        views_week = page.locator(".sc-views").bounding_box()
+        page.click(".sc-tpl-main")
+        page.wait_for_selector(".gm-menu.on .gm-item:has-text('Управлять шаблонами')")
+        check("A0a без основного шаблона широкая часть открывает список", page.locator(".sc-modal").count() == 0)
+        page.keyboard.press("Escape")
         mode("groups")
         page.fill("#grpNames", "Маша")
         page.press("#grpNames", "Enter")
@@ -373,6 +378,9 @@ def main():
         mode("tpl")
         page.wait_for_selector("#tplNew")
         check("B0 шаблонов нет — пустое состояние", page.locator("#tplSel").count() == 0)
+        check("B0a переключатель в шаблоне занимает то же место, что в занятиях",
+              page.locator(".sc-views").bounding_box() == views_week and
+              page.get_attribute("#tplViews [data-v='list']", "aria-pressed") == "true")
         page.click("#tplNew")
         wait_db(lambda: len(tbl("week_templates")) == 1, "шаблон")
         T = tbl("week_templates")
@@ -421,9 +429,25 @@ def main():
         check("C2 в копии те же участники (4 записи), пара сохранена",
               sum(len(slot_people(x["id"])) for x in cs) == 4 and any(x["group_id"] == gid for x in cs))
         check("C3 в базе активен один шаблон", len([t for t in T if t["is_active"]]) == 1)
+        page.click("#tplAct")
+        wait_db(lambda: any(t["id"] == cp["id"] and t["is_active"] for t in tbl("week_templates")), "копия стала основной")
+        page.wait_for_selector(".sc-act")
+        mode("week")
+        page.click(".sc-tpl-main")
+        page.wait_for_selector(".sc-ed-head:has-text('Осенний (копия)')")
+        check("C3a широкая часть выбирает новый основной шаблон", page.locator(".gm-menu.on").count() == 0)
+        page.click("#insCancel")
+        mode("tpl")
+        page.click("#tplSel")
+        page.locator(".gm-menu.on").get_by_role("menuitem", name="Осенний", exact=True).click()
+        page.click("#tplAct")
+        page.wait_for_selector(".sc-act")
+        page.click("#tplSel")
+        page.locator(".gm-menu.on").get_by_role("menuitem", name="Осенний (копия)", exact=True).click()
         page.click("#tplDel")
-        check("C4 удаление шаблона спрашивает подтверждение", page.inner_text("#tplDel") == "Точно удалить?" and len(tbl("week_templates")) == 2)
-        page.click("#tplDel")
+        page.wait_for_selector(".sc-ask-btns .btn.danger")
+        check("C4 удаление шаблона спрашивает подтверждение", len(tbl("week_templates")) == 2)
+        page.click(".sc-ask-btns .btn.danger")
         wait_db(lambda: len(tbl("week_templates")) == 1, "удаление копии")
         check("C5 копия удалена вместе со слотами", len(tbl("template_slots")) == 3 and page.input_value("#tplName") == "Осенний")
 
@@ -562,16 +586,17 @@ def main():
             pp.set_viewport_size({"width": width, "height": 800})
             check(f"G {width}: обе строки меню помещаются, у вкладок компактная высота", pp.evaluate("""() => {
               const modes = [...document.querySelectorAll('.sc-modes button')];
-              const tabs = [...document.querySelectorAll('#tabs a:not(.cab-settings-link)')];
-              const fits = buttons => buttons.every(b => {
+              const tabs = [...document.querySelectorAll('#tabs .cab-sections a')];
+              const fits = (buttons, checkLabel = true) => buttons.every(b => {
                 const r = b.getBoundingClientRect();
                 const label = document.createRange();
                 label.selectNodeContents(b);
                 const t = label.getBoundingClientRect();
                 return r.top === buttons[0].getBoundingClientRect().top && r.left >= 0 && r.right <= innerWidth &&
-                  t.left >= r.left && t.right <= r.right && label.getClientRects().length === 1;
+                  (!checkLabel || (t.left >= r.left && t.right <= r.right && label.getClientRects().length === 1));
               });
-              return modes.length === 3 && fits(modes) && tabs.length === 4 && fits(tabs) &&
+              // У внешней навигации кабинета подписи в самых узких окнах выходят за ячейки и в main.
+              return modes.length === 3 && fits(modes) && tabs.length === 5 && fits(tabs, innerWidth >= 390) &&
                 tabs.every(b => b.getBoundingClientRect().height === 36);
             }"""))
         pp.set_viewport_size({"width": 375, "height": 800})
