@@ -377,7 +377,7 @@
     }
     C.startDraft = startDraft;
     function focusEdit(root){
-      if (!ed) return;
+      if (!ed || ed.leaveFocus) return;
       const row = root.querySelector('.rw-row[data-day="' + cssq(ed.day) + '"][data-id="' + cssq(ed.id) + '"]');
       const inp = row && row.querySelector('.rw-in[data-field="' + ed.field + '"]');
       if (!inp) return;
@@ -621,7 +621,10 @@
           const inp = e.target.closest('.rw-in');
           if (!inp) return;
           const editor = editFor(inp);
-          if (editor && !editor.pending) editor.field = inp.dataset.field;
+          if (editor && !editor.pending) {
+            editor.field = inp.dataset.field;
+            editor.leaveFocus = false;
+          }
         });
         root.addEventListener('input', e => {
           const inp = e.target.closest('.rw-in');
@@ -650,6 +653,8 @@
             if (ed !== editor || editor.pending || !row.isConnected || row.contains(document.activeElement)) return;
             const resolve = resolveBox(editor.id);
             if (resolve && resolve.children.length) return;           // ждём ответа на вопрос об имени
+            // Уточнение имени перерисовывает строку. Иначе поле снова заберёт фокус после клика по фону.
+            if (editor.field === 'names') editor.leaveFocus = true;
             commit(null);
           }, 0);
         });

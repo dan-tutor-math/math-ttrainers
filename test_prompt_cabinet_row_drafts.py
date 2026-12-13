@@ -97,6 +97,24 @@ def main():
         assert wait_db(lambda: lessons()[0]["start_min"] == 660, "новое время занятия")
         page.keyboard.press("Escape")
 
+        # Нажатие на фон завершает ввод, даже если имя требует уточнения.
+        names_cell = existing.locator(".rw-names")
+        names_cell.tap(position={"x": names_cell.bounding_box()["width"] - 3, "y": 2})
+        names = existing.get_by_role("textbox", name="Ученики через запятую")
+        names.fill("Петя, Вася")
+        expect(names).to_be_focused()
+        mon.locator(".sc-dfoot > span").first.tap()
+        expect(mon.locator(".sc-ask")).to_be_visible()
+        expect(page.locator(".rw-in:focus")).to_have_count(0)
+        mon.get_by_role("button", name="Отмена", exact=True).tap()
+        expect(names).to_have_count(0)
+
+        names_cell.tap(position={"x": names_cell.bounding_box()["width"] - 3, "y": 2})
+        names.fill("Маша")
+        mon.locator(".sc-dfoot > span").first.tap()
+        expect(names).to_have_count(0)
+        expect(existing.locator(".rw-names")).to_have_text("Маша Иванова")
+
         # При выходе из раздела вопрос о новом имени закрывается, введённое остаётся.
         pending = tue.locator(".rw-row.draft")
         pending.get_by_role("textbox", name="Время").fill("1430")
