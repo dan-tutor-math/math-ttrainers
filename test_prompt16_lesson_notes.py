@@ -39,7 +39,9 @@ import subprocess
 import sys
 import time
 
-from playwright.sync_api import sync_playwright
+from playwright.sync_api import expect, sync_playwright
+
+from test_prompt54_trainer_sync_and_cards import click_trainer_tool
 
 PORT = 8959
 BASE = f"http://127.0.0.1:{PORT}"
@@ -84,7 +86,7 @@ def open_trainer(pg, slug):
 
 def board_on(pg):
     if pg.evaluate("() => document.documentElement.getAttribute('data-board') !== 'on'"):
-        pg.click("#boardVisibilityToggle")
+        click_trainer_tool(pg, "#boardVisibilityToggle", dismiss_menu=True)
     pg.wait_for_timeout(100)
 
 
@@ -121,6 +123,88 @@ def pages(pg):
 
 def rect(pg, sel):
     return pg.evaluate("s => { const r = document.querySelector(s).getBoundingClientRect(); return [r.left, r.top, r.width, r.height]; }", sel)
+
+
+def test_saved_feedback(ctx, errors):
+    pg = new_page(ctx, errors)
+    pg.add_init_script("""(() => {
+        window.noteFlights = [];
+        const animate = Element.prototype.animate;
+        Element.prototype.animate = function (...args) {
+            const animation = animate.apply(this, args);
+            if (this.matches('.ln-toast')) {
+                animation.pause();
+                noteFlights.push(animation);
+            }
+            return animation;
+        };
+    })()""")
+    open_trainer(pg, "oge6")
+    pg.click("#pickerArea .mode-card[data-id]:not(.random):not(.soon)")
+    pg.click("#refreshBtn")
+    wait_chain(pg)
+    assert pg.evaluate("noteFlights.length") == 0
+
+    click_trainer_tool(pg, "#themeToggle")
+    pg.locator('#fieldAccent label:has(input[value="rus"])').click()
+    expect(pg.locator("html")).to_have_attribute("data-mathh-accent", "rus")
+    pg.keyboard.press("Escape")
+    pg.keyboard.press("Escape")
+    expect(pg.locator("#trainerToolsItems")).to_be_hidden()
+
+    def save():
+        pg.fill("#answerInput", "123")
+        pg.click("#refreshBtn")
+        wait_chain(pg)
+
+    save()
+    toast = pg.locator(".ln-toast")
+    expect(toast.locator("[aria-hidden]")).to_have_text("+1")
+    expect(toast.get_by_role("status")).to_have_text("Страница добавлена в конспект")
+    assert toast.evaluate("""el => {
+        const probe = document.createElement('span');
+        probe.style.backgroundColor = 'var(--lesson-action-bg, var(--ink))';
+        el.append(probe);
+        const same = getComputedStyle(el).backgroundColor === getComputedStyle(probe).backgroundColor;
+        probe.remove();
+        return same && getComputedStyle(el).pointerEvents === 'none';
+    }""")
+    geometry = pg.evaluate("""() => {
+        const center = el => {
+            const { x, y, width, height } = el.getBoundingClientRect();
+            return [x + width / 2, y + height / 2, width, height];
+        };
+        const toast = document.querySelector('.ln-toast');
+        const animation = noteFlights[0];
+        animation.currentTime = 0;
+        const start = center(toast);
+        animation.currentTime = 300;
+        const peak = center(toast);
+        animation.currentTime = 619;
+        return { anchor: center(document.querySelector('.trainer-tools-toggle')), start, peak, end: center(toast) };
+    }""")
+    for axis in (0, 1):
+        assert abs(geometry["anchor"][axis] - geometry["start"][axis]) < 1
+        assert abs(geometry["anchor"][axis] - geometry["end"][axis]) < 1
+    assert geometry["peak"][0] < geometry["start"][0] and geometry["peak"][1] > geometry["start"][1]
+    assert geometry["peak"][2] > geometry["start"][2]
+    assert abs(geometry["peak"][2] - 20) < .25
+    assert abs(geometry["peak"][2] - geometry["peak"][3]) < 1
+
+    save()
+    assert len(pages(pg)["pages"]) == 2 and pg.evaluate("noteFlights.length") == 1
+    pg.evaluate("noteFlights[0].finish()")
+    pg.wait_for_function("noteFlights.length === 2")
+    pg.evaluate("noteFlights[1].finish()")
+    expect(toast.get_by_role("status")).to_have_text("")
+
+    pg.emulate_media(reduced_motion="reduce")
+    save()
+    assert pg.evaluate("noteFlights[2].effect.getKeyframes().every(frame => !frame.transform)")
+    pg.evaluate("noteFlights[2].finish()")
+    expect(toast.get_by_role("status")).to_have_text("")
+    print("[OK] +1 появляется после сохранения, возвращается в ⋯, повторяется по очереди и учитывает уменьшенное движение")
+    pg.close()
 
 
 def test_eraser(ctx, errors):
@@ -171,7 +255,7 @@ def test_oge6(ctx, errors):
     pg.wait_for_timeout(300)
     pg.click("#refreshBtn"); wait_chain(pg)
     check("B: без работы с заданием страница не сохраняется", len(pages(pg)["pages"]) == 0)
-    check("B: кнопка «Конспект» на странице", pg.is_visible("#lnBtn"))
+    check("B: кнопка «Конспект» в меню", pg.locator("#trainerToolsItems #lnBtn").count() == 1 and not pg.is_visible("#lnBtn"))
 
     board_on(pg)
     x, y, w, h = rect(pg, "#questionPanel")
@@ -214,11 +298,11 @@ def test_oge6(ctx, errors):
     pg.click("#refreshBtn"); wait_chain(pg)
     P = pages(pg)["pages"]
     check("B: ответ введён, но не проверен — «ответ не дан»", len(P) == 4 and P[3]["result"] == "none", str([q["result"] for q in P]))
-    pg.click("#lnBtn")
+    click_trainer_tool(pg, "#lnBtn")
     pg.wait_for_timeout(200)
     check("B: окошко конспекта: сессия и 4 страницы", "4 страницы" in pg.inner_text("#lnPop"))
     pg.screenshot(path="/tmp/test16_trainer_pop.png")
-    pg.click("#lnBtn")
+    click_trainer_tool(pg, "#lnBtn")
 
     print("C. Записи далеко — всё помещается; растровый ластик режет штрих")
     board_on(pg)
@@ -315,7 +399,7 @@ def test_shared(ctx, errors):
     pg.click("#refreshBtn"); wait_chain(pg)
     check("G: в совместном доступе страница в конспект уходит", len(pages(pg)["pages"]) == 1)
     check("G: но записи сами не стираются (как было)", strokes(pg) == [1, 0], str(strokes(pg)))
-    pg.click("#lnBtn"); pg.wait_for_timeout(150)
+    click_trainer_tool(pg, "#lnBtn"); pg.wait_for_timeout(150)
     check("G: в окошке — пояснение про совместный доступ", pg.is_visible("#lnPop .ln-note.on"))
     pg.close()
 
@@ -364,14 +448,14 @@ def test_sessions(ctx, errors):
     pg.reload(); pg.wait_for_function("() => window.LessonNotes"); pg.wait_for_timeout(500)
     P = pages(pg)
     check("H: сессия и страница пережили перезагрузку", P["sid"] == sid and len(P["pages"]) == 1)
-    pg.click("#lnBtn"); pg.click("#lnPop [data-act='new']"); pg.wait_for_timeout(300)
+    click_trainer_tool(pg, "#lnBtn"); pg.click("#lnPop [data-act='new']"); pg.wait_for_timeout(300)
     P2 = pages(pg)
     check("H: «Начать новую сессию» — новая, пустая", P2["sid"] and P2["sid"] != sid and len(P2["pages"]) == 0)
     sid2 = P2["sid"]
     pg.click("#lnPop [data-act='end']"); pg.wait_for_timeout(300)
     gone = pg.evaluate("async (id) => !(await NotesStore.getSession(id))", sid2)
     check("H: «Завершить» пустую сессию — её нет в списке", gone and pages(pg)["sid"] is None)
-    pg.click("#lnBtn")
+    click_trainer_tool(pg, "#lnBtn")
     if not pg.is_visible("#questionPanel"):
         pg.click("#pickerArea .mode-card[data-id]:not(.random):not(.soon)")
         pg.wait_for_timeout(300)
@@ -602,6 +686,8 @@ def run():
     errors = []
     with local_server(), sync_playwright() as p:
         browser = p.chromium.launch()
+        with browser.new_context(viewport={"width": 1280, "height": 800}) as feedback_context:
+            test_saved_feedback(feedback_context, errors)
         ctx = browser.new_context(viewport={"width": 1280, "height": 800}, accept_downloads=True)
         test_eraser(ctx, errors)
         test_oge6(ctx, errors)

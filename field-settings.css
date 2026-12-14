@@ -3,6 +3,179 @@
   --field-settings-right: max(16px, env(safe-area-inset-right));
 }
 
+[data-trainer-tools] {
+  --trainer-tool-size: 40px;
+  --trainer-tools-width: 242px;
+}
+
+.trainer-tools {
+  position: fixed;
+  top: var(--field-settings-top);
+  right: var(--field-settings-right);
+  z-index: 390;
+}
+
+.trainer-tools-toggle {
+  position: relative;
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  width: var(--trainer-tool-size);
+  height: var(--trainer-tool-size);
+  min-height: 0;
+  padding: 0;
+  border: 1px solid var(--glass-border);
+  border-radius: 14px;
+  background: var(--glass-strong, var(--card));
+  box-shadow: var(--shadow);
+  color: var(--pencil);
+  font: 26px/1 system-ui, sans-serif;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.trainer-tools-toggle:hover,
+.trainer-tools-toggle[aria-expanded="true"] {
+  border-color: var(--mathh-accent-text, var(--ink));
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .trainer-tools-toggle span { transition: transform .25s ease; }
+  .trainer-tools-toggle[aria-expanded="true"] span { transform: rotate(90deg); }
+}
+
+.trainer-tools-toggle:focus-visible,
+.trainer-tools-item > button:focus-visible {
+  outline: 2px solid var(--mathh-accent-text, var(--ink));
+  outline-offset: 2px;
+}
+
+.trainer-tools:has(.ts-share-btn.ts-has-peers) { --trainer-share-dot: #2e9e5b; }
+.trainer-tools:has(.ts-share-btn.ts-offline) { --trainer-share-dot: #e0a03a; }
+.trainer-tools:has(.ts-share-btn.ts-teacher-silent) { --trainer-share-dot: #d9534f; }
+.trainer-tools-toggle[aria-expanded="false"]::after {
+  content: "";
+  position: absolute;
+  top: 3px;
+  right: 3px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--trainer-share-dot, transparent);
+}
+
+#trainerToolsItems {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  display: grid;
+  gap: 2px;
+  box-sizing: border-box;
+  width: min(var(--trainer-tools-width), calc(100vw - var(--field-settings-right) - 12px));
+  max-height: calc(100dvh - var(--field-settings-top) - var(--trainer-tool-size) - 20px);
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 5px;
+  border: 1px solid var(--glass-border);
+  border-radius: 16px;
+  --trainer-tools-surface: var(--cab-window, var(--card, transparent));
+  background: linear-gradient(var(--trainer-tools-surface), var(--trainer-tools-surface)) var(--bg, #fff);
+  box-shadow: var(--shadow);
+  color: var(--pencil);
+  font: 14px/1.2 var(--font-ui, system-ui);
+}
+
+#trainerToolsItems[hidden],
+.trainer-tools-item[hidden],
+.ts-follower .trainer-tools-item:has(:is(.ln-btn, .field-settings-menu-trigger)) {
+  display: none;
+}
+
+.trainer-tools-item { position: relative; }
+
+.trainer-tools .trainer-tools-item > button {
+  position: relative;
+  inset: auto;
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  box-sizing: border-box;
+  width: 100%;
+  height: auto;
+  min-height: var(--trainer-tool-size);
+  margin: 0;
+  padding: 2px 8px;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  background: transparent;
+  box-shadow: none;
+  backdrop-filter: none;
+  color: var(--pencil);
+  transform: none;
+  animation: none;
+}
+
+.trainer-tools .trainer-tools-item > button:not(:disabled):hover,
+.trainer-tools .trainer-tools-item > button:is([aria-pressed="true"], [aria-expanded="true"]) {
+  background: var(--hover-1, rgba(127,127,127,.12));
+  color: var(--mathh-accent-text, var(--ink));
+}
+
+.trainer-tools-label {
+  position: absolute;
+  inset: 0 8px 0 38px;
+  display: flex;
+  align-items: center;
+  pointer-events: none;
+}
+.trainer-tools-item:has(:is(.ln-btn, .ts-share-btn)) .trainer-tools-label { right: 29px; }
+.trainer-tools-item:has(button:disabled) .trainer-tools-label { opacity: .5; }
+.trainer-tools-item:has(button[aria-pressed="true"]) .trainer-tools-label {
+  color: var(--mathh-accent-text, var(--ink));
+}
+.trainer-tools #themeToggle { font-size: 0; }
+.trainer-tools .ln-btn .ln-count,
+.trainer-tools .ts-share-btn .ts-peers-badge {
+  top: 50%;
+  right: 5px;
+  bottom: auto;
+  transform: translateY(-50%);
+}
+.trainer-tools .ts-share-btn.ts-offline::after {
+  top: 4px;
+  right: 4px;
+}
+
+[data-trainer-tools] body > .theme-toggle.rp-trigger {
+  top: var(--field-settings-top);
+  right: calc(var(--field-settings-right) + var(--trainer-tool-size) + 8px);
+  width: var(--trainer-tool-size);
+  height: var(--trainer-tool-size);
+}
+
+[data-trainer-tools] .header-actions:has(#addBoard) {
+  margin-inline-end: calc(var(--trainer-tool-size) + 8px);
+}
+
+@media (min-width: 621px) {
+  [data-trainer-tools] body > :is(.field-settings-trainer-tools, .ln-pop, .ts-share-pop) {
+    right: calc(var(--field-settings-right) + var(--trainer-tools-width) + 8px);
+  }
+}
+
+@media (max-width: 620px) {
+  /* Открытое меню оставляет доступными заголовок и стрелки тренажёра. */
+  #trainerToolsItems {
+    position: fixed;
+    inset: auto var(--field-settings-right) max(16px, env(safe-area-inset-bottom)) auto;
+    max-height: 46dvh;
+  }
+}
+
+@media (pointer: coarse) {
+  [data-trainer-tools] { --trainer-tool-size: 44px; }
+}
+
 button.field-settings-trigger {
   position: fixed;
   top: var(--field-settings-top);
@@ -83,6 +256,10 @@ button.field-settings-trigger[aria-expanded="true"] {
   color: var(--pencil);
   box-shadow: var(--shadow);
   font: 13px/1.4 var(--font-ui, system-ui);
+}
+
+.field-settings-trainer-tools {
+  top: calc(var(--field-settings-top) + var(--trainer-tool-size) + 8px);
 }
 
 .lg-menu > .field-settings-from-menu {

@@ -210,7 +210,7 @@ def part_k_l_m(browser):
     student.wait_for_timeout(1200)   # первый сигнал «я здесь» от ученика
 
     # ── M. кто на связи ──
-    teacher.click(".ts-share-btn")
+    t54.click_trainer_tool(teacher, ".ts-share-btn")
     try:
         teacher.wait_for_function("() => document.getElementById('tsPeers').textContent.indexOf('Учеников на связи: 1') === 0",
                                   timeout=7000)
@@ -221,7 +221,11 @@ def part_k_l_m(browser):
     check("M: значок с числом на кнопке", teacher.evaluate(
         "() => document.querySelector('.ts-share-btn').classList.contains('ts-has-peers')"
         " && document.querySelector('.ts-peers-badge').textContent === '1'"))
-    teacher.click(".ts-share-btn")
+    t54.click_trainer_tool(teacher, ".ts-share-btn")
+    toggle = teacher.locator(".trainer-tools-toggle")
+    toggle.click()
+    check("M: у закрытого меню виден статус связи", toggle.evaluate(
+        "(button) => getComputedStyle(button, '::after').backgroundColor === 'rgb(46, 158, 91)'"))
     frame_js(student, "() => document.querySelector('.ts-share-btn').click()")
     check("M: у ученика «Учитель на связи»",
           frame_js(student, "() => document.getElementById('tsPeers').textContent") == "Учитель на связи")
@@ -287,11 +291,11 @@ def part_k_l_m(browser):
                "L: история примеров")
     teacher.click("#addRailToggle")
     wait_frame("() => document.getElementById('addRail').classList.contains('open')", "L: колонка «+» открылась")
-    teacher.click("#boardVisibilityToggle")
+    t54.click_trainer_tool(teacher, "#boardVisibilityToggle", dismiss_menu=True)
     wait_frame("() => document.documentElement.getAttribute('data-board') === 'on'", "L: доска включена и у ученика")
-    teacher.click("#focusToggle")
+    t54.click_trainer_tool(teacher, "#focusToggle", dismiss_menu=True)
     wait_frame("() => document.documentElement.getAttribute('data-focus') === 'on'", "L: «свернуть подсказки»")
-    teacher.get_by_role("button", name="Настройки", exact=True).click()
+    t54.click_trainer_tool(teacher, "#themeToggle")
     teacher.get_by_label("Тема", exact=True).select_option("dark")
     wait_frame("() => document.documentElement.getAttribute('data-theme') === 'dark'", "L: тёмная тема")
     teacher.get_by_label("Тема", exact=True).select_option("light")
@@ -311,7 +315,7 @@ def part_k_l_m(browser):
     plain.wait_for_timeout(1200)
     check("L: у ученика в обычном режиме учитель ничего не открывает",
           not plain.evaluate("() => document.getElementById('addRail').classList.contains('open')"))
-    teacher.click(".ts-share-btn")
+    t54.click_trainer_tool(teacher, ".ts-share-btn")
     try:
         teacher.wait_for_function("() => document.getElementById('tsPeers').textContent.indexOf('Учеников на связи: 2') === 0",
                                   timeout=7000)

@@ -131,6 +131,18 @@ def local_server():
         proc.wait(timeout=5)
 
 
+def click_trainer_tool(page, selector, *, dismiss_menu=False):
+    button = page.locator(selector).first
+    button.wait_for(state="attached")
+    toggle = page.locator('.trainer-tools-toggle')
+    opened = toggle.count() and toggle.get_attribute("aria-expanded") == "false"
+    if opened:
+        toggle.click()
+    button.click()
+    if opened and dismiss_menu:
+        toggle.click()
+
+
 def new_page(context, errors, latency=0, select_delay=0):
     page = context.new_page()
     page.add_init_script(f"window.__fakeLatency = {latency}; window.__fakeSelectDelay = {select_delay};")

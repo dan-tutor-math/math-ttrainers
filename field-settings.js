@@ -7,6 +7,7 @@
   const styles = new URL('field-settings.css', scriptUrl).href;
   const iconChoices = document.currentScript.hasAttribute('data-icon-choices');
   const accentChoices = document.currentScript.hasAttribute('data-accent-choices');
+  const trainerTools = document.currentScript.hasAttribute('data-trainer-tools');
   const systemTheme = window.matchMedia('(prefers-color-scheme: dark)');
   const themes = [
     { id: 'system', title: 'Как в системе' },
@@ -560,6 +561,169 @@
       document.head.append(script);
     });
   }
+
+  function makeTrainerMotion(panel, frames, duration) {
+    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
+    let motion;
+    return function move(open, animate, finish) {
+      if (!animate || reduced.matches || !panel.animate) {
+        motion?.cancel();
+        motion = null;
+        finish();
+        return;
+      }
+      if (!motion) {
+        motion = panel.animate(frames(), { duration, fill: 'both', easing: 'cubic-bezier(.23,1,.32,1)' });
+        motion.currentTime = open ? 0 : duration;
+      }
+      const current = motion;
+      current.onfinish = () => {
+        if (motion !== current) return;
+        finish();
+        current.cancel();
+        motion = null;
+      };
+      motion.playbackRate = open ? 1 : -1;
+      motion.play();
+    };
+  }
+
+  function mountTrainerTools(settings, closeSettings) {
+    const storageKey = 'mathh:trainer-tools-open';
+    const toolbar = document.createElement('div');
+    toolbar.className = 'trainer-tools';
+    const toggle = document.createElement('button');
+    toggle.type = 'button';
+    toggle.className = 'trainer-tools-toggle';
+    toggle.dataset.tsNomirror = '';
+    toggle.setAttribute('aria-label', 'Инструменты тренажёра');
+    toggle.setAttribute('aria-controls', 'trainerToolsItems');
+    toggle.title = 'Инструменты тренажёра';
+    toggle.innerHTML = '<span aria-hidden="true">⋯</span>';
+    const list = document.createElement('div');
+    list.id = 'trainerToolsItems';
+    list.setAttribute('role', 'group');
+    list.setAttribute('aria-label', 'Инструменты тренажёра');
+    toolbar.append(toggle, list);
+
+    const commands = [
+      ['#lnBtn', 'Конспект'],
+      ['.ts-share-btn', 'Совместный доступ'],
+      ['#boardVisibilityToggle', 'Режим доски', 'board'],
+      ['#focusToggle', 'Увеличить рабочую область', 'focus'],
+      ['#themeToggle', 'Настройки']
+    ].map(([selector, label, flag]) => {
+      const row = document.createElement('div');
+      row.className = 'trainer-tools-item';
+      row.hidden = true;
+      const caption = document.createElement('span');
+      caption.className = 'trainer-tools-label';
+      caption.textContent = label;
+      caption.setAttribute('aria-hidden', 'true');
+      row.append(caption);
+      list.append(row);
+      return { selector, label, flag, row, button: null };
+    });
+
+    function collectButtons() {
+      for (const command of commands) {
+        if (command.button) continue;
+        const button = document.querySelector(command.selector);
+        if (!button) continue;
+        command.button = button;
+        button.setAttribute('aria-label', command.label);
+        command.row.prepend(button);
+        command.row.hidden = false;
+      }
+    }
+
+    function syncPressed() {
+      for (const { button, flag } of commands) {
+        if (button && flag) button.setAttribute('aria-pressed', String(root.dataset[flag] === 'on'));
+      }
+    }
+
+    const rollMenu = makeTrainerMotion(list, () => {
+      // Когда на телефоне список у нижнего края, он всё равно появляется
+      // из кнопки вверху, оставляя стрелки над раскрытым списком.
+      const offset = toggle.getBoundingClientRect().bottom - list.getBoundingClientRect().top;
+      return [
+        { transform: 'translateY(' + offset + 'px)', clipPath: 'inset(0 0 100% calc(100% - var(--trainer-tool-size)) round 16px)', opacity: 0 },
+        { transform: 'translateY(0)', clipPath: 'inset(0 0 0 0 round 16px)', opacity: 1 }
+      ];
+    }, 260);
+
+    function setExpanded(open, animate = false) {
+      toggle.setAttribute('aria-expanded', String(open));
+      list.inert = !open;
+      list.hidden = false;
+      rollMenu(open, animate, () => { list.hidden = !open; });
+    }
+
+    function restoreExpanded() {
+      let open = false;
+      try { open = sessionStorage.getItem(storageKey) === '1'; } catch (error) {}
+      setExpanded(open);
+    }
+
+    function changeExpanded(open) {
+      setExpanded(open, true);
+      // Навигация может открыть другой HTML-файл в этой же вкладке.
+      try { sessionStorage.setItem(storageKey, open ? '1' : '0'); } catch (error) {}
+    }
+
+    const isOpen = () => toggle.getAttribute('aria-expanded') === 'true';
+    const notes = () => document.getElementById('lnPop');
+    function closeTools() {
+      closeSettings();
+      notes()?.classList.remove('open');
+      changeExpanded(false);
+    }
+
+    toggle.addEventListener('click', () => {
+      if (isOpen()) closeTools();
+      else changeExpanded(true);
+    });
+    document.addEventListener('click', event => {
+      if (!isOpen() || toolbar.contains(event.target) || settings.contains(event.target)) return;
+      if (event.target.closest?.('.ts-share-pop, #lnPop, dialog')) return;
+      // Кнопки и ссылки могут переключить задание или открыть другую страницу.
+      if (event.target.closest?.('button, a[href], input, select, textarea, label, summary, .mode-card, [role="button"], [role="link"], [contenteditable="true"]')) return;
+      closeTools();
+    }, true);
+    document.addEventListener('keydown', event => {
+      if (event.key !== 'Escape' || event.defaultPrevented || !isOpen()) return;
+      const notesPanel = notes();
+      if (notesPanel?.classList.contains('open')) {
+        event.preventDefault();
+        notesPanel.classList.remove('open');
+        document.getElementById('lnBtn')?.focus();
+        return;
+      }
+      if (document.querySelector('dialog[open]')) return;
+      event.preventDefault();
+      changeExpanded(false);
+      toggle.focus({ preventScroll: true });
+    });
+    window.addEventListener('pageshow', event => {
+      if (!event.persisted) return;
+      restoreExpanded();
+      if (!isOpen()) closeSettings();
+    });
+
+    document.body.append(toolbar);
+    root.dataset.trainerTools = '';
+    collectButtons();
+    syncPressed();
+    restoreExpanded();
+    // Конспект и совместный доступ могут добавить свои кнопки после настроек.
+    const observer = new MutationObserver(() => {
+      collectButtons();
+      if (commands.every(command => command.button)) observer.disconnect();
+    });
+    if (commands.some(command => !command.button)) observer.observe(document.body, { childList: true });
+    new MutationObserver(syncPressed).observe(root, { attributes: true, attributeFilter: ['data-board', 'data-focus'] });
+  }
   async function mount() {
     if (window.__boardViewer) return;
     const inline = document.querySelector('[data-field-settings-inline]');
@@ -569,7 +733,7 @@
       return;
     }
     const board = document.getElementById('screenBoard');
-    const menu = window.MathhMenu?.mount();
+    const menu = !trainerTools && window.MathhMenu?.mount();
     const trigger = menu ? document.createElement('button') : document.querySelector('#themeToggle.theme-toggle, [data-field-settings-trigger]');
     if (!trigger) return;
     if (!window.MathhBg) await loadScript('bg-style');
@@ -607,7 +771,8 @@
       const item = menu.adopt(trigger, { label: 'Настройки', keepOpen: true, before: menu.el.querySelector('.lg-item') });
       menu.adoptShare({ before: item.row });
     } else {
-      trigger.classList.add('field-settings-trigger');
+      trigger.classList.add(trainerTools ? 'field-settings-menu-trigger' : 'field-settings-trigger');
+      if (trainerTools) panel.classList.add('field-settings-trainer-tools');
       if (trigger.hasAttribute('data-field-settings-trigger')) trigger.replaceChildren();
       trigger.title = 'Настройки';
       document.body.append(panel);
@@ -625,7 +790,12 @@
     heading.className = 'field-setting-global';
     heading.textContent = 'Настройки';
     scrollArea.prepend(heading);
-    const movePanel = menu && window.MathhFlyout?.(panel, trigger);
+    const movePanel = (menu || trainerTools) && (
+      window.MathhFlyout?.(panel, trigger) || (trainerTools && makeTrainerMotion(panel, () => [
+        { transform: 'translateY(-16px)', opacity: 0 },
+        { transform: 'translateY(0)', opacity: 1 }
+      ], 180))
+    );
     function showPanel(open, animate) {
       if (!movePanel) { panel.hidden = !open; return; }
       panel.hidden = false;
@@ -674,6 +844,7 @@
       if ((!menu && restricted()) || (board && (workspace !== next || root.classList.contains('deck-show')))) setOpen(false);
       workspace = next;
     }).observe(root, { attributes: true, attributeFilter: ['class'] });
+    if (trainerTools) mountTrainerTools(panel, () => setOpen(false));
   }
 
   function start() {

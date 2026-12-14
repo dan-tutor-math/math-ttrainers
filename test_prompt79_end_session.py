@@ -47,7 +47,7 @@ ENDED_ON = "() => document.getElementById('ended').classList.contains('on')"
 
 def open_panel(page):
     if not page.evaluate("() => document.querySelector('.ts-share-pop').classList.contains('open')"):
-        page.click(".ts-share-btn")
+        t54.click_trainer_tool(page, ".ts-share-btn")
     page.wait_for_selector(".ts-share-pop.open")
 
 
@@ -172,7 +172,9 @@ def run_main(browser):
     nst.goto(f"{BASE}/oge11.html?s={new}")
     ok = wait_js(nst, f"() => window.TrainerSession && TrainerSession.getCode() === '{new}'", 10000)
     check("D: по новому коду ученик подключается", ok)
-    ok = wait_js(teacher, "() => document.querySelector('.ts-peers-badge').textContent === '1'", 12000)
+    # Устройства старой сессии видны до 16 секунд. Счётчик обновляет
+    # следующий сигнал от нового ученика, который приходит раз в 5 секунд.
+    ok = wait_js(teacher, "() => document.querySelector('.ts-peers-badge').textContent === '1'", 25000)
     check("D: и учитель видит его на связи", ok)
     ctx.close()
 

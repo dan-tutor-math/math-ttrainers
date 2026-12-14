@@ -15,6 +15,17 @@ def gear(page):
     return page.get_by_role("button", name="Настройки", exact=True)
 
 
+def trainer_tools(page):
+    return page.get_by_role("button", name="Инструменты тренажёра")
+
+
+def open_trainer_settings(page):
+    toggle = trainer_tools(page)
+    if toggle.get_attribute("aria-expanded") == "false":
+        toggle.click()
+    gear(page).click()
+
+
 def open_menu_settings(page):
     expect(page.locator(".field-settings-trigger")).to_have_count(0)
     expect(page.locator("#menuFieldSettings")).to_be_hidden()
@@ -44,16 +55,15 @@ def close_menu_settings(page):
     expect(page.locator("#lgMenuToggle")).to_have_attribute("aria-expanded", "false")
 
 
-def check_position(page):
-    button = gear(page)
+def check_trainer_position(page):
+    button = trainer_tools(page)
     expect(button).to_be_visible()
-    expect(button).to_have_class(re.compile(r"\bfield-settings-trigger\b"))
     button.click(trial=True)
     rect = button.bounding_box()
     right = page.evaluate("innerWidth") - rect["x"] - rect["width"]
     coordinates = (rect["y"], right, rect["width"], rect["height"])
-    assert tuple(round(value, 1) for value in coordinates) == (16, 16, 40, 40), (page.url, rect)
-    assert button.evaluate("(button) => getComputedStyle(button, '::after').maskImage.includes('svg')"), page.url
+    size = 44 if page.evaluate("matchMedia('(pointer: coarse)').matches") else 40
+    assert tuple(round(value, 1) for value in coordinates) == (16, 16, size, size), (page.url, rect)
 
 
 def check_gear_center(page):
@@ -76,15 +86,14 @@ def check_toolbar_alignment(context):
     for width in (375, 1024):
         page.set_viewport_size({"width": width, "height": 750})
         page.goto(f"{BASE}/oge6.html")
-        check_position(page)
-        settings = gear(page).bounding_box()
-        for selector in (".ln-btn", ".ts-share-btn"):
-            neighbor = page.locator(selector).bounding_box()
-            assert (neighbor["y"], neighbor["height"]) == (settings["y"], settings["height"]), neighbor
+        check_trainer_position(page)
+        toggle = trainer_tools(page)
+        for selector in ("#themeToggle", ".ln-btn", ".ts-share-btn", "#boardVisibilityToggle", "#focusToggle"):
+            expect(page.locator(selector)).to_be_hidden()
         for scheme in ("dark", "light"):
             page.emulate_media(color_scheme=scheme)
             expect(page.locator("html")).to_have_attribute("data-theme", scheme)
-            check_gear_center(page)
+            expect(toggle).to_be_visible()
 
         for name, neighbor in (("works", ".workspace-home"), ("work", ".workspace-home"), ("deck-guide", ".top .workspace-home")):
             page.goto(f"{BASE}/{name}.html")
@@ -96,11 +105,10 @@ def check_toolbar_alignment(context):
             check_gear_center(page)
 
         page.goto(f"{BASE}/tire3d.html")
-        share = page.locator(".ts-share-btn").bounding_box()
-        settings = gear(page).bounding_box()
-        assert (settings["y"], settings["height"]) == (share["y"], share["height"]), (settings, share)
+        check_trainer_position(page)
+        toggle = trainer_tools(page).bounding_box()
         add = page.locator("#addBoard").bounding_box()
-        assert add["x"] + add["width"] <= share["x"] or add["y"] >= share["y"] + share["height"], (add, share)
+        assert add["x"] + add["width"] <= toggle["x"] or add["y"] >= toggle["y"] + toggle["height"], (add, toggle)
     page.close()
 
 
@@ -137,9 +145,10 @@ def check_trainers(context):
     page = context.new_page()
     page.set_viewport_size({"width": 1280, "height": 800})
     page.goto(f"{BASE}/oge7.html")
-    check_position(page)
+    check_trainer_position(page)
     page.locator(".mode-card").nth(2).click()
-    check_position(page)
+    check_trainer_position(page)
+    trainer_tools(page).press("Enter")
     gear(page).press("Enter")
     theme = page.get_by_label("Тема", exact=True)
     background = page.get_by_label("Фон страницы", exact=True)
@@ -163,6 +172,7 @@ def check_trainers(context):
     expect(gear(page)).to_be_focused()
     expect(background).to_be_hidden()
     page.reload()
+    expect(trainer_tools(page)).to_have_attribute("aria-expanded", "true")
     gear(page).click()
     expect(theme).to_have_value("dark")
     expect(background).to_have_value("dots")
@@ -170,8 +180,8 @@ def check_trainers(context):
     narrow = context.new_page()
     narrow.set_viewport_size({"width": 320, "height": 568})
     narrow.goto(f"{BASE}/rus_oge.html?n=5")
-    check_position(narrow)
-    gear(narrow).click()
+    check_trainer_position(narrow)
+    open_trainer_settings(narrow)
     panel = narrow.get_by_role("region", name="Настройки")
     expect(panel).to_be_visible()
     bounds = panel.bounding_box()
@@ -190,16 +200,181 @@ def check_trainers(context):
 
     # Все обычные тренажёры подключены через тот же модуль, включая 3D.
     root = Path(__file__).resolve().parent
-    pages = sorted(html.name for html in root.glob("*.html") if 'src="bg-style.js"' in html.read_text(encoding="utf8"))
+    pages = []
+    for html in sorted(root.glob("*.html")):
+        source = html.read_text(encoding="utf8")
+        if 'id="themeToggle"' in source and 'src="bg-style.js"' in source:
+            pages.append(html.name)
     numbered = {"rus_ege.html": "?n=1", "rus_oge.html": "?n=5"}
     for html in pages:
         if html not in {"index.html", "work.html", "boards.html", "boards-panel.html", "cabinet.html"}:
             page.goto(f"{BASE}/{html}{numbered.get(html, '')}", wait_until="domcontentloaded")
-            check_position(page)
+            check_trainer_position(page)
     page.goto(f"{BASE}/addition.html?card=1")
-    expect(page.locator(".field-settings-trigger")).to_have_count(0)
+    expect(trainer_tools(page)).to_have_count(0)
     page.goto(f"{BASE}/tire3d.html?embed=1")
-    expect(page.locator(".field-settings-trigger")).to_have_count(0)
+    expect(trainer_tools(page)).to_have_count(0)
+    page.close()
+    narrow.close()
+
+
+def check_trainer_tools(context):
+    page = context.new_page()
+    html = page.locator("html")
+    toggle = trainer_tools(page)
+    items = page.locator("#trainerToolsItems")
+    for width in (1280, 390, 320):
+        page.set_viewport_size({"width": width, "height": 740})
+        page.goto(f"{BASE}/oge7.html")
+        page.locator(".mode-card").nth(2).click()
+        expect(toggle).to_have_attribute("aria-expanded", "false")
+        expect(items).to_be_hidden()
+        book = page.get_by_role("button", name="Справочные материалы", exact=True)
+        book.click()
+        expect(page.get_by_role("dialog", name="Справочные материалы")).to_be_visible()
+        page.get_by_role("button", name="Закрыть справочные материалы").click()
+        toggle.click()
+        expect(items.get_by_role("button")).to_have_count(5)
+        expect(items.locator(".trainer-tools-label")).to_have_text([
+            "Конспект", "Совместный доступ", "Режим доски", "Увеличить рабочую область", "Настройки"
+        ])
+        assert items.bounding_box()["x"] >= 0
+        board = items.get_by_role("button", name="Режим доски")
+        board.click()
+        expect(html).to_have_attribute("data-board", "on")
+        expect(board).to_have_attribute("aria-pressed", "true")
+        board.click()
+        expect(html).to_have_attribute("data-board", "off")
+        focus = items.get_by_role("button", name="Увеличить рабочую область")
+        focus.click()
+        expect(html).to_have_attribute("data-focus", "on")
+        expect(focus).to_have_attribute("aria-pressed", "true")
+        focus.click()
+        expect(html).to_have_attribute("data-focus", "off")
+        items.get_by_role("button", name="Совместный доступ").click()
+        expect(page.get_by_role("region", name="Совместный доступ")).to_be_visible()
+        page.keyboard.press("Escape")
+        expect(page.locator(".ts-share-pop")).to_be_hidden()
+        items.get_by_role("button", name="Конспект").click()
+        expect(page.locator("#lnPop")).to_be_visible()
+        page.keyboard.press("Escape")
+        expect(page.locator("#lnPop")).to_be_hidden()
+        open_trainer_settings(page)
+        expect(page.get_by_role("region", name="Настройки")).to_be_visible()
+        page.keyboard.press("Escape")
+        expect(page.get_by_role("region", name="Настройки")).to_be_hidden()
+        expect(book).to_be_visible()
+
+        page.emulate_media(color_scheme="dark")
+        expect(html).to_have_attribute("data-theme", "dark")
+        open_trainer_settings(page)
+        page.locator('#fieldAccent label:has(input[value="rus"])').click()
+        expect(html).to_have_attribute("data-mathh-accent", "rus")
+        page.locator(".field-accent-picker").evaluate("""picker => {
+            picker.value = '#bf3463';
+            picker.dispatchEvent(new Event('change', {bubbles: true}));
+        }""")
+        expect(html).to_have_attribute("data-mathh-accent", "custom")
+        page.get_by_role("button", name="Вернуть цвет по предмету").click()
+        expect(html).not_to_have_attribute("data-mathh-accent")
+        page.keyboard.press("Escape")
+        shot(page, f"trainer-tools-{width}-dark")
+        page.emulate_media(color_scheme="light")
+        expect(html).to_have_attribute("data-theme", "light")
+        shot(page, f"trainer-tools-{width}-light")
+
+        old_type = page.evaluate("tsGetState().curMode")
+        page.locator("#nextTypeBtn").click()
+        page.wait_for_function("old => tsGetState().curMode !== old", arg=old_type)
+        expect(toggle).to_have_attribute("aria-expanded", "true")
+        page.locator("#backBtn").click()
+        page.locator(".mode-card").nth(2).click()
+        expect(toggle).to_have_attribute("aria-expanded", "true")
+        page.locator("#examNextBtn").click()
+        page.wait_for_url("**/oge8.html*")
+        expect(toggle).to_have_attribute("aria-expanded", "true")
+        other_tab = context.new_page()
+        other_tab.goto(f"{BASE}/oge7.html")
+        expect(trainer_tools(other_tab)).to_have_attribute("aria-expanded", "false")
+        other_tab.close()
+        toggle.click()
+        page.locator("#examNextBtn").click()
+        page.wait_for_url("**/oge9.html*")
+        expect(toggle).to_have_attribute("aria-expanded", "false")
+        page.go_back()
+        expect(toggle).to_have_attribute("aria-expanded", "false")
+    page.close()
+
+
+def check_trainer_motion(context):
+    page = context.new_page()
+    page.set_default_timeout(8000)
+    toggle = trainer_tools(page)
+    items = page.locator("#trainerToolsItems")
+    panel = page.locator("#trainerFieldSettings")
+    for width in (1280, 390):
+        page.set_viewport_size({"width": width, "height": 740})
+        page.goto(f"{BASE}/oge7.html")
+        if page.locator("#backBtn").is_visible():
+            page.locator("#backBtn").click()
+        page.locator(".mode-card").nth(2).click()
+        expect(toggle).to_have_attribute("aria-expanded", "false")
+        start = toggle.evaluate("""button => {
+            button.click();
+            const list = document.getElementById(button.getAttribute('aria-controls'));
+            return list.getAnimations()[0].effect.getKeyframes()[0];
+        }""")
+        assert float(start["transform"].removeprefix("translateY(").removesuffix("px)")) < 0
+        assert "100%" in start["clipPath"]
+        expect(gear(page)).to_be_visible()
+        assert gear(page).evaluate("""button => {
+            button.dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 1 }));
+            return document.getElementById(button.getAttribute('aria-controls')).getAnimations().length;
+        }""") == 1
+        expect(panel).to_be_visible()
+        page.mouse.click(4, 220)
+        expect(toggle).to_have_attribute("aria-expanded", "false")
+        expect(items).to_be_hidden()
+        expect(panel).to_be_hidden()
+
+        for label, popup in (("Совместный доступ", ".ts-share-pop"), ("Конспект", "#lnPop")):
+            toggle.click()
+            items.get_by_role("button", name=label).click()
+            expect(page.locator(popup)).to_be_visible()
+            page.mouse.click(4, 220)
+            expect(items).to_be_hidden()
+            expect(page.locator(popup)).to_be_hidden()
+
+        toggle.evaluate("button => { button.click(); button.click(); button.click(); }")
+        expect(toggle).to_have_attribute("aria-expanded", "true")
+        gear(page).click(trial=True)
+        page.mouse.click(4, 220)
+        expect(items).to_be_hidden()
+
+    # У русских тренажёров нет session-share.js, но настройки тоже анимируются.
+    page.goto(f"{BASE}/rus_oge.html?n=5")
+    toggle.click()
+    assert gear(page).evaluate("""button => {
+        button.dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 1 }));
+        return document.getElementById('trainerFieldSettings').getAnimations().length;
+    }""") == 1
+    page.mouse.click(4, 220)
+    expect(items).to_be_hidden()
+    expect(panel).to_be_hidden()
+
+    page.emulate_media(reduced_motion="reduce")
+    assert toggle.evaluate("""button => {
+        button.click();
+        return document.getElementById('trainerToolsItems').getAnimations().length;
+    }""") == 0
+    assert gear(page).evaluate("""button => {
+        button.dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 1 }));
+        return document.getElementById('trainerFieldSettings').getAnimations().length;
+    }""") == 0
+    page.mouse.click(4, 220)
+    expect(items).to_be_hidden()
+    expect(panel).to_be_hidden()
+    page.close()
 
 
 def expect_home_surface(home, panel):
@@ -541,7 +716,7 @@ def check_board(context):
 def run():
     with local_server(), sync_playwright() as playwright:
         browser = playwright.chromium.launch()
-        for check in (check_toolbar_alignment, check_home, check_board, check_trainers):
+        for check in (check_toolbar_alignment, check_home, check_board, check_trainers, check_trainer_tools, check_trainer_motion):
             context = browser.new_context(color_scheme="light")
             context.route("https://**/*", lambda route: route.abort())
             check(context)

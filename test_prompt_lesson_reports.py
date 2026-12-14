@@ -10,6 +10,7 @@ from playwright.sync_api import expect, sync_playwright
 
 import test_prompt_rus_board_check as board_fixture
 from test_prompt_b1_student_memory import PETYA, VANYA, new_context
+from test_prompt54_trainer_sync_and_cards import click_trainer_tool
 
 SHOT_DIR = os.environ.get("MATHH_REPORT_SCREENSHOTS")
 
@@ -327,7 +328,7 @@ def check_other_end_routes(browser):
     start(notes)
     notes.evaluate("NotesStore.startNew()")
     notes.clock.set_fixed_time(now + timedelta(seconds=11))
-    notes.locator("#lnBtn").click()
+    click_trainer_tool(notes, "#lnBtn")
     notes.locator('#lnPop [data-act="end"]').click()
     expect(notes.get_by_role("button", name="Заполнить отчёт")).to_be_visible()
     assert notes.evaluate("StudentMemory.current().id") == VANYA

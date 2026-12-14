@@ -160,6 +160,7 @@
     document.head.append(sheet);
     var settings = document.createElement('script');
     settings.src = settingsUrl;
+    settings.setAttribute('data-trainer-tools', '');
     var mounted = new Promise(function (done) {
       window.addEventListener('mathh:field-settings-mounted', done, {once:true});
       settings.onerror = done;
@@ -174,7 +175,7 @@
       }
       var fallback = setTimeout(function () {
         reveal();
-        pending.textContent = '#themeToggle.theme-toggle:not(.field-settings-trigger){visibility:hidden}';
+        pending.textContent = '#themeToggle.theme-toggle:not(.field-settings-trigger,.field-settings-menu-trigger){visibility:hidden}';
       }, 1500);
       Promise.all([styled, mounted.then(function () { return window.MathhThemeProfile?.firstAppearance; })])
         .then(function () { clearTimeout(fallback); reveal(); pending.remove(); });

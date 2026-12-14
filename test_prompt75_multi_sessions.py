@@ -100,7 +100,7 @@ def open_panel(page):
         if not page.locator(".ts-share-btn").first.is_visible() and page.locator("#lgMenuToggle").count():
             page.click("#lgMenuToggle")
             page.wait_for_timeout(250)
-        page.click(".ts-share-btn")
+        t54.click_trainer_tool(page, ".ts-share-btn")
     page.wait_for_timeout(450)   # опрос вкладок (250 мс) + отрисовка
 
 

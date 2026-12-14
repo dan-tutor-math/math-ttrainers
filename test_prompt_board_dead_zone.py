@@ -13,6 +13,7 @@ import sys
 from playwright.sync_api import sync_playwright
 
 import test_prompt66_board_live_tasks as T
+from test_prompt54_trainer_sync_and_cards import click_trainer_tool
 
 EXE = '/opt/pw-browsers/chromium-1194/chrome-linux/chrome'
 
@@ -35,7 +36,7 @@ def run():
         pg.wait_for_timeout(1200)
         pg.click('.mode-card.random')
         pg.wait_for_timeout(600)
-        pg.click('#boardVisibilityToggle')
+        click_trainer_tool(pg, '#boardVisibilityToggle', dismiss_menu=True)
         pg.wait_for_timeout(500)
         r = pg.evaluate("""()=>{const r=document.getElementById('exampleHistoryToggle').getBoundingClientRect();
             return {l:r.left,r:r.right,t:r.top,h:r.height,b:r.bottom}}""")

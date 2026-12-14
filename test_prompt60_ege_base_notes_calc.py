@@ -55,7 +55,7 @@ def center(page, sel):
 
 
 def board_on(page):
-    page.click("#boardVisibilityToggle")
+    t54.click_trainer_tool(page, "#boardVisibilityToggle", dismiss_menu=True)
     page.wait_for_function("() => document.documentElement.getAttribute('data-board') === 'on'")
     page.wait_for_timeout(200)
 

@@ -466,8 +466,6 @@
       .ln-btn .ln-count{position:absolute;right:-5px;top:-5px;min-width:18px;height:18px;padding:0 4px;border-radius:9px;background:var(--teacher,#ff3b30);
         color:#fff;font:700 11px/18px system-ui,-apple-system,sans-serif;text-align:center;display:none;}
       .ln-btn.has .ln-count{display:block}
-      .ln-btn.pulse{animation:lnPulse .7s ease}
-      @keyframes lnPulse{0%{transform:scale(1)}35%{transform:scale(1.18)}100%{transform:scale(1)}}
       .ln-pop{position:fixed;top:64px;right:16px;width:300px;max-width:calc(100vw - 32px);z-index:400;display:none;
         background:#fff;
         border:1px solid var(--glass-border);border-radius:18px;box-shadow:var(--shadow);padding:14px;color:var(--ink);font-size:14px;}
@@ -485,9 +483,12 @@
       .ln-pop .ln-row{display:flex;gap:6px}
       .ln-pop .ln-row button.ln-act{flex:1;text-align:center;font-size:12.5px}
       .ln-pop .ln-last{margin-top:10px;font-size:12px;color:var(--muted,#6b7280);line-height:1.35}
-      .ln-toast{position:fixed;top:64px;right:112px;z-index:270;background:var(--ink);color:#fff;border-radius:12px;padding:8px 12px;
-        font:600 13px/1.2 system-ui,-apple-system,sans-serif;box-shadow:var(--shadow);opacity:0;transform:translateY(-6px);transition:opacity .2s, transform .2s;pointer-events:none}
-      .ln-toast.on{opacity:1;transform:none}
+      .ln-toast{position:fixed;z-index:410;display:grid;place-items:center;box-sizing:border-box;width:17px;height:17px;
+        background:var(--lesson-action-bg,var(--ink,#004c99));color:#fff;border-radius:4px;
+        font:750 11px/1 var(--font-ui,system-ui,sans-serif);box-shadow:var(--shadow);opacity:0;
+        transform:translate(-50%,-50%);pointer-events:none}
+      .ln-toast.on{opacity:1}
+      .ln-toast-status{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
       html.ts-follower .ln-btn, html.ts-follower .ln-pop{display:none!important}
     `;
     document.head.appendChild(st);
@@ -510,9 +511,10 @@
       </div>
       <div class="ln-last"></div>`;
     const toast = document.createElement('div');
-    toast.className = 'ln-toast'; toast.textContent = '＋ страница в конспекте';
+    toast.className = 'ln-toast';
+    toast.innerHTML = '<span aria-hidden="true">+1</span><span class="ln-toast-status" role="status"></span>';
     document.body.appendChild(btn); document.body.appendChild(pop); document.body.appendChild(toast);
-    ui = { btn, pop, toast, sess: pop.querySelector('.ln-sess'), meta: pop.querySelector('.ln-meta'), note: pop.querySelector('.ln-note'), last: pop.querySelector('.ln-last') };
+    ui = { btn, pop, toast, status: toast.querySelector('.ln-toast-status'), sess: pop.querySelector('.ln-sess'), meta: pop.querySelector('.ln-meta'), note: pop.querySelector('.ln-note'), last: pop.querySelector('.ln-last') };
     btn.addEventListener('click', (e) => { e.stopPropagation(); pop.classList.toggle('open'); if (pop.classList.contains('open')) refreshUI(); });
     document.addEventListener('pointerdown', (e) => { if (!pop.contains(e.target) && e.target !== btn && !btn.contains(e.target)) pop.classList.remove('open'); }, true);
     pop.addEventListener('click', async (e) => {
@@ -575,13 +577,47 @@
     refreshing = false;
     if (refreshAgain) { refreshAgain = false; refreshUI(); }
   }
-  let toastTimer = null;
+  let savedFeedback = Promise.resolve();
   function flashSaved() {
-    if (!ui) return;
-    ui.btn.classList.remove('pulse'); void ui.btn.offsetWidth; ui.btn.classList.add('pulse');
-    ui.toast.classList.add('on');
-    clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => ui.toast.classList.remove('on'), 1600);
+    // Быстрые сохранения показываем по одному, чтобы каждый «+1» успел вернуться.
+    savedFeedback = savedFeedback.then(showSaved, showSaved);
+  }
+
+  async function showSaved() {
+    if (!ui || !isLeader()) return;
+    const { btn, toast, status } = ui;
+    const anchor = document.querySelector('.trainer-tools-toggle') || btn;
+    const rect = anchor.getBoundingClientRect();
+    if (!rect.width || !rect.height) return;
+
+    const move = toast.animate && !matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const dx = -rect.width * 1.35;
+    const dy = rect.height * 1.05;
+    toast.style.left = rect.left + rect.width / 2 + (move ? 0 : dx) + 'px';
+    toast.style.top = rect.top + rect.height / 2 + (move ? 0 : dy) + 'px';
+    status.textContent = 'Страница добавлена в конспект';
+    if (toast.animate) {
+      const start = 'translate(-50%,-50%) scale(.9)';
+      const peak = 'translate(-50%,-50%) translate(' + dx + 'px,' + dy + 'px) scale(1.18)';
+      const ease = 'cubic-bezier(.23,1,.32,1)';
+      const frames = move ? [
+        { offset: 0, transform: start, opacity: 0, easing: ease },
+        { offset: .26, transform: peak, opacity: 1 },
+        { offset: .68, transform: peak, opacity: 1, easing: ease },
+        { offset: 1, transform: start, opacity: 0 }
+      ] : [
+        { offset: 0, opacity: 0 },
+        { offset: .2, opacity: 1 },
+        { offset: .8, opacity: 1 },
+        { offset: 1, opacity: 0 }
+      ];
+      await toast.animate(frames, { duration: 620 }).finished.catch(() => {});
+    } else {
+      toast.classList.add('on');
+      await new Promise(resolve => setTimeout(resolve, 620));
+      toast.classList.remove('on');
+    }
+    status.textContent = '';
   }
   NS.onChange((msg) => { if (msg && (msg.t === 'page-added' || msg.t === 'current' || msg.t === 'session')) refreshUI(); });
 

@@ -31,6 +31,8 @@ import time
 
 from playwright.sync_api import sync_playwright
 
+from test_prompt54_trainer_sync_and_cards import click_trainer_tool
+
 HERE = os.path.dirname(os.path.abspath(__file__))
 PORT = 8984
 BASE = f"http://127.0.0.1:{PORT}"
@@ -165,7 +167,7 @@ def run():
 
             # ── «линия» мышью: вторая точка меняется на месте ──
             if pg.evaluate("document.documentElement.getAttribute('data-board') !== 'on'"):
-                pg.click("#boardVisibilityToggle")
+                click_trainer_tool(pg, "#boardVisibilityToggle", dismiss_menu=True)
             pg.click('.board-tool-btn[data-tool="line"]')
             # свободное поле фона ищем честно: точка должна приходиться на сам холст
             free = pg.evaluate("""() => {

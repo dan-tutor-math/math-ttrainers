@@ -124,13 +124,12 @@ def layout_sig(target):
             return [Math.round(b.left), Math.round(b.top), Math.round(b.width), Math.round(b.height)]; };
         return { cw: document.documentElement.clientWidth, ih: innerHeight,
                  h1: r('.wrap h1'), sheet: r('#workZone') || r('.sheet') || r('.panel'),
-                 share: r('.ts-share-btn'), board: r('#boardVisibilityToggle'),
                  next: r('#examNextBtn') };
     }""")
 
 
 def board_on(page):
-    page.click("#boardVisibilityToggle")
+    t54.click_trainer_tool(page, "#boardVisibilityToggle", dismiss_menu=True)
     page.wait_for_function("() => document.documentElement.getAttribute('data-board') === 'on'")
     page.wait_for_timeout(200)
 
@@ -166,7 +165,7 @@ def part_a_to_e(browser):
         t_sig, s_sig = layout_sig(teacher), layout_sig(f)
     check("A: ширина и высота вёрстки как у учителя", (t_sig["cw"], t_sig["ih"]) == (s_sig["cw"], s_sig["ih"]),
           f"{t_sig['cw']}x{t_sig['ih']} / {s_sig['cw']}x{s_sig['ih']}")
-    for k in ("h1", "sheet", "share", "board", "next"):
+    for k in ("h1", "sheet", "next"):
         check(f"A: «{k}» на том же месте, что у учителя", t_sig[k] == s_sig[k] and t_sig[k] is not None,
               f"{t_sig[k]} / {s_sig[k]}")
     scale = student.evaluate("() => window.__stageScale")
@@ -341,7 +340,7 @@ def part_a_to_e(browser):
         check("F: в панели ученика — «Выйти из сессии»", lv.is_visible() and "Выйти" in lv.inner_text())
 
     # учительская панель кнопки выхода не показывает
-    teacher.click(".ts-share-btn")
+    t54.click_trainer_tool(teacher, ".ts-share-btn")
     check("H: у учителя кнопки «Выйти из сессии» нет", not teacher.locator("#tsLeave").is_visible())
     ctx.close()
     return code
@@ -364,7 +363,7 @@ def part_g_h(browser):
     student = participant(ctx, "S2", 1024, 700)
     student.goto(f"{BASE}/addition.html")
     t54.wait_code(student)
-    student.click(".ts-share-btn")
+    t54.click_trainer_tool(student, ".ts-share-btn")
     student.fill("#tsJoinInput", code)
     student.click("#tsJoin")
     try:

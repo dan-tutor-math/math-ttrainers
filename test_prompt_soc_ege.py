@@ -132,7 +132,7 @@ def main():
         page.click('#answerArea .check-btn')
         assert page.locator('#boardToolbar').count()==1
         if page.evaluate('document.documentElement.dataset.board!=="on"'):
-            page.locator('#boardVisibilityToggle').click()
+            t54.click_trainer_tool(page, '#boardVisibilityToggle', dismiss_menu=True)
         canvas = page.locator('#boardCanvas')
         canvas.wait_for(state='visible')
         page.mouse.move(20,400)
@@ -160,7 +160,7 @@ def main():
             page.set_viewport_size({'width':width,'height':1000})
             for theme in ('light','dark'):
                 if page.evaluate('document.documentElement.dataset.board==="on"'):
-                    page.locator('#boardVisibilityToggle').click()
+                    t54.click_trainer_tool(page, '#boardVisibilityToggle', dismiss_menu=True)
                 page.evaluate('t=>document.documentElement.dataset.theme=t',theme)
                 # Длинные таблицы всех соответствий проверяются в реальной разметке.
                 for n in (1,3,6,9,13,15):
