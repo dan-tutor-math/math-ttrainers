@@ -70,7 +70,8 @@ body.bp-pairing .bp-list,body.bp-pairing .bp-frame-wrap{display:none!important;}
 .bp-pair-msg{font-size:13.5px;min-height:1.4em;}
 .bp-boards{display:flex;flex-direction:column;gap:10px;margin-bottom:10px;}
 .bp-board-select{width:100%;min-height:44px;background:var(--card);border:1px solid var(--glass-border);border-radius:11px;padding:8px 12px;color:var(--pencil);font:650 15px var(--font-ui);text-overflow:ellipsis;}
-.bp-board-select:focus-visible,.bp-boards a:focus-visible{outline:2px solid var(--mathh-accent-text,var(--ink));outline-offset:2px;}
+.bp-boards .bp-btn{min-height:48px;font-size:16px;}
+.bp-boards :focus-visible{outline:2px solid var(--mathh-accent-text,var(--ink));outline-offset:2px;}
 .bp-pair-msg.bad{color:var(--bad);}
 .bp-btn{border:none;border-radius:12px;padding:12px 18px;font-size:14px;font-weight:700;background:var(--ink);color:#fff;cursor:pointer;}
 .bp-btn:disabled{opacity:.6;cursor:default;}
@@ -125,6 +126,7 @@ body.bp-desktop .bp-frame-resize{display:block;}
   <div class="bp-boards" id="bpBoardsWrap" style="display:none">
     <h1 id="bpBoardsTitle">Куда отправлять задания</h1>
     <select class="bp-board-select" id="bpBoards" aria-labelledby="bpBoardsTitle"></select>
+    <button class="bp-btn" id="bpPairBack" style="display:none">Вернуться к тренажёрам</button>
     <a class="bp-link" id="bpOpenBoard" target="_blank" rel="noopener" hidden>Открыть доску</a>
   </div>
   <h1 id="bpPairTitle">Подключение к доске</h1>
@@ -136,7 +138,6 @@ body.bp-desktop .bp-frame-resize{display:block;}
   </div>
   <button class="bp-btn" id="bpPairBtn">Подключить</button>
   <div class="bp-pair-msg" id="bpPairMsg"></div>
-  <button class="bp-link" id="bpPairBack" style="display:none">Вернуться к тренажёрам</button>
 </div>
 
 <div class="bp-bank" id="bpBank">

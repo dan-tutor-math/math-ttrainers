@@ -64,11 +64,25 @@ def select_board(panel, name):
     expect(panel.locator("#bpStatusText")).to_contain_text(f"Подключено к доске «{name}»")
 
 
+def return_to_bank(panel, name, shot):
+    back = panel.get_by_role("button", name="Вернуться к тренажёрам")
+    expect(back).to_be_in_viewport(ratio=1)
+    board = panel.locator("#bpBoards").bounding_box()
+    button = back.bounding_box()
+    assert 0 <= button["y"] - board["y"] - board["height"] <= 12
+    assert abs(button["width"] - board["width"]) < 1 and button["height"] >= 48
+    screenshot(panel, shot, panel.locator("#bpBoardsWrap"))
+    back.click()
+    expect(panel.locator("#bpSearch")).to_be_visible()
+    expect(panel.locator("#bpSwitch")).to_contain_text(name)
+
+
 def remote_panel(board, context, name):
     qr = board.evaluate("() => boardLinkPanelUrl(boardLink.code)")
     phone = context.new_page()
     watch(phone, name)
     phone.goto(f"{BASE}/boards-panel.html#{urlsplit(qr).fragment}")
+    expect(phone.locator("#bpPairBack")).to_be_hidden()
     expect(phone.locator("#bpCode")).to_have_value(board.locator("#linkCode").inner_text())
     phone.fill("#bpName", name)
     phone.click("#bpPairBtn")
@@ -111,6 +125,7 @@ def run(browser, mobile_browser):
         wide.click("#bpOpenBoard")
     opened.value.wait_for_url("**/boards.html#board=bB")
     opened.value.close()
+    return_to_bank(wide, "Геометрия", "return-desktop")
     send(wide)
     assert count(a) == 1 and count(b) == 1
     wide.reload()
@@ -141,7 +156,7 @@ def run(browser, mobile_browser):
     assert "Геометрия" not in str(approvals[1])
     a.click("#linkModalClose")
     select_board(phone, "Геометрия")
-    phone.locator("#bpPairBack").click()
+    return_to_bank(phone, "Геометрия", "return-phone")
     send(phone)
     assert count(a) == 1 and count(b) == 2
     open_picker(phone)
@@ -154,7 +169,7 @@ def run(browser, mobile_browser):
       const profile = window.MathhThemeProfile;
       const previous = profile.get;
       profile.get = scope => scope === 'board' ? {...previous(scope), accent: window.__panelTestAccent} : previous(scope);
-      window.__panelTestAccent = {id:'custom', color:'#a57ee9'};
+      window.__panelTestAccent = {id:'rus', color:MathhAccent.colors.rus};
       boardLink.stateChanged();
     }""")
     expect(phone.locator("html")).to_have_attribute("data-theme", "dark")
@@ -162,6 +177,8 @@ def run(browser, mobile_browser):
     dark_paper = phone.locator(".mathh-options").evaluate("el => getComputedStyle(el).background")
     assert original_paper != dark_paper
     old_accent = phone.locator(".mathh-options").evaluate("el => getComputedStyle(el).getPropertyValue('--ms-line')")
+    back = phone.locator("#bpPairBack")
+    old_fill = back.evaluate("el => getComputedStyle(el).backgroundColor")
     b.evaluate("""() => {
       window.__panelTestAccent = {id:'custom', color:'#64c09b'};
       boardLink.stateChanged();
@@ -171,11 +188,13 @@ def run(browser, mobile_browser):
         arg=old_accent,
     )
     expect(phone.get_by_role("listbox")).to_be_visible()
+    expect(back).not_to_have_css("background-color", old_fill)
     expect(phone.locator("#bpToast")).not_to_have_class("bp-toast show")
     screenshot(phone, "04-all-boards-phone")
     print("[OK] QR в другом профиле: обычное и расширенное подтверждение, список и доставка")
 
     phone.keyboard.press("Escape")
+    screenshot(phone, "return-dark", phone.locator("#bpBoardsWrap"))
     code = phone.locator("#bpCode")
     code.fill("")
     code.press_sequentially("чнй")
