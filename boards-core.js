@@ -3440,12 +3440,63 @@ try {
     if (['full','unit','off'].includes(v.planeLabels)) curPlaneLabels = v.planeLabels;
   }
 } catch (e) {}
-let curOpacity = false;    // «Полупрозрачность» — общий тумблер для любого инструмента рисования
+let curOpacity = false;
 const SEMI_OPACITY = 0.45; // сама степень прозрачности при включённом тумблере
 let radiusSetting = null;   // «заданный радиус» циркуля; null = определять кликом
 let curFontSize = 22;       // текущий размер шрифта инструмента «Текст» (в мировых единицах, как ширина линии)
 let curBold = false, curItalic = false, curUnderline = false, curStrike = false; // форматирование по умолчанию для следующего текста
 let curBgTok = null;        // цвет фона по умолчанию для следующего текста (null — без фона)
+
+// Настройки инструмента принадлежат браузеру и не меняют содержимое доски.
+const BOARD_TOOL_PREFS_KEY = 'boardsToolPrefs';
+let boardToolPrefs = {};
+let boardToolPrefsSource;
+function readBoardToolPrefs(){
+  try {
+    const raw = localStorage.getItem(BOARD_TOOL_PREFS_KEY);
+    if (raw !== boardToolPrefsSource){
+      const saved = JSON.parse(raw || '{}');
+      if (saved && typeof saved === 'object' && !Array.isArray(saved)) boardToolPrefs = saved;
+      boardToolPrefsSource = raw;
+    }
+  } catch (e) {}
+  return boardToolPrefs;
+}
+function saveBoardToolPrefs(name, patch){
+  const prefs = readBoardToolPrefs();
+  prefs[name] = { ...prefs[name], ...patch };
+  try {
+    const raw = JSON.stringify(prefs);
+    localStorage.setItem(BOARD_TOOL_PREFS_KEY, raw);
+    boardToolPrefsSource = raw;
+  } catch (e) {}
+}
+const legacyAxisPrefs = { cells: curAxisCells, nums: curAxisNums };
+function restoreBoardToolPrefs(name){
+  const p = readBoardToolPrefs()[name] || {};
+  curColorTok = typeof p.color === 'string' && p.color ? p.color : '--pencil';
+  curWidth = clamp(Math.round(+p.width) || 2, 1, 20);
+  curDash = !!p.dash;
+  curFill = !!p.fill;
+  curSnap = p.snap ?? (name !== 'pen');
+  curOpacity = !!p.opacity;
+  curArrowEnd = !!p.arrowEnd;
+  curArrowBoth = !!p.arrowBoth;
+  radiusSetting = typeof p.radius === 'number' && p.radius > 0 ? p.radius : null;
+  if (name === 'axis' || name === 'plane'){
+    curAxisCells = clamp(Math.round(+p.cells) || legacyAxisPrefs.cells, 1, AXIS_MAX_CELLS);
+    curAxisNums = p.nums ?? legacyAxisPrefs.nums;
+  }
+}
+const savedTextTool = readBoardToolPrefs().text || {};
+curFontSize = clamp(Math.round(+savedTextTool.fontSize) || 22, 8, 96);
+curBold = !!savedTextTool.bold;
+curItalic = !!savedTextTool.italic;
+curUnderline = !!savedTextTool.underline;
+curStrike = !!savedTextTool.strike;
+curBgTok = typeof savedTextTool.bg === 'string' ? savedTextTool.bg : null;
+if (['full','unit','off'].includes(boardToolPrefs.plane?.labels)) curPlaneLabels = boardToolPrefs.plane.labels;
+restoreBoardToolPrefs(tool);
 
 let selectedId = null;
 let multiSelectIds = [];     // групповое выделение рамкой (marquee) или по общему groupId
@@ -3760,6 +3811,7 @@ function openBoardReady(b, id, accountView, request){
   // «Вид и вкладки»: недописанный вид прошлой доски — дописать сейчас, пока
   // B не стала другой доской
   flushPendingView();
+  if (typeof bxCancelTablePreview === 'function') bxCancelTablePreview();
   boardContact = finishedContactId = null;
   viewReady = false;   // «Вставка и вид доски»: пока вид не восстановлен, камера чужая
   trackFirstCloudLoad(b);
@@ -3887,6 +3939,7 @@ function openBoardReady(b, id, accountView, request){
     if (typeof deckFlushEarlyGo === 'function') deckFlushEarlyGo();   // листнули до этого кадра
     updateZoomLabel();
     updateSettingsUI();
+    syncDrawingToolPrefsUI();
     renderSwatches();
     scheduleRedraw();
     // если у справочной панели сохранена открытая вкладка «Текст» →
@@ -3902,6 +3955,7 @@ function backToList(){
   rememberView(true);
   clearTimeout(viewSaveTimer); viewSaveTimer = null;
   boardActive = false;
+  if (typeof bxCancelTablePreview === 'function') bxCancelTablePreview();
   window.MathhThemeProfile?.setBoard(null);
   updateBoardTab();
   linkFollowBoard();
@@ -4019,8 +4073,8 @@ function updateZoomLabel(){
   if (typeof syncZoomPop === 'function') syncZoomPop();
 }
 
-function maybeSnap(p){
-  if (!curSnap || !B) return p;
+function maybeSnap(p, enabled = curSnap){
+  if (!enabled || !B) return p;
   const c = B.cellSize;
   return { x: Math.round(p.x / c) * c, y: Math.round(p.y / c) * c };
 }
@@ -5201,7 +5255,11 @@ function getHandles(obj){
 }
 function applyHandle(obj, role, pt){
   const rawPt = pt;
-  pt = maybeSnap(pt);
+  const name = obj.axis ? (obj.axis.label ? 'plane' : 'axis') : obj.pivot ? 'pivot' : obj.type;
+  // «Рука» и «Выделение» используют привязку того инструмента, которым правят фигуру.
+  const snap = name === 'table' && B.kind !== 'deck' ? bxTableSnap()
+    : name === tool ? curSnap : (boardToolPrefs[name]?.snap ?? curSnap);
+  pt = maybeSnap(pt, snap);
   if ((obj.fig || obj.solid) && typeof figApplyHandle === 'function' && figApplyHandle(obj, role, pt, rawPt)) return;   // Промпт №17
   if (typeof bxApplyHandle === 'function' && bxApplyHandle(obj, role, pt, rawPt)) return;   // Промпт №97
   // Промпт №69: прямая с закреплённым центром. Центр переносит прямую
@@ -5524,6 +5582,7 @@ function renderOverlay(c, camv, renderDpr){
   c.save();
   c.setTransform(renderDpr,0,0,renderDpr,0,0);
   drawDraftPreview(c, camv);
+  if (typeof bxDrawTablePreview === 'function') bxDrawTablePreview(c, camv);
   // рамку выделения редактируемого текста тоже прячем: она старого размера
   // и с ручками, а у поля ввода свои рамка и ручки ширины
   if (selectedId && selectedId !== editingId){
@@ -5812,6 +5871,16 @@ function newBase(type){
     else if (curArrowEnd){ obj.arrowEnd = true; }
   }
   return obj;
+}
+function newPenStroke(point){
+  const stroke = { id: uid(), type: 'pen', color: curColorTok, width: curWidth, dash: curDash, points: [maybeSnap(point)] };
+  if (curOpacity) stroke.opacity = SEMI_OPACITY;
+  return stroke;
+}
+function appendPenPoint(stroke, point){
+  const p = maybeSnap(point);
+  const last = stroke.points.at(-1);
+  if (!curSnap || p.x !== last.x || p.y !== last.y) stroke.points.push(p);
 }
 function bumpColorUsage(tok){
   // Промпт №69: палитра — это сохранённые человеком ячейки, а не «недавние».
@@ -6123,6 +6192,7 @@ function finishPoly(){
   commitObject(obj); enterEditLock(obj, 'poly');
 }
 canvas.addEventListener('dblclick', (e) => {
+  if (typeof bxTablePreview !== 'undefined' && bxTablePreview) return;
   if (tool === 'poly' && polyState){
     if (polyState.pts.length) polyState.pts.pop();
     finishPoly();
@@ -6163,6 +6233,7 @@ canvas.addEventListener('dblclick', (e) => {
 });
 
 function cancelDrafts(){
+  if (typeof bxCancelTablePreview === 'function') bxCancelTablePreview();
   // Escape и смена инструмента посреди маха ластика: ничего не применяем
   cancelEraseGesture();
   if (dragMode === 'erase') dragMode = null;
@@ -6724,6 +6795,14 @@ canvas.addEventListener('pointerdown', (e) => {
     camStart={x:cam.x,y:cam.y}; canvas.style.cursor='grabbing'; return;
   }
 
+  if (typeof bxTablePreview !== 'undefined' && bxTablePreview){
+    if (!bxStartTablePreviewDrag(e, pt)){
+      dragMode = 'pan'; panStart = { x: e.clientX, y: e.clientY };
+      camStart = { x: cam.x, y: cam.y }; canvas.style.cursor = 'grabbing';
+    }
+    return;
+  }
+
   // ── кнопка «Переместить» из расширенного меню: следующий клик где угодно
   // тащит уже выделенный объект/группу, даже если курсор не попадает точно в фигуру
   if (pendingMoveArmed){
@@ -6924,8 +7003,7 @@ canvas.addEventListener('pointerdown', (e) => {
 
   if (tool === 'pen'){
     pushUndo({ ids: [] });   // штрих только добавляется
-    penStroke = { id: uid(), type:'pen', color:curColorTok, width:curWidth, dash:curDash, points:[pt] };
-    if (curOpacity) penStroke.opacity = SEMI_OPACITY;
+    penStroke = newPenStroke(pt);
     return;
   }
   if (tool === 'eraser'){
@@ -6955,6 +7033,7 @@ canvas.addEventListener('pointermove', (e) => {
     clampCam();
     requestFrame(); rememberView(); return;
   }
+  if (typeof bxMoveTablePreviewDrag === 'function' && bxMoveTablePreviewDrag(e, pt)) return;
   if (dragMode === 'erase'){
     // весь отрезок пути от прошлого события до этого: ластик ведут быстро,
     // и точками между событиями штрих перескакивался бы
@@ -7005,7 +7084,7 @@ canvas.addEventListener('pointermove', (e) => {
     const evs = e.getCoalescedEvents ? e.getCoalescedEvents() : [e];
     evs.forEach(ev => {
       const r = canvas.getBoundingClientRect();
-      penStroke.points.push(screenToWorld(ev.clientX-r.left, ev.clientY-r.top));
+      appendPenPoint(penStroke, screenToWorld(ev.clientX-r.left, ev.clientY-r.top));
     });
     // живой штрих — на живом слое поверх кеша; доска не менялась
     requestFrame(); return;
@@ -7031,6 +7110,7 @@ canvas.addEventListener('pointerup', e => {
 });
 function finishBoardGesture(e){
   if (!boardActive) return;
+  if (typeof bxEndTablePreviewDrag === 'function' && bxEndTablePreviewDrag(e)) return;
   // «Прямая»: одно движение — зажал (первая точка уже легла в draft через
   // shapeClick при pointerdown), потянул (превью уже рисуется), отпустил —
   // вторая точка берётся прямо отсюда, без второго отдельного клика.
@@ -7068,6 +7148,10 @@ function finishBoardGesture(e){
   if (dragMode === 'handle' && taskWidthPreview.has(dragObjId)) finishTaskWidthDrag(dragObjId);
   // растянули задание за угол — это и есть выбранный масштаб для следующих
   if (dragMode === 'handle' && /^(se|sw|ne|nw)$/.test(dragHandleRole || '')) noteTaskScale(taskObjById(dragObjId));
+  if (dragMode === 'handle' && typeof bxRememberTable === 'function'){
+    const obj = B.objects.find(o => o.id === dragObjId);
+    if (obj?.type === 'table' && B.kind !== 'deck') bxRememberTable(obj);
+  }
   if (dragMode === 'move' || dragMode === 'handle' || dragMode === 'multimove'){ saveDB(); }
   if (dragMode === 'pan') updateCursor(); // вернуть «раскрытую руку» или курсор текущего инструмента
   // щелчок (без протяжки) по объекту в «Выделении» — выделить его, а не
@@ -7129,6 +7213,7 @@ function finishBoardGesture(e){
 canvas.addEventListener('pointercancel', e => {
   if (boardContact?.pointerId === e.pointerId) boardContact = null;
   if (finishedContactId === e.pointerId) finishedContactId = null;
+  if (typeof bxEndTablePreviewDrag === 'function' && bxEndTablePreviewDrag(e)) return;
   if (shapeDrag){ shapeDrag = null; scheduleRedraw(); }
   if (dragMode==='pan') updateCursor();
   if (dragMode==='marquee'){ marqueeStart=null; marqueeCur=null; }
@@ -7351,6 +7436,18 @@ optbar.addEventListener('mousedown', (e) => { if (e.target.closest('button')) e.
 const extraTools = document.getElementById('bdExtraTools');
 const extraToolsToggle = document.getElementById('bdExtraToolsToggle');
 const lineAxisTool = document.getElementById('lineAxisTool');
+function syncDrawingToolPrefsUI(){
+  document.getElementById('widthVal').textContent = curWidth;
+  document.getElementById('fontSizeVal').textContent = curFontSize;
+  document.getElementById('bdRadiusInput').value = radiusSetting ?? '';
+  const toggles = { toggleDash: curDash, toggleFill: curFill, toggleSnap: curSnap,
+    toggleOpacity: curOpacity, toggleArrowEnd: curArrowEnd, toggleArrowBoth: curArrowBoth };
+  for (const [id, on] of Object.entries(toggles)){
+    const btn = document.getElementById(id);
+    btn.classList.toggle('on', on);
+    btn.setAttribute('aria-pressed', String(on));
+  }
+}
 const TOOLS_WITH_OPTS = ['pen','line','axis','plane','pivot','curve','quad','poly','ellipse','circle','angle','text'];
 
 function layoutExtraTools(){
@@ -7386,14 +7483,7 @@ document.getElementById('bdInsertTable').addEventListener('click', () => {
   if (!B || !boardActive || !mayDraw()) return;
   lastActiveSurface = 'board';
   if (B.kind === 'deck'){ deckInsertAt('table'); return; }
-  const area = visibleBoardRect();
-  const width = Math.min(600, area.w - 16 / cam.zoom);
-  const cell = B.cellSize || 24;
-  const gridWidth = Math.floor(width / (3 * cell)) * 3 * cell;
-  const tableWidth = curSnap && gridWidth ? gridWidth : width;
-  const rowHeight = curSnap ? Math.max(1, Math.round(56 / cell)) * cell : 56;
-  const origin = maybeSnap({ x: area.x + (area.w - tableWidth) / 2, y: area.y + (area.h - 3 * rowHeight) / 2 });
-  bxInsert('table', { x: origin.x + tableWidth / 2, y: origin.y + 1.5 * rowHeight }, tableWidth, rowHeight);
+  bxStartTablePreview();
 });
 document.querySelectorAll('.bd-tool[data-tool]').forEach(btn => {
   btn.addEventListener('click', () => {
@@ -7419,15 +7509,17 @@ document.querySelectorAll('.bd-tool[data-tool]').forEach(btn => {
     } else if (tool === 'poly' && btn.dataset.tool === 'poly' && rfPolyState && rfPolyState.pts.length >= 3){
       rfFinishPoly();
     }
+    if (textEditSession) confirmTextEditor(); // Подтверждаем с настройками текста до смены инструмента.
     tool = btn.dataset.tool;
+    // «Рука» и «Выделение» не рисуют, но из них можно вставить готовую фигуру.
+    if (TOOLS_WITH_OPTS.includes(tool)) restoreBoardToolPrefs(tool);
     cancelDrafts(); // уже снимает editLock/черновики доски
     rfCancelDrafts(); // и черновики заметок — оба холста используют один и тот же инструмент
     if (tool !== 'select' && tool !== 'hand'){ selectedId = null; multiSelectIds = []; rfSelectedId = null; rfMultiSelectIds = []; }
     updateContextMenu(); // синхронно, не дожидаясь кадра — иначе меню на миг перехватывает клик по холсту под ним
     document.querySelectorAll('.bd-tool[data-tool]').forEach(b=>b.classList.toggle('active', b===btn));
-    if (textEditSession) confirmTextEditor(); // смена инструмента во время редактирования текста — подтверждаем, как и при клике мимо (уже восстановит панель через closeTextEditToolbar)
     applyOptbarForTool();
-    updateCursor();
+    renderSwatches();
     rfUpdateCursor();
   });
 });
@@ -7450,8 +7542,6 @@ function applyOptbarForTool(){
   extraToolsToggle.classList.toggle('active', axisTool);
   // Промпт №69: паттерны — только у «Ручки»
   document.getElementById('bdPatterns').classList.toggle('open', tool === 'pen');
-  layoutOptbar();
-  layoutRefPanel();
   document.getElementById('bdRadiusField').style.display = (tool==='circle') ? 'flex' : 'none';
   const arrowDisplay = (tool==='line') ? 'flex' : 'none';
   document.getElementById('toggleArrowEnd').style.display = arrowDisplay;
@@ -7466,7 +7556,9 @@ function applyOptbarForTool(){
   document.querySelector('.bd-width').style.display = isTextTool ? 'none' : 'flex';
   document.getElementById('toggleDash').style.display = isTextTool ? 'none' : '';
   document.getElementById('toggleFill').style.display = isTextTool || ['pen','line','pivot','axis','plane'].includes(tool) ? 'none' : '';
-  document.getElementById('toggleSnap').style.display = tool === 'pen' ? 'none' : '';
+  syncDrawingToolPrefsUI();
+  layoutOptbar();
+  layoutRefPanel();
 }
 // состояние доп. панели ПОКА АКТИВНА сессия редактирования текста — полная
 // панель форматирования (f(x), Ж/К/Ч/З, Aa+размер, цвет текста/фона,
@@ -7492,11 +7584,13 @@ function openTextEditToolbar(){
   document.getElementById('fontSizeVal').textContent = (textEditSession && textEditSession.fontSize) || curFontSize;
   layoutOptbar();
   layoutRefPanel();
+  renderSwatches();
   renderBgSwatches();
   updateTextFmtButtons();
 }
 function closeTextEditToolbar(){
   applyOptbarForTool();
+  renderSwatches();
 }
 
 /* ── Промпт №22: режимы «Выделения» на панели ── */
@@ -11548,8 +11642,7 @@ refDrawCanvas.addEventListener('pointerdown', (e) => {
 
   if (tool === 'pen'){
     rfPushUndo();
-    rfPenStroke = { id: uid(), type:'pen', color:curColorTok, width:curWidth, dash:curDash, points:[pt] };
-    if (curOpacity) rfPenStroke.opacity = SEMI_OPACITY;
+    rfPenStroke = newPenStroke(pt);
     return;
   }
   if (tool === 'eraser'){
@@ -11602,7 +11695,7 @@ refDrawCanvas.addEventListener('pointermove', (e) => {
     const evs = e.getCoalescedEvents ? e.getCoalescedEvents() : [e];
     evs.forEach(ev => {
       const r = refDrawCanvas.getBoundingClientRect();
-      rfPenStroke.points.push(rfScreenToWorld(ev.clientX-r.left, ev.clientY-r.top));
+      appendPenPoint(rfPenStroke, rfScreenToWorld(ev.clientX-r.left, ev.clientY-r.top));
     });
     rfScheduleRedraw(); return;
   }
@@ -11677,10 +11770,12 @@ refDrawCanvas.addEventListener('wheel', (e) => {
 }, { passive:false });
 
 function renderSwatches(){
+  if (!B) return;
   const wrap = document.getElementById('bdSwatches');
+  const activeColor = textEditSession?.color ?? curColorTok;
   wrap.innerHTML = B.recentColors.map(tok => {
     const bg = resolveColor(tok);
-    return `<button class="bd-swatch${tok===curColorTok?' active':''}" data-tok="${escHtml(tok)}" style="background:${bg}">
+    return `<button class="bd-swatch${tok===activeColor?' active':''}" data-tok="${escHtml(tok)}" style="background:${bg}">
       <span class="bd-swatch-x" data-x="${escHtml(tok)}">×</span>
     </button>`;
   }).join('');
@@ -11689,12 +11784,16 @@ function renderSwatches(){
       if (e.target.closest('.bd-swatch-x')){
         e.stopPropagation();
         B.recentColors = B.recentColors.filter(t=>t!==sw.dataset.tok);
-        if (curColorTok === sw.dataset.tok && B.recentColors.length) curColorTok = B.recentColors[0];
+        if (curColorTok === sw.dataset.tok && B.recentColors.length){
+          curColorTok = B.recentColors[0];
+          saveBoardToolPrefs(tool, { color: curColorTok });
+        }
         saveDB(); renderSwatches();
         return;
       }
-      curColorTok = sw.dataset.tok;
-      if (textEditSession){ textEditSession.color = curColorTok; applyTextEditorLiveStyle(); }
+      if (!textEditSession || tool === 'text') curColorTok = sw.dataset.tok;
+      saveBoardToolPrefs(textEditSession ? 'text' : tool, { color: sw.dataset.tok });
+      if (textEditSession){ textEditSession.color = sw.dataset.tok; applyTextEditorLiveStyle(); }
       renderSwatches();
     });
   });
@@ -11733,8 +11832,9 @@ document.getElementById('bdColorInput').addEventListener('click', (e) => {
 document.getElementById('bdColorInput').addEventListener('input', (e) => {
   if (!B) return;
   const hex = e.target.value;
-  curColorTok = hex;
-  if (textEditSession){ textEditSession.color = curColorTok; applyTextEditorLiveStyle(); }
+  if (!textEditSession || tool === 'text') curColorTok = hex;
+  saveBoardToolPrefs(textEditSession ? 'text' : tool, { color: hex });
+  if (textEditSession){ textEditSession.color = hex; applyTextEditorLiveStyle(); }
   if (colorPickSlot < 0 || colorPickSlot >= B.recentColors.length){
     if (B.recentColors.length >= PALETTE_MAX){ renderSwatches(); return; }
     B.recentColors = B.recentColors.concat([hex]);
@@ -11755,12 +11855,18 @@ document.getElementById('bdColorInput').addEventListener('change', (e) => {
   renderSwatches();
 });
 
-document.getElementById('widthMinus').addEventListener('click', () => { curWidth=clamp(curWidth-1,1,20); document.getElementById('widthVal').textContent=curWidth; renderPatterns(); });
-document.getElementById('widthPlus').addEventListener('click', () => { curWidth=clamp(curWidth+1,1,20); document.getElementById('widthVal').textContent=curWidth; renderPatterns(); });
+function stepDrawingWidth(delta){
+  curWidth = clamp(curWidth + delta, 1, 20);
+  saveBoardToolPrefs(tool, { width: curWidth });
+  document.getElementById('widthVal').textContent = curWidth;
+  renderPatterns();
+}
+document.getElementById('widthMinus').addEventListener('click', () => stepDrawingWidth(-1));
+document.getElementById('widthPlus').addEventListener('click', () => stepDrawingWidth(1));
 
 /* ═══════════════════════════════════════════════════════════════════════
    Промпт №69: ПАТТЕРНЫ РУЧКИ — до пяти сохранённых наборов «цвет +
-   толщина + сплошная/пунктир». Это привычка человека, а не содержимое
+   толщина + линия + прозрачность + привязка». Это привычка человека, а не содержимое
    доски, поэтому лежат в localStorage (как положение дока) и одинаковы на
    всех досках. Цвет хранится так же, как у объектов: именем переменной темы
    или hex, поэтому «чёрный/белый» паттерн перекрашивается вместе с темой.
@@ -11771,11 +11877,16 @@ let penPatterns = [];
 try {
   const raw = JSON.parse(localStorage.getItem(PATTERNS_KEY) || '[]');
   if (Array.isArray(raw)) penPatterns = raw.filter(p => p && p.color).slice(0, PATTERNS_MAX)
-    .map(p => ({ color: String(p.color), width: clamp(Math.round(+p.width || 2), 1, 20), dash: !!p.dash }));
+    .map(p => ({ color: String(p.color), width: clamp(Math.round(+p.width || 2), 1, 20), dash: !!p.dash, opacity: !!p.opacity, snap: !!p.snap }));
 } catch(e){}
 function savePatterns(){ try { localStorage.setItem(PATTERNS_KEY, JSON.stringify(penPatterns)); } catch(e){} }
-function currentPenPattern(){ return { color: curColorTok, width: curWidth, dash: !!curDash }; }
-function samePattern(a, b){ return a && b && String(a.color).toLowerCase() === String(b.color).toLowerCase() && a.width === b.width && !!a.dash === !!b.dash; }
+function currentPenPattern(){
+  return { color: curColorTok, width: curWidth, dash: !!curDash, opacity: !!curOpacity, snap: !!curSnap };
+}
+function samePattern(a, b){
+  return a && b && String(a.color).toLowerCase() === String(b.color).toLowerCase() &&
+    a.width === b.width && !!a.dash === !!b.dash && !!a.opacity === !!b.opacity && !!a.snap === !!b.snap;
+}
 // цифра на кружке должна читаться на любом цвете заливки — берём белую или
 // чёрную по яркости самого цвета
 function contrastInk(color){
@@ -11793,8 +11904,10 @@ function applyPenPattern(pt){
   curColorTok = pt.color;
   curWidth = clamp(pt.width, 1, 20);
   curDash = !!pt.dash;
-  document.getElementById('widthVal').textContent = curWidth;
-  document.getElementById('toggleDash').classList.toggle('on', curDash);
+  curOpacity = !!pt.opacity;
+  curSnap = !!pt.snap;
+  saveBoardToolPrefs('pen', currentPenPattern());
+  syncDrawingToolPrefsUI();
   renderSwatches();   // сама перерисует и паттерны (активный кружок) и курсор пера
 }
 function renderPatterns(){
@@ -11807,7 +11920,8 @@ function renderPatterns(){
     const dot = pt.dash
       ? `<span class="bd-pattern-dot dashed" style="color:${escHtml(c)}"><span class="bd-pattern-num" style="background:${escHtml(c)};color:${ink}">${pt.width}</span></span>`
       : `<span class="bd-pattern-dot" style="background:${escHtml(c)};color:${ink}">${pt.width}</span>`;
-    return `<button class="bd-pattern${samePattern(pt, cur) ? ' active' : ''}" data-i="${i}" title="Толщина ${pt.width}${pt.dash ? ', пунктир' : ''} — нажмите, чтобы рисовать так">${dot}`
+    const details = [pt.dash && 'пунктир', pt.opacity && 'полупрозрачная', pt.snap && 'привязка к клеткам'].filter(Boolean);
+    return `<button class="bd-pattern${samePattern(pt, cur) ? ' active' : ''}" data-i="${i}" title="Толщина ${pt.width}${details.length ? ', ' + details.join(', ') : ''} — нажмите, чтобы рисовать так">${dot}`
       + `<span class="bd-pattern-x" data-x="${i}" title="Удалить паттерн">×</span>`
       + `<span class="bd-pattern-re" data-re="${i}" title="Заменить текущими настройками ручки">↻</span></button>`;
   }).join('');
@@ -11833,6 +11947,7 @@ document.getElementById('bdPatterns').addEventListener('mousedown', (e) => { if 
 function setCurFontSize(v){
   v = clamp(Math.round(v), 8, 96);
   curFontSize = v;
+  saveBoardToolPrefs('text', { fontSize: v });
   document.getElementById('fontSizeVal').textContent = v;
   if (textEditSession){
     textEditSession.fontSize = v;
@@ -11859,21 +11974,25 @@ function updateTextFmtButtons(){
 document.getElementById('bdTextBold').addEventListener('click', () => {
   if (!textEditSession) return;
   textEditSession.bold = curBold = !textEditSession.bold;
+  saveBoardToolPrefs('text', { bold: curBold });
   applyTextEditorLiveStyle(); updateTextFmtButtons();
 });
 document.getElementById('bdTextItalic').addEventListener('click', () => {
   if (!textEditSession) return;
   textEditSession.italic = curItalic = !textEditSession.italic;
+  saveBoardToolPrefs('text', { italic: curItalic });
   applyTextEditorLiveStyle(); updateTextFmtButtons();
 });
 document.getElementById('bdTextUnderline').addEventListener('click', () => {
   if (!textEditSession) return;
   textEditSession.underline = curUnderline = !textEditSession.underline;
+  saveBoardToolPrefs('text', { underline: curUnderline });
   applyTextEditorLiveStyle(); updateTextFmtButtons();
 });
 document.getElementById('bdTextStrike').addEventListener('click', () => {
   if (!textEditSession) return;
   textEditSession.strike = curStrike = !textEditSession.strike;
+  saveBoardToolPrefs('text', { strike: curStrike });
   applyTextEditorLiveStyle(); updateTextFmtButtons();
 });
 // замок текста — как и у закреплённых картинок, защищает ТОЛЬКО от ластика
@@ -11901,6 +12020,7 @@ function renderBgSwatches(){
     sw.addEventListener('click', () => {
       const tok = sw.dataset.tok || null;
       curBgTok = tok;
+      saveBoardToolPrefs('text', { bg: tok });
       if (textEditSession) textEditSession.bg = tok;
       renderBgSwatches();
       applyTextEditorLiveStyle();
@@ -11910,17 +12030,22 @@ function renderBgSwatches(){
 document.getElementById('bdBgColorInput').addEventListener('input', (e) => {
   const hex = e.target.value;
   curBgTok = hex;
+  saveBoardToolPrefs('text', { bg: hex });
   if (textEditSession) textEditSession.bg = hex;
   renderBgSwatches();
   applyTextEditorLiveStyle();
 });
-document.getElementById('toggleDash').addEventListener('click', (e) => { curDash=!curDash; e.currentTarget.classList.toggle('on',curDash); renderPatterns(); });
-document.getElementById('toggleFill').addEventListener('click', (e) => { curFill=!curFill; e.currentTarget.classList.toggle('on',curFill); });
-document.getElementById('toggleSnap').addEventListener('click', (e) => { curSnap=!curSnap; e.currentTarget.classList.toggle('on',curSnap); });
-document.getElementById('toggleSnap').classList.add('on');
-document.getElementById('toggleArrowEnd').addEventListener('click', (e) => { curArrowEnd=!curArrowEnd; e.currentTarget.classList.toggle('on',curArrowEnd); });
-document.getElementById('toggleArrowBoth').addEventListener('click', (e) => { curArrowBoth=!curArrowBoth; e.currentTarget.classList.toggle('on',curArrowBoth); });
-document.getElementById('toggleOpacity').addEventListener('click', (e) => { curOpacity=!curOpacity; e.currentTarget.classList.toggle('on',curOpacity); });
+function toggleToolPref(key, value){
+  saveBoardToolPrefs(tool, { [key]: value });
+  syncDrawingToolPrefsUI();
+  if (tool === 'pen') renderPatterns();
+}
+document.getElementById('toggleDash').addEventListener('click', () => toggleToolPref('dash', curDash = !curDash));
+document.getElementById('toggleFill').addEventListener('click', () => toggleToolPref('fill', curFill = !curFill));
+document.getElementById('toggleSnap').addEventListener('click', () => toggleToolPref('snap', curSnap = !curSnap));
+document.getElementById('toggleArrowEnd').addEventListener('click', () => toggleToolPref('arrowEnd', curArrowEnd = !curArrowEnd));
+document.getElementById('toggleArrowBoth').addEventListener('click', () => toggleToolPref('arrowBoth', curArrowBoth = !curArrowBoth));
+document.getElementById('toggleOpacity').addEventListener('click', () => toggleToolPref('opacity', curOpacity = !curOpacity));
 /* Промпт №81: настройки координатной прямой. Меняют и следующую прямую, и
    ту, что только что начертили (она ещё в «замке редактирования» — ручки
    видны): обычно разметку подбирают, уже глядя на прямую на доске */
@@ -11928,9 +12053,6 @@ function syncAxisOptsUI(){
   document.getElementById('axisCellsVal').textContent = curAxisCells;
   document.getElementById('toggleAxisNums').classList.toggle('on', curAxisNums);
   syncPlaneOptsUI();
-}
-function saveAxisOpts(){
-  try { localStorage.setItem(AXIS_OPTS_KEY, JSON.stringify({ cells: curAxisCells, nums: curAxisNums, planeLabels: curPlaneLabels })); } catch (e) {}
 }
 function planePair(objects){
   if (objects.length !== 2 || !objects[0].groupId || objects[0].groupId !== objects[1].groupId) return [];
@@ -12006,7 +12128,8 @@ function setAxisOpts(cells, nums){
   curAxisNums = !!nums;
   if (tool === 'plane') changePlaneAxes(recentPlaneAxes(), curPlaneLabels, curAxisCells);
   else applyAxisOptsToLocked();
-  syncAxisOptsUI(); saveAxisOpts();
+  syncAxisOptsUI();
+  saveBoardToolPrefs(tool, { cells: curAxisCells, nums: curAxisNums });
 }
 document.getElementById('axisCellsMinus').addEventListener('click', () => setAxisOpts(curAxisCells - 1, curAxisNums));
 document.getElementById('axisCellsPlus').addEventListener('click', () => setAxisOpts(curAxisCells + 1, curAxisNums));
@@ -12015,7 +12138,7 @@ document.getElementById('bdPlaneLabelMode').addEventListener('change', e => {
   const mode = e.target.value;
   if (tool === 'plane'){
     curPlaneLabels = mode;
-    saveAxisOpts();
+    saveBoardToolPrefs('plane', { labels: curPlaneLabels });
     changePlaneAxes(recentPlaneAxes(), mode);
   } else {
     changePlaneAxes(selectedPlaneAxes(), mode);
@@ -12026,6 +12149,7 @@ syncAxisOptsUI();
 document.getElementById('bdRadiusInput').addEventListener('input', (e) => {
   const v = parseFloat(e.target.value);
   radiusSetting = (v>0) ? v : null;
+  saveBoardToolPrefs('circle', { radius: radiusSetting });
 });
 
 /* ── настройки листа ── */
@@ -13388,8 +13512,13 @@ document.addEventListener('keydown', (e) => {
   if (e.key === 'Escape' && extraTools.matches(':popover-open')) return;  // Браузер закрывает меню и возвращает фокус.
   if (e.key === 'Escape' && document.getElementById('imgModalBackdrop').classList.contains('open')){ closeImageModal(); return; }
   if (e.key === 'Escape' && document.getElementById('pdfModalBackdrop').classList.contains('open')){ closePdfModal(); return; }
+  if (e.key === 'Escape' && typeof bxCancelTablePreview === 'function' && bxCancelTablePreview()){
+    e.preventDefault();
+    extraToolsToggle.focus();
+    return;
+  }
   const tag = (document.activeElement && document.activeElement.tagName) || '';
-  if (tag === 'INPUT' || tag === 'TEXTAREA') return;
+  if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
   // №97: в поле правки блока (contenteditable) клавиши — его: Backspace
   // стирает букву, а не выделенный объект; Ctrl+Z — отмена набора
   if (document.activeElement && document.activeElement.isContentEditable) return;

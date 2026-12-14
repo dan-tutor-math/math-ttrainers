@@ -26,6 +26,7 @@
 """
 import contextlib
 import http.client
+import os
 import json
 import subprocess
 import sys
@@ -92,6 +93,15 @@ def open_board(ctx, objects=None, w=1400, h=900, errors=None):
     if errors is not None:
         page.on("pageerror", lambda e: errors.append(str(e)))
     page.route("https://**/*", lambda r: r.abort())
+    # Фоновые уведомления не участвуют в проверке локального холста.
+    page.add_init_script("""(() => {
+        const fetchRemote = window.fetch.bind(window);
+        window.fetch = (resource, options) => {
+            const url = typeof resource === 'string' ? resource : resource?.url;
+            if (url?.includes('/realtime/v1/api/broadcast')) return Promise.resolve(new Response('{}', { status: 200 }));
+            return fetchRemote(resource, options);
+        };
+    })()""")
     page.goto(f"{BASE}/boards.html")
     page.evaluate(SEED_JS, [[LITE], {"bA": {"objects": objects or [], "imageLib": []}}])
     page.reload()
@@ -164,16 +174,16 @@ def run():
             failures.append(name)
 
     with local_server(), sync_playwright() as p:
-        browser = p.chromium.launch()
+        browser = getattr(p, os.environ.get("MATHH_TEST_BROWSER", "chromium")).launch()
         errors = []
 
         # ═══ 1. прямая с закреплённым центром ═════════════════════════════
         ctx = browser.new_context()
         page = open_board(ctx, errors=errors)
-        page.evaluate("() => { curSnap = false; }")
         check("1. кнопка «Прямая с закреплённым центром» есть в доке",
               page.locator('#bdDock .bd-tool[data-tool="pivot"]').count() == 1)
         pick_tool(page, "pivot")
+        page.click("#toggleSnap")
         check("1. у инструмента открыта панель цвета/толщины",
               page.evaluate("() => document.getElementById('bdOptbar').classList.contains('open')"))
         c = s2w(page, 600, 400)
@@ -320,8 +330,8 @@ def run():
         page.close()
 
         # ═══ 3. паттерны ручки ════════════════════════════════════════════
+        ctx = browser.new_context()
         page = open_board(ctx, errors=errors)
-        page.evaluate("() => { curSnap = false; localStorage.removeItem('boardsPenPatterns'); penPatterns = []; renderPatterns(); }")
         pick_tool(page, "pen")
         vis = page.evaluate("""() => { const el = document.getElementById('bdPatterns');
             const r = el.getBoundingClientRect(), d = document.getElementById('bdDock').getBoundingClientRect();
@@ -339,10 +349,13 @@ def run():
         for _ in range(4):
             page.click("#widthPlus")
         page.click("#toggleDash")
+        page.click("#toggleOpacity")
+        page.click("#toggleSnap")
         page.click("#bdPatternAdd")
         pats = page.evaluate("() => JSON.parse(JSON.stringify(penPatterns))")
         check("3. сохранены два паттерна с цветом, толщиной и типом линии",
-              pats == [{"color": "--pencil", "width": 2, "dash": False}, {"color": "--ink", "width": 6, "dash": True}], str(pats))
+              pats == [{"color": "--pencil", "width": 2, "dash": False, "opacity": False, "snap": False},
+                       {"color": "--ink", "width": 6, "dash": True, "opacity": True, "snap": True}], str(pats))
         look = page.evaluate("""() => Array.from(document.querySelectorAll('#bdPatternList .bd-pattern')).map(b => {
             const dot = b.querySelector('.bd-pattern-dot'); const cs = getComputedStyle(dot);
             const num = b.querySelector('.bd-pattern-num') || dot;
@@ -364,7 +377,8 @@ def run():
         drag(page, (500, 300), (600, 360))
         stroke = objs(page)[-1]
         check("3. штрих рисуется настройками паттерна",
-              stroke["type"] == "pen" and stroke["color"] == "--ink" and stroke["width"] == 6 and stroke["dash"] is True)
+              stroke["type"] == "pen" and stroke["color"] == "--ink" and stroke["width"] == 6 and stroke["dash"] is True and near(stroke["opacity"], 0.45, .001)
+              and all(p["x"] % 24 == p["y"] % 24 == 0 for p in stroke["points"]))
         # заменить: текущие настройки (толщина 9) в паттерн №1
         for _ in range(3):
             page.click("#widthPlus")
@@ -372,7 +386,7 @@ def run():
         page.click('#bdPatternList .bd-pattern[data-i="0"] .bd-pattern-re')
         pats = page.evaluate("() => JSON.parse(JSON.stringify(penPatterns))")
         check("3. «заменить» кладёт текущие настройки в тот же паттерн",
-              pats[0] == {"color": "--ink", "width": 9, "dash": True} and len(pats) == 2, str(pats))
+              pats[0] == {"color": "--ink", "width": 9, "dash": True, "opacity": True, "snap": True} and len(pats) == 2, str(pats))
         for _ in range(5):
             page.click("#widthMinus")
             if page.evaluate("() => document.getElementById('bdPatternAdd').style.display !== 'none'"):
@@ -383,6 +397,13 @@ def run():
         page.click('#bdPatternList .bd-pattern[data-i="1"] .bd-pattern-x')
         check("3. удаление паттерна", page.evaluate("() => penPatterns.length") == 4
               and page.evaluate("() => document.getElementById('bdPatternAdd').style.display !== 'none'"))
+        page.click('#bdPatternList .bd-pattern[data-i="0"]')
+        pick_tool(page, "eraser")
+        page.click("#eraserPlus")
+        eraser_size = page.inner_text("#eraserSizeVal")
+        pick_tool(page, "pen")
+        check("3. смена инструмента восстанавливает толщину шаблона",
+              page.inner_text("#widthVal") == "9")
         saved = page.evaluate("() => JSON.parse(localStorage.getItem('boardsPenPatterns'))")
         page.reload()
         page.evaluate(BOOT_JS)
@@ -390,6 +411,13 @@ def run():
         page.evaluate("() => window.openBoard('bA')")
         page.wait_for_function("() => window.getCurrentBoard() && Array.isArray(window.getCurrentBoard().objects)")
         page.wait_for_timeout(200)
+        pick_tool(page, "pen")
+        check("3. после перезагрузки восстанавливаются толщина, привязка и прозрачность ручки",
+              page.inner_text("#widthVal") == "9" and page.get_attribute("#toggleSnap", "aria-pressed") == "true"
+              and page.get_attribute("#toggleOpacity", "aria-pressed") == "true")
+        pick_tool(page, "eraser")
+        check("3. после перезагрузки восстанавливается размер ластика",
+              int(eraser_size) > 28 and page.inner_text("#eraserSizeVal") == eraser_size)
         pick_tool(page, "pen")
         after = page.evaluate("() => JSON.parse(JSON.stringify(penPatterns))")
         check("3. паттерны переживают перезагрузку", after == saved and len(after) == 4)
@@ -519,11 +547,29 @@ def run():
         old_quad = {"id": "oq", "type": "quad", "color": "--pencil", "width": 2,
                     "points": [{"x": 1000, "y": 1000}, {"x": 1100, "y": 1010}, {"x": 1120, "y": 1090}, {"x": 990, "y": 1080}]}
         page = open_board(ctx, objects=[old_quad], errors=errors)
-        page.evaluate("() => { curSnap = false; }")
         title = page.get_attribute('#bdDock .bd-tool[data-tool="quad"]', "title")
         check("5. кнопка называется «Прямоугольник»", title.startswith("Прямоугольник") and "Четырёх" not in title, title)
         page.keyboard.press("7")
         check("5. клавиша 7 выбирает прямоугольник", page.evaluate("() => tool") == "quad")
+        page.click("#toggleSnap")
+        page.click("#widthPlus")
+        check("5. толщина прямоугольника начинается с его значения", page.inner_text("#widthVal") == "3")
+        pick_tool(page, "poly")
+        check("5. привязка многоугольника независима от прямоугольника",
+              page.get_attribute("#toggleSnap", "aria-pressed") == "true" and page.inner_text("#widthVal") == "2")
+        for x, y in ((702, 300), (797, 327), (746, 399)):
+            page.mouse.click(x, y)
+        page.keyboard.press("Enter")
+        polygon = objs(page)[-1]
+        check("5. вершины многоугольника лежат на сетке",
+              polygon["type"] == "poly" and all(p["x"] % 24 == p["y"] % 24 == 0 for p in polygon["points"]))
+        page.reload()
+        page.evaluate(BOOT_JS)
+        page.wait_for_function("() => boardActive && viewReady")
+        pick_tool(page, "quad")
+        check("5. после перезагрузки прямоугольник остаётся без привязки и толщиной 3",
+              page.get_attribute("#toggleSnap", "aria-pressed") == "false" and page.inner_text("#widthVal") == "3")
+        count_before_rect = len(objs(page))
         a = s2w(page, 400, 300)
         b = s2w(page, 520, 390)
         page.mouse.move(400, 300)
@@ -534,7 +580,7 @@ def run():
         page.mouse.move(520, 390)
         page.mouse.up()
         page.wait_for_timeout(60)
-        o = [x for x in objs(page) if x["id"] != "oq"]
+        o = objs(page)[count_before_rect:]
         R = o[0] if o else None
         ok = R is not None and R["type"] == "quad" and R.get("rect") is True
         check("5. отпустили — прямоугольник зафиксирован", ok)
@@ -543,7 +589,7 @@ def run():
               and not page.is_visible("#bdCtxMenu"))
         drag(page, (520, 390), (440, 470))
         check("5. соседний прямоугольник рисуется сразу от угла предыдущего",
-              len(objs(page)) == 3 and near(objs(page)[-1]["points"][2]["x"], s2w(page, 440, 470)["x"]))
+              len(objs(page)) == count_before_rect + 2 and near(objs(page)[-1]["points"][2]["x"], s2w(page, 440, 470)["x"]))
         if ok:
             P = R["points"]
             check("5. углы: начальная точка и точка отпускания противоположные",
@@ -595,10 +641,11 @@ def run():
                     "points": [{"x": 3000, "y": 3000}], "content": "старый текст без рамки, длинная строка без переносов вообще",
                     "w": 10, "h": 20}
         page = open_board(ctx, objects=[old_text], errors=errors)
-        page.evaluate("() => { curSnap = false; document.documentElement.setAttribute('data-theme', 'light'); }")
+        page.evaluate("() => document.documentElement.setAttribute('data-theme', 'light')")
         lay = page.evaluate("() => { const o = B.objects[0]; measureTextObj(o); return { n: textLayout(o).lines.length, box: o.boxW || null }; }")
         check("6. старый текст без рамки не переносится", lay["n"] == 1 and lay["box"] is None)
         pick_tool(page, "text")
+        page.click("#toggleSnap")
         page.mouse.click(400, 300)
         page.wait_for_selector(".bd-text-editor textarea")
         page.wait_for_timeout(60)

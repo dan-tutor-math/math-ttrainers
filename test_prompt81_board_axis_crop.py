@@ -21,6 +21,7 @@
 """
 import contextlib
 import http.client
+import os
 import subprocess
 import sys
 import time
@@ -88,6 +89,15 @@ IMG_JS = """() => { const c = document.createElement('canvas'); c.width = 400; c
 
 def boot(page, seed):
     page.route("https://**/*", lambda r: r.abort())
+    # Фоновые уведомления не участвуют в проверке локального холста.
+    page.add_init_script("""(() => {
+        const fetchRemote = window.fetch.bind(window);
+        window.fetch = (resource, options) => {
+            const url = typeof resource === 'string' ? resource : resource?.url;
+            if (url?.includes('/realtime/v1/api/broadcast')) return Promise.resolve(new Response('{}', { status: 200 }));
+            return fetchRemote(resource, options);
+        };
+    })()""")
     page.goto(f"{BASE}/boards.html")
     if seed:
         page.evaluate(SEED_JS, [[LITE], {"bA": {"objects": [], "imageLib": []}}])
@@ -184,7 +194,7 @@ def run():
             failures.append(name)
 
     with local_server(), sync_playwright() as p:
-        browser = p.chromium.launch()
+        browser = getattr(p, os.environ.get("MATHH_TEST_BROWSER", "chromium")).launch()
         errors = []
         ctx = browser.new_context()
         page = open_board(ctx, errors)
@@ -286,7 +296,9 @@ def run():
         # ═══ 3. координатная прямая ══════════════════════════════════════════
         page.evaluate("() => { B.objects = []; selectedId = null; cam.x = 0; cam.y = 0; cam.zoom = 1; scheduleRedraw(); }")
         pick_tool(page, "pen")
-        check("3. у пера нет заливки и прилипания", not page.is_visible("#toggleFill") and not page.is_visible("#toggleSnap"))
+        check("3. свободное перо по умолчанию, привязку можно включить",
+              not page.is_visible("#toggleFill") and page.is_visible("#toggleSnap")
+              and page.get_attribute("#toggleSnap", "aria-pressed") == "false")
         pick_tool(page, "quad")
         check("3. у прямоугольника доступны заливка и прилипание", page.is_visible("#toggleFill") and page.is_visible("#toggleSnap"))
         pick_tool(page, "line")
@@ -402,7 +414,9 @@ def run():
         check("4. Escape закрывает меню", not pop.is_visible())
         pick_tool(page, "plane")
         check("4. у плоскости шаг делений и отдельный выбор подписей",
-              page.is_visible("#bdAxisField") and page.is_visible("#bdPlaneLabelMode") and not page.is_visible("#toggleAxisNums"))
+              page.is_visible("#bdAxisField") and page.is_visible("#bdPlaneLabelMode") and not page.is_visible("#toggleAxisNums")
+              and page.inner_text("#axisCellsVal").strip() == "1")
+        page.click("#axisCellsPlus")
         page.evaluate("() => { cam.x = cam.y = 0; cam.zoom = 1; curSnap = true; scheduleRedraw(); }")
         before = len(objs(page))
         a = w2s(page, 680, 625)
@@ -476,15 +490,49 @@ def run():
               len(labels_layout["unit"]) == 1 and labels_layout["unit"][0]["text"] == "1"
               and labels_layout["unit"][0]["tick"] < labels_layout["full"][0]["tick"], str(labels_layout))
 
-        page.click("#bdExtraToolsToggle")
-        page.click("#bdInsertTable")
-        editor = page.locator(".bx-ed-in")
-        editor.wait_for()
+        def start_table():
+            page.click("#bdExtraToolsToggle")
+            page.click("#bdInsertTable")
+            page.get_by_role("button", name="Закрепить", exact=True).wait_for()
+
+        preview = "() => bxTablePreview.table"
         style = page.get_by_label("Вид таблицы")
+        pin = page.get_by_role("button", name="Закрепить", exact=True)
+        snap = page.get_by_role("checkbox", name="К клеткам")
+        editor = page.locator(".bx-ed-in")
+        start_table()
+        before_table = objs(page)
+        undo_before = page.evaluate("() => undoStack.length")
+        check("4. таблица сначала открывается в предпросмотре без поля ввода и записи на доску",
+              pin.is_visible() and style.is_visible() and not editor.is_visible()
+              and all(o["type"] != "table" for o in before_table))
+        style.select_option("transparent")
+        snap.uncheck()
+        page.get_by_role("button", name="Увеличить число строк").click()
+        initial = page.evaluate(preview)
+        x, y = initial["points"][0].values()
+        sx, sy = w2s(page, x + 24, y + 24)
+        drag(page, (sx, sy), (sx + 43, sy + 29))
+        moved = page.evaluate(preview)
+        check("4. за середину перемещается только предпросмотр без прилипания",
+              moved["points"][0] == {"x": x + 43, "y": y + 29} and objs(page) == before_table)
+        end = w2s(page, x + 43 + moved["w"], y + 29 + moved["h"])
+        drag(page, end, (end[0] + 42, end[1] + 22))
+        resized_preview = page.evaluate(preview)
+        check("4. угол растягивает предпросмотр без записи в историю",
+              resized_preview["w"] > moved["w"] and resized_preview["h"] > moved["h"]
+              and page.evaluate("() => undoStack.length") == undo_before)
+        page.keyboard.press("Escape")
+        check("4. Escape убирает предпросмотр без изменений доски",
+              not pin.is_visible() and objs(page) == before_table)
+        start_table()
+        check("4. отменённые настройки не меняют следующую таблицу",
+              style.input_value() == "header" and snap.is_checked())
+        style.select_option("transparent")
+        pin.click()
+        editor.wait_for()
         check("4. при редактировании настройки таблицы снизу",
               style.is_visible() and page.locator(".bx-table-bar").bounding_box()["y"] > 650)
-        style.select_option("transparent")
-        editor.wait_for()
         check("4. у новой прозрачной таблицы все ячейки пустые",
               not editor.inner_text().strip()
               and page.evaluate("() => B.objects.at(-1).cells.every(row => row.every(cell => bxPlainText(cell.text) === ''))"))
@@ -547,6 +595,62 @@ def run():
         table = objs(page)[-1]
         check("4. вид, размеры и текст первой ячейки переживают перезагрузку",
               table == final_table and table["cells"][0][0]["text"]["paras"][0]["runs"][0]["t"] == "Скорость")
+
+        start_table()
+        check("4. новая таблица после перезагрузки наследует вид, размеры и пустые ячейки",
+              style.input_value() == "transparent" and snap.is_checked()
+              and page.evaluate("() => bxTablePreview.table.cols.length") == len(table["cols"])
+              and page.evaluate("() => !bxTablePreview.table.cells.flat().some(cell => bxHasText(cell.text))"))
+        snap.uncheck()
+        page.get_by_role("button", name="Уменьшить число строк").click()
+        configured = page.evaluate(preview)
+        before_pin = objs(page)
+        pin.click()
+        editor.wait_for()
+        after_pin = objs(page)
+        check("4. после закрепления на доске ровно один объект с настройками предпросмотра",
+              after_pin[:-1] == before_pin
+              and all(after_pin[-1][key] == configured[key] for key in ("id", "points", "cols", "rows", "tableStyle")))
+        editor.press("Escape")
+        page.click("#undoBtn")
+        check("4. один шаг отменяет закрепление", objs(page) == before_pin)
+        reload_board(page)
+        start_table()
+        check("4. собственная привязка таблицы сохраняется после перезагрузки",
+              not snap.is_checked() and style.input_value() == "transparent")
+        page.get_by_role("button", name="Отмена", exact=True).click()
+
+        page.set_viewport_size({"width": 390, "height": 780})
+        start_table()
+        bar = page.locator(".bx-table-bar")
+        palette = "el => [getComputedStyle(el).backgroundColor, getComputedStyle(el.parentElement).backgroundColor]"
+        page.wait_for_function("() => MathhThemeProfile.info().canWrite")
+        themes = [
+            {"mode": "light", "accent": {"id": "math"}},
+            {"mode": "dark", "accent": {"id": "inf"}},
+            {"mode": "dark", "accent": {"id": "custom", "color": "#bc5284"}},
+        ]
+        colors = []
+        for theme in themes:
+            page.evaluate("theme => MathhThemeProfile.write('board', theme)", theme)
+            page.wait_for_function("mode => document.documentElement.dataset.theme === mode", arg=theme["mode"])
+            colors.append(pin.evaluate(palette))
+        bounds = bar.bounding_box()
+        check("4. на 390 px панель целиком на экране и перекрашивается вместе с открытой доской",
+              bounds["x"] >= 0 and bounds["x"] + bounds["width"] <= 390
+              and bounds["y"] >= 0 and bounds["y"] + bounds["height"] <= 780
+              and len({tuple(pair) for pair in colors}) == 3 and style.is_visible() and pin.is_visible())
+        page.get_by_role("button", name="Отмена", exact=True).click()
+
+        page.evaluate("() => setBoardAccess('own', 'test-writer')")
+        start_table()
+        row_count = page.evaluate("() => bxTablePreview.table.rows.length")
+        page.get_by_role("button", name="Увеличить число строк").click()
+        check("4. участник с правом на свои записи может настраивать предпросмотр",
+              page.evaluate("() => bxTablePreview.table.rows.length") == row_count + 1)
+        page.evaluate("() => setBoardAccess('view')")
+        pin.wait_for(state="hidden")
+        check("4. при переходе к просмотру черновик исчезает без записи", objs(page) == before_pin)
 
         check("нет ошибок JavaScript", not errors, "; ".join(errors[:3]))
         browser.close()

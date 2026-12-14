@@ -1070,7 +1070,7 @@ function bxApplyHandle(o, role, pt, rawPt){
   const P = rawPt || pt;
   const c = bxCenter(o);
   if (role.startsWith('bx-col:') || role.startsWith('bx-row:')){
-    bxResizeTableDivider(o, role, bxToLocal(o, bxIsTransparentTable(o) && !o.rot ? pt : P));
+    bxResizeTableDivider(o, role, bxToLocal(o, !o.rot ? pt : P));
     return true;
   }
   if (role === 'bx-p0' || role === 'bx-p1'){
@@ -1242,7 +1242,7 @@ let bxEd = null;   // { o, cell, wrap, root, tx, anchor, fill, line, startJson }
 .bx-bar select{max-width:150px}
 .bx-bar input.bx-size{width:46px;text-align:center}
 .bx-table-bar{position:fixed;z-index:401;display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:5px 12px;max-width:calc(100vw - 16px);box-sizing:border-box;padding:6px 9px;border:1px solid var(--glass-border);border-radius:14px;background:var(--glass-strong);backdrop-filter:blur(24px) saturate(180%);box-shadow:var(--shadow);font:600 13px var(--font-ui);color:var(--pencil)}
-.bx-table-bar[hidden]{display:none}
+.bx-table-bar[hidden],.bx-table-bar [hidden]{display:none!important}
 .bx-table-bar label,.bx-table-count{display:inline-flex;align-items:center;gap:5px;white-space:nowrap}
 .bx-table-bar select,.bx-table-bar button{min-height:32px;border-radius:8px;color:inherit;font:inherit}
 .bx-table-bar select{border:1px solid var(--glass-border);background:var(--card,#fff);padding:0 6px}
@@ -1250,6 +1250,12 @@ let bxEd = null;   // { o, cell, wrap, root, tx, anchor, fill, line, startJson }
 .bx-table-bar button:hover:not(:disabled){background:var(--hover-2)}
 .bx-table-bar button[data-table-actions]{display:inline-grid;place-items:center;padding:0}
 .bx-table-bar button[data-table-actions][aria-expanded="true"]{background:var(--hover-2)}
+.bx-table-bar{color-scheme:light}
+[data-theme="dark"] .bx-table-bar{color-scheme:dark}
+.bx-table-bar input[type=checkbox]{accent-color:var(--mathh-accent-text,var(--ink))}
+.bx-table-bar button[data-table-pin]{padding:0 12px;color:var(--lesson-action-fg,#fff);background:var(--lesson-action-bg,var(--ink))}
+.bx-table-bar button[data-table-pin]:hover{background:var(--lesson-action-bg,var(--ink));filter:brightness(.92)}
+.bx-table-bar :is(button,input,select):focus-visible{outline:2px solid var(--mathh-accent-text,var(--ink));outline-offset:2px}
 .bd-ctx-menu.table-actions{z-index:402}
 .bx-table-bar button:disabled{opacity:.35;cursor:default}
 .bx-table-bar output{min-width:2ch;text-align:center;font-variant-numeric:tabular-nums}
@@ -1483,6 +1489,7 @@ function bxOpenEditor(o, pt){
   if (typeof scheduleRedraw === 'function') scheduleRedraw();
 }
 function bxEditorSync(){
+  if (bxTablePreview && !mayDraw()) bxCancelTablePreview();
   // №103: панель презентации (deck-toolbar.js) меняет правую часть полосы
   // на оформление, когда что-то выделено, — узнаёт об этом здесь, раз в
   // кадр, ПОСЛЕ bxSelectionTick (он показывает или прячет панель оформления)
@@ -1571,6 +1578,7 @@ const BX_ICON = {
   ab: '<svg width="16" height="16" viewBox="0 0 16 16"><rect x="2" y="2" width="12" height="12" rx="2" stroke="currentColor" stroke-width="1.3" fill="none"/><path d="M5 11h6" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>',
 };
 function bxBarTarget(){
+  if (bxTablePreview?.board === B && boardActive) return bxTablePreview.table;
   if (bxEd) return bxFindObj(bxEd.id);
   if (typeof selectedId === 'undefined' || !selectedId || (typeof multiSelectIds !== 'undefined' && multiSelectIds.length)) return null;
   const o = bxFindObj(selectedId);
@@ -1580,8 +1588,9 @@ function bxBarTarget(){
   return o;
 }
 let bxTableBar = null;
+let bxTablePreview = null;
 function bxTableActionButton(){
-  return bxTableBar && !bxTableBar.hidden ? bxTableBar.querySelector('[data-table-actions]') : null;
+  return bxTableBar && !bxTableBar.hidden && !bxTablePreview ? bxTableBar.querySelector('[data-table-actions]') : null;
 }
 function bxSetTableActions(open){
   const btn = bxTableActionButton();
@@ -1613,21 +1622,46 @@ function bxShowTableBar(o){
       <span class="bx-table-count" role="group" aria-label="Столбцы">
         Столбцы <button type="button" data-table-op="col-" aria-label="Уменьшить число столбцов">−</button><output data-table-size="cols"></output><button type="button" data-table-op="col+" aria-label="Увеличить число столбцов">+</button>
       </span>
+      <label><input type="checkbox" data-table-snap> К клеткам</label>
+      <button type="button" data-table-pin hidden>Закрепить</button>
+      <button type="button" data-table-cancel hidden>Отмена</button>
       <button type="button" data-table-actions aria-label="Действия с таблицей" aria-controls="bdCtxMenu" aria-expanded="false" title="Действия с таблицей"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg></button>
     `;
     bar.addEventListener('pointerdown', e => { if (e.target.closest('button')) e.preventDefault(); });
     bar.addEventListener('click', e => {
+      if (e.target.closest('[data-table-pin]')){ bxPinTablePreview(); return; }
+      if (e.target.closest('[data-table-cancel]')){
+        bxCancelTablePreview();
+        extraToolsToggle.focus();
+        return;
+      }
       const op = e.target.closest('[data-table-op]')?.dataset.tableOp;
       if (op) bxTableEdit(op, bxBarTarget(), true);
       const btn = e.target.closest('[data-table-actions]');
       if (btn) bxSetTableActions(btn.getAttribute('aria-expanded') === 'false');
     });
+    bar.querySelector('[data-table-snap]').addEventListener('change', e => {
+      const snap = e.target.checked;
+      if (bxTablePreview){
+        bxTablePreview.snap = snap;
+        if (snap) bxSnapTablePreview(bxTablePreview.table);
+        requestFrame();
+      } else {
+        saveBoardToolPrefs('table', { snap });
+      }
+    });
     bar.querySelector('select').addEventListener('change', e => {
       const table = bxBarTarget(), style = e.target.value;
       if (table?.type !== 'table' || (table.tableStyle || 'header') === style) return;
+      if (bxTablePreview?.table === table){
+        table.tableStyle = style;
+        requestFrame();
+        return;
+      }
       const cell = bxEd?.id === table.id ? bxEd.cell.slice() : null;
       if (cell) bxCloseEditor(true);
       bxMutate(table, o => { o.tableStyle = style; });
+      bxRememberTable(table);
       if (cell) bxOpenEditor(table, bxEditRect(table, cell).c);
     });
     bxHost().appendChild(bar);
@@ -1638,6 +1672,10 @@ function bxShowTableBar(o){
     bxTableBar.querySelector('[data-table-actions]').setAttribute('aria-expanded', 'false');
   }
   bxTableBar.hidden = false;
+  const preview = bxTablePreview?.table === o;
+  bxTableBar.querySelector('[data-table-actions]').hidden = preview;
+  bxTableBar.querySelector('[data-table-pin]').hidden = !preview;
+  bxTableBar.querySelector('[data-table-cancel]').hidden = !preview;
   bxSyncTableBar(o);
 }
 function bxSyncTableBar(o){
@@ -1645,6 +1683,7 @@ function bxSyncTableBar(o){
   const style = bxTableBar.querySelector('select');
   const mode = o.tableStyle === 'transparent' ? 'transparent' : 'header';
   if (style.value !== mode) style.value = mode;
+  bxTableBar.querySelector('[data-table-snap]').checked = bxTablePreview?.snap ?? bxTableSnap();
   ['rows','cols'].forEach((key, i) => {
     const count = o[key].length, op = i === 0 ? 'row' : 'col';
     const output = bxTableBar.querySelector(`[data-table-size="${key}"]`);
@@ -1999,14 +2038,16 @@ function bxApplyColor(kind, c){
 }
 // строки и столбцы таблицы — сохраняем набранное, правим сетку, открываем ту же ячейку
 function bxTableEdit(k, o = bxFindObj(bxEd?.id), boardTable = false){
-  if (o?.type !== 'table' || !mayTouch(o)) return;
+  if (o?.type !== 'table') return;
+  const preview = bxTablePreview?.table === o;
+  if (preview ? !mayDraw() : !mayTouch(o)) return;
   const editorCell = bxEd?.id === o.id ? bxEd.cell.slice() : null;
   if (!editorCell && !boardTable) return;
   const R = o.cells.length, C = (o.cells[0] || []).length;
   if ((k === 'row-' && R < 2) || (k === 'col-' && C < 2)) return;
   const cell = boardTable ? [R - 1, C - 1] : editorCell;
   if (editorCell) bxCloseEditor(true);
-  if (typeof pushUndo === 'function') pushUndo();
+  if (!preview && typeof pushUndo === 'function') pushUndo();
   const anchor = boardTable && o.rot ? bxCorners(o)[0] : null;
   // В презентациях по-прежнему правится область около ячейки. На доске
   // меняется дальний край, поэтому объединения внутри таблицы сохраняются.
@@ -2035,6 +2076,8 @@ function bxTableEdit(k, o = bxFindObj(bxEd?.id), boardTable = false){
     o.points[0] = { x: p.x + anchor.x - after.x, y: p.y + anchor.y - after.y };
   }
   if (boardTable) bxSyncTableBar(o);
+  if (preview){ requestFrame(); return; }
+  if (boardTable) bxRememberTable(o);
   if (typeof saveDB === 'function') saveDB();
   if (typeof scheduleRedraw === 'function') scheduleRedraw();
   if (editorCell){
@@ -2059,6 +2102,136 @@ function bxNewTableCell(header, ppt){
   return { text: Object.assign(bxTextOf('', { sz: 16 * ppt, c: header ? '#FFFFFF' : '#1D1D1F', f: BX_DEF_FONT, b: header || undefined }), { anchor: 'm' }),
     fill: { c: header ? '#4472C4' : '#FFFFFF' }, bd: { l: edge, t: edge, r: edge, b: edge } };
 }
+function bxNewTable(cols, rows, tableStyle){
+  const ppt = bxPxPerPt();
+  const table = {
+    id: uid(), type: 'table', cols, rows, w: bxSumSizes(cols), h: bxSumSizes(rows),
+    cells: rows.map((_, r) => cols.map(() => bxNewTableCell(r === 0, ppt))),
+  };
+  if (tableStyle) table.tableStyle = tableStyle;
+  return table;
+}
+function bxSumSizes(sizes){ return sizes.reduce((sum, size) => sum + size, 0); }
+function bxTableSnap(){ return boardToolPrefs.table?.snap !== false; }
+function bxRememberTable(o, snap = bxTableSnap()){
+  saveBoardToolPrefs('table', { snap, style: o.tableStyle || 'header', cols: o.cols, rows: o.rows });
+}
+function bxFitTableSizes(sizes, maxSize, cell){
+  const total = bxSumSizes(sizes);
+  const target = Math.min(total, maxSize);
+  if (!cell) return sizes.map(size => size * target / total);
+  // Соседние границы остаются на сетке даже после пропорционального растягивания.
+  const cells = Math.max(sizes.length, Math.min(Math.round(total / cell), Math.floor(maxSize / cell)));
+  let used = 0, sizeSoFar = 0;
+  return sizes.map((size, index) => {
+    sizeSoFar += size;
+    const next = clamp(Math.round(sizeSoFar * cells / total), used + 1, cells - (sizes.length - index - 1));
+    const result = (next - used) * cell;
+    used = next;
+    return result;
+  });
+}
+function bxSnapTablePreview(o, role = ''){
+  if (o.rot) return;
+  const cell = B.cellSize;
+  const farX = o.points[0].x + o.w, farY = o.points[0].y + o.h;
+  o.cols = bxFitTableSizes(o.cols, Infinity, cell);
+  o.rows = bxFitTableSizes(o.rows, Infinity, cell);
+  o.w = bxSumSizes(o.cols);
+  o.h = bxSumSizes(o.rows);
+  const x = role.includes('w') ? farX - o.w : o.points[0].x;
+  const y = role.includes('n') ? farY - o.h : o.points[0].y;
+  o.points[0] = maybeSnap({ x, y }, true);
+}
+function bxStartTablePreview(){
+  // Та же «рука», что и после вставки: вне рамки можно сдвигать доску.
+  switchToHandTool();
+  if (bxEd) bxCloseEditor(true);
+  selectedId = null;
+  multiSelectIds = [];
+  const area = visibleBoardRect();
+  const prefs = readBoardToolPrefs().table || {};
+  const snap = bxTableSnap(), cell = snap ? B.cellSize : 0;
+  const sizes = (stored, fallback) => Array.isArray(stored) && stored.length && stored.every(v => Number.isFinite(v) && v > 0) ? stored : fallback;
+  const maxWidth = Math.max(10, area.w - 16 / cam.zoom);
+  const defaultCol = cell ? Math.max(1, Math.floor(Math.min(600, maxWidth) / (3 * cell))) * cell : 200;
+  const cols = bxFitTableSizes(sizes(prefs.cols, [defaultCol, defaultCol, defaultCol]), maxWidth, cell);
+  const defaultRow = cell ? Math.max(1, Math.round(56 / cell)) * cell : 56;
+  const rows = bxFitTableSizes(sizes(prefs.rows, [defaultRow, defaultRow, defaultRow]), Math.max(10, area.h - 32 / cam.zoom), cell);
+  const table = bxNewTable(cols, rows, prefs.style === 'transparent' ? 'transparent' : 'header');
+  table.points = [maybeSnap({
+    x: area.x + (area.w - table.w) / 2,
+    y: area.y + (area.h - table.h) / 2,
+  }, snap)];
+  bxTablePreview = { board: B, table, snap, drag: null };
+  bxShowBar();
+  requestFrame();
+}
+function bxCancelTablePreview(){
+  if (!bxTablePreview) return false;
+  bxTablePreview = null;
+  bxShowBar();
+  updateCursor();
+  if (boardActive) requestFrame();
+  return true;
+}
+function bxPinTablePreview(){
+  const preview = bxTablePreview;
+  if (!preview || preview.board !== B || !boardActive || !mayDraw()) return;
+  const { table, snap } = preview;
+  bxCancelTablePreview();
+  bxRememberTable(table, snap);
+  commitObject(table);
+  // Как у прежней вставки, первая ячейка сразу готова к вводу.
+  selectedId = table.id;
+  bxOpenEditor(table, bxEditRect(table, [0, 0]).c);
+}
+function bxDrawTablePreview(c, camv){
+  if (bxTablePreview?.board !== B) return;
+  const table = bxTablePreview.table;
+  c.save();
+  c.globalAlpha = 0.8;
+  bxRender(c, table, camv);
+  c.restore();
+  bxDrawSelection(c, table, camv);
+}
+function bxStartTablePreviewDrag(e, pt){
+  const preview = bxTablePreview;
+  if (!preview || preview.board !== B) return false;
+  const table = preview.table;
+  const role = hitTestHandles(table, pt);
+  if (role || bxHitTest(table, pt, 0)){
+    if (!preview.drag){
+      preview.drag = { id: e.pointerId, role, start: pt,
+        original: { points: table.points.slice(), cols: table.cols, rows: table.rows, w: table.w, h: table.h, rot: table.rot } };
+      canvas.style.cursor = 'grabbing';
+    }
+    return true;
+  }
+  return false;
+}
+function bxMoveTablePreviewDrag(e, pt){
+  const preview = bxTablePreview;
+  if (preview?.drag?.id !== e.pointerId) return false;
+  const { table, snap } = preview;
+  const { role, start, original } = preview.drag;
+  if (role){
+    Object.assign(table, original, { points: original.points.slice() });
+    bxApplyHandle(table, role, maybeSnap(pt, snap), pt);
+    if (snap && /^bx-[nsew]{1,2}$/.test(role)) bxSnapTablePreview(table, role.slice(3));
+  } else {
+    const p = original.points[0];
+    table.points[0] = maybeSnap({ x: p.x + pt.x - start.x, y: p.y + pt.y - start.y }, snap);
+  }
+  requestFrame();
+  return true;
+}
+function bxEndTablePreviewDrag(e){
+  if (bxTablePreview?.drag?.id !== e.pointerId) return false;
+  bxTablePreview.drag = null;
+  updateCursor();
+  return true;
+}
 // at — середина нового объекта в мире
 function bxInsert(kind, at, tableWidth = 600, tableRowHeight = 56){
   if (typeof B === 'undefined' || !B || (typeof mayDraw === 'function' && !mayDraw())) return null;
@@ -2069,8 +2242,7 @@ function bxInsert(kind, at, tableWidth = 600, tableRowHeight = 56){
     const fr = bxTextFrameRaw(o.text, o.w, 1e6); o.h = Math.max(30, fr.lay.h + 10);
   } else if (kind === 'table'){
     const cols = [tableWidth / 3, tableWidth / 3, tableWidth / 3], rows = [tableRowHeight, tableRowHeight, tableRowHeight];
-    o = { id: uid(), type: 'table', cols, rows, w: tableWidth, h: tableRowHeight * 3, cells: rows.map((_, r) => cols.map(() => bxNewTableCell(r === 0, ppt))) };
-    if (B.kind !== 'deck') o.tableStyle = 'header';
+    o = bxNewTable(cols, rows, B.kind === 'deck' ? null : 'header');
   } else {
     const geom = kind || 'rect';
     const sq = /ellipse|star|mathPlus|mathMultiply|plus|heart|smiley/.test(geom);
