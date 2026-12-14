@@ -96,7 +96,7 @@ body.bp-desktop .bp-frame-resize{display:block;}
 /* пока тянут, кадр не перехватывает указатель — иначе край «залипал» бы над тренажёром */
 .bp-stage.resizing .bp-iframe{pointer-events:none;}
 .bp-actions{flex:none;display:flex;gap:8px;padding:10px 12px calc(10px + env(safe-area-inset-bottom));border-top:1px solid var(--glass-border);background:var(--card);justify-content:center;flex-wrap:wrap;}
-.bp-mem{flex:1 0 100%;text-align:center;font:600 12.5px/1.3 var(--font-ui,system-ui);color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.bp-mem{flex:1 0 100%;text-align:center;font:600 12.5px/1.3 var(--font-ui,system-ui);color:var(--mathh-accent-text,var(--pencil));overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
 .bp-actions .bp-btn,.bp-actions .bp-btn2{flex:1 1 0;min-width:0;max-width:220px;white-space:nowrap;}
 /* три кнопки в ряд на телефоне — только с короткими подписями */
 @media (max-width:560px){ .bp-actions [data-linked-set-add]{flex:1 0 100%;max-width:100%;white-space:normal;line-height:1.25;} .bp-long{display:none;} .bp-actions{gap:6px;padding-left:8px;padding-right:8px;} .bp-actions .bp-btn,.bp-actions .bp-btn2{padding-left:8px;padding-right:8px;font-size:13.5px;} }

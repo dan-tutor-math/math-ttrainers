@@ -421,9 +421,15 @@
   const logCache = {};
   function decodeEvents(raw){
     return String(raw).split(',').filter(Boolean).map(token => {
-      const [eventTime, cardRef] = token.split('@');
-      return { e: EV_BACK[eventTime[0]], t: parseInt(eventTime.slice(1), 36) * 1000, cardRef };
+      const [timeAndAttempts, cardRef] = token.split('@');
+      const [eventTime, attempts] = timeAndAttempts.split('|');
+      const e = EV_BACK[eventTime[0]], t = parseInt(eventTime.slice(1), 36) * 1000;
+      return attempts === undefined ? { e, t, cardRef } : { e, t, cardRef, recovered:{ tries:Number(attempts) || null } };
     }).filter(x => x.e && x.t > 0);
+  }
+  function encodeEvents(list, withCardRef){
+    return list.map(x => EV[x.e] + Math.floor(x.t / 1000).toString(36) +
+      (x.recovered ? '|' + (x.recovered.tries || '') : '') + (withCardRef && x.cardRef ? '@' + x.cardRef : '')).join(',');
   }
   function readLog(sid){
     const raw = lsGet(LS_LOG + sid);
@@ -443,7 +449,7 @@
     const k = {};
     Object.keys(data.k).forEach(key => {
       const list = data.k[key];
-      if (list && list.length) k[key] = list.map(x => EV[x.e] + Math.floor(x.t / 1000).toString(36) + (x.cardRef ? '@' + x.cardRef : '')).join(',');
+      if (list && list.length) k[key] = encodeEvents(list, true);
     });
     const raw = JSON.stringify({ at: data.at, full: data.full, used: Date.now(), k });
     if (!lsSet(LS_LOG + sid, raw)) { pruneLogs(sid, 0); lsSet(LS_LOG + sid, raw); }
@@ -462,9 +468,9 @@
       }
     } catch (e) {}
   }
-  function addToLog(sid, key, e, t, cardRef){
+  function addToLog(sid, key, e, t, cardRef, recovered){
     const data = readLog(sid);
-    (data.k[key] = data.k[key] || []).push({ e, t, cardRef });
+    (data.k[key] = data.k[key] || []).push({ e, t, cardRef, recovered });
     data.k[key].sort((a, b) => a.t - b.t);
     writeLog(sid, data);
   }
@@ -472,7 +478,7 @@
   function sumOf(lists){
     const out = { total: 0, last: null, hw: null, board: null, ok: null, bad: null, events: [] };
     lists.forEach(list => list.forEach(x => {
-      out.events.push({ event: x.e, at: x.t });
+      out.events.push(x.recovered ? { event:x.e, at:x.t, recovered:x.recovered } : { event:x.e, at:x.t });
       const b = out[x.e] || (out[x.e] = { n: 0, first: null, last: null, dates: [] });
       b.n++; b.dates.push(x.t);
       if (b.first == null || x.t < b.first) b.first = x.t;
@@ -502,7 +508,7 @@
     const marks = {};
     for (const [key, list] of Object.entries(log.k)){
       if (!key.startsWith('gen:' + page + ':') && !(exam && key.startsWith('fipi:' + exam + ':'))) continue;
-      marks[key] = list.map(x => EV[x.e] + Math.floor(x.t / 1000).toString(36)).join(',');
+      marks[key] = encodeEvents(list, false);
     }
     const view = {name, version:uuid(), text:JSON.stringify({name, marks})};
     views.set(page, view);
@@ -701,7 +707,8 @@
 
   async function restoreBoardTasks(context, cards, cutoff, valid){
     if (!context?.reportId || !context.studentId) throw new Error('Выберите занятие.');
-    const lookup = context.lessonId ? fetchLog(context.studentId, context.lessonId).catch(() => []) : Promise.resolve([]);
+    const since = context.lessonId ? null : context.startedAt;
+    const lookup = fetchLog(context.studentId, context.lessonId, since).catch(() => []);
     const entries = await Promise.all(cards.flatMap(card => {
       const times = card.status ? [['board', card.at], [card.status, cutoff]] : [['board', card.at]];
       return times.map(async ([event, at]) => {
@@ -712,19 +719,22 @@
     const remote = await lookup;
     if (isFollower() || reportOwner() !== context.owner || !valid()) throw new Error('Доска или аккаунт сменились. Откройте окно ещё раз.');
     const queue = readQueue();
-    const known = new Set([...remote, ...queue.filter(row => row.student_id === context.studentId && context.lessonId && row.lesson_id === context.lessonId)]
-      .filter(row => row.source === 'board').map(row => JSON.stringify([row.task_key, row.src_ref, row.event])));
+    const known = new Set([...remote, ...queue.filter(row => row.student_id === context.studentId)]
+      .filter(row => row.source === 'board' && (context.lessonId ? row.lesson_id === context.lessonId : !row.lesson_id && Date.parse(row.at) >= since))
+      .map(row => JSON.stringify([row.task_key, recoveryRef(row.src_ref)?.ref ?? row.src_ref, row.event])));
     const queued = new Set(queue.map(row => row.id));
     const pending = [];
     for (const { card, at, event, id } of entries){
       const validKey = card.key && card.key.length <= 200 && KEY_RE.test(card.key);
-      const reportKey = validKey ? card.key : card.recipe?.tid ? 'recipe:' + card.recipe.tid : 'manual:' + card.id;
+      const reportKey = validKey && !card.key.startsWith('board:') ? card.key : card.recipe?.tid ? 'recipe:' + card.recipe.tid : 'manual:' + card.id;
       if (!rememberLessonTask(reportKey, event, { recipe:card.recipe, answer:card.answer, objectId:card.id, srcRef:card.ref, at }, context))
         throw new Error('Не удалось сохранить задачи в браузере. Попробуйте ещё раз.');
       const signature = JSON.stringify([card.key, card.ref, event]);
       if (!validKey || known.has(signature) || queued.has(id)) continue;
       known.add(signature);
-      pending.push({ id, student_id:context.studentId, task_key:card.key, event, source:'board', src_ref:card.ref,
+      const withRecovery = card.ref + '|rec' + (card.tries || '');
+      const srcRef = event !== 'board' && withRecovery.length <= 300 ? withRecovery : card.ref;
+      pending.push({ id, student_id:context.studentId, task_key:card.key, event, source:'board', src_ref:srcRef,
         at:new Date(at).toISOString(), lesson_id:context.lessonId || null });
     }
     if (pending.length && (queue.length + pending.length > QUEUE_MAX || !writeQueue([...queue, ...pending])))
@@ -732,14 +742,22 @@
     for (const row of pending){
       const at = Date.parse(row.at), ref = boardCardRef(row.task_key, row.source, row.src_ref);
       const prior = readLog(row.student_id).k[row.task_key] || [];
-      if (!prior.some(item => item.e === row.event && item.t === at && item.cardRef === ref)) addToLog(row.student_id, row.task_key, row.event, at, ref);
+      if (!prior.some(item => item.e === row.event && Math.floor(item.t / 1000) === Math.floor(at / 1000) && item.cardRef === ref))
+        addToLog(row.student_id, row.task_key, row.event, at, ref, recoveryRef(row.src_ref));
     }
     if (pending.length) { emit(true); scheduleFlush(0); }
   }
 
+  // В карточке сохранён итог и число попыток, но времени каждой проверки нет.
+  // Храним итог одним событием, а число попыток добавляем к ссылке в журнале.
+  function recoveryRef(ref){
+    const match = /\|rec(\d*)$/.exec(ref || '');
+    return match ? { ref:ref.slice(0, match.index), tries:Number(match[1]) || null } : null;
+  }
+
   // У старых строк src_ref содержит только доску. Их нельзя приписать отдельному примеру.
   function boardCardRef(key, source, ref){
-    return source === 'board' && key.startsWith('gen:') && ref?.startsWith('card:') ? ref : undefined;
+    return source === 'board' && key.startsWith('gen:') && ref?.startsWith('card:') ? (recoveryRef(ref)?.ref || ref) : undefined;
   }
 
   // { ok: true, id } или { ok: false, reason: no_session | paused | follower | throttled | bad_key | bad_event }
@@ -875,7 +893,7 @@
   }
 
   /* ── журнал с сервера ── */
-  async function fetchLog(studentId, lessonId){
+  async function fetchLog(studentId, lessonId, since){
     const c = client();
     if (!c) throw new Error('Нет подключения к серверу');
     const out = [];
@@ -883,6 +901,7 @@
       let query = c.from('student_task_log').select('id, task_key, event, source, src_ref, at, lesson_id')
         .eq('student_id', String(studentId));
       if (lessonId) query = query.eq('lesson_id', lessonId);
+      if (since) query = query.gte('at', new Date(since).toISOString());
       const res = await query.order('at', { ascending: true }).range(from, from + 999);
       if (res.error) throw new Error(errText(res.error) || 'Ошибка сервера');
       out.push.apply(out, res.data || []);
@@ -903,7 +922,8 @@
       const t = Date.parse(r.at);
       if (!EV[r.event] || !(t > 0)) return;
       const cardRef = boardCardRef(r.task_key, r.source, r.src_ref);
-      (data.k[r.task_key] ||= []).push({ e:r.event, t, cardRef });
+      const recovered = r.source === 'board' ? recoveryRef(r.src_ref) : null;
+      (data.k[r.task_key] ||= []).push({ e:r.event, t, cardRef, recovered });
     }
     rows.forEach(append);
     readQueue().filter(r => r.student_id === sid).forEach(append);
@@ -932,21 +952,25 @@
       matchesCard(boardCardRef(r.task_key, r.source, r.src_ref)))));
     const c = client();
     if (c){
-      const deletion = () => {
+      const deletion = (recovered = false) => {
         const query = c.from('student_task_log').delete().eq('student_id', sid);
-        return cardRef ? query.eq('source', 'board').eq('src_ref', cardRef) : query;
+        if (!cardRef) return query;
+        query.eq('source', 'board');
+        return recovered ? query.like('src_ref', likeEscape(cardRef) + '|rec%') : query.eq('src_ref', cardRef);
       };
-      if (opts.prefix){
-        for (const p of keyList){
-          const a = await deletion().eq('task_key', p);
-          if (a.error) throw new Error(errText(a.error));
-          const b = await deletion().like('task_key', likeEscape(p) + ':%');
-          if (b.error) throw new Error(errText(b.error));
-        }
-      } else {
-        for (let i = 0; i < keyList.length; i += 100){
-          const r = await deletion().in('task_key', keyList.slice(i, i + 100));
-          if (r.error) throw new Error(errText(r.error));
+      for (const recovered of cardRef ? [false, true] : [false]){
+        if (opts.prefix){
+          for (const p of keyList){
+            const a = await deletion(recovered).eq('task_key', p);
+            if (a.error) throw new Error(errText(a.error));
+            const b = await deletion(recovered).like('task_key', likeEscape(p) + ':%');
+            if (b.error) throw new Error(errText(b.error));
+          }
+        } else {
+          for (let i = 0; i < keyList.length; i += 100){
+            const r = await deletion(recovered).in('task_key', keyList.slice(i, i + 100));
+            if (r.error) throw new Error(errText(r.error));
+          }
         }
       }
     }
@@ -1249,9 +1273,12 @@
       '#smBar .sm-student{display:contents}#smBar cab-student-call:empty{display:none}' +
       '#smBar a.sm-call{display:inline-flex;align-items:center;gap:5px;font:inherit;font-weight:650;color:inherit;text-decoration:none;padding:5px 9px;border-radius:999px}' +
       '#smBar a.sm-call:hover{background:rgba(255,255,255,.14)}#smBar .sm-call svg{width:15px;height:15px;flex:none}' +
-      '@media(max-width:540px){#smBar:has(cab-student-call:not(:empty)){flex-wrap:wrap;border-radius:16px;box-sizing:border-box}' +
+      '#smBar .sm-report{display:inline-flex;align-items:center;flex:none}' +
+      '#smBar .sm-add-tasks{font-size:19px;line-height:1;padding:3px 8px;min-width:28px}' +
+      '@media(max-width:540px){#smBar:has(cab-student-call:not(:empty),.sm-add-tasks){flex-wrap:wrap;border-radius:16px;box-sizing:border-box}' +
       '#smBar .sm-student:has(cab-student-call:not(:empty)){display:flex;align-items:center;justify-content:space-between;flex-basis:100%;min-width:0}' +
-      '#smBar .sm-student .sm-name{max-width:100%}}' +
+      '#smBar .sm-student .sm-name{max-width:100%}' +
+      '#smBar:has(.sm-add-tasks){padding-inline:8px 4px}#smBar:has(.sm-add-tasks) button:not(.sm-add-tasks){padding-inline:7px}#smBar .sm-add-tasks{min-height:32px}}' +
       '#smBar a.sm-board{color:inherit;font-weight:650;text-decoration:underline;text-underline-offset:2px;padding:5px 9px;border-radius:999px}#smBar a.sm-board:hover{background:rgba(255,255,255,.14)}' +
       '#smMenu{position:absolute;left:0;bottom:calc(100% + 6px);min-width:220px;max-height:50vh;overflow:auto;background:var(--sm-bg);' +
       'border-radius:12px;padding:6px;box-shadow:0 8px 28px rgba(0,0,0,.3)}' +
@@ -1345,7 +1372,8 @@
     const goBoard = tb && !(ctxB && ctxB.boards && ctxB.boards.indexOf(tb) >= 0) ? tb : null;
     let sig = s ? 'S|' + s.id + '|' + s.name + '|' + s.paused + '|' + (goBoard || '') : (picker ? 'P|' + (bound ? bound.id + '|' + bound.name : '') : '');
     const report = s && reportContext();
-    if (sig) sig += '|' + (mini ? 'm' : '') + '|' + (report?.owner || '');
+    const addTasks = report?.reportId && ctxB;
+    if (sig) sig += '|' + (mini ? 'm' : '') + '|' + (report?.owner || '') + '|' + (addTasks ? 'tasks' : '');
     if (sig === barSig) return;
     barSig = sig; menuOpen = false;
     if (!sig){ if (bar) { bar.remove(); bar = null; } return; }
@@ -1366,7 +1394,9 @@
         '<cab-student-call data-session data-sid="' + esc(s.id) + '" data-owner="' + esc(owner) + '"></cab-student-call></span>' +
         '<button type="button" data-sm="pause">' + (s.paused ? 'продолжить' : 'пауза') + '</button>' +
         (goBoard ? '<span class="sm-dot">·</span><a class="sm-board" href="boards.html#board=' + encodeURIComponent(goBoard) + '" title="Вернуться на доску ученика">на доску</a>' : '') +
-        (report ? '<span class="sm-dot">·</span><button type="button" data-sm="report">Отчёт</button>' : '') +
+        (report ? '<span class="sm-dot">·</span><span class="sm-report"><button type="button" data-sm="report">Отчёт</button>' +
+          (addTasks ? '<button type="button" class="sm-add-tasks" data-sm="add-tasks" title="Добавить задания с доски" aria-label="Добавить задания с доски">+</button>' : '') +
+          '</span>' : '') +
         '<span class="sm-dot">·</span><button type="button" data-sm="end">закончить</button>' + HIDE;
       ensureCallControl();
     } else {
@@ -1408,13 +1438,14 @@
       const context = reportContext();
       if (context) loadReports().then(reports => reports.open(context, b)).catch(() => {});
     }
+    else if (a === 'add-tasks') window.BoardMemory?.openSessionTasks?.(b);
     else if (a === 'pick') openMenu();
     else if (a === 'mini') setMini(true);
     else if (a === 'expand') setMini(false);
     else if (a === 'start') {
       const student = { id:b.dataset.id, name:b.dataset.name };
       const full = studentsCache?.find(s => s.id === student.id) || student;
-      if (!window.BoardMemory?.startWithTasks(full, b)) start(full);
+      start(full, { boardId:ctxNow()?.boards[0] });
     }
   });
 

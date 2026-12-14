@@ -47,7 +47,7 @@
 #smEndDialog p, #smEndDialog small { font-size: 13px; color: var(--sm-muted); }
 #smEndDialog [data-cancel] { display: block; margin: 14px 0 0 auto; }
 
-:is(#smRecovery, .sm-rec-toast) {
+:is(#smRecovery, .sm-rec-toast, .sm-rec-picker) {
   /* Бумага доски настраивается отдельно. Диалог наследует оформление интерфейса. */
   --rec-panel: var(--cab-window, color-mix(in srgb, var(--bg, #eef1f7) 28%, white));
   --rec-text: var(--pencil, #1d1d1f);
@@ -61,8 +61,10 @@
   --rec-shadow: var(--shadow, 0 10px 34px rgb(20 30 60 / .08));
   color-scheme: light;
 }
-html[data-theme="dark"] :is(#smRecovery, .sm-rec-toast) {
+html[data-theme="dark"] :is(#smRecovery, .sm-rec-toast, .sm-rec-picker) {
   --rec-panel: var(--cab-window, color-mix(in srgb, var(--bg, #0b0e1a) 90%, var(--rec-text)));
+  --rec-action: var(--lesson-action-bg, #2361a4);
+  --rec-action-active: color-mix(in srgb, var(--rec-action) 90%, #000);
   color-scheme: dark;
 }
 #smRecovery {
@@ -82,7 +84,7 @@ html[data-theme="dark"] :is(#smRecovery, .sm-rec-toast) {
   font: 15px/1.35 var(--font-ui, system-ui), sans-serif;
 }
 #smRecovery::backdrop { background: color-mix(in srgb, var(--bg, #182134) 10%, rgb(10 15 26 / .42)); }
-html[data-fx="full"] #smRecovery {
+html[data-fx="full"] :is(#smRecovery, .sm-rec-picker, .sm-rec-toast) {
   background-image: linear-gradient(155deg, var(--rec-surface), transparent 38%);
   box-shadow: inset 0 1px 0 var(--glass-inset), var(--rec-shadow);
 }
@@ -133,7 +135,9 @@ html[data-fx="full"] #smRecovery {
 #smRecovery .sm-rec-time-clear { grid-column: 1 / -1; justify-self: start; padding-inline: 4px; border-color: transparent; background: transparent; color: var(--rec-accent); font-size: 13px; text-align: left; }
 #smRecovery .sm-rec-time-clear:hover { text-decoration: underline; text-underline-offset: 3px; }
 #smRecovery .sm-rec-range-error { margin: -5px 0 12px; font-size: 13px; color: var(--rec-text); }
-.sm-rec-list-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; padding-bottom: 7px; border-bottom: 1px solid var(--rec-edge); }
+.sm-rec-list-head { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; padding-bottom: 7px; border-bottom: 1px solid var(--rec-edge); }
+.sm-rec-list-head span { margin-inline-end: auto; }
+#smRecovery .sm-rec-on-board { color: var(--rec-accent); min-height: 36px; }
 .sm-rec-list-head span, .sm-rec-card small, .sm-rec-empty, .sm-rec-message { font-size: 13px; color: var(--rec-muted); }
 .sm-rec-list { margin: 0; padding: 0; list-style: none; }
 .sm-rec-row { display: grid; grid-template-columns: 19px auto minmax(0, 1fr) auto; align-items: center; gap: 8px; padding: 6px 0; border-bottom: 1px solid var(--rec-edge); }
@@ -155,7 +159,69 @@ html[data-fx="full"] #smRecovery {
 #smRecovery .sm-rec-action { background: var(--rec-action); border-color: transparent; color: white; }
 #smRecovery .sm-rec-action:hover:not(:disabled) { background: var(--rec-action-active); }
 #smRecovery [hidden] { display: none; }
-.sm-rec-toast { position: fixed; z-index: 81; inset: auto 16px 64px; margin: auto; width: max-content; max-width: calc(100% - 32px); padding: 9px 14px; border: 1px solid var(--rec-edge); border-radius: 12px; background: var(--rec-panel); color: var(--rec-text); box-shadow: var(--rec-shadow); font: 600 14px/1.35 var(--font-ui, system-ui), sans-serif; }
+/* Под шапкой доски подтверждение видно и при двух строках в плашке сессии. */
+.sm-rec-toast { position: fixed; z-index: 300; inset: 64px 12px auto; margin: auto; width: max-content; max-width: calc(100% - 24px); padding: 9px 14px; border: 1px solid var(--rec-edge); border-radius: 12px; background: var(--rec-panel); color: var(--rec-text); box-shadow: var(--rec-shadow); font: 600 14px/1.35 var(--font-ui, system-ui), sans-serif; pointer-events: none; }
+.sm-rec-picker {
+  position: fixed;
+  z-index: 300;
+  inset: 64px 10px auto;
+  margin-inline: auto;
+  width: fit-content;
+  max-width: calc(100% - 20px);
+  box-sizing: border-box;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+  padding: 8px 10px;
+  border: 1px solid var(--rec-edge);
+  border-radius: 14px;
+  background: var(--rec-panel);
+  color: var(--rec-text);
+  box-shadow: var(--rec-shadow);
+  font: 600 14px/1.3 var(--font-ui, system-ui), sans-serif;
+}
+.sm-rec-picker span { margin-inline-end: auto; }
+.sm-rec-picker button { min-height: 40px; padding: 6px 10px; border: 1px solid var(--rec-edge); border-radius: 8px; background: var(--rec-surface); color: inherit; font: inherit; cursor: pointer; }
+.sm-rec-picker button:hover { background: var(--rec-hover); }
+.sm-rec-picker button:last-child { background: var(--rec-action); border-color: transparent; color: white; }
+.sm-rec-picker button:last-child:hover { background: var(--rec-action-active); }
+.sm-rec-picker button:focus-visible { outline: 2px solid var(--rec-accent); outline-offset: 2px; }
+.bd-task:has(.sm-rec-pick-card) > :not(.bd-task-face, .sm-rec-pick-card) { visibility: hidden; }
+.bd-task:has(.sm-rec-pick-card) .bd-task-face { pointer-events: none; }
+.bd-task .sm-rec-pick-card {
+  /* Рамка лежит на самом задании, поэтому её контраст зависит от цвета карточки. */
+  --pick-color: var(--mathh-accent-text, var(--ink, #14549a));
+  position: absolute;
+  inset: 0 0 auto;
+  z-index: 3;
+  width: 100%;
+  box-sizing: border-box;
+  border: 2px dashed var(--pick-color);
+  border-radius: 8px;
+  background: transparent;
+  pointer-events: auto;
+  cursor: pointer;
+}
+.sm-rec-pick-card:is([aria-pressed="true"], :focus-visible) {
+  border-style: solid;
+  background: color-mix(in srgb, var(--pick-color) 20%, transparent);
+  outline: 2px solid var(--pick-color);
+  outline-offset: -4px;
+}
+.sm-rec-pick-card::after {
+  content: '';
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  width: 24px;
+  height: 24px;
+  box-sizing: border-box;
+  border: 2px solid var(--pick-color);
+  border-radius: 7px;
+  background: var(--cab-window, var(--card, white));
+}
+.sm-rec-pick-card[aria-pressed="true"]::after { content: '✓'; background: var(--lesson-action-bg, #14549a); color: white; font: 700 16px/20px system-ui, sans-serif; }
 @media (max-width: 520px) {
   #smRecovery { border-radius: 16px; }
   .sm-rec-head { padding: 16px 14px 12px; }
@@ -165,12 +231,17 @@ html[data-fx="full"] #smRecovery {
   .sm-rec-action { grid-row: 1; }
   .sm-rec-row { gap: 6px; }
   .sm-rec-time summary { min-height: 44px; }
+  #smRecovery .sm-rec-on-board, .sm-rec-picker button { min-height: 44px; }
   #smRecovery .sm-rec-preview { width: 43px; min-height: 44px; }
   .sm-rec-date { --rec-prefix-width: 32px; }
   .sm-rec-date-value { inset-inline-end: 19px; font-size: 13px; }
   #smRecovery .sm-rec-row select { width: 112px; }
   #smRecovery .sm-rec-date input { font-size: 13px; padding-inline-end: 5px; }
   #smRecovery .sm-rec-row select, #smRecovery .sm-rec-date input { min-height: 44px; }
+}
+@media (max-width: 420px) {
+  .sm-rec-picker span { flex-basis: 100%; }
+  .sm-rec-picker button:first-of-type { margin-inline-start: auto; }
 }
 @media (max-width: 355px) {
   .sm-rec-period { grid-template-columns: 1fr; }

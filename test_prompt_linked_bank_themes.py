@@ -6,6 +6,7 @@ import os
 from playwright.sync_api import expect, sync_playwright
 
 from test_prompt_board_link_remote import BASE, FAKE_SB, open_trainer, servers, wait_count
+from test_prompt_board_panel_access import select_board
 from test_prompt_student_board_themes import Cloud, board_page, choose, new_device, seen, settings
 
 
@@ -155,8 +156,7 @@ def run(browser, phone_device):
         seen(bank, "dark", "eng")
         for page in (phone, bank):
             assert page.evaluate("__boardPanel.client.state().boardId") == "kostya"
-        phone.locator("#bpStatus").click()
-        phone.locator("#bpBoards button", has_text="Лера").click()
+        select_board(phone, "Лера")
         seen(phone, "dark", "phys")
         assert parse_qs(urlsplit(phone.url).query)["board"] == ["lera"]
         phone.reload()

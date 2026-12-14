@@ -9976,7 +9976,9 @@ function taskLayer(){
        интерфейсом на равных, и поле с «Проверить» вылезало поверх панели
        тренажёров (z 255), инструментов и окон. Теперь все живые элементы —
        сразу над холстом и под любой панелью */
-    #bdTaskLayer{position:absolute;inset:0;left:var(--bd-inset,0px);z-index:1;pointer-events:none;overflow:hidden;}
+    /* Слой совмещён с холстом. Фокус на карточке у края экрана не должен
+       прокручивать слой отдельно от холста. */
+    #bdTaskLayer{position:absolute;inset:0;left:var(--bd-inset,0px);z-index:1;pointer-events:none;overflow:clip;}
     .bd-task{position:absolute;pointer-events:none;}
     .bd-story-toggle,.bd-story-close{pointer-events:auto;font:600 14px/1.2 system-ui,sans-serif;color:#26476d;background:#edf4fd;border:1px solid #c9daee;border-radius:8px;padding:5px 10px;cursor:pointer;}
     .bd-story-toggle{position:absolute;top:10px;left:15px;transform-origin:top left;}
@@ -10054,6 +10056,8 @@ function taskLayer(){
   // клик по полю или кнопке карточки поднимает её целиком (capture — до
   // обработчиков самих полей, фокус и ввод это не ломает)
   taskLayerEl.addEventListener('pointerdown', (e) => {
+    // В режиме выбора касание отмечает карточку без изменения её места в стопке.
+    if (e.target.closest?.('.sm-rec-pick-card')) return;
     const r = e.target.closest && e.target.closest('.bd-task');
     if (!window.__boardViewer && e.button === 0 && r && r.dataset.id) raiseTaskCard(r.dataset.id);
   }, true);
@@ -10941,7 +10945,8 @@ function syncTaskOverlays(){
       }
       const story = o.variantSource?.story;
       const storyOpen = openedVariantStory?.board === B && openedVariantStory.obj === o;
-      if (!live && !o.gen && !hasSol && !mem && !story) continue;
+      const picking = window.BoardMemory?.canPickTask?.(o);
+      if (!live && !o.gen && !hasSol && !mem && !story && !picking) continue;
       const x = o.points[0].x, y = o.points[0].y;
       if (!storyOpen && !o.theoryOpen && (x + o.w < vx0 || x > vx1 || y + o.h < vy0 || y > vy1)) continue;
       // №117: задание за рамкой слайда обрезано на холсте — поля без него не нужны
@@ -11014,6 +11019,7 @@ function syncTaskOverlays(){
       }
 
       if (window.BoardMemory) window.BoardMemory.markTask(rec.root, o);
+      if (picking) window.BoardMemory.markRecoveryPick(root, o, sh);
       // шрифт и скругления — в масштабе картинки: сколько экранных пикселей
       // приходится на один CSS-пиксель тренажёра
       if (!live) continue;

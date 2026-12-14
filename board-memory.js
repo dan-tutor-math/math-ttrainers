@@ -42,6 +42,10 @@
     const b = curBoard();
     return b ? String(b.cloudBoardId || b.id || '') : '';
   }
+  function recoveryKey(obj){
+    return keyOf(obj) || (obj.id && (obj.gen || obj.task)
+      ? 'board:' + encodeURIComponent(boardRef()) + '/' + encodeURIComponent(obj.id) : null);
+  }
   // У ФИПИ номер определяет условие, у генератора ключ определяет только тип.
   // Ссылка на карточку различает примеры, в том числе в двух копиях одной доски.
   function cardRef(key, obj){
@@ -142,6 +146,13 @@
     const d = new Date(t);
     return String(d.getDate()).padStart(2, '0') + '.' + String(d.getMonth() + 1).padStart(2, '0');
   }
+  const attemptWords = new Intl.PluralRules('ru');
+  function resultText(event, tries){
+    if (event === 'ok') return tries ? 'верно с ' + tries + '-й попытки' : 'верно';
+    if (!tries) return 'неверно';
+    const word = { one:'попытка', few:'попытки', many:'попыток' }[attemptWords.select(tries)];
+    return 'неверно (' + tries + ' ' + word + ')';
+  }
   // решения — цепочкой по времени («неверно 17.11 → верно 17.11», задача 56):
   // подряд одинаковые склеиваются (×N), видны последние три звена
   function solveChain(events, opt){
@@ -149,10 +160,12 @@
     (events || []).forEach(x => {
       if (x.event !== 'ok' && x.event !== 'bad') return;
       const r = runs[runs.length - 1];
-      if (r && r.e === x.event) { r.n++; r.last = x.at; } else runs.push({ e: x.event, n: 1, last: x.at });
+      if (r && r.e === x.event && !r.recovered && !x.recovered) { r.n++; r.last = x.at; }
+      else runs.push({ e:x.event, n:1, last:x.at, recovered:x.recovered });
     });
     const shown = runs.slice(-3);
-    const txt = shown.map(r => (r.e === 'ok' ? 'верно' : 'неверно') + (opt.labelDates ? ' ' + fmtDate(r.last) : '') + (opt.labelCount && r.n > 1 ? ' ×' + r.n : ''));
+    const txt = shown.map(r => r.recovered ? resultText(r.e, r.recovered.tries) :
+      resultText(r.e) + (opt.labelDates ? ' ' + fmtDate(r.last) : '') + (opt.labelCount && r.n > 1 ? ' ×' + r.n : ''));
     return txt.length ? (runs.length > shown.length ? '… → ' : '') + txt.join(' → ') : '';
   }
   function labelText(s, name, opt){
@@ -164,37 +177,23 @@
     };
     return [part('hw', 'в ДЗ'), part('board', 'на доске'), solveChain(s.events, opt)].filter(Boolean).join(' · ');
   }
-  function panelText(m, key, name, opt, win, board){
+  function panelText(m, key, name, opt){
+    if (key.startsWith('gen:oge12:')) return '';
     const summary = m.summary(key);
     const text = labelText(summary, name, opt);
-    const generated = key.startsWith('gen:');
-    const base = generated && summary?.total ? 'По этому типу: ' + text : text;
-    if (!key.startsWith('fipi:oge:') && !key.startsWith('gen:oge12:')) return base;
-    const id = key.split(':').pop();
-    const type = win?.oge12BankType?.(id);
-    if (!type) return base;
-    const added = type.examples.filter(fipi => (fipi === id ? summary : m.summary('fipi:oge:' + fipi))?.board);
-    const sameType = added.length ? 'По этому типу добавляли: ' + added.join(', ') : '';
-    if (generated) return [base, sameType].filter(Boolean).join(' · ');
-    const onBoard = board?.objects?.some(obj => keyOf(obj) === key);
-    const history = summary?.board ? 'Этот пример уже добавляли' : 'Этот пример ещё не добавляли';
-    const current = board ? (onBoard ? 'Этот пример на этой доске' : 'Этого примера нет на этой доске') : history;
-    const legacy = m.summary('gen:oge12:' + type.id);
-    const typeHistory = legacy?.total ? 'По типу без номера: ' + labelText(legacy, name, opt) : '';
-    return [current, sameType, summary?.total ? text : '', typeHistory].filter(Boolean).join(' · ');
+    return key.startsWith('gen:') && summary?.total ? 'По этому типу: ' + text : text;
   }
   let labelEl = null, labelSig = '';
   function renderLabel(){
     const row = document.getElementById('bdTrainersActions');
     if (!row) return;
     const m = SM();
-    let text = '', key = null, bankDetails = false;
+    let text = '', key = null;
     const cur = m && !m.isFollower() ? m.current() : null;
     if (cur && labelsMode().labels !== 'off'){
       const { tid, win } = frameContext();
-      bankDetails = tid === 'oge12';
       key = frameTaskKey(tid, win);
-      if (key) text = panelText(m, key, cur.name || 'ученика', labelsMode(), win, curBoard());
+      if (key) text = panelText(m, key, cur.name || 'ученика', labelsMode());
     }
     const sig = key + '|' + text;
     if (sig === labelSig) return;
@@ -207,14 +206,12 @@
       labelEl.id = 'bdTrainersMem';
       labelEl.className = 'bd-trainers-mem';
       labelEl.style.cssText = 'position:absolute;left:50%;bottom:64px;transform:translateX(-50%);z-index:3;max-width:calc(100% - 24px);' +
-        'font:600 12px/1.3 var(--font-ui,system-ui);color:var(--ink,#222);background:var(--card,#fff);border-radius:999px;padding:4px 10px;' +
+        'font:600 12px/1.3 var(--font-ui,system-ui);color:var(--mathh-accent-text,var(--pencil,#222));background:var(--cab-window,var(--card,#fff));border-radius:999px;padding:4px 10px;' +
         'box-shadow:0 2px 10px rgba(0,0,0,.18);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;pointer-events:none';
       row.parentNode.insertBefore(labelEl, row);
     }
     labelEl.textContent = text;
     labelEl.title = text;
-    labelEl.style.whiteSpace = bankDetails ? 'normal' : 'nowrap';
-    labelEl.style.width = bankDetails ? 'max-content' : '';
   }
 
   /* ── подпись в панели-устройстве (boards-panel.html) ──
@@ -227,15 +224,14 @@
   function mountPanelLabel(o){
     let sig = null;
     function upd(){
-      let text = '', key = null, bankDetails = false;
+      let text = '', key = null;
       try {
         const m = o.memory?.() || SM();
         const cur = m && !m.isFollower() ? m.current() : null;
         if (cur && labelsMode().labels !== 'off'){
           const tid = o.tid(), win = o.win();
-          bankDetails = tid === 'oge12';
           key = frameTaskKey(tid, win);
-          if (key) text = panelText(m, key, cur.name || 'ученика', labelsMode(), win);
+          if (key) text = panelText(m, key, cur.name || 'ученика', labelsMode());
         }
       } catch (e) {}
       const s2 = key + '|' + text;
@@ -244,7 +240,6 @@
       o.el.textContent = text;
       o.el.title = text;
       o.el.style.display = text ? '' : 'none';
-      o.el.style.whiteSpace = bankDetails ? 'normal' : '';
     }
     const m0 = SM();
     if (m0 && m0.onChange) m0.onChange(upd);
@@ -277,16 +272,22 @@
     return on;
   }
   const MARK_CSS = `
+/* Плашка относится к интерфейсу сессии, хотя её место задаёт карточка на холсте. */
+:root{--bd-mem-panel:var(--cab-window,var(--card,#fff));--bd-mem-text:var(--pencil,#222);
+  --bd-mem-accent:var(--mathh-accent-text,var(--pencil,#222));--bd-mem-action:var(--lesson-action-bg,#14549a);
+  --bd-mem-ok:var(--ok,#2e9e5b);--bd-mem-bad:var(--gold-accent,#d9822b);--bd-mem-neutral:var(--muted-2,#8a8a8a);}
 .bd-mem{position:absolute;left:0;bottom:100%;margin-bottom:5px;pointer-events:auto;display:flex;align-items:center;gap:6px;
-  max-width:max(100%,220px);box-sizing:border-box;padding:3px 4px 3px 9px;border-radius:999px;background:var(--glass-strong,#fff);
-  color:var(--pencil,#222);box-shadow:0 1px 6px rgba(0,0,0,.22);font:600 12px/1.25 var(--font-ui,system-ui);white-space:nowrap;}
-.bd-mem::before{content:'';flex:0 0 auto;width:8px;height:8px;border-radius:50%;background:var(--muted-3,#8a8a8a);}
-.bd-mem[data-last="ok"]::before{background:var(--ok,#2e9e5b);}
-.bd-mem[data-last="bad"]::before{background:#d9822b;}
-.bd-mem-t{overflow:hidden;text-overflow:ellipsis;min-width:0;}
+  max-width:max(100%,220px);box-sizing:border-box;padding:3px 4px 3px 9px;border-radius:999px;background:var(--bd-mem-panel);
+  color:var(--bd-mem-text);box-shadow:0 1px 6px rgba(0,0,0,.22);font:600 12px/1.25 var(--font-ui,system-ui);white-space:nowrap;}
+.bd-mem::before{content:'';flex:0 0 auto;width:8px;height:8px;border-radius:50%;background:var(--bd-mem-neutral);}
+.bd-mem[data-last="ok"]::before{background:var(--bd-mem-ok);}
+.bd-mem[data-last="bad"]::before{background:var(--bd-mem-bad);}
+.bd-mem-t{overflow:hidden;min-width:0;white-space:normal;overflow-wrap:anywhere;
+  display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;}
 .bd-mem button{flex:0 0 auto;border:none;background:none;color:inherit;font:inherit;cursor:pointer;border-radius:999px;padding:1px 7px;opacity:.7;}
-.bd-mem button:hover{opacity:1;background:var(--hover-1,rgba(0,0,0,.08));}
-.bd-mem button.yes{opacity:1;background:var(--ink,#222);color:#fff;}`;
+.bd-mem button:hover{opacity:1;background:color-mix(in srgb,var(--bd-mem-accent) 10%,transparent);}
+.bd-mem button:focus-visible{outline:2px solid var(--bd-mem-accent);outline-offset:1px;}
+.bd-mem button.yes{opacity:1;background:var(--bd-mem-action);color:#fff;}`;
   function markCss(){
     if (document.getElementById('bdMemCss')) return;
     const st = document.createElement('style');
@@ -297,7 +298,7 @@
   function markTask(root, obj){
     if (!root) return;
     let el = root.querySelector(':scope > .bd-mem');
-    const key = marksOn() ? keyOf(obj) : null;
+    const key = marksOn() ? recoveryKey(obj) : null;
     const m = SM();
     const cur = key && m ? m.current() : null;
     const ref = key && cardRef(key, obj);
@@ -352,9 +353,10 @@
   const recoveryFullDate = new Intl.DateTimeFormat('ru-RU', { day:'2-digit', month:'2-digit', year:'numeric' });
   const recoveryCardDate = new Intl.DateTimeFormat('ru-RU', { day:'2-digit', month:'2-digit', hour:'2-digit', minute:'2-digit' });
   const minute = 60000;
+  let boardPicker = null;
 
-  function recoveryCards(board){
-    return board.objects.filter(o => o.id && (o.task || o.gen || keyOf(o)) && !o.linkedTheory);
+  function isRecoveryCard(o){
+    return !!(o.id && (o.task || o.gen || keyOf(o)) && !o.linkedTheory);
   }
 
   function recoveryDateTime(at){
@@ -384,15 +386,41 @@
     setTimeout(() => notice.remove(), 4800);
   }
 
-  function startWithTasks(student, trigger){
+  function canPickTask(obj){
+    return !!boardPicker && boardPicker.ref === boardRef() && isRecoveryCard(obj);
+  }
+
+  function markRecoveryPick(root, obj, height){
+    const picker = boardPicker;
+    let button = root.querySelector('.sm-rec-pick-card');
+    if (!button){
+      button = document.createElement('button');
+      button.className = 'sm-rec-pick-card';
+      button.type = 'button';
+      button.setAttribute('aria-label', 'Выбрать · ' + recoveryTitle(obj));
+      button.addEventListener('click', () => {
+        if (picker !== boardPicker || !picker.valid()) return;
+        if (picker.ids.has(obj.id)) picker.ids.delete(obj.id);
+        else picker.ids.add(obj.id);
+        button.setAttribute('aria-pressed', String(picker.ids.has(obj.id)));
+        picker.update();
+      });
+      root.querySelector('.bd-task-face').inert = true;
+      root.append(button);
+    }
+    button.style.height = height + 'px';
+    button.setAttribute('aria-pressed', String(picker.ids.has(obj.id)));
+  }
+
+  function openSessionTasks(trigger){
     const board = curBoard();
-    if (!pickerContext() || !SM()?.reportOwner() || SM().current() || !recoveryCards(board).length) return false;
-    openRecovery(board, student, { trigger });
-    return true;
+    const active = SM()?.reportContext();
+    if (!pickerContext() || !active?.reportId) return;
+    openRecovery(board, { id:active.studentId, name:active.studentName }, { active, trigger });
   }
 
   function openRecovery(board, student, options){
-    const m = SM(), owner = m?.reportOwner(), targetId = options.lessonId;
+    const m = SM(), owner = m?.reportOwner(), targetId = options.lessonId, active = options.active;
     if (!owner || !pickerContext() || m.isFollower() || document.getElementById('smRecovery')) return;
     if (!document.getElementById('smEndCss')){
       const link = document.createElement('link');
@@ -405,11 +433,11 @@
     dialog.setAttribute('aria-labelledby', 'smRecoveryTitle');
     dialog.innerHTML = `<form>
       <header class="sm-rec-head">
-        <div><h2 id="smRecoveryTitle" tabindex="-1" autofocus>${targetId ? 'Добавить задания с доски' : 'Начать сессию с заданиями'}</h2><p></p></div>
+        <div><h2 id="smRecoveryTitle" tabindex="-1" autofocus>Добавить задания с доски</h2><p></p></div>
         <button type="button" class="sm-rec-close" aria-label="Закрыть"></button>
       </header>
       <div class="sm-rec-body">
-        <label class="sm-rec-field">Занятие<select name="lesson" disabled><option>Загружаем расписание…</option></select></label>
+        <label class="sm-rec-field" hidden>Занятие<select name="lesson" disabled><option>Загружаем расписание…</option></select></label>
         <fieldset class="sm-rec-period"><legend>Даты добавления заданий</legend>
           <label class="sm-rec-date"><span class="sm-rec-date-prefix" aria-hidden="true">С</span><input type="date" name="from" aria-label="Дата начала" required><span class="sm-rec-date-value" aria-hidden="true"></span></label>
           <label class="sm-rec-date"><span class="sm-rec-date-prefix" aria-hidden="true">По</span><input type="date" name="to" aria-label="Дата окончания" required><span class="sm-rec-date-value" aria-hidden="true"></span></label>
@@ -423,15 +451,17 @@
           </div>
         </details>
         <p class="sm-rec-range-error" role="status" hidden>Конец периода должен быть позже начала.</p>
-        <div class="sm-rec-list-head"><h3>Задания</h3><span></span></div>
+        <div class="sm-rec-list-head"><h3>Задания</h3><span></span>
+          <button type="button" class="sm-rec-on-board">Выбрать на доске</button>
+        </div>
         <ul class="sm-rec-list" aria-label="Задания на доске"></ul>
         <p class="sm-rec-empty" hidden></p>
         <button type="button" class="sm-rec-other" aria-expanded="false"></button>
         <p class="sm-rec-message" role="status" hidden></p>
       </div>
       <footer class="sm-rec-footer">
-        <button type="button" class="sm-rec-plain">${targetId ? 'Отмена' : 'Начать без заданий'}</button>
-        <button type="submit" class="sm-rec-action" disabled>${targetId ? 'Добавить' : 'Начать и добавить'}</button>
+        <button type="button" class="sm-rec-plain">Отмена</button>
+        <button type="submit" class="sm-rec-action" disabled>Добавить</button>
       </footer>
     </form>`;
     dialog.querySelector('header p').textContent = [student.name, board.name].filter(Boolean).join(' · ');
@@ -443,12 +473,13 @@
     const action = form.querySelector('.sm-rec-action'), plain = form.querySelector('.sm-rec-plain');
     const list = form.querySelector('ul'), empty = form.querySelector('.sm-rec-empty');
     const other = form.querySelector('.sm-rec-other'), message = form.querySelector('.sm-rec-message');
-    const draftId = crypto.randomUUID();
+    const pickOnBoard = form.querySelector('.sm-rec-on-board');
     const now = Date.now();
     const ref = boardRef();
     const boardIds = pickerContext().boards;
-    const cards = recoveryCards(board).sort((a,b) => (a.addedAt || 0) - (b.addedAt || 0));
-    let schedules = [], reports, ready = false, busy = false, showOther = false, periodEdited = false;
+    const readCards = current => current.objects.filter(isRecoveryCard).sort((a,b) => (a.addedAt || 0) - (b.addedAt || 0));
+    let cards = readCards(board);
+    let schedules = [], reports, ready = !targetId, busy = false, showOther = false, periodEdited = false, manualOnly = false;
     const selected = new Map(), choices = new Map(), overrides = new Map();
     const slot = () => schedules.find(row => String(row.id) === lesson.value);
     function interval(){
@@ -458,21 +489,29 @@
       if (!timeTo.value) end.setDate(end.getDate() + 1);
       return [start, +end];
     }
-    const valid = () => dialog.open && m.reportOwner() === owner && pickerContext()?.boards.includes(ref) && !m.isFollower();
+    const sameContext = () => m.reportOwner() === owner && pickerContext()?.boards.includes(ref) &&
+      !m.isFollower() && (!active || m.reportContext()?.reportId === active.reportId);
+    const valid = () => dialog.open && sameContext();
     const inRange = (obj, start, end) => obj.addedAt >= start && obj.addedAt < end;
     const say = text => { message.textContent = text; message.hidden = !text; };
     const word = new Intl.PluralRules('ru');
     const taskCount = n => n + ' ' + ({ one:'задание', few:'задания', many:'заданий' }[word.select(n)] || 'задания');
-    const resultFor = (obj, near) => overrides.get(obj.id) ?? (near && ['ok','bad'].includes(obj.task?.st?.res) ? obj.task.st.res : '');
+    const resultFor = obj => overrides.get(obj.id) ?? (['ok','bad'].includes(obj.task?.st?.res) ? obj.task.st.res : '');
+    function triesFor(obj, status){
+      const tries = obj.task?.st?.tries;
+      return status && status === obj.task?.st?.res && Number.isSafeInteger(tries) && tries > 0 ? tries : null;
+    }
 
     function updateSummary(){
       const [start, end] = interval();
       const count = [...selected.values()].filter(Boolean).length;
-      rangeError.hidden = !Number.isFinite(start) || !Number.isFinite(end) || end > start;
+      rangeError.hidden = manualOnly || !Number.isFinite(start) || !Number.isFinite(end) || end > start;
       form.querySelector('.sm-rec-list-head span').textContent = count ? taskCount(count) + ' выбрано' : 'Выберите задания';
-      action.textContent = (targetId ? 'Добавить' : 'Начать и добавить') + (count ? ' ' + taskCount(count) : '');
-      action.disabled = !ready || busy || !count || !(end > start) || start >= now || (!!targetId && !slot());
+      action.textContent = 'Добавить' + (count ? ' ' + taskCount(count) : '');
+      action.disabled = !ready || busy || !count || (!manualOnly && (!(end > start) || start >= now)) || (!!targetId && !slot());
       plain.disabled = busy;
+      pickOnBoard.hidden = !cards.length;
+      pickOnBoard.disabled = !ready || busy;
     }
 
     function render(){
@@ -486,9 +525,10 @@
       timeLabel.textContent = since && until ? since + '–' + until : since ? 'с ' + since : until ? 'до ' + until : 'Без ограничения';
       clearTime.hidden = !since && !until;
       const nearby = [], outside = [];
+      selected.clear();
       for (const obj of cards){
         const near = inRange(obj, start, end);
-        selected.set(obj.id, choices.get(obj.id) ?? near);
+        selected.set(obj.id, choices.get(obj.id) ?? (near && !manualOnly));
         (near ? nearby : outside).push(obj);
       }
       const shown = [...nearby, ...outside.filter(obj => showOther || selected.get(obj.id))];
@@ -506,7 +546,12 @@
         label.htmlFor = check.id;
         row.querySelector('strong').textContent = title;
         const meta = Number.isFinite(obj.addedAt) && obj.addedAt > 0 ? recoveryCardDate.format(obj.addedAt) : 'Без времени добавления';
-        row.querySelector('small').textContent = meta + (!near && obj.addedAt ? ' · вне периода' : '');
+        const detail = row.querySelector('small');
+        function showResult(){
+          const result = status.value;
+          detail.textContent = [meta, !near && obj.addedAt ? 'вне периода' : '', result ? resultText(result, triesFor(obj, result)) : '']
+            .filter(Boolean).join(' · ');
+        }
         const preview = row.querySelector('.sm-rec-preview'), thumbnail = preview.querySelector('img');
         const expanded = row.querySelector('.sm-rec-full'), fullImage = expanded.querySelector('img');
         expanded.id = 'smRecPreview' + index;
@@ -525,8 +570,9 @@
         }
         check.checked = !!selected.get(obj.id);
         status.setAttribute('aria-label', 'Результат · ' + title + ' · ' + meta);
-        status.value = resultFor(obj, near);
+        status.value = resultFor(obj);
         status.dataset.result = status.value;
+        showResult();
         status.disabled = !check.checked;
         check.addEventListener('change', () => {
           choices.set(obj.id, check.checked);
@@ -534,7 +580,7 @@
           status.disabled = !check.checked;
           updateSummary();
         });
-        status.addEventListener('change', () => { overrides.set(obj.id, status.value); status.dataset.result = status.value; });
+        status.addEventListener('change', () => { overrides.set(obj.id, status.value); status.dataset.result = status.value; showResult(); });
         list.append(row);
       }
       empty.hidden = !!shown.length;
@@ -547,7 +593,7 @@
 
     function useSlot(){
       const chosen = slot();
-      const times = chosen ? reports.scheduledTimes(chosen) : { startedAt:now, endedAt:now };
+      const times = chosen ? reports.scheduledTimes(chosen) : { startedAt:active?.startedAt || now, endedAt:now };
       const [startDate, startTime] = recoveryDateTime(times.startedAt).split('T');
       const [endDate, endTime] = recoveryDateTime(times.endedAt).split('T');
       from.value = startDate;
@@ -564,78 +610,110 @@
     }
 
     async function prepare(){
-      const [module, slots] = await Promise.all([m.loadReports(), m.recoveryLessons(student, targetId).catch(error => { say(error.message); return []; })]);
+      const lessonId = targetId || active?.lessonId;
+      if (!lessonId) return;
+      const [module, slots] = await Promise.all([m.loadReports(), m.recoveryLessons(student, lessonId)]);
       if (!valid()) return;
       reports = module;
       schedules = slots.filter(row => boardIds.includes(String(row.board_id)) || !row.board_id).sort((a,b) =>
         reports.scheduledTimes(a).startedAt - reports.scheduledTimes(b).startedAt);
-      if (!targetId) lesson.replaceChildren(new Option('Без привязки к расписанию', ''));
-      else lesson.replaceChildren();
+      lesson.closest('label').hidden = !targetId && !schedules.length;
+      lesson.replaceChildren();
       schedules.forEach(row => lesson.add(new Option(labelFor(row), row.id)));
       if (targetId && !schedules.length){
         lesson.add(new Option('Занятие недоступно', ''));
         say('Занятие не найдено для этого ученика и доски.');
       }
-      const active = schedules.filter(row => {
-        const { startedAt, endedAt } = reports.scheduledTimes(row);
-        return row.start_min != null && startedAt <= now && now < endedAt;
-      });
-      const recent = schedules.filter(row => {
-        const { endedAt } = reports.scheduledTimes(row);
-        return row.start_min != null && endedAt <= now && now - endedAt <= 60 * minute;
-      });
-      if (targetId && schedules.length) lesson.value = targetId;
-      else if (active.length === 1) lesson.value = active[0].id;
-      else if (!active.length && recent.length === 1) lesson.value = recent[0].id;
-      else if (active.length > 1 || recent.length > 1) say('Подходит несколько занятий. Выберите нужное из списка.');
-      lesson.disabled = !!targetId || !schedules.length;
+      if (schedules.length) lesson.value = lessonId;
       ready = true;
-      if (periodEdited) render(); else useSlot();
+      if (periodEdited || manualOnly) render(); else useSlot();
     }
 
-    async function commit(withCards){
-      if (!valid() || busy || (!targetId && m.current())) { say('Откройте окно заново после смены доски или завершения другой сессии.'); return; }
+    async function commit(){
+      if (!valid() || busy) { say('Откройте окно заново после смены доски или сессии.'); return; }
       busy = true;
       updateSummary();
       say('');
       try {
         const chosen = slot(), [start, end] = interval();
-        const scheduled = chosen && reports.scheduledContext(owner, student, chosen, schedules);
-        const present = new Set(curBoard().objects.map(obj => obj.id));
-        const selectedCards = withCards ? cards.filter(obj => selected.get(obj.id) && present.has(obj.id)) : [];
-        if (withCards && !selectedCards.length) throw new Error('Выберите задания, которые ещё есть на доске.');
-        const firstCard = selectedCards.find(obj => inRange(obj, start, end));
-        const scheduledStart = chosen?.start_min == null ? null : scheduled?.startedAt;
-        const lessonStart = timeFrom.value ? start : (scheduledStart || firstCard?.addedAt || Date.now());
-        const context = scheduled || { owner, studentId:student.id, studentName:student.name, grade:student.grade,
-          exam:student.exam, startedAt:lessonStart, reportId:draftId, homeworkVersion:1 };
-        if (withCards){
-          const batch = selectedCards.map(obj => {
-            const key = keyOf(obj), near = inRange(obj, start, end);
-            return { id:obj.id, key, ref:cardRef(key, obj) || ref, at:near ? obj.addedAt : start,
-              answer:m.lessonAnswer(obj.task), recipe:obj.gen, status:resultFor(obj, near) };
-          });
-          await m.restoreBoardTasks(context, batch, Math.min(end, Date.now()), () => valid() && (targetId || !m.current()));
-        }
+        const context = active || reports.scheduledContext(owner, student, chosen, schedules);
+        const selectedCards = curBoard().objects.filter(obj => selected.get(obj.id) && isRecoveryCard(obj));
+        if (!selectedCards.length) throw new Error('Выберите задания, которые ещё есть на доске.');
+        const batch = selectedCards.map(obj => {
+          const key = recoveryKey(obj), status = resultFor(obj);
+          const at = Number.isFinite(obj.addedAt) && obj.addedAt > 0 ? obj.addedAt : Number.isFinite(start) ? start : context.startedAt;
+          return { id:obj.id, key, ref:cardRef(key, obj) || ref, at,
+            answer:m.lessonAnswer(obj.task), recipe:obj.gen, status, tries:triesFor(obj, status) };
+        });
+        await m.restoreBoardTasks(context, batch, active || !Number.isFinite(end) ? Date.now() : Math.min(end, Date.now()), valid);
+        dialog.close();
         if (targetId){
-          dialog.close();
           await reports.openScheduled(owner, student, chosen, schedules);
-        } else {
-          await m.start(student, { lessonId:chosen?.id, lessonLabel:chosen ? labelFor(chosen) : '', reportId:context.reportId, boardId:ref,
-            startedAt:withCards ? lessonStart : undefined });
-          dialog.close();
-          if (selectedCards.length) recoveryNotice('Добавили ' + taskCount(selectedCards.length) + ' в урок');
-        }
+        } else recoveryNotice('Добавили ' + taskCount(selectedCards.length) + ' в урок');
       } catch (error) { say(error.message || 'Не удалось сохранить урок. Попробуйте ещё раз.'); }
       finally { busy = false; updateSummary(); }
     }
 
+    pickOnBoard.addEventListener('click', () => {
+      if (!valid() || busy) return;
+      const ids = new Set(cards.filter(obj => choices.get(obj.id)).map(obj => obj.id));
+      const toolbar = document.createElement('section');
+      toolbar.className = 'sm-rec-picker';
+      toolbar.setAttribute('aria-label', 'Выбор заданий на доске');
+      toolbar.innerHTML = '<span role="status"></span><button type="button">Отмена</button><button type="button">Применить выбор</button>';
+      const [cancel, apply] = toolbar.querySelectorAll('button');
+      const previousTool = document.querySelector('.bd-tool[data-tool].active');
+      function update(){
+        toolbar.firstElementChild.textContent = ids.size ? taskCount(ids.size) + ' выбрано' : 'Нажмите на нужные задания';
+      }
+      function finish(applySelection){
+        const stillHere = sameContext();
+        boardPicker = null;
+        toolbar.remove();
+        window.removeEventListener('keydown', onKey, true);
+        document.querySelectorAll('.sm-rec-pick-card').forEach(button => {
+          button.parentElement.querySelector('.bd-task-face').inert = false;
+          button.remove();
+        });
+        if (curBoard() === board && document.querySelector('.bd-tool[data-tool="hand"].active') && previousTool?.dataset.tool !== 'hand') previousTool?.click();
+        redraw();
+        if (!stillHere){ removeDialog(); return; }
+        cards = readCards(curBoard());
+        if (applySelection){
+          manualOnly = true;
+          for (const obj of cards) choices.set(obj.id, ids.has(obj.id));
+        }
+        render();
+        dialog.showModal();
+        pickOnBoard.focus();
+      }
+      function onKey(event){
+        if (event.key !== 'Escape') return;
+        event.preventDefault();
+        event.stopImmediatePropagation();
+        finish(false);
+      }
+      boardPicker = { ref, dialog, ids, update, valid:sameContext, cancel:() => finish(false) };
+      cancel.addEventListener('click', () => finish(false));
+      apply.addEventListener('click', () => finish(true));
+      window.addEventListener('keydown', onKey, true);
+      dialog.close();
+      if (previousTool?.dataset.tool !== 'hand') switchToHandTool();
+      document.body.append(toolbar);
+      update();
+      cancel.focus();
+      redraw();
+    });
+
+    function removeDialog(){
+      dialog.remove();
+      if (options.trigger?.isConnected) options.trigger.focus();
+    }
     dialog.querySelector('.sm-rec-close').addEventListener('click', () => { if (!busy) dialog.close(); });
     dialog.addEventListener('keydown', event => { if (event.key === 'Escape') event.stopPropagation(); });
     dialog.addEventListener('cancel', event => { if (busy) event.preventDefault(); });
-    dialog.addEventListener('close', () => { dialog.remove(); if (options.trigger?.isConnected) options.trigger.focus(); }, { once:true });
-    lesson.addEventListener('change', () => { choices.clear(); overrides.clear(); periodEdited = false; say(''); useSlot(); });
-    const changePeriod = () => { periodEdited = true; say(''); render(); };
+    dialog.addEventListener('close', () => { if (!dialog.open && boardPicker?.dialog !== dialog) removeDialog(); });
+    const changePeriod = () => { periodEdited = true; manualOnly = false; say(''); render(); };
     for (const input of [from, to, timeFrom, timeTo]) input.addEventListener('change', changePeriod);
     clearTime.addEventListener('click', () => {
       timeFrom.value = timeTo.value = '';
@@ -643,8 +721,8 @@
       changePeriod();
     });
     other.addEventListener('click', () => { showOther = !showOther; render(); });
-    plain.addEventListener('click', () => { if (targetId) dialog.close(); else commit(false); });
-    form.addEventListener('submit', event => { event.preventDefault(); if (!action.disabled) commit(true); });
+    plain.addEventListener('click', () => dialog.close());
+    form.addEventListener('submit', event => { event.preventDefault(); if (!action.disabled) commit(); });
     document.body.append(dialog);
     dialog.showModal();
     useSlot();
@@ -681,6 +759,7 @@
     // задание в кадре меняется без событий (⟳, стрелки, список ФИПИ) —
     // сверяемся раз в секунду, и только пока панель с тренажёром открыта
     setInterval(() => {
+      if (boardPicker && !boardPicker.valid()) boardPicker.cancel();
       const p = document.getElementById('bdTrainersPanel');
       if (p && p.classList.contains('bd-trainers-in-frame')) renderLabel();
       else if (labelEl) { labelEl.remove(); labelEl = null; labelSig = ''; }
@@ -688,5 +767,6 @@
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
 
-  window.BoardMemory = { keyOf, taskAdded, taskChecked, pickerContext, frameTaskKey, renderLabel, marksOn, markTask, mountPanelLabel, startWithTasks };
+  window.BoardMemory = { keyOf, taskAdded, taskChecked, pickerContext, frameTaskKey, renderLabel, marksOn, markTask, mountPanelLabel,
+    openSessionTasks, canPickTask, markRecoveryPick };
 })();
