@@ -278,7 +278,7 @@ html[data-theme="dark"] .bl-card-menu:hover{background:rgba(255,255,255,.18);}
    панелью: инструменты доски должны оставаться под рукой, пока панель
    открыта. Ставится из boards-core.js (applyBoardInset) на #screenBoard */
 .bd-topbar{position:fixed;top:0;left:0;right:0;z-index:300;display:flex;align-items:center;gap:10px;padding:10px 16px;background:var(--glass-strong);backdrop-filter:blur(20px) saturate(160%);-webkit-backdrop-filter:blur(20px) saturate(160%);border-bottom:1px solid var(--glass-border);}
-.bd-back{display:inline-flex;align-items:center;gap:6px;background:none;border:none;color:var(--ink);font-weight:600;font-size:14px;cursor:pointer;padding:6px 8px;border-radius:8px;text-decoration:none;}
+.bd-back{display:inline-flex;white-space:nowrap;align-items:center;gap:6px;background:none;border:none;color:var(--ink);font-weight:600;font-size:14px;cursor:pointer;padding:6px 8px;border-radius:8px;text-decoration:none;}
 .bd-back:hover{background:var(--hover-1);}
 .bd-back svg{width:15px;height:15px;}
 .bd-name{flex:0 1 auto;font-weight:700;font-size:15px;color:var(--pencil);background:none;border:none;outline:none;text-align:center;min-width:60px;max-width:40vw;border-radius:8px;padding:5px 8px;}
@@ -323,7 +323,7 @@ html[data-theme="dark"] .bl-card-menu:hover{background:rgba(255,255,255,.18);}
    наверх (горизонтально), когда сама панель инструментов встаёт слева,
    чтобы они не накладывались друг на друга ── */
 .bd-rail{position:fixed;z-index:250;display:flex;gap:calc(6px*var(--dock-scale,1));background:var(--glass-strong);backdrop-filter:blur(24px) saturate(180%);-webkit-backdrop-filter:blur(24px) saturate(180%);border:1px solid var(--glass-border);border-radius:calc(16px*var(--dock-scale,1));padding:calc(6px*var(--dock-scale,1));box-shadow:var(--shadow),inset 0 1px 0 rgba(255,255,255,.5);}
-.bd-rail.pos-left{left:calc(14px + var(--bd-inset,0px));top:calc(70px + var(--bd-update-row,0px));flex-direction:column;max-height:calc(100vh - 80px - var(--bd-update-row,0px));overflow-y:auto;}
+.bd-rail.pos-left{left:calc(14px + var(--bd-inset,0px));top:70px;flex-direction:column;max-height:calc(100vh - 80px);overflow-y:auto;}
 /* когда рейл уезжает наверх (см. applyDockLayout — это происходит только
    когда сама панель инструментов встаёт слева), он садится прямо в строку
    верхней панели — на уровень названия доски, а не отдельной плашкой под
@@ -1042,7 +1042,7 @@ html[data-theme="dark"] .bd-fig-panel{--fg-line:rgba(255,255,255,.18);}
 @media print{ .theme-toggle,.lg-menu,.ts-share-btn,.ts-share-pop,.bd-topbar,.bd-rail,.bd-dock,.bd-optbar,.bd-fig-menu,.bd-fig-panel,.bd-drop-overlay{display:none!important;} }
 
 /* Промпт №84: презентация — полоса листания и сдвиг холста при перелистывании */
-.deck-nav{position:fixed;left:50%;top:calc(64px + var(--bd-rail-row,0px) + var(--bd-update-row,0px));transform:translateX(-50%);z-index:245;display:flex;align-items:center;gap:4px;padding:5px;border-radius:16px;background:var(--glass-strong);backdrop-filter:blur(24px) saturate(180%);-webkit-backdrop-filter:blur(24px) saturate(180%);border:1px solid var(--glass-border);box-shadow:var(--shadow),inset 0 1px 0 rgba(255,255,255,.5);}
+.deck-nav{position:fixed;left:50%;top:calc(64px + var(--bd-rail-row,0px));transform:translateX(-50%);z-index:245;display:flex;align-items:center;gap:4px;padding:5px;border-radius:16px;background:var(--glass-strong);backdrop-filter:blur(24px) saturate(180%);-webkit-backdrop-filter:blur(24px) saturate(180%);border:1px solid var(--glass-border);box-shadow:var(--shadow),inset 0 1px 0 rgba(255,255,255,.5);}
 .deck-nav[hidden]{display:none}
 html[data-theme="dark"] .deck-nav{box-shadow:var(--shadow),inset 0 1px 0 rgba(255,255,255,.08);}
 .deck-nav-btn{height:34px;min-width:34px;border:none;border-radius:11px;background:transparent;color:var(--ink);display:inline-flex;align-items:center;justify-content:center;cursor:pointer;font-family:var(--font-ui);font-weight:600;font-size:13px;padding:0 6px;transition:background .12s;}
@@ -1072,7 +1072,7 @@ html[data-theme="dark"] .deck-nav{box-shadow:var(--shadow),inset 0 1px 0 rgba(25
 
 /* Промпт №85: лента миниатюр. Ширина постоянная — миниатюры разного
    формата вписываются в одну рамку 116×80 */
-.deck-strip{position:fixed;left:calc(14px + var(--bd-inset,0px));top:calc(70px + var(--bd-rail-row,0px) + var(--bd-update-row,0px));bottom:96px;width:156px;z-index:240;display:flex;flex-direction:column;gap:6px;padding:8px 6px 8px 4px;border-radius:18px;background:var(--glass-strong);backdrop-filter:blur(24px) saturate(180%);-webkit-backdrop-filter:blur(24px) saturate(180%);border:1px solid var(--glass-border);box-shadow:var(--shadow),inset 0 1px 0 rgba(255,255,255,.5);}
+.deck-strip{position:fixed;left:calc(14px + var(--bd-inset,0px));top:calc(70px + var(--bd-rail-row,0px));bottom:96px;width:156px;z-index:240;display:flex;flex-direction:column;gap:6px;padding:8px 6px 8px 4px;border-radius:18px;background:var(--glass-strong);backdrop-filter:blur(24px) saturate(180%);-webkit-backdrop-filter:blur(24px) saturate(180%);border:1px solid var(--glass-border);box-shadow:var(--shadow),inset 0 1px 0 rgba(255,255,255,.5);}
 .deck-strip[hidden]{display:none}
 html[data-theme="dark"] .deck-strip{box-shadow:var(--shadow),inset 0 1px 0 rgba(255,255,255,.08);}
 .deck-strip.collapsed{width:auto;bottom:auto;padding:5px}
@@ -1107,7 +1107,7 @@ html.deck-mode .bd-back{font-size:0;gap:0}
 @media (max-width:1000px){
   /* Узкая шапка не вмещает инструменты масштаба рядом с навигацией. */
   #screenBoard:has(.bd-rail.pos-top){--bd-rail-row:48px}
-  #screenBoard .bd-rail.pos-top{left:8px;right:auto;top:calc(56px + var(--bd-update-row,0px));max-width:calc(100% - 16px);overflow-x:auto}
+  #screenBoard .bd-rail.pos-top{left:8px;right:auto;top:56px;max-width:calc(100% - 16px);overflow-x:auto}
 }
 @media (max-width:480px){
   .bd-topbar{gap:4px}
@@ -1122,9 +1122,44 @@ html.deck-mode .bd-back{font-size:0;gap:0}
   .bd-topbar .bd-back,.bd-topbar .bd-imp-btn{padding-inline:4px;margin-right:0}
   .bd-topbar .bd-gear{width:28px}
 }
-/* Плашка обновления закреплена в отдельной строке шапки над рабочей зоной. */
-html:not(.deck-show):has(body > #bdUpdate) #screenBoard{--bd-update-row:44px}
-html:not(.deck-show):has(body > #bdUpdate) .bd-topbar{min-height:100px;padding-bottom:calc(10px + var(--bd-update-row))}
+/* Меряем свободное место перед «Теорией». Плашка не участвует в раскладке
+   и не меняет ни высоту шапки, ни границы рабочей зоны. */
+.bd-topbar:has(#bdUpdateToggle) .bd-topbar-spacer{flex:1 1 0;margin:0}
+#bdUpdateSlot:has(#bdUpdateToggle){display:flex;justify-content:flex-end;align-items:center;min-width:28px;height:28px}
+#bdUpdateToggle{width:28px;height:28px;padding:0;color:var(--mathh-accent-text,var(--ink));border-color:currentColor}
+#bdUpdateToggle[hidden]{display:none}
+#bdUpdateToggle svg{width:17px;height:17px}
+#bdUpdate[data-board]{right:108px;top:26px;transform:translateY(-50%);box-shadow:none}
+#bdUpdate[data-board="short"] .tb-long{display:none}
+#bdUpdate[data-board="short"] .tb-short{display:inline}
+#bdUpdate[popover]{margin:0;left:auto;bottom:auto}
+#bdUpdate[popover]:not(:popover-open){display:none}
+@media (max-width:760px){
+  .bd-topbar .bd-back{font-size:0;gap:0}
+  .bd-topbar:has(#bdUpdateToggle) #bdPeers{flex:0 1 auto;min-width:28px;overflow-x:auto;scrollbar-width:none}
+}
+@media (max-width:620px){
+  .bd-topbar:has(#bdUpdateToggle){gap:2px}
+  .bd-topbar:has(#bdUpdateToggle) .bd-gear:not(.rl-trigger){width:28px}
+  .bd-topbar #bdUpdateSlot:has(#bdUpdateToggle){flex:0 0 28px}
+  .bd-topbar:has(#bdUpdateToggle) .bd-name{padding-inline:2px}
+}
+@media (max-width:440px){
+  /* Участники и импорт слайдов занимают ещё по кнопке. */
+  .bd-topbar:has(#bdUpdateToggle):has(#bdPeers:not(:empty),#deckImpBtn:not([hidden])){
+    gap:0;padding-left:0;--workspace-home-size:24px;
+  }
+  .bd-topbar:has(#bdUpdateToggle):has(#bdPeers:not(:empty),#deckImpBtn:not([hidden])) :is(.bd-gear:not(.rl-trigger),.cabinet-link,.bd-imp-btn,.bd-back){
+    width:24px;padding-inline:0;margin-right:0;justify-content:center;
+  }
+  .bd-topbar:has(#bdUpdateToggle) .bd-name{min-width:20px;padding-inline:0}
+}
+@media (min-width:1001px){
+  /* При левом доке инструменты масштаба тоже стоят в шапке. Оставляем
+     для них левый промежуток, как в редакторе презентации. */
+  html:not(.deck-mode) #screenBoard:has(#bdUpdateToggle):has(.bd-rail.pos-top) .bd-topbar-spacer:first-of-type{min-width:330px}
+  html:not(.deck-mode) #screenBoard:has(#bdUpdateToggle) .bd-rail.pos-top{left:258px;right:auto;max-width:330px;overflow-x:auto;scrollbar-width:none}
+}
 /* перенос миниатюры, как значка на Android: поднялась и едет за пальцем,
    соседи расступаются */
 .deck-strip-list.sorting .deck-thumb{transition:transform .18s cubic-bezier(.2,.8,.2,1)}
@@ -1556,7 +1591,7 @@ function resolveBasketTexInHtml(html){
     </button>
     <!-- boards-cloud.js вставляет после этого узла кнопку общей доски. -->
     <span id="bdGear" hidden></span>
-    <div class="bd-topbar-spacer"></div>
+    <div class="bd-topbar-spacer" id="bdUpdateSlot"></div>
   </div>
 
   <div class="bd-settings-pop" id="bdSettingsPop" hidden>

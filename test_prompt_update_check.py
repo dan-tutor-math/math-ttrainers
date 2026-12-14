@@ -174,20 +174,52 @@ def banner_in_corner(page):
     }""")
 
 
-def check_on_open_board(page):
+def board_layout(page):
+    return {sel: page.locator(sel).bounding_box() for sel in
+            ('.bd-topbar', '#boardReferenceToggle', '#lgMenuToggle', '#bdRail')}
+
+
+def open_notice(page):
+    if page.locator('#bdUpdateToggle').is_visible():
+        page.locator('#bdUpdateToggle').click()
+    expect(page.locator('#bdUpdate')).to_be_visible()
+
+
+def check_on_open_board(page, state):
     board = server.light_board('update-test', 'Проверка обновления')
     server.seed_split_db(page, [board], {'update-test': {'objects': [], 'imageLib': []}})
     page.evaluate(server.BOOT_JS)
     page.wait_for_function("() => window.getDB?.().boards.some(b => b.id === 'update-test')")
-    before = page.locator('#bdUpdate').bounding_box()
     page.evaluate("window.openBoard('update-test')")
     page.locator('#boardCv').wait_for(state='visible')
     page.wait_for_function("() => window.getCurrentBoard()?.id === 'update-test'")
-    page.evaluate("""() => {
+    page.locator('#boardReferenceToggle').wait_for()
+    layout = board_layout(page)
+    state['version'] += 1
+    page.evaluate('window.__updateCheck.check()')
+    page.wait_for_selector('#bdUpdate[data-board], #bdUpdateToggle:visible')
+    assert board_layout(page) == layout, 'Обновление сдвинуло шапку, «Теорию», меню или инструменты'
+    notice = page.locator('#bdUpdate[data-board], #bdUpdateToggle:visible')
+    before = notice.bounding_box()
+    assert notice.evaluate("""el => {
+      const r = el.getBoundingClientRect();
+      const book = document.querySelector('#boardReferenceToggle').getBoundingClientRect();
+      const share = document.querySelector('#bdShareBtn').getBoundingClientRect();
+      const head = document.querySelector('.bd-topbar').getBoundingClientRect();
+      return r.left >= share.right && r.right <= book.left && r.top >= head.top &&
+        r.bottom <= head.bottom && Math.abs(r.top + r.bottom - book.top - book.bottom) < 2;
+    }"""), 'Уведомление должно помещаться в одну строку слева от «Теории»'
+    if page.viewport_size['width'] >= 1200:
+        expect(page.locator('#bdUpdate')).to_be_visible()
+    else:
+        open_notice(page)
+        page.keyboard.press('Escape')
+        expect(page.locator('#bdUpdate')).to_be_hidden()
+    notice.evaluate("""el => {
       // Кнопка карточки пересекает место плашки и имитирует старую причину скачка.
       const cardButton = document.createElement('button');
       cardButton.id = 'update-test-card';
-      const r = document.querySelector('#bdUpdate').getBoundingClientRect();
+      const r = el.getBoundingClientRect();
       cardButton.style.cssText = 'position:fixed;left:' + r.left + 'px;top:' + r.top + 'px';
       cardButton.textContent = 'Кнопка карточки';
       document.querySelector('#screenBoard').appendChild(cardButton);
@@ -202,13 +234,19 @@ def check_on_open_board(page):
     page.locator('#railZoomIn').click()
     assert page.evaluate('window.boardsViewCenter().zoom') != moved['zoom']
     page.wait_for_timeout(650)
-    assert page.locator('#bdUpdate').bounding_box() == before, 'Движение доски не должно сдвигать плашку'
-    assert page.locator('#bdUpdate').evaluate("""el => {
-      const banner = el.getBoundingClientRect();
-      const header = document.querySelector('.bd-topbar').getBoundingClientRect();
-      return banner.top >= header.top && banner.bottom <= header.bottom;
-    }"""), 'Плашка должна занимать место в шапке'
+    assert notice.bounding_box() == before, 'Движение доски не должно сдвигать уведомление'
     page.evaluate("document.getElementById('update-test-card').remove()")
+    if page.viewport_size['width'] == 1440:
+        for width, mode in [(1276, 'short'), (768, 'icon'), (1440, 'full')]:
+            page.set_viewport_size({'width': width, 'height': 850})
+            if mode == 'icon':
+                expect(page.locator('#bdUpdateToggle')).to_be_visible()
+            else:
+                expect(page.locator('#bdUpdate')).to_have_attribute('data-board', mode)
+            resized = board_layout(page)
+            assert resized['.bd-topbar']['height'] == layout['.bd-topbar']['height']
+            assert resized['#boardReferenceToggle']['y'] == layout['#boardReferenceToggle']['y']
+            assert resized['#bdRail']['y'] == layout['#bdRail']['y']
 
 
 def run(browser_type, name, width):
@@ -231,13 +269,14 @@ def run(browser_type, name, width):
     page.wait_for_timeout(500)
     assert page.locator('#bdUpdate').count() == 0, 'Одинаковая версия не должна показывать уведомление'
     page.evaluate('window.__testStillHere = 1')
-    state['version'] += 1
-    page.evaluate('window.__updateCheck.check()')
-    page.locator('#bdUpdate').wait_for(state='attached')
     page.evaluate("document.documentElement.removeAttribute('data-opening-board-list'); document.getElementById('authGate').style.display = 'none'")
-    page.locator('#bdUpdate').wait_for(state='visible')
-    assert banner_in_corner(page), 'Плашка должна быть в правом верхнем углу'
-    check_on_open_board(page)
+    check_on_open_board(page, state)
+    page.locator('#bdBack').click()
+    page.wait_for_selector('body > #bdUpdate:not([data-board]):not([popover])')
+    assert banner_in_corner(page), 'В списке досок плашка должна вернуться в правый верхний угол'
+    page.evaluate("window.openBoard('update-test')")
+    page.wait_for_selector('#bdUpdate[data-board], #bdUpdateToggle:visible')
+    open_notice(page)
     assert page.evaluate('window.__testStillHere') == 1, 'Нельзя перезагружать страницу автоматически'
     page.locator('#bdUpdate').get_by_role('button', name='Есть обновление платформы — посмотреть, что нового').click()
     dialog = page.locator('#mathhUpdates')
@@ -292,6 +331,7 @@ def run(browser_type, name, width):
         if (node.id === 'mathhUpdates') sessionStorage.setItem('test:updates-dialog', 'shown');
       }))).observe(document.body, {childList:true});
     }""" )
+    open_notice(page)
     page.locator('#bdUpdate').get_by_role('button', name='Обновить', exact=True).click()
     page.wait_for_function('window.__testStillHere !== 1')
     assert page.evaluate("sessionStorage.getItem('test:updates-dialog')") is None, 'Обновление не должно открывать список изменений'

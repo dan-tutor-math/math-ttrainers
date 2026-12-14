@@ -5,7 +5,7 @@
   'use strict';
   if (window.__boardViewer) return;
 
-  const RELEASE_VERSION = 30;
+  const RELEASE_VERSION = 31;
   const EVERY_MS = 10 * 60 * 1000;
   let busy = false;
 
@@ -67,6 +67,37 @@
     news.addEventListener('click', () => { if (window.MathhUpdates) window.MathhUpdates.open(); });
     bar.appendChild(news); bar.appendChild(btn);
     document.body.appendChild(bar);
+    const slot = document.getElementById('bdUpdateSlot');
+    if (slot) fitBoardNotice(bar, slot);
+  }
+
+  function fitBoardNotice(bar, slot) {
+    // На телефоне открываем те же две команды по нажатию. Первая кнопка
+    // не должна перезагружать занятие случайным касанием.
+    const toggle = document.createElement('button');
+    toggle.type = 'button';
+    toggle.id = 'bdUpdateToggle';
+    toggle.className = 'bd-gear';
+    toggle.title = 'Есть обновление платформы';
+    toggle.setAttribute('aria-label', toggle.title);
+    toggle.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 10a8 8 0 1 0-2 8M20 4v6h-6"/></svg>';
+    toggle.popoverTargetElement = bar;
+    toggle.hidden = true;
+    slot.appendChild(toggle);
+    bar.addEventListener('click', () => {
+      if (bar.matches(':popover-open')) bar.hidePopover();
+    });
+    // Ширина зависит и от участников доски. При возврате в список
+    // скрытая шапка получает нулевой размер, плашка снова стоит в углу.
+    new ResizeObserver(([entry]) => {
+      const width = entry.contentRect.width;
+      const compact = width > 0 && width < 220;
+      toggle.hidden = !compact;
+      if (compact) bar.popover = 'auto';
+      else bar.removeAttribute('popover');
+      if (width >= 220) bar.dataset.board = width >= 330 ? 'full' : 'short';
+      else delete bar.dataset.board;
+    }).observe(slot);
   }
 
   check();
