@@ -92,7 +92,7 @@
     DB.boards = [B];
     // Обычный вход регистрирует запрос открытия. До этого доска ещё скрыта.
     await openBoard(B.id);
-    if (!boardActive) return;
+    if (!boardActive) throw Error('Доска пометок не открылась');
     // Даже при повторном рендере фон должен оставаться прозрачным: под ним
     // настоящая доска с живым письмом учителя.
     window.render = function (c, w, h, v, screen, rd = dpr) {
@@ -153,6 +153,10 @@
     if (e.source !== parent || e.data !== 'mathh-note-editor' || !e.ports[0]) return;
     removeEventListener('message', bind);
     port = e.ports[0];
-    void boot();
+    // Сразу запрашиваем свежие файлы, не дожидаясь тайм-аута родительской страницы.
+    boot().catch(error => {
+      console.warn('Не удалось открыть редактор пометок', error);
+      port.postMessage({ failed: true });
+    });
   });
 })();

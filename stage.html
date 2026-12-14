@@ -128,7 +128,7 @@ html,body{margin:0;height:100%;background:var(--stage-bg);overflow:hidden;touch-
 #fsBtn[hidden]{display:none;}
 #fsBtn:focus-visible{outline:2px solid var(--mathh-accent-text,var(--bar-ink));outline-offset:1px;}
 #stageVideo{position:fixed;top:0;left:0;width:1px;height:1px;pointer-events:none;object-fit:contain;background:#000;}
-#screenChoice{
+#screenChoice,#nameAsk{
   --screen-ink:var(--pencil,#222733);--screen-paper:var(--cab-window,var(--card,#fff));
   --screen-action:var(--mathh-accent-text,#075cae);
   color-scheme:light;box-sizing:border-box;width:min(380px,calc(100vw - 28px));
@@ -136,7 +136,7 @@ html,body{margin:0;height:100%;background:var(--stage-bg);overflow:hidden;touch-
   overflow:auto;overscroll-behavior:contain;touch-action:pan-y;
   border:0;border-radius:20px;padding:14px 16px 16px;background:var(--screen-paper);color:var(--screen-ink);
   font:15px/1.35 var(--font-ui,system-ui,-apple-system,sans-serif);box-shadow:0 12px 40px #0004;}
-[data-theme="dark"] #screenChoice{color-scheme:dark;--screen-ink:var(--pencil,#f1f2f4);
+[data-theme="dark"] :is(#screenChoice,#nameAsk){color-scheme:dark;--screen-ink:var(--pencil,#f1f2f4);
   --screen-paper:var(--cab-window,var(--card,#24272e));--screen-action:var(--mathh-accent-text,#9ccaff);}
 #screenChoice::backdrop{background:rgba(12,15,20,.46);}
 #screenChoice header{display:flex;align-items:center;gap:8px;margin-bottom:10px;}
@@ -174,13 +174,35 @@ html,body{margin:0;height:100%;background:var(--stage-bg);overflow:hidden;touch-
 #leaveAsk{position:fixed;z-index:12;padding:12px;border-radius:14px;background:var(--bar-bg);border:1px solid var(--bar-border);
   backdrop-filter:blur(14px) saturate(150%);-webkit-backdrop-filter:blur(14px) saturate(150%);
   box-shadow:0 6px 24px rgba(0,0,0,.35);color:var(--bar-ink);width:max-content;max-width:calc(100vw - 24px);box-sizing:border-box;}
-#leaveAsk[hidden]{display:none;}
+#nameAsk[hidden],#leaveAsk[hidden]{display:none;}
 #leaveAsk .q{font-size:14px;font-weight:600;margin:0 2px 10px;text-align:center;}
-#leaveAsk .row{display:flex;gap:6px;}
-#leaveAsk button{appearance:none;flex:1;min-width:84px;height:34px;padding:0 12px;border-radius:10px;border:1px solid var(--bar-border);
+#nameAsk .row,#leaveAsk .row{display:flex;gap:6px;}
+#nameAsk button,#leaveAsk button{appearance:none;flex:1;min-width:84px;height:34px;padding:0 12px;border-radius:10px;border:1px solid var(--bar-border);
   background:none;color:inherit;font:inherit;font-size:13px;font-weight:600;cursor:pointer;}
-#leaveAsk button:hover{background:var(--bar-hover);}
-#leaveAsk #leaveYes{background:var(--bar-active);}
+#nameAsk button:hover,#leaveAsk button:hover{background:var(--bar-hover);}
+#leaveAsk #leaveYes,#bar #nameBtn[aria-expanded=true]{background:var(--bar-active);}
+#nameAsk{position:fixed;z-index:12;width:min(284px,calc(100vw - 24px));padding:14px;border-radius:16px;font-size:14px;
+  --bar-border:color-mix(in srgb,currentColor 22%,transparent);--bar-hover:color-mix(in srgb,currentColor 6%,transparent);}
+#nameAsk #nameSave{background:var(--lesson-action-bg,var(--ink,#145ca4));border-color:transparent;color:#fff;}
+#nameAsk button:focus-visible{outline:2px solid var(--screen-action);outline-offset:1px;}
+#nameAsk label{font-weight:600;}
+#nameAsk input{display:block;width:100%;margin:8px 0;padding:9px 10px;border:1px solid var(--bar-border);border-radius:10px;
+  box-sizing:border-box;font:inherit;font-size:16px;background:var(--bar-hover);color:inherit;touch-action:manipulation;}
+#nameAsk input:focus-visible{outline:2px solid var(--screen-action);outline-offset:1px;}
+#nameAsk p{font-size:12px;color:inherit;opacity:.85;line-height:1.35;margin:0 0 12px;}
+#bar #nameBtn{gap:5px;}
+#nameBtn span{max-width:96px;overflow:hidden;text-overflow:ellipsis;}
+#bar.vertical #nameBtn span{display:none;}
+@media(max-width:430px){#nameBtn span{max-width:56px;}#bar #nameBtn{padding:0 6px;}}
+@media(max-width:380px){
+  #bar:not(.vertical){gap:0;}
+  #bar:not(.vertical) .sep,#bar:not(.vertical) #nameBtn svg{display:none;}
+  #bar:not(.vertical) #nameBtn span{max-width:42px;}
+  #bar:not(.vertical) button{padding:0 4px;}
+  #bar:not(.vertical) #connDot{margin:0 4px;}
+  #bar:not(.vertical) #zoomLabel{min-width:44px;}
+}
+@media(max-height:350px){#bar.vertical{gap:0;padding:2px;}#bar.vertical button{height:32px;}}
 /* сбоку поле узкое (телефон лёжа) — подпись «Обычный режим» не влезла бы и
    легла на задание, там вместо неё значок; полное название — в подсказке */
 #bar .short{display:none;font-size:16px;}
@@ -238,6 +260,7 @@ html,body{margin:0;height:100%;background:var(--stage-bg);overflow:hidden;touch-
   <button id="zoomIn" title="Увеличить" aria-label="Увеличить">+</button>
   <button id="panBtn" aria-pressed="false" title="Двигать увеличенный экран" aria-label="Двигать увеличенный экран">✋</button>
   <button id="fsBtn" aria-pressed="false" title="На весь экран" aria-label="На весь экран" hidden><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
+  <button type="button" id="nameBtn" aria-haspopup="dialog" aria-controls="nameAsk" aria-expanded="false" aria-label="Имя на занятии" title="Имя на занятии"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 7 0 0 1 16 0"/></svg><span>Имя</span></button>
   <span class="sep"></span>
   <!-- выйти из занятия сразу на главную. Только значок, квадратная, как
        «+» и «−»; не красная — в цвет капсулы: это не «опасная» кнопка, а
@@ -273,6 +296,12 @@ html,body{margin:0;height:100%;background:var(--stage-bg);overflow:hidden;touch-
     <button id="copyLessonCode" aria-live="polite"></button>
   </div>
 </dialog>
+<form id="nameAsk" role="dialog" aria-labelledby="nameLabel" hidden autocomplete="off">
+  <label id="nameLabel" for="studentName">Имя на занятии</label>
+  <input id="studentName" type="text" maxlength="40" placeholder="Имя или псевдоним" enterkeyhint="done" aria-describedby="nameHint">
+  <p id="nameHint">Учитель увидит имя в списке. Запомним его на этом устройстве. Оставьте поле пустым, чтобы убрать имя.</p>
+  <div class="row"><button id="nameCancel" type="button">Отмена</button><button type="submit" id="nameSave">Сохранить</button></div>
+</form>
 <div id="leaveAsk" role="dialog" aria-label="Выйти из занятия?" hidden>
   <div class="q">Выйти из занятия?</div>
   <div class="row">
@@ -483,15 +512,17 @@ html,body{margin:0;height:100%;background:var(--stage-bg);overflow:hidden;touch-
     } catch (_) {}
     location.href = new URL('index.html', location.href).toString();
   }
-  // пузырь — у двери: над горизонтальной панелью, слева от вертикальной
-  function placeLeaveAsk(){
-    const b = leaveBtn.getBoundingClientRect(), a = leaveAsk.getBoundingClientRect();
-    const vw = window.innerWidth, vh = window.innerHeight;
+  // Окна имени и выхода привязаны к кнопке даже с открытой клавиатурой.
+  function placeAsk(button, panel){
+    const vw = window.innerWidth, vh = window.visualViewport?.height || window.innerHeight;
+    const top = window.visualViewport?.offsetTop || 0;
+    panel.style.maxHeight = Math.max(100, vh - 24) + 'px';
+    const b = button.getBoundingClientRect(), a = panel.getBoundingClientRect();
     let x, y;
     if (bar.classList.contains('vertical')) { x = b.left - a.width - 10; y = b.top + b.height / 2 - a.height / 2; }
     else { x = b.left + b.width / 2 - a.width / 2; y = bar.getBoundingClientRect().top - a.height - 8; }
-    leaveAsk.style.left = Math.max(12, Math.min(vw - a.width - 12, x)) + 'px';
-    leaveAsk.style.top = Math.max(12, Math.min(vh - a.height - 12, y)) + 'px';
+    panel.style.left = Math.max(12, Math.min(vw - a.width - 12, x)) + 'px';
+    panel.style.top = Math.max(top + 12, Math.min(top + vh - a.height - 12, y)) + 'px';
   }
   function showLeaveAsk(on){
     leaveAsk.hidden = !on;
@@ -499,7 +530,7 @@ html,body{margin:0;height:100%;background:var(--stage-bg);overflow:hidden;touch-
     bar.classList.toggle('show', on);
     clearTimeout(leaveAskT);
     if (!on) return;
-    placeLeaveAsk();
+    placeAsk(leaveBtn, leaveAsk);
     // не ответил — вопрос уходит сам: ученик мог задеть дверь случайно
     leaveAskT = setTimeout(() => showLeaveAsk(false), 6000);
   }
@@ -520,7 +551,54 @@ html,body{margin:0;height:100%;background:var(--stage-bg);overflow:hidden;touch-
     if (e.target.closest && e.target.closest('#leaveAsk, #leaveBtn')) return;
     showLeaveAsk(false);
   }, true);
-  window.addEventListener('resize', () => { if (!leaveAsk.hidden) placeLeaveAsk(); });
+  const nameBtn = document.getElementById('nameBtn');
+  const nameAsk = document.getElementById('nameAsk');
+  const nameInput = document.getElementById('studentName');
+  const nameKey = 'tsStage:studentName';
+  let studentName = '';
+  try { studentName = localStorage.getItem(nameKey) || ''; } catch {}
+  function updateName(){
+    nameBtn.querySelector('span').textContent = studentName || 'Имя';
+    nameBtn.title = studentName ? 'Изменить имя — ' + studentName : 'Указать имя на занятии';
+  }
+  updateName();
+  function showName(on){
+    nameAsk.hidden = !on;
+    nameBtn.setAttribute('aria-expanded', String(on));
+    if (!on) return;
+    showLeaveAsk(false);
+    screenView?.readTheme?.();
+    nameInput.value = studentName;
+    placeAsk(nameBtn, nameAsk);
+    nameInput.focus();
+    nameInput.select();
+  }
+  nameBtn.onclick = () => showName(nameAsk.hidden);
+  document.getElementById('nameCancel').onclick = () => { showName(false); nameBtn.focus(); };
+  nameAsk.onsubmit = e => {
+    e.preventDefault();
+    studentName = nameInput.value.replace(/[\u0000-\u001f\u007f\u202a-\u202e\u2066-\u2069]/g, ' ').replace(/\s+/g,' ').trim();
+    try { localStorage.setItem(nameKey, studentName); } catch {}
+    updateName();
+    showName(false);
+    nameBtn.focus();
+    for (const frame of [active, pending]) frame?.contentWindow?.postMessage({
+      source:'ts-stage-host', type:'student-name', name:studentName
+    }, location.origin);
+  };
+  document.addEventListener('keydown', e => {
+    if (!nameAsk.hidden && e.key === 'Escape') { showName(false); nameBtn.focus(); }
+  });
+  document.addEventListener('pointerdown', e => {
+    if (!nameAsk.hidden && !e.target.closest?.('#nameAsk, #nameBtn')) showName(false);
+  }, true);
+  function placeDialogs(){
+    if (!leaveAsk.hidden) placeAsk(leaveBtn, leaveAsk);
+    if (!nameAsk.hidden) placeAsk(nameBtn, nameAsk);
+  }
+  window.addEventListener('resize', placeDialogs);
+  window.visualViewport?.addEventListener('resize', placeDialogs);
+  window.visualViewport?.addEventListener('scroll', placeDialogs);
   let drag = null;
   pan.addEventListener('pointerdown', (e) => {
     // пальцы двигают сцену через «щипок и перетаскивание» ниже — здесь
@@ -652,7 +730,7 @@ html,body{margin:0;height:100%;background:var(--stage-bg);overflow:hidden;touch-
   // касания над самой сценой (поля, «рука», панель масштаба)
   ['touchstart', 'touchmove', 'touchend', 'touchcancel'].forEach((t) => {
     document.addEventListener(t, (e) => {
-      if (e.target && e.target.closest && e.target.closest('#bar, #leaveAsk, #screenChoice, #ended, #status a')) return;   // кнопки — как обычно
+      if (e.target && e.target.closest && e.target.closest('#bar, #leaveAsk, #nameAsk, #screenChoice, #ended, #status a')) return;   // кнопки — как обычно
       const kind = t === 'touchstart' ? 'start' : t === 'touchmove' ? 'move' : 'end';
       const took = onTouches(kind, listOf(e.touches, (p) => ({ x: p.clientX, y: p.clientY })), true);
       if ((took || e.touches.length > 1) && e.cancelable) e.preventDefault();
@@ -664,7 +742,7 @@ html,body{margin:0;height:100%;background:var(--stage-bg);overflow:hidden;touch-
   let lastTapAt = 0;
   document.addEventListener('touchend', (e) => {
     const now = Date.now();
-    if (now - lastTapAt < 320 && e.cancelable && !(e.target && e.target.closest && e.target.closest('#bar, #leaveAsk, #screenChoice, #ended'))) e.preventDefault();
+    if (now - lastTapAt < 320 && e.cancelable && !(e.target && e.target.closest && e.target.closest('#bar, #leaveAsk, #nameAsk, #screenChoice, #ended'))) e.preventDefault();
     lastTapAt = now;
   }, { passive: false });
 
@@ -997,6 +1075,7 @@ html,body{margin:0;height:100%;background:var(--stage-bg);overflow:hidden;touch-
     if (ended) return;
     ended = true;
     stopViewing();
+    showName(false);
     if (late === 'kicked') {
       document.getElementById('endedTitle').textContent = 'Учитель отключил это устройство';
       document.getElementById('endedText').textContent = 'Если это ошибка — попросите у учителя ссылку ещё раз.';

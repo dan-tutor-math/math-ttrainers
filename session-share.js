@@ -2115,9 +2115,42 @@
       return 'компьютер';
     } catch (e) { return ''; }
   })();
+  // Подпись устройства не участвует в выдаче прав и не попадает в снимок урока.
+  const studentNameKey = 'tsStage:studentName';
+  function cleanStudentName(value) {
+    return typeof value === 'string' ? value.slice(0, 40).replace(/[\u0000-\u001f\u007f\u202a-\u202e\u2066-\u2069]/g, ' ')
+      .replace(/\s+/g, ' ').trim() : '';
+  }
+  function storedStudentName() {
+    try { return cleanStudentName(localStorage.getItem(studentNameKey)); } catch { return ''; }
+  }
+  let studentName = storedStudentName(), nameSentAt = 0;
+  function showStudentName() {
+    if (!code || isLeaderFlag || stageRetired || connState !== CONN.ONLINE) return;
+    nameSentAt = Date.now();
+    broadcastEvent('student_label', { name: studentName });
+  }
+  onEvent('hb', data => {
+    // Повтор нужен при переходе учителя на другую страницу или потере первого сообщения.
+    if (data?.leader && (studentName || nameSentAt) && (data.ask || Date.now() - nameSentAt > 15000)) showStudentName();
+  });
+  if (IN_STAGE) window.addEventListener('message', e => {
+    if (e.origin !== location.origin || e.source !== parent || e.data?.source !== 'ts-stage-host' ||
+        e.data.type !== 'student-name') return;
+    studentName = cleanStudentName(e.data.name);
+    showStudentName();
+  });
+  onEvent('student_label', (data, uid) => {
+    const peer = peers.get(uid);
+    if (!isLeaderFlag || !peer || peer.leader || typeof data?.name !== 'string') return;
+    const name = cleanStudentName(data.name);
+    if (peer.name === name) return;
+    peer.name = name;
+    notifyUi();
+  });
   function studentDevices() {
     return livePeers().filter(p => !p.leader)
-      .map(p => ({ uid: p.uid, no: deviceNo.get(p.uid) || 0, dv: p.dv || '' }))
+      .map(p => ({ uid: p.uid, no: deviceNo.get(p.uid) || 0, dv: p.dv || '', name: p.name || '' }))
       .sort((a, b) => a.no - b.no);
   }
   function kickDevice(uid) {
@@ -3218,7 +3251,6 @@
           row.dataset.device = d.uid;
           const label = document.createElement('span');
           label.className = 'ts-dev-name';
-          label.textContent = 'Устройство ' + d.no + (d.dv ? ' · ' + d.dv : '');
           const kick = document.createElement('button');
           kick.type = 'button';
           kick.className = 'ts-dev-kick';
@@ -3247,6 +3279,14 @@
           box.appendChild(row);
         });
       }
+      // Переименование не пересоздаёт кнопки, пока учитель работает со списком.
+      devs.forEach((d, index) => {
+        const label = box.children[index]?.querySelector('.ts-dev-name');
+        if (!label) return;
+        const caption = (d.name ? d.name + ' · №' : 'Устройство ') + d.no + (d.dv ? ' · ' + d.dv : '');
+        if (label.textContent !== caption) label.textContent = caption;
+        label.title = caption;
+      });
       box.style.display = devs.length ? '' : 'none';
     }
     if (uiEls.btn) {
@@ -3398,6 +3438,7 @@
       .ts-join-box input{font:inherit;font-size:20px;font-weight:700;letter-spacing:.08em;text-align:center;
         text-transform:uppercase;padding:10px;border-radius:11px;border:1.5px solid var(--glass-border);
         background:var(--glass-strong,#fff);color:var(--pencil);outline:none;min-width:0;width:100%;box-sizing:border-box;}
+      .ts-join-box #tsJoinName{font:inherit;font-size:16px;text-transform:none;text-align:left;letter-spacing:normal;padding:8px 10px;}
       .ts-join-box input::placeholder{text-transform:none;letter-spacing:.02em;font-weight:600;color:var(--muted-2);opacity:.7;}
       .ts-join-box input:focus{border-color:var(--ink,#2f6fed);box-shadow:0 0 0 3px color-mix(in srgb, var(--ink,#2f6fed) 22%, transparent);}
       .ts-join-box button{font:inherit;font-size:15px;font-weight:700;padding:11px;border-radius:11px;border:none;
@@ -3499,6 +3540,7 @@
         <div class="ts-join-title">Подключиться к занятию</div>
         <div class="ts-join-sub">Введите код, который прислал учитель</div>
         <input id="tsJoinInput" type="text" placeholder="Код" aria-label="Код сессии" autocomplete="off" autocapitalize="characters" spellcheck="false" enterkeyhint="go">
+        <input id="tsJoinName" type="text" maxlength="40" placeholder="Ваше имя (необязательно)" aria-label="Ваше имя на занятии" autocomplete="off" enterkeyhint="go">
         <button type="submit" id="tsJoin">Подключиться</button>
         <div class="ts-share-msg" id="tsMsg"></div>
       </form>
@@ -3697,6 +3739,8 @@
     });
     // форма, а не просто кнопка: Enter в поле (и «Перейти» на клавиатуре
     // телефона) подключает так же, как нажатие
+    const joinName = pop.querySelector('#tsJoinName');
+    joinName.value = storedStudentName();
     pop.querySelector('#tsJoinForm').addEventListener('submit', async (e) => {
       e.preventDefault();
       const val = uiEls.joinInput.value;
@@ -3706,6 +3750,8 @@
         return;
       }
       uiEls.msgEl.textContent = 'Подключаемся…'; uiEls.msgEl.classList.remove('err');
+      studentName = cleanStudentName(joinName.value);
+      try { localStorage.setItem(studentNameKey, studentName); } catch {}
       const res = await joinByCode(val);
       if (res.ok) { uiEls.joinInput.value = ''; uiEls.msgEl.textContent = 'Подключено.'; uiEls.msgEl.classList.remove('err'); }
       else {

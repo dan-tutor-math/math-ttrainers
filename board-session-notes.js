@@ -17,7 +17,6 @@
   let context = '',
     scope = '',
     lease = '',
-    writer = '',
     host = '';
   let lastControl = 0,
     lastAnnouncement = 0,
@@ -27,10 +26,13 @@
     template,
     lastView = '',
     sequence = 0,
-    previewUntil = 0,
     nextMarkAt = 0;
-  let preview,
-    renderLoop = 0;
+  let renderLoop = 0;
+  // Разрешение действует только для конкретного устройства и его текущего ключа.
+  const grants = new Map(), previews = new Map();
+  // Запоминаем последнюю очистку каждого автора даже при пропуске сообщения или перезагрузке вкладки.
+  const authorClears = new Map();
+  let writers = new Map();
   const boardScopes = new Map(),
     models = new Map(),
     devices = new Map();
@@ -39,7 +41,6 @@
   const curve = { name: 'ECDSA', namedCurve: 'P-256' };
   let identity,
     publicKey,
-    approvedKey,
     lastHello = 0;
   const incarnation = token();
   let teacherPage = '', clearedScope = '';
@@ -57,13 +58,13 @@
     identity ??= crypto.subtle.generateKey(curve, false, ['sign', 'verify']);
     const keys = await identity;
     publicKey ??= encode(await crypto.subtle.exportKey('raw', keys.publicKey));
-    send({ kind: 'hello', key: publicKey });
+    send({ kind: 'hello', key: publicKey, multi: true, ready: editor?.ready && !mode.hidden ? lease : '' });
   }
   async function transmit(kind, mark, seq) {
     if (!identity) return;
     const data = { kind, mark, seq, scope, lease };
     data.proof = encode(await crypto.subtle.sign(signing, (await identity).privateKey, bytes(data)));
-    if (lease === data.lease && scope === data.scope && writer === ts.clientId()) send(data);
+    if (lease && lease === data.lease && scope === data.scope) send(data);
   }
   const notice = document.createElement('span');
   notice.className = 'bd-note-status';
@@ -85,7 +86,7 @@
     button.type = 'button';
     button.textContent = label;
     button.onclick = () => {
-      if (!editor?.ready || writer !== ts.clientId()) return;
+      if (!editor?.ready || !lease) return;
       writeOnOpen = write;
       setWriting(write);
     };
@@ -121,8 +122,7 @@
     notice.hidden = !text;
   }
   const sheets = new Map(),
-    pending = new Map(),
-    versions = new Map();
+    pending = new Map();
   const surface = document.createElement('div');
   surface.className = 'bd-temporary-marks';
   surface.style.cssText = 'position:fixed;overflow:hidden;pointer-events:none;z-index:2';
@@ -138,6 +138,28 @@
   style.textContent = `
     .bd-temporary-marks[data-writing] [data-local-mark]{visibility:hidden;}
     html.bd-note-answer-hit #bdTaskLayer{z-index:9;}
+    #tsDevList.ts-notes-active .ts-dev-row{display:grid;grid-template-columns:1fr;gap:6px;min-width:0;padding:8px;}
+    #tsDevList.ts-notes-active .ts-dev-name{white-space:normal;overflow-wrap:anywhere;}
+    #tsDevList.ts-notes-active .ts-dev-btns{display:grid;grid-template-columns:1fr 1fr;min-width:0;}
+    #tsDevList.ts-notes-active button,#tsNoteAll{font-family:var(--font-ui);min-width:0;white-space:normal;padding:6px 4px;overflow-wrap:anywhere;}
+    #tsDevList .ts-note-grant,#tsNoteAll{cursor:pointer;border:1px solid currentColor;border-radius:8px;font-size:11.5px;font-weight:600;}
+    #tsDevList .ts-note-grant{grid-column:1/-1;color:var(--mathh-accent-text,var(--ink));background:none;}
+    #tsDevList .ts-note-grant:hover,#tsNoteAll[aria-pressed=true]:hover{background:var(--hover-1);}
+    #tsNoteAll[aria-pressed=false]:hover{background:var(--ink-active,var(--ink));}
+    #tsNoteAll{background:var(--lesson-action-bg,var(--ink));color:white;border-color:transparent;font-size:12px;padding:8px;}
+    #tsNoteAll[aria-pressed=true]{color:var(--mathh-accent-text,var(--ink));background:none;border-color:currentColor;}
+    #tsDevList .ts-note-grant:focus-visible,#tsNoteAll:focus-visible{outline:2px solid var(--mathh-accent-text,var(--ink));outline-offset:1px;}
+    .ts-note-state{display:flex;align-items:center;gap:6px;color:var(--muted-2);font-size:11.5px;font-weight:500;}
+    .ts-note-state[data-state=ready]{color:var(--ok,#20844a);}
+    .ts-note-state[data-state=ready]::before{content:'';width:7px;height:7px;border-radius:50%;background:currentColor;}
+    .ts-note-state[data-state=waiting]{color:var(--mathh-accent-text,var(--ink));}
+    .ts-note-state[data-state=waiting]::before{content:'';width:10px;height:10px;border:2px solid currentColor;
+      border-right-color:transparent;border-radius:50%;animation:tsNotesSpin .8s linear infinite;}
+    @keyframes tsNotesSpin{to{transform:rotate(360deg);}}
+    @media(prefers-reduced-motion:reduce){.ts-note-state[data-state=waiting]::before{animation:none;}}
+    #tsDevList .ts-note-clear{grid-column:1/-1;justify-self:start;padding:4px 0 0;text-align:left;}
+    #tsDevList .ts-note-clear[hidden]{display:none;}
+    .ts-note-state:empty{display:none;}
     .ts-note-theme{display:flex;align-items:center;gap:8px;min-height:36px;font-size:12px;cursor:pointer;touch-action:manipulation;}
     .ts-note-theme[hidden]{display:none;}
     .ts-note-theme input{position:absolute;opacity:0;}
@@ -151,8 +173,8 @@
   function updateSurface() {
     const boardVisible = !!boardId() && (!viewer || (root.classList.contains('bd-viewer-on') &&
       (displaySync === undefined || displaySync === window.bdAnswerStageContext?.()?.sync)));
-    if (editor) editor.frame.hidden = !boardVisible || !writing || writer !== ts.clientId();
-    mode.hidden = !boardVisible || !editor?.ready || writer !== ts.clientId();
+    if (editor) editor.frame.hidden = !boardVisible || !writing || !lease;
+    mode.hidden = !boardVisible || !editor?.ready || !lease;
     surface.toggleAttribute('data-writing', !!editor && !editor.frame.hidden);
     surface.hidden = !boardVisible || !scene.childElementCount;
   }
@@ -161,9 +183,16 @@
     if (!sheets.has(context)) sheets.set(context, new Map());
     return sheets.get(context);
   }
-  function display(mark, key, transient = false) {
+  function dropPreview(uid) {
+    previews.get(uid)?.remove();
+    previews.delete(uid);
+  }
+  function clearPreviews() {
+    for (const uid of previews.keys()) dropPreview(uid);
+  }
+  function display(mark, key, author = '') {
     const layer = marks();
-    let node = transient ? preview : layer.get(key);
+    let node = author ? previews.get(author) : layer.get(key);
     if (mark.remove) {
       node?.remove();
       layer.delete(key);
@@ -172,9 +201,9 @@
     if (!node) {
       node = new Image();
       node.alt = '';
-      node.dataset.phase = transient ? 'preview' : 'confirmed';
+      node.dataset.phase = author ? 'preview' : 'confirmed';
       node.style.cssText = 'position:absolute;pointer-events:none;max-width:none';
-      if (transient) preview = node;
+      if (author) previews.set(author, node);
       else layer.set(key, node);
       scene.append(node);
     }
@@ -184,7 +213,10 @@
     node.style.height = mark.h + 'px';
     node.style.zIndex = mark.order;
     if (node.getAttribute('src') !== mark.src) node.src = mark.src;
-    if (!transient) {
+    if (author) {
+      node.expires = Date.now() + 1000;
+      node.markId = mark.id;
+    } else {
       node.note = mark;
       node.toggleAttribute('data-local-mark', viewer && key === markKey(ts.clientId(), mark.id) &&
         (pending.has(mark.id) || models.get(scope)?.has(mark.id)));
@@ -208,6 +240,7 @@
         viewer,
         pages,
         scopes: [...boardScopes],
+        clears: [...authorClears].map(([id, entries]) => [id, [...entries]]),
         models: [...models].map(([id, m]) => [id, [...m]])
       };
       try {
@@ -229,6 +262,7 @@
       const data = JSON.parse(raw);
       if (data.viewer !== viewer) return;
       for (const [id, scopeId] of data.scopes) boardScopes.set(id, scopeId);
+      for (const [id, entries] of data.clears || []) authorClears.set(id, new Map(entries));
       for (const [id, entries] of data.models) models.set(id, new Map(entries));
       for (const [id, entries] of data.pages) {
         context = id;
@@ -380,11 +414,48 @@
     if (editor?.ready) editor.port.postMessage({ view });
   }
 
+  let preparing = false, retryAt = 0, failures = 0;
+  function retryTools() {
+    template = null;
+    failures++;
+    retryAt = Date.now() + (failures === 1 ? 300 : 5000);
+    if (lease) message(failures === 1 ? 'Загружаем инструменты заново…' :
+      'Не удалось открыть инструменты. Попросите учителя обновить вашу страницу.');
+  }
+  async function prepareTools() {
+    if (!scope || editor || preparing || (!lease && template) || Date.now() < retryAt) return;
+    if (lease && !failures) message('Открываем инструменты…');
+    preparing = true;
+    try {
+      // Готовим только разметку и файл запуска. До разрешения нет второго холста и обработчиков ввода.
+      template ??= await editorPage();
+      if (lease && boardId()) openEditor(template);
+    } catch {
+      discardEditor();
+      retryTools();
+    } finally {
+      preparing = false;
+    }
+  }
   async function editorPage() {
     const url = new URL('boards.html', location.href);
-    const response = await fetch(url);
-    if (!response.ok) throw Error('boards');
-    const doc = new DOMParser().parseFromString(await response.text(), 'text/html');
+    const preload = document.createElement('link');
+    preload.rel = 'preload';
+    preload.as = 'script';
+    preload.href = new URL('board-note-editor.js', url);
+    if (!failures) document.head.append(preload);
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 10000);
+    let doc;
+    try {
+      const response = await fetch(url, { signal: controller.signal, cache: failures ? 'reload' : 'default' });
+      if (!response.ok) throw Error('boards');
+      doc = new DOMParser().parseFromString(await response.text(), 'text/html');
+      if (!doc.querySelector('#bdDock')) throw Error('bdDock');
+    } finally {
+      clearTimeout(timer);
+      preload.remove();
+    }
     doc.querySelectorAll('script,base,link:not([rel="stylesheet"])').forEach((n) => n.remove());
     const base = doc.createElement('base');
     base.href = url.href;
@@ -418,7 +489,10 @@
       'board-boxes.js'
     ]) {
       const script = doc.createElement('script');
-      script.src = new URL(file, url).href;
+      const src = new URL(file, url);
+      // После ошибки исключаем смесь старых и новых скриптов в кэше ученика.
+      if (failures) src.searchParams.set('notes', incarnation);
+      script.src = src.href;
       doc.body.append(script);
     }
     const style = doc.createElement('style');
@@ -447,13 +521,7 @@
     lastView = '';
     pending.clear();
   }
-  async function openEditor(activeScope) {
-    template ??= editorPage().catch((e) => {
-      template = null;
-      throw e;
-    });
-    const html = await template;
-    if (scope !== activeScope || writer !== ts.clientId() || editor) return;
+  function openEditor(html) {
     const frame = document.createElement('iframe');
     frame.className = 'bd-notes-editor';
     frame.title = 'Временные пометки ученика';
@@ -462,15 +530,17 @@
     frame.hidden = true;
     const pipe = new MessageChannel();
     const current = (editor = { frame, port: pipe.port1, ready: false });
-    current.timer = setTimeout(() => {
+    function failed() {
       if (editor !== current || current.ready) return;
       discardEditor();
-      template = null;
-      message('Инструменты не загрузились. Повторяем подключение…');
-    }, 12000);
+      retryTools();
+    }
+    current.timer = setTimeout(failed, 12000);
     current.port.onmessage = ({ data }) => {
       if (editor !== current) return;
+      if (data.failed) return failed();
       if (data.ready) {
+        failures = 0;
         current.ready = true;
         clearTimeout(current.timer);
         message('');
@@ -483,13 +553,14 @@
         }
         lastView = '';
         place();
-        setWriting(writer === ts.clientId() && writeOnOpen);
+        setWriting(writeOnOpen);
+        hello().catch(() => {});
       } else if (typeof data.answerPointer === 'boolean') {
         current.answerPointer = data.answerPointer;
         updateAnswerAccess();
-      } else if (writer === ts.clientId() && writing && data.preview && validMark(data.preview)) {
+      } else if (lease && writing && data.preview && validMark(data.preview)) {
         if (ts.socketBacklog() < 32000) void transmit('preview', data.preview, ++sequence);
-      } else if (writer === ts.clientId() && validMark(data.mark)) {
+      } else if (lease && validMark(data.mark)) {
         const item = { mark: data.mark, object: data.object, seq: ++sequence, last: 0 };
         pending.set(item.mark.id, item);
         pump();
@@ -510,7 +581,7 @@
   function pump() {
     if (
       !pending.size ||
-      writer !== ts.clientId() ||
+      !lease ||
       ts.getConnState() !== 'online' ||
       ts.socketBacklog() > 64000
     )
@@ -530,59 +601,141 @@
     context = id;
     if (id && !boardScopes.has(id)) boardScopes.set(id, token());
     scope = boardScopes.get(id) || '';
-    lease = token();
-    writer = '';
-    versions.clear();
+    grants.clear();
     lastView = '';
-    preview?.remove();
-    preview = null;
+    clearPreviews();
     scene.replaceChildren(...(sheets.get(id)?.values() || []));
     announce();
+  }
+  function eraseAuthor(uid, stamp) {
+    if (!authorClears.has(scope)) authorClears.set(scope, new Map());
+    const cleared = authorClears.get(scope);
+    if (cleared.get(uid) === stamp) return;
+    cleared.set(uid, stamp);
+    dropPreview(uid);
+    for (const [key, node] of marks()) {
+      if (key.startsWith(uid + '/')) display({ id: node.note.id, remove: true }, key);
+    }
+    if (viewer && uid === ts.clientId()) {
+      models.delete(scope);
+      discardEditor();
+    }
+  }
+  function clearStudent(uid) {
+    if (!ts.isLeader() || !context || boardId() !== context || !ts.getCode()) return;
+    eraseAuthor(uid, token());
+    // Новый допуск только у этого автора. Старый штрих не пройдёт проверку после очистки.
+    if (grants.has(uid)) setGrant(uid, true);
+    visibleRevision++;
+    rememberTab();
+    announce();
+    buttons();
   }
   function announce() {
     if (!ts.isLeader() || !ts.getCode()) return;
     if (!ts.hasViewers() && !lastAnnouncement && !document.querySelector('.ts-share-pop.open')) return;
     lastAnnouncement = Date.now();
-    send({ kind: 'control', page: incarnation, scope, clearedScope, lease, writer, seq: ++serial,
+    const access = [], needKey = [];
+    for (const [uid, grant] of grants) {
+      if (grant.key) access.push([uid, grant.lease]);
+      else needKey.push(uid);
+    }
+    // Старая вкладка понимает только одного автора. Остальные получают свои права в writers.
+    const [writer = '', legacyLease = ''] = access.find(([uid]) => !devices.get(uid)?.multi) || access[0] || [];
+    send({ kind: 'control', page: incarnation, scope, clearedScope, lease: legacyLease, writer, writers: access, needKey, seq: ++serial,
+      clears: [...(authorClears.get(scope) || [])],
       rev: visibleRevision, sync: window.bdAnswerStageContext?.()?.sync ?? null,
       appearance: followAppearance && boardId()
         ? { ...linkedTrainerTheme(), paper: root.dataset.boardPaper || '' } : null });
   }
+  function setGrant(uid, enabled) {
+    dropPreview(uid);
+    if (!enabled) return grants.delete(uid);
+    grants.set(uid, { key: devices.get(uid)?.key, lease: token(), versions: new Map(), started: Date.now() });
+  }
   function grant(uid) {
-    if (!boardId() || !ts.isLeader()) return;
+    if (!boardId() || !ts.isLeader() || ts.getConnState() !== 'online') return;
     selectBoard(boardId());
-    writer = writer === uid ? '' : uid;
-    approvedKey = devices.get(uid)?.key;
-    lease = token();
-    preview?.remove();
-    preview = null;
-    versions.clear();
+    const peers = ts.studentDevices().map(d => d.uid);
+    if (uid && !peers.includes(uid)) return;
+    const ids = uid ? [uid] : peers;
+    const enable = !ids.every(id => grants.has(id));
+    // Не сбрасываем штрих и неподтверждённые правки уже работающих учеников.
+    for (const id of ids) if (grants.has(id) !== enable) setGrant(id, enable);
     announce();
     buttons();
   }
   function buttons() {
+    const list = document.querySelector('#tsDevList');
+    if (!list) return;
     const active = !!boardId() && ts.isLeader();
-    for (const row of document.querySelectorAll('#tsDevList [data-device]')) {
+    list.classList.toggle('ts-notes-active', active);
+    const rows = [...list.querySelectorAll('[data-device]')];
+    let all = document.getElementById('tsNoteAll');
+    if (!all) {
+      all = document.createElement('button');
+      all.id = 'tsNoteAll';
+      all.type = 'button';
+      all.onclick = e => { e.stopPropagation(); grant(); };
+      list.before(all);
+    }
+    const granted = rows.length > 0 && rows.every(row => grants.has(row.dataset.device));
+    all.hidden = !active || rows.length < 2;
+    all.setAttribute('aria-pressed', String(granted));
+    const ready = rows.filter(row => grants.get(row.dataset.device)?.ready).length;
+    const label = !granted ? 'Разрешить пометки всем' : ready === rows.length ? 'Забрать у всех' :
+      'Забрать у всех · выдано ' + ready + ' из ' + rows.length;
+    const authors = new Set();
+    if (active && list.closest('.ts-share-pop.open')) {
+      for (const key of sheets.get(context)?.keys() || []) authors.add(key.split('/')[0]);
+    }
+    if (all.textContent !== label) all.textContent = label;
+    for (const row of rows) {
+      const uid = row.dataset.device;
       let button = row.querySelector('.ts-note-grant');
+      let state = row.querySelector('.ts-note-state');
+      let clearOne = row.querySelector('.ts-note-clear');
       if (!button && active) {
         button = document.createElement('button');
-        button.className = 'ts-dev-reload ts-note-grant';
+        button.className = 'ts-note-grant';
         button.type = 'button';
         button.onclick = (e) => {
           e.stopPropagation();
-          grant(row.dataset.device);
+          grant(uid);
         };
         row.querySelector('.ts-dev-btns').prepend(button);
+        state = document.createElement('span');
+        state.className = 'ts-note-state';
+        state.setAttribute('role', 'status');
+        row.querySelector('.ts-dev-name').after(state);
+      }
+      if (!clearOne && authors.has(uid)) {
+        clearOne = document.createElement('button');
+        clearOne.type = 'button';
+        clearOne.className = 'ts-share-reset ts-note-clear';
+        clearOne.textContent = 'Очистить пометки ученика';
+        clearOne.onclick = e => { e.stopPropagation(); clearStudent(uid); };
+        row.querySelector('.ts-dev-btns').append(clearOne);
       }
       if (button) {
+        const access = grants.get(uid);
         button.hidden = !active;
-        button.disabled = !devices.get(row.dataset.device)?.key;
-        button.textContent = writer === row.dataset.device ? 'Забрать инструменты' : 'Разрешить пометки';
-        button.setAttribute('aria-pressed', String(writer === row.dataset.device));
+        if (clearOne) clearOne.hidden = !authors.has(uid);
+        const device = devices.get(uid);
+        const legacy = device && !device.multi;
+        const waiting = access && !access.ready && !legacy;
+        const text = !access ? 'Разрешить пометки' : waiting ? 'Отменить выдачу' : 'Забрать инструменты';
+        if (button.textContent !== text) button.textContent = text;
+        button.setAttribute('aria-pressed', String(!!access));
+        const seconds = access ? Math.floor((Date.now() - access.started) / 1000) : 0;
+        const status = !active ? '' : legacy ? 'Старая версия. Нажмите «Обновить».' :
+          !access ? '' : access.ready ? 'Инструменты выданы' :
+          seconds >= 10 ? 'Нет подтверждения. Нажмите «Обновить».' : 'Выдаём инструменты…';
+        const phase = !active || legacy ? '' : waiting && seconds < 10 ? 'waiting' : access?.ready ? 'ready' : '';
+        if (state.dataset.state !== phase) state.dataset.state = phase;
+        if (state.textContent !== status) state.textContent = status;
       }
     }
-    const list = document.querySelector('#tsDevList');
-    if (!list) return;
     let theme = document.getElementById('tsNoteTheme');
     if (!theme) {
       theme = document.createElement('label');
@@ -610,20 +763,19 @@
         sheets.delete(context);
         scene.replaceChildren();
         lastView = '';
+        authorClears.delete(scope);
         clearedScope = scope;
         scope = token();
         boardScopes.set(context, scope);
         rememberTab();
-        lease = token();
-        preview?.remove();
-        preview = null;
-        versions.clear();
+        for (const uid of grants.keys()) setGrant(uid, true);
+        clearPreviews();
         announce();
         buttons();
       };
       list.after(clear);
     }
-    clear.hidden = !active || (!writer && !scene.childElementCount);
+    clear.hidden = !active || (!grants.size && !scene.childElementCount);
     clear.style.display = clear.hidden ? 'none' : '';
   }
 
@@ -639,68 +791,68 @@
         return;
       }
       if (data.kind === 'hello') {
-        if (
-          typeof data.key !== 'string' ||
-          data.key.length !== 88 ||
-          devices.get(from)?.raw === data.key ||
-          !ts.studentDevices().some((d) => d.uid === from)
-        )
+        if (typeof data.key !== 'string' || data.key.length !== 88 ||
+            !ts.studentDevices().some(d => d.uid === from)) return;
+        const previous = devices.get(from);
+        const access = grants.get(from);
+        if (previous?.raw === data.key) {
+          if (access) access.ready = data.ready === access.lease;
           return;
+        }
         try {
+          const code = ts.getCode();
           const key = await crypto.subtle.importKey('raw', decode(data.key), curve, false, ['verify']);
-          if (from === writer) {
-            writer = '';
-            lease = token();
-            versions.clear();
+          if (ts.getCode() !== code || devices.get(from) !== previous || !ts.isLeader() ||
+              !ts.studentDevices().some(d => d.uid === from)) return;
+          devices.set(from, { raw: data.key, key, multi: data.multi === true });
+          const current = grants.get(from);
+          // Ждём первый ключ при быстрой выдаче. Замена уже одобренного ключа требует новой выдачи.
+          if (current) {
+            setGrant(from, !current.key);
             announce();
           }
-          devices.set(from, { raw: data.key, key });
         } catch {
           /* Не показываем выдачу инструментов неизвестному устройству. */
         }
         return;
       }
+      const access = grants.get(from);
       if (
         !['mark', 'preview'].includes(data.kind) ||
         lastCode !== ts.getCode() ||
-        !writer ||
-        from !== writer ||
+        !access?.key ||
         !context ||
         boardId() !== context ||
         data.scope !== scope ||
-        data.lease !== lease ||
+        data.lease !== access.lease ||
         !validMark(data.mark)
       )
         return;
-      if (!approvedKey || typeof data.proof !== 'string' || data.proof.length !== 88) return;
+      if (typeof data.proof !== 'string' || data.proof.length !== 88) return;
       try {
-        if (!(await crypto.subtle.verify(signing, approvedKey, decode(data.proof), bytes(data)))) return;
+        if (!(await crypto.subtle.verify(signing, access.key, decode(data.proof), bytes(data)))) return;
       } catch {
         return;
       }
       // Проверка подписи асинхронна: за это время учитель мог отозвать инструменты.
       if (
-        from !== writer ||
-        data.lease !== lease ||
+        access !== grants.get(from) ||
         data.scope !== scope ||
         boardId() !== context ||
         ts.getCode() !== lastCode
       )
         return;
+      const { lease, versions } = access;
       if (data.kind === 'preview') {
         const key = markKey(from, data.mark.id);
         if (data.mark.remove || versions.has(key)) return;
-        display(data.mark, '', true);
-        previewUntil = Date.now() + 1000;
+        display(data.mark, '', from);
         place();
         if (ts.socketBacklog() < 32000) send({ kind: 'visible_preview', page: incarnation, scope, lease, key, mark: data.mark });
         return;
       }
       if (!Number.isSafeInteger(data.seq) || data.seq <= 0) return;
-      if (preview) {
-        preview.remove();
-        preview = null;
-      }
+      if (previews.get(from)?.markId === data.mark.id) dropPreview(from);
       const key = markKey(from, data.mark.id);
       if (data.seq > (versions.get(key) || 0)) {
         versions.set(key, data.seq);
@@ -738,17 +890,18 @@
           data.rev >= announcedRevision && validMark(data.mark) && validKey(data.key, data.mark)) {
         announcedRevision = data.rev;
         if (receivedRevision !== null && data.rev === receivedRevision + 1) receivedRevision = data.rev;
-        preview?.remove();
-        preview = null;
+        const author = data.key.split('/')[0];
+        if (previews.get(author)?.markId === data.mark.id) dropPreview(author);
         display(data.mark, data.key);
         place();
         updateSurface();
         return;
       }
-      if (data.kind === 'visible_preview' && data.lease === lease && writer && writer !== ts.clientId() &&
-          validMark(data.mark) && !data.mark.remove && validKey(data.key, data.mark) && !marks().has(data.key)) {
-        display(data.mark, '', true);
-        previewUntil = Date.now() + 1000;
+      if (data.kind === 'visible_preview' && validMark(data.mark) && !data.mark.remove &&
+          validKey(data.key, data.mark) && !marks().has(data.key)) {
+        const author = data.key.split('/')[0];
+        if (author === ts.clientId() || !writers.has(author) || data.lease !== writers.get(author)) return;
+        display(data.mark, '', author);
         place();
         updateSurface();
         return;
@@ -773,38 +926,46 @@
     if (Number.isSafeInteger(data.rev)) announcedRevision = Math.max(announcedRevision ?? 0, data.rev);
     displaySync = 'sync' in data ? data.sync : undefined;
     if ('appearance' in data) applyAppearance(data.appearance);
-    if (Date.now() - lastHello > 2500) {
+    // Если выдача опередила первый обмен ключами, не ждём очередного опроса.
+    if (Date.now() - lastHello > 2500 || (Array.isArray(data.needKey) && data.needKey.includes(ts.clientId()))) {
       lastHello = Date.now();
       hello().catch(() => message('Не удалось подготовить временные пометки.'));
     }
     if (typeof data.clearedScope === 'string' && data.clearedScope) {
       sheets.delete(data.clearedScope);
       models.delete(data.clearedScope);
+      authorClears.delete(data.clearedScope);
+    }
+    const next = new Map();
+    if (Array.isArray(data.writers)) {
+      for (const pair of data.writers) {
+        if (Array.isArray(pair) && typeof pair[0] === 'string' && typeof pair[1] === 'string') next.set(pair[0], pair[1]);
+      }
+    } else if (data.writer) next.set(data.writer, data.lease);
+    for (const uid of previews.keys()) if (next.get(uid) !== writers.get(uid)) dropPreview(uid);
+    writers = next;
+    const myLease = writers.get(ts.clientId()) || '';
+    if (scope !== data.scope || lease !== myLease) {
+      retryAt = 0;
+      discardEditor();
+      if (scope !== data.clearedScope || !myLease) writeOnOpen = true;
     }
     if (scope !== data.scope) {
-      if (scope !== data.clearedScope || writer !== data.writer) writeOnOpen = true;
-      discardEditor();
+      clearPreviews();
       context = data.scope;
       scene.replaceChildren(...(sheets.get(context)?.values() || []));
     }
-    if (lease !== data.lease) {
-      pending.clear();
-      preview?.remove();
-      preview = null;
-    }
+    if (!myLease) message('');
     scope = data.scope;
-    lease = data.lease;
-    writer = data.writer;
-    const allowed = writer === ts.clientId();
-    if (editor && !allowed) {
-      writeOnOpen = true;
-      discardEditor();
-      message('');
+    lease = myLease;
+    if (scope && Array.isArray(data.clears)) {
+      for (const entry of data.clears) {
+        if (Array.isArray(entry) && typeof entry[0] === 'string' && typeof entry[1] === 'string') {
+          eraseAuthor(entry[0], entry[1]);
+        }
+      }
     }
-    if (!editor && allowed && boardId()) {
-      message('Открываем инструменты…');
-      openEditor(scope).catch(() => message('Не удалось открыть инструменты. Повторяем подключение…'));
-    }
+    prepareTools();
   });
   setInterval(() => {
     const code = ts.getCode();
@@ -822,7 +983,6 @@
       visibleRevision = 0;
       displaySync = undefined;
       writeOnOpen = true;
-      writer = '';
       context = '';
       scope = '';
       lease = '';
@@ -834,9 +994,11 @@
       models.clear();
       devices.clear();
       boardScopes.clear();
+      authorClears.clear();
       lastHello = 0;
-      versions.clear();
-      preview = null;
+      grants.clear();
+      writers.clear();
+      clearPreviews();
       scene.replaceChildren();
       discardEditor();
       message('');
@@ -844,26 +1006,34 @@
     }
     if (!code) return;
     if (viewer) {
+      if (!lastControl && !lastAnnouncement && ts.getConnState() === 'online') {
+        lastAnnouncement = Date.now();
+        send({ kind: 'ask' });
+      }
       if (lastControl && (Date.now() - lastControl > 6500 || ts.getConnState() !== 'online')) {
-        if (editor) {
-          writer = '';
+        if (lease) {
+          lease = '';
           discardEditor();
           message('Пометки приостановлены. Ожидаем связь с учителем.');
         }
-        if (scope && writer && Date.now() - lastAnnouncement > 2500) {
+        if (scope && Date.now() - lastAnnouncement > 2500) {
           lastAnnouncement = Date.now();
           send({ kind: 'ask' });
         }
-      }
+      } else if (lease && !editor) prepareTools();
       requestVisiblePage();
       pump();
     } else if (ts.isLeader()) {
       selectBoard(boardId());
-      if (writer && (ts.getConnState() !== 'online' || !ts.studentDevices().some((d) => d.uid === writer))) {
-        writer = '';
-        lease = token();
-        versions.clear();
-        announce();
+      if (grants.size || devices.size) {
+        const online = new Set(ts.getConnState() === 'online' ? ts.studentDevices().map(d => d.uid) : []);
+        let changed = false;
+        for (const uid of grants.keys()) if (!online.has(uid)) {
+          setGrant(uid, false);
+          changed = true;
+        }
+        for (const uid of devices.keys()) if (!online.has(uid)) devices.delete(uid);
+        if (changed) announce();
       }
       if (
         (context || document.querySelector('.ts-share-pop.open')) &&
@@ -873,10 +1043,7 @@
         announce();
       buttons();
     }
-    if (preview && Date.now() > previewUntil) {
-      preview.remove();
-      preview = null;
-    }
+    for (const [uid, node] of previews) if (Date.now() > node.expires) dropPreview(uid);
     updateSurface();
     if (!renderLoop && (editor || scene.childElementCount)) renderLoop = requestAnimationFrame(paint);
     if (!viewer && !ts.isLeader()) {

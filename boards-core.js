@@ -8923,7 +8923,7 @@ function boardLinkPayload(p){
 let workTasksRunning = false, workTasksWake = false, workTasksTimer;
 async function receiveWorkTasks(){
   const target = B, owner = window.CURRENT_USER?.id;
-  if (!owner || window.__boardViewer || guestBoardSession || !viewReady || !boardActive
+  if (!owner || !window.BoardWorkTransfer || window.__boardViewer || guestBoardSession || !viewReady || !boardActive
       || !target || boardIsDeck(target) || isTrashed(target) || boardAccess === 'view' || boardsStorageLocked) return;
   if (workTasksRunning){ workTasksWake = true; return; }
   clearTimeout(workTasksTimer);
@@ -8971,7 +8971,8 @@ async function receiveWorkTasks(){
     }
   }
 }
-BoardWorkTransfer.channel?.addEventListener('message', ({data}) => {
+// У изолированного редактора пометок нет очереди из «Работ».
+window.BoardWorkTransfer?.channel?.addEventListener('message', ({data}) => {
   if (data?.type === 'queued' && data.boardId === B?.id) receiveWorkTasks();
 });
 window.addEventListener('focus', receiveWorkTasks);

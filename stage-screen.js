@@ -62,8 +62,11 @@ window.MathhStageScreen = function (options) {
     dialog.showModal();
   }
   if (ios && !native) btn.setAttribute('aria-haspopup', 'dialog');
-  systemDark.addEventListener?.('change', () => { if (dialog.open) readTheme(); });
-  window.addEventListener('storage', () => { if (dialog.open) readTheme(); });
+  function updateOpenTheme() {
+    if (dialog.open || document.getElementById('nameAsk')?.hidden === false) readTheme();
+  }
+  systemDark.addEventListener?.('change', updateOpenTheme);
+  window.addEventListener('storage', updateOpenTheme);
   dialog.addEventListener('close', () => clearInterval(refreshTimer));
   dialog.addEventListener('click', event => {
     if (event.target !== dialog) return;
@@ -242,5 +245,5 @@ window.MathhStageScreen = function (options) {
   document.addEventListener('fullscreenchange', sync);
   document.addEventListener('webkitfullscreenchange', sync);
   window.addEventListener('pagehide', stopVideo);
-  return { stopVideo, stop() { btn.disabled = true; stop(); } };
+  return { readTheme, stopVideo, stop() { btn.disabled = true; stop(); } };
 };

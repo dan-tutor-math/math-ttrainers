@@ -4,6 +4,8 @@ import io
 from PIL import Image
 import json
 import sys
+import time
+from pathlib import Path
 
 from playwright.sync_api import sync_playwright, expect
 import test_prompt11_board_stage as bs
@@ -320,6 +322,183 @@ def run(browser):
     context.close()
 
 
+def exercise_group(browser):
+    context = browser.new_context()
+    errors = []
+    teacher, _ = bs.teacher_boards(context)
+    teacher.on("pageerror", lambda e: errors.append(str(e)))
+    code = teacher.evaluate("TrainerSession.getCode()")
+    teacher.evaluate("openBoard('bA')")
+    teacher.wait_for_function("boardActive && B?.id === 'bA'")
+    original = teacher.evaluate("JSON.stringify(B.objects)")
+    teacher.locator(".ts-share-btn").evaluate("e => e.click()")
+    group = teacher.locator("#tsNoteAll")
+    pages, viewers, pens, buttons = [], [], [], []
+    retries = []
+
+    def join(tag, width, height):
+        page = bs.P.participant(context, tag, width, height)
+        page.on("pageerror", lambda e: errors.append(str(e)))
+        if tag == 'R':
+            # Один устаревший файл ломает запуск. Следующая попытка должна запросить свежую копию.
+            page.route("**/board-note-editor.js", lambda route: route.fulfill(
+                content_type="application/javascript",
+                body=Path("board-note-editor.js").read_text().replace(
+                    "await openBoard(B.id);", "throw Error('пробный сбой');")))
+            page.on("request", lambda r: retries.append(r.url) if "board-note-editor.js?notes=" in r.url else None)
+        if tag == 'Q':
+            page.goto(bs.BASE + "/oge8.html")
+            page.wait_for_function("window.TrainerSession?.getCode()")
+            page.locator(".ts-share-btn").evaluate("e => e.click()")
+            page.locator("#tsJoinName").fill("Даша")
+            page.locator("#tsJoinInput").fill(code)
+            page.locator("#tsJoinInput").press("Enter")
+        else:
+            page.goto(bs.BASE + "/boards.html?s=" + code)
+        viewer = bs.t11.wait_stage(page)
+        page.wait_for_function("window.__stageActiveFrame()?.contentWindow?.document.documentElement.classList.contains('bd-viewer-on')")
+        viewer = bs.frame(page)
+        uid = viewer.evaluate("TrainerSession.clientId()")
+        button = teacher.locator(f'#tsDevList [data-device="{uid}"] .ts-note-grant')
+        expect(button).to_be_visible(timeout=12000)
+        # Шаблон уже запрошен, но до разрешения открывать редактор нельзя.
+        viewer.wait_for_function("performance.getEntriesByType('resource').some(r => r.initiatorType==='fetch' && r.name.endsWith('/boards.html'))")
+        expect(viewer.locator('iframe.bd-notes-editor')).to_have_count(0)
+        pages.append(page)
+        viewers.append(viewer)
+        pens.append(viewer.frame_locator('iframe.bd-notes-editor').locator('[data-tool="pen"]'))
+        buttons.append(button)
+
+    def name(index, value):
+        page = pages[index]
+        page.locator("#nameBtn").click()
+        page.locator("#studentName").fill(value)
+        page.locator("#nameSave").click()
+        expect(page.locator("#nameBtn")).to_have_text(value.strip() or "Имя")
+        label = buttons[index].locator("xpath=ancestor::div[@data-device]").locator(".ts-dev-name")
+        expect(label).to_contain_text(value.strip() or 'Устройство')
+        assert page.evaluate("localStorage.getItem('tsStage:studentName')") == value.strip()
+
+    join('S', 1100, 740)
+    name(0, " Саша ")
+    expect(group).to_be_hidden()
+    join('Q', 390, 844)
+    expect(group).to_have_text("Разрешить пометки всем")
+    expect(pages[1].locator("#nameBtn")).to_have_text("Даша")
+    expect(teacher.locator(".ts-dev-name").nth(1)).to_contain_text("Даша", timeout=9000)
+    # Придерживаем именно подтверждение второго устройства. У первого уже можно забирать инструменты.
+    viewers[1].evaluate('''() => {
+        const send = TrainerSession.broadcastEvent;
+        TrainerSession.broadcastEvent = (type, data) => {
+            if (type === 'board_notes_v1' && data.kind === 'hello' && data.ready && !window.released) {
+                window.releaseReady = () => { window.released = true; send(type, data) };
+                return;
+            }
+            return send(type, data);
+        };
+    }''')
+    start = time.monotonic()
+    group.click()
+    for pen in pens:
+        expect(pen).to_be_visible(timeout=8000)
+    print("Оба пера видны через %.2f с" % (time.monotonic() - start), flush=True)
+    expect(teacher.locator(".ts-note-state")).to_have_text(["Инструменты выданы", "Выдаём инструменты…"])
+    expect(group).to_contain_text("выдано 1 из 2")
+    expect(buttons[1]).to_have_text("Отменить выдачу")
+    viewers[1].wait_for_function("!!window.releaseReady")
+    viewers[1].evaluate("window.releaseReady()")
+    expect(teacher.locator(".ts-note-state")).to_have_text(["Инструменты выданы"] * 2)
+    expect(group).to_have_text("Забрать у всех")
+    # Два незавершённых штриха видны одновременно. Один ученик не стирает чужой слой.
+    for i, (page, pen) in enumerate(zip(pages, pens)):
+        pen.click()
+        rect = viewers[i].frame_locator("iframe.bd-notes-editor").locator("#boardCv").bounding_box()
+        x, y = rect["x"] + rect["width"] * (.35 + .2 * i), rect["y"] + rect["height"] * .43
+        page.mouse.move(x, y)
+        page.mouse.down()
+        page.mouse.move(x + 35, y + 20, steps=6)
+    expect(teacher.locator('.bd-temporary-marks [data-phase="preview"]')).to_have_count(2)
+    for page in pages:
+        page.mouse.up()
+    confirmed = '.bd-temporary-marks [data-phase="confirmed"]'
+    for target in [teacher, *viewers]:
+        expect(target.locator(confirmed)).to_have_count(2)
+    for viewer in viewers:
+        expect(viewer.locator(confirmed + ":visible")).to_have_count(1)
+    # Имена могут совпадать. После очистки чужая история отмены и открытое перо сохраняются.
+    name(1, "Саша")
+    expect(teacher.locator(".ts-dev-name").filter(has_text="Саша")).to_have_count(2)
+    second = viewers[1].locator("iframe.bd-notes-editor").element_handle()
+    first = viewers[0].locator("iframe.bd-notes-editor").element_handle()
+    clear_one = teacher.locator('.ts-note-clear')
+    expect(clear_one).to_have_count(2)
+    clear_one.first.click()
+    first.wait_for_element_state("hidden")
+    expect(pens[0]).to_be_visible()
+    assert second.is_visible()
+    for target in [teacher, *viewers]:
+        expect(target.locator(confirmed)).to_have_count(1)
+    expect(viewers[0].locator(confirmed + ":visible")).to_have_count(1)
+    expect(viewers[1].locator(confirmed + ":visible")).to_have_count(0)
+    expect(clear_one.first).to_be_hidden()
+    assert next(f for f in pages[0].frames if f.url.startswith("about:srcdoc")).evaluate("B.objects.length") == 0
+    buttons[0].click()
+    expect(pens[0]).to_be_hidden()
+    expect(pens[1]).to_be_visible()
+    viewers[1].frame_locator("iframe.bd-notes-editor").locator("#undoBtn").click()
+    expect(teacher.locator(confirmed)).to_have_count(0)
+    viewers[1].frame_locator("iframe.bd-notes-editor").locator("#redoBtn").click()
+    expect(teacher.locator(confirmed)).to_have_count(1)
+    buttons[0].click()
+    expect(pens[0]).to_be_visible()
+    expect(pens[1]).to_be_visible()
+    # Поздний вход не даёт прав. Выдача всем не перезагружает уже работающие редакторы.
+    editors = [v.locator("iframe.bd-notes-editor").element_handle() for v in viewers]
+    join('R', 920, 680)
+    expect(group).to_have_text("Разрешить пометки всем")
+    group.click()
+    expect(pens[2]).to_be_visible(timeout=9000)
+    assert retries
+    assert all(frame.is_visible() for frame in editors)
+    expect(teacher.locator(".ts-note-state")).to_have_text(["Инструменты выданы"] * 3)
+    teacher.locator("#tsNoteClear").click()
+    for viewer, pen in zip(viewers, pens):
+        expect(viewer.locator(confirmed)).to_have_count(0)
+        expect(pen).to_be_visible()
+    group.click()
+    for viewer in viewers:
+        expect(viewer.locator("iframe.bd-notes-editor")).to_have_count(0)
+    assert teacher.evaluate("JSON.stringify(B.objects)") == original
+    # Повторный вход в том же браузере, изменение и сброс подписи на узком экране.
+    pages[1].reload()
+    bs.t11.wait_stage(pages[1])
+    expect(pages[1].locator("#nameBtn")).to_have_text("Саша")
+    pages[1].set_viewport_size({"width": 320, "height": 640})
+    name(1, "Мария")
+    name(1, "")
+    assert pages[1].locator("#bar").evaluate("e => e.getBoundingClientRect().left >= 0 && e.getBoundingClientRect().right <= innerWidth")
+    teacher.set_viewport_size({"width": 320, "height": 720})
+    colors = set()
+    for mode, accent in [('light', 'math'), ('dark', 'phys'), ('light', 'custom')]:
+        teacher.evaluate("""([mode, accent]) => {
+            document.documentElement.dataset.theme = mode;
+            MathhAccent.preview({id:accent, color:'#86539a'});
+        }""", [mode, accent])
+        expect(group).to_be_visible()
+        colors.add(group.evaluate("el => getComputedStyle(el).backgroundColor"))
+        assert teacher.locator(".ts-share-scroll").evaluate("""el => {
+            const rect = el.getBoundingClientRect();
+            return rect.left >= -1 && rect.right <= innerWidth+1 &&
+              [...el.querySelectorAll('#tsDevList button:not([hidden]),.ts-dev-name,#tsNoteAll')].every(b => {
+                const r = b.getBoundingClientRect();
+                return r.left >= rect.left && r.right <= rect.right && b.scrollWidth <= b.clientWidth+1;
+              });
+        }""")
+    assert len(colors) == 3, colors
+    assert not errors, errors
+    context.close()
+
+
 def exercise_touch(browser, landscape=False):
     with new_ctx(browser, has_touch=True, is_mobile=True) as ctx:
         teacher_size = (900, 440) if landscape else (1100, 800)
@@ -340,6 +519,10 @@ def exercise_touch(browser, landscape=False):
         student = bs.P.participant(ctx, "S", *student_size)
         student.goto(bs.BASE + "/boards.html?s=" + teacher.evaluate("TrainerSession.getCode()"))
         viewer = bs.t11.wait_stage(student)
+        student.locator("#nameBtn").tap()
+        student.locator("#studentName").fill("Лиза")
+        student.locator("#nameSave").tap()
+        expect(student.locator("#nameBtn")).to_have_text("Лиза")
         answer = field(viewer, ident)
         expect(answer).to_be_editable(timeout=15000)
         answer.tap()
@@ -395,6 +578,8 @@ def exercise_touch(browser, landscape=False):
 if __name__ == "__main__":
     with bs.t11.local_server(), sync_playwright() as pw:
         with getattr(pw, sys.argv[1] if len(sys.argv) > 1 else "chromium").launch() as browser:
+            exercise_group(browser)
+            print("Одновременные пометки, отзыв и повторный запуск — готовы", flush=True)
             run(browser)
             print("Пометки и тема в трёх окнах — готовы", flush=True)
             exercise_touch(browser)
