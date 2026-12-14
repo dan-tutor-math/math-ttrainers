@@ -144,7 +144,7 @@
   addNumbered('rus', RUS_OGE_TITLES, (n, t) => {
     const page = !RUS_OGE_PAGES[n];
     return { href: RUS_OGE_PAGES[n] || 'rus_oge.html?n=' + n, subject: 'rus',
-      cap: page ? 'rus' : null, panel: page, eq: 'краткий ответ', full: 'Русский ОГЭ №' + n + '. ' + t };
+      cap: page ? 'rus' : null, panel: page || n === 13, eq: n === 13 ? 'сочинение' : 'краткий ответ', full: 'Русский ОГЭ №' + n + '. ' + t };
   });
 
   /* Русский язык, ЕГЭ по КИМ 2027 (27 заданий): №1–26 — одна страница rus_ege.html
@@ -165,7 +165,7 @@
   addNumbered('ruse', RUS_EGE_TITLES, (n, t) => {
     const page = n <= 26;
     return { href: page ? 'rus_ege.html?n=' + n : 'rus_ege27.html', subject: 'rus',
-      cap: page ? 'rus' : null, panel: page, eq: page ? 'краткий ответ' : 'сочинение', full: 'Русский ЕГЭ №' + n + '. ' + t };
+      cap: page ? 'rus' : null, panel: page || n === 27, eq: page ? 'краткий ответ' : 'сочинение', full: 'Русский ЕГЭ №' + n + '. ' + t };
   });
 
   /* Обществознание, ОГЭ по КИМ 2027 (20 заданий): все номера — soc_oge.html,

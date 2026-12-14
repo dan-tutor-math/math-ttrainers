@@ -91,7 +91,7 @@
       if (!allowed(context) || syncing.get(key) !== token) return;
       if (!bankTopics.length) return;
       const stored = read(key);
-      const report = stored || blank(context);
+      const report = stored ? { ...context, ...stored, boardId:context.boardId || stored.boardId } : blank(context);
       const endedAt = report.endedAt || read(lessonKey(context))?.endedAt || null;
       // Пока загружался каталог, в другой вкладке могли решить ещё один номер или дописать комментарий.
       const merged = new Map((report.bankTopics || []).map(t => [t.id, t]));
@@ -224,7 +224,7 @@
     return { startedAt, endedAt };
   }
 
-  function openScheduled(owner, student, lesson, lessons, trigger){
+  function scheduledContext(owner, student, lesson, lessons){
     if (!allowed({owner}) || !student || lesson.is_event) return;
     const studentId = String(student.id);
     const records = new Map();
@@ -240,7 +240,7 @@
     let match = rows.find(row => row.lessonId === lesson.id);
     const current = window.StudentMemory.reportContext();
     if (current?.studentId === studentId && current.lessonId === lesson.id && !match?.endedAt){
-      return open(current, trigger);
+      return { ...current, boardId:lesson.board_id || student.boards?.[0] };
     }
     if (!match && lesson.start_min != null){
       // При старте прямо с доски нет lessonId. Связываем по времени только
@@ -255,18 +255,25 @@
       if (candidates.length === 1) match = candidates[0];
     }
     const times = scheduledTimes(lesson);
-    const context = { owner, studentId, studentName:match?.studentName || student.name,
+    return { owner, studentId, studentName:match?.studentName || student.name,
+      boardId:lesson.board_id || student.boards?.[0],
       grade:match?.grade ?? student.grade, exam:match?.exam ?? student.exam,
       lessonId:lesson.id, reportId:match ? match.reportId : 'schedule-' + lesson.id,
       startedAt:match?.startedAt ?? times.startedAt, endedAt:match?.endedAt || times.endedAt,
       dateOnly:match ? !!match.dateOnly : lesson.start_min == null,
       homeworkVersion:match?.homeworkVersion };
+  }
+
+  function openScheduled(owner, student, lesson, lessons, trigger){
+    const context = scheduledContext(owner, student, lesson, lessons);
+    if (!context) return;
+    if (!context.endedAt) return open(context, trigger);
     // Эта же запись позволяет открыть «Составить домашнее задание» до первого сохранения отчёта.
     const storedLesson = read(lessonKey(context));
     if (storedLesson?.lessonId !== lesson.id || !storedLesson.endedAt) write(lessonKey(context), context);
     const stored = read(keyFor(context));
-    if (stored && (!stored.endedAt || stored.lessonId !== lesson.id)){
-      write(keyFor(context), { ...stored, lessonId:lesson.id, endedAt:context.endedAt });
+    if (stored && (!stored.endedAt || stored.lessonId !== lesson.id || context.boardId && stored.boardId !== context.boardId)){
+      write(keyFor(context), { ...stored, lessonId:lesson.id, boardId:context.boardId, endedAt:context.endedAt });
     }
     return open(context, trigger);
   }
@@ -283,7 +290,7 @@
     const topicGrade = Number(schoolGrade || context.grade);
     const exam = topicExam || context.exam;
     active = {
-      key, report:stored || blank(context), trigger,
+      key, report:stored ? { ...context, ...stored, boardId:context.boardId || stored.boardId } : blank(context), trigger,
       tab:first.startsWith('own:') ? 'own' : schoolGrade ? 'school' : exam ? 'exam' : 'school',
       exam:exam || 'oge', grade:topicGrade >= 5 && topicGrade <= 11 ? topicGrade : 9, query:'', topics:null,
       customText:'', minimized:false, storageError:false, showAll:false, historyOpen:true, openComment:null,
@@ -416,7 +423,8 @@
       controls() + '</header>' +
       '<form class="lr-form"><div class="lr-body"><section class="lr-recent" aria-label="История занятий"></section>' +
       '<h3 class="lr-current-title">Это занятие</h3><div class="lr-bank"><div class="lr-bank-numbers" aria-live="polite"></div>' +
-      '<label><input type="checkbox" name="includeUnsolved"> Включать нерешённые задания в отчёты</label></div>' +
+      '<label><input type="checkbox" name="includeUnsolved"> Включать нерешённые задания в отчёты</label>' +
+      (report.endedAt && report.boardId && report.lessonId ? '<button type="button" class="lr-offer-open" data-lr="recover-board">Добавить задания с доски</button>' : '') + '</div>' +
       '<div class="lr-selected"></div>' +
       '<div class="lr-tabs" role="group" aria-label="Источник тем">' +
       '<button type="button" data-lr="tab" data-tab="exam">Экзамены</button>' +
@@ -586,6 +594,15 @@
     if (!button || !active || !allowed(active.report)) return;
     const action = button.dataset.lr;
     if (action === 'homework') { homework(active.report); return; }
+    if (action === 'recover-board') {
+      const { studentId, lessonId, boardId } = active.report;
+      if (!studentId || !lessonId || !boardId) return;
+      const url = new URL('boards.html', base);
+      url.search = new URLSearchParams({ recoverLesson:lessonId, recoverStudent:studentId });
+      url.hash = 'board=' + encodeURIComponent(boardId);
+      window.open(url, '_blank', 'noopener');
+      return;
+    }
     if (action === 'close') { close(); return; }
     if (action === 'expand') { expand(); return; }
     if (action === 'minimize') { active.minimized = true; render(); panel.querySelector('.lr-restore').focus(); return; }
@@ -855,5 +872,5 @@
       ...catalog.exams.flatMap(exam => catalog.examTopics(exam.id))];
     return [...new Set(topics.map(topic => topic.label || topic.name).filter(Boolean))];
   }
-  window.LessonReports = { savedByStudent, topicChoices, open, openScheduled, previousScheduled, offer, mountHistory, accountChanged };
+  window.LessonReports = { savedByStudent, topicChoices, open, openScheduled, scheduledContext, scheduledTimes, previousScheduled, offer, mountHistory, accountChanged };
 })();

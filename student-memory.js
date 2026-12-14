@@ -232,7 +232,7 @@
         !owner || (s.reportOwner && s.reportOwner !== owner)) return null;
     const student = studentsCache?.find(item => item.id === String(s.student.id));
     return { owner, reportId:s.reportId, studentId:String(s.student.id), studentName:s.student.name || '',
-      startedAt:s.startedAt, homeworkVersion:s.homeworkVersion, lessonId:s.lessonId || null, grade:student?.grade ?? s.student.grade,
+      startedAt:s.startedAt, homeworkVersion:s.homeworkVersion, lessonId:s.lessonId || null, boardId:s.boardId, grade:student?.grade ?? s.student.grade,
       exam:student?.exam ?? s.student.exam };
   }
 
@@ -593,7 +593,9 @@
   function readQueue(){ const q = parse(lsGet(LS_QUEUE), []); return Array.isArray(q) ? q : []; }
   function writeQueue(q){
     if (q.length > QUEUE_MAX) q = q.slice(q.length - QUEUE_MAX);
-    if (q.length) lsSet(LS_QUEUE, JSON.stringify(q)); else lsDel(LS_QUEUE);
+    if (q.length) return lsSet(LS_QUEUE, JSON.stringify(q));
+    lsDel(LS_QUEUE);
+    return true;
   }
   function uuid(){
     try { if (crypto.randomUUID) return crypto.randomUUID(); } catch (e) {}
@@ -629,23 +631,24 @@
   }
 
   let lastLessonAt = 0;
-  function rememberLessonTask(key, event, opts){
+  function rememberLessonTask(key, event, opts, recovered){
     if (opts.studentId || event === 'hw') return;
-    const s = readSessionRaw(), owner = reportOwner();
-    if (!owner || !s?.reportId || s.paused || s.reportOwner && s.reportOwner !== owner) return;
+    const s = recovered ? null : readSessionRaw(), owner = reportOwner();
+    if (!recovered && (!owner || !s?.reportId || s.paused || s.reportOwner && s.reportOwner !== owner)) return;
+    const context = recovered || { owner, studentId:s.student.id, reportId:s.reportId };
     const gen = opts.recipe;
     const sig = homeworkSignature(opts.task || gen?.snap?.curTask || gen?.snap?.P || gen?.snap?.task || opts.answer);
     const instance = key.startsWith('fipi:') ? key : key + '|' + (sig || opts.objectId || '');
-    const prefix = lessonTaskPrefix({ owner, studentId:s.student.id, reportId:s.reportId });
+    const prefix = lessonTaskPrefix(context);
     // У каждой вкладки свой небольшой список — одновременная запись из двух
     // тренажёров не затирает соседние задания и не плодит ключ на каждый пример.
-    const storageKey = prefix + ME;
+    const storageKey = prefix + (recovered ? 'board:' + encodeURIComponent(opts.srcRef) + ':' + encodeURIComponent(opts.objectId) : ME);
     const batch = parse(lsGet(storageKey), {});
     const old = batch[instance];
-    if (old && (old.solved || event === 'board' || old.worked && event !== 'ok')) return;
+    if (old && (old.solved || event === 'board' || old.worked && event !== 'ok')) return true;
     lastLessonAt = Math.max(Date.now(), lastLessonAt + 0.001);
     const item = { ...old, instance, key, sig:sig || old?.sig || '', answerSig:homeworkSignature(opts.answer) || old?.answerSig || '',
-      at:old?.at || lastLessonAt, worked:event !== 'board', solved:event === 'ok',
+      at:old?.at || opts.at || lastLessonAt, worked:event !== 'board', solved:event === 'ok',
       page:gen?.tid || opts.page || old?.page || '',
       proto:opts.proto || gen?.at?.proto || gen?.snap?.curTask?.genKind || gen?.snap?.curMode || old?.proto || '',
       n:opts.n ?? gen?.n ?? gen?.at?.n ?? (opts.source === 'trainer' ? window.__examNav?.n?.() : null) ?? old?.n ?? null };
@@ -661,10 +664,77 @@
       item.recipe = { tid, kind, n, pid, mode, snap };
     }
     batch[instance] = item;
-    if (!lsSet(storageKey, JSON.stringify(batch))) lsSet(prefix + 'partial', 'true');
-    else {
-      (topWin() || window).dispatchEvent(new CustomEvent('lessontaskchange', { detail:storageKey }));
+    if (!lsSet(storageKey, JSON.stringify(batch))) {
+      lsSet(prefix + 'partial', 'true');
+      return false;
     }
+    (topWin() || window).dispatchEvent(new CustomEvent('lessontaskchange', { detail:storageKey }));
+    return true;
+  }
+
+  function localDay(date, offset = 0){
+    const day = new Date(date.getFullYear(), date.getMonth(), date.getDate() + offset);
+    return [day.getFullYear(), String(day.getMonth() + 1).padStart(2, '0'), String(day.getDate()).padStart(2, '0')].join('-');
+  }
+
+  async function recoveryLessons(student, targetId){
+    const owner = reportOwner(), c = client();
+    if (!owner || !c || isFollower()) throw new Error('Войдите в кабинет, чтобы выбрать занятие.');
+    let query = c.from('lesson_students').select('id,lesson_id,status,lessons!inner(id,day,start_min,dur_min,board_id,is_event)')
+      .eq('owner', owner).eq('student_id', student.id).in('status', ['plan', 'done']).eq('lessons.is_event', false);
+    const now = new Date();
+    query = targetId ? query.eq('lesson_id', targetId) : query.gte('lessons.day', localDay(now, -1)).lte('lessons.day', localDay(now, 1));
+    const { data, error } = await query;
+    if (error || owner !== reportOwner()) throw new Error('Расписание недоступно.');
+    return (data || []).filter(row => row.lessons?.day && !row.lessons.is_event)
+      .map(row => ({ ...row.lessons, board_id:row.lessons.board_id || student.boards?.[0], people:[{ student_id:student.id }] }));
+  }
+
+  async function recoveryId(parts){
+    // Повторная отправка с любой вкладки попадёт в ту же строку штатной очереди.
+    const bytes = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(JSON.stringify(parts))));
+    bytes[6] = (bytes[6] & 15) | 80;
+    bytes[8] = (bytes[8] & 63) | 128;
+    const hex = Array.from(bytes.slice(0, 16), n => n.toString(16).padStart(2, '0')).join('');
+    return `${hex.slice(0,8)}-${hex.slice(8,12)}-${hex.slice(12,16)}-${hex.slice(16,20)}-${hex.slice(20)}`;
+  }
+
+  async function restoreBoardTasks(context, cards, cutoff, valid){
+    if (!context?.reportId || !context.studentId) throw new Error('Выберите занятие.');
+    const lookup = context.lessonId ? fetchLog(context.studentId, context.lessonId).catch(() => []) : Promise.resolve([]);
+    const entries = await Promise.all(cards.flatMap(card => {
+      const times = card.status ? [['board', card.at], [card.status, cutoff]] : [['board', card.at]];
+      return times.map(async ([event, at]) => {
+        const id = await recoveryId([context.owner, context.studentId, context.lessonId || context.reportId, card.key, card.ref, event]);
+        return { card, at, event, id };
+      });
+    }));
+    const remote = await lookup;
+    if (isFollower() || reportOwner() !== context.owner || !valid()) throw new Error('Доска или аккаунт сменились. Откройте окно ещё раз.');
+    const queue = readQueue();
+    const known = new Set([...remote, ...queue.filter(row => row.student_id === context.studentId && context.lessonId && row.lesson_id === context.lessonId)]
+      .filter(row => row.source === 'board').map(row => JSON.stringify([row.task_key, row.src_ref, row.event])));
+    const queued = new Set(queue.map(row => row.id));
+    const pending = [];
+    for (const { card, at, event, id } of entries){
+      const validKey = card.key && card.key.length <= 200 && KEY_RE.test(card.key);
+      const reportKey = validKey ? card.key : card.recipe?.tid ? 'recipe:' + card.recipe.tid : 'manual:' + card.id;
+      if (!rememberLessonTask(reportKey, event, { recipe:card.recipe, answer:card.answer, objectId:card.id, srcRef:card.ref, at }, context))
+        throw new Error('Не удалось сохранить задачи в браузере. Попробуйте ещё раз.');
+      const signature = JSON.stringify([card.key, card.ref, event]);
+      if (!validKey || known.has(signature) || queued.has(id)) continue;
+      known.add(signature);
+      pending.push({ id, student_id:context.studentId, task_key:card.key, event, source:'board', src_ref:card.ref,
+        at:new Date(at).toISOString(), lesson_id:context.lessonId || null });
+    }
+    if (pending.length && (queue.length + pending.length > QUEUE_MAX || !writeQueue([...queue, ...pending])))
+      throw new Error('Не удалось сохранить очередь. Проверьте подключение и повторите.');
+    for (const row of pending){
+      const at = Date.parse(row.at), ref = boardCardRef(row.task_key, row.source, row.src_ref);
+      const prior = readLog(row.student_id).k[row.task_key] || [];
+      if (!prior.some(item => item.e === row.event && item.t === at && item.cardRef === ref)) addToLog(row.student_id, row.task_key, row.event, at, ref);
+    }
+    if (pending.length) { emit(true); scheduleFlush(0); }
   }
 
   // У старых строк src_ref содержит только доску. Их нельзя приписать отдельному примеру.
@@ -805,13 +875,15 @@
   }
 
   /* ── журнал с сервера ── */
-  async function fetchLog(studentId){
+  async function fetchLog(studentId, lessonId){
     const c = client();
     if (!c) throw new Error('Нет подключения к серверу');
     const out = [];
     for (let from = 0; ; from += 1000){
-      const res = await c.from('student_task_log').select('id, task_key, event, source, src_ref, at, lesson_id')
-        .eq('student_id', String(studentId)).order('at', { ascending: true }).range(from, from + 999);
+      let query = c.from('student_task_log').select('id, task_key, event, source, src_ref, at, lesson_id')
+        .eq('student_id', String(studentId));
+      if (lessonId) query = query.eq('lesson_id', lessonId);
+      const res = await query.order('at', { ascending: true }).range(from, from + 999);
       if (res.error) throw new Error(errText(res.error) || 'Ошибка сервера');
       out.push.apply(out, res.data || []);
       if (!res.data || res.data.length < 1000) break;
@@ -898,8 +970,8 @@
     opts = opts || {};
     ssDel(SS_MOVE);
     const next = { student: { id: String(student.id), name: String(student.name || ''), grade:student.grade, exam:student.exam },
-                   paused: false, reportOwner:reportOwner(), reportId:uuid(), homeworkVersion:1,
-                   lessonId: opts.lessonId || null, lessonLabel: opts.lessonLabel || '', startedAt: Date.now() };
+                   paused: false, reportOwner:reportOwner(), reportId:opts.reportId || uuid(), homeworkVersion:1,
+                   lessonId: opts.lessonId || null, lessonLabel: opts.lessonLabel || '', boardId:opts.boardId, startedAt: opts.startedAt || Date.now() };
     if (bindMode() === 'tab'){
       if (!ssGet(SS_ID)) ssSet(SS_ID, uuid());
       const prior = readTab(), gid = ssGet(SS_GID);
@@ -1339,7 +1411,11 @@
     else if (a === 'pick') openMenu();
     else if (a === 'mini') setMini(true);
     else if (a === 'expand') setMini(false);
-    else if (a === 'start') start({ id: b.getAttribute('data-id'), name: b.getAttribute('data-name') });
+    else if (a === 'start') {
+      const student = { id:b.dataset.id, name:b.dataset.name };
+      const full = studentsCache?.find(s => s.id === student.id) || student;
+      if (!window.BoardMemory?.startWithTasks(full, b)) start(full);
+    }
   });
 
   /* ── события браузера ── */
@@ -1465,6 +1541,7 @@
   window.StudentMemory = {
     bankProgress, bankReader, current, groups, start, end, askEnd, sessionHint, pause, record, recordTask, recordAttempt, summary, kindSummary, keys, logState, forget, fetchLog, loadLog,
     reportContext, reportOwner, offerReport, reportLessonKey, lessonTaskPrefix, homeworkSignature, lessonAnswer,
+    loadReports, recoveryLessons, restoreBoardTasks,
     rememberBoardRecipe(obj, event){
       if (isFollower() || !current() || !obj.gen?.tid && !obj.task) return null;
       const key = obj.gen?.tid ? 'recipe:' + obj.gen.tid : 'manual:' + obj.id;

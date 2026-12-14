@@ -1383,11 +1383,14 @@ function trainerTaskKey(win, tid, gen){
 
 const genFrames = new Map();   // адрес тренажёра → { frame, ready }
 const GEN_FRAMES_MAX = 3;
-function genFrameFor(href, vw){
-  let rec = genFrames.get(href);
+function genFrameFor(href, vw, scope){
+  const key = scope ? scope + '\0' + href : href;
+  let rec = genFrames.get(key);
   if (!rec){
-    while (genFrames.size >= GEN_FRAMES_MAX){
-      const [k, r] = genFrames.entries().next().value;
+    // Кадры разных операций не вытесняют друг друга во время снимка.
+    const inScope = () => [...genFrames.entries()].filter(([k]) => scope ? k.startsWith(scope + '\0') : !k.includes('\0'));
+    while (inScope().length >= GEN_FRAMES_MAX){
+      const [k, r] = inScope()[0];
       r.frame.remove(); genFrames.delete(k);
     }
     const frame = document.createElement('iframe');
@@ -1422,8 +1425,8 @@ function genFrameFor(href, vw){
     frame.src = href + (href.indexOf('?') >= 0 ? '&' : '?') + 'bdgen=1';
     document.body.appendChild(frame);
     rec = { frame, ready };
-    genFrames.set(href, rec);
-    ready.catch(() => { if (genFrames.get(href) === rec){ frame.remove(); genFrames.delete(href); } });
+    genFrames.set(key, rec);
+    ready.catch(() => { if (genFrames.get(key) === rec){ frame.remove(); genFrames.delete(key); } });
   }
   if (vw) rec.frame.style.width = vw + 'px';   // снимок той же ширины, что у исходного
   return rec.ready;

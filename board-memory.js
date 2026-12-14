@@ -346,7 +346,333 @@
   }
   function redraw(){ try { if (typeof scheduleRedraw === 'function') scheduleRedraw(); } catch (e) {} }
 
+  const recoveryStyles = document.currentScript.src;
+  const recoveryDate = new Intl.DateTimeFormat('ru-RU', { day:'numeric', month:'long' });
+  const recoveryTime = new Intl.DateTimeFormat('ru-RU', { hour:'2-digit', minute:'2-digit' });
+  const recoveryFullDate = new Intl.DateTimeFormat('ru-RU', { day:'2-digit', month:'2-digit', year:'numeric' });
+  const recoveryCardDate = new Intl.DateTimeFormat('ru-RU', { day:'2-digit', month:'2-digit', hour:'2-digit', minute:'2-digit' });
+  const minute = 60000;
+
+  function recoveryCards(board){
+    return board.objects.filter(o => o.id && (o.task || o.gen || keyOf(o)) && !o.linkedTheory);
+  }
+
+  function recoveryDateTime(at){
+    const d = new Date(at);
+    return new Date(at - d.getTimezoneOffset() * minute).toISOString().slice(0, 16);
+  }
+
+  function recoveryTitle(obj){
+    const [, page, problem] = (keyOf(obj) || '').split(':');
+    const id = obj.gen?.tid || page;
+    const name = window.MathhCatalog?.trainers?.[id]?.name;
+    if (/^oge\d+$/.test(id)) {
+      const topic = name?.replace(/^№\s*\d+(?:[–-]\d+)?[.\s]+/, '');
+      return 'ОГЭ №' + id.slice(3) + (topic ? ' · ' + topic : '');
+    }
+    const n = obj.gen?.n ?? obj.gen?.at?.n;
+    if (n) return (name || 'Задание') + ' №' + n;
+    return name || (problem && /^fipi:/.test(keyOf(obj)) ? 'Задание ФИПИ ' + problem : 'Задание с доски');
+  }
+
+  function recoveryNotice(text){
+    const notice = document.createElement('div');
+    notice.className = 'sm-rec-toast';
+    notice.setAttribute('role', 'status');
+    document.body.append(notice);
+    notice.textContent = text;
+    setTimeout(() => notice.remove(), 4800);
+  }
+
+  function startWithTasks(student, trigger){
+    const board = curBoard();
+    if (!pickerContext() || !SM()?.reportOwner() || SM().current() || !recoveryCards(board).length) return false;
+    openRecovery(board, student, { trigger });
+    return true;
+  }
+
+  function openRecovery(board, student, options){
+    const m = SM(), owner = m?.reportOwner(), targetId = options.lessonId;
+    if (!owner || !pickerContext() || m.isFollower() || document.getElementById('smRecovery')) return;
+    if (!document.getElementById('smEndCss')){
+      const link = document.createElement('link');
+      link.id = 'smEndCss'; link.rel = 'stylesheet';
+      link.href = new URL('student-session-dialog.css', recoveryStyles).href;
+      document.head.append(link);
+    }
+    const dialog = document.createElement('dialog');
+    dialog.id = 'smRecovery';
+    dialog.setAttribute('aria-labelledby', 'smRecoveryTitle');
+    dialog.innerHTML = `<form>
+      <header class="sm-rec-head">
+        <div><h2 id="smRecoveryTitle" tabindex="-1" autofocus>${targetId ? 'Добавить задания с доски' : 'Начать сессию с заданиями'}</h2><p></p></div>
+        <button type="button" class="sm-rec-close" aria-label="Закрыть"></button>
+      </header>
+      <div class="sm-rec-body">
+        <label class="sm-rec-field">Занятие<select name="lesson" disabled><option>Загружаем расписание…</option></select></label>
+        <fieldset class="sm-rec-period"><legend>Даты добавления заданий</legend>
+          <label class="sm-rec-date"><span class="sm-rec-date-prefix" aria-hidden="true">С</span><input type="date" name="from" aria-label="Дата начала" required><span class="sm-rec-date-value" aria-hidden="true"></span></label>
+          <label class="sm-rec-date"><span class="sm-rec-date-prefix" aria-hidden="true">По</span><input type="date" name="to" aria-label="Дата окончания" required><span class="sm-rec-date-value" aria-hidden="true"></span></label>
+        </fieldset>
+        <details class="sm-rec-time">
+          <summary><span>По времени</span><span class="sm-rec-time-value"></span></summary>
+          <div class="sm-rec-time-fields">
+            <label class="sm-rec-date"><span class="sm-rec-date-prefix" aria-hidden="true">С</span><input type="time" name="timeFrom" aria-label="Время начала"><span class="sm-rec-date-value" aria-hidden="true"></span></label>
+            <label class="sm-rec-date"><span class="sm-rec-date-prefix" aria-hidden="true">До</span><input type="time" name="timeTo" aria-label="Время окончания"><span class="sm-rec-date-value" aria-hidden="true"></span></label>
+            <button type="button" class="sm-rec-time-clear">Сбросить время</button>
+          </div>
+        </details>
+        <p class="sm-rec-range-error" role="status" hidden>Конец периода должен быть позже начала.</p>
+        <div class="sm-rec-list-head"><h3>Задания</h3><span></span></div>
+        <ul class="sm-rec-list" aria-label="Задания на доске"></ul>
+        <p class="sm-rec-empty" hidden></p>
+        <button type="button" class="sm-rec-other" aria-expanded="false"></button>
+        <p class="sm-rec-message" role="status" hidden></p>
+      </div>
+      <footer class="sm-rec-footer">
+        <button type="button" class="sm-rec-plain">${targetId ? 'Отмена' : 'Начать без заданий'}</button>
+        <button type="submit" class="sm-rec-action" disabled>${targetId ? 'Добавить' : 'Начать и добавить'}</button>
+      </footer>
+    </form>`;
+    dialog.querySelector('header p').textContent = [student.name, board.name].filter(Boolean).join(' · ');
+    const form = dialog.querySelector('form');
+    const { lesson, from, to, timeFrom, timeTo } = form.elements;
+    const timeLabel = form.querySelector('.sm-rec-time-value');
+    const clearTime = form.querySelector('.sm-rec-time-clear');
+    const rangeError = form.querySelector('.sm-rec-range-error');
+    const action = form.querySelector('.sm-rec-action'), plain = form.querySelector('.sm-rec-plain');
+    const list = form.querySelector('ul'), empty = form.querySelector('.sm-rec-empty');
+    const other = form.querySelector('.sm-rec-other'), message = form.querySelector('.sm-rec-message');
+    const draftId = crypto.randomUUID();
+    const now = Date.now();
+    const ref = boardRef();
+    const boardIds = pickerContext().boards;
+    const cards = recoveryCards(board).sort((a,b) => (a.addedAt || 0) - (b.addedAt || 0));
+    let schedules = [], reports, ready = false, busy = false, showOther = false, periodEdited = false;
+    const selected = new Map(), choices = new Map(), overrides = new Map();
+    const slot = () => schedules.find(row => String(row.id) === lesson.value);
+    function interval(){
+      const start = Date.parse(from.value + 'T' + (timeFrom.value || '00:00'));
+      const end = new Date(to.value + 'T' + (timeTo.value || '00:00'));
+      // Без часов захватываем всю последнюю дату, включая день перевода часов.
+      if (!timeTo.value) end.setDate(end.getDate() + 1);
+      return [start, +end];
+    }
+    const valid = () => dialog.open && m.reportOwner() === owner && pickerContext()?.boards.includes(ref) && !m.isFollower();
+    const inRange = (obj, start, end) => obj.addedAt >= start && obj.addedAt < end;
+    const say = text => { message.textContent = text; message.hidden = !text; };
+    const word = new Intl.PluralRules('ru');
+    const taskCount = n => n + ' ' + ({ one:'задание', few:'задания', many:'заданий' }[word.select(n)] || 'задания');
+    const resultFor = (obj, near) => overrides.get(obj.id) ?? (near && ['ok','bad'].includes(obj.task?.st?.res) ? obj.task.st.res : '');
+
+    function updateSummary(){
+      const [start, end] = interval();
+      const count = [...selected.values()].filter(Boolean).length;
+      rangeError.hidden = !Number.isFinite(start) || !Number.isFinite(end) || end > start;
+      form.querySelector('.sm-rec-list-head span').textContent = count ? taskCount(count) + ' выбрано' : 'Выберите задания';
+      action.textContent = (targetId ? 'Добавить' : 'Начать и добавить') + (count ? ' ' + taskCount(count) : '');
+      action.disabled = !ready || busy || !count || !(end > start) || start >= now || (!!targetId && !slot());
+      plain.disabled = busy;
+    }
+
+    function render(){
+      const [start, end] = interval();
+      for (const field of [from, to]) {
+        const date = Date.parse(field.value + 'T00:00');
+        field.nextElementSibling.textContent = Number.isFinite(date) ? recoveryFullDate.format(date) : '';
+      }
+      for (const field of [timeFrom, timeTo]) field.nextElementSibling.textContent = field.value;
+      const since = timeFrom.value, until = timeTo.value;
+      timeLabel.textContent = since && until ? since + '–' + until : since ? 'с ' + since : until ? 'до ' + until : 'Без ограничения';
+      clearTime.hidden = !since && !until;
+      const nearby = [], outside = [];
+      for (const obj of cards){
+        const near = inRange(obj, start, end);
+        selected.set(obj.id, choices.get(obj.id) ?? near);
+        (near ? nearby : outside).push(obj);
+      }
+      const shown = [...nearby, ...outside.filter(obj => showOther || selected.get(obj.id))];
+      list.replaceChildren();
+      for (const [index, obj] of shown.entries()){
+        const near = inRange(obj, start, end), row = document.createElement('li');
+        row.className = 'sm-rec-row';
+        row.innerHTML = '<input type="checkbox"><button type="button" class="sm-rec-preview" aria-expanded="false" hidden><img alt="" loading="lazy"></button>' +
+          '<label class="sm-rec-card"><strong></strong><small></small></label>' +
+          '<select aria-label="Результат"><option value="">На доске</option><option value="ok">Решено</option><option value="bad">Есть попытка</option></select>' +
+          '<div class="sm-rec-full" hidden><img loading="lazy"></div>';
+        const title = recoveryTitle(obj), check = row.querySelector('input'), status = row.querySelector('select');
+        const label = row.querySelector('label');
+        check.id = 'smRecCard' + index;
+        label.htmlFor = check.id;
+        row.querySelector('strong').textContent = title;
+        const meta = Number.isFinite(obj.addedAt) && obj.addedAt > 0 ? recoveryCardDate.format(obj.addedAt) : 'Без времени добавления';
+        row.querySelector('small').textContent = meta + (!near && obj.addedAt ? ' · вне периода' : '');
+        const preview = row.querySelector('.sm-rec-preview'), thumbnail = preview.querySelector('img');
+        const expanded = row.querySelector('.sm-rec-full'), fullImage = expanded.querySelector('img');
+        expanded.id = 'smRecPreview' + index;
+        fullImage.alt = title;
+        preview.setAttribute('aria-controls', expanded.id);
+        preview.setAttribute('aria-label', 'Посмотреть условие · ' + title + ' · ' + meta);
+        if (obj.src){
+          preview.hidden = false;
+          thumbnail.addEventListener('error', () => { preview.hidden = true; }, { once:true });
+          setImgSrc(thumbnail, obj.src);
+          preview.addEventListener('click', () => {
+            expanded.hidden = !expanded.hidden;
+            preview.setAttribute('aria-expanded', String(!expanded.hidden));
+            if (!expanded.hidden && !fullImage.hasAttribute('src')) setImgSrc(fullImage, obj.src);
+          });
+        }
+        check.checked = !!selected.get(obj.id);
+        status.setAttribute('aria-label', 'Результат · ' + title + ' · ' + meta);
+        status.value = resultFor(obj, near);
+        status.dataset.result = status.value;
+        status.disabled = !check.checked;
+        check.addEventListener('change', () => {
+          choices.set(obj.id, check.checked);
+          selected.set(obj.id, check.checked);
+          status.disabled = !check.checked;
+          updateSummary();
+        });
+        status.addEventListener('change', () => { overrides.set(obj.id, status.value); status.dataset.result = status.value; });
+        list.append(row);
+      }
+      empty.hidden = !!shown.length;
+      empty.textContent = cards.length ? 'За этот период карточек нет. Измените время или выберите другие задания.' : 'На этой доске нет карточек заданий.';
+      other.hidden = !outside.length;
+      other.setAttribute('aria-expanded', String(showOther));
+      other.textContent = showOther ? 'Свернуть задания вне периода' : 'Показать задания вне периода (' + outside.length + ')';
+      updateSummary();
+    }
+
+    function useSlot(){
+      const chosen = slot();
+      const times = chosen ? reports.scheduledTimes(chosen) : { startedAt:now, endedAt:now };
+      const [startDate, startTime] = recoveryDateTime(times.startedAt).split('T');
+      const [endDate, endTime] = recoveryDateTime(times.endedAt).split('T');
+      from.value = startDate;
+      to.value = endDate;
+      timeFrom.value = chosen?.start_min == null ? '' : startTime;
+      timeTo.value = chosen?.start_min == null ? '' : endTime;
+      showOther = false;
+      render();
+    }
+
+    function labelFor(row){
+      const { startedAt, endedAt } = reports.scheduledTimes(row);
+      return recoveryDate.format(startedAt) + (row.start_min == null ? '' : ' · ' + recoveryTime.format(startedAt) + '–' + recoveryTime.format(endedAt));
+    }
+
+    async function prepare(){
+      const [module, slots] = await Promise.all([m.loadReports(), m.recoveryLessons(student, targetId).catch(error => { say(error.message); return []; })]);
+      if (!valid()) return;
+      reports = module;
+      schedules = slots.filter(row => boardIds.includes(String(row.board_id)) || !row.board_id).sort((a,b) =>
+        reports.scheduledTimes(a).startedAt - reports.scheduledTimes(b).startedAt);
+      if (!targetId) lesson.replaceChildren(new Option('Без привязки к расписанию', ''));
+      else lesson.replaceChildren();
+      schedules.forEach(row => lesson.add(new Option(labelFor(row), row.id)));
+      if (targetId && !schedules.length){
+        lesson.add(new Option('Занятие недоступно', ''));
+        say('Занятие не найдено для этого ученика и доски.');
+      }
+      const active = schedules.filter(row => {
+        const { startedAt, endedAt } = reports.scheduledTimes(row);
+        return row.start_min != null && startedAt <= now && now < endedAt;
+      });
+      const recent = schedules.filter(row => {
+        const { endedAt } = reports.scheduledTimes(row);
+        return row.start_min != null && endedAt <= now && now - endedAt <= 60 * minute;
+      });
+      if (targetId && schedules.length) lesson.value = targetId;
+      else if (active.length === 1) lesson.value = active[0].id;
+      else if (!active.length && recent.length === 1) lesson.value = recent[0].id;
+      else if (active.length > 1 || recent.length > 1) say('Подходит несколько занятий. Выберите нужное из списка.');
+      lesson.disabled = !!targetId || !schedules.length;
+      ready = true;
+      if (periodEdited) render(); else useSlot();
+    }
+
+    async function commit(withCards){
+      if (!valid() || busy || (!targetId && m.current())) { say('Откройте окно заново после смены доски или завершения другой сессии.'); return; }
+      busy = true;
+      updateSummary();
+      say('');
+      try {
+        const chosen = slot(), [start, end] = interval();
+        const scheduled = chosen && reports.scheduledContext(owner, student, chosen, schedules);
+        const present = new Set(curBoard().objects.map(obj => obj.id));
+        const selectedCards = withCards ? cards.filter(obj => selected.get(obj.id) && present.has(obj.id)) : [];
+        if (withCards && !selectedCards.length) throw new Error('Выберите задания, которые ещё есть на доске.');
+        const firstCard = selectedCards.find(obj => inRange(obj, start, end));
+        const scheduledStart = chosen?.start_min == null ? null : scheduled?.startedAt;
+        const lessonStart = timeFrom.value ? start : (scheduledStart || firstCard?.addedAt || Date.now());
+        const context = scheduled || { owner, studentId:student.id, studentName:student.name, grade:student.grade,
+          exam:student.exam, startedAt:lessonStart, reportId:draftId, homeworkVersion:1 };
+        if (withCards){
+          const batch = selectedCards.map(obj => {
+            const key = keyOf(obj), near = inRange(obj, start, end);
+            return { id:obj.id, key, ref:cardRef(key, obj) || ref, at:near ? obj.addedAt : start,
+              answer:m.lessonAnswer(obj.task), recipe:obj.gen, status:resultFor(obj, near) };
+          });
+          await m.restoreBoardTasks(context, batch, Math.min(end, Date.now()), () => valid() && (targetId || !m.current()));
+        }
+        if (targetId){
+          dialog.close();
+          await reports.openScheduled(owner, student, chosen, schedules);
+        } else {
+          await m.start(student, { lessonId:chosen?.id, lessonLabel:chosen ? labelFor(chosen) : '', reportId:context.reportId, boardId:ref,
+            startedAt:withCards ? lessonStart : undefined });
+          dialog.close();
+          if (selectedCards.length) recoveryNotice('Добавили ' + taskCount(selectedCards.length) + ' в урок');
+        }
+      } catch (error) { say(error.message || 'Не удалось сохранить урок. Попробуйте ещё раз.'); }
+      finally { busy = false; updateSummary(); }
+    }
+
+    dialog.querySelector('.sm-rec-close').addEventListener('click', () => { if (!busy) dialog.close(); });
+    dialog.addEventListener('keydown', event => { if (event.key === 'Escape') event.stopPropagation(); });
+    dialog.addEventListener('cancel', event => { if (busy) event.preventDefault(); });
+    dialog.addEventListener('close', () => { dialog.remove(); if (options.trigger?.isConnected) options.trigger.focus(); }, { once:true });
+    lesson.addEventListener('change', () => { choices.clear(); overrides.clear(); periodEdited = false; say(''); useSlot(); });
+    const changePeriod = () => { periodEdited = true; say(''); render(); };
+    for (const input of [from, to, timeFrom, timeTo]) input.addEventListener('change', changePeriod);
+    clearTime.addEventListener('click', () => {
+      timeFrom.value = timeTo.value = '';
+      timeFrom.focus();
+      changePeriod();
+    });
+    other.addEventListener('click', () => { showOther = !showOther; render(); });
+    plain.addEventListener('click', () => { if (targetId) dialog.close(); else commit(false); });
+    form.addEventListener('submit', event => { event.preventDefault(); if (!action.disabled) commit(true); });
+    document.body.append(dialog);
+    dialog.showModal();
+    useSlot();
+    prepare().catch(error => { if (dialog.open) { say(error.message); plain.disabled = false; } });
+  }
+
+  function recoverFromReport(){
+    const url = new URL(location.href), studentId = url.searchParams.get('recoverStudent'), lessonId = url.searchParams.get('recoverLesson');
+    if (!studentId || !lessonId) return;
+    const boardId = new URLSearchParams(url.hash.slice(1)).get('board');
+    const deadline = Date.now() + 15000;
+    const timer = setInterval(async () => {
+      if (Date.now() >= deadline) { clearInterval(timer); return; }
+      if (!SM()?.reportOwner() || !pickerContext()?.boards.includes(boardId)) return;
+      clearInterval(timer);
+      try {
+        const students = await SM().listStudents();
+        const student = students.find(item => item.id === studentId);
+        if (!student || !pickerContext()?.boards.includes(boardId)) return;
+        openRecovery(curBoard(), student, { lessonId });
+        url.searchParams.delete('recoverStudent'); url.searchParams.delete('recoverLesson');
+        history.replaceState(history.state, '', url);
+      } catch (e) { recoveryNotice('Не удалось открыть задания урока'); }
+    }, 100);
+  }
+
   function boot(){
+    recoverFromReport();
     const m = SM();
     if (m && m.setPickerContext) m.setPickerContext(pickerContext);
     if (m && m.onChange) m.onChange(() => { labelSig = ''; renderLabel(); memVer++; redraw(); });
@@ -362,5 +688,5 @@
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
 
-  window.BoardMemory = { keyOf, taskAdded, taskChecked, pickerContext, frameTaskKey, renderLabel, marksOn, markTask, mountPanelLabel };
+  window.BoardMemory = { keyOf, taskAdded, taskChecked, pickerContext, frameTaskKey, renderLabel, marksOn, markTask, mountPanelLabel, startWithTasks };
 })();

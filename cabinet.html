@@ -423,9 +423,11 @@ html[data-theme="dark"]{--cab-window:#232940;}
 <link rel="stylesheet" href="cabinet-nav.css">
 <script defer src="mathh-icons.js"></script>
 <link rel="stylesheet" href="home-landscape.css">
-<link rel="stylesheet" href="cabinet-experimental.css?v=20261214-cabinet">
+<link rel="stylesheet" href="cabinet-experimental.css?v=20261214-account-name">
 <link rel="stylesheet" href="cabinet-day-heading.css">
 <script defer src="cabinet-nav.js"></script>
+<script defer src="mathh-menu.js"></script>
+<script defer src="update-check.js"></script>
 </head>
 <body>
 <script>window.MathhIcons?.ensure();</script>
@@ -668,7 +670,7 @@ html[data-theme="dark"]{--cab-window:#232940;}
 <script src="cabinet-experimental-boards.js?v=20261214-board-topics"></script>
 <script src="cabinet-experimental-stats.js?v=20261203-day-stats"></script>
 <script src="cabinet-day-heading.js"></script>
-<script src="cabinet-experimental.js?v=20261214-cabinet"></script>
+<script src="cabinet-experimental.js?v=20261214-account-name"></script>
 <script>
 (function(){
 'use strict';
@@ -730,6 +732,7 @@ function show(id){
 function hasPassword(){ return !!user?.user_metadata?.has_password; }
 function paintAccount(){
   $('acctEmail').textContent = user?.email || '';
+  window.CabinetExperiment?.paintAccount(user);
   $('auPassword').textContent = hasPassword() ? 'Сменить пароль' : 'Задать пароль';
 }
 function updateUser(next){

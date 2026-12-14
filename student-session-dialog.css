@@ -46,3 +46,132 @@
 #smEndDialog li button { font-size: 13px; }
 #smEndDialog p, #smEndDialog small { font-size: 13px; color: var(--sm-muted); }
 #smEndDialog [data-cancel] { display: block; margin: 14px 0 0 auto; }
+
+:is(#smRecovery, .sm-rec-toast) {
+  /* Бумага доски настраивается отдельно. Диалог наследует оформление интерфейса. */
+  --rec-panel: var(--cab-window, color-mix(in srgb, var(--bg, #eef1f7) 28%, white));
+  --rec-text: var(--pencil, #1d1d1f);
+  --rec-accent: var(--mathh-accent-text, var(--mathh-control-text, var(--ink, #004c99)));
+  --rec-action: var(--lesson-action-bg, var(--ink, #004c99));
+  --rec-action-active: var(--ink-active, var(--rec-action));
+  --rec-muted: color-mix(in srgb, var(--rec-text) 72%, var(--rec-panel));
+  --rec-edge: color-mix(in srgb, var(--rec-accent) 21%, var(--rec-panel));
+  --rec-surface: color-mix(in srgb, var(--rec-accent) 5%, var(--rec-panel));
+  --rec-hover: color-mix(in srgb, var(--rec-accent) 9%, var(--rec-panel));
+  --rec-shadow: var(--shadow, 0 10px 34px rgb(20 30 60 / .08));
+  color-scheme: light;
+}
+html[data-theme="dark"] :is(#smRecovery, .sm-rec-toast) {
+  --rec-panel: var(--cab-window, color-mix(in srgb, var(--bg, #0b0e1a) 90%, var(--rec-text)));
+  color-scheme: dark;
+}
+#smRecovery {
+  box-sizing: border-box;
+  inset: 0;
+  margin: auto;
+  width: min(590px, calc(100% - 28px));
+  max-width: none;
+  max-height: calc(100dvh - 28px);
+  padding: 0;
+  border: 1px solid var(--rec-edge);
+  border-radius: 18px;
+  background: var(--rec-panel);
+  color: var(--rec-text);
+  box-shadow: var(--rec-shadow);
+  accent-color: var(--rec-action);
+  font: 15px/1.35 var(--font-ui, system-ui), sans-serif;
+}
+#smRecovery::backdrop { background: color-mix(in srgb, var(--bg, #182134) 10%, rgb(10 15 26 / .42)); }
+html[data-fx="full"] #smRecovery {
+  background-image: linear-gradient(155deg, var(--rec-surface), transparent 38%);
+  box-shadow: inset 0 1px 0 var(--glass-inset), var(--rec-shadow);
+}
+#smRecovery ::selection { background: var(--rec-edge); color: var(--rec-text); }
+#smRecovery form { display: flex; flex-direction: column; max-height: calc(100dvh - 30px); }
+#smRecovery h2, #smRecovery h3, #smRecovery p { margin: 0; }
+#smRecovery h2 { font-size: 23px; line-height: 1.18; letter-spacing: -.025em; overflow-wrap: anywhere; }
+#smRecovery h2:focus { outline: none; }
+#smRecovery h3 { font-size: 15px; }
+.sm-rec-head { display: flex; justify-content: space-between; gap: 12px; padding: 22px 24px 16px; border-bottom: 1px solid var(--rec-edge); }
+.sm-rec-head p { padding-top: 6px; color: var(--rec-muted); overflow-wrap: anywhere; }
+.sm-rec-body { padding: 16px 24px 18px; overflow: auto; overscroll-behavior: contain; }
+.sm-rec-footer { display: flex; justify-content: flex-end; gap: 10px; padding: 14px 24px; border-top: 1px solid var(--rec-edge); }
+#smRecovery input, #smRecovery select, #smRecovery button { font: inherit; }
+#smRecovery button, #smRecovery select, #smRecovery .sm-rec-date input {
+  box-sizing: border-box;
+  min-height: 42px;
+  color: var(--rec-text);
+  border: 1px solid var(--rec-edge);
+  border-radius: 10px;
+  background: var(--rec-panel);
+}
+#smRecovery button { padding: 7px 12px; cursor: pointer; font-weight: 650; }
+#smRecovery button:hover:not(:disabled) { background: var(--rec-hover); }
+#smRecovery button:disabled { opacity: .58; cursor: default; }
+#smRecovery :focus-visible { outline: 2px solid var(--rec-accent); outline-offset: 2px; }
+#smRecovery .sm-rec-close { position: relative; flex: 0 0 42px; align-self: flex-start; border-radius: 50%; color: var(--rec-muted); background: transparent; }
+.sm-rec-close::before, .sm-rec-close::after { content: ''; position: absolute; top: 50%; left: 50%; width: 14px; height: 1.5px; background: currentColor; }
+.sm-rec-close::before { transform: translate(-50%, -50%) rotate(45deg); }
+.sm-rec-close::after { transform: translate(-50%, -50%) rotate(-45deg); }
+.sm-rec-field { display: grid; gap: 5px; min-width: 0; font-size: 13px; font-weight: 650; color: var(--rec-muted); }
+#smRecovery :is(.sm-rec-field > select, .sm-rec-date input) { width: 100%; padding: 7px 10px; font-size: 15px; font-weight: 500; font-variant-numeric: tabular-nums; background: var(--rec-surface); }
+.sm-rec-date { --rec-prefix-width: 38px; position: relative; display: block; min-width: 0; }
+#smRecovery .sm-rec-date input { padding-inline-start: var(--rec-prefix-width); }
+.sm-rec-date-prefix { position: absolute; inset-block: 0; inset-inline-start: 0; display: grid; place-items: center; width: var(--rec-prefix-width); color: var(--rec-muted); font-size: 13px; font-weight: 650; pointer-events: none; }
+.sm-rec-date-value { position: absolute; inset-block: 5px; inset-inline: calc(var(--rec-prefix-width) + 1px) 30px; align-content: center; overflow: hidden; white-space: nowrap; background: var(--rec-surface); color: var(--rec-text); font-size: 15px; font-weight: 500; font-variant-numeric: tabular-nums; pointer-events: none; }
+.sm-rec-date:has(.sm-rec-date-value:not(:empty)):not(:focus-within) input { color: transparent; -webkit-text-fill-color: transparent; }
+.sm-rec-date:focus-within .sm-rec-date-value, .sm-rec-date-value:empty { display: none; }
+.sm-rec-period { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; min-width: 0; border: 0; padding: 0; margin: 13px 0 7px; }
+.sm-rec-period legend { padding: 0; margin-bottom: 4px; font-size: 13px; font-weight: 650; }
+.sm-rec-time { margin-bottom: 15px; border-bottom: 1px solid var(--rec-edge); }
+.sm-rec-time summary { display: grid; grid-template-columns: minmax(0, 1fr) auto 12px; align-items: center; gap: 10px; min-height: 42px; padding: 0 4px; cursor: pointer; list-style: none; font-size: 13px; font-weight: 650; color: var(--rec-accent); }
+.sm-rec-time summary::-webkit-details-marker { display: none; }
+.sm-rec-time summary::after { content: ''; width: 7px; height: 7px; border-bottom: 1.5px solid currentColor; border-right: 1.5px solid currentColor; transform: translateY(-2px) rotate(45deg); }
+.sm-rec-time[open] summary::after { transform: translateY(2px) rotate(225deg); }
+.sm-rec-time-value { color: var(--rec-muted); font-weight: 500; font-variant-numeric: tabular-nums; }
+.sm-rec-time-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px 10px; padding: 3px 0 8px; }
+#smRecovery .sm-rec-time-clear { grid-column: 1 / -1; justify-self: start; padding-inline: 4px; border-color: transparent; background: transparent; color: var(--rec-accent); font-size: 13px; text-align: left; }
+#smRecovery .sm-rec-time-clear:hover { text-decoration: underline; text-underline-offset: 3px; }
+#smRecovery .sm-rec-range-error { margin: -5px 0 12px; font-size: 13px; color: var(--rec-text); }
+.sm-rec-list-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; padding-bottom: 7px; border-bottom: 1px solid var(--rec-edge); }
+.sm-rec-list-head span, .sm-rec-card small, .sm-rec-empty, .sm-rec-message { font-size: 13px; color: var(--rec-muted); }
+.sm-rec-list { margin: 0; padding: 0; list-style: none; }
+.sm-rec-row { display: grid; grid-template-columns: 19px auto minmax(0, 1fr) auto; align-items: center; gap: 8px; padding: 6px 0; border-bottom: 1px solid var(--rec-edge); }
+.sm-rec-row input { grid-column: 1; width: 17px; height: 17px; margin: 0 0 0 2px; accent-color: var(--rec-action); }
+#smRecovery .sm-rec-preview { grid-column: 2; width: 59px; min-height: 36px; padding: 0; overflow: hidden; border-radius: 6px; background: var(--rec-surface); }
+.sm-rec-preview img { display: block; width: 100%; height: 34px; object-fit: cover; object-position: center top; }
+.sm-rec-full { grid-column: 2 / -1; padding: 4px 0 6px; }
+.sm-rec-full img { display: block; max-width: 100%; max-height: 300px; margin-inline: auto; object-fit: contain; border-radius: 6px; }
+.sm-rec-card { grid-column: 3; display: grid; align-content: center; min-height: 44px; gap: 2px; min-width: 0; overflow-wrap: anywhere; cursor: pointer; }
+.sm-rec-preview[hidden] + .sm-rec-card { grid-column: 2 / 4; }
+.sm-rec-card strong { font-size: 14px; font-weight: 660; }
+.sm-rec-card small { font-variant-numeric: tabular-nums; }
+#smRecovery .sm-rec-row select { grid-column: 4; width: 124px; min-height: 38px; padding-inline: 5px; font-size: 13px; }
+#smRecovery .sm-rec-row select[data-result="ok"] { background: color-mix(in srgb, var(--ok, #248a3d) 13%, var(--rec-panel)); }
+#smRecovery .sm-rec-row select[data-result="bad"] { background: color-mix(in srgb, var(--gold-accent, #d9a94a) 16%, var(--rec-panel)); }
+#smRecovery .sm-rec-empty, #smRecovery .sm-rec-message { margin-top: 10px; }
+#smRecovery .sm-rec-other { min-height: 42px; margin-top: 4px; padding-inline: 0; border-color: transparent; background: transparent; color: var(--rec-accent); font-size: 13px; text-align: left; }
+#smRecovery .sm-rec-other:hover { text-decoration: underline; text-underline-offset: 3px; }
+#smRecovery .sm-rec-action { background: var(--rec-action); border-color: transparent; color: white; }
+#smRecovery .sm-rec-action:hover:not(:disabled) { background: var(--rec-action-active); }
+#smRecovery [hidden] { display: none; }
+.sm-rec-toast { position: fixed; z-index: 81; inset: auto 16px 64px; margin: auto; width: max-content; max-width: calc(100% - 32px); padding: 9px 14px; border: 1px solid var(--rec-edge); border-radius: 12px; background: var(--rec-panel); color: var(--rec-text); box-shadow: var(--rec-shadow); font: 600 14px/1.35 var(--font-ui, system-ui), sans-serif; }
+@media (max-width: 520px) {
+  #smRecovery { border-radius: 16px; }
+  .sm-rec-head { padding: 16px 14px 12px; }
+  #smRecovery h2 { font-size: 20px; }
+  .sm-rec-body { padding: 12px 14px 10px; }
+  .sm-rec-footer { display: grid; grid-template-columns: minmax(0, 1fr); justify-content: stretch; gap: 6px; padding: 9px 14px; }
+  .sm-rec-action { grid-row: 1; }
+  .sm-rec-row { gap: 6px; }
+  .sm-rec-time summary { min-height: 44px; }
+  #smRecovery .sm-rec-preview { width: 43px; min-height: 44px; }
+  .sm-rec-date { --rec-prefix-width: 32px; }
+  .sm-rec-date-value { inset-inline-end: 19px; font-size: 13px; }
+  #smRecovery .sm-rec-row select { width: 112px; }
+  #smRecovery .sm-rec-date input { font-size: 13px; padding-inline-end: 5px; }
+  #smRecovery .sm-rec-row select, #smRecovery .sm-rec-date input { min-height: 44px; }
+}
+@media (max-width: 355px) {
+  .sm-rec-period { grid-template-columns: 1fr; }
+}

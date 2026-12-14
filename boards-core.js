@@ -600,8 +600,7 @@ function clearSaveFailedWarning(){
    Экраны переключаются без событий, поэтому пока плашка на странице —
    сверяемся раз в полсекунды. Плашки живут в body, а не в #screenBoard:
    показ презентации (deck-toolbar.js) прячет всё на #screenBoard, кроме
-   своего списка, а эти плашки в показе должны оставаться видны.
-   Ею пользуется и update-check.js (window.placeTopBanner). */
+   своего списка, а эти плашки в показе должны оставаться видны. */
 const TOP_BANNER_BLOCKERS = '#screenList button, #screenList a, #screenList input, #screenList .bl-title, '
   + '#screenBoard button, #screenBoard a, #screenBoard input, .bd-rail, #bdShareBtn, #lgMenuToggle, '
   + '.ag-user-pill, .ag-pill-handle, #agPwBanner, #bdOutdated, #bdUpdate, #dtbShowBar';
@@ -8780,7 +8779,8 @@ trainersAddBtn.addEventListener('click', async () => {
   const res = await ttSnapTrainerTasks(win, trainersOpenId, trainersOpenHref, {
     widthFor: widthForNewTask,
     onShot: async (it) => {
-      await insertTaskImage(it.dataUrl, it.task, it.gen, null, it.shot, it.cw);
+      const inserted = await insertTaskImage(it.dataUrl, it.task, it.gen, null, it.shot, it.cw);
+      if (inserted && it.source) inserted.variantSource = it.source;
       scheduleRedraw();   // каждое задание — на глазах, не дожидаясь остальных из пакета
     },
   });
@@ -8914,7 +8914,7 @@ function boardLinkPayload(p){
   const obj = v => (v && typeof v === 'object' && !Array.isArray(v)) ? v : null;
   const css = obj(p.css);
   if (css && !(css.w > 0 && css.h > 0)) return null;
-  return { img: p.img, task: obj(p.task), gen: obj(p.gen),
+  return { img: p.img, task: obj(p.task), gen: obj(p.gen), source: obj(p.source),
     cw: (typeof p.cw === 'number' && p.cw > 0) ? p.cw : null,
     shot: { card: obj(p.card), css, sol: obj(p.sol),
       // ключ задания для журнала кабинета (А1/Б3); кривой — просто без ключа
@@ -9110,6 +9110,8 @@ async function insertBoardVariant(p){
         if (!hot || !hotIsUsable(it.task,hot)) throw Error('Нет полей для проверки ответа');
         o.task = it.task;
       }
+      if (it.gen) o.gen = it.gen;
+      if (it.shot.sol) o.sol = it.shot.sol;
       if (it.shot.card) o.card = it.shot.card;
       if (it.shot.tkey) o.tkey = it.shot.tkey;
     }
@@ -9165,7 +9167,8 @@ async function boardLinkInsert(p, dev){
   if (p && p.variant) return insertBoardVariant(p);
   const it = boardLinkPayload(p);
   if (!it) throw new Error('задание пришло в неверном виде');
-  await insertTaskImage(it.img, it.task, it.gen, null, it.shot, it.cw);
+  const inserted = await insertTaskImage(it.img, it.task, it.gen, null, it.shot, it.cw);
+  if (inserted && it.source) inserted.variantSource = it.source;
   saveDB(); scheduleRedraw();
   showLinkToast('Задание с «' + dev.name + '» на доске');
   if (boardLink) boardLink.stateChanged();
@@ -9473,6 +9476,7 @@ async function pinPlaceGhost(){
   const it = g.it;
   try {
     const obj = await insertTaskImage(it.img, it.task, it.gen, null, it.shot, it.cw, { x: g.x, y: g.y, w: g.w, h: g.h });
+    if (it.source) obj.variantSource=it.source;
     noteTaskScale(obj);
     saveDB();
     endPlaceGhost('placed');
@@ -9612,7 +9616,7 @@ trainersManualBtn.addEventListener('click', async () => {
     widthFor: widthForNewTask,
     onShot: async (it) => {
       if (trainersPanelIsOpen()) setTrainersPanel('collapsed');
-      const r = await placeTaskManually({ img: it.dataUrl, task: it.task, gen: it.gen, shot: it.shot, cw: it.cw }, 'тренажёра');
+      const r = await placeTaskManually({ img: it.dataUrl, task: it.task, gen: it.gen, shot: it.shot, cw: it.cw, source: it.source }, 'тренажёра');
       if (r === 'placed') placed++; else cancelled++;
     },
   });
@@ -9704,6 +9708,10 @@ function plusPriority(board){
   }
   return {
     score: g => rank(plusTaskKey(g)),
+    // У связанных вопросов сохраняем порядок банка внутри одного приоритета.
+    linked(list, keyOf){
+      return list.slice().sort((a,b) => rank(keyOf(a)) - rank(keyOf(b)));
+    },
     exam(g, ids, solved){
       const { pool } = best(ids, pid => solved.has(pid) ? 2 : rank(plusTaskKey({ kind:'ege', tid:g.tid, pid })));
       return pool[Math.floor(Math.random() * pool.length)];
@@ -9721,13 +9729,78 @@ let genChain = Promise.resolve();   // по одному: кадр у трена
 function makeSimilarTask(srcId, dir){
   const run = async () => {
     const src = taskObjById(srcId);
-    if (!src || !src.gen || !B) throw new Error('нет задания');
-    const g = src.gen;
+    if (!src || !B) throw new Error('нет задания');
+    const source = src.variantSource;
     const boardAtStart = B;
+    const priority = plusPriority(boardAtStart);
+    if (source?.slug === 'oge1_5' && source.id?.startsWith('fipi:')) {
+      const target = B, id = source.id.slice(5);
+      if (!window.OGE1_5_FIPI) await new Promise((resolve,reject)=>{
+        const script=document.createElement('script'); script.src='oge1_5-fipi-bank.js';
+        script.onload=resolve; script.onerror=()=>reject(Error('Не удалось загрузить банк')); document.head.append(script);
+      });
+      const records=window.OGE1_5_FIPI.tasks, original=records.find(r=>r.fipi===id);
+      const root=src.alternativeRoot || src.id;
+      const used=new Set(target.objects.filter(o=>o.id===root || o.alternativeRoot===root).map(o=>o.variantSource?.id));
+      const from=window.OgeStories.forTask(id);
+      const related=original?.kind && records.filter(r=>r.plot===original.plot && r.n===original.n && r.kind===original.kind && r.fipi!==id && !used.has('fipi:'+r.fipi) && window.OgeStories.forTask(r.fipi)?.document !== from?.document && window.OgeStories.forTask(r.fipi));
+      const next=related && priority.linked(related, r=>TaskKey.fromTask('oge1_5', r))[0];
+      if (!next) throw Error('Других заданий этого типа нет');
+      const nextSource={slug:'oge1_5',id:'fipi:'+next.fipi,story:{slug:'oge1_5',id:'fipi:'+next.fipi}};
+      const card=await BoardVariantCard.bankCard(nextSource);
+      if (!card?.answer) throw Error('Не удалось найти ответ задания');
+      let shot,task,gen=null;
+      if (src.sol && window.BoardLinkedSolutions){
+        const item=await BoardLinkedSolutions.item(window,'oge1_5','oge1_5.html',next.fipi,card.n,nextSource);
+        shot={dataUrl:item.img,css:item.css,card:item.card,sol:item.sol}; task=item.task; gen=item.gen;
+      } else {
+        shot=await BoardVariantCard.shot(nextSource,card.answer,card.n,src.css?.w || 440,0,card);
+        task={...card.answer,hot:shot.hot};
+      }
+      if (B!==target || !taskObjById(srcId)) throw Error('Доска сменилась');
+      shot.tkey=TaskKey.fromTask('oge1_5',{fipi:next.fipi});
+      const obj=await insertTaskImage(shot.dataUrl,task,gen,{src,dir},shot,null);
+      obj.variantSource=nextSource; obj.alternativeRoot=root;
+      saveDB(); scheduleRedraw(); return obj;
+    }
+    if (source?.slug && window.BoardExamGroups){
+      const candidates=BoardExamGroups.alternatives(source);
+      if (candidates.length){
+        const target=B, root=src.alternativeRoot || src.id;
+        const used=new Set(target.objects.filter(o=>o.id===root || o.alternativeRoot===root).map(o=>o.variantSource?.id));
+        const shape=t=>JSON.stringify({kind:t?.kind,n:t?.n,fields:t?.fields?.map(f=>({type:f.type,unit:f.unit}))});
+        let choice=null, card=null;
+        const page=source.slug.startsWith('rus_ege') ? 'rus_ege' : 'rus_oge';
+        const ranked=priority.linked(candidates, c=>TaskKey.fromTask(page,{fipi:c.id.slice(5)}));
+        for (const candidate of ranked){
+          if (used.has(candidate.id)) continue;
+          const found=await BoardVariantCard.bankCard(candidate);
+          if (found?.answer && shape(found.answer)===shape(src.task)){ choice=candidate; card=found; break; }
+        }
+        if (!choice) throw Error('Других заданий этого типа нет');
+        const shot=await BoardVariantCard.shot(choice,card.answer,card.n,src.css?.w || 440,0,card);
+        if (B!==target || !taskObjById(srcId)) throw Error('Доска сменилась');
+        shot.tkey=TaskKey.fromTask(page,{fipi:choice.id.slice(5)});
+        const obj=await insertTaskImage(shot.dataUrl,{...card.answer,hot:shot.hot},null,{src,dir},shot,null);
+        obj.variantSource=choice; obj.alternativeRoot=root;
+        saveDB(); scheduleRedraw(); return obj;
+      }
+      if (/^rus_(oge|ege)/.test(source.slug)) throw Error('Других заданий этого типа нет');
+    }
+    if (!src.gen) throw Error('Других заданий этого типа нет');
+    const g = src.gen;
     const frame = await genFrameFor(g.href, g.vw);
     const win = frame.contentWindow;
     applyTrainerTaskTheme(win.document);
-    await genNewTaskInFrame(win, g, plusPriority(boardAtStart));
+    await genNewTaskInFrame(win, g, priority);
+    if (g.tid === 'oge1_5' && g.kind === 'state'){
+      const root=src.alternativeRoot || src.id;
+      const used=new Set(boardAtStart.objects.filter(o=>o.id===root || o.alternativeRoot===root).map(o=>JSON.stringify(o.gen?.snap?.curTask)));
+      for (let attempt=0; used.has(JSON.stringify(win.__trainerState?.get()?.curTask)); attempt++){
+        if (attempt>=7) throw Error('Других заданий этого типа нет');
+        await genNewTaskInFrame(win, g, priority);
+      }
+    }
     const nodes = collectTrainerCaptureNodes(win.document, g.tid);
     const main = nodes.filter(n => n.el.id !== 'theoryContent' && !(n.el.closest && n.el.closest('.added-task-card')));
     nodes.forEach(n => { if (n !== main[0] && n.restore) n.restore(); });
@@ -9752,6 +9825,12 @@ function makeSimilarTask(srcId, dir){
       if (B !== boardAtStart || !srcNow) throw new Error('доска сменилась');
       const task = (info && shot.hot) ? Object.assign({ v: 1 }, info, { hot: shot.hot }) : null;
       const obj = await insertTaskImage(shot.dataUrl, task, gen, { src: srcNow, dir }, shot, cw);
+      if (g.tid === 'oge1_5'){
+        obj.alternativeRoot=src.alternativeRoot || src.id;
+        const theory=win.document.getElementById('theoryContent');
+        const markup=theory && BoardVariantCard.snapshot(theory,true);
+        if (markup) obj.variantSource={story:{markup}};
+      }
       saveDB();
       scheduleRedraw();
       return obj;
@@ -9780,7 +9859,7 @@ const TASK_MIN_CW = 220, TASK_MAX_CW = 1400;   // ширина карточки,
 const TASK_MIN_S = 0.15, TASK_MAX_S = 3.5;
 const taskWidthPreview = new Map();            // id → { w (доска), side, busy }
 function variantCanReflow(o){
-  return !!(o?.css && variantGroup(o) && (o.variantSource || /^fipi:/.test(o.tkey || '')));
+  return !!(o?.css && variantGroup(o) && (o.variantSource?.slug || o.variantSource?.curTask || o.variantSource?.markup || /^fipi:/.test(o.tkey || '')));
 }
 function taskCanReflow(o){ return !!(o?.type === 'image' && o.css?.w && (o.gen?.html != null || variantCanReflow(o))); }
 function variantResizeRole(role){ return ['in','is','iw','ie','nw','ne','sw','se'].includes(role); }
@@ -9903,6 +9982,8 @@ function taskLayer(){
     .bd-story-toggle{position:absolute;top:10px;left:15px;transform-origin:top left;}
     .bd-story-panel{position:absolute;box-sizing:border-box;overflow:auto;overscroll-behavior:contain;pointer-events:auto;transform-origin:top left;color:#17253a;background:#fff;border:1px solid #c9daee;border-radius:12px;padding:15px 18px;font:17px/1.45 Onest,system-ui,sans-serif;--card-ink:#17253a;--card-size:17px;}
     .bd-story-panel[hidden]{display:none;}
+    .bd-story-panel table{display:block;max-width:100%;overflow-x:auto;}
+    .bd-story-panel img{max-width:100%;height:auto;}
     .bd-story-close{display:block;position:sticky;top:0;margin-bottom:12px;}
     .bd-task-face{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);}
     .bd-task-in{position:absolute;box-sizing:border-box;pointer-events:auto;margin:0;padding:0 .35em;
@@ -10016,27 +10097,16 @@ function taskHasExtendedPad(obj){
 }
 
 let openedVariantStory = null;
-const storyShowText = 'Показать общее условие';
-const storyHideText = 'Скрыть общее условие';
+const storyShowText = 'Теория';
+const storyHideText = 'Скрыть теорию';
+document.addEventListener('keydown', e => {
+  if (e.key !== 'Escape' || !openedVariantStory) return;
+  const rec=taskEls.get(openedVariantStory.obj.id);
+  rec?.story?.setOpen(false, true);
+  rec?.story?.button.focus({preventScroll:true});
+  e.preventDefault(); e.stopPropagation();
+}, true);
 
-function variantStorySlot(obj, w, h){
-  const sw = sheetWpx(), sh = sheetHpx(), gap = Math.min(24,sw/12,sh/12);
-  const p = obj.points[0];
-  const left = Math.floor(p.x/sw)*sw, top = Math.floor(p.y/sh)*sh;
-  const boxes = B.objects.map(objectBBox);
-  function vacant(x,y){
-    return x >= left+gap-.5 && x+w <= left+sw-gap+.5 && y+h <= top+sh-gap+.5 &&
-      !boxes.some(b=>b.maxX+gap>x+.5 && b.minX-gap<x+w-.5 && b.maxY+gap>y+.5 && b.minY-gap<y+h-.5);
-  }
-  const x = Math.min(left+sw-gap-w, Math.max(left+gap,p.x));
-  const below = p.y+obj.h+gap;
-  if (vacant(x,below)) return {x,y:below};
-  const beside = p.x+obj.w+gap;
-  if (vacant(beside,p.y)) return {x:beside,y:p.y};
-  // Если рядом занято, оставляем записи на месте, условие открываем
-  // продолжением карточки на ближайшем листе с подходящим местом.
-  return layoutVariantCards([{w,h}], 'down', boxes, {x,y:top+gap})[0];
-}
 function buildVariantStoryToggle(rec, obj){
   const button = document.createElement('button');
   const panel = document.createElement('section');
@@ -10052,37 +10122,34 @@ function buildVariantStoryToggle(rec, obj){
   panel.append(close);
   rec.root.append(button,panel);
   rec.story = {button,panel,close,body:null};
-  async function toggle(){
+  async function setOpen(want, local){
     const current = taskObjById(obj.id);
-    if (!current) return;
-    if (openedVariantStory?.obj === current){
-      if (openedVariantStory.rect){
-        const {x,y} = current.points[0];
-        revealWorldRect({x,y,w:current.w,h:current.h});
-      }
-      openedVariantStory = null;
+    if (!current || (local && !taskMayAnswer())) return;
+    if (local) button.focus({preventScroll:true});
+    if (!want){
+      if (openedVariantStory?.obj === current) openedVariantStory = null;
+      if (local){ current.theoryOpen=false; saveDB(); taskLiveOut(current.id,true); }
       scheduleRedraw();
       return;
     }
-    const opening = {board:B,obj:current,body:null,rect:null};
+    if (openedVariantStory?.obj === current) return;
+    if (openedVariantStory?.obj && openedVariantStory.obj !== current){
+      const previous=openedVariantStory.obj;
+      previous.theoryOpen=false;
+      openedVariantStory=null;
+      if (local){ saveDB(); taskLiveOut(previous.id,true); }
+    }
+    const opening = {board:B,obj:current,body:null};
     openedVariantStory = opening;
     button.disabled = true;
     try {
       opening.body = await BoardVariantCard.story(current.variantSource.story);
       await Promise.all([...opening.body.querySelectorAll('img')].map(img => img.decode()));
       if (openedVariantStory !== opening || opening.board !== B || taskObjById(current.id) !== current) return;
-      const gap = Math.min(24,sheetWpx()/12,sheetHpx()/12);
-      const w = Math.min(sheetWpx()-2*gap,Math.max(430,current.w));
-      panel.style.width = w + 'px';
-      panel.style.maxHeight = Math.min(sheetHpx()-2*gap,visibleBoardRect().h) + 'px';
       panel.replaceChildren(close,opening.body);
       panel.hidden = false;
-      panel.style.visibility = 'hidden';
-      panel.style.transform = 'none';
-      const h = panel.offsetHeight;
-      panel.style.visibility = '';
-      opening.rect = {...variantStorySlot(current,w,h),w,h,maxHeight:panel.style.maxHeight};
-      revealWorldRect(opening.rect);
+      // Слой читается в экранных пикселях при любом масштабе доски.
+      if (local){ current.theoryOpen=true; saveDB(); taskLiveOut(current.id,true); }
     } catch (e) {
       if (openedVariantStory === opening){
         openedVariantStory = null;
@@ -10093,28 +10160,30 @@ function buildVariantStoryToggle(rec, obj){
       scheduleRedraw();
     }
   }
-  button.addEventListener('click',toggle);
-  close.addEventListener('click',toggle);
+  rec.story.setOpen=setOpen;
+  button.addEventListener('click',()=>setOpen(openedVariantStory?.obj !== obj,true));
+  close.addEventListener('click',()=>{ setOpen(false,true); button.focus(); });
   panel.addEventListener('wheel',e => e.stopPropagation(), {passive:true});
 }
 function syncVariantStory(rec, obj, p0){
   if (!rec.story) return 0;
   const {button,panel,close} = rec.story;
   const opened = openedVariantStory;
-  const open = opened?.board === B && opened.obj === obj && !!opened.rect;
+  const open = opened?.board === B && opened.obj === obj && !!opened.body;
   button.setAttribute('aria-expanded',String(open));
   button.textContent = open ? storyHideText : storyShowText;
   button.style.transform = 'scale(' + Math.max(.45, obj.w / obj.css.w * cam.zoom) + ')';
   panel.hidden = !open;
   if (!open) return 0;
   if (panel.lastChild !== opened.body) panel.replaceChildren(close,opened.body);
-  const r = opened.rect, p = worldToScreen(r);
+  const view=visibleBoardRect(), p=worldToScreen(view);
+  const width=Math.min(640,view.w*cam.zoom), height=view.h*cam.zoom;
   panel.style.left = (p.x-p0.x) + 'px';
   panel.style.top = (p.y-p0.y) + 'px';
-  panel.style.width = r.w + 'px';
-  panel.style.maxHeight = r.maxHeight;
-  panel.style.transform = 'scale(' + cam.zoom + ')';
-  return p.y-p0.y+r.h*cam.zoom;
+  panel.style.width = width + 'px';
+  panel.style.maxHeight = height + 'px';
+  panel.style.transform = 'none';
+  return p.y-p0.y+Math.min(panel.offsetHeight,height);
 }
 
 function buildTaskOverlay(obj){
@@ -10126,7 +10195,7 @@ function buildTaskOverlay(obj){
   root.appendChild(face);
   const rec = { root, face, inputs: [], opts: [], check: null, msg: null, sig: null };
   const id = obj.id;
-  if (obj.gen) buildMoreButton(rec, id);
+  if (obj.gen || obj.variantSource?.slug === 'oge1_5' || window.BoardExamGroups?.alternatives(obj.variantSource).length) buildMoreButton(rec, id);
   if (obj.sol) buildSolutionToggle(rec, obj);
   if (obj.variantSource?.story) buildVariantStoryToggle(rec, obj);
   // клик по живому элементу не должен начинать жест доски под ним
@@ -10339,7 +10408,7 @@ function runMoreTask(rec, id, dir){
   makeSimilarTask(id, dir)
     .catch(err => {
       console.error('[доска] «ещё такое же» не получилось', err);
-      if (rec.msg && rec.root.isConnected) taskFlash(id, 'Не получилось сделать новое задание — попробуйте ещё раз');
+      if (rec.msg && rec.root.isConnected) taskFlash(id, err.message === 'Других заданий этого типа нет' ? err.message : 'Не получилось сделать новое задание — попробуйте ещё раз');
     })
     .finally(() => { rec.more.classList.remove('busy'); rec.more.disabled = false; });
 }
@@ -10555,6 +10624,7 @@ function taskLivePayload(id){
   const p = { id, vals: d ? Object.assign({}, d.vals) : {}, picks: d && d.picks ? d.picks.slice() : null };
   if (obj.task) p.st = obj.task.st ? JSON.parse(JSON.stringify(obj.task.st)) : null;
   if (obj.sol) p.sol = !!obj.sol.open;
+  if (obj.variantSource?.story) p.theory = !!obj.theoryOpen;
   return p;
 }
 function taskLiveOut(id, now){
@@ -10575,7 +10645,7 @@ function taskLiveOut(id, now){
 // правка объекта доски), 'draft' — только черновик, '' — задания нет
 window.boardsApplyTaskLive = function(p){
   const obj = p && p.id ? taskObjById(p.id) : null;
-  if (!obj || (!obj.task && !obj.sol)) return '';
+  if (!obj || (!obj.task && !obj.sol && !obj.variantSource?.story)) return '';
   let changed = false;
   if (obj.task && 'st' in p){
     const was = JSON.stringify(obj.task.st || null), now = JSON.stringify(p.st || null);
@@ -10589,6 +10659,10 @@ window.boardsApplyTaskLive = function(p){
     }
   }
   if (obj.sol && 'sol' in p && !!obj.sol.open !== !!p.sol){ obj.sol.open = !!p.sol; changed = true; }
+  if (obj.variantSource?.story && 'theory' in p && !!obj.theoryOpen !== !!p.theory){
+    obj.theoryOpen=!!p.theory; changed=true;
+    taskEls.get(p.id)?.story?.setOpen(obj.theoryOpen,false);
+  }
   const d = taskDraft(p.id);
   d.vals = p.vals && typeof p.vals === 'object' ? Object.assign({}, p.vals) : {};
   d.picks = Array.isArray(p.picks) ? p.picks.slice() : null;
@@ -10827,6 +10901,7 @@ window.boardsMoveLayer = moveLayer;
 // элементы у заданий, которые сейчас в кадре
 function syncTaskOverlays(){
   syncTaskFollow();
+  if (openedVariantStory && (openedVariantStory.board !== B || !boardActive || !B?.objects?.includes(openedVariantStory.obj))) openedVariantStory=null;
   const layer = taskLayer();
   const seen = new Set();
   if (boardActive && B && Array.isArray(B.objects)){
@@ -10843,11 +10918,32 @@ function syncTaskOverlays(){
       const hasSol = !!(o.sol && o.sol.hot);
       // метка «уже было у ученика» (board-memory.js) — и у задания без полей и «ещё такое же»
       const mem = !!(o.tkey && window.BoardMemory && window.BoardMemory.marksOn());
+      if (!o.variantSource && window.OgeStories){
+        const key=o.tkey || (o.gen && TaskKey.fromRecipe(o.gen));
+        const match=/^fipi:oge:([A-Za-z0-9]+)$/.exec(key || '');
+        if (match && OgeStories.forTask(match[1])){
+          const source={slug:'oge1_5',id:'fipi:'+match[1]};
+          o.variantSource={...source,story:source};
+        }
+      }
+      // Старые карточки варианта и одиночные снимки восстанавливают только
+      // подтверждённую ссылку, не перебирая файлы банка при перерисовке.
+      if (!o.variantSource?.story && window.BoardExamGroups){
+        const source=o.variantSource;
+        let match=/^(rus|soc)_(oge|ege)/.exec(source?.slug || '');
+        let subject=match?.[1], exam=match?.[2], id=source?.id?.replace(/^fipi:/,'');
+        if (!match){
+          const key=/^fipi:(rus|ruse|soc|soce):([A-Za-z0-9]+)$/.exec(o.tkey || '');
+          if (key){ subject=key[1].startsWith('rus') ? 'rus' : 'soc'; exam=['ruse','soce'].includes(key[1]) ? 'ege' : 'oge'; id=key[2]; }
+        }
+        const group=id && BoardExamGroups.resolve({exam,subject,taskId:id});
+        if (group?.material) o.variantSource={...(source || group.material),story:group.material};
+      }
       const story = o.variantSource?.story;
       const storyOpen = openedVariantStory?.board === B && openedVariantStory.obj === o;
       if (!live && !o.gen && !hasSol && !mem && !story) continue;
       const x = o.points[0].x, y = o.points[0].y;
-      if (!storyOpen && (x + o.w < vx0 || x > vx1 || y + o.h < vy0 || y > vy1)) continue;
+      if (!storyOpen && !o.theoryOpen && (x + o.w < vx0 || x > vx1 || y + o.h < vy0 || y > vy1)) continue;
       // №117: задание за рамкой слайда обрезано на холсте — поля без него не нужны
       if (fr && (x + o.w <= fr.x || x >= fr.x + fr.w || y + o.h <= fr.y || y >= fr.y + fr.h)) continue;
       seen.add(o.id);
@@ -10857,7 +10953,7 @@ function syncTaskOverlays(){
       const shape = (live ? 'L' + JSON.stringify(o.task.hot) : '') + (o.gen ? 'G' : '') +
         (hasSol ? 'S' + JSON.stringify(o.sol.hot) + o.sol.src.length : '') + (story ? 'T' + story.id : '');
       if (rec && rec.shape !== shape){ rec.root.remove(); taskEls.delete(o.id); rec = null; }
-      if (!rec){ rec = buildTaskOverlay(o); rec.shape = shape; taskEls.set(o.id, rec); }
+      if (!rec){ rec = buildTaskOverlay(o); rec.shape = shape; taskEls.set(o.id, rec); if (o.theoryOpen && !openedVariantStory) rec.story?.setOpen(true,false); }
       const sig = live ? JSON.stringify(o.task.st || null) : '';
       if (live && rec.sig !== sig){
         // итог проверки сменился (своя проверка, отмена, ответ собеседника) —
@@ -10874,7 +10970,7 @@ function syncTaskOverlays(){
       // задания внахлёст: живые элементы верхнего (позже добавленного) — сверху;
       // раскрытый разбор лежит под карточкой поверх соседних заданий стопки —
       // он выше всех
-      root.style.zIndex = String((hasSol && o.sol.open ? B.objects.length : 0) + oi + 1);
+      root.style.zIndex = String((storyOpen ? 2 * B.objects.length : hasSol && o.sol.open ? B.objects.length : 0) + oi + 1);
       root.style.left = p0.x + 'px'; root.style.top = p0.y + 'px';
       // Сама карточка нарисована на холсте, а поле и «Проверить» — DOM-слой
       // над холстом, поэтому z-index не помогает: любой DOM выше любой
@@ -10885,7 +10981,7 @@ function syncTaskOverlays(){
       // и спорит с соседними карточками; порядок один — номер в B.objects.
       // Раскрытый разбор лежит выше всех — его не режем
       let clip = '';
-      if (!(hasSol && o.sol.open)){
+      if (!(storyOpen || hasSol && o.sol.open)){
         let holes = '';
         for (let qi = oi + 1; qi < B.objects.length; qi++){
           const q = B.objects[qi];
@@ -10903,7 +10999,7 @@ function syncTaskOverlays(){
       // пока тянут ширину, поля старого снимка не на своих местах — прячем
       root.style.visibility = taskWidthPreview.has(o.id) ? 'hidden' : '';
       root.style.width = sw + 'px'; root.style.height = sh + 'px';
-      if (o.gen) root.classList.toggle('more-in', taskMoreBlocked(o));
+      if (o.gen || o.variantSource?.slug === 'oge1_5' || window.BoardExamGroups?.alternatives(o.variantSource).length) root.classList.toggle('more-in', taskMoreBlocked(o));
       // Места ответа и проверки заданы в координатах исходного снимка.
       // При повороте вместе с ним вращается только этот слой, меню остаётся прямым.
       const turns = o.css?.quarterTurns || 0;
@@ -13759,3 +13855,20 @@ window.addEventListener('pagehide', () => {
   restoreDemoExample(B.id);
 });
 document.addEventListener('visibilitychange', () => { if (document.hidden && B) { rememberView(true); idbSaveDB(); } });
+
+// Кнопка комплекта доступна только при подтверждённой связи открытого вопроса.
+const linkedSetButton = document.querySelector('[data-linked-set-add]');
+setInterval(()=>{ if (!trainersAddBtn.disabled) { try { ttLinkedButton(linkedSetButton,trainersIframe.contentWindow,trainersOpenId); } catch(e) { linkedSetButton.hidden=true; } } },500);
+linkedSetButton.addEventListener('click',async()=>{
+  const target=B;
+  if (!target || !boardActive || boardAccess==='view') return;
+  linkedSetButton.disabled=true; trainersAddBtn.disabled=true; trainersRefreshBtn.disabled=true;
+  try {
+    const items=await ttLinkedItems(trainersIframe.contentWindow,trainersOpenId,trainersOpenHref);
+    if (B!==target) throw Error('Исходная доска закрыта');
+    const batch=crypto.randomUUID();
+    await insertBoardVariant({variant:'cards',boardId:target.id,batch,group:batch,layout:'compact',items});
+    showTrainersToast('Добавлено заданий: '+items.length);
+  } catch(e) { showTrainersToast(e.message || 'Не удалось подготовить комплект'); }
+  finally { linkedSetButton.disabled=false; trainersAddBtn.disabled=false; trainersRefreshBtn.disabled=false; }
+});

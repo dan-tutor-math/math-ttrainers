@@ -123,6 +123,7 @@ html[data-experimental-cabinet] .wrap{
 .ex-bar nav a[aria-current=page]{color:var(--ex-text);border-color:color-mix(in srgb,var(--ex-sub) 60%,transparent);background:linear-gradient(120deg,#ffffff33,#ffffff12);box-shadow:inset 0 1px 2px #ffffff38}
 .ex-account{flex:none;padding:7px 10px;gap:5px}.ex-account button{font-weight:490;font-size:12px;min-height:37px;cursor:pointer}
 .ex-account button:first-child{padding:0 9px}.ex-account button:first-child svg{width:19px;height:19px}
+.ex-account button:first-child span{max-inline-size:15ch;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .ex-account button:last-child{font-size:20px;width:37px;padding:0;border-color:var(--ex-line)}.ex-account button[aria-expanded=true]{background:var(--ex-well)}
 .ex-popover{position:absolute;z-index:2;right:0;top:calc(100% + 8px);padding:10px;width:min(280px,100%);box-sizing:border-box}
 .ex-popover a,.ex-popover button{display:block;width:100%;padding:10px;border:0;border-radius:10px;background:none;color:inherit;text-decoration:none;text-align:left;font:500 14px Onest,sans-serif;cursor:pointer}

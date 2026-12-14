@@ -87,6 +87,20 @@ async function captureTaskWithSolution(el, info, cw, sol, scale){
 async function ttSnapTrainerTasks(win, tid, href, opts){
   const doc = win && win.document;
   if (!doc) return { added: 0, none: true };
+  if ((tid === 'rus13' || tid === 'ruse27') && window.BoardVariantCard){
+    const id=win.__examNav?.pid?.();
+    if (!id) return {added:0, none:true};
+    const source={slug:tid === 'rus13' ? 'rus_oge13' : 'rus_ege27',id:'fipi:'+id};
+    try {
+      const card=await BoardVariantCard.bankCard(source);
+      if (!card) throw Error('Исходное задание не найдено');
+      const exact={...source,story:{...source}};
+      const shot=await BoardVariantCard.shot(exact,null,card.n,440,0,card);
+      if (win.__examNav?.pid?.() !== id) throw Error('Открытое задание изменилось');
+      await opts.onShot({dataUrl:shot.dataUrl,task:null,gen:null,shot,cw:440,source:exact});
+      return {added:1,none:false};
+    } catch (error) { return {added:0,none:false,error}; }
+  }
   // теорию к заданию (ОГЭ №1–5) кладёт своя кнопка «Добавить теорию на
   // доску» рядом с «Показать теорию» (ttSnapTheory) — сюда она больше не
   // едет довеском к каждому заданию
@@ -107,7 +121,14 @@ async function ttSnapTrainerTasks(win, tid, href, opts){
         const tkey = trainerTaskKey(win, tid, gen);   // ключ для журнала кабинета, см. trainerTaskKey
         if (tkey) shot.tkey = tkey;
         const task = (info && shot.hot) ? Object.assign({ v: 1 }, info, { hot: shot.hot }) : null;
-        await opts.onShot({ dataUrl: shot.dataUrl, task, gen, shot, cw });
+        const link = ttLinkedSet(win, tid);
+        let source = link?.examGroup ? {...link.current, story:link.examGroup.material} : link?.story ? {slug:'oge1_5',id:'fipi:'+link.id,story:{slug:'oge1_5',id:'fipi:'+link.id}} : null;
+        if (!source && tid === 'oge1_5' && window.BoardVariantCard){
+          const theory=win.document.getElementById('theoryContent');
+          const markup=theory && BoardVariantCard.snapshot(theory,true);
+          if (markup) source={story:{markup}};
+        }
+        await opts.onShot({ dataUrl: shot.dataUrl, task, gen, shot, cw, source });
         added++;
       } finally {
         if (restore) restore();
@@ -351,4 +372,92 @@ function ttHookTrainerFrameDoc(doc, opts){
     b.addEventListener('click', () => opts.onTheory(b));
     toggle.insertAdjacentElement('afterend', b);
   }
+}
+
+// Связь берём только по точному номеру ФИПИ открытого экземпляра.
+function ttLinkedSet(win, tid){
+  if (!win) return null;
+  const generated = window.BoardLinkedGenerated?.info(win,tid);
+  if (generated) return {id:generated.id, generated};
+  const prefix = /^(ruse|rus|soce|soc|eng)(\d+)$/.exec(tid);
+  if (prefix && window.BoardExamGroups){
+    const subject = prefix[1].startsWith('rus') ? 'rus' : prefix[1] === 'eng' ? 'eng' : 'soc';
+    const exam = ['ruse','soce'].includes(prefix[1]) ? 'ege' : 'oge';
+    const id = win.__trainerCatalog?.current()?.fipi || ((tid === 'rus13' || tid === 'ruse27') ? win.__examNav?.pid?.() : null);
+    const examGroup = id && BoardExamGroups.resolve({exam,subject,taskId:id});
+    if (examGroup) return {id,examGroup,current:examGroup.material};
+  }
+  if (tid !== 'oge1_5' || !window.OgeStories) return null;
+  const id = win.__trainerState?.get()?.curTask?.fipi;
+  const story = id && OgeStories.forTask(id);
+  return story ? {id, story} : null;
+}
+function ttLinkedButton(button, win, tid){
+  const link = ttLinkedSet(win,tid);
+  button.hidden = !link;
+  if (!link) return;
+  if (link.generated){ button.disabled=false; button.textContent='Добавить все 5 заданий'; button.title=''; return; }
+  if (link.examGroup){
+    button.hidden = !link.examGroup.complete;
+    button.disabled = false;
+    const count=link.examGroup.members.length;
+    button.textContent = 'Добавить все ' + count + (count === 1 ? ' задание' : count < 5 ? ' задания' : ' заданий');
+    button.title = ''; return;
+  }
+  const missing = link.story.ids.map((id,i)=>id ? null : i+1).filter(Boolean);
+  button.disabled = !!missing.length;
+  button.textContent = missing.length ? 'Нет задания №' + missing.join(', №') : 'Добавить все 5 заданий' + (!link.story.original ? ' · Подборка Mathh по условию ФИПИ' : '');
+  button.title = !link.story.original ? 'Подборка Mathh по условию ФИПИ' : '';
+}
+async function ttLinkedItems(win, tid, href){
+  const link = ttLinkedSet(win,tid);
+  if (link?.generated) return BoardLinkedGenerated.items(win,tid,href);
+  if (link?.examGroup) {
+    if (!link.examGroup.complete) throw Error('Нет полного комплекта');
+    const before = JSON.stringify(win.__trainerCatalog?.current() || win.__examNav?.pid?.());
+    let current;
+    const res = await ttSnapTrainerTasks(win,tid,href,{onShot:async it => { if (!current) current=it; }});
+    if (res.error || !current) throw Error('Не удалось подготовить открытое задание');
+    const items=[];
+    for (const member of link.examGroup.members){
+      const source={...member,story:link.examGroup.material};
+      const card=await BoardVariantCard.bankCard(source);
+      if (!card || !card.answer) throw Error('Не найдено задание ' + member.id);
+      const task=card.answer.kind === 'long' ? null : card.answer;
+      if (member.id === link.current.id){
+        if (task && !current.task) throw Error('Не удалось подготовить ответ задания №'+card.n);
+        items.push({img:current.dataUrl,css:current.shot.css,card:current.shot.card,task:current.task,gen:current.gen,sol:current.shot.sol,tkey:current.shot.tkey,number:card.n,source});
+      } else {
+        const shot=await BoardVariantCard.shot(source,task,card.n,440,0,card);
+        items.push({img:shot.dataUrl,css:shot.css,card:shot.card,task:task ? {...task,hot:shot.hot} : null,number:card.n,source,tkey:window.TaskKey?.fromTask(href,{id:member.id.slice(5)}) || null});
+      }
+    }
+    if (win.frameElement && !win.frameElement.isConnected || JSON.stringify(win.__trainerCatalog?.current() || win.__examNav?.pid?.()) !== before) throw Error('Открытое задание изменилось');
+    return items;
+  }
+  if (!link || !link.story.complete) throw Error('Нет полного комплекта');
+  const originalState = JSON.stringify(win.__trainerState?.get());
+  let current;
+  const res = await ttSnapTrainerTasks(win,tid,href,{onShot:async it => { if (!current) current=it; }});
+  if (res.error || !current?.task) throw Error('Не удалось подготовить открытое задание');
+  const material={slug:'oge1_5',id:'fipi:'+link.id};
+  const items=[];
+  for (const [i,id] of link.story.ids.entries()){
+    const source={slug:'oge1_5',id:'fipi:'+id,story:material};
+    if (id===link.id){
+      items.push({img:current.dataUrl,css:current.shot.css,card:current.shot.card,task:current.task,gen:current.gen,sol:current.shot.sol,tkey:current.shot.tkey,number:i+1,source});
+      continue;
+    }
+    if (win.__trainerState?.get()?.curSubMode === 'practice' && window.BoardLinkedSolutions){
+      items.push(await BoardLinkedSolutions.item(win,tid,href,id,i+1,source,'linked-set'));
+      continue;
+    }
+    const card=await BoardVariantCard.bankCard(source);
+    if (!card || !card.answer) throw Error('Не найдено задание №'+(i+1));
+    const task=card.answer;
+    const shot=await BoardVariantCard.shot(source,task,i+1,440,0,card);
+    items.push({img:shot.dataUrl,css:shot.css,card:shot.card,task:{...task,hot:shot.hot},number:i+1,source,tkey:'fipi:oge:'+id});
+  }
+  if (win.frameElement && !win.frameElement.isConnected || ttLinkedSet(win,tid)?.id !== link.id || JSON.stringify(win.__trainerState?.get()) !== originalState) throw Error('Открытое задание изменилось');
+  return items;
 }

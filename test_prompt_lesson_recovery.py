@@ -1,0 +1,338 @@
+"""Восстановление урока с доски и из отчёта. Supabase заменён заглушкой."""
+import json
+import os
+import re
+from pathlib import Path
+
+from playwright.sync_api import expect, sync_playwright
+
+import test_prompt_b1_student_memory as fake
+from test_prompt14_keypad_everywhere import local_server, url_of
+from test_prompt_b1_student_memory import PETYA, TEACHER, VANYA, fresh_db
+from test_prompt_paste_hand_view import BOOT_JS, SEED_JS, lite, open_b
+
+DAY = '2026-12-10'
+LESSON = 'recovery-lesson'
+ROOT = os.environ.get('MATHH_RECOVERY_SCREENSHOTS')
+
+
+def screenshot(page, name):
+    if ROOT:
+        path = Path(ROOT) / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        page.screenshot(path=path, animations='disabled')
+
+
+def database():
+    data = fresh_db()
+    data['students'][0].update(name='Миша', grade='9', boards=['bA'])
+    data['students'][1]['boards'] = ['bB']
+    data['student_task_log'] = []
+    lesson = {'id': LESSON, 'day': DAY, 'start_min': 960, 'dur_min': 60, 'board_id': 'bA', 'is_event': False}
+    data['lesson_students'] = [
+        {'id': 'mine', 'owner': TEACHER['id'], 'student_id': VANYA, 'status': 'plan', 'lesson_id': LESSON, 'lessons': lesson},
+        {'id': 'other', 'owner': TEACHER['id'], 'student_id': PETYA, 'status': 'plan', 'lesson_id': 'other',
+         'lessons': dict(lesson, id='other', board_id='bB')},
+    ]
+    fake.STATE['db'] = json.dumps(data)
+
+
+def patch_query():
+    # Вложенные поля PostgREST для выборки занятия из расписания.
+    fake.FAKE_SB_JS = fake.FAKE_SB_JS.replace("    eq(c, v){ this.f.push(r => r[c] === v); return this; }", """
+    value(r, c){ return c.split('.').reduce((value, key) => value?.[key], r); }
+    eq(c, v){ this.f.push(r => this.value(r, c) === v); return this; }
+    gte(c, v){ this.f.push(r => this.value(r, c) >= v); return this; }
+    lte(c, v){ this.f.push(r => this.value(r, c) <= v); return this; }
+    """)
+
+
+CARDS = '''() => {
+  const examples = [
+    ['prep',8,'Вычислите значение выражения','3(2x − 1) при x = 4',15,55,0],
+    ['num',6,'Вычислите','(7,2 − 3,6) : 0,4',16,4,9],
+    ['line',7,'Сравните числа','−3,5  и  −3,05',16,12,1],
+    ['eq',9,'Решите уравнение','3x − 7 = 2x + 5',16,21,12],
+    ['graph',11,'Найдите значение функции','y = −2x + 4 при x = 3',16,35,-2],
+    ['old',12,'Выразите величину','S = a · b',15,40,5],
+  ];
+  B.objects = examples.map(([id,n,title,expression,h,min,answer], i) => {
+    const cv = document.createElement('canvas'); cv.width = 318; cv.height = 123;
+    const ctx = cv.getContext('2d');
+    ctx.fillStyle = '#fff'; ctx.fillRect(0,0,318,123);
+    ctx.fillStyle = '#d5deef'; ctx.fillRect(0,0,318,6);
+    ctx.fillStyle = '#203250'; ctx.font = '600 14px system-ui'; ctx.fillText(title,16,30);
+    ctx.font = '23px system-ui'; ctx.fillText(expression,16,66);
+    ctx.strokeStyle = '#c9d4e4'; ctx.strokeRect(16, 82, 133, 28); ctx.strokeRect(161,82,104,28);
+    ctx.font = '13px system-ui'; ctx.fillText('Проверить',182,100);
+    return { id,type:'image',tkey:`gen:oge${n}:demo`,task:{ kind:'fields', fields:[{id:'ans',type:'num',value:String(answer)}],
+      hot:{w:318,fields:[{x:0.05,y:0.67,w:0.41,h:0.24}],check:{x:0.5,y:0.67,w:0.33,h:0.25}} },
+      src:cv.toDataURL(), locked:true, points:[{x:105+(i%2)*360,y:168+Math.floor(i/2)*164}], w:318,h:123,
+      addedAt:new Date(2026, 11, id === 'old' ? 9 : 10, h, min).getTime() };
+  });
+  Object.assign(cam,{x:10,y:15,zoom:1});
+  saveDB(); scheduleRedraw();
+}'''
+
+
+def check_palette(page, dialog, engine):
+    presets = page.evaluate('Object.keys(MathhAccent.colors)')
+    original_accent = page.evaluate('MathhAccent.get()')
+    variants = [(None, None), *((preset, None) for preset in presets),
+                *(("custom", shade) for shade in ['#ffffff', '#000000', '#ffff00', '#bf3678'])]
+    sample = '''panel => {
+      const css = selector => getComputedStyle(panel.querySelector(selector));
+      const paper = getComputedStyle(panel).backgroundColor;
+      const ctx = document.createElement('canvas').getContext('2d');
+      function luminance(color) {
+        ctx.fillStyle = color;
+        ctx.fillRect(0, 0, 1, 1);
+        const rgb = ctx.getImageData(0, 0, 1, 1).data.slice(0, 3);
+        return Array.from(rgb, v => {
+          const c = v / 255;
+          return c <= .04045 ? c / 12.92 : ((c + .055) / 1.055) ** 2.4;
+        }).reduce((sum, c, i) => sum + c * [.2126, .7152, .0722][i], 0);
+      }
+      const ratios = {};
+      for (const [selector, surface] of [
+          ['.sm-rec-head p', paper], ['.sm-rec-time summary', paper],
+          ['.sm-rec-date-prefix', css('.sm-rec-date input').backgroundColor],
+          ['.sm-rec-date-value'], ['.sm-rec-row select[data-result="ok"]'],
+          ['.sm-rec-row select[data-result="bad"]'], ['.sm-rec-action']]) {
+        const style = css(selector);
+        const a = luminance(style.color), b = luminance(surface || style.backgroundColor);
+        ratios[selector] = (Math.max(a, b) + .05) / (Math.min(a, b) + .05);
+      }
+      const probe = document.createElement('span');
+      panel.append(probe);
+      const resolve = name => {
+        probe.style.color = `var(${name})`;
+        return getComputedStyle(probe).color;
+      };
+      const expectedPaper = resolve('--cab-window'), expectedAction = resolve('--lesson-action-bg');
+      probe.remove();
+      return { paper, expectedPaper, expectedAction, ratios,
+        action:css('.sm-rec-action').backgroundColor, link:css('.sm-rec-time summary').color,
+        nativeScheme:css('.sm-rec-date input').colorScheme };
+    }'''
+    try:
+        schemes = {}
+        for theme in ('light', 'dark'):
+            page.emulate_media(color_scheme=theme)
+            expect(page.locator('html')).to_have_attribute('data-theme', theme)
+            colors = []
+            for preset, shade in variants:
+                page.evaluate('''([id, color]) => MathhAccent.preview(
+                    id ? {id, color:color || MathhAccent.colors[id]} : null)''', [preset, shade])
+                result = dialog.evaluate(sample)
+                colors.append((result['paper'], result['action'], result['link']))
+                assert result['nativeScheme'] == theme, (theme, preset, result)
+                for selector, ratio in result['ratios'].items():
+                    assert ratio >= 4.5, (theme, preset, shade, selector, ratio)
+                if preset:
+                    assert result['paper'] == result['expectedPaper'], (theme, preset, result)
+                    assert result['action'] == result['expectedAction'], (theme, preset, result)
+                if engine == 'chromium' and preset == 'soc' and theme == 'light':
+                    screenshot(page, '08-классическая-светлая.png')
+                if engine == 'webkit' and preset == 'eng' and theme == 'dark':
+                    screenshot(page, '09-классическая-тёмная.png')
+            assert len(set(colors[1:])) == len(variants) - 1, (theme, colors)
+            schemes[theme] = colors
+        assert all(a != b for a, b in zip(schemes['light'], schemes['dark']))
+        page.evaluate("MathhGlass.set('full')")
+        expect(dialog).to_have_css('background-image', re.compile('linear-gradient'))
+        page.evaluate("MathhGlass.set('lite')")
+        expect(dialog).to_have_css('background-image', 'none')
+    finally:
+        page.evaluate('accent => MathhAccent.preview(accent)', original_accent)
+        page.emulate_media(color_scheme='light')
+
+
+def run(browser, width, engine):
+    database()
+    ctx = browser.new_context(locale='ru-RU', timezone_id='Europe/Moscow')
+    ctx.route('https://**/*', lambda route: route.abort())
+    ctx.route('https://fakesb.test/db', fake.handle_db)
+    ctx.route('**/supabase-js.umd.js', lambda route: route.fulfill(
+        content_type='application/javascript', body=fake.FAKE_SB_JS))
+    ctx.add_init_script("""(() => {
+      if (location.protocol !== 'http:') return;
+      localStorage.setItem('smBarMini:v1', '0');
+      localStorage.setItem('teacher:settings:v1', JSON.stringify({sessionBind:__BIND__}));
+      localStorage.setItem('__fakesb_session', __SESSION__);
+    })();""".replace('__SESSION__', json.dumps(fake.SESSION_JSON))
+                        .replace('__BIND__', json.dumps('tab' if engine == 'webkit' else 'browser')))
+    # Фиксируем время по Москве, сохраняя штатную обработку таймеров.
+    ctx.add_init_script("""(() => {
+      const D = Date, diff = +new D('2026-12-10T16:43:00') - D.now();
+      window.Date = class extends D {
+        constructor(...args){ super(...(args.length ? args : [D.now() + diff])); }
+        static now(){ return D.now() + diff; }
+      };
+    })();""")
+    page = ctx.new_page()
+    page.set_viewport_size({'width':width, 'height':900 if width > 500 else 844})
+    errors = []
+    page.on('pageerror', lambda error: errors.append(error.stack or str(error)))
+    page.goto(url_of('boards.html'))
+    page.evaluate(SEED_JS, [[lite('bA', 'Подготовка к ОГЭ')], {'bA': {'objects': [], 'imageLib': []}}])
+    page.reload(wait_until='networkidle')
+    page.evaluate(BOOT_JS)
+    page.wait_for_function("() => window.getDB()?.boards.length === 1")
+    open_b(page, 'bA')
+    page.wait_for_function("() => !!window.StudentMemory")
+    page.evaluate(CARDS)
+    # Проверки сделаны до старта и записаны только на карточках.
+    for key, value in [('num', '9'), ('line', '0'), ('eq', '12')]:
+        page.evaluate("""([id,value]) => {
+          taskDrafts.set(id,{vals:{ans:value},picks:null});
+          const box = document.querySelector(`.bd-task[data-id="${id}"] .bd-task-in`);
+          if (box) box.value = value;
+          taskCheck(id);
+        }""", [key, value])
+    assert page.evaluate('StudentMemory.current()') is None
+    assert not fake.db()['student_task_log']
+    start = page.get_by_role('button', name='Начать сессию: Миша')
+    expect(start).to_be_visible()
+    start.click()
+    dialog = page.get_by_role('dialog', name='Начать сессию с заданиями')
+    expect(dialog.locator('[name=lesson]')).to_have_value(LESSON)
+    expect(dialog.get_by_text('4 задания выбрано')).to_be_visible()
+    expect(dialog.locator('.sm-rec-date-value').first).to_have_text('10.12.2026')
+    details = dialog.locator('.sm-rec-time summary')
+    time_from = dialog.get_by_label('Время начала')
+    time_to = dialog.get_by_label('Время окончания')
+    expect(details).to_contain_text('16:00–17:00')
+    expect(time_from).to_be_hidden()
+    assert dialog.locator('.sm-rec-row select').evaluate_all('(nodes) => nodes.map(n => n.value)') == ['ok','bad','ok','']
+    expect(dialog.get_by_role('button', name='Начать и добавить 4 задания')).to_be_visible()
+    if engine == 'chromium':
+        screenshot(page, '01-доска.png')
+    if engine == 'webkit':
+        screenshot(page, '03-телефон.png')
+        assert dialog.evaluate('(d) => d.scrollWidth === d.clientWidth')
+    details.click()
+    expect(time_from).to_have_value('16:00')
+    expect(time_to).to_have_value('17:00')
+    expect(dialog.locator('.sm-rec-date-prefix')).to_have_text(['С', 'По', 'С', 'До'])
+    assert dialog.locator('.sm-rec-date').evaluate_all('''fields => fields.every(field => {
+      const a = field.querySelector('.sm-rec-date-prefix').getBoundingClientRect();
+      const b = field.querySelector('input').getBoundingClientRect();
+      const v = field.querySelector('.sm-rec-date-value').getBoundingClientRect();
+      return Math.abs(a.top + a.height / 2 - b.top - b.height / 2) <= 1 && a.right <= v.left;
+    })''')
+    if engine == 'chromium':
+        screenshot(page, '06-фильтр-по-времени.png')
+    else:
+        screenshot(page, '07-фильтр-на-телефоне.png')
+    check_palette(page, dialog, engine)
+    time_to.fill('15:00')
+    time_to.dispatch_event('change')
+    expect(dialog.get_by_text('Конец периода должен быть позже начала.')).to_be_visible()
+    expect(dialog.locator('.sm-rec-action')).to_be_disabled()
+    dialog.get_by_role('button', name='Сбросить время').click()
+    expect(details).to_contain_text('Без ограничения')
+    expect(dialog.get_by_text('5 заданий выбрано')).to_be_visible()
+    date_from = dialog.get_by_label('Дата начала')
+    date_from.fill('2026-12-09')
+    date_from.dispatch_event('change')
+    expect(dialog.get_by_text('6 заданий выбрано')).to_be_visible()
+    date_from.fill(DAY)
+    date_from.dispatch_event('change')
+    time_from.fill('16:00')
+    time_from.dispatch_event('change')
+    time_to.fill('17:00')
+    time_to.dispatch_event('change')
+    details.click()
+    expect(time_from).to_be_hidden()
+    expect(details).to_contain_text('16:00–17:00')
+    expect(dialog.get_by_text('4 задания выбрано')).to_be_visible()
+    lessons = dialog.locator('[name=lesson]')
+    lessons.select_option('')
+    expect(details).to_contain_text('Без ограничения')
+    expect(date_from).to_have_value(DAY)
+    expect(dialog.get_by_text('5 заданий выбрано')).to_be_visible()
+    lessons.select_option(LESSON)
+    expect(details).to_contain_text('16:00–17:00')
+    preview = dialog.get_by_role('button', name='Посмотреть условие').first
+    preview.click()
+    expect(dialog.locator('.sm-rec-full:visible img')).to_be_visible()
+    preview.click()
+    expect(dialog.locator('.sm-rec-full:visible')).to_have_count(0)
+    dialog.get_by_role('button', name='Показать задания вне периода').click()
+    expect(dialog.get_by_text('вне периода', exact=False)).to_have_count(3)
+    number = dialog.get_by_role('checkbox', name='ОГЭ №6', exact=False)
+    number_result = dialog.get_by_role('combobox', name='Результат · ОГЭ №6', exact=False)
+    number_result.select_option('bad')
+    number.uncheck()
+    details.click()
+    time_from.fill('15:52')
+    time_from.dispatch_event('change')
+    details.click()
+    expect(number).not_to_be_checked()
+    expect(number_result).to_have_value('bad')
+    if engine == 'webkit':
+        earlier = dialog.get_by_role('button', name='Посмотреть условие · ОГЭ №8', exact=False)
+        earlier.click()
+        expect(dialog.locator('.sm-rec-full:visible img')).to_be_visible()
+        screenshot(page, '05-телефон-условие.png')
+        earlier.click()
+    number.check()
+    number_result.select_option('ok')
+    expect(dialog.get_by_text('5 заданий выбрано')).to_be_visible()
+    dialog.get_by_role('button', name='Начать и добавить 5 заданий').click()
+    expect(dialog).to_be_hidden()
+    page.wait_for_function("() => !!StudentMemory.current()")
+    session = page.evaluate('StudentMemory.reportContext()')
+    assert session['lessonId'] == LESSON and session['studentId'] == VANYA
+    assert page.evaluate('new Date(StudentMemory.current().startedAt).getMinutes()') == 52
+    assert page.evaluate('new Date(StudentMemory.current().startedAt).getHours()') == 15
+    page.wait_for_function('() => StudentMemory.queue().length === 0')
+    rows = fake.db()['student_task_log']
+    assert len(rows) == 8 and all(row['lesson_id'] == LESSON and row['student_id'] == VANYA for row in rows), rows
+    assert {row['task_key'] for row in rows if row['event'] == 'ok'} == {'gen:oge6:demo', 'gen:oge9:demo'}
+    page.get_by_role('button', name='Отчёт', exact=True).click()
+    report = page.get_by_role('region', name='Отчёт об уроке')
+    expect(report.get_by_text('Решены · ОГЭ №6, 9')).to_be_visible()
+    expect(report.get_by_text('Без верного ответа · ОГЭ №8, 7, 11')).to_be_visible()
+    report.get_by_role('button', name='Закрыть', exact=True).click()
+    page.locator('#smBar [data-sm=end]').click()
+    offer = page.get_by_role('button', name='Открыть отчёт', exact=True)
+    expect(offer).to_be_visible()
+    offer.click()
+    finished = report.get_by_role('button', name='Добавить задания с доски')
+    expect(finished).to_be_visible()
+    if engine == 'chromium':
+        screenshot(page, '02-отчёт.png')
+    with ctx.expect_page() as tab:
+        finished.click()
+    repeat = tab.value
+    repeat.on('pageerror', lambda error: errors.append(error.stack or str(error)))
+    repeat.wait_for_function("() => typeof window.boardsAppBoot === 'function'")
+    assert repeat.url.endswith('recoverLesson=' + LESSON + '&recoverStudent=' + VANYA + '#board=bA'), repeat.url
+    repeat.wait_for_load_state('networkidle')
+    repeat.evaluate(BOOT_JS)
+    repeat.wait_for_function("() => window.getDB()?.boards.length === 1")
+    repeat.evaluate('() => window.openBoardFromHash()')
+    recovery = repeat.get_by_role('dialog', name='Добавить задания с доски')
+    expect(recovery.get_by_role('button', name='Добавить 4 задания', exact=True)).to_be_enabled(timeout=15000)
+    if engine == 'chromium':
+        screenshot(repeat, '04-восстановление-из-отчёта.png')
+    recovery.get_by_role('button', name='Добавить 4 задания', exact=True).click()
+    expect(recovery).to_be_hidden()
+    expect(repeat.get_by_text('Решены · ОГЭ №6, 9')).to_be_visible()
+    repeat.wait_for_function('() => StudentMemory.queue().length === 0')
+    assert repeat.evaluate('StudentMemory.current()') is None
+    assert fake.db()['student_task_log'] == rows, fake.db()['student_task_log']
+    assert not errors, errors
+    ctx.close()
+    print(f'{engine} {width}px: сессия, диапазон, статусы, отчёт и повтор без дублей')
+
+
+if __name__ == '__main__':
+    patch_query()
+    with local_server(), sync_playwright() as pw:
+        for engine, width in [('chromium', 1440), ('webkit', 390)]:
+            browser = getattr(pw, engine).launch()
+            run(browser, width, engine)
+            browser.close()

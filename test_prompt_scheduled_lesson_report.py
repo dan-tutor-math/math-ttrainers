@@ -68,6 +68,9 @@ def check_previous(panel):
 
 
 def check_palette(page, panel, screenshot=None):
+    # Открытая доска показывает выбранное оформление поверх личного цвета.
+    # Меняем видимую палитру так же, как при предпросмотре в настройках.
+    original_accent = page.evaluate("MathhAccent.get()")
     subjects = page.evaluate("Object.keys(MathhAccent.colors)")
     choices = [(None, None), *((subject, None) for subject in subjects)]
     choices += [("custom", shade) for shade in ["#ffffff", "#000000", "#ffff00", "#bf3678"]]
@@ -110,7 +113,7 @@ def check_palette(page, panel, screenshot=None):
             expect(page.locator("html")).to_have_attribute("data-theme", theme)
             colors = []
             for preset, shade in choices:
-                page.evaluate("([preset, shade]) => MathhAccent.set(preset, shade)", [preset, shade])
+                page.evaluate("([preset, shade]) => MathhAccent.preview(preset ? {id:preset, color:shade || MathhAccent.colors[preset]} : null)", [preset, shade])
                 result = panel.evaluate(sample)
                 colors.append((result["paper"], result["tabs"], result["link"]))
                 for element, ratio in result["ratios"].items():
@@ -133,7 +136,7 @@ def check_palette(page, panel, screenshot=None):
             panel.locator(".lr-body").evaluate("el => el.scrollTop = 0")
             shot(panel, screenshot)
     finally:
-        page.evaluate("MathhAccent.set(null)")
+        page.evaluate("accent => MathhAccent.preview(accent)", original_accent)
         page.emulate_media(color_scheme="light")
 
 

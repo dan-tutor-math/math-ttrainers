@@ -32,10 +32,15 @@ function canUseExperimentalCabinet(account){
   const icon = key => '<svg class="ex-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+paths[key]+'</svg>';
   nav.innerHTML = '<div class="ex-bar"><a class="ex-brand" href="index.html" aria-label="Mathh, на главную">mathh<span>.</span></a>'+
     '<nav aria-label="Разделы экспериментального кабинета">'+Object.entries(sections).map(([k,v])=>'<a href="'+(k==='works'?'works.html':'#/'+k)+'">'+icon(k==='works'?'report':k)+v+'</a>').join('')+'</nav></div>'+
-    '<div class="ex-bar ex-account"><button type="button" data-pop="account" aria-expanded="false" aria-controls="exPopover">'+icon('account')+'Преподаватель</button>'+
+    '<div class="ex-bar ex-account"><button type="button" data-pop="account" aria-expanded="false" aria-controls="exPopover">'+icon('account')+'<span>Аккаунт</span></button>'+
     '<button type="button" data-pop="options" aria-label="Общие настройки" aria-expanded="false" aria-controls="exPopover">⋯</button></div>'+
     '<div id="exPopover" class="ex-popover" role="region" hidden></div>';
   nav.querySelector('.ex-brand').replaceChildren(document.getElementById('exBrand').content.cloneNode(true));
+  const accountName=nav.querySelector('[data-pop="account"] span');
+  function paintAccount(user){
+    const name=user?.user_metadata?.display_name;
+    accountName.textContent=(typeof name==='string' && name.trim().split(/\s+/,1)[0]) || 'Аккаунт';
+  }
   const pop=nav.querySelector('#exPopover');
   let popTrigger=null;
   function closeMenu(focus=false){
@@ -998,6 +1003,6 @@ function canUseExperimentalCabinet(account){
       if(version===generation) {model={view,refresh};host.innerHTML=title(view,day)+tile(empty(e.message)+'<button class="ex-button" data-retry>Повторить</button>');}
     } finally {clearTimeout(waiting);}
   }
-  window.CabinetExperiment={invalidate,allowed:canUseExperimentalCabinet,header,leave,show,selectScheduleDay,owns:v=>['today','schedule','students','boards','materials'].includes(v),
+  window.CabinetExperiment={invalidate,allowed:canUseExperimentalCabinet,paintAccount,header,leave,show,selectScheduleDay,owns:v=>['today','schedule','students','boards','materials'].includes(v),
     denied(){host.hidden=false;host.innerHTML=tile('<h2>Кабинет преподавателя</h2><p>Для этого раздела нужен аккаунт преподавателя.</p>'+link('index.html','На главную'));}};
 })();

@@ -99,7 +99,7 @@ body.bp-desktop .bp-frame-resize{display:block;}
 .bp-mem{flex:1 0 100%;text-align:center;font:600 12.5px/1.3 var(--font-ui,system-ui);color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
 .bp-actions .bp-btn,.bp-actions .bp-btn2{flex:1 1 0;min-width:0;max-width:220px;white-space:nowrap;}
 /* три кнопки в ряд на телефоне — только с короткими подписями */
-@media (max-width:560px){ .bp-long{display:none;} .bp-actions{gap:6px;padding-left:8px;padding-right:8px;} .bp-actions .bp-btn,.bp-actions .bp-btn2{padding-left:8px;padding-right:8px;font-size:13.5px;} }
+@media (max-width:560px){ .bp-actions [data-linked-set-add]{flex:1 0 100%;max-width:100%;white-space:normal;line-height:1.25;} .bp-long{display:none;} .bp-actions{gap:6px;padding-left:8px;padding-right:8px;} .bp-actions .bp-btn,.bp-actions .bp-btn2{padding-left:8px;padding-right:8px;font-size:13.5px;} }
 .bp-toast{position:fixed;left:50%;bottom:84px;transform:translateX(-50%);z-index:5;background:var(--ink);color:#fff;padding:8px 14px;border-radius:10px;font-size:13px;opacity:0;pointer-events:none;transition:opacity .2s;max-width:calc(100vw - 24px);text-align:center;}
 .bp-toast.show{opacity:1;}
 </style>
@@ -164,6 +164,7 @@ body.bp-desktop .bp-frame-resize{display:block;}
       <div class="bp-stage" id="bpStage"><iframe class="bp-iframe" id="bpIframe"></iframe><div class="mh-skel mh-sheet mh-frame mh-slow" role="status" aria-busy="true"><span class="mh-label">Открываем тренажёр…</span></div><div class="bp-frame-resize" id="bpFrameResize" title="Потяните — ширина тренажёра и задания. Двойной щелчок — во всю ширину"></div></div>
       <div class="bp-actions">
         <div class="bp-mem" id="bpMem" style="display:none"></div>
+        <button class="bp-btn" data-linked-set-add hidden></button>
         <button class="bp-btn" id="bpAddBtn">📥 Добавить<span class="bp-long"> на доску</span></button>
         <button class="bp-btn2" id="bpManualBtn" title="Добавить вручную — место и размер выбрать на доске">✥ <span class="bp-long">Добавить </span>вручную</button>
         <button class="bp-btn2" id="bpRefreshBtn" title="Обновить пример — то же, что ⟳ в самом тренажёре">⟳ Обновить<span class="bp-long"> пример</span></button>
@@ -184,6 +185,13 @@ body.bp-desktop .bp-frame-resize{display:block;}
 <script src="subjects-catalog.js"></script>
 <script src="task-key.js"></script>
 <script src="trainer-tasks.js"></script>
+<script src="card-render.js"></script>
+<script src="generated-card.js"></script>
+<script src="board-variant-card.js"></script>
+<script src="oge-story-blocks.js"></script>
+<script src="board-exam-groups.js"></script>
+<script src="board-linked-generated.js"></script>
+<script src="board-linked-solutions.js"></script>
 <script src="trainer-capture.js"></script>
 <script src="cabinet-cloud.js"></script>
 <script src="mathh-theme-profile.js"></script>
@@ -544,7 +552,7 @@ body.bp-desktop .bp-frame-resize{display:block;}
   function payloadOf(it){
     // tkey — ключ задания для журнала кабинета (Б3): событие «на доске»
     // пишет сама доска, у которой идёт сессия с учеником
-    return { img: it.dataUrl, task: it.task, gen: it.gen, card: it.shot.card, css: it.shot.css, sol: it.shot.sol, cw: it.cw, tkey: it.shot.tkey || undefined };
+    return { img: it.dataUrl, task: it.task, gen: it.gen, card: it.shot.card, css: it.shot.css, sol: it.shot.sol, cw: it.cw, tkey: it.shot.tkey || undefined, source: it.source };
   }
   function reportSends(sends, n){
     const s = client.state();
@@ -595,6 +603,23 @@ body.bp-desktop .bp-frame-resize{display:block;}
       toast('Не получилось снять теорию');
     } finally { setBusy(false); btn.disabled = false; }
   }
+  const linkedSetButton = document.querySelector('[data-linked-set-add]');
+  setInterval(()=>{ if (!busy) { try { ttLinkedButton(linkedSetButton,iframe.contentWindow,openId); } catch(e) { linkedSetButton.hidden=true; } } },500);
+  linkedSetButton.addEventListener('click',async()=>{
+    if (busy || !syncFrame() || needPair()) return;
+    const boardId=client.state().boardId;
+    if (!client.state().online || !client.state().board?.variants) { toast('Откройте исходную доску и дождитесь подключения'); return; }
+    setBusy(true); linkedSetButton.disabled=true;
+    try {
+      const items=await ttLinkedItems(iframe.contentWindow,openId,openHref);
+      if (client.state().boardId!==boardId) throw Error('Исходная доска сменилась');
+      const batch=crypto.randomUUID();
+      const result=await client.send('add-task',{variant:'cards',boardId,batch,group:batch,layout:'compact',items});
+      if (result!=='ok') throw Error('Доска не приняла комплект');
+      toast('Добавлено заданий: '+items.length);
+    } catch(e) { toast(e.message || 'Не удалось подготовить комплект'); }
+    finally { setBusy(false); linkedSetButton.disabled=false; }
+  });
   $('bpAddBtn').addEventListener('click', addToBoard);
   /* «Добавить вручную»: снимок тот же, но на доске задание появляется
      призраком — место и размер учитель выбирает там, на холсте. Здесь ждём

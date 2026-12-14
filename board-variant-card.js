@@ -76,27 +76,56 @@
     parentNode.childNodes.forEach(n=>copy(root,n));
     return root;
   }
-  function snapshot(el){
-    const root=fragment(el,true);
+  function snapshot(el, includeHidden){
+    const root=fragment(el,!includeHidden);
     if (!(root.textContent.trim() || root.querySelector('img,[data-formula]'))) return null;
     const markup=root.innerHTML;
     return markup.length<=GEN_HTML_MAX ? markup : null;
   }
   function recipe(b){
-    if (b.card && b.slug) return {slug:b.slug,id:b.card};
+    if (b.card && b.slug) {
+      const source={slug:b.slug,id:b.card};
+      if (/^rus_(oge13|ege27)$/.test(b.slug)) source.story={...source};
+      return source;
+    }
     if (b.exact?.curTask && GeneratedCard.fromBlock(b)) return {tid:b.tid,curTask:b.exact.curTask};
     return b.variantMarkup ? {markup:b.variantMarkup} : null;
   }
-  function splitStory(body){
-    // У пятёрок ФИПИ первый div — общая часть, следующие — вопрос.
+  function splitStory(body, card){
     const text = body.querySelector('.cr-text');
+    if (card?.slug === 'eng_oge_n12'){
+      const entries=[...(text?.children || [])].filter(el => /^[A-F]$/.test(el.querySelector('b')?.textContent.trim() || ''));
+      if (entries.length !== 6) return null;
+      const common=document.createElement('div');
+      entries[0].before(common); entries.forEach(el=>common.append(el));
+      return {text, common, language:true};
+    }
+    if (/^rus_(?:oge_n|ege_n|oge13$|ege27$)/.test(card?.slug || '')){
+      const [heading, common] = text?.children || [];
+      if (!heading || !common || !/Прочитайте текст/.test(heading.textContent)) return null;
+      return {text, common, heading, language:true};
+    }
+    if (/^soc_oge_n/.test(card?.slug || '')){
+      const outer=text?.firstElementChild?.firstElementChild;
+      const [heading, common]=outer?.children || [];
+      if (!heading || !common || !/Текст к заданиям/.test(heading.textContent)) return null;
+      return {text, common, heading, language:true};
+    }
+    if (/^soc_ege_long_n/.test(card?.slug || '')){
+      const outer=text?.firstElementChild?.firstElementChild;
+      const common=outer?.firstElementChild;
+      if (!common || !/Текст к заданиям 17–20/.test(outer.textContent.slice(0,40))) return null;
+      return {text, common, language:true};
+    }
+    // У пятёрок ФИПИ первый div — общая часть, следующие — вопрос.
     const [common, question] = text?.children || [];
     if (!common?.matches('div') || !question?.matches('div')) return null;
     return {text, common, question};
   }
   function compactStory(body, card){
-    const parts = splitStory(body);
+    const parts = splitStory(body, card);
     if (!parts) return;
+    if (parts.language){ parts.common.remove(); if (parts.heading) parts.heading.remove(); return; }
     const {common, question} = parts;
     const num = common.querySelector('.cr-num');
     const assets = [...common.querySelectorAll('img, table')];
@@ -127,11 +156,19 @@
     common.remove();
   }
   async function story(source){
+    if (source?.markup){
+      const template=document.createElement('template'); template.innerHTML=source.markup;
+      const content=fragment(template.content,false), formulas=[];
+      content.querySelectorAll('[data-formula]').forEach(node=>node.replaceWith('[[tex:'+(formulas.push(node.dataset.formula)-1)+']]'));
+      const card={text:content.innerHTML,formulas,figs:[],math:formulas.length?'tex':'html'};
+      await CardRender.ready([card],{root:''});
+      return CardRender.render(card,{base:'cards/',print:true});
+    }
     const card = await bankCard(source);
-    if (!card || card.slug !== 'oge1_5') throw Error('Общее условие не найдено');
+    if (!card) throw Error('Общее условие не найдено');
     await CardRender.ready([card],{root:''});
     const body = CardRender.render(card,{base:'cards/',print:true});
-    const parts = splitStory(body);
+    const parts = splitStory(body, card);
     if (!parts) throw Error('Общее условие не найдено');
     const {text, common} = parts;
     text.replaceChildren(common);
@@ -206,5 +243,5 @@
       return result;
     } finally { stage.remove(); }
   }
-  window.BoardVariantCard={findOld,recipe,shot,snapshot,story,answerMarkup,solutionImage};
+  window.BoardVariantCard={findOld,bankCard,recipe,shot,snapshot,story,answerMarkup,solutionImage};
 })();

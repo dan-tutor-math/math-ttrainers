@@ -3031,6 +3031,19 @@ function tsApplyStateFromPeer(state){
   try { tsPeerSig = tsWatchSig(tsGetState()); } catch (e) {}
 }
 window.__trainerState = { get: tsGetState, apply: tsApplyState,
+  linkedGeneratedInfo(){
+    if (!curTasksetRef || !['tire_demo2027','tire_set1'].includes(curTasksetRef.id) || !curTask || els.taskArea.style.display === 'none') return null;
+    return {id:curTasksetRef.id,index:curTasksetRef.tasks.findIndex(t=>t.id===curMode)};
+  },
+  linkedGenerated(){
+    if (!curTasksetRef || !['tire_demo2027','tire_set1'].includes(curTasksetRef.id) || !curTask || els.taskArea.style.display === 'none') return null;
+    const index=curTasksetRef.tasks.findIndex(t=>t.id===curMode);
+    if (index<0) return null;
+    // Один экземпляр заводской шины действует для всех пяти вопросов.
+    const state=tsGetState();
+    const tasks=curTasksetRef.tasks.map((t,i)=>({mode:t.id,task:i===index ? structuredClone(curTask) : {...t.gen(),genKind:t.id}}));
+    return {id:curTasksetRef.id,index,state,tasks};
+  },
   mountExamplePager(guard, changed) {
     els.questionPanel.before(els.examplePager);
     bindExamplePager(guard, changed);

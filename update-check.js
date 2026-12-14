@@ -5,7 +5,7 @@
   'use strict';
   if (window.__boardViewer) return;
 
-  const RELEASE_VERSION = 23;
+  const RELEASE_VERSION = 24;
   const EVERY_MS = 10 * 60 * 1000;
   let busy = false;
 
@@ -31,10 +31,8 @@
     if (!document.getElementById('bdUpdateCss')) {
       const css = document.createElement('style');
       css.id = 'bdUpdateCss';
-      // спокойная плашка: стекло и цвет текста страницы, без красного —
-      // это приглашение, а не тревога; место ищет placeTopBanner, чтобы не
-      // перекрывать инструменты
-      css.textContent = '#bdUpdate{position:fixed;left:16px;top:64px;z-index:900;display:inline-flex;align-items:center;gap:10px;'
+      // Положение задано относительно окна, чтобы содержимое доски не сдвигало плашку.
+      css.textContent = '#bdUpdate{position:fixed;right:max(12px,env(safe-area-inset-right));top:56px;z-index:490;display:inline-flex;align-items:center;gap:10px;'
         + 'box-sizing:border-box;min-height:34px;padding:4px 6px 4px 12px;border-radius:10px;white-space:nowrap;'
         + 'border:1px solid var(--glass-border,rgba(0,0,0,.1));background:var(--glass-strong,rgba(255,255,255,.95));'
         + 'color:var(--ink,#1b2230);font:600 13.5px/1.3 var(--font-ui,system-ui),sans-serif;'
@@ -43,7 +41,8 @@
         + '#bdUpdate button{flex:none;font:inherit;font-weight:700;border:1px solid currentColor;border-radius:8px;'
         + 'padding:4px 12px;cursor:pointer;background:transparent;color:inherit}'
         + '#bdUpdate .bd-update-news{border:0;padding:4px 0;text-decoration:underline;text-underline-offset:3px}'
-        + '#bdUpdate .tb-short{display:none}#bdUpdate.mini .tb-long{display:none}#bdUpdate.mini .tb-short{display:inline}'
+        + '#bdUpdate .tb-short{display:none}'
+        + '@media print{#bdUpdate{display:none}}'
         + '@media(max-width:500px){#bdUpdate .tb-long{display:none}#bdUpdate .tb-short{display:inline}}';
       document.head.appendChild(css);
     }
@@ -68,7 +67,6 @@
     news.addEventListener('click', () => { if (window.MathhUpdates) window.MathhUpdates.open(); });
     bar.appendChild(news); bar.appendChild(btn);
     document.body.appendChild(bar);
-    if (typeof window.keepTopBannerPlaced === 'function') window.keepTopBannerPlaced(bar);
   }
 
   check();

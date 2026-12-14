@@ -63,6 +63,9 @@ def visit(browser, base, width):
     session()
     expect(page.get_by_text("Для этого раздела нужен аккаунт преподавателя.")).to_be_visible()
     user["app_metadata"]["mathh_role"]="teacher"
+    session()
+    expect(page.locator(".ex-account").get_by_role("button", name="Аккаунт", exact=True)).to_be_visible()
+    user["user_metadata"]={"display_name":"  Даниил   Колесников  "}
     page.evaluate("""id=>{
         sessionStorage.setItem('mathh:theme-profile:v1:view:home:'+id,JSON.stringify({mode:'dark',accent:{id:'rus',color:'#c2405f'}}));
         sessionStorage.setItem('mathh:theme-profile:v1:view:cabinet:'+id,JSON.stringify({mode:'light',accent:{id:'inf',color:'#1592a5'}}));
@@ -83,7 +86,11 @@ def visit(browser, base, width):
             page.screenshot(path=str(Path(dest) / f"{view}-{width}.png"), animations="disabled")
     tools=nav.locator(".ex-account")
     options=tools.get_by_role("button",name="Общие настройки")
-    role=tools.get_by_role("button",name="Преподаватель")
+    account_button=tools.get_by_role("button",name="Даниил",exact=True)
+    expect(account_button).to_be_visible()
+    expect(account_button).to_have_text("Даниил")
+    if os.getenv("MATHH_SCREENSHOTS"):
+        nav.screenshot(path=str(Path(os.environ["MATHH_SCREENSHOTS"]) / f"account-{width}.png"))
     menu=nav.locator("#exPopover")
     expect(tools.get_by_role("button")).to_have_count(2)
     expect(nav.get_by_role("link",name="Оплаты")).to_have_count(0)
@@ -92,10 +99,10 @@ def visit(browser, base, width):
     options.click()
     expect(menu).to_be_hidden()
     options.click()
-    role.click()
+    account_button.click()
     expect(menu.get_by_text("fixture@example.test")).to_be_visible()
     page.keyboard.press("Escape")
-    expect(role).to_be_focused()
+    expect(account_button).to_be_focused()
     expect(menu).to_be_hidden()
     options.click()
     page.mouse.click(3,menu.bounding_box()["y"]+15)
