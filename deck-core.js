@@ -1817,11 +1817,16 @@ let deckInkOnDark = false;
 function deckInkSync(){ const s = deckCur(); deckInkOnDark = !!s && deckIsDarkBg(s); }
 // №98: подложка «цвет» (bg.f) — фон слайда из PowerPoint. Тёмный цвет —
 // перо по умолчанию светлое, как на тёмной подложке
+// Меняем стандартный лист, оставляя авторские заливки и тёмные подложки.
+function deckLightPaper(){
+  const data = document.documentElement.dataset;
+  return data.theme === 'dark' && data.darkSlides === 'light';
+}
 function deckPaperColor(s){
   const k = deckBgKind(s);
   if (k === 'dark') return DECK_DARK_PAPER;
   if (k === 'fill' && s.bg.f) return s.bg.f;
-  return themeVar('--paper');
+  return themeVar(deckLightPaper() ? '--sheet-light' : '--paper');
 }
 function deckIsDarkBg(s){
   const k = deckBgKind(s);
@@ -1833,7 +1838,7 @@ function deckBgKind(s){ return (s && s.bg && s.bg.k) || 'grid'; }
 function deckLineColor(s){
   if (s.bg && s.bg.c) return s.bg.c;
   if (deckIsDarkBg(s)) return 'rgba(255,255,255,.16)';
-  return B.gridColor ? resolveColor(B.gridColor) : themeVar('--grid');
+  return B.gridColor ? resolveColor(B.gridColor) : themeVar(deckLightPaper() ? '--grid-light' : '--grid');
 }
 // узор подложки по клеткам слайда; p0/p1 — его углы на экране
 // №87г: шаг узора — slide.bg.s в клетках (клетка = 0,5 см), меняется

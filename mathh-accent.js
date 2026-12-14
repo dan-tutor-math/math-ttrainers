@@ -165,6 +165,47 @@
     adjustSheets();
   }
 
+  // Явно заданные фон и контраст действуют и без выбранной палитры.
+  // В исходном режиме оставляем все цвета страницы как были.
+  function darkSettings(value) {
+    return {
+      slides: value?.slides === 'light' ? 'light' : 'theme',
+      base: ['black', 'graphite'].includes(value?.base) ? value.base : 'tone',
+      contrast: ['soft', 'high'].includes(value?.contrast) ? value.contrast : 'normal'
+    };
+  }
+  let dark = darkSettings();
+  function setDark(value) {
+    const next = darkSettings(value);
+    if (dark.base === next.base && dark.contrast === next.contrast && dark.slides === next.slides) return;
+    dark = next;
+    if (dark.slides === 'light') root.dataset.darkSlides = 'light';
+    else delete root.dataset.darkSlides;
+    paint();
+    window.dispatchEvent(new CustomEvent('mathh-accent-change'));
+  }
+  function darkSurfaces() {
+    if (dark.base === 'tone' && dark.contrast === 'normal') return '';
+    const tone = selected?.color || colors.math;
+    const bg = dark.base === 'black' ? '#000000' : dark.base === 'graphite' ? '#141519' : mix(tone, '#0c0e13', .94);
+    const strength = {soft:.066, normal:.113, high:.18}[dark.contrast];
+    const card = mix(bg, dark.base === 'tone' ? mix(tone, '#ffffff', .84) : '#ffffff', strength);
+    const rgb = channels(card).join(',');
+    const values = {
+      '--bg':bg, '--cab-bg':bg, '--card':card, '--cab-window':card,
+      '--glass':'rgba('+rgb+',.84)', '--glass-strong':'rgba('+rgb+',.96)',
+      '--glass-border':'rgba(255,255,255,'+({soft:.08, normal:.14, high:.26}[dark.contrast])+')'
+    };
+    if (dark.base !== 'tone') {
+      values['--blob-1'] = values['--blob-2'] = 'transparent';
+    }
+    // Акцентные ссылки должны оставаться читаемыми и на более светлой панели.
+    const text = legible(tone, card, '#ffffff');
+    values['--mathh-accent-text'] = values['--ink-text'] = text;
+    const rules = Object.entries(values).map(([k,v]) => k+':'+v+'!important').join(';');
+    return 'html:root[data-theme="dark"]{' + rules + '}';
+  }
+
   let personal = read();
   let selected = personal;
   let boardAccent;
@@ -189,6 +230,8 @@
         scope + ' #examJumpMenu .exam-jump-subjects{background:var(--hover-1)}' +
         scope + ' .exam-vb-pop{background:var(--card)}';
     }
+    const surfaces = darkSurfaces();
+    if (surfaces) style.textContent += surfaces;
     const card = board && taskAccent();
     if (card) style.textContent += '#bdTaskLayer{' + variables(card, false) +
       '}#bdTaskLayer[data-theme="dark"]{' + variables(card, true) + '}';
@@ -278,7 +321,7 @@
   } catch {}
   // Даже при исходном режиме «по предмету» у телефона одна палитра на весь интерфейс.
   const phoneDefault = {id:'math', color:colors.math};
-  window.MathhAppearance = {mobile, phoneDefault, section, stored, store, appearanceKey, lastOwner,
+  window.MathhAppearance = {mobile, phoneDefault, section, stored, store, appearanceKey, lastOwner, darkSettings, setDark,
     rememberOwner(id) {
       this.lastOwner = id;
       try { localStorage.setItem(prefix + 'lastOwner', JSON.stringify(id)); } catch {}
@@ -287,6 +330,7 @@
   if (window === window.top && page !== 'stage' && !(page === 'boards' && new URLSearchParams(location.search).has('s'))) {
     let cached;
     try { cached = JSON.parse(localStorage.getItem(prefix + 'data:' + (lastOwner || 'guest'))); } catch {}
+    setDark(cached?.dark);
     let firstSection = section, boardFields = {}, studentFields = {};
     if (page === 'boards') {
       const id = new URLSearchParams(location.hash.slice(1)).get('board');

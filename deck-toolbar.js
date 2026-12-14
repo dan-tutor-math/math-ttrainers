@@ -1304,9 +1304,10 @@ function dtbShowStop(){
   dtbSvPopToggle(null, false);
   document.documentElement.classList.remove('deck-show', 'dtb-show-idle', 'deck-show-tools');
   document.getElementById('dtbLaser')?.remove();
-  // инструмент и перо — как были до показа
-  curColorTok = st.color; curWidth = st.width; curOpacity = st.opacity;
+  // При выборе инструмента восстанавливаются его сохранённые параметры.
+  // После этого вернём и несохранённый выбор, с которым начали показ.
   document.querySelector('.bd-tool[data-tool="' + st.tool + '"]')?.click();
+  dtbShowInk(st.color, st.width, st.opacity);
   deckSetFlow(null, true);
   if (deckIsTeacher()) deckSetMode(st.mode);
   requestAnimationFrame(() => { if (typeof deckStripRefit === 'function') deckStripRefit(); deckTbSync(); });
@@ -1394,17 +1395,23 @@ function dtbShowMark(t){
   document.querySelectorAll('#dtbShowBar [data-tool-show]').forEach(b => b.setAttribute('aria-pressed', b.dataset.toolShow === t ? 'true' : 'false'));
   document.documentElement.dataset.showTool = t;
 }
+function dtbShowInk(color, width, opacity){
+  curColorTok = color; curWidth = width; curOpacity = opacity;
+  syncDrawingToolPrefsUI();
+  renderSwatches();
+}
 function dtbShowSetTool(t){
   dtbShowMark(t);
   const st = dtbShow;
   if (!st) return;
-  // перо и маркер — свои цвет и толщина на время показа, как в PowerPoint
-  if (t === 'pen'){ curColorTok = '#E0322B'; curWidth = 3; curOpacity = false; }
-  else if (t === 'marker'){ curColorTok = '#FFD400'; curWidth = 16; curOpacity = true; }
-  else { curColorTok = st.color; curWidth = st.width; curOpacity = st.opacity; }
   const boardTool = t === 'pen' || t === 'marker' ? 'pen' : t === 'eraser' ? 'eraser' : 'hand';
   dtbShowInner = true;
   try { document.querySelector('.bd-tool[data-tool="' + boardTool + '"]')?.click(); } finally { dtbShowInner = false; }
+  // Сначала кнопка доски восстановит личную ручку, затем применяем
+  // временные настройки показа без записи в сохранённые инструменты.
+  if (t === 'pen') dtbShowInk('#E0322B', 3, false);
+  else if (t === 'marker') dtbShowInk('#FFD400', 16, true);
+  else dtbShowInk(st.color, st.width, st.opacity);
   if (t !== 'laser') document.getElementById('dtbLaser')?.remove();
 }
 function dtbShowSync(){

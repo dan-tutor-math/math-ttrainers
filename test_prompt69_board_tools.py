@@ -677,8 +677,10 @@ def run():
         # рамку сужаем за правый край в поле ввода — текст переносится
         long_txt = "раз два три четыре пять шесть семь восемь девять десять"
         page.mouse.click(400, 500)
-        page.wait_for_selector(".bd-text-editor textarea")
+        # openTextEditor ставит фокус отложенно. До этого первые буквы уходят мимо поля.
+        page.wait_for_selector(".bd-text-editor textarea:focus")
         page.keyboard.type(long_txt)
+        check("6. перед переносом в поле вся строка", page.locator(".bd-text-editor textarea").input_value() == long_txt)
         page.wait_for_timeout(60)
         h1 = page.evaluate("() => document.querySelector('.bd-text-editor textarea').offsetHeight")
         g = page.evaluate("() => { const r = document.querySelector('.bd-text-grip.e').getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; }")

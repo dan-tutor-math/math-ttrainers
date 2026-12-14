@@ -200,6 +200,10 @@ def main():
               const r = document.getElementById('boardCv').getBoundingClientRect();
               return { x: s.x + r.left, y: s.y + r.top };
             }""")
+            # Без отдельного щелчка протяжка рисует рамку выделения.
+            page.mouse.click(edge["x"], edge["y"])
+            check(page.evaluate("() => selectedId === B.objects.find(o => o.type === 'quad').id"),
+                  "перед переносом выделен прямоугольник")
             page.mouse.move(edge["x"], edge["y"])
             page.mouse.down()
             page.mouse.move(edge["x"] + 30, edge["y"] + 10)

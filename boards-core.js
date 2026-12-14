@@ -1710,7 +1710,14 @@ function refreshBoardColors(){
   if (taskLayerEl) taskLayerEl.dataset.theme = boardTaskMode();
   // Сохранённые пиксели и образцы инструментов используют прежние цвета.
   if (typeof boardCacheReset === 'function') boardCacheReset('оформление');
-  if (boardActive) { renderSwatches(); scheduleRedraw(); }
+  if (boardActive) {
+    if (typeof deckThumbsInvalidate === 'function' && isDeckBoard()) {
+      deckInkSync();
+      deckThumbsInvalidate();
+    }
+    renderSwatches();
+    scheduleRedraw();
+  }
 }
 new MutationObserver(refreshBoardColors).observe(document.documentElement, {
   attributes: true, attributeFilter: ['data-theme', 'data-board-paper', 'data-task-theme']
@@ -1720,6 +1727,7 @@ function resolveColor(tok){
   // Промпт №87: на тёмной подложке слайда перо по умолчанию светлое
   if (tok === '--pencil' && typeof deckInkOnDark !== 'undefined' && deckInkOnDark) return DECK_DARK_INK;
   if (tok === '--pencil' && !document.documentElement.classList.contains('deck-mode')) return themeVar('--board-pencil') || themeVar(tok);
+  if (tok === '--pencil' && typeof deckLightPaper === 'function' && deckLightPaper()) return themeVar('--pencil-light');
   // В сохранённых штрихах --ink означает именно синие чернила.
   if (tok === '--ink') return themeVar('--board-blue');
   if (typeof tok === 'string' && tok.indexOf('--') === 0) return themeVar(tok) || '#000';

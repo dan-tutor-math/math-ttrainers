@@ -216,7 +216,7 @@
     }
     reset.addEventListener('click', () => save(() => profile.reset(scope())));
     return {
-      refresh, scope, get:() => profile.get(scope()),
+      refresh, scope, save, get:() => profile.get(scope()),
       write:patch => save(() => profile.write(scope(), patch)),
       open() { chosen = false; }
     };
@@ -325,6 +325,44 @@
     window.addEventListener('mathh-home-landscape-change', sync);
     sync();
     return sync;
+  }
+
+  function mountDarkSettings(themeRow, editProfile) {
+    const profile = window.MathhThemeProfile;
+    if (!profile?.writeDark || !window.MathhAppearance?.setDark) return;
+    const panel = document.createElement('details');
+    panel.className = 'field-dark-settings field-setting-global';
+    const title = document.createElement('summary');
+    title.textContent = 'Настройки тёмной темы';
+    const help = document.createElement('div');
+    help.className = 'field-dark-hint';
+    help.textContent = 'Для всех разделов в тёмной теме';
+    panel.append(title, help);
+    const controls = [];
+    function add(label, key, options) {
+      const group = makeIconGroup(label, 'fieldDark' + key[0].toUpperCase() + key.slice(1),
+        options.map(([id, title]) => ({id, title})),
+        value => editProfile.save(() => profile.writeDark(key, value)),
+        option => {
+          const label = document.createElement('span');
+          label.textContent = option.title;
+          return label;
+        });
+      controls.push([key, group]);
+      panel.append(group.row);
+    }
+    add('Слайды презентаций', 'slides', [['theme','Как интерфейс'], ['light','Светлые']]);
+    add('Фон', 'base', [['tone','В тон'], ['graphite','Графит'], ['black','Чёрный']]);
+    add('Контраст панелей', 'contrast', [['soft','Мягкий'], ['normal','Обычный'], ['high','Высокий']]);
+    themeRow.after(panel);
+    let wasDeck;
+    return () => {
+      const settings = profile.dark();
+      for (const [key, group] of controls) group.setValue(settings[key]);
+      const deck = profile.info().section === 'decks';
+      if (deck !== wasDeck) panel.open = deck;
+      wasDeck = deck;
+    };
   }
 
   function mountPaper(afterRow) {
@@ -521,12 +559,14 @@
     }
 
     if (window.MathhThemeProfile) editProfile = mountThemeProfile(theme.row, syncChoices);
+    const syncDark = editProfile && mountDarkSettings(theme.row, editProfile);
     const syncAccent = (accentChoices || editProfile) && window.MathhCatalog && mountAccent(theme.row, editProfile);
     function syncChoices() {
       editProfile?.refresh();
       syncTheme();
       syncBackground();
       if (syncAccent) syncAccent();
+      syncDark?.();
     }
     syncChoices();
     window.addEventListener('mathh:theme-profile', syncChoices);

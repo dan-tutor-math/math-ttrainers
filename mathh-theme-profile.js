@@ -124,7 +124,7 @@
     try { edits = JSON.parse(sessionStorage.getItem(outboxKey(id))); } catch {}
     if (!Array.isArray(edits)) return;
     for (const edit of edits) {
-      if (edit?.operationId && (own(scopeMap, edit.scope) || ['home','undo'].includes(edit.scope)))
+      if (edit?.operationId && (own(scopeMap, edit.scope) || ['home','undo','dark'].includes(edit.scope)))
         update(edit.scope, edit.patch, edit).catch(error => {
           window.dispatchEvent(new CustomEvent('mathh:theme-save-error', {detail:{owner:id, message:error.message}}));
         });
@@ -141,6 +141,12 @@
       delete result.homeChange;
     }
     if (edit.scope === 'undo') return result;
+    // Светлые слайды и тон тёмной темы общие для окон этого аккаунта.
+    // Сохраняем только выбранное поле, чтобы два окна не затирали друг друга.
+    if (edit.scope === 'dark') {
+      result.dark = {...base.dark, ...edit.patch};
+      return result;
+    }
     if (edit.scope === 'home') {
       delete result.homeChange;
       if (edit.changeId) {
@@ -286,7 +292,10 @@
     const root = document.documentElement;
     const theme = effective.mode === 'system' ? (media.matches ? 'dark' : 'light') : effective.mode;
     if (root.dataset.theme !== theme) root.dataset.theme = theme;
-    const detail = {...info(), ...effective};
+    // Во время обновления страницы старый модуль палитры может остаться в кеше.
+    const dark = appearance.darkSettings?.(current().dark);
+    appearance.setDark?.(dark);
+    const detail = {...info(), ...effective, dark};
     const signature = JSON.stringify([detail, home, get('section'), get('student'), boardView, theme]);
     if (signature !== lastEvent) {
       lastEvent = signature;
@@ -448,7 +457,7 @@
 
   async function update(scope, patch, options = {}) {
     if (!info().canWrite) throw new Error('Дождитесь открытия настроек аккаунта.');
-    if (!['home','section','undo'].includes(scope) && ((!board && !options.id) || !own(scopeMap, scope))) throw new Error('Откройте доску.');
+    if (!['home','section','undo','dark'].includes(scope) && ((!board && !options.id) || !own(scopeMap, scope))) throw new Error('Откройте доску.');
     if (scope === 'student' && !student && !options.id) throw new Error('У доски нет однозначной привязки к ученику.');
     const active = owner, cloud = teacher, initial = seed;
     const previewId = options.operationId || Array.from(crypto.getRandomValues(new Uint32Array(4))).join('-');
@@ -517,6 +526,12 @@
 
   window.MathhThemeProfile = {
     get, info, setBoard, firstAppearance,
+    dark:() => appearance.darkSettings?.(current().dark),
+    async writeDark(key, value) {
+      const next = appearance.darkSettings({[key]:value});
+      if (!own(next, key) || next[key] !== value) throw new Error('Не удалось распознать настройку тёмной темы.');
+      await update('dark', {[key]:value});
+    },
     async write(scope, patch, changeId) {
       const next = fields(patch);
       if (!Object.keys(next).length) throw new Error('Не удалось распознать оформление.');

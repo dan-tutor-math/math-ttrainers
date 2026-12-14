@@ -1,6 +1,7 @@
 """Оформление независимых окон преподавателя и двух телефонов."""
 
 from playwright.sync_api import expect, sync_playwright
+from test_prompt_field_settings import open_trainer_settings
 from test_prompt_student_board_themes import Cloud, board_page, choose, new_device, seen, settings, site
 
 
@@ -61,7 +62,7 @@ def check(browser, base, width):
         board = board_page(ctx, base, "kostya", "s1")
         trainer = ctx.new_page()
         trainer.goto(base + "/oge7.html")
-        trainer.locator("#themeToggle.field-settings-trigger").click()
+        open_trainer_settings(trainer)
         for other in (first, second, board, trainer):
             seen(other, "light", "math")
         choose(first, "fieldTheme", "dark")
@@ -104,7 +105,7 @@ def check(browser, base, width):
         trainer.goto(base + "/oge8.html")
         trainer.reload()
         seen(trainer, "dark", "rus")
-        trainer.locator("#themeToggle.field-settings-trigger").click()
+        open_trainer_settings(trainer)
         trainer.locator("#fieldThemeScopeReset").click()
         seen(trainer, "light", "math")
         seen(new, "light", "soc")
