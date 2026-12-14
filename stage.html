@@ -13,6 +13,10 @@
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="icon" href="favicon.ico" sizes="any">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
+<!-- При установке с урока ярлык открывает главную без кода этой сессии. -->
+<link rel="manifest" href="manifest.json">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
 <!--
   Промпт №11 нового списка: «сцена» ученика в совместной сессии.
 
@@ -122,6 +126,48 @@ html,body{margin:0;height:100%;background:var(--stage-bg);overflow:hidden;touch-
 /* дверь — квадрат под значок, как «+» и «−» */
 #leaveBtn,#fsBtn{width:34px;min-width:34px;padding:0;}
 #fsBtn[hidden]{display:none;}
+#fsBtn:focus-visible{outline:2px solid var(--mathh-accent-text,var(--bar-ink));outline-offset:1px;}
+#stageVideo{position:fixed;top:0;left:0;width:1px;height:1px;pointer-events:none;object-fit:contain;background:#000;}
+#screenChoice{
+  --screen-ink:var(--pencil,#222733);--screen-paper:var(--cab-window,var(--card,#fff));
+  --screen-action:var(--mathh-accent-text,#075cae);
+  color-scheme:light;box-sizing:border-box;width:min(380px,calc(100vw - 28px));
+  max-height:calc(100% - 24px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+  overflow:auto;overscroll-behavior:contain;touch-action:pan-y;
+  border:0;border-radius:20px;padding:14px 16px 16px;background:var(--screen-paper);color:var(--screen-ink);
+  font:15px/1.35 var(--font-ui,system-ui,-apple-system,sans-serif);box-shadow:0 12px 40px #0004;}
+[data-theme="dark"] #screenChoice{color-scheme:dark;--screen-ink:var(--pencil,#f1f2f4);
+  --screen-paper:var(--cab-window,var(--card,#24272e));--screen-action:var(--mathh-accent-text,#9ccaff);}
+#screenChoice::backdrop{background:rgba(12,15,20,.46);}
+#screenChoice header{display:flex;align-items:center;gap:8px;margin-bottom:10px;}
+#screenChoice h2{flex:1;font-size:18px;margin:0;}
+#screenChoice button{appearance:none;cursor:pointer;font:inherit;color:inherit;border:0;
+  background:transparent;padding:0;min-height:42px;border-radius:12px;}
+#screenChoice button:focus-visible{outline:2px solid var(--screen-action);outline-offset:2px;}
+#screenChoice .icon{display:grid;place-items:center;min-height:38px;width:38px;border-radius:50%;
+  background:color-mix(in srgb,currentColor 7%,transparent);}
+#screenChoice [hidden]{display:none;}
+#screenChoice .option{display:flex;align-items:center;gap:12px;text-align:left;width:100%;padding:12px;
+  background:var(--hl-06,color-mix(in srgb,var(--screen-action) 8%,transparent));}
+#screenChoice .option + .option{margin-top:8px;}
+#screenChoice svg{flex:none;width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.75;
+  stroke-linecap:round;stroke-linejoin:round;}
+#screenChoice .option svg,#screenChoice .option b{color:var(--screen-action);}
+#screenChoice .option:disabled{cursor:default;background:color-mix(in srgb,currentColor 5%,transparent);}
+#screenChoice .option:disabled :is(svg,b){color:inherit;}
+#screenChoice .option small{display:block;font-size:13px;margin-top:3px;opacity:.82;}
+#screenChoice ol{margin:0 0 14px;padding-left:22px;}
+#screenChoice li+li{margin-top:8px;}
+#screenChoice li::marker{font-weight:700;color:var(--screen-action);}
+#screenChoice #copyLessonCode{width:100%;padding:9px 12px;background:var(--lesson-action-bg,var(--ink,#145ca4));color:white;font-weight:600;}
+#screenChoice button:active:not(:disabled){filter:brightness(.92);}
+@media(max-height:310px){
+  #screenChoice{width:min(460px,calc(100vw - 32px));padding:8px 14px 12px;font-size:14px;}
+  #screenChoice header{margin-bottom:5px;}
+  #screenChoice .option{padding:9px 12px;}
+  #screenChoice li+li{margin-top:4px;}
+  #screenChoice ol{margin-bottom:8px;}
+}
 #fsBtn[aria-pressed="true"]{background:var(--bar-active);}
 #leaveBtn[aria-expanded="true"]{background:var(--bar-active);}
 /* подтверждение выхода — пузырь в стиле капсулы над (или слева от) дверью */
@@ -191,8 +237,6 @@ html,body{margin:0;height:100%;background:var(--stage-bg);overflow:hidden;touch-
   <button id="zoomLabel" title="Показать экран учителя целиком">100%</button>
   <button id="zoomIn" title="Увеличить" aria-label="Увеличить">+</button>
   <button id="panBtn" aria-pressed="false" title="Двигать увеличенный экран" aria-label="Двигать увеличенный экран">✋</button>
-  <!-- «на весь экран» — только там, где браузер умеет (Android/ПК); на iPhone
-       API для страниц нет, кнопка остаётся скрытой (см. fsBtn в скрипте) -->
   <button id="fsBtn" aria-pressed="false" title="На весь экран" aria-label="На весь экран" hidden><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
   <span class="sep"></span>
   <!-- выйти из занятия сразу на главную. Только значок, квадратная, как
@@ -204,6 +248,31 @@ html,body{margin:0;height:100%;background:var(--stage-bg);overflow:hidden;touch-
        у ученика оказывались не на своих местах). Выйти из занятия — в панели
        «Совместный доступ» -->
 </div>
+<dialog id="screenChoice" aria-labelledby="screenHeading">
+  <header>
+    <button id="screenBack" class="icon" aria-label="Назад" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
+    <h2 id="screenHeading">На весь экран</h2>
+    <button id="screenClose" class="icon" aria-label="Закрыть"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  </header>
+  <div id="screenOptions">
+    <button id="screenPlay" class="option">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="4"/><path d="M10 9l5 3-5 3z"/></svg>
+      <span><b>Открыть в плеере</b><small id="playInfo"></small></span>
+    </button>
+    <button id="screenInstall" class="option">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="2" width="14" height="20" rx="3"/><path d="M10 18h4M9 10h6M12 7v6"/></svg>
+      <span><b>Как добавить Mathh на экран «Домой»</b><small>Без панели Safari. Можно отвечать на задания прямо на доске.</small></span>
+    </button>
+  </div>
+  <div id="screenGuide" hidden>
+    <ol>
+      <li>В Safari нажмите «Поделиться» и выберите «На экран „Домой“».</li>
+      <li>Включите «Открыть как веб-приложение», если есть такой пункт, и нажмите «Добавить».</li>
+      <li>Откройте Mathh с экрана «Домой». В меню «⋯» выберите «Совместный доступ» и введите код занятия.</li>
+    </ol>
+    <button id="copyLessonCode" aria-live="polite"></button>
+  </div>
+</dialog>
 <div id="leaveAsk" role="dialog" aria-label="Выйти из занятия?" hidden>
   <div class="q">Выйти из занятия?</div>
   <div class="row">
@@ -223,11 +292,10 @@ html,body{margin:0;height:100%;background:var(--stage-bg);overflow:hidden;touch-
 </div>
 
 <script src="wake-lock.js"></script>
+<script src="stage-screen.js"></script>
 <script>
 (function(){
   'use strict';
-  // экран у ученика не гаснет, пока открыта сцена (см. wake-lock.js)
-  try { window.MathhWakeLock && window.MathhWakeLock.hold(); } catch (_) {}
   const params = new URLSearchParams(location.search);
   const code = (params.get('s') || '').trim().toUpperCase();
   const vp = document.getElementById('vp');
@@ -243,11 +311,11 @@ html,body{margin:0;height:100%;background:var(--stage-bg);overflow:hidden;touch-
   const zoomOutBtn = document.getElementById('zoomOut');
   const panBtn = document.getElementById('panBtn');
 
-  function showStatus(html, keep){
+  function showStatus(html, keep, duration = 2500){
     statusEl.innerHTML = html;
     statusEl.classList.remove('hidden');
     clearTimeout(showStatus.t);
-    if (!keep) showStatus.t = setTimeout(() => statusEl.classList.add('hidden'), 2500);
+    if (!keep) showStatus.t = setTimeout(() => statusEl.classList.add('hidden'), duration);
   }
 
   if (!code) {
@@ -255,6 +323,8 @@ html,body{margin:0;height:100%;background:var(--stage-bg);overflow:hidden;touch-
     bar.style.display = 'none';
     return;
   }
+
+  window.MathhWakeLock?.hold();
 
   // адрес страницы в кадре: только наш сайт — сцену нельзя превратить в
   // рамку для чужой страницы, подставив её адрес в ?to=
@@ -358,7 +428,8 @@ html,body{margin:0;height:100%;background:var(--stage-bg);overflow:hidden;touch-
   function placeBar(vw, vh, bw, bh){
     const freeV = (vh - bh) / 2, freeH = (vw - bw) / 2;
     // вертикальная панель шириной ~62 px (кнопка «100%» плюс поля)
-    const vertical = zoom <= 1 && freeV < 48 && freeH >= 66;
+    // В альбомном Safari с открытой строкой вкладок места по высоте совсем мало.
+    const vertical = vh >= 280 && zoom <= 1 && freeV < 48 && freeH >= 66;
     bar.classList.toggle('vertical', vertical);
     bar.classList.toggle('over', zoom > 1 || (freeV < 48 && freeH < 66));
   }
@@ -375,34 +446,14 @@ html,body{margin:0;height:100%;background:var(--stage-bg);overflow:hidden;touch-
   window.addEventListener('resize', () => { layout(true); scheduleFrameDpr(); });
   window.addEventListener('orientationchange', () => setTimeout(() => layout(true), 250));
 
-  /* ── на весь экран ──
-     Без строки браузера на телефоне видно больше экрана учителя. Fullscreen
-     API есть у Android/ПК; на iPhone для обычной страницы его нет — там
-     кнопку не показываем (полный экран только у веб-приложения с главного
-     экрана, оно уже без интерфейса браузера). Запрос обязан идти из
-     нажатия — отсюда кнопка, а не «тап по экрану»: тапы над кадром — ответы
-     ученика и жесты сцены */
-  const fsBtn = document.getElementById('fsBtn');
-  const fsEl = document.documentElement;
-  const fsReq = fsEl.requestFullscreen || fsEl.webkitRequestFullscreen;
-  const isStandalone = (() => { try { return matchMedia('(display-mode: standalone)').matches || navigator.standalone === true; } catch (_) { return false; } })();
-  const fsOn = () => !!(document.fullscreenElement || document.webkitFullscreenElement);
-  if (fsReq && !isStandalone) {
-    fsBtn.hidden = false;
-    const sync = () => {
-      const on = fsOn();
-      fsBtn.setAttribute('aria-pressed', on ? 'true' : 'false');
-      const t = on ? 'Выйти из полного экрана' : 'На весь экран';
-      fsBtn.title = t; fsBtn.setAttribute('aria-label', t);
-    };
-    fsBtn.onclick = () => {
-      try {
-        if (fsOn()) (document.exitFullscreen || document.webkitExitFullscreen).call(document);
-        else { const r = fsReq.call(fsEl); if (r && r.catch) r.catch(() => {}); }
-      } catch (_) {}
-    };
-    document.addEventListener('fullscreenchange', sync);
-    document.addEventListener('webkitfullscreenchange', sync);
+  const screenView = window.MathhStageScreen?.({
+    code, frame: () => active,
+    cursor: () => cursorEl.classList.contains('look-none') ? null : cur,
+    hint: text => showStatus(text, false, 7000)
+  });
+  function stopViewing(){
+    window.MathhWakeLock?.release();
+    screenView?.stop();
   }
 
   /* ── двигать увеличенную сцену ── */
@@ -457,6 +508,7 @@ html,body{margin:0;height:100%;background:var(--stage-bg);overflow:hidden;touch-
   document.getElementById('leaveYes').onclick = () => {
     if (exiting) return;
     exiting = true;
+    stopViewing();
     showLeaveAsk(false);
     try { active && active.contentWindow.postMessage({ source: 'ts-stage-host', type: 'leave' }, location.origin); } catch (_) {}
     setTimeout(goHomeForgetting, 1500);
@@ -600,7 +652,7 @@ html,body{margin:0;height:100%;background:var(--stage-bg);overflow:hidden;touch-
   // касания над самой сценой (поля, «рука», панель масштаба)
   ['touchstart', 'touchmove', 'touchend', 'touchcancel'].forEach((t) => {
     document.addEventListener(t, (e) => {
-      if (e.target && e.target.closest && e.target.closest('#bar, #leaveAsk, #ended, #status a')) return;   // кнопки — как обычно
+      if (e.target && e.target.closest && e.target.closest('#bar, #leaveAsk, #screenChoice, #ended, #status a')) return;   // кнопки — как обычно
       const kind = t === 'touchstart' ? 'start' : t === 'touchmove' ? 'move' : 'end';
       const took = onTouches(kind, listOf(e.touches, (p) => ({ x: p.clientX, y: p.clientY })), true);
       if ((took || e.touches.length > 1) && e.cancelable) e.preventDefault();
@@ -612,7 +664,7 @@ html,body{margin:0;height:100%;background:var(--stage-bg);overflow:hidden;touch-
   let lastTapAt = 0;
   document.addEventListener('touchend', (e) => {
     const now = Date.now();
-    if (now - lastTapAt < 320 && e.cancelable && !(e.target && e.target.closest && e.target.closest('#bar, #leaveAsk, #ended'))) e.preventDefault();
+    if (now - lastTapAt < 320 && e.cancelable && !(e.target && e.target.closest && e.target.closest('#bar, #leaveAsk, #screenChoice, #ended'))) e.preventDefault();
     lastTapAt = now;
   }, { passive: false });
 
@@ -850,7 +902,7 @@ html,body{margin:0;height:100%;background:var(--stage-bg);overflow:hidden;touch-
     else if (teacherState === 'silent') { dot = 'warn'; kind = 'warn'; text = 'Учитель не на связи — ждём, пока он вернётся'; }
     connDot.className = dot;
     connDot.title = text || 'На связи';
-    if (text) { showConn(kind, text); connShownBad = true; return; }
+    if (text) { screenView?.stopVideo(); showConn(kind, text); connShownBad = true; return; }
     if (connShownBad) {
       connShownBad = false;
       showConn('good', 'Связь восстановлена');
@@ -879,6 +931,7 @@ html,body{margin:0;height:100%;background:var(--stage-bg);overflow:hidden;touch-
     clearTimeout(f._revealT);
     if (f === pending) {
       const old = active;
+      screenView?.stopVideo();
       active = pending;
       pending = null;
       active.classList.remove('waiting');
@@ -943,6 +996,7 @@ html,body{margin:0;height:100%;background:var(--stage-bg);overflow:hidden;touch-
   function showEnded(late){
     if (ended) return;
     ended = true;
+    stopViewing();
     if (late === 'kicked') {
       document.getElementById('endedTitle').textContent = 'Учитель отключил это устройство';
       document.getElementById('endedText').textContent = 'Если это ошибка — попросите у учителя ссылку ещё раз.';

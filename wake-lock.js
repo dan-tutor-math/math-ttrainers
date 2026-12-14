@@ -7,12 +7,10 @@
    для занятия.
 
    Как. Screen Wake Lock API (navigator.wakeLock): Chrome на Android,
-   Safari на iPhone и iPad с iOS 16.4. Браузер сам снимает блокировку, когда
-   вкладку свернули, — поэтому берём её заново при возврате к вкладке и при
-   каждом касании (некоторые браузеры дают её только после действия
-   человека). Где API нет (старый iOS) — запасной путь, как у видеоплееров:
-   крошечное беззвучное видео на повторе, запускается касанием и экран
-   держит. На компьютере запасной путь не нужен и не включается.
+   Safari на iPhone и iPad с iOS 16.4. Система может снять блокировку
+   даже с открытой страницы. Повторяем запрос без касания, пока виден урок.
+   На сенсорном устройстве при недоступном API или отказе пробуем также
+   тихое видео. Режим энергосбережения может запретить оба способа.
 
    MathhWakeLock.hold() — держать экран, release() — отпустить. Повторные
    hold() ничего не ломают.
@@ -25,24 +23,43 @@
   const TOUCH = (() => { try { return navigator.maxTouchPoints > 0 || 'ontouchstart' in window; } catch (e) { return false; } })();
   let want = false, lock = null, asking = false, video = null;
 
+  let away = false, retry = null, delay = 1000;
+  const visible = () => want && !away && document.visibilityState === 'visible';
+
+  function retryLater() {
+    if (!visible() || retry || lock) return;
+    retry = setTimeout(() => { retry = null; grab(); }, delay);
+    delay = Math.min(delay * 2, 30000);
+  }
+  function releaseLock(sentinel) {
+    try { sentinel.release()?.catch(() => {}); } catch (_) {}
+  }
   async function grab() {
-    if (!want) return;
-    if ('wakeLock' in navigator) {
-      if (lock || asking || document.visibilityState !== 'visible') return;
-      asking = true;
-      try {
-        lock = await navigator.wakeLock.request('screen');
-        lock.addEventListener('release', () => { lock = null; });
-        // пока ждали ответа, держать перестали
-        if (!want) { try { lock.release(); } catch (e) {} lock = null; }
-      } catch (e) {
-        // отказ (нет разрешения, вкладка не на экране) — попробуем на
-        // следующем касании или возврате к вкладке
+    if (!visible() || lock || asking) return;
+    if (!navigator.wakeLock?.request) { playFallback(); return; }
+    asking = true;
+    try {
+      const current = await navigator.wakeLock.request('screen');
+      if (!visible()) { releaseLock(current); return; }
+      if (current.released) { retryLater(); return; }
+      lock = current;
+      current.addEventListener('release', () => {
+        // После возврата событие старой блокировки может прийти позже новой.
+        if (lock !== current) return;
         lock = null;
-      } finally { asking = false; }
-      return;
-    }
-    if (!TOUCH) return;
+        retryLater();
+      }, { once: true });
+      clearTimeout(retry);
+      retry = null;
+      delay = 1000;
+      video?.pause();
+    } catch (_) {
+      if (visible()) { retryLater(); playFallback(); }
+    } finally { asking = false; }
+  }
+  function playFallback() {
+    // Второе видео на iPhone может остановить трансляцию доски.
+    if (!TOUCH || document.getElementById('stageVideo')) return;
     if (!video) {
       video = document.createElement('video');
       video.setAttribute('playsinline', '');
@@ -57,10 +74,17 @@
     if (video.paused) { try { const p = video.play(); if (p && p.catch) p.catch(() => {}); } catch (e) {} }
   }
   function drop() {
-    if (lock) { try { lock.release(); } catch (e) {} lock = null; }
-    if (video) { try { video.pause(); } catch (e) {} }
+    clearTimeout(retry);
+    retry = null;
+    delay = 1000;
+    const previous = lock;
+    lock = null;
+    if (previous) releaseLock(previous);
+    video?.pause();
   }
-  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') grab(); });
+  document.addEventListener('visibilitychange', () => visible() ? grab() : drop());
+  window.addEventListener('pagehide', () => { away = true; drop(); });
+  window.addEventListener('pageshow', () => { away = false; grab(); });
   ['touchend', 'click', 'keydown'].forEach((t) => document.addEventListener(t, grab, { passive: true, capture: true }));
 
   window.MathhWakeLock = {
