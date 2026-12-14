@@ -25,6 +25,10 @@
     // Короткое окно покрывает их переход и сохраняет обычную прокрутку страницы.
     if (target && touch()) revealUntil = performance.now() + 450;
   }
+  // Если ученик листает сам, больше не возвращаем его к полю.
+  function stopReveal() { revealUntil = 0; }
+  window.addEventListener('touchmove', stopReveal, {passive:true});
+  window.addEventListener('wheel', stopReveal, {passive:true});
   window.addEventListener('resize', viewportChanged);
   window.visualViewport?.addEventListener('resize', viewportChanged);
 
@@ -519,8 +523,10 @@
     const leftEdge = vv ? vv.offsetLeft : 0, topEdge = vv ? vv.offsetTop : 0;
     const rightEdge = leftEdge + (vv ? vv.width : innerWidth);
     const bottomEdge = topEdge + (vv ? vv.height : innerHeight);
+    // При открытии иногда виден только край поля. Центр для повторного
+    // касания должен остаться на экране и после раскладки условия.
     if (r.width && r.height && performance.now() < revealUntil &&
-        (r.bottom < topEdge || r.top > bottomEdge || r.right < leftEdge || r.left > rightEdge)) {
+        (r.top < topEdge || r.bottom > bottomEdge || r.right < leftEdge || r.left > rightEdge)) {
       target.scrollIntoView({block:'center', inline:'nearest', behavior:'instant'});
       r = fieldRect(target);
       revealUntil = 0;

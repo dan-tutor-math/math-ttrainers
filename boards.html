@@ -412,13 +412,18 @@ html[data-theme="dark"] .bd-dock{box-shadow:var(--shadow), inset 0 1px 0 rgba(25
    к новому инструменту при переключении — свой фон у кнопки тогда не нужен */
 [data-fx="full"] .bd-dock-tools.lg-has-pill > .bd-tool.active{background:transparent;}
 [data-fx="full"] .bd-dock-tools > .bd-tool{transition:transform .12s,background .12s,color .25s;}
-.bd-dock-tools{display:flex; align-items:center; gap:4px;}
+/* При увеличении кнопок под курсором не показываем полосу. Узкую панель по-прежнему можно листать. */
+.bd-dock-tools{display:flex; align-items:center; gap:4px;scrollbar-width:none;}
+.bd-dock-tools::-webkit-scrollbar{display:none;}
 /* Промпт №9: ручки перемещения с ОБОИХ концов дока (слева и справа, у
    бокового — сверху и снизу), поэтому поле под ручку с обеих сторон, а
    --dock-offset у бокового дока сдвигает его вдоль края по вертикали —
    панель едет за точкой захвата и там, а не стоит намертво посередине */
-.bd-dock.pos-bottom{left:calc(50% + var(--bd-inset,0px) / 2 + var(--dock-offset,0px));bottom:16px;top:auto;right:auto;transform:translateX(-50%);max-width:calc(100vw - 20px - var(--bd-inset,0px));padding-left:18px;padding-right:18px;}
-.bd-dock.pos-bottom .bd-dock-tools{flex-direction:row;max-width:calc(100vw - 58px - var(--bd-inset,0px));overflow-x:auto;overflow-y:visible;}
+/* dockOffsetRange оставляет по 8px от края и от справки (44px + 16px).
+   Если ряд шире этого промежутка, крайняя кнопка прячется под справку.
+   На ручки и границы панели уходит ещё 38px. */
+.bd-dock.pos-bottom{left:calc(50% + var(--bd-inset,0px) / 2 + var(--dock-offset,0px));bottom:16px;top:auto;right:auto;transform:translateX(-50%);max-width:calc(100vw - 76px - var(--bd-inset,0px));padding-left:18px;padding-right:18px;}
+.bd-dock.pos-bottom .bd-dock-tools{flex-direction:row;max-width:calc(100vw - 114px - var(--bd-inset,0px));overflow-x:auto;overflow-y:visible;}
 .bd-dock.pos-left{left:calc(14px + var(--bd-inset,0px));top:calc(50% + var(--dock-offset,0px));bottom:auto;right:auto;transform:translateY(-50%);max-height:calc(100vh - 90px);padding-top:18px;padding-bottom:18px;}
 .bd-dock.pos-left .bd-dock-tools{flex-direction:column;max-height:calc(100vh - 128px);overflow-y:auto;overflow-x:visible;}
 .bd-dock.pos-right{right:14px;top:calc(50% + var(--dock-offset,0px));bottom:auto;left:auto;transform:translateY(-50%);max-height:calc(100vh - 90px);padding-top:18px;padding-bottom:18px;}

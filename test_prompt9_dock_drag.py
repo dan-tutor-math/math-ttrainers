@@ -24,6 +24,8 @@
      нет ошибок JavaScript.
   H. Открыли панель тренажёров рядом с доской — прижатый к краю док остаётся
      в оставшейся части экрана и тянется за точку захвата.
+  I. При увеличении кнопок полоса прокрутки не появляется, крайние кнопки
+     доступны, короткую панель можно прокручивать в Chromium и WebKit.
 
 Запуск: python3 test_prompt9_dock_drag.py (сервер поднимается сам).
 """
@@ -33,7 +35,7 @@ import subprocess
 import sys
 import time
 
-from playwright.sync_api import sync_playwright
+from playwright.sync_api import expect, sync_playwright
 
 PORT = 8993
 BASE = f"http://127.0.0.1:{PORT}"
@@ -394,9 +396,9 @@ def block_e(ctx, errors):
 def block_f(ctx, errors):
     print("F. Боковой док")
     for side in ("left", "right"):
-        # окно повыше: на 900 px боковой док почти во всю высоту, и ехать ему
-        # вдоль края почти некуда — точку захвата не проверить
-        page = open_board(ctx, h=1300, errors=errors, prefs={"boardsDockPos": side})
+        # У крупной панели при 1300 px часть траектории упирается в справку.
+        # Оставляем место для проверки движения в обе стороны без упора.
+        page = open_board(ctx, h=1500, errors=errors, prefs={"boardsDockPos": side})
         s0 = st(page)
         for key in ("g1", "g2"):
             s0 = st(page)
@@ -518,8 +520,72 @@ def block_h(ctx, errors):
         page.close()
 
 
+def check_scrollbar(browser, pos, width, height, theme):
+    ctx = browser.new_context(color_scheme=theme, reduced_motion="no-preference")
+    try:
+        errors = []
+        page = open_board(ctx, width, height, errors)
+        page.evaluate("""pos => {
+            MathhGlass.set('full');
+            dockPos = pos;
+            applyDockLayout();
+        }""", pos)
+        expect(page.locator("html")).to_have_attribute("data-fx", "full")
+        row = page.locator(f"#bdDock.pos-{pos} #bdDockTools")
+        expect(row).to_be_visible()
+        buttons = row.locator(":scope > .bd-tool:visible")
+        assert buttons.count() > 1
+        # В безэкранном браузере даже включённая полоса может занимать ноль
+        # пикселей. Сверяем и размеры, и стиль во время реального увеличения.
+        button = buttons.nth(1)
+        button.hover()
+        page.wait_for_function("""el => parseFloat(el.style.getPropertyValue('--lg-mag')) > 1.01""",
+                               arg=button.element_handle(), timeout=4000)
+        for index in (1, buttons.count() // 2, buttons.count() - 1):
+            buttons.nth(index).hover(timeout=3500)
+            stats = row.evaluate("""el => ({
+                width: getComputedStyle(el).scrollbarWidth,
+                gapX: el.offsetWidth - el.clientWidth,
+                gapY: el.offsetHeight - el.clientHeight
+            })""")
+            assert stats == {"width": "none", "gapX": 0, "gapY": 0}, (pos, width, stats)
+        if width <= 700 or height <= 540:
+            horizontal = pos == "bottom"
+            axis = "scrollLeft" if horizontal else "scrollTop"
+            # После наведения крайний инструмент не должен оказаться под кнопкой справки.
+            assert buttons.last.evaluate("""el => {
+                const b = el.getBoundingClientRect();
+                return el.contains(document.elementFromPoint(b.left+b.width/2, b.top+b.height/2));
+            }"""), (pos, width, 'последняя кнопка перекрыта')
+            box = row.bounding_box()
+            page.mouse.move(box["x"] + box["width"] / 2, box["y"] + box["height"] / 2)
+            row.evaluate("el => el.scrollTo(0, 0)")
+            page.wait_for_function("key => document.getElementById('bdDockTools')[key] === 0", arg=axis)
+            page.evaluate("() => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done)))")
+            page.mouse.wheel(160 if horizontal else 0, 0 if horizontal else 160)
+            page.wait_for_function("key => document.getElementById('bdDockTools')[key] > 0",
+                                   arg=axis, timeout=4000)
+        page.evaluate("MathhGlass.set('lite')")
+        expect(row).to_have_css("scrollbar-width", "none")
+        assert not errors, errors[:3]
+        print(f"OK {browser.browser_type.name} {width}×{height}, {theme}, {pos}")
+    finally:
+        ctx.close()
+
+
+def block_i(browser):
+    for pos, width, height, theme in (
+        ("bottom", 1300, 800, "dark"),
+        ("bottom", 700, 800, "light"),
+        ("bottom", 375, 812, "dark"),
+        ("left", 1300, 540, "light"),
+        ("right", 1300, 540, "dark"),
+    ):
+        check_scrollbar(browser, pos, width, height, theme)
+
+
 def main():
-    blocks = sys.argv[1:] or list("ABCDEFGH")
+    blocks = sys.argv[1:] or list("ABCDEFGHI")
     errors = []
     with local_server(), sync_playwright() as p:
         browser = p.chromium.launch()
@@ -532,7 +598,12 @@ def main():
         if "F" in blocks: block_f(ctx, errors)
         if "G" in blocks: block_g(ctx, errors)
         if "H" in blocks: block_h(ctx, errors)
+        if "I" in blocks: block_i(browser)
         browser.close()
+        if "I" in blocks:
+            webkit = p.webkit.launch()
+            block_i(webkit)
+            webkit.close()
     check(not errors, "нет ошибок JavaScript" + (f": {errors[:3]}" if errors else ""))
     print()
     print("ИТОГ:", "всё прошло" if not FAILS else f"провалов: {len(FAILS)}")
