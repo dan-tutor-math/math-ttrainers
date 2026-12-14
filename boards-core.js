@@ -3736,6 +3736,12 @@ function openBoard(id){
   const b = DB.boards.find(x => x.id === id);
   if (!b) return;
   const request = ++boardOpenRequest;
+  // Пока читается полотно, не меняем текущую доску, её камеру и данные.
+  const finishOpening = window.MathhLoading?.opening(boardIsDeck(b), boardGridPattern(b), () => {
+    if (request !== boardOpenRequest) return;
+    boardOpenRequest++;
+    if (!boardActive && /board=/.test(location.hash)) location.hash = '';
+  });
   // Вид аккаунта и локальные объекты можно запросить одновременно.
   const accountViewRequest = boardIsDeck(b) ? null : readAccountBoardView(id);
   return Promise.all([ensureBoardLoaded(b), accountViewRequest]).then(([, accountView]) => {
@@ -3743,7 +3749,7 @@ function openBoard(id){
     const show = () => openBoardReady(b, id, accountView, request);
     if (!boardIsDeck(b) || deckModuleReady()) return show();
     return ensureDeckModule().then(show, deckLoadFailed);
-  }, alertBoardReadFailed);
+  }, err => { if (request === boardOpenRequest) alertBoardReadFailed(err); }).finally(finishOpening);
 }
 function openBoardReady(b, id, accountView, request){
   if (request !== boardOpenRequest) return;
@@ -3892,6 +3898,7 @@ function openBoardReady(b, id, accountView, request){
 
 function backToList(){
   boardOpenRequest++;
+  window.MathhLoading?.dismissOpening();
   closeZoomPop(false);   // Промпт №20: панель масштаба не переживает выход из доски
   rememberView(true);
   clearTimeout(viewSaveTimer); viewSaveTimer = null;
@@ -8095,6 +8102,7 @@ function openTrainerInPanel(id, href, name){
   trainersStripText.textContent = name;
   trainersBackBtn.style.display = '';
   trainersPanelEl.classList.add('bd-trainers-in-frame');
+  trainersIframe.dataset.mhFrame = '';
   trainersIframe.src = href;
   hideTrainersToast();
 }
@@ -8105,6 +8113,7 @@ function closeTrainerFrame(){
   trainersStripText.textContent = 'Банк заданий';
   trainersBackBtn.style.display = 'none';
   trainersPanelEl.classList.remove('bd-trainers-in-frame');
+  delete trainersIframe.dataset.mhFrame;
   trainersIframe.src = 'about:blank';
 }
 trainersBackBtn.addEventListener('click', closeTrainerFrame);
@@ -8143,6 +8152,7 @@ function syncTrainersFrame(){
   return true;
 }
 trainersIframe.addEventListener('load', () => {
+  delete trainersIframe.dataset.mhFrame;
   if (!trainersOpenId) return;
   const loc = trainersFrameLocation();
   if (!loc || loc.href === 'about:blank') return;

@@ -167,8 +167,9 @@
         max-width:var(--work-w,900px);width:100%;}
       .tm-card{position:relative;border:1px solid var(--glass-border,rgba(0,0,0,.08));
         border-radius:18px;overflow:hidden;background:var(--glass,rgba(255,255,255,.6));}
+      .tm-card-loading + iframe{visibility:hidden}
       .tm-card iframe{display:block;width:100%;border:none;background:transparent;}
-      .tm-card-loading{padding:26px 16px;text-align:center;font-family:var(--font-ui,inherit);
+      .tm-card-loading{position:absolute;inset:0;pointer-events:none;padding:26px 16px;text-align:center;font-family:var(--font-ui,inherit);
         font-size:13px;color:var(--muted-3,#667);}
       .tm-card-remove{position:absolute;top:8px;right:8px;z-index:2;border:none;border-radius:10px;
         padding:5px 10px;font-family:var(--font-ui,inherit);font-weight:600;font-size:12px;
@@ -262,7 +263,7 @@
     // «ещё секунду» и «кажется, не работает»
     const loading = document.createElement('div');
     loading.className = 'tm-card-loading';
-    loading.textContent = 'Готовим пример…';
+    loading.innerHTML = '<div class="mh-skel mh-sheet mh-slow" role="status" aria-busy="true"><span class="mh-label">Готовим пример…</span></div>';
 
     const frame = document.createElement('iframe');
     frame.src = cardUrl();

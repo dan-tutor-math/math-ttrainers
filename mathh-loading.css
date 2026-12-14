@@ -1,0 +1,184 @@
+/* Скелет занимает место только своего блока. Одна полоса на весь блок, без
+   фильтров на элементах и без постоянных слоёв после третьего прохода. */
+:where(.mh-skel,.mh-lines,.mh-sheet,.mh-tools,.tc-wait,.ex-schedule-skeleton) {
+  --mh-color:color-mix(in srgb,var(--subject-color,var(--ink,currentColor)) 24%,var(--ex-text,var(--pencil,currentColor)));
+  --mh-fill:color-mix(in srgb,var(--mh-color) 13%,transparent);
+  --mh-soft:color-mix(in srgb,var(--mh-color) 8%,transparent);
+  --mh-surface:var(--cab-window,var(--card,var(--glass,transparent)));
+  --mh-glint:rgb(255 255 255 / .36);
+}
+[data-theme="dark"] :where(.mh-skel,.tc-wait,.ex-schedule-skeleton),
+[data-home-landscape] :where(.mh-skel,.ex-schedule-skeleton) {--mh-glint:rgb(235 241 255 / .12)}
+.mh-skel,.ex-schedule-skeleton {position:relative;overflow:hidden;pointer-events:none;user-select:none;min-width:0;box-sizing:border-box}
+.mh-skel {display:block;width:100%;text-align:left}
+.mh-label {position:absolute!important;width:1px!important;height:1px!important;overflow:hidden!important;clip-path:inset(50%);white-space:nowrap;padding:0!important;margin:0!important}
+.mh-skel .mh-bar {display:block;background:var(--mh-fill);border-radius:8px;height:13px;width:62%}
+.mh-skel .mh-bar:nth-child(even){width:43%;height:10px;background:var(--mh-soft)}
+.mh-skel .mh-bar:nth-child(3n){width:77%}
+.mh-stack{display:grid;gap:14px;align-content:start;min-width:0}
+.mh-skel .mh-field{height:36px;width:min(78%,440px);border-radius:11px;background:var(--mh-soft)}
+.mh-skel .mh-heading{height:23px;width:48%;border-radius:7px;background:var(--mh-fill)}
+.mh-skel .mh-row{display:flex;align-items:center;gap:16px;justify-content:space-between;padding:15px 12px;min-height:51px;box-sizing:border-box;border-bottom:1px solid var(--glass-border,var(--mh-soft))}
+.mh-skel .mh-row .mh-bar:last-child{width:17%}
+.mh-skel .mh-row:nth-child(even) .mh-bar:first-child{width:39%}
+.mh-panel{padding:clamp(14px,2vw,24px);border-radius:18px;background:var(--mh-surface)}
+.mh-sheet,.mh-lines,.mh-tools{display:block;position:relative;box-sizing:border-box;min-width:0}
+.mh-sheet::before,.mh-lines::before,.mh-tools::before,.tc-wait::before{
+  content:"";display:block;width:100%;pointer-events:none;
+  --a:linear-gradient(var(--mh-fill) 0 0);--b:linear-gradient(var(--mh-soft) 0 0);
+}
+.mh-lines::before{height:var(--mh-height,112px);background:var(--a) left 12px/66% 11px,var(--b) left 39px/88% 10px,var(--a) left 65px/51% 11px,var(--b) left 92px/74% 10px;background-repeat:no-repeat}
+.mh-sheet::before,.tc-wait::before{height:var(--mh-height,186px);max-width:740px;background:var(--a) 5% 12%/62% 9%,var(--b) 7% 29%/74% 7%,var(--a) 4% 53%/37% 13%,var(--b) 5% 89%/48% 19%,var(--a) 70% 89%/22% 19%;background-repeat:no-repeat}
+.mh-tools::before{height:36px;background:radial-gradient(circle,var(--mh-fill) 0 8px,transparent 9px) left center/36px 36px repeat-x}
+.mh-tools{width:min(288px,100%);margin:8px auto}
+.mh-skel-layout.mh-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,265px),1fr));gap:14px}
+.mh-skel-layout.mh-week{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:10px;padding:14px;background:var(--mh-surface);border-radius:18px}
+.mh-week .mh-stack{gap:20px;padding:8px 0}
+.mh-week .mh-stack .mh-bar{width:80%;height:12px}
+.mh-week .mh-stack .mh-bar:nth-child(even){width:55%;margin-bottom:20px}
+.mh-skel .mh-rows{max-height:min(480px,65vh)}
+.mh-skel .mh-rows .mh-row{background:var(--mh-surface);border:0;border-radius:13px;margin:0 0 8px;min-height:46px}
+.mh-skel .mh-rows .mh-row:last-child{margin-bottom:0}
+.mh-skel .mh-pick{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(min(125px,100%),1fr))}
+.mh-skel .mh-pick .mh-row{border:0;background:var(--mh-surface);border-radius:14px;min-height:84px;justify-content:center}
+.mh-skel .mh-pick .mh-row .mh-bar{width:65%}
+.mh-skel .mh-pick .mh-row .mh-bar:last-child{display:none}
+.mh-skel.mh-home{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(14px,4vw,36px);width:min(70vw,730px);padding:22px}
+.mh-skel.mh-home .mh-bar{width:95%;height:clamp(14px,2vw,23px)}
+.mh-skel.mh-home .mh-bar:nth-child(3n){width:69%}
+.mh-skel.mh-home .mh-bar:nth-child(4){width:72%}
+@media(max-width:640px){
+  .mh-skel-layout.mh-week{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .mh-week .mh-stack:nth-child(n+4),.mh-grid .mh-panel:nth-child(n+3){display:none}
+  .mh-skel.mh-home{grid-template-columns:repeat(2,minmax(0,1fr));width:76vw;padding:16px}
+}
+#mhTrainerStart{display:none}
+html[data-mh-opening] #mhTrainerStart{display:block;visibility:visible;width:min(820px,calc(100% - 32px));margin:0 auto;position:absolute;inset:clamp(24px,6vh,62px) 0 auto;max-height:85vh;overflow:hidden}
+#mhTrainerStart .mh-heading{margin:0 auto 15px}
+#mhTrainerStart .mh-field{margin:0 auto 22px;height:12px;width:37%}
+#mhTrainerStart .mh-sheet{background:var(--mh-surface);border-radius:18px;--mh-height:235px}
+#mhTrainerStart .mh-sheet, [data-mh-task] #mhTrainerStart :is(.mh-rows,.mh-pick){display:none}
+[data-mh-task] #mhTrainerStart .mh-sheet{display:block}
+#mhTrainerStart .mh-rows .mh-row{min-height:47px}
+#mhTrainerStart .mh-rows .mh-row:first-child{margin-bottom:34px;background:var(--mh-fill)}
+/* При встраивании сам тренажёр или работа уже резервируют высоту кадра. */
+.mh-skel.mh-inline{--mh-height:48px;max-width:460px;margin:0}
+.mh-skel.mh-compact{--mh-height:78px}
+.mh-skel.mh-modal{grid-column:1/-1}
+.mh-skel.mh-model{position:absolute;inset:15% 18%;width:auto;border-radius:50%;background:var(--mh-soft)}
+.mh-skel.mh-model::before{content:"";position:absolute;inset:24%;border:12px solid var(--mh-soft);border-radius:50%}
+.mh-skel.mh-stage{width:min(70vw,300px);margin:12px auto}
+.mh-skel.mh-slow{animation:mh-reveal 0s .12s backwards}
+@keyframes mh-reveal{from{visibility:hidden}to{visibility:visible}}
+@keyframes mh-sweep{from{opacity:1;transform:translateX(-100%)}to{opacity:1;transform:translateX(200%)}}
+@media screen and (prefers-reduced-motion:no-preference){
+  html:not([data-fx="none"],[data-fx="lite"],[data-fx="off"]) :is(.mh-skel,.ex-schedule-skeleton,.tc-wait)::after{
+    content:"";position:absolute;inset:0 50% 0 0;pointer-events:none;
+    background:linear-gradient(98deg,transparent 16%,var(--mh-glint) 50%,transparent 84%);
+    opacity:0;animation:mh-sweep 1.6s linear .18s 3;
+  }
+  /* У длинного списка работ блик только на первой ожидающей карточке. */
+  #wHost .titem:not(.parked):has(.tc-wait) ~ .titem .tc-wait::after{content:none}
+}
+@media print{.mh-skel,#mhTrainerStart,.tc-wait,.ex-schedule-skeleton{display:none!important}}
+.mh-chart{height:clamp(120px,24vh,240px);background:var(--mh-soft);border-radius:14px}
+.mh-content{min-width:0}
+.mh-skel .mh-art{aspect-ratio:7/4;border-radius:8px;background:var(--mh-soft)}
+.mh-skel .cb-card .mh-stack{gap:9px;padding:12px 6px}
+.mh-skel .cb-scroll{max-height:54vh;overflow:hidden}
+.mh-skel .cb-side .mh-heading{margin-bottom:18px}
+.mh-skel .ex-glass{--mh-fill:color-mix(in srgb,var(--ex-text,currentColor) 21%,transparent);--mh-soft:color-mix(in srgb,var(--ex-text,currentColor) 13%,transparent)}
+#mhBoardStart:empty,#mhBoardStart:not([data-active]){display:none}
+#mhBoardStart[data-active]{position:fixed;inset:0;z-index:1200;overflow:hidden;background:var(--bg);font-family:var(--font-ui);color:var(--pencil)}
+#mhBoardStart>.bl-btn{position:absolute;top:10px;left:12px}
+#mhBoardStart .mh-skel{max-height:100%}
+.mh-list .mh-content{display:flex}
+.mh-list .bl-main{gap:16px}
+.mh-list .mh-heading{width:min(43%,310px);margin:7px 0}
+.mh-list .mh-field{width:min(70%,490px)}
+.mh-list .mh-field+.mh-field{width:85%}
+.mh-board-card{background:var(--glass);border-radius:18px;overflow:hidden}
+.mh-board-card>div:first-child{height:110px;background:var(--mh-soft)}
+.mh-board-card .mh-stack{padding:13px;gap:8px}
+.mh-board-card:nth-child(even) .mh-bar:first-child{width:83%}
+.mh-canvas .mh-content{display:grid;place-items:center;min-height:100dvh;background:var(--paper,var(--bg))}
+.mh-canvas .mh-canvas-top{position:absolute;inset:0 0 auto;display:flex;align-items:center;justify-content:space-between;background:var(--glass-strong);padding:16px}
+.mh-canvas .mh-canvas-top .mh-bar{width:10%;max-width:85px;visibility:hidden}
+.mh-canvas .mh-canvas-top .mh-heading{width:32%;height:16px;max-width:256px}
+.mh-canvas-side,.mh-canvas .mh-tools{position:absolute;background:var(--glass-strong);border-radius:16px;box-shadow:var(--shadow)}
+.mh-canvas-side{left:10px;top:78px;width:40px;height:min(46vh,280px);background-image:radial-gradient(circle,var(--mh-fill) 0 8px,transparent 9px);background-size:40px 40px}
+.mh-canvas-label{padding:12px 18px;font:600 14px var(--font-ui);border-radius:14px;background:var(--glass-strong)}
+.mh-canvas .mh-tools{bottom:14px;left:50%;transform:translateX(-50%);padding:4px;width:min(296px,92vw)}
+.mh-canvas.mh-skel::after{content:none!important}
+.mh-deck .mh-content{background:var(--bg)}
+.mh-slide-list{position:absolute;left:2%;top:20%;width:15%}
+.mh-slide-list>div,.mh-slide{aspect-ratio:16/9;border-radius:10px;background:var(--mh-surface);margin:8px 0}
+.mh-slide{width:min(74vw,105vh);margin-left:17%;display:grid;place-items:center}
+.mh-slide .mh-sheet{width:80%;--mh-height:min(28vw,185px)}
+@media(max-width:640px){.mh-board-card:nth-child(n+7){display:none}}
+#mhBoardInitial:not(:empty){position:fixed;inset:0;z-index:470;overflow:hidden;background:var(--bg);color:var(--pencil);font-family:var(--font-ui)}
+#mhBoardInitial .mh-list{max-height:100dvh}
+#mhBoardInitial:has(.mh-board)~#screenList{visibility:hidden}
+.mh-board .mh-content{
+  --mh-rule:color-mix(in srgb,var(--pencil) 8%,transparent);
+  --mh-cell:24px;
+  background-color:var(--board-sheet,var(--paper));
+  background-image:linear-gradient(var(--mh-rule) 1px,transparent 1px),linear-gradient(90deg,var(--mh-rule) 1px,transparent 1px);
+  background-size:var(--mh-cell) var(--mh-cell)
+}
+[data-mh-grid="none"] .mh-board .mh-content{background-image:none}
+[data-mh-grid="big"] .mh-board .mh-content{--mh-cell:48px}
+[data-mh-grid="dots"] .mh-board .mh-content{background-image:radial-gradient(var(--mh-rule) 1.5px,transparent 2px)}
+[data-mh-grid="lines"] .mh-board .mh-content{background-image:linear-gradient(var(--mh-rule) 1px,transparent 1px)}
+#modelHost:not(:empty) ~ .mh-model,#viewport:has(#fallbackNote:not([hidden])) .mh-model{display:none}
+
+#mhTrainerStart .mh-skel{max-height:82vh}
+#mhTrainerStart{pointer-events:none}
+#scrLoading .mh-skel .mh-content{padding-block:12px}
+#mhTrainerStart .mh-sheet,.tc-wait{border-radius:16px}
+#expView .mh-boards .cb-top .mh-field{background:var(--mh-fill)}
+@media(min-width:921px){
+  #expView .mh-boards,#expView .mh-boards .mh-content{display:flex;flex-direction:column;flex:1;min-height:0}
+}
+.mh-boards .cb-scroll{min-height:0;overflow:hidden}
+/* Банк ждёт документ внутри своего окна. Размер iframe нужен тренажёру уже при запуске. */
+.mh-skel.mh-frame{display:none}
+iframe[data-mh-frame]{opacity:0;pointer-events:none}
+iframe[data-mh-frame]+.mh-skel.mh-frame{display:block;position:absolute;inset:0 auto auto 0;padding:24px 12px;max-height:100%}
+html[data-mh-opening] body>:not(#mhTrainerStart){visibility:hidden!important}
+#status.hidden .mh-skel{display:none}
+#bdCloudLoad.open.wait{overflow:hidden}
+#bdCloudLoad.open.wait::before{content:"";flex:none;width:36px;height:12px;border-radius:6px;background:color-mix(in srgb,currentColor 14%,transparent)}
+#mhBoardInitial .mh-list,.mh-canvas .mh-content{box-sizing:border-box}
+#mhBoardInitial:has(.mh-board)~.lg-menu{display:none}
+#mhBoardStart[data-active]~.lg-menu{visibility:hidden}
+:is(#wkTasks,#rvBody,.tm-cards)>:has(.mh-skel) ~ * .mh-skel::after,
+#wHost .parked .tc-wait::after{content:none!important}
+@media (update:slow){
+  .mh-skel::after,.ex-schedule-skeleton::after,.tc-wait::after{animation:none!important;content:none!important}
+}
+
+/* Те же поля, промежутки и переносы, что у доступных прототипов.
+   На номерах без готовых заданий остаётся размер обычной строки. */
+#protoList:has(+ #mhMoreProtos:not([hidden])){margin-bottom:0}
+#mhMoreProtos .mh-skel:not(.mh-lines){
+  display:grid;gap:var(--proto-gap,8px);padding-top:var(--proto-gap,8px);
+}
+#protoList:empty + #mhMoreProtos .mh-skel{padding-top:0}
+.mh-proto{
+  position:relative;height:var(--proto-height,44px);border-radius:14px;
+  background:color-mix(in srgb,var(--glass) 74%,var(--bg));box-shadow:inset 0 0 0 1px var(--glass-border);
+}
+.mh-proto i{
+  position:absolute;left:19px;top:var(--proto-title-y,22px);transform:translateY(-50%);
+  width:var(--proto-title-width,84px);height:12px;border-radius:6px;background:var(--mh-fill);
+}
+.mh-proto i+i{
+  left:var(--proto-text-x,119px);right:19px;top:var(--proto-text-y,12px);transform:none;
+  width:auto;height:var(--proto-text-height,20px);border-radius:0;
+  background:repeating-linear-gradient(transparent 0 5px,var(--mh-fill) 5px 15px,transparent 15px 20px);
+}
+.mh-proto:nth-of-type(4n+1) i+i{right:12%}
+.mh-proto:nth-of-type(4n+2) i+i{right:21%}
+.mh-proto:nth-of-type(4n+3) i+i{right:7%}
+.mh-proto:nth-of-type(4n+4) i+i{right:16%}

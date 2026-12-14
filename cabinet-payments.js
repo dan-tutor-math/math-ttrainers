@@ -1191,7 +1191,7 @@
 
   function render(){
     if (!host) return;
-    if (!st.data && !st.err) { host.innerHTML = '<div class="empty">Загружаем…</div>'; return; }
+    if (!st.data && !st.err) { host.innerHTML = window.MathhLoading?.markup('table') || '<div class="empty">Загружаем…</div>'; return; }
     if (st.err) { host.innerHTML = '<div class="empty">' + esc(st.err) + ' <button type="button" class="btn quiet small" id="payRetry">Повторить</button></div>'; host.querySelector('#payRetry').addEventListener('click', load); return; }
     const s = st.sid && st.students.find(x => String(x.id) === st.sid);
     if (st.sid && !s) { host.innerHTML = '<div class="empty">Ученик не найден. <a href="#/payments">← Оплаты</a></div>'; return; }

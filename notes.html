@@ -2,6 +2,7 @@
 <html lang="ru">
 <head>
 <meta charset="UTF-8">
+<link rel="stylesheet" href="mathh-loading.css">
 <script src="mathh-accent.js"></script>
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="icon" href="favicon.ico" sizes="any">
@@ -112,7 +113,7 @@ body.editing .ed{display:flex;}
   <div class="sl-top">
     <button class="btn quiet small" id="slNew" type="button">＋ Начать новую сессию</button>
   </div>
-  <div class="sl-list" id="slList"></div>
+  <div class="sl-list" id="slList"><div class="mh-skel mh-lines" role="status" aria-busy="true"><span class="mh-label">Загружаем конспекты…</span></div></div>
 </div>
 
 <div class="ed" id="edView">

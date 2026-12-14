@@ -481,7 +481,7 @@
     const body = list.closest('.lr-body');
     const scroll = body.scrollTop;
     list.classList.toggle('lr-numbers', tab === 'exam');
-    if (!topics && tab !== 'own') { list.textContent = 'Загружаем темы…'; return; }
+    if (!topics && tab !== 'own') { list.innerHTML = '<div class="mh-skel mh-lines mh-slow mh-compact" role="status" aria-busy="true"><span class="mh-label">Загружаем темы…</span></div>'; return; }
     const saved = new Set(scan(topicPrefix(report.owner)).map(topic => topic.id));
     const selected = new Set(report.topics.map(topic => topic.id));
     const q = normalize(query).replace(/^№\s*/, '');

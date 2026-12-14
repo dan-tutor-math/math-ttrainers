@@ -700,7 +700,7 @@
     document.documentElement.classList.add('bd-viewer');
     const wait = document.createElement('div');
     wait.id = 'bdViewerWait';
-    wait.innerHTML = '<div><b>Доска учителя</b><span id="bdViewerWaitText">Подключаемся…</span>'
+    wait.innerHTML = '<div><b>Доска учителя</b><div class="mh-skel mh-tools mh-stage" aria-hidden="true"></div><span id="bdViewerWaitText">Подключаемся…</span>'
       + '<span id="bdViewerWaitNote"></span><button type="button" id="bdViewerReload" hidden>Обновить страницу</button></div>';
     document.body.appendChild(wait);
     const waitText = wait.querySelector('#bdViewerWaitText');

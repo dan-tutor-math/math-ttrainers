@@ -64,7 +64,7 @@
   }
 
   async function loadUpdates(body, compact) {
-    body.textContent = 'Загружаем обновления…';
+    body.innerHTML = '<div class="mh-skel mh-lines" role="status" aria-busy="true"><span class="mh-label">Загружаем обновления…</span></div>';
     try {
       var response = await fetch('updates.json', { cache: 'no-store' });
       if (!response.ok) throw new Error('updates');

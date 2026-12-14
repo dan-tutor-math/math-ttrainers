@@ -2178,7 +2178,7 @@
     const k = panel.pick;
     let h = '<div class="sc-sp-pick-boards"><div class="label">Какую доску закрепить за учеником</div>';
     if (k.err) h += '<div class="hint">' + esc(k.err) + '</div>';
-    else if (!k.list) h += '<div class="hint">Загружаем доски…</div>';
+    else if (!k.list) h += '<div class="mh-skel mh-lines mh-compact mh-slow" role="status" aria-busy="true"><span class="mh-label">Загружаем доски…</span></div>';
     else if (!k.list.length) h += '<div class="hint">Досок пока нет — создайте их на странице «Доски».</div>';
     else h += k.list.map(b => '<button type="button" class="btn quiet small" data-pin-board="' + esc(b.id) + '"' + (k.busy ? ' disabled' : '') + '>' + esc(b.title) + '</button>').join('');
     return h + '<button type="button" class="btn quiet small" id="spPinX">Отмена</button></div>';
@@ -2630,7 +2630,7 @@
     const gw = host.querySelector('.sc-gwrap');
     const scroll = gw ? [gw.scrollLeft, gw.scrollTop] : null;
     let body;
-    if (loading) body = '<div class="empty">Загружаем…</div>';
+    if (loading) body = window.MathhLoading?.markup(st.view === 'list' ? 'table' : 'schedule') || '<div class="empty">Загружаем…</div>';
     else if (st.err) body = '<div class="empty">' + esc(st.err) + ' <button type="button" class="btn quiet small" id="scRetry">Повторить</button></div>';
     else if (st.mode !== 'week') body = TPL().paneHtml();
     else body = (st.view === 'grid' ? gridHtml() : listHtml()) + (INS() && !(st.view === 'list' && monthMode()) ? INS().weekBlocksHtml(st.week) : '');

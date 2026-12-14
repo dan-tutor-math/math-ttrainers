@@ -2,6 +2,7 @@
 <html lang="ru">
 <head>
 <meta charset="UTF-8">
+<link rel="stylesheet" href="mathh-loading.css">
 <script src="mathh-accent.js"></script>
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="icon" href="favicon.ico" sizes="any">
@@ -573,11 +574,13 @@ html[data-theme="dark"][data-subject="inf"] :is(.submode-tab.active,.check-btn,.
 #extraTaskBtn{margin-top:12px;}
 </style>
 <link rel="stylesheet" href="katex-0.18.5.css" id="katexCss">
-<script src="katex-0.18.5.js"></script>
+<link rel="preload" href="katex-0.18.5.js" as="script">
 <link rel="stylesheet" href="cabinet-nav.css">
 <script defer src="cabinet-nav.js"></script>
 </head>
 <body>
+<script>window.MathhBg?.opening?.("rows");</script>
+<script src="katex-0.18.5.js"></script>
 <div aria-hidden="true" style="position:absolute;width:0;height:0;overflow:hidden;opacity:0;pointer-events:none;top:0;left:0;">
 <span style="font-family:KaTeX_Main;font-weight:400;font-style:normal;">x</span><span style="font-family:KaTeX_Main;font-weight:700;font-style:normal;">x</span><span style="font-family:KaTeX_Main;font-weight:400;font-style:italic;">x</span><span style="font-family:KaTeX_Main;font-weight:700;font-style:italic;">x</span><span style="font-family:KaTeX_Math;font-weight:400;font-style:italic;">x</span><span style="font-family:KaTeX_Math;font-weight:700;font-style:italic;">x</span><span style="font-family:KaTeX_Size1;">x</span><span style="font-family:KaTeX_Size2;">x</span><span style="font-family:KaTeX_Size3;">x</span><span style="font-family:KaTeX_Size4;">x</span><span style="font-family:KaTeX_AMS;">x</span><span style="font-family:KaTeX_Caligraphic;font-weight:400;">x</span><span style="font-family:KaTeX_Caligraphic;font-weight:700;">x</span><span style="font-family:KaTeX_Fraktur;font-weight:400;">x</span><span style="font-family:KaTeX_Fraktur;font-weight:700;">x</span><span style="font-family:KaTeX_SansSerif;font-weight:400;font-style:normal;">x</span><span style="font-family:KaTeX_SansSerif;font-weight:700;font-style:normal;">x</span><span style="font-family:KaTeX_SansSerif;font-weight:400;font-style:italic;">x</span><span style="font-family:KaTeX_Script;">x</span><span style="font-family:KaTeX_Typewriter;">x</span>
 </div>
@@ -734,6 +737,7 @@ html[data-theme="dark"][data-subject="inf"] :is(.submode-tab.active,.check-btn,.
     <div style="text-align:right"><span id="tcBar" style="display:none;margin-bottom:6px"></span></div>
     <div class="group-title" id="pickerTitle"></div>
     <div class="modes" id="protoList"></div>
+    <div id="mhMoreProtos" hidden><div class="mh-skel mh-lines mh-slow mh-compact" role="status" aria-busy="true"><span class="mh-label">Загружаем задания…</span></div></div>
   </div>
 
   <div id="taskArea" style="display:none">
@@ -1729,6 +1733,7 @@ function renderPicker(){
   const t = task(S.n);
   // файл ФИПИ номера ещё в пути — пока рисуем то, что есть, и перерисуем,
   // когда он придёт (если к тому времени на экране всё ещё этот список)
+  document.getElementById('mhMoreProtos').hidden = !fipiPending(S.n);
   if (fipiPending(S.n)) {
     const n = S.n;
     ensureFipi(n, () => { if (S.n === n && S.screen === 'picker') renderPicker(); });

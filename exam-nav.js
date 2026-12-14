@@ -42,6 +42,45 @@
   if (window.__examNavLoaded) return;
   window.__examNavLoaded = true;
 
+  // В девяти банках один список. Повторяем размеры видимого образца,
+  // не создавая ложных заданий, доступных по Tab или в счётчиках.
+  const more = document.getElementById('mhMoreProtos');
+  const list = document.getElementById('protoList');
+  if (more && list) {
+    const skeleton = more.querySelector('.mh-skel');
+    const row = '<div class="mh-proto" aria-hidden="true"><i></i><i></i></div>';
+    const resize = new ResizeObserver(() => {
+      const sample = list.querySelector('.mode-card:last-child') || list.querySelector('.mode-card');
+      const title = sample?.querySelector('.mtitle');
+      const peek = sample?.querySelector('.mpeek');
+      if (more.hidden || !title || !peek || !sample.offsetWidth) return;
+      const card = sample.getBoundingClientRect();
+      const head = title.getBoundingClientRect();
+      const text = peek.getBoundingClientRect();
+      const gap = getComputedStyle(list).rowGap;
+      const style = skeleton.style;
+      style.setProperty('--proto-gap', gap);
+      style.setProperty('--proto-height', card.height + 'px');
+      style.setProperty('--proto-title-width', head.width + 'px');
+      style.setProperty('--proto-title-y', head.top - card.top + head.height / 2 + 'px');
+      style.setProperty('--proto-text-x', text.left - card.left + 'px');
+      style.setProperty('--proto-text-y', text.top - card.top + 'px');
+      style.setProperty('--proto-text-height', text.height + 'px');
+    });
+    function updatePending() {
+      resize.disconnect();
+      if (more.hidden) return;
+      if (!skeleton.querySelector('.mh-proto')) {
+        skeleton.classList.remove('mh-lines', 'mh-compact');
+        skeleton.insertAdjacentHTML('beforeend', row.repeat(4));
+      }
+      skeleton.removeAttribute('style');
+      resize.observe(list);
+    }
+    new MutationObserver(updatePending).observe(more, {attributes:true, attributeFilter:['hidden']});
+    updatePending();
+  }
+
   const params = new URLSearchParams(location.search);
   // Панели выбора для доски — полноценные тренажёры. Отличаем их от
   // карточек «+», снимков и живых заданий на холсте: там меню не нужно.
@@ -562,7 +601,7 @@
     jumpMenu.dataset.subject = subjectId;
     jumpMenu.hidden = false;
     jumpTrigger.setAttribute('aria-expanded', 'true');
-    jumpBody.replaceChildren(el('p', 'exam-jump-status', 'Загрузка списка…'));
+    jumpBody.innerHTML = '<div class="mh-skel mh-lines mh-slow" role="status" aria-busy="true"><span class="mh-label">Загрузка списка…</span></div>';
     positionJumpMenu();
     try {
       jumpCatalog = await loadCatalog();

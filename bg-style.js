@@ -108,14 +108,50 @@
   selectScript.src = new URL('mathh-select.js', document.currentScript.src).href;
   document.head.appendChild(selectScript);
   var settingsUrl = new URL('field-settings.js', document.currentScript.src).href;
+  // Тот же барьер готовности, что у кнопки темы. Не ставим заглушки в
+  // невидимые кадры для снимков и в уже открытый тренажёр при смене темы.
+  window.MathhBg.opening = function (kind) {
+    // В банке не ждём догрузки изображений, как только сам документ готов.
+    const frame = window.frameElement;
+    if (frame?.hasAttribute('data-mh-frame')) {
+      document.addEventListener('DOMContentLoaded', function () {
+        if (frame.contentDocument === document) delete frame.dataset.mhFrame;
+      }, {once:true});
+      return;
+    }
+    if (!standalone && (embedded || window.name === 'tsStageFrame' || window === window.top ||
+        frame?.matches('.live-frame,.bd-gen-frame'))) return;
+    if (!standalone) {
+      root.dataset.mhOpening = '';
+      document.addEventListener('DOMContentLoaded', function () {
+        document.getElementById('mhTrainerStart')?.remove();
+        delete root.dataset.mhOpening;
+        delete root.dataset.mhTask;
+      }, {once:true});
+    }
+    const start = document.createElement('div');
+    start.id = 'mhTrainerStart';
+    start.setAttribute('role','status');
+    start.setAttribute('aria-busy','true');
+    const line = '<span class="mh-bar"></span>';
+    const row = '<div class="mh-row">' + line + line + '</div>';
+    start.innerHTML = '<span class="mh-label">Загружаем задание…</span>' +
+      '<div class="mh-skel" aria-hidden="true"><div class="mh-heading"></div><div class="mh-field"></div>' +
+      (kind === 'sheet' ? '' : '<div class="mh-' + kind + '">' + row.repeat(kind === 'rows' ? 7 : 6) + '</div>') +
+      '<div class="mh-sheet"></div></div>';
+    if (kind === 'sheet') root.dataset.mhTask = '';
+    document.body.prepend(start);
+  };
   var params = new URLSearchParams(location.search);
   var embedded = ['card', 'bdgen', 'embed'].some(function (key) { return params.get(key) === '1'; });
   var standalone = window === window.top && window.name !== 'tsStageFrame' && !embedded &&
     window.MathhAppearance?.section === 'trainers' && !/\/boards-panel(?:\.html)?\/?$/.test(location.pathname);
   if (standalone) {
     // Разметка задания, навигация и прежняя кнопка темы появляются в HTML раньше настроек.
+    root.dataset.mhOpening = '';
+    if (params.get('t') || params.get('text') || params.get('id')) root.dataset.mhTask = '';
     var pending = document.createElement('style');
-    pending.textContent = 'html{background-color:var(--bg)}body{visibility:hidden!important;opacity:0!important}';
+    pending.textContent = 'html{background-color:var(--bg)}body>:not(#mhTrainerStart){visibility:hidden!important;opacity:0!important}';
     document.head.append(pending);
     var sheet = document.createElement('link');
     sheet.rel = 'stylesheet';
@@ -131,11 +167,17 @@
     document.head.append(settings);
     document.addEventListener('DOMContentLoaded', function () {
       // Даже при зависшем сервере ученик сможет открыть задание в локальном оформлении.
+      function reveal(){
+        document.getElementById('mhTrainerStart')?.remove();
+        delete root.dataset.mhOpening;
+        delete root.dataset.mhTask;
+      }
       var fallback = setTimeout(function () {
+        reveal();
         pending.textContent = '#themeToggle.theme-toggle:not(.field-settings-trigger){visibility:hidden}';
       }, 1500);
       Promise.all([styled, mounted.then(function () { return window.MathhThemeProfile?.firstAppearance; })])
-        .then(function () { clearTimeout(fallback); pending.remove(); });
+        .then(function () { clearTimeout(fallback); reveal(); pending.remove(); });
     }, {once:true});
     return;
   }

@@ -2,6 +2,8 @@
 <html lang="ru" data-bg-default="none">
 <head>
 <meta charset="UTF-8">
+<link rel="stylesheet" href="mathh-loading.css">
+<link rel="preload" href="mathh-loading.js" as="script">
 <script src="mathh-demo-content.js"></script>
 <script src="mathh-demo-session.js"></script>
 <style>
@@ -426,6 +428,8 @@ html[data-theme="dark"]{--cab-window:#232940;}
 <script defer src="cabinet-nav.js"></script>
 </head>
 <body>
+<script>window.MathhIcons?.ensure();</script>
+<script src="mathh-loading.js"></script>
 <div id="homeSceneBackdrop" aria-hidden="true"></div>
 <div id="homeSceneNotice" hidden><span role="status"></span><button type="button" hidden>Повторить</button></div>
 <div class="wrap">
@@ -478,7 +482,15 @@ html[data-theme="dark"]{--cab-window:#232940;}
       </div>
   </section>
 
-  <section id="scrLoading" class="empty">Загружаем…</section>
+  <section id="scrLoading"><div class="mh-skel mh-lines" role="status" aria-busy="true"><span class="mh-label">Загружаем кабинет…</span></div></section>
+  <script>window.MathhLoading?.show(document.getElementById("scrLoading"), (() => {
+    const view = location.hash.split('/')[1];
+    if (document.documentElement.hasAttribute('data-experimental-cabinet')) {
+      if (!view || view === 'today') return 'today';
+      if (view === 'boards' || view === 'students') return view;
+    }
+    return view === 'stats' ? 'stats' : (!view || view === 'schedule' ? 'schedule' : 'table');
+  })());</script>
 
   <section id="scrAuth" hidden>
     <div class="panel auth-card">
@@ -708,6 +720,9 @@ function loadSettings(){
 }
 
 function show(id){
+  // Скрытый начальный экран не должен оставлять второй каталог в DOM.
+  if (id !== 'scrLoading') $('scrLoading').replaceChildren();
+  else window.MathhLoading?.show($('scrLoading'), 'table');
   ['scrLoading', 'scrAuth', 'scrMain'].forEach(x => { $(x).hidden = x !== id; });
   $('tabs').hidden = id !== 'scrMain';
   themeBtn.hidden = id === 'scrMain';
@@ -865,7 +880,7 @@ function toggleStudentWindow(id, motion, source){
   el.setAttribute('aria-label', 'Карточка ученика');
   el.innerHTML = '<div class="cab-float-bar" data-cab-drag><strong>Карточка ученика</strong>' +
     '<button type="button" class="btn quiet small" data-cab-close aria-label="Закрыть карточку">×</button></div>' +
-    '<div class="panel cab-window-scroll"><div class="empty">Загружаем…</div></div>';
+    '<div class="panel cab-window-scroll"><div class="mh-skel mh-sheet mh-slow" role="status" aria-busy="true"><span class="mh-label">Загружаем карточку…</span></div></div>';
   const title = el.querySelector('strong');
   const link = fromList ? studentLink(id) : null;
   title.textContent = source?.name || link?.closest('tr')?.querySelector('.cs-nm input')?.value ||
@@ -998,7 +1013,7 @@ async function renderList(){ await CabinetStudents.show($('stuHost')); }
 /* ── ученики: карточка ── */
 async function openCard(id, card, current){
   const { box } = card;
-  box.innerHTML = '<div class="empty">Загружаем…</div>';
+  box.innerHTML = '<div class="mh-skel mh-sheet mh-slow" role="status" aria-busy="true"><span class="mh-label">Загружаем карточку…</span></div>';
   let s, boards = [];
   try {
     s = await C.getStudent(id);

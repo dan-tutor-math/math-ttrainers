@@ -2,6 +2,7 @@
 <html lang="ru">
 <head>
 <meta charset="UTF-8">
+<link rel="stylesheet" href="mathh-loading.css">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Проверка шрифта холста</title>
 <!-- Служебная страница (промпт «сопряжение панели»): на iPhone задание,
@@ -31,7 +32,7 @@ button{font:inherit;font-size:14px;padding:8px 12px;margin:8px 8px 0 0;border-ra
 <body>
 <h1>Шрифт холста на этом устройстве</h1>
 <div class="ua" id="ua"></div>
-<div id="out"></div>
+<div id="out"><div class="mh-skel mh-lines" role="status" aria-busy="true"><span class="mh-label">Загружаем шрифты…</span></div></div>
 <table id="tbl"></table>
 <button id="staticBtn">Включить Onest по весам (onest-static.css)</button>
 <script>
@@ -58,9 +59,10 @@ button{font:inherit;font-size:14px;padding:8px 12px;margin:8px 8px 0 0;border-ra
   }
   async function run(note){
     const out = document.getElementById('out'), tbl = document.getElementById('tbl');
-    out.innerHTML = ''; tbl.innerHTML = '<tr><th>' + (note || 'onest.css') + '</th><th>вёрстка</th><th>холст Onest</th><th>холст запасной</th><th>вывод</th></tr>';
+    out.innerHTML = '<div class="mh-skel mh-lines" role="status" aria-busy="true"><span class="mh-label">Загружаем шрифты…</span></div>'; tbl.innerHTML = '<tr><th>' + (note || 'onest.css') + '</th><th>вёрстка</th><th>холст Onest</th><th>холст запасной</th><th>вывод</th></tr>';
     await Promise.all(WEIGHTS.map(w => document.fonts.load(w + ' ' + PX + 'px Onest', TEXTS.join(' '))));
     await document.fonts.ready;
+    out.querySelector('.mh-skel')?.remove();
     const FAM = "Onest, -apple-system, sans-serif";
     TEXTS.forEach(t => WEIGHTS.forEach(w => {
       const d = domWidth(t, w, FAM), co = canvasWidth(t, w, FAM), cf = canvasWidth(t, w, '-apple-system, sans-serif');

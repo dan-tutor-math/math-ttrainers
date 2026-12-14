@@ -2,6 +2,7 @@
 <html lang="ru">
 <head>
 <meta charset="UTF-8">
+<link rel="stylesheet" href="mathh-loading.css">
 <script src="mathh-demo-session.js"></script>
 <script src="mathh-accent.js"></script>
 <script src="field-settings.js" data-icon-choices data-accent-choices defer></script>
@@ -98,11 +99,11 @@
 /* пока кадр живого задания грузится — место под него, а не картинка: снимок
    свёрстан иначе, чем кадр, и его подмена кадром дёргала вид и высоту */
 .tc-wait{display:flex;align-items:center;justify-content:center;color:var(--muted-2);font-size:15px;}
-.tc-wait::after{content:'Загружаю задание…';animation:tcWait 1.2s ease-in-out infinite alternate;}
+.tc-wait{overflow:hidden;--mh-height:150px;}
 .tc-card{--card-muted:var(--muted-2);}
 .tc-card.tc-wait{width:100%;}
 .tc-err{padding:24px 12px;text-align:center;color:var(--muted-2);font-size:15px;display:flex;flex-direction:column;gap:10px;align-items:center;}
-@keyframes tcWait{from{opacity:.35}to{opacity:1}}
+
 /* «По одному»: уже открытые задания не пересоздаются, а прячутся — кадр
    тренажёра в них живёт (перенос iframe в другое место DOM перезагрузил бы
    его). Не display:none: следующее задание грузится заранее, а тренажёру
@@ -225,7 +226,7 @@
   <h1 id="wTitle">Работа</h1>
   <div class="sub" id="wSub"></div>
 
-  <section id="scrLoading">Загружаем работу…</section>
+  <section id="scrLoading"><div class="mh-skel mh-sheet" role="status" aria-busy="true"><span class="mh-label">Загружаем работу…</span></div></section>
 
   <section id="scrError" hidden><div class="err" id="errText"></div><div id="errHint"></div></section>
 
@@ -831,6 +832,7 @@ function renderCard(v){
     // живое задание показывается только живым: пока кадр грузится — место
     // под него (высота — по снимку), картинка — только если кадр не открылся
     const box = el('div', 'tc-box tc-wait');
+    box.setAttribute("aria-busy", "true");
     wrap.appendChild(box);
     v.box = box; v.W = W; v.H = H; v.snapH = H;
     return;
@@ -1084,6 +1086,7 @@ function renderFipiCard(v){
   v.cardEl = null; v.cstate = 'loading';
   const tok = v.ctok = (v.ctok || 0) + 1;
   const box = el('div', 'tc-box tc-card tc-wait');
+  box.setAttribute('aria-busy','true');
   v.wrap.appendChild(box);
   v.box = box; v.W = CARD_MIN; v.H = CARD_PH;
   const done = c => { if (v.ctok === tok && v.box === box) cardFill(v, c); };
@@ -1091,7 +1094,7 @@ function renderFipiCard(v){
     if (v.ctok !== tok || v.box !== box) return;
     console.warn('[работа] карточка не открылась', e);
     v.cstate = 'failed';
-    box.classList.remove('tc-wait');
+    box.removeAttribute('aria-busy'); box.classList.remove('tc-wait');
     const msg = el('div', 'tc-err', '<div>Не удалось загрузить задание.</div>');
     const retry = el('button', 'btn quiet small', 'Повторить');
     retry.type = 'button';
@@ -1121,7 +1124,7 @@ function renderFipiCard(v){
 function cardFill(v, c){
   const box = v.box;
   v.cstate = 'ready';
-  box.classList.remove('tc-wait');
+  box.removeAttribute('aria-busy'); box.classList.remove('tc-wait');
   box.innerHTML = '';
   const root = CardRender.render(c, { base: 'cards/' });
   box.appendChild(root);

@@ -430,7 +430,7 @@ function canUseExperimentalCabinet(account){
   }
   function recentMaterials(){
     const heading=sectionHead('Недавно открыты','#/materials','Все материалы');
-    if(model.recentPending)return heading+empty('Загружаем недавние доски…');
+    if(model.recentPending)return heading+'<div class="mh-skel mh-lines mh-compact mh-slow" role="status" aria-busy="true"><span class="mh-label">Загружаем недавние доски…</span></div>';
     if(model.recentFailed)return heading+empty('Не удалось загрузить недавние доски.');
     const items=recentIds().map(id=>model.boards.find(b=>b.id===id)).filter(Boolean).slice(0,2);
     return heading+(items.length?'<div class="ex-recent">'+items.map(b=>'<a href="'+esc(href(b.id))+'"><i>'+icon('boards')+'</i><span>'+esc(b.title)+'<small>Доска урока</small></span></a>').join('')+'</div>':empty('Здесь появятся доски, которые вы открыли из кабинета.'));
@@ -543,7 +543,7 @@ function canUseExperimentalCabinet(account){
     if (!s){aside.replaceChildren(); return;}
     const cardUrl='#/students/'+encodeURIComponent(s.id);
     const summary = '<h2><a class="ex-profile-link" href="'+cardUrl+'" title="Полная карточка">'+esc(s.name)+'</a></h2><p>'+esc([grade(s),model.exams[s.exam]].filter(Boolean).join(' · '))+'</p>';
-    aside.innerHTML = tile(summary+empty('Загружаем карточку…'));
+    aside.innerHTML = tile(summary+'<div class="mh-skel mh-lines mh-slow" role="status" aria-busy="true"><span class="mh-label">Загружаем карточку…</span></div>');
     try {
       const account = await cached('account:'+s.id,()=>P.loadStudent(s)).catch(()=>null);
       const lessons = account ? account.parts.map(part=>part.l) : await cached('history:'+s.id,()=>SC.listForStudent(s.id));
@@ -935,7 +935,7 @@ function canUseExperimentalCabinet(account){
     const mode=view==='schedule'?scheduleMode(owner,day):'week';
     if(view==='schedule') scheduleFrame(mon,day,mode,true);
     const waiting=view==='schedule'?null:setTimeout(()=>{
-      if(version===generation) host.innerHTML=title(view,day)+empty('Загружаем…');
+      if(version===generation) host.innerHTML=title(view,day)+(window.MathhLoading?.markup(view) || empty('Загружаем…'));
     },120);
     try {
       const currentMon=Schedule.mondayOf(P.today()), sharedEnd=P.addDays(mon,mon===currentMon?13:6);

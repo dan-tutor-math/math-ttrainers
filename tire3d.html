@@ -2,6 +2,7 @@
 <html lang="ru" data-bg-default="none">
 <head>
 <meta charset="utf-8">
+<link rel="stylesheet" href="mathh-loading.css">
 <script src="mathh-accent.js"></script>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#EEF1F7">
@@ -47,6 +48,7 @@
     <section class="model-column" aria-label="Модель и объяснение">
       <div class="viewport" id="viewport">
         <div id="modelHost" aria-label="Шина в трёх измерениях. Вращайте перетаскиванием, приближайте колёсиком или двумя пальцами."></div>
+        <div class="mh-skel mh-model" role="status" aria-label="Загружаем модель…"></div>
         <svg id="dimensions"></svg>
         <div class="view-toolbar"><div class="style-switch" role="group" aria-label="Материал"><button data-style="real">Реалистичная</button><button data-style="glass">Стекло</button></div><label class="cut-switch"><input type="checkbox" id="cutToggle"> Разрез</label></div>
         <div class="view-hint" id="viewHint">Поверните шину · приблизьте колёсиком или щипком</div>

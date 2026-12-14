@@ -2,6 +2,7 @@
 <html lang="ru" data-bg-default="none">
 <head>
 <meta charset="utf-8">
+<link rel="stylesheet" href="mathh-loading.css">
 <script src="mathh-accent.js"></script>
 <script src="field-settings.js" data-icon-choices data-accent-choices defer></script>
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -60,7 +61,7 @@ body{margin:0;background:var(--bg);color:var(--pencil);font-family:'Onest',-appl
   <button id="sampleBtn">Скачать образец</button>
   <button class="theme" id="themeToggle" data-field-settings-trigger title="Светлая/тёмная тема" aria-label="Переключить тему">🌙</button>
 </div>
-<div class="wrap"><article class="doc" id="doc">Загружаем гайд…</article></div>
+<div class="wrap"><article class="doc" id="doc"><div class="mh-skel mh-lines" role="status" aria-busy="true"><span class="mh-label">Загружаем гайд…</span></div></article></div>
 <div class="toast" id="toast"></div>
 <script>
 let MD = '';

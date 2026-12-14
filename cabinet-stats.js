@@ -557,7 +557,7 @@
 
   function render(){
     if (!host) return;
-    if (!st.data && !st.err) { host.innerHTML = '<div class="empty">Загружаем…</div>'; return; }
+    if (!st.data && !st.err) { host.innerHTML = window.MathhLoading?.markup('stats') || '<div class="empty">Загружаем…</div>'; return; }
     if (st.err) { host.innerHTML = '<div class="empty">' + esc(st.err) + ' <button type="button" class="btn quiet small" id="stRetry">Повторить</button></div>'; host.querySelector('#stRetry').addEventListener('click', load); return; }
     // поле с фокусом (название группы, калькулятор) перерисовка не должна выбивать
     const a = document.activeElement, keep = a && host.contains(a) && a.matches('input.field') ? { sel: a.dataset.sc ? '[data-sc="' + a.dataset.sc + '"]' : a.id ? '#' + a.id : null } : null;
@@ -583,7 +583,7 @@
     so.sid = String(sid); so.per = 'month'; so.off = 0;
     const el = document.createElement('div');
     el.className = 'sc-modal';
-    el.innerHTML = '<div class="sc-sheet panel cst-sheet" role="dialog" aria-modal="true" aria-label="Статистика по ученику"><div class="empty">Загружаем…</div></div>';
+    el.innerHTML = '<div class="sc-sheet panel cst-sheet" role="dialog" aria-modal="true" aria-label="Статистика по ученику"><div class="mh-skel mh-lines mh-slow" role="status" aria-busy="true"><span class="mh-label">Загружаем статистику…</span></div></div>';
     el.addEventListener('pointerdown', e => { if (e.target === el) closeStudent(); });
     document.body.appendChild(el);
     so.el = el;

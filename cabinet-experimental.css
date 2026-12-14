@@ -6,7 +6,14 @@ html[data-experimental-cabinet] body{
   --ex-size:clamp(310px,calc(100dvh - 188px),740px);
 }
 html[data-experimental-cabinet] .wrap{width:min(1360px,100%);margin:auto}
-[data-experimental-cabinet] .ex-signed .cab-head{display:none}
+[data-experimental-cabinet] .ex-signed .cab-head,
+[data-experimental-cabinet] .wrap:has(> #scrLoading:not([hidden])) > .cab-head{display:none}
+/* До декодирования фото и при ошибке его загрузки светлым подписям
+   прозрачного стекла нужна контрастная подложка. */
+html[data-experimental-cabinet][data-home-landscape]:is([data-colorless-glass],[data-clear-glass]) #homeSceneBackdrop:empty{
+  display:block;position:fixed;inset:0;z-index:-1;pointer-events:none;
+  background:linear-gradient(145deg,#517586,#283f4c 75%);
+}
 [data-experimental-cabinet] [hidden]{display:none!important}
 .ex-head,.ex-bar,.ex-bar nav,.ex-tools,.ex-week,.ex-day header,.ex-dialog header,.ex-title{display:flex;align-items:center;gap:8px}
 .ex-head{justify-content:space-between;margin-bottom:clamp(16px,2.4vh,30px);gap:14px}
@@ -258,8 +265,6 @@ html[data-experimental-cabinet][data-theme="light"] {
 .ex-schedule-list>.ex-schedule-skeleton span{height:48px;width:100%;border-radius:10px}
 @media(prefers-reduced-motion:no-preference){
   .ex-dayrail::before{transition:transform 240ms cubic-bezier(.22,.75,.3,1)}
-  .ex-schedule-skeleton span{animation:ex-schedule-pulse 1.15s ease-in-out infinite alternate}
-  @keyframes ex-schedule-pulse{from{opacity:.55}to{opacity:1}}
 }
 @media(max-width:740px){[data-schedule-aside][aria-busy]{display:none}}
 /* Высоту списка задаёт место между шапкой и кнопкой пейзажа. */

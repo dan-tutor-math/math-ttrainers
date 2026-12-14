@@ -164,7 +164,7 @@
         <div class="rl-actions"></div>
         <input class="rl-input" type="search" aria-label="Поиск по названию" placeholder="Поиск по названию">
         <p class="rl-status" role="status"></p>
-        <div class="rl-list">Загружаю материалы…</div>
+        <div class="rl-list"><div class="mh-skel mh-lines mh-slow" role="status" aria-busy="true"><span class="mh-label">Загружаю материалы…</span></div></div>
       </section>
       <section class="rl-preview" aria-label="Просмотр материала"></section>`;
     const find = selector => body.querySelector(selector);

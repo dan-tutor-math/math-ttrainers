@@ -2,6 +2,8 @@
 <html lang="ru" data-bg-default="none">
 <head>
 <meta charset="UTF-8">
+<link rel="stylesheet" href="mathh-loading.css">
+<link rel="preload" href="mathh-loading.js" as="script">
 <script src="mathh-demo-session.js"></script>
 <style>
 html[data-mathh-demo] :is(#blSnapshots,#blRebuild,#blImportBoard,#blPanelLink,#bdTrainersLinkBtn){display:none!important;}
@@ -20,6 +22,7 @@ if (window === window.top && !new URLSearchParams(location.search).has('s') &&
     const localAppearance = new Promise(done => { timer = setTimeout(done, 1500); });
     await Promise.all([window.boardsBootReady, Promise.race([window.MathhThemeProfile?.firstAppearance, localAppearance])]);
     clearTimeout(timer);
+    document.getElementById('mhBoardInitial')?.remove();
     delete root.dataset.openingBoardList;
   }, {once:true});
 }
@@ -124,7 +127,7 @@ input,textarea{-webkit-user-select:text; -moz-user-select:text; user-select:text
 html:not(.bd-workspace)[data-bg="none"] body{background-image:none!important;}
 html:not(.bd-workspace)[data-bg="none"] .lg-ambient{display:none;}
 #screenList{display:flex;min-height:100vh;}
-html[data-opening-board-list] body > :not(#authGate){visibility:hidden!important;}
+html[data-opening-board-list] body > :not(#authGate,#mhBoardStart,#mhBoardInitial){visibility:hidden!important;}
 /* Пока проверяется сохранённый вход, оставляем фон раздела. Если нужно войти
    или восстановить связь, форма и кнопки показываются сразу. */
 html[data-opening-board-list] #authGate:has(#agLoading:not([hidden])){background:transparent;}
@@ -1311,11 +1314,28 @@ html.deck-lesson .deck-mode-btn#deckModeLesson[aria-pressed="true"]{color:var(--
 .bl-conflict-btns button{font-family:var(--font-ui);font-weight:600;font-size:14px;padding:9px 20px;
   border:none;border-radius:12px;background:var(--ink);color:#fff;cursor:pointer;}
 </style>
-<script src="katex-0.18.5.js"></script>
+<link rel="preload" href="katex-0.18.5.js" as="script">
 <link rel="stylesheet" href="cabinet-nav.css">
 <script defer src="cabinet-nav.js"></script>
 </head>
 <body>
+<div id="mhBoardInitial"></div>
+<div id="mhBoardStart"></div>
+<script src="mathh-loading.js"></script>
+<script>
+  // Отдельная поверхность не открывает список и имена до проверки входа.
+  if (!new URLSearchParams(location.search).has('s')) {
+    const initial = document.getElementById('mhBoardInitial');
+    const direct = new URLSearchParams(location.hash.slice(1)).has('board');
+    window.MathhLoading?.show(initial, direct ? 'board' : 'list');
+    document.addEventListener('DOMContentLoaded', () => {
+      if (!document.documentElement.hasAttribute('data-opening-board-list')) {
+        Promise.resolve(window.boardsBootReady).then(() => initial.remove());
+      }
+    }, {once:true});
+  }
+</script>
+<script src="katex-0.18.5.js"></script>
 <div aria-hidden="true" style="position:absolute;width:0;height:0;overflow:hidden;opacity:0;pointer-events:none;top:0;left:0;">
 <span style="font-family:KaTeX_Main;font-weight:400;font-style:normal;">x</span><span style="font-family:KaTeX_Main;font-weight:700;font-style:normal;">x</span><span style="font-family:KaTeX_Main;font-weight:400;font-style:italic;">x</span><span style="font-family:KaTeX_Main;font-weight:700;font-style:italic;">x</span><span style="font-family:KaTeX_Math;font-weight:400;font-style:italic;">x</span><span style="font-family:KaTeX_Math;font-weight:700;font-style:italic;">x</span><span style="font-family:KaTeX_Size1;">x</span><span style="font-family:KaTeX_Size2;">x</span><span style="font-family:KaTeX_Size3;">x</span><span style="font-family:KaTeX_Size4;">x</span><span style="font-family:KaTeX_AMS;">x</span><span style="font-family:KaTeX_Caligraphic;font-weight:400;">x</span><span style="font-family:KaTeX_Caligraphic;font-weight:700;">x</span><span style="font-family:KaTeX_Fraktur;font-weight:400;">x</span><span style="font-family:KaTeX_Fraktur;font-weight:700;">x</span><span style="font-family:KaTeX_SansSerif;font-weight:400;font-style:normal;">x</span><span style="font-family:KaTeX_SansSerif;font-weight:700;font-style:normal;">x</span><span style="font-family:KaTeX_SansSerif;font-weight:400;font-style:italic;">x</span><span style="font-family:KaTeX_Script;">x</span><span style="font-family:KaTeX_Typewriter;">x</span>
 </div>
@@ -2028,7 +2048,7 @@ function resolveBasketTexInHtml(html){
       <button type="button" class="bd-tire-add" id="bdAddTire3D">3D-модель шины</button>
     </div>
     <div class="bd-trainers-frame-wrap" id="bdTrainersFrameWrap">
-      <iframe class="bd-trainers-iframe" id="bdTrainersIframe"></iframe>
+      <iframe class="bd-trainers-iframe" id="bdTrainersIframe"></iframe><div class="mh-skel mh-sheet mh-frame mh-slow" role="status" aria-busy="true"><span class="mh-label">Открываем тренажёр…</span></div>
       <div class="bd-trainers-actions" id="bdTrainersActions">
         <button class="bd-trainers-add" id="bdTrainersAddBtn">📥 Добавить<span class="bd-btn-long"> на доску</span></button>
         <button class="bd-trainers-refresh" id="bdTrainersRefreshBtn" title="Обновить пример — то же, что ⟳ в самом тренажёре"><span class="bd-rf-ic">⟳</span><span>Обновить<span class="bd-btn-long"> пример</span></span></button>

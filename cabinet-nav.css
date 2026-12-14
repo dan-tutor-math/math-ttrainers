@@ -1,3 +1,20 @@
+/* Разметка доступна до отложенной навигации. Показываем ту же дверь,
+   сохраняя текст ссылки как доступное имя до установки aria-label. */
+a:is([data-workspace-home],[data-board-home],[data-cabinet-after][href="index.html"]):not(.workspace-home):not([hidden]) {
+  font-size: 0 !important;
+  line-height: 0;
+  white-space: nowrap;
+}
+a:is([data-workspace-home],[data-board-home],[data-cabinet-after][href="index.html"]):not(.workspace-home)::before {
+  content: "";
+  flex: none;
+  width: 18px;
+  height: 18px;
+  background: currentColor;
+  -webkit-mask: url("workspace-home.svg") center/contain no-repeat;
+  mask: url("workspace-home.svg") center/contain no-repeat;
+}
+a:is([data-workspace-home],[data-board-home],[data-cabinet-after][href="index.html"]):not(.workspace-home):not([hidden]),
 a.workspace-home:not([hidden]), a.cabinet-link {
   box-sizing: border-box;
   display: inline-flex;

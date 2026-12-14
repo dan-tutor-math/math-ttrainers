@@ -166,7 +166,7 @@
     });
 
     // копия журнала могла устареть (вкладку держали открытой) — обновляем с сервера
-    box.innerHTML = '<div class="slot"><b>Память заданий</b>Загружаем…</div>';
+    box.innerHTML = '<div class="slot"><b>Память заданий</b><div class="mh-skel mh-lines mh-compact mh-slow" role="status" aria-busy="true"><span class="mh-label">Загружаем…</span></div></div>';
     SM.loadLog(sid).then(() => { render(); }, e => { loadErr = 'Журнал не загрузился: ' + (e && e.message || e); render(); });
     off = SM.onChange(() => { if (!pending) render(); });
     return function(){ dead = true; if (off) off(); };
@@ -229,7 +229,7 @@
       h += '</div>';
       if (open.has(l.id)) {
         h += '<div class="les-body">' + (logErr ? '<div class="hint">' + esc(logErr) + '</div>'
-          : !log ? '<div class="hint">Загружаем…</div>'
+          : !log ? '<div class="mh-skel mh-lines mh-compact mh-slow" role="status" aria-busy="true"><span class="mh-label">Загружаем…</span></div>'
           : rows.length ? rows.map(logLine).join('') : '<div class="hint">На этом занятии ничего не записано — сессия из занятия не начиналась.</div>') + '</div>';
       }
       return h + '</div>';
@@ -238,7 +238,7 @@
       if (dead) return;
       let h = '<div class="memory"><div class="mhead"><b>Занятия</b></div>';
       if (err) h += '<div class="hint">' + esc(err) + '</div>';
-      else if (!lessons) h += '<div class="hint">Загружаем…</div>';
+      else if (!lessons) h += '<div class="mh-skel mh-lines mh-compact mh-slow" role="status" aria-busy="true"><span class="mh-label">Загружаем…</span></div>';
       else if (!lessons.length) h += '<div class="hint">Занятий с этим учеником в расписании пока нет.</div>';
       else {
         const now = new Date();

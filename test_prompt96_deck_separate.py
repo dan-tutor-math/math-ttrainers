@@ -180,9 +180,10 @@ def run_single(browser):
     page.wait_for_timeout(200)
     gap = page.evaluate("""() => new Promise(resolve => {
       const orig = window.openBoardReady;
-      window.openBoardReady = (b, id) => {
+      // Номер запроса нужен проверке, что открытие ещё актуально.
+      window.openBoardReady = (...args) => {
         window.openBoardReady = orig;
-        orig(b, id);
+        orig(...args);
         const was = viewReady;
         deckGo(0);
         resolve(was);

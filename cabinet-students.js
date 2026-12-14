@@ -474,7 +474,12 @@
   }
 
   function init(opts){ ctx = opts; }
-  function show(box){ host = box; if (st.list.length) render(); return load(); }
+  function show(box){
+    host = box;
+    if (st.list.length) render();
+    else window.MathhLoading?.show(host, 'table');
+    return load();
+  }
   // настройки пришли с сервера (сортировки, группы, способ «в месяц»)
   function repaint(){ if (host && host.isConnected && !host.closest('[hidden]') && !st.edit && !(document.activeElement && host.contains(document.activeElement))) render(); }
   window.CabinetStudents = { init, show, repaint, _st: st };

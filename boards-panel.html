@@ -2,6 +2,7 @@
 <html lang="ru">
 <head>
 <meta charset="UTF-8">
+<link rel="stylesheet" href="mathh-loading.css">
 <script src="mathh-accent.js"></script>
 <script src="mathh-linked-theme.js"></script>
 <!-- Щипок (pinch-zoom) не запрещаем: на телефоне задание удобно рассмотреть
@@ -152,7 +153,7 @@ body.bp-desktop .bp-frame-resize{display:block;}
         <input type="text" class="bd-trainers-search" id="bpSearch" aria-label="Поиск по всем предметам" placeholder="Поиск по всем предметам">
         <button class="bp-btn" id="bpBuild" hidden>Собрать вариант</button>
       </div>
-      <div class="bd-trainers-groups" id="bpGroups"></div>
+      <div class="bd-trainers-groups" id="bpGroups"><div class="mh-skel mh-lines" role="status" aria-busy="true"><span class="mh-label">Загружаем банк заданий…</span></div></div>
       <div class="bp-bank-links">
         <button class="bp-link" id="bpSwitch" style="display:none">Другая доска…</button>
         <button class="bp-link" id="bpUnpair" style="display:none">Отключить это устройство от доски</button>
@@ -160,7 +161,7 @@ body.bp-desktop .bp-frame-resize{display:block;}
     </div>
 
     <div class="bp-frame-wrap" id="bpFrameWrap">
-      <div class="bp-stage" id="bpStage"><iframe class="bp-iframe" id="bpIframe"></iframe><div class="bp-frame-resize" id="bpFrameResize" title="Потяните — ширина тренажёра и задания. Двойной щелчок — во всю ширину"></div></div>
+      <div class="bp-stage" id="bpStage"><iframe class="bp-iframe" id="bpIframe"></iframe><div class="mh-skel mh-sheet mh-frame mh-slow" role="status" aria-busy="true"><span class="mh-label">Открываем тренажёр…</span></div><div class="bp-frame-resize" id="bpFrameResize" title="Потяните — ширина тренажёра и задания. Двойной щелчок — во всю ширину"></div></div>
       <div class="bp-actions">
         <div class="bp-mem" id="bpMem" style="display:none"></div>
         <button class="bp-btn" id="bpAddBtn">📥 Добавить<span class="bp-long"> на доску</span></button>
@@ -425,6 +426,7 @@ body.bp-desktop .bp-frame-resize{display:block;}
     client.watchBank(TaskKey.canonPage(href));
     $('bpTitle').textContent = name;
     document.body.classList.add('bp-in-frame');
+    iframe.dataset.mhFrame = '';
     iframe.src = href;
     fitFrame();
   }
@@ -433,6 +435,7 @@ body.bp-desktop .bp-frame-resize{display:block;}
     client.watchBank(null);
     $('bpTitle').textContent = 'Банк заданий';
     document.body.classList.remove('bp-in-frame');
+    delete iframe.dataset.mhFrame;
     iframe.src = 'about:blank';
   }
   $('bpBack').addEventListener('click', closeTrainer);
@@ -509,6 +512,7 @@ body.bp-desktop .bp-frame-resize{display:block;}
     return true;
   }
   iframe.addEventListener('load', () => {
+    delete iframe.dataset.mhFrame;
     if (!openId) return;
     let loc = null, doc = null;
     try { loc = iframe.contentWindow.location; doc = iframe.contentDocument; } catch (e) {}

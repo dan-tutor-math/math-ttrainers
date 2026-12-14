@@ -2,6 +2,7 @@
 <html lang="ru" data-home-photo-glass>
 <head>
 <meta charset="UTF-8">
+<link rel="stylesheet" href="mathh-loading.css">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="icon" href="favicon.ico" sizes="any">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -661,7 +662,7 @@ body .lg-side{
 </style>
 <link rel="stylesheet" href="home-landscape.css?v=10">
 <link rel="stylesheet" href="katex-0.18.5.css" id="katexCss">
-<script src="katex-0.18.5.js"></script>
+<link rel="preload" href="katex-0.18.5.js" as="script">
 </head>
 <body>
 <div id="homeSceneBackdrop" aria-hidden="true"></div>
@@ -787,7 +788,7 @@ body .lg-side{
   );
 })();</script>
 <main class="wrap catalog-centered" aria-label="Банк заданий">
-  <div class="subj-row"><div class="subj-bar" id="subjBar" role="group" aria-label="Предмет"><span class="catalog-indicator" id="subjectIndicator" aria-hidden="true"></span></div></div>
+  <div class="subj-row"><div class="subj-bar" id="subjBar" role="group" aria-label="Предмет"><span class="catalog-indicator" id="subjectIndicator" aria-hidden="true"></span><div class="mh-skel mh-home" role="status" aria-busy="true"><span class="mh-label">Загружаем…</span><span class="mh-bar"></span><span class="mh-bar"></span><span class="mh-bar"></span><span class="mh-bar"></span><span class="mh-bar"></span><span class="mh-bar"></span></div></div></div>
   <div class="nav-bar" id="navBar" hidden>
     <div class="nav-tabs" id="mainTabs" role="group" aria-label="Раздел"><span class="catalog-indicator" aria-hidden="true"></span></div>
     <div class="nav-row">
@@ -809,6 +810,7 @@ body .lg-side{
   <footer>Ещё темы появятся здесь по мере готовности</footer>
 </main>
 
+<script src="katex-0.18.5.js"></script>
 <script src="subjects-catalog.js"></script>
 <script src="exam-spec.js"></script>
 <script src="variant-set.js"></script>
@@ -1635,6 +1637,7 @@ if (catalogUrl.searchParams.has('subject') || catalogUrl.searchParams.has('exam'
 rememberCatalog();
 
 const subjectBar = document.getElementById('subjBar');
+subjectBar.querySelector('.mh-home')?.remove();
 subjectBar.insertAdjacentHTML('beforeend', SUBJECTS.map(s =>
   `<button class="subj-btn" type="button" data-id="${s.id}" aria-controls="navBar">` +
   `<span>${s.title}</span></button>`

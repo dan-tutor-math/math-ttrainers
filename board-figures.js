@@ -671,7 +671,7 @@ function fgRenderMenu(){
   } else if (typeof window.figRenderSolidItems === 'function'){
     window.figRenderSolidItems(grid);   // этап 2 — тела, в своём модуле
   } else {
-    grid.innerHTML = '<div class="bd-fig-empty">Загружаем…</div>';
+    grid.innerHTML = '<div class="mh-skel mh-lines mh-modal mh-slow" role="status" aria-busy="true"><span class="mh-label">Загружаем…</span></div>';
   }
 }
 function fgPlaceMenu(){
@@ -1050,7 +1050,7 @@ function fgSolidIcon(menuId){
   return cv;
 }
 window.figRenderSolidItems = function(grid){
-  if (!window.Solids){ grid.innerHTML = '<div class="bd-fig-empty">Загружаем…</div>'; return; }
+  if (!window.Solids){ grid.innerHTML = '<div class="mh-skel mh-lines mh-modal mh-slow" role="status" aria-busy="true"><span class="mh-label">Загружаем…</span></div>'; return; }
   window.Solids.MENU.forEach(m => {
     const b = document.createElement('button');
     b.type = 'button'; b.className = 'bd-fig-item'; b.dataset.solid = m.id; b.title = m.title;
@@ -1084,7 +1084,7 @@ window.figInsertSolid = function(menuId){
 window.figRenderSolidPanel = function(p, obj){
   const sc = obj.solid;
   if (!window.Solids){
-    p.innerHTML = '<div class="bd-fig-head"><b>Тело</b><button type="button" class="bd-fig-x" data-fx="close">✕</button></div><div class="bd-fig-note">Загружаем…</div>';
+    p.innerHTML = '<div class="bd-fig-head"><b>Тело</b><button type="button" class="bd-fig-x" data-fx="close">✕</button></div><div class="mh-skel mh-lines mh-slow mh-compact" role="status" aria-busy="true"><span class="mh-label">Загружаем…</span></div>';
     window.figEnsureSolids().then(() => { if (fgPanelFor === obj.id) figRenderPanel(); });
     return;
   }

@@ -1310,7 +1310,7 @@
     let m = document.getElementById('smMenu');
     if (m) { m.remove(); menuOpen = false; return; }
     m = document.createElement('div'); m.id = 'smMenu';
-    m.innerHTML = '<div class="sm-note">Загружаем учеников…</div>';
+    m.innerHTML = '<div class="mh-skel mh-lines mh-slow" role="status" aria-busy="true"><span class="mh-label">Загружаем учеников…</span></div>';
     bar.appendChild(m); menuOpen = true;
     try {
       const list = await listStudents();

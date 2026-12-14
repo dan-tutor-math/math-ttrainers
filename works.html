@@ -2,6 +2,8 @@
 <html lang="ru">
 <head>
 <meta charset="UTF-8">
+<link rel="stylesheet" href="mathh-loading.css">
+<link rel="preload" href="mathh-loading.js" as="script">
 <script src="mathh-demo-session.js"></script>
 <style>
 html[data-mathh-demo] :is(#wkLink,#wkLinkTop,#wkCopy,#wkCopyTop,#rsLinkBox,#rsMoreLinks){display:none!important;}
@@ -409,6 +411,7 @@ html[data-theme="dark"] .work-board-picker{color-scheme:dark}
 <script defer src="mathh-select.js"></script>
 </head>
 <body>
+<script src="mathh-loading.js"></script>
 <a class="corner-btn left" data-cabinet-after="corner" href="index.html" title="К тренажёрам" aria-label="К тренажёрам">←</a>
 <button class="corner-btn right" id="themeToggle" data-field-settings-trigger title="Светлая/тёмная тема" aria-label="Переключить тему">🌙</button>
 <div class="wrap">
@@ -416,7 +419,8 @@ html[data-theme="dark"] .work-board-picker{color-scheme:dark}
   <div class="sub" id="pageSub">Домашние, самостоятельные и контрольные из заданий тренажёров — ученику ссылкой</div>
   <div class="acct" id="acct" hidden></div>
 
-  <section id="scrLoading" class="empty">Загружаем…</section>
+  <section id="scrLoading"><div class="mh-skel mh-lines" role="status" aria-busy="true"><span class="mh-label">Загружаем работы…</span></div></section>
+  <script>window.MathhLoading?.show(document.getElementById("scrLoading"), location.hash.startsWith('#/results/') ? 'table' : /^#\/(edit|new|build)/.test(location.hash) ? 'form' : 'works');</script>
 
   <section id="scrAuth" hidden>
     <div class="panel auth-card">
@@ -471,7 +475,7 @@ html[data-theme="dark"] .work-board-picker{color-scheme:dark}
         <div class="cat-list" id="catList"></div>
         <div class="vid-list" id="vidList" hidden></div>
         <div class="frame-wrap" id="frameWrap" hidden>
-          <iframe id="trFrame" title="Тренажёр"></iframe>
+          <iframe id="trFrame" title="Тренажёр"></iframe><div class="mh-skel mh-sheet mh-frame mh-slow" role="status" aria-busy="true"><span class="mh-label">Открываем тренажёр…</span></div>
           <div class="frame-cover" id="frameCover" hidden>
             <span id="frameCoverText">Снимаю задание…</span>
             <button class="btn quiet small" id="batchStop" type="button" hidden>Остановить</button>
@@ -739,7 +743,7 @@ async function pickTaskBoard(b, number, trigger) {
       + '<form><label for="workBoardChoice">Доска в этом браузере</label><select id="workBoardChoice" required></select>'
       + '<div class="wb-foot"><button class="btn" type="submit" disabled>Добавить</button></div></form>'
     : '<div class="work-board-list" role="group" aria-label="Выберите доску"></div>')
-    + '<p role="status">Загружаем доски…</p>';
+    + '<p role="status"><span class="mh-skel mh-lines mh-inline mh-slow"><span class="mh-label">Загружаем доски…</span></span></p>';
   const list = picker.querySelector('.work-board-list');
   const select = picker.querySelector('select');
   const submit = picker.querySelector('[type=submit]');
@@ -856,7 +860,8 @@ async function pickTaskBoard(b, number, trigger) {
   }
 }
 
-function show(id){
+function show(id, loadingKind = 'works'){
+  if (id === 'scrLoading') window.MathhLoading?.show($('scrLoading'), loadingKind);
   currentBoardPicker?.close(false);
   // кнопка «назад» в браузере уводит с результатов, а просмотр лежит поверх страницы
   closeReview();
@@ -978,7 +983,7 @@ async function route(){
   if (what === 'edit' && id && build){
     // работа уже открыта (пришли из редактора) — не перечитываем: несохранённые правки остались бы за бортом
     if (E.id !== id) await openEditor(id);
-    if (E.id !== id) return;
+    if (token !== lessonRoute || E.id !== id) return;
     return openBuild('cur');
   }
   if (what === 'new') return openEditor(null);
@@ -1099,17 +1104,19 @@ function markDirty(){ E.dirty = true; setSaveStatus('Есть несохранё
 window.addEventListener('beforeunload', e => { if (E.dirty){ e.preventDefault(); e.returnValue = ''; } });
 
 async function openEditor(id, fromLesson = false){
-  show('scrLoading');
+  const token = lessonRoute;
+  show('scrLoading','form');
   freshEditor();
   if (id){
     try {
       const w = await C.getWork(id);
+      if (token !== lessonRoute) return;
       const vs = (w.work_variants || []).slice().sort((a, b) => a.num - b.num);
       Object.assign(E, { id: w.id, title: w.title || '', kind: w.kind || 'hw', settings: Object.assign({ feedback: 'each', attempts: 2 }, w.settings || {}) });
       if (vs.length) E.variants = vs.map(v => ({ id: v.id, num: v.num, code: v.code, blocks: v.blocks || [] }));
       const cached = worksCache.find(x => x.id === id);
       E.attempts = cached ? (cached.work_attempts || []).length : 0;
-    } catch (e) { toast(e.message); go('#/'); return; }
+    } catch (e) { if (token === lessonRoute) { toast(e.message); go('#/'); } return; }
   }
   show('scrEdit');
   $('edHead').textContent = E.id ? 'Работа' : 'Новая работа';
@@ -1126,6 +1133,7 @@ async function openEditor(id, fromLesson = false){
     const source = localStorage.getItem('lessonWork:' + user.id + ':' + id);
     if (source) await restoreLessonNotes(source, id);
   }
+  if (token !== lessonRoute) return;
   if (!fromLesson && !homework) loadWas();
   if (!$('catList').childElementCount) renderCatalog('');
   noteNewCards();
@@ -1395,7 +1403,7 @@ function taskRow(b, i, tasks, isMaster, num, inSeries){
     if (b.series && !busy) note += seriesSrcNote(b, inSeries);
     const cardUi = isCard(b) && !busy;
     el.innerHTML = '<div class="ti-num">' + num + '</div><div><div class="ti-img">' + (cardUi ? '<div class="ti-card" title="Условие задания"></div>'
-      : im.url ? '<img alt="Задание ' + num + '">' : '<div class="ti-ph">' + (busy ? 'Создаётся…' : 'Нет картинки') + '</div>') + '</div>'
+      : im.url ? '<img alt="Задание ' + num + '">' : (busy ? '<div class="mh-skel mh-lines mh-compact mh-slow" role="status" aria-busy="true"><span class="mh-label">Создаётся задание…</span></div>' : '<div class="ti-ph">Нет картинки</div>')) + '</div>'
       + '<div class="ti-row"><span class="ti-name">' + esc(b.name || trainerName(b.tid)) + '</span>' + modeUi + posUi
       + '<div class="ti-btns' + (lessonRow ? ' lesson-actions' : '') + '">' + btns + '</div></div>' + note + '</div>';
     el.querySelector('.ti-btns.lesson-actions, .ti-row > .ti-btns').prepend(addToBoardButton(b, num, busy));
@@ -1591,6 +1599,7 @@ function openTrainer(id, href, name, prepare = null){
   $('catBack').hidden = false; $('catSearch').hidden = true;
   $('catList').hidden = true; $('frameWrap').hidden = false; $('frameActions').hidden = false;
   $('addStory').hidden = true;
+  $('trFrame').dataset.mhFrame = '';
   $('trFrame').src = href;
 }
 // в кадре могли перейти в другой тренажёр (главная внутри кадра, стрелки
@@ -1622,7 +1631,11 @@ function syncFrameAppearance(){
   if (doc) window.MathhLinkedTheme.apply(doc, $('trFrame').mathhBoardTaskTheme || {mode:curTheme(), accent:window.MathhAccent.get()});
 }
 window.addEventListener('mathh-accent-change', syncFrameAppearance);
-$('trFrame').addEventListener('load', () => { if (openTid) syncFrameTrainer(); syncFrameAppearance(); syncStoryButton(); pushPickToFrame(); });
+$('trFrame').addEventListener('load', () => {
+  delete $('trFrame').dataset.mhFrame;
+  if (openTid) syncFrameTrainer();
+  syncFrameAppearance(); syncStoryButton(); pushPickToFrame();
+});
 function syncStoryButton() {
   const win = $('trFrame').contentWindow, btn = $('addStory');
   const cur = openTid === 'oge1_5' && frameTrainer()?.id === openTid && win.__trainerCatalog?.current();
@@ -1640,6 +1653,7 @@ function closeTrainer(){
   $('catBack').hidden = true; $('catSearch').hidden = false;
   $('catList').hidden = false; $('frameWrap').hidden = true; $('frameActions').hidden = true;
   $('vidList').hidden = true;
+  delete $('trFrame').dataset.mhFrame;
   $('trFrame').src = 'about:blank';
 }
 /* Раздел «Видео»: ролики с платформы (video-links.js) — обложка, длительность,
@@ -2359,6 +2373,7 @@ function applySeriesCard(b, card, at, tid, href){
 // условие карточки в превью редактора и в просмотре ответов (CardRender — общий
 // с учеником и печатью). Файл карточек ещё не загружен — догружаем и рисуем
 async function fillCardBox(box, b, opts){
+  box.innerHTML = '<div class="mh-skel mh-lines mh-compact mh-slow" role="status" aria-busy="true"><span class="mh-label">Загружаем задание…</span></div>';
   const c = b.generatedCard === 1 ? GeneratedCard.fromBlock(b) : (await cardsOf(b.slug))?.byId.get(b.card);
   if (!c){ box.innerHTML = '<div class="ti-ph">Карточка ' + esc(b.card || '') + ' не найдена</div>'; return; }
   try { await CardRender.ready([c], { root: '' }); } catch (e) {}
@@ -3290,11 +3305,13 @@ window.addEventListener('load', () => {
 /* ── результаты ── */
 let RS = { id: null, work: null, rows: [] };
 async function openResults(id){
-  show('scrLoading');
+  const token = lessonRoute;
+  show('scrLoading','table');
   try {
     const [w, rows] = await Promise.all([C.getWork(id), C.results(id)]);
+    if (token !== lessonRoute) return;
     RS = { id, work: w, rows: rows || [] };
-  } catch (e) { toast(e.message); go('#/'); return; }
+  } catch (e) { if (token === lessonRoute) { toast(e.message); go('#/'); } return; }
   show('scrResults');
   renderResults();
 }
@@ -3935,9 +3952,16 @@ const orderedRows = () => [].concat(...treeOf(VS.all()).map(e => [].concat(...e.
 async function openBuild(target){
   BD.target = target;
   storyDraws.clear();
-  show('scrLoading');
-  try { catIdx = await catIndex(); }
-  catch (e) { catIdx = {}; toast('Не загрузился каталог прототипов: ' + e.message, 6000); }
+  show('scrLoading','form');
+  const token = lessonRoute;
+  try {
+    const index = await catIndex();
+    if (token !== lessonRoute) return;
+    catIdx = index;
+  } catch (e) {
+    if (token !== lessonRoute) return;
+    catIdx = {}; toast('Не загрузился каталог прототипов: ' + e.message, 6000);
+  }
   show('scrBuild');
   $('bdHead').textContent = target === 'cur' ? 'Собрать вариант в «' + (E.title || 'работу') + '»' : 'Собрать вариант';
   $('bdGo').textContent = target === 'cur' ? 'Дописать в работу' : 'Собрать';
@@ -4604,7 +4628,7 @@ async function openLesson(id, token){
   if (!report){ toast('Этот урок недоступен в данном браузере'); go('#/'); return; }
   const key = owner + ':' + id;
   const current = () => lessonRoute === token && user?.id === owner;
-  show('scrLoading');
+  show('scrLoading','form');
   try {
     let stored = await HW.draft(key);
     if (!current()) return;
