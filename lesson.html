@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="ru"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer"><title>Вход на занятие · Mathh</title>
+<script>document.documentElement.dataset.theme=localStorage.getItem('theme') || (matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light')</script>
+<script src="mathh-accent.js"></script><script src="mathh-theme-profile.js"></script>
+<link rel="stylesheet" href="group-lessons.css">
+</head><body class="gl-wait">
+<main class="gl-entry">
+<small>Mathh</small><h1>Вход на занятие</h1>
+<p role="status" id="status">Проверяем ссылку…</p>
+<section id="choice" hidden>
+<button class="gl-main" id="account">Войти через кабинет</button>
+<button id="guest">Продолжить без входа</button>
+</section>
+<form hidden id="login">
+<label>Почта<input type="email" name="email" autocomplete="email" required></label>
+<label hidden id="pass">Пароль<input type="password" name="password" autocomplete="current-password"></label>
+<button class="gl-main">Войти</button>
+</form>
+<form id="request" hidden>
+<label>Как вас зовут?<input name="name" maxlength="40" autocomplete="given-name" required></label>
+<button class="gl-main">Подключиться</button>
+</form>
+<section id="again" hidden><button id="back">Вернуться к выбору входа</button></section>
+</main>
+<script src="supabase-config.js"></script><script src="supabase-js.umd.js"></script>
+<script src="cabinet-cloud.js"></script><script src="lesson-entry.js"></script>
+</body></html>

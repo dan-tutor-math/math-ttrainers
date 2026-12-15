@@ -1073,7 +1073,7 @@ document.addEventListener('click', e => {
   e.preventDefault();
   openBoardTab(decodeURIComponent(link.hash.slice('#board='.length)));
 });
-async function startOnBoard(s, board, lessonId, lessonLabel){
+async function startOnBoard(s, board, lessonId, lessonLabel, members){
   if (!board || s.archived_at) return;
   if (window.MathhDemo?.active){ openBoardTab(board); return; }
   const SM = window.StudentMemory, cur = SM.current();
@@ -1081,7 +1081,7 @@ async function startOnBoard(s, board, lessonId, lessonLabel){
   try {
     // start сразу ставит ученика, затем асинхронно загружает журнал.
     // Доску открываем, пока браузер ещё обрабатывает нажатие.
-    const started = mine ? null : SM.start(s, { lessonId, lessonLabel });
+    const started = mine ? null : SM.start(s, { lessonId, lessonLabel, members });
     openBoardTab(board);
     await started;
   } catch (e) { toast('Сессия не началась: ' + e.message); }
@@ -1104,6 +1104,7 @@ function renderCard(s, boards, card){
       (s.archived_at ? '<span class="badge">архив</span>' : '') + '</div>' +
     '<div class="row-btns" style="margin-bottom:14px">' + callButton(s) +
       sessionButtons('c', 'Начать сессию', s.archived_at, (s.boards || [])[0]) +
+      '<button type="button" class="btn quiet small" data-group-lesson>Постоянная ссылка</button>' +
       '<span class="hint" id="cSessionHint">Задания, выданные и решённые в сессии, запомнятся за учеником.</span></div>' +
     '<div class="fld"><label class="label" for="cName_in">Имя</label><input class="field" id="cName_in" maxlength="80" value="' + esc(s.name) + '"></div>' +
     '<div class="grid2">' +
@@ -1216,19 +1217,19 @@ function bindSessionBtn(s, $){
     // Запуск сессии может закончиться уже после ухода из карточки.
     if (!btn.isConnected) return;
     const cur = SM.current();
-    const mine = !!(cur && cur.id === String(s.id));
+    const mine = !!(cur && SM.lessonMembers().some(m=>m.id===String(s.id)));
     btn.textContent = mine ? 'Закончить сессию' : 'Начать сессию';
     $('cSessionHint').textContent = mine ? SM.sessionHint() + (cur.paused ? ' (пауза)' : '') + '.'
       : (cur ? 'Сейчас идёт сессия с учеником «' + cur.name + '» — она сменится.' : 'Задания, выданные и решённые в сессии, запомнятся за учеником.');
   };
   btn.addEventListener('click', async () => {
     const cur = SM.current();
-    if (cur && cur.id === String(s.id)) { SM.askEnd(); return; }
+    if (cur && SM.lessonMembers().some(m=>m.id===String(s.id))) { SM.askEnd(); return; }
     btn.disabled = true;
     let ok = false;
     try { await SM.start({ id:s.id, name:$('cName').textContent || s.name, grade:s.grade, exam:s.exam }); ok = true; }
     finally { btn.disabled = !!s.archived_at; paint(); }
-    if (ok && TS.get().sessionGoHome && SM.goHome) SM.goHome();
+    if (ok && (TS.get().sessionGoHome || window.GroupLesson?.enabled()) && SM.goHome) SM.goHome();
   });
   $('cSessionBoard').addEventListener('click', () => startOnBoard(s, (s.boards || [])[0]));
   const off = SM.onChange(paint);

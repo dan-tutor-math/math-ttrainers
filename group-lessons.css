@@ -1,0 +1,44 @@
+#groupLesson,.gl-entry{
+  box-sizing:border-box; width:min(440px,calc(100vw - 28px)); max-height:calc(100dvh - 32px);overflow:auto;
+  color:var(--pencil,#202d38);background:var(--cab-window,var(--card,#fff));font: 15px/1.45 var(--font-ui,system-ui);
+  border:1px solid color-mix(in srgb,currentColor 14%,transparent);border-radius:22px;padding:22px;
+  box-shadow:0 12px 50px #10263b28;overflow-wrap:anywhere;overscroll-behavior:contain
+}
+#groupLesson::backdrop{background:#121c304a}
+:is(#groupLesson,.gl-entry) :is(header,.gl-row,.gl-actions){display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+#groupLesson header{justify-content:space-between}
+:is(#groupLesson,.gl-entry) :is(h1,h2,h3){font:inherit;font-weight:650;margin:0}
+:is(#groupLesson,.gl-entry) :is(h1,h2){font-size:21px}
+#groupLesson h3{margin:18px 0 8px}
+#groupLesson :is(.gl-row,.gl-request){border-bottom:1px solid color-mix(in srgb,currentColor 12%,transparent);padding:10px 0}
+#groupLesson .gl-row>div{flex:1;min-width:84px}
+:is(#groupLesson,.gl-entry) :is(small,p){display:block;font:inherit;font-size:14px;margin:6px 0}
+:is(#groupLesson,.gl-entry) small{color:color-mix(in srgb,currentColor 78%,transparent)}
+:is(#groupLesson,.gl-entry) :is(button,input){font:inherit;font-weight:550;min-height:40px;padding:8px 11px;border:0;border-radius:11px;color:inherit;background:color-mix(in srgb,currentColor 7%,transparent);box-sizing:border-box}
+:is(#groupLesson,.gl-entry) input{width:100%;font-size:16px;font-weight:400}
+:is(#groupLesson,.gl-entry) button{cursor:pointer}
+:is(#groupLesson,.gl-entry) button:hover{filter:brightness(.93)}
+:is(#groupLesson,.gl-entry) :is(button,input):focus-visible{outline:2px solid var(--mathh-accent-text,#3875c4);outline-offset:2px}
+:is(#groupLesson,.gl-entry) .gl-main{background:var(--lesson-action-bg,var(--ink,#224e86));color:var(--lesson-action-text,#fff)}
+#groupLesson .gl-actions{margin-top:10px}
+#groupLesson .gl-list{max-height:200px;overflow:auto}
+#groupLesson footer{margin-top:20px;text-align:right}
+#groupLesson [data-do=all]{color:var(--bad,#b3293b)}
+.gl-wait{display:grid;place-items:center;min-height:100dvh;margin:0;background:var(--bg,#f4f6fb)}
+.gl-entry :is(form,section):not([hidden]){display:grid;gap:12px;margin-top:18px}
+.gl-entry [hidden]{display:none}
+.gl-entry a{color:var(--mathh-accent-text,#2960a1)}
+html[data-theme=dark] .gl-entry,html[data-theme=dark] #groupLesson{color-scheme:dark;--gl-ink:#edf5ff;color:var(--pencil,var(--gl-ink));background:var(--cab-window,var(--card,#202531))}
+html[data-theme=dark] .gl-wait{background:var(--bg,#121822)}
+@media(max-width:500px){#groupLesson,.gl-entry{padding:16px}#groupLesson .gl-row>div{flex-basis:100%}#smBar:has([data-sm=group]){flex-wrap:wrap;max-width:calc(100vw - 28px)}}
+#smBar .sm-pip[data-requests]::after{content:attr(data-requests);position:absolute;left:15px;bottom:15px;min-width:20px;line-height:20px;font:600 14px/20px var(--font-ui,system-ui);color:white;background:var(--lesson-action-bg,#1859a5);border:2px solid white;border-radius:20px}
+#groupLesson{margin:auto;inset:0;--gl-base:#fff;background:color-mix(in srgb,var(--gl-base) 97%,var(--ink,#224e86))}
+html[data-theme=dark] #groupLesson,body.dark #groupLesson{--gl-base:#20232a;background:color-mix(in srgb,var(--gl-base) 94%,var(--ink,#224e86));--bad:#ffacb7}
+#groupLesson .gl-row>.gl-tools{display:flex;flex-wrap:wrap;gap:6px;flex:0 1 auto}
+#groupLesson .gl-tools button{font-size:14px;padding:7px 10px}
+#groupLesson .gl-row>div:first-child{min-width:100px}
+#groupLesson header{position:sticky;top:-2px;background:inherit;padding-bottom:4px;z-index:1}
+#groupLesson .gl-row small{margin:2px 0}
+#groupLesson .gl-row:has([data-do=deny])>div:first-child{flex-basis:100%}
+@media (min-width:370px){#groupLesson .gl-row:not(:has([data-do=deny]))>div:first-child{flex-basis:100px}}
+@media(max-width:500px){#groupLesson .gl-row>.gl-tools{flex-basis:auto}}

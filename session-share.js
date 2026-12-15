@@ -254,6 +254,131 @@
   const eventListeners = new Map(); // name -> Set<cb>
   // let, а не const: вкладка-дубль получает новый номер (см. freshTabIdentity)
   let CLIENT_ID = myClientId();
+  // На сцене группы вместо публичного кода используется локальная метка.
+  // Адрес личного канала приходит из допуска, в URL и снимке его нет.
+  const lessonAlias = urlJoinCode();
+  const personal = /^GROUP[A-F0-9]{11}$/.test(lessonAlias || '') && window.name === 'tsStageFrame';
+  const ticket = personal && ssGet('mathh:ticket:' + lessonAlias);
+  const links = new Map();
+  const safeRequests = new Set(['hb','bye','bd_hello','bd_need','bd_need_chunks','bd_vsize']);
+  function sendPersonal(data){
+    if (!personal || !channel || stageRetired || applyingRemote || mirrorReplay || mirrorApplying) return;
+    if(!data.board){
+      const state=getStateCb() || {};
+      const selection=state.picked ?? state.pick;
+      if(data.event && Array.isArray(selection)) data={...data,value:selection.map(i=>Number(i)+1).join(', ')};
+      data={...data,taskTag:taskTag()};
+    }
+    channel.send({ type:'broadcast', event:'answer', payload:{ ...data, page:trainerSlug } });
+  }
+  function answerNotice(value, label='Ответ учителя'){
+    if (!personal || !document.body || !value) return;
+    let el = byId('lessonTeacherAnswer');
+    if (!el) {
+      el = document.createElement('div');
+      el.id = 'lessonTeacherAnswer';
+      el.setAttribute('role','status');
+      el.style.cssText = 'position:fixed;bottom:18px;left:50%;transform:translateX(-50%);z-index:2147483640;padding:10px 18px;font:600 16px var(--font-ui,system-ui);background:var(--card,#fff);color:var(--pencil,#222);border-radius:16px;box-shadow:0 4px 24px #0003;max-width:80%;overflow-wrap:anywhere;pointer-events:none';
+      document.body.append(el);
+    }
+    el.textContent = label + ' · ' + String(value).slice(0,240);
+    clearTimeout(el.timer);
+    el.timer = setTimeout(()=>el.remove(),8000);
+  }
+  // Никакие поля, клики и снимки ученика не пересылаются другим участникам.
+  function lessonLinks(people, receive) {
+    if (!isLeaderFlag || personal) return;
+    const keep = new Set(people.map(p=>p.ticket));
+    for (const [id, link] of links) {
+      if (keep.has(id) && !['closed','errored'].includes(link.ch.state)) continue;
+      links.delete(id);
+      if (link.uid) forgetPeer(link.uid);
+      if (!keep.has(id)) link.ch.send({type:'broadcast',event:'ev',payload:{uid:CLIENT_ID,name:'lesson_closed',data:{}}});
+      SB.removeChannel(link.ch);
+    }
+    for (const member of people) {
+      if (!member.ticket || links.has(member.ticket)) continue;
+      const ch = SB.channel('lesson:' + member.ticket, {config:{private:true}});
+      const link = {ch, uid:null, member};
+      links.set(member.ticket,link);
+      const current = () => links.get(member.ticket)===link && isLeaderFlag;
+      ch.on('broadcast',{event:'answer'},({payload:d})=>{
+        if (current() && d?.page===trainerSlug && (d.board || d.taskTag===taskTag())) receive(member,d);
+      }).on('broadcast',{event:'sync_request'},()=>{
+        if (current()) pushFull();
+      }).on('broadcast',{event:'ev'},({payload:p})=>{
+        if (!current() || !p?.uid || !safeRequests.has(p.name)) return;
+        link.uid = p.uid;
+        if (p.name==='bye') { forgetPeer(p.uid); return; }
+        touchPeer(p.uid,{leader:false,stage:true,dv:p.data?.dv});
+        const peer=peers.get(p.uid);
+        if(peer) peer.name=member.name;
+        if (p.name==='hb') {
+          if (p.data?.ask) { sendHeartbeat(false); pushFull(); }
+          return;
+        }
+        eventListeners.get(p.name)?.forEach(f=>f(p.data,p.uid));
+      }).subscribe(status=>{
+        if (!current() || status!=='SUBSCRIBED') return;
+        sendHeartbeat(true);
+        pushFull();
+      });
+    }
+  }
+  // Старый код в групповом уроке даёт только разовый вход в приёмную.
+  // В доступной по коду строке нет ни постоянного адреса, ни заданий.
+  function lessonGate(){
+    return isLeaderFlag && code && ssGet('mathh:gate:'+code);
+  }
+  function guardLesson(invite){
+    if (!isLeaderFlag || !code || !invite || invite===lessonGate()) return;
+    ssSet('mathh:gate:'+code,invite);
+    push();
+    upsertState(code,trainerSlug,{__lessonGate:invite});
+  }
+  function sendToClass(msg) {
+    if (!links.size || !isLeaderFlag) return;
+    for (const {ch} of links.values()) {
+      if (ch.state && ch.state!=='joined') continue;
+      let packet = msg;
+      if (msg.payload?.name==='navigate') {
+        const url = new URL(msg.payload.data.url,location.href);
+        url.searchParams.delete('s');
+        packet = {...msg,payload:{...msg.payload,data:{url:url.href}}};
+      }
+      if (['session_end','kick','reload','student_label'].includes(msg.payload?.name)) continue;
+      try { ch.send(packet); } catch {}
+    }
+  }
+  function localTask(){
+    const s = getStateCb() || {};
+    const t = s.curTask || s.task || s.P || s.cards?.[0]?.task;
+    return JSON.stringify([trainerSlug,s.curMode,s.egePid,s.n,t]).slice(0,10000);
+  }
+  function taskTag(){
+    const text=localTask();
+    let hash=0;
+    for(let i=0;i<text.length;i++) hash=(Math.imul(hash,31)+text.charCodeAt(i))|0;
+    return hash;
+  }
+  const ownFields = new Map();
+  function privateDraft(id,el){
+    const value = el.value;
+    ownFields.set(id,{task:localTask(),value});
+    sendPersonal({field:id,value:value.slice(0,2048)});
+  }
+  function receiveField(id,el,value) {
+    if (personal) {
+      const own = ownFields.get(id);
+      if (own && own.task===localTask() && !el.disabled) {
+        if (value && value!==el.value) answerNotice(value);
+        el.value=own.value;
+        return;
+      }
+    }
+    el.value=value;
+  }
+
 
   // ── Промпт №23: права ученика и переключатель автосохранения истории —
   // общие для ЛЮБОГО тренажёра (не завязаны на конкретную структуру getState
@@ -303,6 +428,7 @@
     // Промпт №31: 'boardPan' — перемещение/масштаб доски и прокрутка
     // страницы. Тоже всегда только у главного: если ученик уедет по доске
     // сам, учитель будет писать в одном месте, а ученик смотреть в другое.
+    if (personal && ['refreshOne','refreshAll','deleteTask','switchTask','navigate','boardPan'].includes(action)) return true;
     if (action === 'switchTask' || action === 'navigate' || action === 'boardPan') return true;
     return !!permissions && permissions[action] === false;
   }
@@ -423,6 +549,7 @@
   // Промпт №75: код — и во вкладку (главное: по нему живёт эта вкладка), и в
   // общий ключ (по нему новая вкладка без своей сессии продолжит последнюю)
   function storeCode(c) {
+    if (personal) return;
     ssSet(TAB_CODE_KEY, c);
     try { localStorage.setItem(GLOBAL_CODE_KEY, c); } catch (e) {}
   }
@@ -450,6 +577,7 @@
   const ROLE_KEY = 'trainerSession:global:role';
   function readStoredRole() { try { return localStorage.getItem(ROLE_KEY); } catch (e) { return null; } }
   function storeRole(role) {
+    if (personal) return;
     ssSet(TAB_ROLE_KEY, role);
     try { localStorage.setItem(ROLE_KEY, role); } catch (e) {}
   }
@@ -759,6 +887,7 @@
   }
 
   async function fetchRow(c) {
+    if (personal) return { code:c, trainer:trainerSlug, state:{} };
     // 'trainer' здесь читается не только «для метки записи» (как раньше), а
     // как «на какой странице сейчас находится группа» — Промпт №30 использует
     // это, чтобы новый/переподключившийся участник автоматически попадал на
@@ -768,10 +897,13 @@
     return data;
   }
   async function insertRow(c, trainer, state) {
+    if (lessonGate()) state={__lessonGate:lessonGate()};
     const { error } = await SB.from('trainer_sessions').insert({ code: c, trainer: trainer, state: state || {} });
     if (error) console.error('[session-share] не удалось создать сессию:', error.message);
   }
   async function upsertState(c, trainer, state) {
+    if (personal) return;
+    if (c===code && lessonGate() && !state?.__ended) state={__lessonGate:lessonGate()};
     const { error } = await SB.from('trainer_sessions')
       .upsert({ code: c, trainer: trainer, state: state, last_active_at: new Date().toISOString() }, { onConflict: 'code' });
     if (error) console.error('[session-share] не удалось сохранить состояние:', error.message);
@@ -800,6 +932,15 @@
 
   function applyIncomingState(state) {
     if (!state) return;
+    if (state.__lessonGate){
+      if (!personal && !isLeaderFlag && /^[0-9a-f-]{36}$/.test(state.__lessonGate)) {
+        const url=new URL('lesson.html#'+state.__lessonGate,location.href);
+        forgetSessionCode(code);
+        if(IN_STAGE) window.parent.location.replace(url.href);
+        else location.replace(url.href);
+      }
+      return;
+    }
     // Промпт №31: отправитель мог выкинуть из рассылки тяжёлые поля (см.
     // trimForBroadcast). Их отсутствие означает «не менялось / прислать не
     // смогли», а НЕ «стало пустым», поэтому подставляем на их место то, что
@@ -854,7 +995,11 @@
 
     applyingRemote = true;
     try {
-      applyStateCb(state);
+      // Версия локального ответа ученика не может отменить следующее задание учителя.
+      if(personal && typeof state.__tsRev==='number'){
+        const {__tsRev, ...remote}=state;
+        applyStateCb(remote);
+      }else applyStateCb(state);
     } finally {
       applyingRemote = false;
     }
@@ -867,7 +1012,8 @@
     if (state.__fields) {
       Object.keys(state.__fields).forEach(id => {
         const entry = fields.get(id);
-        if (entry && !recentlyEditedLocally(entry)) entry.el.value = state.__fields[id];
+        if (entry && personal) receiveField(id,entry.el,state.__fields[id]);
+        else if (entry && !recentlyEditedLocally(entry)) entry.el.value = state.__fields[id];
       });
     }
   }
@@ -1011,9 +1157,10 @@
     // старые сообщения бессмысленно — состояние всё равно уйдёт заново
     dropQueued();
     if (channel) { try { SB.removeChannel(channel); } catch (e) {} channel = null; }
-    channel = SB.channel('trainer_session:' + c)
+    channel = (personal ? SB.channel('lesson:' + ticket, {config:{private:true}}) : SB.channel('trainer_session:' + c))
       .on('broadcast', { event: 'state' }, ({ payload }) => {
         if (!payload || payload.uid === CLIENT_ID) return;
+        if (lessonGate()) return;
         incomingStateCount++; // Промпт №31 — признак «на этом коде кто-то живой есть»
         // размер сцены в снимке кладёт только учитель — так ученик узнаёт его
         const fromLeader = !!(payload.state && payload.state.__stage);
@@ -1024,13 +1171,16 @@
       .on('broadcast', { event: 'field' }, ({ payload }) => {
         if (!payload || payload.uid === CLIENT_ID) return;
         touchPeer(payload.uid, null);
+        if (lessonGate()) return;
         const entry = fields.get(payload.fieldId);
         if (!entry) return;
+        if (personal) { receiveField(payload.fieldId,entry.el,payload.value); return; }
         if (recentlyEditedLocally(entry)) return; // сейчас печатает локальный пользователь — не перебиваем
         entry.el.value = payload.value;
       })
       .on('broadcast', { event: 'ev' }, ({ payload }) => {
         if (!payload || payload.uid === CLIENT_ID) return;
+        if (lessonGate()) return;
         if (payload.name === 'bye') { forgetPeer(payload.uid); return; }
         // Промпт №82: проба «учитель здесь?» от браузера ученика, который
         // решает, вести ли его на сцену (probeLeader). Это не участник —
@@ -1115,6 +1265,7 @@
   // код, который сейчас завершают (endSession): в его строку больше не пишем
   let endingCode = null;
   function scheduleSave() {
+    if (personal) return;
     clearTimeout(saveTimer);
     // Промпт №11 нового списка: сохранение пишет в строку ТОГО кода, для
     // которого его заказали. Раньше бралось то, что в code на момент записи:
@@ -1222,12 +1373,19 @@
      тем меньше задержка. queueSend оставлен как имя (его зовут из нескольких
      мест), но теперь это просто отправка. */
   function queueSend(msg) {
+    if (personal && msg.event!=='sync_request' && !(msg.event==='ev' && safeRequests.has(msg.payload.name))) return;
+    sendToClass(msg);
+    if (lessonGate()){
+      if (msg.event==='state') msg={...msg,payload:{uid:CLIENT_ID,state:{__lessonGate:lessonGate()}}};
+      else if (msg.payload?.name!=='session_end') return;
+    }
     if (!channel) return;
     try { channel.send(msg); } catch (e) {}
   }
   function dropQueued() {}
 
   function push() {
+    if (personal) return;
     if (applyingRemote || !code) return;
     const state = fullState();
     if (channel) {
@@ -1240,6 +1398,7 @@
   // полный снимок, без диеты — только в ответ на прямую просьбу
   // «пришлите, что у вас сейчас» (подключение/переподключение)
   function pushFull() {
+    if (personal) return;
     if (applyingRemote || !code || !channel) return;
     const st = fullState();
     // Промпт №82: и что набрано в полях — новый собеседник увидит их сразу
@@ -1445,6 +1604,7 @@
   }
 
   async function init(opts) {
+    if (personal && !ticket) { toStageHost({type:'ended'}); return; }
     trainerSlug = opts.trainer;
     getStateCb = opts.getState || (() => ({}));
     applyStateCb = opts.applyState || (() => {});
@@ -1623,6 +1783,7 @@
     const entry = { el, onInput: null, lastLocalInputAt: 0 };
     entry.onInput = () => {
       if (applyingRemote) return;
+      if (personal) { privateDraft(fieldId,el); return; }
       entry.lastLocalInputAt = Date.now();
       if (channel) {
         queueSend({ type: 'broadcast', event: 'field', payload: { uid: CLIENT_ID, fieldId, value: el.value } });
@@ -1659,6 +1820,11 @@
     // код вкладки — сразу, вместе с переездом подборки: activate() запишет
     // его только после запроса к базе, и всё это время подборка читалась бы
     // по старому коду — пустой
+    if (prev && lessonGate()){
+      ssSet('mathh:gate:'+c,lessonGate());
+      await upsertState(prev,trainerSlug,{__ended:Date.now()});
+      ssDel('mathh:gate:'+prev);
+    }
     if (prev) { regRecode(prev, c); moveBasket(prev, c); ssSet(TAB_CODE_KEY, c); }
     isLeaderFlag = true; // новая своя сессия — снова главный в ней
     await activate(c, { createIfMissing: true });
@@ -1679,6 +1845,7 @@
      главную»; код и роль из его браузера стираются. */
   async function endSession() {
     if (!isLeaderFlag || !code) return false;
+    if (window.GroupLesson?.active()) await window.GroupLesson.finishAll(true);
     const report = window.StudentMemory?.reportContext?.();
     const reportEndedAt = Date.now();
     const old = code;
@@ -1698,6 +1865,7 @@
     await new Promise(r => setTimeout(r, 250));
     try { await upsertState(old, trainerSlug, endedMark); } catch (e) {}
     tabsPost({ t: 'bye' });
+    ssDel('mathh:gate:'+old);
     forgetSessionCode(old);
     const fresh = generateCode();
     ssSet(TAB_CODE_KEY, fresh);
@@ -1737,6 +1905,24 @@
     if (IN_STAGE) toStageHost({ type: 'ended' });
     else showEndedScreen(false);
   }
+  // Завершение должно дойти и до ученика, потерявшего связь в момент выхода.
+  if(personal && ticket){
+    let checking=false;
+    const entry=JSON.parse(ssGet('mathh:entry:'+lessonAlias)||'null');
+    const checkMembership=async()=>{
+      if(!code || !entry || checking || stageRetired || isLeaderFlag) return;
+      checking=true;
+      try{
+        const client=entry.mode==='account'?window.StudentMemory?.lessonClient():SB;
+        if(!client?.rpc) return;
+        const {data,error}=await client.rpc('mathh_lesson',{p:{op:'enter',...entry}});
+        if(!error && data && data.ticket!==ticket && !stageRetired) sessionEndedHere(code);
+      }catch{}finally{checking=false;}
+    };
+    setInterval(checkMembership,4000);
+    window.addEventListener('online',checkMembership);
+  }
+  onEvent('lesson_closed', () => { if (personal) sessionEndedHere(code); });
   onEvent('session_end', (d) => { if (d && d.code) sessionEndedHere(d.code); });
 
   // late: true — ссылка на уже завершённое занятие; 'kicked' — учитель
@@ -2155,6 +2341,8 @@
   }
   function kickDevice(uid) {
     if (!isLeaderFlag || !code || !uid) return;
+    const admitted=[...links.values()].find(link=>link.uid===uid);
+    if(admitted){ window.GroupLesson?.disconnect(admitted.member.id); return; }
     broadcastEvent('kick', { uid: uid });
     // второй раз — одно сообщение может потеряться
     setTimeout(() => broadcastEvent('kick', { uid: uid }), 500);
@@ -2574,7 +2762,7 @@
     if (el.tagName === 'INPUT') { if (!INPUT_TYPES.has(String(el.type || '').toLowerCase())) return false; }
     else if (el.tagName !== 'TEXTAREA') return false;
     if (MIRROR_SKIP_IDS.has(el.id)) return false;
-    if (el.closest && el.closest('.ts-share-pop, #tsEnded, [data-ts-nomirror]')) return false;
+    if (el.closest && el.closest('.ts-share-pop, #tsEnded, [data-ts-nomirror], #smBar')) return false;
     return !isRegisteredField(el);
   }
   function mirrorRootOf(el) {
@@ -2591,6 +2779,7 @@
   document.addEventListener('input', (e) => {
     const el = e.target;
     if (!canMirror() || !mirrorableInput(el)) return;
+    if (personal && !window.__boardViewer) { privateDraft(domPath(el),el); return; }
     // Ученический ответ проходит через проверку текущей карточки у учителя.
     if (window.__boardViewer && el.id.startsWith('bd-answer:')) return;
     el.__tsLocalAt = Date.now();
@@ -2625,6 +2814,7 @@
     return !d.g || !mine || d.g === mine;
   }
   function setMirroredInput(k, v) {
+    if (personal && ownFields.has(k) && resolvePath(k)) { receiveField(k,resolvePath(k),v); return; }
     // Старая вкладка или сохранённый снимок адресовали карточку по месту в слое.
     // У зрителя на этом месте может быть другое задание.
     if (typeof k === 'string' && k.startsWith('#bdTaskLayer>')) return;
@@ -3204,6 +3394,8 @@
     // у ученика это код занятия, к которому он подключён, — не «его» код
     if (uiEls.codeTitleEl) uiEls.codeTitleEl.textContent = isLeaderFlag ? 'Ваш код — отправьте его ученику' : 'Код этого занятия';
     uiEls.linkEl.value = code ? getShareUrl() : '';
+    const groupButton=document.querySelector('[data-group-lesson]');
+    if(groupButton) groupButton.hidden=!isLeaderFlag || !window.StudentMemory?.reportOwner?.();
     uiEls.roleEl.textContent = isLeaderFlag
       ? 'Вы — главный (Учитель): к вашему заданию подключаются присоединившиеся.'
       : 'Вы подключены к чужой сессии — задания синхронизируются с главным.';
@@ -3563,6 +3755,7 @@
         <div class="ts-perm-list" id="tsPermList"></div>
       </div>
       <div class="ts-share-sep"></div>
+      <button type="button" class="ts-share-reset" data-group-lesson hidden>Постоянная ссылка и ученики</button>
       <div class="ts-section-title" id="tsCodeTitle">Ваш код — отправьте его ученику</div>
       <div class="ts-share-code" id="tsCode" title="Нажмите, чтобы скопировать код">—</div>
       <div class="ts-copy-wrap">
@@ -3778,6 +3971,7 @@
   }
 
   window.TrainerSession = {
+    lessonLinks, guardLesson, taskTag, personal, sendPersonal, answerNotice, lessonState:()=>getStateCb() || {},
     init, push, registerField, unregisterField, unregisterFieldsWithPrefix,
     getCode, getShareUrl, resetSession, joinByCode, mountShareButton, endSession,
     broadcastEvent, onEvent, isLeader, navigateTo,

@@ -26,8 +26,33 @@
     byId('homeAccountOut').disabled = busy;
     byId('homePasswordSave').disabled = busy;
   }
+  // Лишь уже подтверждённые учителем приглашения. Гость ничего не сохраняет.
+  const lessons=document.createElement('section');
+  lessons.id='homeLessons';
+  lessons.hidden=true;
+  byId('homeAccountOut').before(lessons);
+  async function loadLessons(){
+    const owner=user?.id;
+    if(!owner || !client?.rpc || user?.app_metadata?.mathh_role==='teacher') return;
+    try{
+      const {data}=await client.rpc('mathh_lesson',{p:{op:'mine'}});
+      if(owner!==user?.id || !dialog.open) return;
+      lessons.replaceChildren();
+      for(const row of data?.links || []){
+        if(!/^[a-f0-9-]{36}$/i.test(row.link)) continue;
+        const button=document.createElement('button');
+        button.type='button';
+        button.className='home-account-btn';
+        button.textContent='На занятие · '+row.name;
+        button.onclick=()=>location.assign('lesson.html?account=1#'+row.link);
+        lessons.append(button);
+      }
+      lessons.hidden=!lessons.childElementCount;
+    } catch { /* Вход в аккаунт доступен и без сервиса занятий. */ }
+  }
   function updateUser(next){
     if (user?.id !== next?.id){
+      lessons.hidden=true; lessons.replaceChildren();
       settingPassword = false;
       login.reset();
       setup.reset();
@@ -41,6 +66,7 @@
   account.addEventListener('click', () => {
     error.textContent = client ? '' : 'Не удалось подключиться к сервису входа. Обновите страницу и попробуйте снова.';
     dialog.showModal();
+    loadLessons();
     (user ? byId('homeAccountClose') : email).focus();
   });
   byId('homeAccountClose').addEventListener('click', () => dialog.close());

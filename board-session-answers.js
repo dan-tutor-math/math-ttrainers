@@ -53,9 +53,35 @@
   }
   const allowsControl = (target) => target?.closest?.('#bdAnsPad, #bdTaskLayer :is(.bd-task-in,.bd-task-btn,.bd-task-opt)');
 
+  // Черновик участника остаётся на его копии доски. Итог проверяет также
+  // учитель по своей карточке, не меняя общий объект и счётчик попыток.
+  function personalResult(d){
+    const obj=liveTask(d.board), t=obj?.task;
+    if(!t || d.task!==(obj.tkey || '') || d.bid!==room()?.bid || d.sync!==room()?.sync) return;
+    let ok;
+    if(d.action==='check' && t.kind==='fields' && t.fields.every(f=>validText(d.vals?.[f.id]))){
+      const marks=t.fields.map(f=>taCheckField(f,d.vals[f.id]));
+      if(marks.includes(null)) return {obj,empty:true};
+      ok=marks.every(Boolean);
+    } else if(d.action==='check' && t.kind==='multi' && Array.isArray(d.picks) && d.picks.length){
+      ok=t.correct.length===new Set(d.picks).size && t.correct.every(i=>d.picks.includes(i));
+    } else if(d.action==='pick' && t.kind==='choice' && validChoice(t,d.pick)) ok=d.pick===t.correct;
+    else if(d.action==='edit' || d.action==='select') return {obj};
+    else return;
+    return {obj,event:ok?'ok':'bad'};
+  }
   function sendAction(obj, action, data, draft) {
     const current = !paused && readyRoom();
     if (!current || !obj || obj.task.st?.res === 'ok') return;
+    if(ts.personal){
+      const value=data.vals ? Object.values(data.vals).join(' · ') : data.picks ? data.picks.map(i=>i+1).join(', ') : data.pick!=null ? String(data.pick+1) : data.value;
+      const d={board:obj.id,bid:current.bid,sync:current.sync,task:obj.tkey||'',action,...data,value};
+      const result=personalResult(d);
+      if(result?.empty || action==='check' && !result) return taskFlash(obj.id,'Проверьте заполнение ответа');
+      if(result?.event) taskFlash(obj.id,result.event==='ok'?'Верно':'Попробуйте ещё раз');
+      ts.sendPersonal(d);
+      return;
+    }
     const seq = ++serial;
     if (draft !== undefined) {
       const card = pending.get(obj.id) || new Map();
@@ -133,6 +159,14 @@
     if (data.action !== 'state' || !readyRoom() || !liveTask(data.id) ||
         !Number.isSafeInteger(data.seq) || data.seq <= (applied.get(data.id) || 0)) return;
     applied.set(data.id, data.seq);
+    if(ts.personal && data.st?.res!=='ok'){
+      const draft=taskDrafts.get(data.id);
+      if(draft && (Object.keys(draft.vals||{}).length || draft.picks?.length)){
+        const shown=Object.values(data.vals||{}).join(' · ') || data.picks?.map(i=>i+1).join(', ');
+        if(shown) ts.answerNotice(shown);
+        return;
+      }
+    }
     const card = pending.get(data.id);
     const vals = { ...data.vals };
     let picks = data.picks;
@@ -165,7 +199,7 @@
       const key = current ? keyOf(current) : '';
       if (key !== waiting) {
         waiting = key;
-        ready = '';
+        ready = ts.personal && current ? key : '';
         pending.clear();
         applied.clear();
         askedAt = 0;
@@ -185,7 +219,7 @@
   });
 
   window.BoardSessionAnswers = {
-    canAnswer, canPublish,
+    canAnswer, canPublish, personalResult,
     allowsTarget: target => canAnswer() && !!allowsControl(target),
     ownsMirrorKey: key => mirrorKey(key) && (viewer ? !!readyRoom() : ts.isLeader()),
     pause: on => { if (viewer) { paused = on; refreshControls(); } },

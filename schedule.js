@@ -2169,7 +2169,7 @@
     }
     else if (action === 'spSessionBoard'){
       const s = st.byId[panel.sid];
-      if (s) api.startOnBoard(s, lessonBoard(l, s), l.id, dayText(l.day) + ', ' + timeText(l));
+      if (s) api.startOnBoard(s, lessonBoard(l, s), l.id, dayText(l.day) + ', ' + timeText(l),lessonMembers(l));
     }
   }
   /* «Закрепить доску»: вместо серой кнопки — список досок преподавателя;
@@ -2203,19 +2203,23 @@
     paintPanels();
   }
   function lessonBoard(l, s){ return l.board_id || (s.boards || [])[0]; }
+  function lessonMembers(l){
+    if (!['pair','group'].includes(l.format)) return [];
+    return l.people.filter(p=>!['skip','move'].includes(p.status)).map(p=>st.byId[p.student_id]).filter(s=>s && !s.archived_at);
+  }
   async function toggleSession(panel, l){
     const SM = window.StudentMemory, s = st.byId[panel.sid];
     if (!SM || !s) return;
     const cur = SM.current();
-    if (cur && cur.id === String(s.id) && cur.lessonId === l.id) { SM.askEnd(); return; }
+    if (cur && SM.lessonMembers().some(m=>m.id===String(s.id)) && cur.lessonId === l.id) { SM.askEnd(); return; }
     const btn = panel.el.querySelector('#' + panel.idPrefix + 'spSession');
     if (btn) btn.disabled = true;
     let ok = false;
-    try { await SM.start({ id: s.id, name: s.name }, { lessonId: l.id, lessonLabel: dayText(l.day) + ', ' + timeText(l) }); ok = true; }
+    try { await SM.start({ id: s.id, name: s.name }, { lessonId: l.id, lessonLabel: dayText(l.day) + ', ' + timeText(l), members:lessonMembers(l) }); ok = true; }
     catch (er) { api.toast('Сессия не началась: ' + (er.message || er)); }
     paintPanel(panel);
     // настройка «переходить на главную»: сессия уже идёт, там висит «Отменить»
-    if (ok && settings().sessionGoHome && SM.goHome) SM.goHome();
+    if (ok && (settings().sessionGoHome || window.GroupLesson?.enabled()) && SM.goHome) SM.goHome();
   }
   function paintPanels(){
     for (const panel of panels.values()) paintPanel(panel);
@@ -2229,7 +2233,7 @@
     if (!people.some(p => p.student_id === panel.sid)) panel.sid = people[0] ? people[0].student_id : null;
     const s = panel.sid ? st.byId[panel.sid] : null;
     const SM = window.StudentMemory, cur = SM && SM.current ? SM.current() : null;
-    const mine = !!(s && cur && cur.id === String(s.id) && cur.lessonId === l.id);
+    const mine = !!(s && cur && SM.lessonMembers().some(m=>m.id===String(s.id)) && cur.lessonId === l.id);
     const box = panel.floating?.content || panel.el;
     const keepScroll = box.scrollTop;
     const timing = window.CabinetLessonTiming?.buttons(l, dayText(l.day)) || '<b>' + esc(dayText(l.day)) + ', ' + esc(timeText(l)) + '</b>';

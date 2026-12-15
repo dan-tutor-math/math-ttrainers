@@ -552,6 +552,11 @@ html,body{margin:0;height:100%;background:var(--stage-bg);overflow:hidden;touch-
     showLeaveAsk(false);
   }, true);
   const nameBtn = document.getElementById('nameBtn');
+  if(/^GROUP[A-F0-9]{11}$/.test(code)){
+    nameBtn.hidden=true;
+    document.getElementById('copyLessonCode').hidden=true;
+    document.querySelector('#screenGuide li:last-child').textContent='Для входа в урок откройте ссылку преподавателя на этом устройстве.';
+  }
   const nameAsk = document.getElementById('nameAsk');
   const nameInput = document.getElementById('studentName');
   const nameKey = 'tsStage:studentName';
@@ -1074,6 +1079,10 @@ html,body{margin:0;height:100%;background:var(--stage-bg);overflow:hidden;touch-
   function showEnded(late){
     if (ended) return;
     ended = true;
+    if(/^GROUP[A-F0-9]{11}$/.test(code)){
+      sessionStorage.removeItem('mathh:ticket:'+code);
+      sessionStorage.removeItem('mathh:entry:'+code);
+    }
     stopViewing();
     showName(false);
     if (late === 'kicked') {

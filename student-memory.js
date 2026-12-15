@@ -225,6 +225,40 @@
     return { id: String(s.student.id), name: String(s.student.name || ''), paused: !!s.paused,
              lessonId: s.lessonId || null, startedAt: s.startedAt || null, mode: bindMode() };
   }
+  // У группы один проход по страницам, у каждого участника своё начало и отчёт.
+  function lessonMembers(raw=readSessionRaw()){
+    if (!raw?.student || isFollower() || raw.reportOwner && raw.reportOwner!==reportOwner()) return [];
+    return raw.members || [{...raw.student, reportId:raw.reportId, startedAt:raw.startedAt}];
+  }
+  function memberContext(member,raw=readSessionRaw()){
+    return raw && reportContext({...raw,student:member,reportId:member.reportId,startedAt:member.startedAt});
+  }
+  function changeMembers(list){
+    const raw=readSessionRaw();
+    if (!raw || !list.length || !lessonMembers(raw).length) return;
+    raw.run ||= raw.reportId;
+    raw.members=list;
+    raw.student=list[0];
+    raw.reportId=list[0].reportId;
+    raw.startedAt=list[0].startedAt;
+    const key=bindMode()==='tab' ? INFO+ssGet(SS_GID) : LS_BROWSER;
+    if (!lsSet(key,JSON.stringify(raw))) throw new Error('Состав занятия не сохранён');
+    barSig=null;
+    emit(true);
+  }
+  function addMember(student){
+    const list=lessonMembers();
+    if (!list.length || !student?.id || list.some(m=>m.id===String(student.id))) return;
+    changeMembers([...list,{id:String(student.id),name:student.name,grade:student.grade,exam:student.exam,reportId:uuid(),startedAt:Date.now()}]);
+    loadLog(student.id).catch(()=>{});
+  }
+  function finishMember(id){
+    const list=lessonMembers(), member=list.find(m=>m.id===id);
+    if (!member || list.length<2) return;
+    const context=memberContext(member);
+    changeMembers(list.filter(m=>m.id!==id));
+    offerReport(context,Date.now());
+  }
   function reportOwner(){ return lsGet(LS_REPORT_OWNER); }
   function reportContext(s = readSessionRaw()){
     const owner = reportOwner();
@@ -394,6 +428,7 @@
       ssDel(SS_MOVE);
       throw new Error('Разрешите открытие всплывающих окон для этого сайта и нажмите ещё раз.');
     }
+    try { tab.sessionStorage.setItem('mathh:lesson-host',ssGet('mathh:lesson-host') || ''); } catch {}
     boardTabs.set(boardId, tab);
     tab.focus();
   }
@@ -763,13 +798,24 @@
   // { ok: true, id } или { ok: false, reason: no_session | paused | follower | throttled | bad_key | bad_event }
   function record(key, event, opts){
     opts = opts || {};
-    if (isFollower()) return { ok: false, reason: 'follower' };
+    if (isFollower()) {
+      if (window.TrainerSession?.personal && opts.source==='trainer' && (event==='ok' || event==='bad'))
+        window.TrainerSession.sendPersonal({event,key,index:answerCard});
+      return { ok: false, reason:'follower' };
+    }
+    const group=lessonMembers();
+    if (group.length>1 && !opts.member && !opts.studentId && event!=='hw'){
+      return group.map(member=>record(key,event,{...opts,member}))[0];
+    }
     key = String(key || '');
     if (key.length < 3 || key.length > 200 || !KEY_RE.test(key)) return { ok: false, reason: 'bad_key' };
     if (!EV[event]) return { ok: false, reason: 'bad_event' };
     // Б5: «Выдано» в работах пишет явно названному ученику, сессия не нужна и пауза
     // не мешает — это действие преподавателя, а не фоновая запись урока
     let s = current();
+    if (opts.member && s) s={...s,id:opts.member.id};
+    if (group.length>1 && !opts.studentId && ssGet('mathh:lesson-host')!==(readSessionRaw()?.run || readSessionRaw()?.reportId))
+      return {ok:false,reason:'other_tab'};
     if (opts.studentId) s = { id: String(opts.studentId), paused: false, lessonId: null };
     if (!s) return { ok: false, reason: 'no_session' };
     if (s.paused) return { ok: false, reason: 'paused' };
@@ -777,7 +823,7 @@
       if (event === 'hw' && opts.signature && opts.studentId && reportOwner()){
         lsSet('lessonIssued:' + reportOwner() + ':' + s.id + ':' + opts.signature, String(Date.now()));
       }
-      rememberLessonTask(key, event, opts);
+      rememberLessonTask(key, event, opts, opts.member ? memberContext(opts.member) : null);
     } catch {}
     const now = Date.now();
     const source = SOURCES.indexOf(opts.source) >= 0 ? opts.source : pageSource();
@@ -992,6 +1038,11 @@
     if (!student || !student.id) throw new Error('Не выбран ученик');
     if (isFollower()) return null;
     opts = opts || {};
+    if(window.GroupLesson?.active() && lessonMembers().some(m=>m.id===String(student.id)) &&
+        (!opts.lessonId || opts.lessonId===current()?.lessonId)) return current();
+    if (window.GroupLesson?.active()) {
+      await window.GroupLesson.finishAll();
+    }
     ssDel(SS_MOVE);
     const next = { student: { id: String(student.id), name: String(student.name || ''), grade:student.grade, exam:student.exam },
                    paused: false, reportOwner:reportOwner(), reportId:opts.reportId || uuid(), homeworkVersion:1,
@@ -1008,7 +1059,12 @@
       }
       registry();
     } else lsSet(LS_BROWSER, JSON.stringify(next));
+    const raw=readSessionRaw();
+    if (raw) ssSet('mathh:lesson-host',raw.run || raw.reportId);
+    for (const other of opts.members || []) if (other?.id) addMember(other);
     emit(true);
+    if (location.pathname.endsWith('/cabinet.html')) await window.GroupLesson?.prepare();
+    window.GroupLesson?.sync();
     try { await loadLog(student.id); } catch (e) { /* нет связи — подписи по старой копии, запись всё равно в очередь */ }
     scheduleFlush(0);
     return current();
@@ -1057,6 +1113,7 @@
     return 'Идёт сессия с этим учеником' + (n ? ' (ещё в ' + n + (tabPlural.select(n) === 'one' ? ' вкладке)' : ' вкладках)') : '');
   }
   function askEnd(){
+    if (window.GroupLesson?.active() || lessonMembers().length>1) { window.GroupLesson?.open(); return; }
     const s = current();
     if (!s || isFollower()) return;
     const list = groups(), initial = list.find(g => g.here);
@@ -1371,7 +1428,9 @@
     const tb = s ? sessionBoard(s) : null, ctxB = s && pickCtx ? ctxNow() : null;
     const goBoard = tb && !(ctxB && ctxB.boards && ctxB.boards.indexOf(tb) >= 0) ? tb : null;
     let sig = s ? 'S|' + s.id + '|' + s.name + '|' + s.paused + '|' + (goBoard || '') : (picker ? 'P|' + (bound ? bound.id + '|' + bound.name : '') : '');
+    const members=s ? lessonMembers() : [];
     const report = s && reportContext();
+    if (s) sig+='|'+members.map(m=>m.id).join(',');
     const addTasks = report?.reportId && ctxB;
     if (sig) sig += '|' + (mini ? 'm' : '') + '|' + (report?.owner || '') + '|' + (addTasks ? 'tasks' : '');
     if (sig === barSig) return;
@@ -1390,8 +1449,9 @@
         (s ? '<i class="' + (s.paused ? '' : 'on') + '"></i>' : '') + '</button>';
     } else if (s){
       const owner = readSessionRaw()?.reportOwner || '';
-      bar.innerHTML = '<span class="sm-student"><span class="sm-name">Сессия: <b>' + esc(s.name || 'ученик') + '</b>' + (s.paused ? ' · на паузе' : '') + '</span>' +
+      bar.innerHTML = '<span class="sm-student"><span class="sm-name">Сессия: <b>' + esc(members.length>1 ? members.map(m=>m.name).join(', ') : s.name || 'ученик') + '</b>' + (s.paused ? ' · на паузе' : '') + '</span>' +
         '<cab-student-call data-session data-sid="' + esc(s.id) + '" data-owner="' + esc(owner) + '"></cab-student-call></span>' +
+        '<button type="button" data-sm="group" aria-label="Добавить ученика" title="Ученики и постоянная ссылка">+ Ученик</button>' +
         '<button type="button" data-sm="pause">' + (s.paused ? 'продолжить' : 'пауза') + '</button>' +
         (goBoard ? '<span class="sm-dot">·</span><a class="sm-board" href="boards.html#board=' + encodeURIComponent(goBoard) + '" title="Вернуться на доску ученика">на доску</a>' : '') +
         (report ? '<span class="sm-dot">·</span><span class="sm-report"><button type="button" data-sm="report">Отчёт</button>' +
@@ -1432,7 +1492,8 @@
       return;
     }
     const a = b.getAttribute('data-sm');
-    if (a === 'pause') pause();
+    if (a === 'group') window.GroupLesson?.open();
+    else if (a === 'pause') pause();
     else if (a === 'end') askEnd();
     else if (a === 'report') {
       const context = reportContext();
@@ -1441,7 +1502,7 @@
     else if (a === 'add-tasks') window.BoardMemory?.openSessionTasks?.(b);
     else if (a === 'pick') openMenu();
     else if (a === 'mini') setMini(true);
-    else if (a === 'expand') setMini(false);
+    else if (a === 'expand') { setMini(false); if (b.dataset.requests) window.GroupLesson?.open(); }
     else if (a === 'start') {
       const student = { id:b.dataset.id, name:b.dataset.name };
       const full = studentsCache?.find(s => s.id === student.id) || student;
@@ -1536,21 +1597,36 @@
 
   // Старые автономные страницы уже показывают количество решённых. Снимаем
   // тип и числа только при его увеличении, без таймера и обхода доски.
+  let answerCard=-1, privateAction=false;
+  if (window.TrainerSession?.personal) {
+    for(const name of ['keydown','click']) document.addEventListener(name,e=>{
+      if(!e.isTrusted) return;
+      privateAction=true;
+      setTimeout(()=>{privateAction=false;},0);
+    },true);
+  }
   function watchLessonCounter(){
-    const counter = document.getElementById('stSolved');
-    if (!IN_TOP || !counter || typeof window.tsGetState !== 'function') return;
+    const counter = document.getElementById('stSolved'), errors=document.getElementById('stErrors');
+    if ((!IN_TOP && !window.TrainerSession?.personal) || !counter || typeof window.tsGetState !== 'function') return;
     const page = location.pathname.split('/').pop().replace(/\.html$/, '');
-    let previous = Number(counter.textContent), cardIndex = -1;
+    let previous = Number(counter.textContent), previousErrors=Number(errors?.textContent), cardIndex = -1;
     const rememberCard = event => {
       const card = event.target.closest?.('.added-task-card[data-idx]');
-      cardIndex = card ? Number(card.dataset.idx) : -1;
+      answerCard = cardIndex = card ? Number(card.dataset.idx) : -1;
     };
     document.addEventListener('click', rememberCard, true);
     document.addEventListener('keydown', rememberCard, true);
-    new MutationObserver(() => {
+    const observer=new MutationObserver(() => {
       const total = Number(counter.textContent), increased = total > previous;
+      const count=Number(errors?.textContent), mistake=count>previousErrors;
       previous = total;
-      if (!increased || isFollower()) return;
+      previousErrors=count;
+      if (!increased && !mistake) return;
+      const result=increased?'ok':'bad';
+      if (isFollower()) {
+        if (window.TrainerSession?.personal && privateAction) window.TrainerSession.sendPersonal({event:result,index:cardIndex});
+        return;
+      }
       const session = current();
       if (!session || session.paused) return;
       const state = window.tsGetState();
@@ -1562,14 +1638,22 @@
         (task.fipi ? 'fipi:oge:' + task.fipi : state.curMode ? 'gen:' + page + ':' + (task.genKind || state.curMode) : 'recipe:' + page);
       const snap = window.__trainerState?.get?.(cardIndex) || state;
       if (snap.pctScreen && task.pid) Object.assign(snap, { pid:task.pid, lvl:task.lvl });
+      if (lessonMembers().length>1 || window.GroupLesson?.active()){
+        record(key,result,{source:'trainer',task,page,proto:task.genKind || state.curMode,recipe:{tid:page,kind:'state',snap}});
+        return;
+      }
+      if(!increased) return;
       rememberLessonTask(key, 'ok', { task, page, proto:task.genKind || state.curMode,
         recipe:{ tid:page, kind:'state', snap } });
-    }).observe(counter, { subtree:true, childList:true, characterData:true });
+    });
+    for(const node of [counter,errors]) if(node) observer.observe(node,{subtree:true,childList:true,characterData:true});
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', watchLessonCounter);
   else watchLessonCounter();
 
   window.StudentMemory = {
+    lessonMembers, memberContext, addMember, finishMember, lessonRun:()=>{const r=readSessionRaw();return r?.run || r?.reportId;},
+    lessonClient:client,
     bankProgress, bankReader, current, groups, start, end, askEnd, sessionHint, pause, record, recordTask, recordAttempt, summary, kindSummary, keys, logState, forget, fetchLog, loadLog,
     reportContext, reportOwner, offerReport, reportLessonKey, lessonTaskPrefix, homeworkSignature, lessonAnswer,
     loadReports, recoveryLessons, restoreBoardTasks,
@@ -1583,4 +1667,5 @@
     queue: () => readQueue().slice(), deadLetters: () => parse(lsGet(LS_DEAD), []),
     THROTTLE_MS,
   };
+  if (IN_TOP && !window.MathhDemo?.active) loadScript('group-lessons.js').catch(()=>{});
 })();

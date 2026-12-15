@@ -54,14 +54,17 @@
     // В журнал помещается 300 символов. Усечённая ссылка могла бы совпасть у двух карточек.
     return ref.length <= 300 ? ref : null;
   }
-  function rec(obj, event){
+  function rec(obj, event, member){
     const key = keyOf(obj);
     const m = SM();
     if (!m || !obj) return null;
     // Некоторые школьные генераторы имеют рецепт, но не имеют ключа экзамена.
+    if (!key && (obj.gen || obj.task) && (member || m.lessonMembers?.().length>1)){
+      return m.record(recoveryKey(obj),event,{source:'board',member,objectId:obj.id,recipe:obj.gen,answer:m.lessonAnswer?.(obj.task)});
+    }
     if (!key && (obj.gen || obj.task) && m.rememberBoardRecipe) return m.rememberBoardRecipe(obj, event);
     if (!key) return null;
-    try { return m.record(key, event, { source: 'board', srcRef: cardRef(key, obj) || boardRef(), recipe:obj.gen, objectId:obj.id, answer:m.lessonAnswer?.(obj.task) }); } catch (e) { return null; }
+    try { return m.record(key, event, { source: 'board', member, srcRef: cardRef(key, obj) || boardRef(), recipe:obj.gen, objectId:obj.id, answer:m.lessonAnswer?.(obj.task) }); } catch (e) { return null; }
   }
 
   function taskAdded(obj){
@@ -767,6 +770,6 @@
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
 
-  window.BoardMemory = { keyOf, taskAdded, taskChecked, pickerContext, frameTaskKey, renderLabel, marksOn, markTask, mountPanelLabel,
+  window.BoardMemory = { personalAttempt:rec, keyOf, taskAdded, taskChecked, pickerContext, frameTaskKey, renderLabel, marksOn, markTask, mountPanelLabel,
     openSessionTasks, canPickTask, markRecoveryPick };
 })();
