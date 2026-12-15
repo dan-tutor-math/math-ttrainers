@@ -3,6 +3,7 @@
 import io
 from PIL import Image
 import json
+import re
 import sys
 import time
 from pathlib import Path
@@ -369,11 +370,11 @@ def exercise_group(browser):
         page.on("pageerror", lambda e: errors.append(str(e)))
         if tag == 'R':
             # Один устаревший файл ломает запуск. Следующая попытка должна запросить свежую копию.
-            page.route("**/board-note-editor.js", lambda route: route.fulfill(
+            page.route(re.compile(r"/board-note-editor\.js\?tools=2$"), lambda route: route.fulfill(
                 content_type="application/javascript",
                 body=Path("board-note-editor.js").read_text().replace(
                     "await openBoard(B.id);", "throw Error('пробный сбой');")))
-            page.on("request", lambda r: retries.append(r.url) if "board-note-editor.js?notes=" in r.url else None)
+            page.on("request", lambda r: retries.append(r.url) if "board-note-editor.js?tools=2&notes=" in r.url else None)
         if tag == 'Q':
             page.goto(bs.BASE + "/oge8.html")
             page.wait_for_function("window.TrainerSession?.getCode()")
@@ -414,12 +415,34 @@ def exercise_group(browser):
     expect(group).to_have_text("Разрешить пометки всем")
     expect(pages[1].locator("#nameBtn")).to_have_text("Даша")
     expect(teacher.locator(".ts-dev-name").nth(1)).to_contain_text("Даша", timeout=9000)
-    # Придерживаем именно подтверждение второго устройства. У первого уже можно забирать инструменты.
+    # Движок второго редактора запускается, но режим рисования ещё не применён.
+    viewers[1].evaluate('''() => {
+        const Channel = window.MessageChannel;
+        window.MessageChannel = class extends Channel {
+            constructor() {
+                super();
+                const post = this.port1.postMessage.bind(this.port1);
+                this.port1.postMessage = data => {
+                    if (data.editable === true && !window.releaseMode) {
+                        window.releaseMode = () => post(data);
+                        return;
+                    }
+                    post(data);
+                };
+            }
+        };
+    }''')
+    # После загрузки тоже держим подтверждение: преподаватель ждёт отчёт устройства.
     viewers[1].evaluate('''() => {
         const send = TrainerSession.broadcastEvent;
         TrainerSession.broadcastEvent = (type, data) => {
-            if (type === 'board_notes_v1' && data.kind === 'hello' && data.ready && !window.released) {
-                window.releaseReady = () => { window.released = true; send(type, data) };
+            if (type === 'board_notes_v1' && data.kind === 'hello' && data.tools === 'ready' &&
+                (!window.released || window.pauseReports)) {
+                window.releaseReady = () => {
+                    window.released = true;
+                    window.pauseReports = false;
+                    send(type, data);
+                };
                 return;
             }
             return send(type, data);
@@ -427,16 +450,31 @@ def exercise_group(browser):
     }''')
     start = time.monotonic()
     group.click()
-    for pen in pens:
-        expect(pen).to_be_visible(timeout=8000)
+    expect(pens[0]).to_be_visible(timeout=8000)
+    viewers[1].wait_for_function("!!window.releaseMode")
+    expect(pens[1]).to_be_hidden()
+    expect(viewers[1].locator('#bdNoteMode')).to_be_hidden()
+    states = teacher.locator('.ts-note-state')
+    partial = ['Инструменты готовы', 'Инструменты загружаются у ученика…']
+    expect(states).to_have_text(partial)
+    expect(group).to_contain_text('готово 1 из 2')
+    viewers[1].evaluate('window.releaseMode()')
+    expect(pens[1]).to_be_visible(timeout=8000)
     print("Оба пера видны через %.2f с" % (time.monotonic() - start), flush=True)
-    expect(teacher.locator(".ts-note-state")).to_have_text(["Инструменты выданы", "Выдаём инструменты…"])
-    expect(group).to_contain_text("выдано 1 из 2")
+    expect(states).to_have_text(partial)
     expect(buttons[1]).to_have_text("Отменить выдачу")
     viewers[1].wait_for_function("!!window.releaseReady")
     viewers[1].evaluate("window.releaseReady()")
-    expect(teacher.locator(".ts-note-state")).to_have_text(["Инструменты выданы"] * 2)
+    expect(states).to_have_text(['Инструменты готовы'] * 2)
     expect(group).to_have_text("Забрать у всех")
+    # Устройство остаётся в уроке, но без новых отчётов зелёный статус устаревает.
+    viewers[1].evaluate('window.pauseReports = true')
+    expect(states).to_have_text(
+        ['Инструменты готовы', 'Нет подтверждения от устройства. Нажмите «Обновить».'], timeout=14000)
+    expect(group).to_contain_text('готово 1 из 2')
+    expect(pens[1]).to_be_visible()
+    viewers[1].evaluate('window.releaseReady()')
+    expect(states).to_have_text(['Инструменты готовы'] * 2)
     # Два незавершённых штриха видны одновременно. Один ученик не стирает чужой слой.
     for i, (page, pen) in enumerate(zip(pages, pens)):
         pen.click()
@@ -488,7 +526,7 @@ def exercise_group(browser):
     expect(pens[2]).to_be_visible(timeout=9000)
     assert retries
     assert all(frame.is_visible() for frame in editors)
-    expect(teacher.locator(".ts-note-state")).to_have_text(["Инструменты выданы"] * 3)
+    expect(states).to_have_text(['Инструменты готовы'] * 3)
     teacher.locator("#tsNoteClear").click()
     for viewer, pen in zip(viewers, pens):
         expect(viewer.locator(confirmed)).to_have_count(0)

@@ -108,7 +108,8 @@
     for (const event of ['click', 'keydown']) {
       document.addEventListener(event, () => queueMicrotask(updateAnswerPointer), true);
     }
-    port.onmessage = ({ data }) => {
+    let firstMode = true;
+    function applySettings(data) {
       if (Array.isArray(data.restore)) {
         B.objects = data.restore;
         B.rev++;
@@ -145,6 +146,22 @@
         document.documentElement.classList.toggle('writing', editable);
         setBoardAccess(editable ? 'full' : 'view');
         updateAnswerPointer();
+        if (firstMode) {
+          firstMode = false;
+          const confirm = () => port.postMessage({ initialized: true });
+          // Первое подтверждение нужно после применения режима и кадра с видимой панелью.
+          // В режиме ответов кадр скрыт, а готовый редактор можно открыть переключателем.
+          if (editable) requestAnimationFrame(() => requestAnimationFrame(confirm));
+          else confirm();
+        }
+      }
+    }
+    port.onmessage = ({ data }) => {
+      try { applySettings(data); }
+      catch (error) {
+        if (!firstMode) throw error;
+        console.warn('Не удалось настроить редактор пометок', error);
+        port.postMessage({ failed: true });
       }
     };
     port.postMessage({ ready: true });

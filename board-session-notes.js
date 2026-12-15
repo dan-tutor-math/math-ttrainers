@@ -41,7 +41,9 @@
   const curve = { name: 'ECDSA', namedCurve: 'P-256' };
   let identity,
     publicKey,
-    lastHello = 0;
+    lastHello = 0,
+    toolsReport = 0,
+    lastToolsStatus = '';
   const incarnation = token();
   let teacherPage = '', clearedScope = '';
   let visibleRevision = 0, receivedRevision = null, announcedRevision = null, pageRequestAt = 0;
@@ -58,7 +60,22 @@
     identity ??= crypto.subtle.generateKey(curve, false, ['sign', 'verify']);
     const keys = await identity;
     publicKey ??= encode(await crypto.subtle.exportKey('raw', keys.publicKey));
-    send({ kind: 'hello', key: publicKey, multi: true, ready: editor?.ready && !mode.hidden ? lease : '' });
+    const tools = toolsPhase();
+    // Старое окно учителя читает только ready, поэтому передаём его тоже после загрузки.
+    send({ kind: 'hello', key: publicKey, multi: true, tools, toolsLease: lease,
+      toolsReport: ++toolsReport, ready: tools === 'ready' ? lease : '' });
+  }
+  function toolsPhase() {
+    if (!lease) return '';
+    if (editor?.initialized && !mode.hidden) return 'ready';
+    if (editor || !failures) return 'loading';
+    return failures === 1 ? 'retry' : 'failed';
+  }
+  function reportTools() {
+    const status = lease + '/' + toolsPhase();
+    if (status === lastToolsStatus) return;
+    lastToolsStatus = status;
+    if (lease && ts.getConnState() === 'online') hello().catch(() => {});
   }
   async function transmit(kind, mark, seq) {
     if (!identity) return;
@@ -86,7 +103,7 @@
     button.type = 'button';
     button.textContent = label;
     button.onclick = () => {
-      if (!editor?.ready || !lease) return;
+      if (!editor?.initialized || !lease) return;
       writeOnOpen = write;
       setWriting(write);
     };
@@ -170,11 +187,14 @@
     .ts-note-theme input:focus-visible + .ts-note-theme-track{outline:2px solid currentColor;outline-offset:2px;}
   `;
   document.head.append(style);
-  function updateSurface() {
-    const boardVisible = !!boardId() && (!viewer || (root.classList.contains('bd-viewer-on') &&
+  function isBoardVisible() {
+    return !!boardId() && (!viewer || (root.classList.contains('bd-viewer-on') &&
       (displaySync === undefined || displaySync === window.bdAnswerStageContext?.()?.sync)));
+  }
+  function updateSurface() {
+    const boardVisible = isBoardVisible();
     if (editor) editor.frame.hidden = !boardVisible || !writing || !lease;
-    mode.hidden = !boardVisible || !editor?.ready || !lease;
+    mode.hidden = !boardVisible || !editor?.initialized || !lease;
     const notesOpen = !!editor && !editor.frame.hidden;
     surface.toggleAttribute('data-writing', notesOpen);
     if (ts.isStageFrame() && stageNotesOpen !== notesOpen) {
@@ -337,7 +357,7 @@
     if (window.mathhLinkedAppearance) window.mathhLinkedAppearance.board = { paper: prefs.paper, taskMode: prefs.taskMode };
     applyPaper(prefs.paper, prefs.taskMode);
     window.dispatchEvent(new Event('mathh:board-session-appearance'));
-    if (editor?.ready) editor.port.postMessage({ appearance: prefs });
+    if (editor?.booted) editor.port.postMessage({ appearance: prefs });
   }
   function resetVisible() {
     receivedRevision = null;
@@ -416,7 +436,7 @@
       });
     }
     scene.style.transform = 'scale(' + view.zoom + ') translate(' + -view.x + 'px,' + -view.y + 'px)';
-    if (editor?.ready) editor.port.postMessage({ view });
+    if (editor?.booted) editor.port.postMessage({ view });
   }
 
   let preparing = false, retryAt = 0, failures = 0;
@@ -426,15 +446,16 @@
     retryAt = Date.now() + (failures === 1 ? 300 : 5000);
     if (lease) message(failures === 1 ? 'Загружаем инструменты заново…' :
       'Не удалось открыть инструменты. Попросите учителя обновить вашу страницу.');
+    reportTools();
   }
   async function prepareTools() {
-    if (!scope || editor || preparing || (!lease && template) || Date.now() < retryAt) return;
+    if (!scope || editor || preparing || (template && (!lease || !isBoardVisible())) || Date.now() < retryAt) return;
     if (lease && !failures) message('Открываем инструменты…');
     preparing = true;
     try {
       // Готовим только разметку и файл запуска. До разрешения нет второго холста и обработчиков ввода.
       template ??= await editorPage();
-      if (lease && boardId()) openEditor(template);
+      if (lease && isBoardVisible()) openEditor(template);
     } catch {
       discardEditor();
       retryTools();
@@ -447,7 +468,9 @@
     const preload = document.createElement('link');
     preload.rel = 'preload';
     preload.as = 'script';
-    preload.href = new URL('board-note-editor.js', url);
+    // Старый скрипт редактора не умеет присылать второе подтверждение.
+    const editorScript = 'board-note-editor.js?tools=2';
+    preload.href = new URL(editorScript, url);
     if (!failures) document.head.append(preload);
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), 10000);
@@ -481,7 +504,7 @@
       " data:; connect-src 'none'; form-action 'none'; object-src 'none'";
     doc.head.prepend(policy);
     for (const file of [
-      'board-note-editor.js',
+      editorScript,
       'mathh-accent.js',
       'mathh-linked-theme.js',
       'katex-0.18.5.js',
@@ -539,9 +562,9 @@
     frame.style.cssText = 'position:fixed;border:0;background:transparent;z-index:8';
     frame.hidden = true;
     const pipe = new MessageChannel();
-    const current = (editor = { frame, port: pipe.port1, ready: false });
+    const current = (editor = { frame, port: pipe.port1, booted: false, initialized: false });
     function failed() {
-      if (editor !== current || current.ready) return;
+      if (editor !== current || current.initialized) return;
       discardEditor();
       retryTools();
     }
@@ -549,11 +572,8 @@
     current.port.onmessage = ({ data }) => {
       if (editor !== current) return;
       if (data.failed) return failed();
-      if (data.ready) {
-        failures = 0;
-        current.ready = true;
-        clearTimeout(current.timer);
-        message('');
+      if (data.ready && !current.booted) {
+        current.booted = true;
         if (appearance) current.port.postMessage({ appearance });
         if (models.has(scope)) {
           const restored = [...models.get(scope).values()]
@@ -564,7 +584,13 @@
         lastView = '';
         place();
         setWriting(writeOnOpen);
-        hello().catch(() => {});
+      } else if (data.initialized && current.booted && !current.initialized) {
+        clearTimeout(current.timer);
+        failures = 0;
+        current.initialized = true;
+        message('');
+        updateSurface();
+        reportTools();
       } else if (typeof data.answerPointer === 'boolean') {
         current.answerPointer = data.answerPointer;
         updateAnswerAccess();
@@ -675,6 +701,11 @@
     announce();
     buttons();
   }
+  function toolsStatus(access, now) {
+    // Галочка должна исчезнуть, если от устройства перестали приходить отчёты.
+    if (!access?.reportedAt || now - access.reportedAt > 7000) return '';
+    return access.phase;
+  }
   function buttons() {
     const list = document.querySelector('#tsDevList');
     if (!list) return;
@@ -692,9 +723,10 @@
     const granted = rows.length > 0 && rows.every(row => grants.has(row.dataset.device));
     all.hidden = !active || rows.length < 2;
     all.setAttribute('aria-pressed', String(granted));
-    const ready = rows.filter(row => grants.get(row.dataset.device)?.ready).length;
+    const now = Date.now();
+    const ready = rows.filter(row => toolsStatus(grants.get(row.dataset.device), now) === 'ready').length;
     const label = !granted ? 'Разрешить пометки всем' : ready === rows.length ? 'Забрать у всех' :
-      'Забрать у всех · выдано ' + ready + ' из ' + rows.length;
+      'Забрать у всех · готово ' + ready + ' из ' + rows.length;
     const authors = new Set();
     if (active && list.closest('.ts-share-pop.open')) {
       for (const key of sheets.get(context)?.keys() || []) authors.add(key.split('/')[0]);
@@ -733,15 +765,29 @@
         if (clearOne) clearOne.hidden = !authors.has(uid);
         const device = devices.get(uid);
         const legacy = device && !device.multi;
-        const waiting = access && !access.ready && !legacy;
+        const progress = toolsStatus(access, now);
+        const waiting = access && access.phase !== 'ready' && !legacy;
         const text = !access ? 'Разрешить пометки' : waiting ? 'Отменить выдачу' : 'Забрать инструменты';
         if (button.textContent !== text) button.textContent = text;
         button.setAttribute('aria-pressed', String(!!access));
-        const seconds = access ? Math.floor((Date.now() - access.started) / 1000) : 0;
-        const status = !active ? '' : legacy ? 'Старая версия. Нажмите «Обновить».' :
-          !access ? '' : access.ready ? 'Инструменты выданы' :
-          seconds >= 10 ? 'Нет подтверждения. Нажмите «Обновить».' : 'Выдаём инструменты…';
-        const phase = !active || legacy ? '' : waiting && seconds < 10 ? 'waiting' : access?.ready ? 'ready' : '';
+        const timedOut = access && now - access.started >= 10000;
+        let status = '', phase = '';
+        if (active && (legacy || (access && device && !device.monitorsTools))) {
+          status = 'Старая версия. Нажмите «Обновить».';
+        } else if (active && access) {
+          if (progress === 'ready') {
+            status = 'Инструменты готовы';
+            phase = 'ready';
+          } else if (progress === 'failed') {
+            status = 'Инструменты не загрузились. Нажмите «Обновить».';
+          } else if (!progress && timedOut) {
+            status = 'Нет подтверждения от устройства. Нажмите «Обновить».';
+          } else {
+            phase = 'waiting';
+            status = progress === 'retry' ? 'Повторяем загрузку инструментов…' :
+              progress === 'loading' ? 'Инструменты загружаются у ученика…' : 'Ожидаем ответа устройства…';
+          }
+        }
         if (state.dataset.state !== phase) state.dataset.state = phase;
         if (state.textContent !== status) state.textContent = status;
       }
@@ -806,7 +852,13 @@
         const previous = devices.get(from);
         const access = grants.get(from);
         if (previous?.raw === data.key) {
-          if (access) access.ready = data.ready === access.lease;
+          previous.monitorsTools = typeof data.tools === 'string';
+          if (access && data.toolsLease === access.lease && Number.isSafeInteger(data.toolsReport) &&
+              data.toolsReport > (access.report || 0) && ['loading', 'retry', 'failed', 'ready'].includes(data.tools)) {
+            access.report = data.toolsReport;
+            access.phase = data.tools;
+            access.reportedAt = Date.now();
+          }
           return;
         }
         try {
@@ -814,7 +866,7 @@
           const key = await crypto.subtle.importKey('raw', decode(data.key), curve, false, ['verify']);
           if (ts.getCode() !== code || devices.get(from) !== previous || !ts.isLeader() ||
               !ts.studentDevices().some(d => d.uid === from)) return;
-          devices.set(from, { raw: data.key, key, multi: data.multi === true });
+          devices.set(from, { raw: data.key, key, multi: data.multi === true, monitorsTools: typeof data.tools === 'string' });
           const current = grants.get(from);
           // Ждём первый ключ при быстрой выдаче. Замена уже одобренного ключа требует новой выдачи.
           if (current) {
@@ -976,6 +1028,8 @@
       }
     }
     prepareTools();
+    updateSurface();
+    reportTools();
   });
   setInterval(() => {
     const code = ts.getCode();
@@ -1055,6 +1109,7 @@
     }
     for (const [uid, node] of previews) if (Date.now() > node.expires) dropPreview(uid);
     updateSurface();
+    if (viewer) reportTools();
     if (!renderLoop && (editor || scene.childElementCount)) renderLoop = requestAnimationFrame(paint);
     if (!viewer && !ts.isLeader()) {
       surface.hidden = true;
