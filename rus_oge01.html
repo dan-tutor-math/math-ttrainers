@@ -366,6 +366,11 @@ function countWords(s){ return (String(s).match(/[0-9A-Za-zА-Яа-яЁё]+(?:-[
 const audio = new Audio();
 audio.preload = 'metadata';
 
+let syncListProgress;
+document.addEventListener('DOMContentLoaded', () => {
+  syncListProgress = TaskCaptions.mountListProgress($('pageSub'), $('pickerArea'), TASKS);
+}, { once:true });
+
 // ── Список текстов ─────────────────────────────────────────────────────────
 function renderPicker(){
   stopAudio(); stopTimer();
@@ -375,6 +380,7 @@ function renderPicker(){
   $('pageSub').textContent = `№1. Сжатое изложение · ${TASKS.length} аудиозаписи открытого банка ФИПИ` + (done ? ` · написано ${done}` : '');
   // в названии — автор и первые слова, как принято у учителей и в сборниках: по нему текст
   // узнают и ищут; сам текст при этом остаётся скрыт до прослушивания
+  syncListProgress?.();
   $('textsGrid').innerHTML = TASKS.map((t, i) => {
     const r = results[t.id];
     const prog = r ? `<span class="mprog">✓${r.sc != null ? ' ' + r.sc + ' из ' + MAX_SCORE : ' написано'}</span>` : '';
@@ -659,6 +665,8 @@ window.__rusOge01 = { S, TASKS, audio, countWords, CRIT, MAX_SCORE, EXAM_PLAYS }
 })();
 </script>
 <script src="task-key.js"></script>
+<script src="task-captions.js"></script>
 <script src="student-memory.js"></script>
+
 </body>
 </html>

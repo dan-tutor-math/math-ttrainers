@@ -363,6 +363,11 @@ function countWords(s){ return (String(s).match(/[0-9A-Za-zА-Яа-яЁё]+(?:-[
 // название как у учителей: «А.Я. Бруштейн. «Первые слова…»» (общий rus-titles.js)
 function titleOf(t){ return window.RusTitles ? RusTitles.title(t.au || '', t.f || '') : ''; }
 
+let syncListProgress;
+document.addEventListener('DOMContentLoaded', () => {
+  syncListProgress = TaskCaptions.mountListProgress($('pageSub'), $('pickerArea'), TASKS);
+}, { once:true });
+
 // ── Список текстов ─────────────────────────────────────────────────────────
 function renderPicker(){
   stopTimer();
@@ -370,6 +375,7 @@ function renderPicker(){
   $('taskArea').style.display = 'none';
   const done = TASKS.filter(t => results[t.id]).length;
   $('pageSub').textContent = `№27. Сочинение по тексту · ${TASKS.length} текстов открытого банка ФИПИ` + (done ? ` · написано ${done}` : '');
+  syncListProgress?.();
   $('textsGrid').innerHTML = TASKS.map((t, i) => {
     const r = results[t.id];
     const prog = r ? `<span class="mprog">✓${r.sc != null ? ' ' + r.sc + ' из ' + MAX_SCORE : ' написано'}</span>` : '';
@@ -568,6 +574,8 @@ window.__rusEge27 = { S, TASKS, countWords, CRIT, MAX_SCORE, score, titleOf };
 })();
 </script>
 <script src="task-key.js"></script>
+<script src="task-captions.js"></script>
 <script src="student-memory.js"></script>
+
 </body>
 </html>

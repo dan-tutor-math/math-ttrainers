@@ -2083,7 +2083,7 @@ function renderPicker() {
     <div class="modes">
       ${g.modes.filter(m=>!m.fipiOnly || !window.FipiMix || FipiMix.filter().fipi).map(m => {
         const p = loadProg(m.id);
-        const fl=m.fipiList ? FipiMix.countLabel(FIPI_PAGE,m.id,m.fipiList,!m.fipiOnly) : '';
+        const fl=m.fipiList ? FipiMix.countLabel(FIPI_PAGE,m.id,m.fipiList,!m.fipiOnly) : m.demo ? window.TaskCaptions?.fixedModeLabel(m.id) : '';
         const label=m.fipiOnly ? fl.replace('+','')+' · только задания ФИПИ' : fl;
         const meds = p && p.medals;
         const badges = meds ? ['gold', 'silver', 'bronze'].filter(t => meds[t]).map(t => `${MEDAL_EMOJI[t]}${meds[t]}`).join(' ') : '';
@@ -2355,6 +2355,7 @@ function submitInputAnswer() {
   if (raw === '') return;
   const val = parseFloat(raw);
   const isCorrect = Number.isFinite(val) && Math.abs(val - curTask.correctValue) < 1e-9;
+  if (!curTask.unchecked) window.StudentMemory?.recordAttempt(curTask, { ok:isCorrect, mode:curMode });
 
   if (isCorrect) {
     els.answerInput.classList.remove('bad');
@@ -2695,6 +2696,7 @@ function submitAddedAnswer(idx){
   if (raw === '') return;
   const val = parseFloat(raw);
   const isCorrect = Number.isFinite(val) && Math.abs(val - bt.task.correctValue) < 1e-9;
+  if (!bt.task.unchecked) window.StudentMemory?.recordAttempt(bt.task, { ok:isCorrect, mode:bt.task.genKind || curMode });
 
   if (isCorrect || bt.hadWrongPick) {
     if (!isCorrect) inp.value = String(bt.task.correctValue);

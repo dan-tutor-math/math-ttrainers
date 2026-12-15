@@ -151,30 +151,24 @@
     // Нарочно здесь, а не в страницах: так правило одинаково для всех номеров
     delete shownFipi[page + ':' + mode];
     const f = filter(), n = list.length;
-    if (!f.fipi && hasOwn) return 'на основе ФИПИ';
-    // идёт сессия с учеником: «Решено K из N» — по памяти ЭТОГО ученика (task-captions.js
-    // → student-memory.js), а не по общему на устройство fipiMix:done. Без сессии чужой
-    // прогресс не показываем — работает прежняя подпись ниже
-    if (window.TaskCaptions && TaskCaptions.active && TaskCaptions.active() && TaskCaptions.solvedFipi) {
-      const k = list.filter(x => TaskCaptions.solvedFipi(page, x.fipi)).length;
-      let t = (f.own && hasOwn ? `${n}+ ${plural(n)}` : `${n} ${plural(n)} ФИПИ`) + ` · Решено ${k} из ${n}`;
-      // группа учеников (работа на нескольких): «решено всеми» и сколько у каждого
-      if (TaskCaptions.group && TaskCaptions.group() && window.TaskKey) {
-        const keys = list.map(x => { try { return TaskKey.fromTask(page, { fipi: x.fipi }); } catch (e) { return null; } });
-        t = t.replace(' · Решено ', ' · Решено всеми ') + ' · ' + TaskCaptions.perLabel(keys);
+    const format = f.own && hasOwn ? `${n}+ ${plural(n)}` : `${n} ${plural(n)} ФИПИ`;
+    const getKey = item => window.TaskKey?.fromTask(page, { fipi: item.fipi });
+    const progress = window.TaskCaptions?.progress(list.map(getKey));
+    if (progress) {
+      let text = (f.fipi || !hasOwn ? format : 'на основе ФИПИ') + ' · ' + TaskCaptions.labelHTML(progress.label);
+      if (f.fipi && TaskCaptions.mode() === 'hide_solved') {
+        text += ` · осталось ${list.filter(x => !skipSeen(page, x.fipi)).length} из ${n}`;
       }
-      // кабинет (Б4): «скрывать решённые» — ещё и сколько заданий ФИПИ у ученика не было
-      if (TaskCaptions.mode() === 'hide_solved') t += ` · осталось ${list.filter(x => !skipSeen(page, x.fipi)).length} из ${n}`;
-      return t;
+      return text;
     }
+    if (!f.fipi && hasOwn) return 'на основе ФИПИ';
     // кабинет (Б4): «скрывать решённые» — считаем, сколько заданий ФИПИ у ученика ещё не было
     if (window.TaskCaptions && TaskCaptions.mode() === 'hide_solved') {
       const left = list.filter(x => !skipSeen(page, x.fipi)).length;
-      return (f.own && hasOwn ? `${n}+ ${plural(n)}` : `${n} ${plural(n)} ФИПИ`) + ` · осталось ${left} из ${n}`;
+      return format + ` · осталось ${left} из ${n}`;
     }
     const d = rec(page, mode).done.filter(id => list.some(x => x.fipi === id)).length;
-    const base = f.own && hasOwn ? `${n}+ ${plural(n)}` : `${n} ${plural(n)} ФИПИ`;
-    return d ? `${base} · ФИПИ решено ${d} из ${n}` : base;
+    return d ? `${format} · ФИПИ решено ${d} из ${n}` : format;
   }
   function sourceText(task) {
     if (!task) return '';
@@ -268,8 +262,7 @@
     }, 150);
   }
   function watchMemory() {
-    try { if (window.StudentMemory && StudentMemory.onChange) StudentMemory.onChange(repaintPicker); } catch (e) {}
-    try { if (window.TaskCaptions && TaskCaptions.onChange) TaskCaptions.onChange(repaintPicker); } catch (e) {}
+    try { if (window.TaskCaptions && TaskCaptions.onChange) TaskCaptions.onChange(repaintPicker, { progress: true }); } catch (e) {}
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', watchMemory); else watchMemory();
   window.FipiMix = { filter, next, at, commit, markDone, countLabel, sourceText, mountFilter, injectCss };

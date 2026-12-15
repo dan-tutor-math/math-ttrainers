@@ -357,6 +357,11 @@ function titleOf(t){
   return RusTitles.title(x.tail[0] || '', first);
 }
 
+let syncListProgress;
+document.addEventListener('DOMContentLoaded', () => {
+  syncListProgress = TaskCaptions.mountListProgress($('pageSub'), $('pickerArea'), TASKS);
+}, { once:true });
+
 // ── Список текстов ─────────────────────────────────────────────────────────
 function renderPicker(){
   stopTimer();
@@ -364,6 +369,7 @@ function renderPicker(){
   $('taskArea').style.display = 'none';
   const done = TASKS.filter(t => results[t.id]).length;
   $('pageSub').textContent = `№13. Сочинение-рассуждение · ${TASKS.length} текстов открытого банка ФИПИ` + (done ? ` · написано ${done}` : '');
+  syncListProgress?.();
   $('textsGrid').innerHTML = TASKS.map((t, i) => {
     const r = results[t.id];
     const prog = r ? `<span class="mprog">✓ ${KINDS[r.k]}${r.sc != null ? ' · ' + r.sc + ' из ' + MAX_SCORE : ''}</span>` : '';
@@ -652,6 +658,8 @@ window.__rusOge13 = { S, TASKS, countWords, CRIT, MAX_SCORE };
 })();
 </script>
 <script src="task-key.js"></script>
+<script src="task-captions.js"></script>
 <script src="student-memory.js"></script>
+
 </body>
 </html>

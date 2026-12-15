@@ -166,6 +166,33 @@
     return { done, allDone: done === unique.size, label: 'Решено ' + done + ' из ' + unique.size };
   }
 
+  // Отдельный список фиксированных заданий, например текстов для сочинения.
+  // Обновляем подпись на месте, чтобы открытый текст или положение прокрутки сохранились.
+  function mountListProgress(host, picker, tasks){
+    const label = document.createElement('span');
+    const sync = () => {
+      if (!picker.getClientRects().length) {
+        label.remove();
+        return;
+      }
+      const result = progress(tasks.map(task => keyOfTask(task)));
+      label.textContent = result ? ' · ' + result.label : '';
+      if (!host.contains(label)) host.append(label);
+    };
+    new MutationObserver(sync).observe(picker, { attributes: true, attributeFilter: ['style', 'hidden'] });
+    onChange(sync, { progress: true });
+    sync();
+    return sync;
+  }
+
+  function labelHTML(label){
+    return label.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
+  }
+
+  function fixedModeLabel(id){
+    return progress([keyOfTask({ mode: id })])?.label || '';
+  }
+
   /* ── текст всплывашки ── */
   const NAMES = [['hw', 'В ДЗ'], ['board', 'На доске'], ['ok', 'Верно'], ['bad', 'Неверно']];
   function fmtDate(t){
@@ -491,5 +518,5 @@
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
 
-  window.TaskCaptions = { active, mode, setMode, keyOfTask, skip, skipFipi, solved, solvedFipi, progress, dot, decorate, showCurrent, mountToggle, onChange, summaryOf, hasEvents, setStudents, students, group, perStudent, perLabel };
+  window.TaskCaptions = { active, mode, setMode, keyOfTask, skip, skipFipi, solved, solvedFipi, progress, mountListProgress, fixedModeLabel, labelHTML, dot, decorate, showCurrent, mountToggle, onChange, summaryOf, hasEvents, setStudents, students, group, perStudent, perLabel };
 })();

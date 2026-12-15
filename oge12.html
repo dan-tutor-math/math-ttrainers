@@ -1412,7 +1412,7 @@ function renderPicker() {
       ${g.modes.map(m => {
         const p = loadProg(m.id);
         const meds = p && p.medals;
-        const count = m.fipiList ? FipiMix.countLabel(FIPI_PAGE, m.id, m.fipiList) : '';
+        const count = m.fipiList ? FipiMix.countLabel(FIPI_PAGE, m.id, m.fipiList) : m.demo ? window.TaskCaptions?.fixedModeLabel(m.id) : '';
         const badges = meds ? ['gold', 'silver', 'bronze'].filter(t => meds[t]).map(t => `${MEDAL_EMOJI[t]}${meds[t]}`).join(' ') : '';
         return `<div class="mode-card${m.demo ? ' demo' : ''}" data-id="${m.id}"><div class="mtitle">${m.title}</div>${count ? `<div class="fipi-count">${count}</div>` : ''}${badges ? `<div class="mode-medals">${badges}</div>` : ''}</div>`;
       }).join('')}
@@ -1674,7 +1674,7 @@ window.__trainerCatalog = {
 };
 
 function recordFipiAttempt(task, isCorrect){
-  if (!task.fipi || task.unchecked) return;
+  if ((!task.fipi && curMode !== 'demo2027') || task.unchecked) return;
   window.StudentMemory?.recordAttempt(task, { page:FIPI_PAGE, mode:curMode, ok:isCorrect });
   if (isCorrect) FipiMix.markDone(FIPI_PAGE, task.genKind || curMode, task);
 }

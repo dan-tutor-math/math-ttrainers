@@ -813,9 +813,11 @@ els.basketAddBtn.onclick = () => {
 function renderPicker(){
   const progress = FIPI_BANK?.tasks?.length && window.TaskCaptions?.active()
     ? TaskCaptions.progress(FIPI_BANK.tasks.map(t => TaskCaptions.keyOfTask(t))) : null;
-  const progressBadge = progress ? `<div class="picker-progress${progress.allDone ? ' complete' : ''}">${progress.label}</div>` : '';
+  const progressBadge = progress ? `<div class="picker-progress${progress.allDone ? ' complete' : ''}">${TaskCaptions.labelHTML(progress.label)}</div>` : '';
+  const demo = window.TaskCaptions?.fixedModeLabel('demo2027');
+  const demoBadge = demo ? `<div class="picker-progress">${TaskCaptions.labelHTML(demo)}</div>` : '';
   els.modesGrid.innerHTML = MODES.map(m =>
-    `<div class="mode-card${m.demo ? ' demo' : ''}" data-id="${m.id}"${m.fipi ? ' data-fipi="1"' : ''}><div class="mtitle">${m.title}</div>${m.sub ? `<div class="msub">${m.sub}</div>` : ''}${m.fipi ? progressBadge : ''}</div>`).join('');
+    `<div class="mode-card${m.demo ? ' demo' : ''}" data-id="${m.id}"${m.fipi ? ' data-fipi="1"' : ''}><div class="mtitle">${m.title}</div>${m.sub ? `<div class="msub">${m.sub}</div>` : ''}${m.fipi ? progressBadge : m.demo ? demoBadge : ''}</div>`).join('');
   els.modesGrid.querySelectorAll('.mode-card').forEach(card => {
     card.onclick = () => openMode(card.dataset.id);
   });

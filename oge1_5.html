@@ -1683,8 +1683,9 @@ function renderPicker() {
       ${g.modes.map(m => {
         const badges = pickerBadgeFor(m);
         const progress = m.fipiTasks && window.TaskCaptions?.active()
-          ? TaskCaptions.progress(m.fipiTasks.map(t => TaskCaptions.keyOfTask(t))) : null;
-        const progressBadge = progress ? `<div class="picker-progress${progress.allDone ? ' complete' : ''}">${progress.label}</div>` : '';
+          ? TaskCaptions.progress(m.fipiTasks.map(t => TaskCaptions.keyOfTask(t)))
+          : m.demo ? window.TaskCaptions?.progress([TaskCaptions.keyOfTask({mode:m.id})]) : null;
+        const progressBadge = progress ? `<div class="picker-progress${progress.allDone ? ' complete' : ''}">${TaskCaptions.labelHTML(progress.label)}</div>` : '';
         return `<div class="mode-card${m.demo ? ' demo' : ''}" data-id="${m.id}"><div class="mtitle">${m.title}</div>${m.sub ? `<div class="msub">${m.sub}</div>` : ''}${progressBadge}${badges ? `<div class="mode-medals">${badges}</div>` : ''}</div>`;
       }).join('')}
     </div>

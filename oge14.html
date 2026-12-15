@@ -1148,7 +1148,7 @@ function renderPicker() {
     <div class="modes">
       ${g.modes.map(m => {
         const p = loadProg(m.id);
-        const fl=m.fipiList?FipiMix.countLabel(FIPI_PAGE,m.id,m.fipiList):'';
+        const fl=m.fipiList?FipiMix.countLabel(FIPI_PAGE,m.id,m.fipiList) : m.demo ? window.TaskCaptions?.fixedModeLabel(m.id) : '';
         const meds = p && p.medals;
         const badges = meds ? ['gold', 'silver', 'bronze'].filter(t => meds[t]).map(t => `${MEDAL_EMOJI[t]}${meds[t]}`).join(' ') : '';
         return `<div class="mode-card${m.demo ? ' demo' : ''}" data-id="${m.id}"><div class="mtitle">${m.title}</div>${fl ? `<div class="fipi-count">${fl}</div>` : ''}${badges ? `<div class="mode-medals">${badges}</div>` : ''}</div>`;
@@ -1404,6 +1404,7 @@ function submitInputAnswer() {
   if (raw === '') return;
   const val = parseFloat(raw);
   const isCorrect = Number.isFinite(val) && Math.abs(val - curTask.correctValue) < 1e-9;
+  if (!curTask.unchecked) window.StudentMemory?.recordAttempt(curTask, { ok:isCorrect, mode:curMode });
 
   if (isCorrect) {
     els.answerInput.classList.remove('bad');

@@ -1248,7 +1248,7 @@ function renderPicker() {
         const meds = p && p.medals;
         const badges = meds ? ['gold', 'silver', 'bronze'].filter(t => meds[t]).map(t => `${MEDAL_EMOJI[t]}${meds[t]}`).join(' ') : '';
         // «10+ заданий»: сколько заданий ФИПИ у вида и что дальше генератор (fipi-mix.js)
-        const fl = window.FipiMix && m.fipiList ? FipiMix.countLabel(FIPI_PAGE, m.id, m.fipiList) : '';
+        const fl = window.FipiMix && m.fipiList ? FipiMix.countLabel(FIPI_PAGE, m.id, m.fipiList) : m.demo ? window.TaskCaptions?.fixedModeLabel(m.id) : '';
         return `<div class="mode-card${m.demo ? ' demo' : ''}" data-id="${m.id}"><div class="mtitle">${m.title}</div>${fl ? `<div class="msub fipi-count">${fl}</div>` : ''}${badges ? `<div class="mode-medals">${badges}</div>` : ''}</div>`;
       }).join('')}
     </div>

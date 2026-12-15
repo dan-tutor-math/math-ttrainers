@@ -1,5 +1,6 @@
 """Автоподбор неравенств после урока, на котором встречались все четыре номера ответа."""
 import json
+from pathlib import Path
 
 from playwright.sync_api import expect, sync_playwright
 
@@ -9,6 +10,13 @@ import test_prompt15_works_stage1 as works
 def check_browser(engine):
     browser = engine.launch()
     ctx = works.new_context(browser, cards=True)
+    # Проверяем сохранённые уроки с генераторами в их исходном каталоге.
+    catalog = json.loads(Path(__file__).with_name('catalog-index.json').read_text())
+    protos = [p for p in catalog['oge13|']['protos'] if p['hasGen']]
+    catalog['oge13|']['protos'] = [{**p, 'fipi': []} for p in protos]
+    ctx.route('**/catalog-index.json', lambda route: route.fulfill(json=catalog))
+    ctx.route('**/oge13-fipi-bank.js', lambda route: route.fulfill(
+        content_type='application/javascript', body='window.OGE13_FIPI = { tasks: [] };'))
     session = json.dumps({"user": {"id": works.TEACHER["id"], "email": "t@test"}})
     ctx.add_init_script("if (location.protocol === 'http:') localStorage.setItem('__fakesb_session',"
                         + json.dumps(session) + ")")

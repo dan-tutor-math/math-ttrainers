@@ -755,6 +755,7 @@ button.go:disabled{opacity:.5;cursor:not-allowed;transform:none;box-shadow:none}
 <script src="keypad.js"></script>
 <script src="exam-spec.js"></script>
 <script src="variant-set.js"></script>
+<script src="task-key.js"></script>
 <script src="task-captions.js"></script>
 <script src="fipi-mix.js"></script>
 <script src="oge10-fipi-bank.js"></script>
@@ -1953,7 +1954,7 @@ function renderPicker(){
   ` + shownModes().map(m=>{
     const p = loadProg(m.id);
     const badges = p ? medalBadgeText(p.medals) : '';
-    const count = m.fipiList ? FipiMix.countLabel(FIPI_PAGE,m.id,m.fipiList) : '';
+    const count = m.fipiList ? FipiMix.countLabel(FIPI_PAGE,m.id,m.fipiList) : m.demo ? window.TaskCaptions?.fixedModeLabel(m.id) : '';
     return `
     <div class="mode-card${m.demo ? ' demo' : ''}" data-id="${m.id}">
       <div class="mtitle">${m.title}</div>
@@ -2279,6 +2280,7 @@ function submitFinal(){
   const raw = els.finalInput.value.trim();
   if(raw==='') return;
   const ok = normDec(parseRuNumber(raw)) === normDec(curTask.answer);
+  if (!curTask.unchecked) window.StudentMemory?.recordAttempt(curTask, { ok, mode:curMode });
   if(!ok){
     totalErrors++; els.stErrors.textContent = totalErrors;
     hadErrorThisTask = true;

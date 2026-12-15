@@ -1735,7 +1735,7 @@ function renderPicker(){
   }
   const list = protos(S.n);
   const grouped = groupsOf(S.n).length > 0;
-  const progress = !grouped && pickerProgress(list);
+  const progress = pickerProgress(list);
   // источники всех заданий номера: «демоверсия ОГЭ 2027 и открытый банк заданий ФИПИ»
   const srcs = list.map(p => p.src || '').filter((x, i, all) => x && all.indexOf(x) === i);
   els.pickerTitle.textContent = (grouped ? 'Задания ' : 'Прототипы задания ') + numLabel(S.n) + ' · ' + list.length + ' ' +
@@ -1803,7 +1803,7 @@ function renderGroupedPicker(list){
     html += `
     <div class="mode-card" data-gid="${g.id}"${fipiAttr(items)}>
       <div class="mtitle">${rich(g.title)}</div>
-      <div class="${progress?.allDone || done ? 'mdone' : 'mcount'}">${count}</div>
+      <div class="${progress?.allDone || done ? 'mdone' : 'mcount'}">${window.TaskCaptions?.labelHTML(count) ?? count}</div>
       <div class="mpeek">${protoPeek(items[0])}</div>
     </div>`;
   });

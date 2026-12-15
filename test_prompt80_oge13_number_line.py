@@ -84,6 +84,9 @@ def new_page(browser, url, width=1300):
     errors = []
     page.on("pageerror", lambda e: errors.append(str(e)))
     page.route("https://**/*", lambda route: route.abort())
+    # Этот тест проверяет собственный генератор систем; отдельный тест открывает банк.
+    page.route("**/oge13-fipi-bank.js", lambda route: route.fulfill(
+        content_type="application/javascript", body="window.OGE13_FIPI = { tasks: [] };"))
     page.goto(url)
     page.wait_for_timeout(900)
     return ctx, page, errors

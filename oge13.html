@@ -373,9 +373,32 @@ h1{font-family:var(--font-ui);font-weight:700;letter-spacing:-.02em;font-size:cl
 .soft-btn:hover{border-color:var(--ink)}
 .soft-btn:active{transform:scale(.96)}
 .explain .answer-line{margin-top:10px;}
+.fipi-count,.fipi-source{color:var(--muted-5,var(--pencil));font:500 13px/1.35 var(--font-ui);margin-top:5px}
+.fipi-source{margin:0 0 8px}
+.fipi-picker-bar{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;margin-bottom:12px}
+.fipi-picker-bar[hidden]{display:none}
+.fipi-picker-bar .fm-bar{margin:0}
+.fipi-picker-title{font:600 14px/1.35 var(--font-ui);color:var(--pencil)}
+.fipi-picture{display:inline-block;vertical-align:middle;max-width:100%;height:auto;background:white;border-radius:4px;padding:3px}
+.fipi-prompt .fipi-picture{margin-top:7px}
+.fipi-formula{display:block;margin-top:8px;max-width:100%;overflow-x:auto;padding-block:2px}
+.fipi-formula .katex{font-size:clamp(1.02em,4vw,1.22em)}
+.mcq-btn>span:last-child{min-width:0}
+.oge13-set{display:inline-flex;flex-wrap:wrap;align-items:baseline;gap:.22em;max-width:100%}
+.oge13-line{display:inline-block;width:min(15.5em,100%);min-width:min(10em,100%);vertical-align:middle}
+.oge13-line svg{display:block;width:100%;height:auto}
+.oge13-line-labels{display:block;position:relative;min-height:1.75em;font-size:.95em}
+.oge13-line-label{position:absolute;top:0;left:var(--label-x);transform:translateX(-50%);white-space:nowrap}
+.oge13-line-labels i{position:absolute;right:4%;font-family:KaTeX_Math,serif}
+.mcq-btn:has(.oge13-line)>span:last-child{flex:1}
+.mcq-btn:has(.oge13-line) .mlabel{min-width:1.15em}
+.fipi-step{margin-top:5px}
+.vf{display:inline-flex;flex-direction:column;align-items:center;vertical-align:middle;font-size:.85em;margin:0 .12em}
+.vf>span:first-child{border-bottom:1px solid currentColor;padding:0 .2em}
 </style>
 <link rel="stylesheet" href="cabinet-nav.css">
 <script defer src="cabinet-nav.js"></script>
+<link rel="stylesheet" href="katex-0.18.5.css">
 </head>
 <body>
 <script>window.MathhBg?.opening?.("rows");</script>
@@ -513,6 +536,10 @@ h1{font-family:var(--font-ui);font-weight:700;letter-spacing:-.02em;font-size:cl
   <div class="sub">выбери тип задания — реши неравенство и выбери верный вариант</div>
 
   <div id="pickerArea">
+    <div class="fipi-picker-bar" id="fipiPickerBar" hidden>
+      <span class="fipi-picker-title" id="fipiPickerTitle"></span>
+      <div id="fipiFilter"></div>
+    </div>
     <div class="mode-card random" data-id="random">
       <div class="mtitle">🎲 Случайно — из всех типов</div>
     </div>
@@ -546,6 +573,7 @@ h1{font-family:var(--font-ui);font-weight:700;letter-spacing:-.02em;font-size:cl
     <div class="work-resize-handle left" id="workResizeLeft" title="Потяните — расширить рабочую зону"></div>
     <div class="work-resize-handle right" id="workResizeRight" title="Потяните — расширить рабочую зону"></div>
     <div class="panel" id="questionPanel" style="display:none">
+      <div class="fipi-source" id="fipiSource" hidden></div>
       <div class="prompt" id="questionPromptText"></div>
       <div class="mcq-title">Варианты ответа:</div>
       <div class="mcq-options" id="mcqOptions"></div>
@@ -620,6 +648,12 @@ h1{font-family:var(--font-ui);font-weight:700;letter-spacing:-.02em;font-size:cl
 <script src="exam-nav.js"></script>
 <script src="reference-panel.js" data-oge-reference></script>
 <script src="task-nav.js"></script>
+<script src="task-key.js"></script>
+<script src="task-captions.js"></script>
+<script src="fipi-mix.js"></script>
+<script src="katex-0.18.5.js"></script>
+<script src="oge13-math.js"></script>
+<script src="oge13-fipi-bank.js"></script>
 <script src="trainer-multi.js"></script>
 <script>
 /* ═══════════════ утилиты ═══════════════ */
@@ -1223,6 +1257,36 @@ function gen_demo2027(){
 }
 
 /* ═══════════════ реестр типов ═══════════════ */
+const FIPI_PAGE = 'oge13';
+const showUncheckedFipi = new URLSearchParams(location.search).get('all') === '1';
+const bankRows = (window.OGE13_FIPI?.tasks || []).filter(row => row.checked || showUncheckedFipi);
+const bankRowsById = new Map(bankRows.map(row => [row.fipi, row]));
+const BANK_RENDER_VERSION = 2;
+
+function buildBankTask(row) {
+  const [lines, graph, options, correctIndex, steps] = row.args;
+  const system = row.type.startsWith('S');
+  const heading = graph ? 'Укажите неравенство, решение которого изображено на рисунке.'
+    : system ? 'Укажите решение системы неравенств' : 'Укажите решение неравенства';
+  const condition = graph ? Oge13Math.value(graph)
+    : system ? Oge13Math.system(lines) : Oge13Math.formula(lines[0]);
+  return {
+    prompt: `<div class="fipi-prompt">${heading}<span class="fipi-formula">${condition}</span></div>`,
+    options: options.map(Oge13Math.value),
+    correctIndex,
+    explain: Oge13Math.steps(steps),
+    genKind: row.type,
+    bankRenderVersion: BANK_RENDER_VERSION,
+    unchecked: !row.checked,
+  };
+}
+function restoreBankTask(task) {
+  if (!task?.fipi || task.bankRenderVersion === BANK_RENDER_VERSION) return task;
+  const row = bankRowsById.get(task.fipi);
+  // Номер ФИПИ и порядок ответов переживают смену оформления и открытие старого примера.
+  return row ? { ...task, ...buildBankTask(row) } : task;
+}
+
 const GROUPS = [
   { title: 'Демоверсия ОГЭ 2027', modes: [
     { id: 'demo2027', title: '№0. Задание из демоверсии ОГЭ 2027', demo: true, gen: gen_demo2027 },
@@ -1238,6 +1302,7 @@ const GROUPS = [
     { id: 'S2', title: 'Система неравенств тип 2', gen: gen_S2 },
     // тип 3 — ответ рисунком на координатной прямой, как в банке и демоверсии
     { id: 'S3', title: 'Система неравенств тип 3', gen: gen_S3 },
+    { id: 'S4', title: 'Система неравенств тип 4' },
   ]},
   { title: 'Квадратные неравенства', modes: [
     { id: 'K1', title: 'Квадратное неравенство тип 1', gen: gen_K1 },
@@ -1245,10 +1310,22 @@ const GROUPS = [
     { id: 'K3', title: 'Квадратное неравенство тип 3', gen: gen_K3 },
     { id: 'K4', title: 'Квадратное неравенство тип 4', gen: gen_K4 },
   ]},
+  { title: 'По рисунку', modes: [
+    { id: 'R1', title: 'Выбрать неравенство по числовой прямой' },
+  ]},
 ];
+for (const group of GROUPS) {
+  group.modes = group.modes.filter(mode => mode.gen || bankRows.some(row => row.type === mode.id));
+}
 const ALL_MODES = GROUPS.flatMap(g => g.modes);
-// «Случайно» берёт только генераторы: нулевой тип из демоверсии — всегда одно
-// и то же задание, в случайной подборке оно выпадало бы снова и снова
+for (const mode of ALL_MODES) {
+  const rows = bankRows.filter(row => row.type === mode.id);
+  if (!rows.length) continue;
+  mode.fipiList = rows.map(row => ({ fipi: row.fipi, make: () => buildBankTask(row) }));
+  mode.ownGen = mode.gen;
+  mode.gen = () => FipiMix.next(FIPI_PAGE, mode.id, mode.fipiList, mode.ownGen);
+}
+// В случайную подборку идут типы банка и генераторы. Демоверсия всегда одна.
 const RANDOM_MODES = ALL_MODES.filter(m => !m.demo);
 
 /* ═══════════════ управление ═══════════════ */
@@ -1418,14 +1495,16 @@ function recordSolve() {
 }
 
 function renderPicker() {
-  els.modesGrid.innerHTML = GROUPS.map(g => `
+  els.modesGrid.innerHTML = GROUPS.filter(g => g.modes.length).map(g => `
     <div class="group-title">${g.title}</div>
     <div class="modes">
       ${g.modes.map(m => {
         const p = loadProg(m.id);
         const meds = p && p.medals;
         const badges = meds ? ['gold', 'silver', 'bronze'].filter(t => meds[t]).map(t => `${MEDAL_EMOJI[t]}${meds[t]}`).join(' ') : '';
-        return `<div class="mode-card${m.demo ? ' demo' : ''}" data-id="${m.id}"><div class="mtitle">${m.title}</div>${badges ? `<div class="mode-medals">${badges}</div>` : ''}</div>`;
+        const label = m.fipiList ? FipiMix.countLabel(FIPI_PAGE, m.id, m.fipiList, !!m.ownGen)
+          : m.demo ? TaskCaptions.fixedModeLabel(m.id) : '';
+        return `<div class="mode-card${m.demo ? ' demo' : ''}" data-id="${m.id}"><div class="mtitle">${m.title}</div>${label ? `<div class="fipi-count">${m.fipiList ? label : TaskCaptions.labelHTML(label)}</div>` : ''}${badges ? `<div class="mode-medals">${badges}</div>` : ''}</div>`;
       }).join('')}
     </div>
   `).join('');
@@ -1436,9 +1515,12 @@ function renderPicker() {
   // привязывать отдельно (раньше эта кнопка была нерабочей)
   const randomCard = document.querySelector('.mode-card.random[data-id]');
   if (randomCard) randomCard.onclick = () => { curMode = randomCard.dataset.id; openTask(); };
-  // промпт №22: колонки «ФИПИ» и «Наши» — карточки переносятся вместе с
-  // обработчиками, поэтому раскладываем уже после того, как их привязали
-  if (window.FipiSplit) FipiSplit.apply(els.modesGrid);
+  if (window.TaskCaptions && ALL_MODES.some(m => m.fipiList)) {
+    TaskCaptions.decorate(els.modesGrid, card => {
+      const mode = ALL_MODES.find(m => m.id === card.dataset.id);
+      return mode?.fipiList ? mode.fipiList.map(row => TaskCaptions.keyOfTask(row)) : [];
+    });
+  }
 }
 
 const COMING_SOON_TEXT = {
@@ -1556,7 +1638,7 @@ els.nextTypeBtn.onclick = ()=>navigateType(1);
 els.refreshBtn.onclick = () => { if (curSubMode !== 'learn') newTask(); };
 // задача 54: «◀ Предыдущее / Следующее задание ▶» рядом с типами и «Все типы» в углу
 if (window.TaskNav) TaskNav.mount({
-  page: 'oge13', key: () => curMode, next: () => newTask(), current: () => curTask,
+  page: 'oge13', finiteLabel: true, key: () => curMode, next: () => newTask(), current: () => curTask,
   modes: ALL_MODES,
 });
 
@@ -1597,9 +1679,14 @@ els.tabPractice.onclick = () => switchSubMode('practice');
 els.tabExam.onclick = () => switchSubMode('exam');
 
 function renderCurrentTask() {
+  curTask = restoreBankTask(curTask);
   window.TaskNav?.sync();
   els.questionPanel.style.display = 'block';
   els.questionPromptText.innerHTML = curTask.prompt;
+  const source = document.getElementById('fipiSource');
+  source.textContent = [FipiMix.sourceText(curTask), curTask.unchecked ? 'Ответ ожидает сверки на ФИПИ' : '',
+    curTask.fipiNotice].filter(Boolean).join(' · ');
+  source.hidden = !source.textContent;
 
   els.mcqOptions.innerHTML = curTask.options.map((opt, i) =>
     `<button class="mcq-btn" data-i="${i}"><span class="mlabel">${i + 1})</span><span>${opt}</span></button>`
@@ -1615,32 +1702,37 @@ function renderCurrentTask() {
   syncSolutionUI();
 }
 
-/* Каталог для конструктора работ: список прототипов и задача по её месту.
-   Банка ФИПИ на странице нет — любое место отдаёт наш генератор. Экран задания
-   включаем напрямую (как newTask, но без NoRepeat и saveProg): иначе в браузер
-   учителя записались бы прогресс и память «недавних заданий» */
+/* Конструктор работ получает точное задание по его месту в типе.
+   Прямой вход не пишет в историю выбора и локальный прогресс. */
 window.__trainerCatalog = {
   list(){
     return Promise.resolve(ALL_MODES.filter(m => !m.demo).map(m => ({
-      id: m.id, title: m.title, section: null, fipi: [], hasGen: true,
+      id: m.id, title: m.title, section: null,
+      fipi: (m.fipiList || []).map(row => row.fipi),
+      hasGen: !!(m.fipiList ? m.ownGen : m.gen),
     })));
   },
   /* что сейчас на экране: { n, proto, pos, fipi } или null на экране выбора. Только читает (кнопка «＋ В вариант», exam-nav.js) */
   current(){
     if (!curMode || !curTask || els.taskArea.style.display === 'none') return null;
     const m = ALL_MODES.find(x => x.id === curMode && !x.demo);
-    return m ? { n: null, proto: curMode, pos: null, fipi: null } : null;
+    if (!m) return null;
+    const fipi = curTask.fipi || null;
+    const index = m.fipiList?.findIndex(row => row.fipi === fipi) ?? -1;
+    return { n: null, proto: curMode, pos: index >= 0 ? index : null, fipi };
   },
   openAt(protoId, pos){
     const m = ALL_MODES.find(x => x.id === protoId && !x.demo);
     if (!m) return { ok: false, reason: 'unknown' };
-    if (pos < 0) return { ok: false, reason: 'end' };
+    const list = m.fipiList || [];
+    const task = FipiMix.at(list, pos, m.fipiList ? m.ownGen : m.gen);
+    if (!task) return { ok: false, reason: 'end' };
     curMode = protoId;
     curSubMode = 'exam';
     solShown = false;
     syncTabs();
     curProg = freshProg();
-    curTask = m.gen();
+    curTask = task;
     taskAnswered = false;
     optionsLocked = false;
     hadWrongPick = false;
@@ -1649,7 +1741,7 @@ window.__trainerCatalog = {
     els.comingSoonPanel.style.display = 'none';
     els.taskTitle.textContent = m.title;
     renderCurrentTask();
-    return { ok: true, fipi: null, pos, total: 0 };
+    return { ok: true, fipi: task.fipi || null, pos, total: list.length };
   },
 };
 
@@ -1661,7 +1753,9 @@ function newTask() {
   // задача 54: «◀ Предыдущее задание» отдаёт задание из истории (task-nav.js) —
   // его показываем тем же путём, но не выбираем заново и не пишем в память ФИПИ
   const back = window.TaskNav ? TaskNav.take() : null;
-  curTask = back || NoRepeat.pick('oge13:' + curMode, () => m.gen(), { avoid: [curTask] });
+  curTask = back || NoRepeat.pick(FIPI_PAGE + ':' + curMode, m.gen, { avoid: [curTask] });
+  curTask = { ...curTask, genKind: back?.genKind || m.id };
+  if (!back && m.fipiList) FipiMix.commit(FIPI_PAGE, m.id, curTask, m.fipiList);
   if (window.TaskNav) TaskNav.seen(curTask);
   taskAnswered = false;
   optionsLocked = false;
@@ -1670,7 +1764,7 @@ function newTask() {
   window.scrollTo(0, 0);
   renderCurrentTask();
 
-  if (curMode !== 'random') {
+  if (curMode !== 'random' && !curTask.unchecked) {
     curProg.task = curTask;
     curProg.answered = false;
     curProg.hadWrongPick = false;
@@ -1681,8 +1775,14 @@ function newTask() {
 
 // при входе в прототип — восстановить последний пример (если есть), а не выдавать новый
 function resumeOrNewTask() {
-  if (curMode !== 'random' && curProg && curProg.task) {
-    curTask = curProg.task;
+  const saved = curMode !== 'random' && curProg?.task;
+  const mode = ALL_MODES.find(m => m.id === curMode);
+  const filter = mode?.fipiList && FipiMix.filter();
+  const allowed = saved && (saved.fipi
+    ? filter && (filter.fipi || !mode.ownGen) && mode.fipiList.some(row => row.fipi === saved.fipi)
+    : !filter || filter.own && saved.basedOnFipi);
+  if (allowed) {
+    curTask = saved;
     taskAnswered = !!curProg.answered;
     hadWrongPick = !!curProg.hadWrongPick;
     optionsLocked = taskAnswered;
@@ -1717,13 +1817,18 @@ function attachMCQHandlers() {
       els.changeAnswerBtn.style.display = 'none';
       const i = Number(b.dataset.i);
       btns.forEach(x => { x.onclick = null; x.classList.add('disabled'); });
-      if (i === curTask.correctIndex) {
+      const correct = i === curTask.correctIndex;
+      if (!curTask.unchecked) {
+        window.StudentMemory?.recordAttempt(curTask, { page: FIPI_PAGE, mode:curMode, ok:correct });
+      }
+      if (correct) {
+        if (curTask.fipi && !curTask.unchecked) FipiMix.markDone(FIPI_PAGE, curTask.genKind || curMode, curTask);
         b.classList.add('correct');
         streak++; totalSolved++;
         els.stSolved.textContent = totalSolved;
         els.stStreak.textContent = streak;
         taskAnswered = true;
-        if (curMode !== 'random') { curProg.answered = true; curProg.pickedIndex = i; saveProg(curMode, curProg); }
+        if (curMode !== 'random' && !curTask.unchecked) { curProg.answered = true; curProg.pickedIndex = i; saveProg(curMode, curProg); }
         finishTask();
       } else if (hadWrongPick) {
         b.classList.add('wrong');
@@ -1732,7 +1837,7 @@ function attachMCQHandlers() {
         els.stErrors.textContent = totalErrors;
         els.stStreak.textContent = streak;
         taskAnswered = true;
-        if (curMode !== 'random') { curProg.answered = true; curProg.pickedIndex = i; curProg.errorsInBatch = (curProg.errorsInBatch || 0) + 1; saveProg(curMode, curProg); }
+        if (curMode !== 'random' && !curTask.unchecked) { curProg.answered = true; curProg.pickedIndex = i; curProg.errorsInBatch = (curProg.errorsInBatch || 0) + 1; saveProg(curMode, curProg); }
         finishTask();
       } else {
         b.classList.add('wrong');
@@ -1741,7 +1846,7 @@ function attachMCQHandlers() {
         els.stErrors.textContent = totalErrors;
         els.stStreak.textContent = streak;
         els.changeAnswerBtn.style.display = 'block';
-        if (curMode !== 'random') { curProg.hadWrongPick = true; curProg.pickedIndex = i; curProg.errorsInBatch = (curProg.errorsInBatch || 0) + 1; saveProg(curMode, curProg); }
+        if (curMode !== 'random' && !curTask.unchecked) { curProg.hadWrongPick = true; curProg.pickedIndex = i; curProg.errorsInBatch = (curProg.errorsInBatch || 0) + 1; saveProg(curMode, curProg); }
       }
     };
   });
@@ -1767,7 +1872,7 @@ function finishTask(isFreshSolve) {
   void els.mainPanel.offsetWidth;
   els.mainPanel.classList.add('reveal');
 
-  if (isFreshSolve && curMode !== 'random') recordSolve();
+  if (isFreshSolve && curMode !== 'random' && !curTask.unchecked) recordSolve();
 }
 els.nextBtn.onclick = newTask;
 
@@ -1882,6 +1987,7 @@ function tsApplyState(state){
     }
     return;
   }
+  if (state.curMode !== 'random' && !ALL_MODES.some(mode => mode.id === state.curMode)) return;
   if (els.picker.style.display !== 'none' || curMode !== state.curMode) {
     // тренажёры называют «открыть выбранный тип» по-разному: где-то это
     // openTask() при уже выставленном curMode, где-то startMode(id) —
@@ -1896,13 +2002,14 @@ function tsApplyState(state){
     switchSubMode(state.curSubMode);
   }
   if (state.curTask) {
+    const nextTask = restoreBankTask(state.curTask);
     // Промпт №31: перерисовываем только при настоящем изменении — иначе
     // каждый штрих собеседника заново проигрывал бы анимацию и дёргал экран
     const same = curTask
       && !!taskAnswered === !!state.taskAnswered
-      && JSON.stringify(curTask) === JSON.stringify(state.curTask);
+      && JSON.stringify(curTask) === JSON.stringify(nextTask);
     if (!same) {
-      curTask = state.curTask;
+      curTask = nextTask;
       taskAnswered = !!state.taskAnswered;
       if (typeof hadWrongPick !== 'undefined') hadWrongPick = !!state.hadWrongPick;
       renderCurrentTask();
@@ -2197,4 +2304,14 @@ document.getElementById('homeBtn').addEventListener('click', function (e) {
 });
 </script>
 <script src="student-memory.js"></script>
+<script>
+  if (bankRows.length) {
+    const form = new Intl.PluralRules('ru').select(bankRows.length);
+    const word = { one:'задание', few:'задания', many:'заданий', other:'задания' }[form];
+    document.getElementById('fipiPickerTitle').textContent = `Открытый банк ФИПИ · ${bankRows.length} ${word}`;
+    document.getElementById('fipiPickerBar').hidden = false;
+    FipiMix.mountFilter(document.getElementById('fipiFilter'), renderPicker);
+  }
+  TaskCaptions.onChange(() => window.TaskNav?.sync(), { progress: true });
+</script>
 </body></html>
