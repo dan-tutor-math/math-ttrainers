@@ -17,6 +17,26 @@ bs.t11.PORT = 18987 if "webkit" in sys.argv else 18986
 bs.BASE = bs.t11.BASE = bs.P.BASE = f"http://127.0.0.1:{bs.t11.PORT}"
 
 
+def check_bottom_row(teacher, student, viewer, editor):
+    dock = editor.locator("#bdDock.pos-bottom").bounding_box()
+    left = viewer.locator("#bdNoteMode").bounding_box()
+    right = viewer.locator("#bdRefToggle").bounding_box()
+    stage_bar = student.locator("#bar").bounding_box()
+
+    def bottom(rect):
+        return rect["y"] + rect["height"]
+
+    teacher_offset = bottom(teacher.locator("#boardCv").bounding_box()) - bottom(
+        teacher.locator("#bdDock.pos-bottom").bounding_box()
+    )
+    student_offset = editor.locator("#bdDock").evaluate("e => innerHeight - e.getBoundingClientRect().bottom")
+    assert abs(student_offset - teacher_offset) <= 1, (student_offset, teacher_offset)
+    for side in (left, right):
+        assert min(bottom(dock), bottom(side)) > max(dock["y"], side["y"])
+    assert left["x"] + left["width"] < dock["x"] < dock["x"] + dock["width"] < right["x"]
+    assert bottom(stage_bar) <= dock["y"] or bottom(dock) <= stage_bar["y"]
+
+
 def run(browser):
     context = browser.new_context()
     teacher, _ = bs.teacher_boards(context)
@@ -56,6 +76,13 @@ def run(browser):
     nested = f.frame_locator('iframe[title="Временные пометки ученика"]')
     pen = nested.locator('[data-tool="pen"]')
     expect(pen).to_be_visible(timeout=15000)
+    check_bottom_row(teacher, student, f, nested)
+    student.locator("#leaveBtn").click()
+    expect(student.locator("#leaveAsk")).to_be_visible()
+    assert student.locator("#leaveAsk").bounding_box()["y"] >= (
+        student.locator("#bar").bounding_box()["y"] + student.locator("#bar").bounding_box()["height"]
+    )
+    student.locator("#leaveNo").click()
     capsule = teacher.locator(".ts-share-btn")
     capsule.evaluate("e=>e.click()")
     editor = next(frame for frame in student.frames if frame.url.startswith("about:srcdoc"))
@@ -84,6 +111,7 @@ def run(browser):
     mode = f.locator("#bdNoteMode")
     mode.get_by_role("button", name="Ответы").click()
     expect(pen).to_be_hidden()
+    expect(student.locator("#bar.notes-open")).to_have_count(0)
     expect(f.locator('.bd-temporary-marks [data-phase="confirmed"]')).to_be_visible()
     mode.get_by_role("button", name="Пометки").click()
     expect(pen).to_be_visible()

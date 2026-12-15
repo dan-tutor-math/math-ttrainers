@@ -114,6 +114,8 @@ html,body{margin:0;height:100%;background:var(--stage-bg);overflow:hidden;touch-
 #bar.over{background:color-mix(in srgb,var(--bar-bg) 92%,transparent);transition:background .15s;}
 #bar.over:hover,#bar.over:focus-within,#bar.over.show{background:var(--bar-bg);}
 #bar.vertical{flex-direction:column;left:auto;bottom:auto;top:50%;right:calc(8px + env(safe-area-inset-right));transform:translateY(-50%);}
+/* В режиме пометок освобождаем нижний ряд доски, если сбоку или под сценой нет места. */
+#bar.notes-open.over:not(.vertical){top:calc(8px + env(safe-area-inset-top));bottom:auto;}
 #bar button{appearance:none;border:0;background:none;color:inherit;font:inherit;font-size:13px;font-weight:600;
   min-width:34px;height:34px;padding:0 9px;border-radius:10px;cursor:pointer;display:inline-flex;
   align-items:center;justify-content:center;white-space:nowrap;}
@@ -520,7 +522,11 @@ html,body{margin:0;height:100%;background:var(--stage-bg);overflow:hidden;touch-
     const b = button.getBoundingClientRect(), a = panel.getBoundingClientRect();
     let x, y;
     if (bar.classList.contains('vertical')) { x = b.left - a.width - 10; y = b.top + b.height / 2 - a.height / 2; }
-    else { x = b.left + b.width / 2 - a.width / 2; y = bar.getBoundingClientRect().top - a.height - 8; }
+    else {
+      const row = bar.getBoundingClientRect();
+      x = b.left + b.width / 2 - a.width / 2;
+      y = row.top < window.innerHeight / 2 ? row.bottom + 8 : row.top - a.height - 8;
+    }
     panel.style.left = Math.max(12, Math.min(vw - a.width - 12, x)) + 'px';
     panel.style.top = Math.max(top + 12, Math.min(top + vh - a.height - 12, y)) + 'px';
   }
@@ -600,6 +606,10 @@ html,body{margin:0;height:100%;background:var(--stage-bg);overflow:hidden;touch-
   function placeDialogs(){
     if (!leaveAsk.hidden) placeAsk(leaveBtn, leaveAsk);
     if (!nameAsk.hidden) placeAsk(nameBtn, nameAsk);
+  }
+  function updateNotesBar() {
+    bar.classList.toggle('notes-open', !!active?._notesOpen);
+    placeDialogs();
   }
   window.addEventListener('resize', placeDialogs);
   window.visualViewport?.addEventListener('resize', placeDialogs);
@@ -1020,6 +1030,7 @@ html,body{margin:0;height:100%;background:var(--stage-bg);overflow:hidden;touch-
       active.classList.remove('waiting');
       cur = null; placeCursor();
       if (!old || !!old._own !== !!active._own) layout(false);
+      updateNotesBar();
       // старый кадр убираем, когда новый уже проявился. Сначала говорим
       // ему «ты заменён» — уходя, он не прощается с учителем (номер
       // участника у кадров общий, прощание выписало бы и новый кадр).
@@ -1175,6 +1186,8 @@ html,body{margin:0;height:100%;background:var(--stage-bg);overflow:hidden;touch-
       f._doc = { blind: !teacher, reloaded: reloaded, ready: false };
       // новый документ верстается под учителя, пока сам не попросит окно ученика
       if (f._own) { f._own = false; if (f === active) layout(false); else sizeFrame(f); }
+      f._notesOpen = false;
+      if (f === active) updateNotesBar();
       // адрес сцены повторяет страницу группы: перезагрузка или «открыть
       // ещё раз» вернут ученика туда, где сейчас группа
       const u = targetUrl(d.href);
@@ -1192,6 +1205,9 @@ html,body{margin:0;height:100%;background:var(--stage-bg);overflow:hidden;touch-
       f._own = !!d.on;
       if (f === active) { zoom = 1; layout(false); scheduleFrameDpr(); }
       else sizeFrame(f);
+    } else if (d.type === 'notes-open') {
+      f._notesOpen = d.on === true;
+      if (f === active) updateNotesBar();
     } else if (f !== active) {
       return;   // остальное — только от кадра на экране
     } else if (d.type === 'nav') {

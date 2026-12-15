@@ -72,7 +72,7 @@
   notice.style.cssText =
     'position:fixed;top:8px;right:12px;z-index:10;pointer-events:none;color:var(--ink);background:var(--paper,#fff);border-radius:8px;padding:4px 10px;font:13px system-ui;';
   notice.hidden = true;
-  let writing = false, writeOnOpen = true;
+  let writing = false, writeOnOpen = true, stageNotesOpen = false;
   const mode = document.createElement('div');
   mode.id = 'bdNoteMode';
   mode.setAttribute('role', 'group');
@@ -175,7 +175,12 @@
       (displaySync === undefined || displaySync === window.bdAnswerStageContext?.()?.sync)));
     if (editor) editor.frame.hidden = !boardVisible || !writing || !lease;
     mode.hidden = !boardVisible || !editor?.ready || !lease;
-    surface.toggleAttribute('data-writing', !!editor && !editor.frame.hidden);
+    const notesOpen = !!editor && !editor.frame.hidden;
+    surface.toggleAttribute('data-writing', notesOpen);
+    if (ts.isStageFrame() && stageNotesOpen !== notesOpen) {
+      stageNotesOpen = notesOpen;
+      parent.postMessage({ source: 'ts-stage', type: 'notes-open', on: notesOpen }, location.origin);
+    }
     surface.hidden = !boardVisible || !scene.childElementCount;
   }
 
@@ -501,7 +506,12 @@
       body > :is(#screenList,.cabinet-nav,.bd-gear) {display:none!important;}
       #screenBoard {visibility:visible;}
       #screenBoard > :is(.bd-topbar,#bdTrainersStrip,#bdTopbar,#bdRail,#bdRefToggle,#bdTrainersPanel,.bd-trainers-tab,.bd-exit,.bd-workbar,.bd-gear,.bd-cabinet,#bdAccessNote) {display:none!important;}
-      #bdDock.pos-bottom{bottom:50px;}
+      /* Нижний отступ берём у обычной доски. По краям оставляем место кнопкам сцены. */
+      #bdDock.pos-bottom{max-width:calc(100vw - 340px);}
+      @media(max-width:620px){
+        /* На узкой доске оставляем инструментам всю ширину отдельного ряда. */
+        #bdDock.pos-bottom{bottom:70px;max-width:calc(100vw - 76px);}
+      }
       #imgModal label:has(#imgOptLib){display:none;}
       html:not(.writing) body {visibility:hidden;}
       html:not(.writing) #screenBoard > :not(#boardCv){visibility:hidden!important;}
