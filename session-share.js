@@ -260,7 +260,7 @@
   const personal = /^GROUP[A-F0-9]{11}$/.test(lessonAlias || '') && window.name === 'tsStageFrame';
   const ticket = personal && ssGet('mathh:ticket:' + lessonAlias);
   const links = new Map();
-  const safeRequests = new Set(['hb','bye','bd_hello','bd_need','bd_need_chunks','bd_vsize']);
+  const safeRequests = new Set(['hb','bye','bd_hello','bd_need','bd_need_chunks','bd_vsize','board_notes_v1']);
   function sendPersonal(data){
     if (!personal || !channel || stageRetired || applyingRemote || mirrorReplay || mirrorApplying) return;
     if(!data.board){
@@ -303,7 +303,9 @@
       links.set(member.ticket,link);
       const current = () => links.get(member.ticket)===link && isLeaderFlag;
       ch.on('broadcast',{event:'answer'},({payload:d})=>{
-        if (current() && d?.page===trainerSlug && (d.board || d.taskTag===taskTag())) receive(member,d);
+        if (!current() || d?.page!==trainerSlug) return;
+        // Личный ответ с доски проверяем по устройству из допуска к уроку.
+        if (d.board ? window.BoardSessionNotes?.acceptsAnswer(link.uid,d.lease) : d.taskTag===taskTag()) receive(member,d);
       }).on('broadcast',{event:'sync_request'},()=>{
         if (current()) pushFull();
       }).on('broadcast',{event:'ev'},({payload:p})=>{

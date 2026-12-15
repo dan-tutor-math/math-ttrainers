@@ -7,7 +7,7 @@ from playwright.sync_api import sync_playwright, expect
 import test_prompt11_shared_screen as screen
 from test_prompt11_stage_polish import FAKE
 from test_prompt14_keypad_everywhere import local_server, new_ctx, url_of
-from test_prompt_stage_card_answers import SEED, BOOT_JS, field, SECOND, THIRD, ADD_ANSWER_TYPES
+from test_prompt_stage_card_answers import SEED, BOOT_JS, field, SECOND, THIRD, ADD_ANSWER_TYPES, toggle_tools
 
 OWNER='00000000-0000-4000-8000-000000000001'
 ACCOUNT='00000000-0000-4000-8000-000000000002'
@@ -203,9 +203,12 @@ def run(browser,rpc):
     t.wait_for_timeout(3300)
     print('Доска', [p.url for p in pages])
     for p in pages:
-        p.wait_for_function('()=>window.__stageActiveFrame()?.contentWindow?.BoardSessionAnswers?.canAnswer()', timeout=17000)
+        p.wait_for_function('()=>window.__stageActiveFrame()?.contentWindow?.bdAnswerStageContext?.()', timeout=17000)
     a,b,c=[screen.stage_frame(p) for p in pages]
+    for f in (a,b,c): expect(field(f,THIRD)).not_to_be_editable()
+    toggle_tools(t,a,True)
     expect(field(a,THIRD)).to_be_editable(timeout=15000)
+    for f in (b,c): expect(field(f,THIRD)).not_to_be_editable()
     field(a,THIRD).fill('(1;-5);(14/9;0)')
     a.evaluate("taskCheck('third')")
     t.wait_for_timeout(700)
@@ -218,13 +221,15 @@ def run(browser,rpc):
     t.evaluate("taskCheck('second')")
     t.wait_for_timeout(500)
     assert len({e[0] for e in events(t) if e[2].endswith('EC6ABC')})==3
+    toggle_tools(t,c,True)
     t.evaluate('()=>GroupLesson.open()')
     t.locator('[data-do=finish]').first.click()
     expect(pages[0].locator('#ended')).to_be_visible(timeout=9000)
     assert t.evaluate('StudentMemory.lessonMembers().length')==2
     assert not pages[1].locator('#ended').is_visible()
     t.evaluate(ADD_ANSWER_TYPES)
-    for f in (b,c): expect(field(f,'word')).to_be_editable()
+    expect(field(b,'word')).not_to_be_editable()
+    expect(field(c,'word')).to_be_editable()
     field(c,'word').fill('треугольник')
     c.evaluate("taskCheck('word')")
     t.wait_for_timeout(350)

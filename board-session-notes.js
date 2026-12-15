@@ -122,10 +122,25 @@
     updateAnswerAccess();
     updateSurface();
   }
+  // «Ответы» и «Пометки» используют одну выдачу. Закрытие редактора
+  // при отзыве не должно работать как переключение в режим ответов.
+  window.BoardSessionNotes = {
+    answerLease(current) {
+      if (!viewer || !lease || !editor?.initialized || (writing && !editor.answerPointer) ||
+          current.code !== lastCode || current.host !== host || Date.now() - lastControl > 6500 ||
+          !isBoardVisible()) return '';
+      return lease;
+    },
+    acceptsAnswer(uid, issued) {
+      const access = grants.get(uid);
+      return !viewer && ts.isLeader() && !!access?.key && access.lease === issued &&
+        lastCode === ts.getCode() && !!context && boardId() === context;
+    }
+  };
   function updateAnswerAccess() {
     const through = writing && !!editor?.answerPointer;
     root.classList.toggle('bd-note-answer-hit', through);
-    window.BoardSessionAnswers?.pause(writing && !through);
+    window.BoardSessionAnswers?.refreshControls();
   }
   if (viewer) document.addEventListener('pointerdown', (ev) => {
     if (!writing || !editor?.answerPointer || ev.button !== 0 ||
@@ -549,6 +564,7 @@
       editor.port.close();
       editor.frame.remove();
       editor = null;
+      window.BoardSessionAnswers?.endTools?.();
       setWriting(false);
     }
     lastView = '';
@@ -588,6 +604,7 @@
         clearTimeout(current.timer);
         failures = 0;
         current.initialized = true;
+        updateAnswerAccess();
         message('');
         updateSurface();
         reportTools();

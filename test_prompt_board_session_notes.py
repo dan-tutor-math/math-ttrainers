@@ -590,7 +590,16 @@ def exercise_touch(browser, landscape=False):
         student.locator("#nameSave").tap()
         expect(student.locator("#nameBtn")).to_have_text("Лиза")
         answer = field(viewer, ident)
-        expect(answer).to_be_editable(timeout=15000)
+        expect(answer).not_to_be_editable(timeout=15000)
+        teacher.locator(".ts-share-btn").evaluate("e => e.click()")
+        grant = teacher.locator(".ts-note-grant").first
+        expect(grant).to_be_enabled(timeout=15000)
+        grant.click()
+        writing = viewer.frame_locator('iframe[title="Временные пометки ученика"]')
+        expect(writing.locator('[data-tool="pen"]')).to_be_visible(timeout=15000)
+        mode = viewer.locator("#bdNoteMode")
+        mode.get_by_role("button", name="Ответы").tap()
+        expect(answer).to_be_editable()
         answer.tap()
         pad = viewer.locator("#bdAnsPad")
         expect(pad).to_be_visible()
@@ -608,14 +617,7 @@ def exercise_touch(browser, landscape=False):
         pad.locator('[data-k="-"]').tap()
         pad.locator('[data-k="2"]').tap()
         expect(field(teacher, ident)).to_have_value("-2")
-        # Выдача инструментов снимает фокус, возвращение сохраняет ввод.
-        teacher.locator(".ts-share-btn").evaluate("e => e.click()")
-        grant = teacher.locator(".ts-note-grant").first
-        expect(grant).to_be_enabled(timeout=15000)
-        grant.click()
-        writing = viewer.frame_locator('iframe[title="Временные пометки ученика"]')
-        expect(writing.locator('[data-tool="pen"]')).to_be_visible(timeout=15000)
-        mode = viewer.locator("#bdNoteMode")
+        mode.get_by_role("button", name="Пометки").tap()
         for tool in ("select", "hand"):
             writing.locator(f'[data-tool="{tool}"]').tap()
             expect(answer).to_be_editable()

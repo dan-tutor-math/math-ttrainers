@@ -58,6 +58,21 @@ def field(page, card_id):
     return card(page, card_id).locator(".bd-task-in")
 
 
+def toggle_tools(teacher, viewer, enable):
+    uid = viewer.evaluate("TrainerSession.clientId()")
+    share = teacher.locator(".ts-share-btn")
+    share.evaluate("el => el.click()")
+    button = teacher.locator(f'#tsDevList [data-device="{uid}"] .ts-note-grant')
+    expect(button).to_have_attribute("aria-pressed", "false" if enable else "true", timeout=15000)
+    button.click()
+    share.evaluate("el => el.click()")
+    mode = viewer.locator("#bdNoteMode")
+    if enable:
+        mode.get_by_role("button", name="Ответы").click(timeout=15000)
+    else:
+        expect(mode).to_be_hidden()
+
+
 def order(page):
     return fields(page).evaluate_all("els => els.map(el => el.closest('.bd-task').dataset.id)")
 
@@ -89,8 +104,9 @@ def exercise(engine):
         expect(field(viewer, FIRST)).to_have_value(SAVED)
         expect(field(viewer, THIRD)).to_have_value("")
         expect(field(viewer, FIRST)).not_to_be_editable()
-        expect(field(viewer, SECOND)).to_be_editable()
-        expect(field(viewer, THIRD)).to_be_editable()
+        expect(field(viewer, SECOND)).not_to_be_editable()
+        expect(field(viewer, THIRD)).not_to_be_editable()
+        expect(card(viewer, THIRD).locator(".bd-task-btn")).to_be_disabled()
         expect(field(teacher, SECOND)).to_be_editable()
 
         # Старая вкладка присылает порядковый адрес. Следующее событие служит
@@ -133,6 +149,8 @@ def exercise(engine):
         expect(field(viewer, THIRD)).to_have_value("(1;-5)")
 
         # Ученик вводит ответ в свою строку у копии, включая Enter из поля.
+        toggle_tools(teacher, viewer, True)
+        expect(field(viewer, FIRST)).not_to_be_editable()
         first_copy_field = field(viewer, copy_id).nth(0)
         first_copy_field.click()
         expect(viewer.locator('#bdAnsPad [data-k="mode"]')).to_be_visible()
@@ -165,7 +183,7 @@ def exercise(engine):
         expect(field(teacher, THIRD)).to_have_value("(14/9;0)")
         student.reload()
         viewer = wait_stage(student)
-        expect(field(viewer, THIRD)).to_be_editable(timeout=15000)
+        expect(field(viewer, THIRD)).not_to_be_editable(timeout=15000)
         expect(field(viewer, THIRD)).to_have_value("(14/9;0)")
         expect(card(viewer, copy_id).locator(".bd-task-in.good")).to_have_count(2)
         card(teacher, THIRD).locator(".bd-task-btn").click()
@@ -174,6 +192,45 @@ def exercise(engine):
 
         teacher.evaluate(ADD_ANSWER_TYPES)
         word = field(viewer, "word")
+        single = card(viewer, "choice").locator(".bd-task-opt").nth(1)
+        multi = card(viewer, "multi").locator(".bd-task-opt").first
+        expect(single).to_be_disabled()
+        expect(multi).to_be_disabled()
+        expect(word).not_to_be_editable()
+        toggle_tools(teacher, viewer, True)
+        expect(single).to_be_enabled()
+        expect(multi).to_be_enabled()
+        word.click()
+        expect(word).to_be_focused()
+        # Задерживаем даже последнее нажатие до отзыва и повторной выдачи.
+        viewer.evaluate("""() => {
+            const send = TrainerSession.broadcastEvent;
+            TrainerSession.broadcastEvent = (name, data) => {
+                if (name === 'bd_session_answer' && data.action === 'edit') {
+                    window.lateEdit = () => send(name, data);
+                    TrainerSession.broadcastEvent = send;
+                } else send(name, data);
+            };
+        }""")
+        word.fill("опоздал")
+        toggle_tools(teacher, viewer, False)
+        expect(word).not_to_be_focused()
+        expect(word).not_to_be_editable()
+        expect(single).to_be_disabled()
+        expect(multi).to_be_disabled()
+        expect(card(viewer, "multi").locator(".bd-task-btn")).to_be_disabled()
+        teacher.evaluate("""() => TrainerSession.onEvent('after_late', n => window.delivered = n)""")
+        for attempt in (1, 2):
+            if attempt == 2:
+                toggle_tools(teacher, viewer, True)
+            viewer.evaluate("""n => { lateEdit(); TrainerSession.broadcastEvent('after_late', n); }""", attempt)
+            teacher.wait_for_function("n => window.delivered === n", arg=attempt)
+            expect(field(teacher, "word")).to_have_value("")
+            if attempt == 1:
+                field(teacher, "word").fill("пример")
+                expect(word).to_have_value("пример")
+                field(teacher, "word").fill("")
+                expect(word).to_have_value("")
         expect(word).to_be_editable()
         word.click()
         assert word.get_attribute("inputmode") == "text"
@@ -205,8 +262,9 @@ def exercise(engine):
             scheduleRedraw();
         }""")
         expect(fields(viewer)).to_have_count(1)
-        expect(field(viewer, THIRD)).to_be_editable()
+        expect(field(viewer, THIRD)).not_to_be_editable()
         expect(field(viewer, THIRD)).to_have_value("")
+        toggle_tools(teacher, viewer, True)
         teacher.evaluate("""() => TrainerSession.onEvent('old_board_edit_sent', () => window.oldBoardEditSent = true)""")
         viewer.evaluate("""scope => {
             TrainerSession.broadcastEvent('bd_session_answer', {...scope, action:'edit',
@@ -236,22 +294,23 @@ def exercise_touch(engine):
         student.goto(url_of("boards.html?s=" + teacher.evaluate("TrainerSession.getCode()")))
         viewer = wait_stage(student)
         answer = field(viewer, ident)
-        expect(answer).to_be_editable(timeout=15000)
+        expect(answer).not_to_be_editable(timeout=15000)
+        toggle_tools(teacher, viewer, True)
+        expect(answer).to_be_editable()
         answer.tap()
         pad = viewer.locator("#bdAnsPad")
         expect(pad).to_be_visible()
         pad.locator('[data-k="-"]').tap()
         pad.locator('[data-k="2"]').tap()
         expect(field(teacher, ident)).to_have_value("-2")
-        # Выдача инструментов снимает фокус, возвращение сохраняет ввод.
-        teacher.locator(".ts-share-btn").evaluate("e => e.click()")
-        grant = teacher.locator(".ts-note-grant").first
-        expect(grant).to_be_enabled(timeout=15000)
-        grant.click()
+        # При отзыве закрываем клавиатуру, уже принятый черновик остаётся.
+        toggle_tools(teacher, viewer, False)
+        expect(answer).not_to_be_editable()
+        expect(answer).not_to_be_focused()
+        expect(pad).to_be_hidden()
+        toggle_tools(teacher, viewer, True)
         writing = viewer.frame_locator('iframe[title="Временные пометки ученика"]')
-        expect(writing.locator('[data-tool="pen"]')).to_be_visible(timeout=15000)
         mode = viewer.locator("#bdNoteMode")
-        mode.get_by_role("button", name="Ответы").tap()
         expect(answer).to_have_value("-2")
         expect(writing.locator('[data-tool="pen"]')).not_to_be_visible()
         answer.tap()
@@ -264,7 +323,7 @@ def exercise_touch(engine):
         expect(card(viewer, ident).locator(".bd-task-in.good")).to_have_value("-25")
         mode.get_by_role("button", name="Пометки").tap()
         expect(writing.locator('[data-tool="pen"]')).to_be_visible()
-        grant.click()
+        toggle_tools(teacher, viewer, False)
         expect(mode).not_to_be_visible()
 
 
@@ -275,3 +334,4 @@ if __name__ == "__main__":
             print(engine.name, "— два экрана", flush=True)
             exercise_touch(engine)
             print(engine.name, "— касания на узком экране", flush=True)
+    print("готово")

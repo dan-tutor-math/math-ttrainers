@@ -8,7 +8,7 @@
   const root = document.documentElement;
   const event = 'bd_session_answer';
   const pending = new Map(), applied = new Map(), requests = new Map();
-  let shown, ready = '', waiting = '', askedAt = 0, paused = false;
+  let shown, ready = '', waiting = '', askedAt = 0;
   let serial = Date.now() * 1000, handling = false, teacherRoom = '';
 
   const online = () => ts.getConnState() === 'online' && !!ts.getCode();
@@ -24,7 +24,8 @@
     const current = room();
     return current && keyOf(current) === ready ? current : null;
   };
-  const canAnswer = () => viewer && !paused && !!readyRoom();
+  const answerLease = current => viewer && current && window.BoardSessionNotes?.answerLease(current);
+  const canAnswer = () => !!answerLease(readyRoom());
   const canPublish = () => !viewer && ts.hasViewers() && !!room();
   const send = (current, payload) => ts.broadcastEvent(event, {
     ...payload, bid: current.bid, sync: current.sync
@@ -71,11 +72,12 @@
     return {obj,event:ok?'ok':'bad'};
   }
   function sendAction(obj, action, data, draft) {
-    const current = !paused && readyRoom();
-    if (!current || !obj || obj.task.st?.res === 'ok') return;
+    const current = readyRoom();
+    const lease = answerLease(current);
+    if (!lease || !obj || obj.task.st?.res === 'ok') return;
     if(ts.personal){
       const value=data.vals ? Object.values(data.vals).join(' · ') : data.picks ? data.picks.map(i=>i+1).join(', ') : data.pick!=null ? String(data.pick+1) : data.value;
-      const d={board:obj.id,bid:current.bid,sync:current.sync,task:obj.tkey||'',action,...data,value};
+      const d={lease,board:obj.id,bid:current.bid,sync:current.sync,task:obj.tkey||'',action,...data,value};
       const result=personalResult(d);
       if(result?.empty || action==='check' && !result) return taskFlash(obj.id,'Проверьте заполнение ответа');
       if(result?.event) taskFlash(obj.id,result.event==='ok'?'Верно':'Попробуйте ещё раз');
@@ -88,7 +90,7 @@
       card.set(draft, { data, seq });
       pending.set(obj.id, card);
     }
-    send(current, { action, id: obj.id, task: obj.tkey || '', seq, tries: attempt(obj), ...data });
+    send(current, { action, lease, id: obj.id, task: obj.tkey || '', seq, tries: attempt(obj), ...data });
   }
 
   function sendState(current, payload, reply = {}) {
@@ -107,6 +109,8 @@
       }
       return;
     }
+    // Просмотр доступен всем, ввод — только до отзыва конкретной выдачи.
+    if (!window.BoardSessionNotes?.acceptsAnswer(from, data.lease)) return;
     if (teacherRoom !== keyOf(current)) { teacherRoom = keyOf(current); requests.clear(); }
     const obj = typeof data.id === 'string' && liveTask(data.id);
     if (!obj || (obj.tkey || '') !== data.task || !Number.isSafeInteger(data.seq)) return;
@@ -222,7 +226,10 @@
     canAnswer, canPublish, personalResult,
     allowsTarget: target => canAnswer() && !!allowsControl(target),
     ownsMirrorKey: key => mirrorKey(key) && (viewer ? !!readyRoom() : ts.isLeader()),
-    pause: on => { if (viewer) { paused = on; refreshControls(); } },
+    refreshControls,
+    // Отозванная выдача уже не получит подтверждений. Её черновик
+    // не должен перекрывать следующий ввод учителя.
+    endTools: () => pending.clear(),
     publish: payload => {
       const current = !handling && canPublish() && room();
       if (current && liveTask(payload.id)) sendState(current, payload);
