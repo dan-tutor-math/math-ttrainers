@@ -6,14 +6,13 @@
 // Одноразовое приглашение от личного приложения остаётся только в этой вкладке.
 (() => {
   const match = /^#astra=([a-zA-Z0-9_-]{43})$/.exec(location.hash);
-  if (!match) return;
-  history.replaceState(null, '', location.pathname + location.search);
-  if (top !== self || location.search || !isSecureContext) return;
+  if (match) history.replaceState(null, '', location.pathname + location.search);
+  if (top !== self || !isSecureContext) return;
   addEventListener('DOMContentLoaded', async () => {
     await window.boardsBootReady;
-    if (window.MathhDemo?.active || !['owner','teacher'].includes(window.mathhRole?.())) return;
+    if (window.MathhDemo?.active) return;
     const {offer} = await import('./astra/connect.js');
-    offer(match[1]);
+    offer(match?.[1]);
   }, {once:true});
 })();
 </script>

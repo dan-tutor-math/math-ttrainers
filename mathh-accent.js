@@ -376,3 +376,13 @@
   }
   paint();
 })();
+
+// Общая точка входа для верхнего окна. Приглашение на доске принимает
+// сама страница до загрузки остальных скриптов. В кадрах меню нет.
+if (self === top && isSecureContext && !/\/(?:boards|work|stage|lesson|font-check|soc_oge_long)\.html$/.test(location.pathname)) {
+  window.addEventListener('load', () => {
+    if (window.MathhDemo?.active || window.__boardViewer || window.name === 'tsStageFrame' ||
+        /[?&](?:s|card|embed|bdgen|guest|viewer|demo)=/.test(location.search)) return;
+    import('./astra/connect.js').then(m => m.offer()).catch(() => {});
+  }, {once:true});
+}

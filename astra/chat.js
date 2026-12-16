@@ -1,6 +1,7 @@
+import {caption,pageInfo} from './page.js';
 import {assistantName,addConnectionMenu} from './menu.js';
 import {worksheet,preview} from './worksheet.js';
-import {ask} from './agent.js';
+import {ask,numberedEdit} from './agent.js';
 import {plan,inspect,attach,liveLesson,lessonKey,screenBoardId} from './board.js';
 
 const node=(tag,cls='',text='')=>{
@@ -14,9 +15,15 @@ const button=(text,action,cls='mai-action',label=text)=>{
 };
 
 export function mount(session) {
-  const style=node('link');
-  style.rel='stylesheet';style.href=new URL('./chat.css',import.meta.url);
-  document.head.append(style);
+  const workspace=session.workspace!==false;
+  const journal=workspace && session.info.journal!==false;
+  let style;
+  if(!document.getElementById('mai-style')){
+    style=node('link');
+    style.rel='stylesheet';style.href=new URL('./chat.css',import.meta.url);
+    document.head.append(style);
+  }
+  const screenId=()=>workspace?screenBoardId():null;
   const root=node('div');
   root.setAttribute('data-ts-nomirror','');
   root.id='mai-chat';
@@ -24,7 +31,7 @@ export function mount(session) {
   root.innerHTML=`
     <aside id="mai-panel" aria-label="${assistantName}">
       <header class="mai-head">
-        <div id="mai-model"><strong class="mai-model-title">${assistantName}</strong><span class="mai-model-state">Локально · Qwen4 · Splash M1</span></div>
+        <div id="mai-model"><strong class="mai-model-title">${assistantName}</strong><span class="mai-model-state">Локально · Qwen4</span><span class="mai-context"></span></div>
         <button class="mai-icon" id="mai-opts" aria-label="Настройки">⚙</button>
         <button class="mai-icon" id="mai-hide" aria-label="Свернуть">×</button>
       </header>
@@ -55,7 +62,21 @@ export function mount(session) {
   const q=selector=>root.querySelector(selector);
   const feed=q('#mai-messages'),editor=q('#mai-prompt'),status=q('#mai-status'),panel=q('#mai-panel');
   const settings=q('.mai-settings');
-  const connections=addConnectionMenu(session,()=>toggle(true),liveLesson);
+  const connections=session.connections||addConnectionMenu(session,()=>toggle(true),liveLesson);
+  session.show=()=>toggle(true);
+  if(!workspace){
+    q('#mai-mode').remove();
+    q('#mai-attach').hidden=q('#mai-inspect').hidden=true;
+    q('#mai-attach').nextElementSibling.hidden=true;
+    q('.mai-greeting h2').textContent='Чем помочь?';
+    q('.mai-greeting .mai-note').textContent='Можно обсудить текущую страницу или попросить объяснить задание. Для изменений на доске откройте AI на самой доске.';
+  }
+  if(!journal)q('.mai-settings .mai-note').textContent='Этот диалог доступен до закрытия страницы. Вы можете скачать его на Mac.';
+  function showContext(){
+    const label=q('.mai-context');
+    const text=caption();
+    if(label.textContent!==text)label.textContent=label.title=text;
+  }
   let busy=false;
   let context={board:null,next:0,turns:[],remember:()=>{}};
   let original=context;
@@ -94,11 +115,13 @@ export function mount(session) {
   glass(cfg?.tone);
   root.querySelectorAll('[data-tone]').forEach(b=>b.onclick=()=>glass(b.dataset.tone));
   trans.oninput=blur.oninput=()=>glass(tone);
+  let scopeTimer;
   function toggle(value) {
     panel.hidden=!value;
-    if (value) editor.focus({preventScroll:true});
+    monitor();
+    if (value){syncScope();showContext();editor.focus({preventScroll:true});}
   }
-  q('#mai-hide').onclick=()=>{toggle(false);document.getElementById('lgMenuToggle')?.focus({preventScroll:true});};
+  q('#mai-hide').onclick=()=>{toggle(false);document.querySelector('#lgMenuToggle,.trainer-tools-toggle,#mai-tools>button')?.focus({preventScroll:true});};
   q('#mai-opts').onclick=()=>{settings.hidden=!settings.hidden;};
   q('#mai-off').onclick=session.close;
   q('#mai-inspect').onclick=async()=>{
@@ -124,7 +147,8 @@ export function mount(session) {
   if (!session.info.ready) q('.mai-model-state').textContent='Qwen выключена · доступна доска';
   function lock(value,message=''){
     busy=value;
-    editor.disabled=q('#mai-send').disabled=q('#mai-mode').disabled=busy || !session.info.ready;
+    editor.disabled=q('#mai-send').disabled=busy || !session.info.ready;
+    if(workspace)q('#mai-mode').disabled=editor.disabled;
     status.textContent=message;
   }
   const end=()=>{feed.scrollTop=feed.scrollHeight;};
@@ -182,7 +206,7 @@ export function mount(session) {
     return assistant;
   }
   async function record(){
-    if (!context.board || context.temporary || liveLesson() || lesson!==lessonKey())return;
+    if (!journal || !context.board || context.temporary || liveLesson() || lesson!==lessonKey())return;
     if (context.intent?.target && context.intent.target.id!==context.board.id)return;
     await session.post('journal',{dialog:context});
   }
@@ -194,7 +218,7 @@ export function mount(session) {
   }
   // Никакая старая кнопка (включая «Подтвердить») не должна сработать
   // после уточнения. Само поручение живёт отдельно от DOM предпросмотра.
-  let pending=null,lesson=lessonKey(),screen=screenBoardId();
+  let pending=null,lesson=lessonKey(),screen=screenId();
   function dismiss(){
     pending?.();
     pending=null;
@@ -210,7 +234,7 @@ export function mount(session) {
     record().catch(()=>{status.textContent='Не удалось обновить журнал.';});
   }
   function syncScope(){
-    const current=screenBoardId(),key=lessonKey();
+    const current=screenId(),key=lessonKey();
     if(lesson===key && screen===current)return;
     const changed=lesson!==key;
     screen=current;lesson=key;
@@ -224,14 +248,37 @@ export function mount(session) {
     restoreHistory();
     status.textContent=changed?'Начат новый диалог для этого урока.':'Доска изменилась. Открыт отдельный диалог.';
   }
-  const watch=setInterval(()=>{if(!busy)syncScope();},250);
+  // При смене задания обновляем только подпись.
+  // Содержимое условия читаем один раз при отправке сообщения.
+  const changed=()=>{
+    if(!busy)syncScope();
+    if(!panel.hidden)showContext();
+  };
+  // Смена кода ведущей вкладки не всегда вызывает событие. Пока панель
+  // видна, сверяем только локальные идентификаторы, без сети и без Qwen.
+  function monitor(){
+    clearInterval(scopeTimer);
+    if(workspace && !panel.hidden && !document.hidden)
+      scopeTimer=setInterval(()=>{if(!busy)syncScope();},1000);
+  }
+  document.addEventListener('visibilitychange',monitor,{signal:session.signal});
+  monitor();
+  const dispose=window.StudentMemory?.onChange?.(changed);
+  const watch=new MutationObserver(changed);
+  watch.observe(document.documentElement,{attributes:true,attributeFilter:['class']});
+  const title=document.querySelector('title');
+  if(title)watch.observe(title,{childList:true,characterData:true,subtree:true});
+  for(const el of document.querySelectorAll('#taskTitle,#taskNum,#modeTitle,#taskArea,#screenList,#screenBoard,#scrList,#scrEdit,#scrBuild,#scrResults,.subj-bar')){
+    watch.observe(el,{childList:true,attributes:true,attributeFilter:['hidden','class','style']});
+  }
+  for(const event of ['hashchange','popstate','focus'])window.addEventListener(event,changed,{signal:session.signal});
   async function send(choice){
     if (busy || !session.info.ready) return;
     syncScope();
     const resume=choice==='resume';
     const text=resume?'Вернуться к черновику':choice?'Доска '+choice:editor.value.trim();
     if(!text)return;
-    const agent=!!choice || q('#mai-mode').value==='agent';
+    const agent=workspace && (!!choice || q('#mai-mode').value==='agent');
     if(agent && (pending || context.intent) && /^(?:отмена|отмени(?: всё| все| поручение| черновик)?|стоп|не надо)[.! ]*$/iu.test(text)){
       editor.value='';cancel();return;
     }
@@ -243,23 +290,34 @@ export function mount(session) {
     const currentLesson=lesson,from=screen;
     const check=()=>{
       session.guard();
-      if(currentLesson!==lessonKey() || from!==screenBoardId())throw Error('Доска или урок изменились. Запросите новый предпросмотр.');
+      if(currentLesson!==lessonKey() || from!==screenId())throw Error('Доска или урок изменились. Запросите новый предпросмотр.');
     };
     context.turns.push(turn);
     lock(true,'Проверяю подключение…');editor.value='';settings.hidden=true;
     try {
       await session.verify();
       check();
+      showContext();
+      if(agent && from && !context.board && session.workspace){
+        // В контекст поручения попадает только проверенная личная доска.
+        // Поиск другой доски остаётся доступен из режима просмотра.
+        try{const b=await attach(session);check();context.board=b;context.temporary=true;}
+        catch{check();}
+      }
       status.textContent='Qwen отвечает…';
       const previous=context.intent;
+      const edit=agent && numberedEdit(previous,text);
       let result;
-      if(resume && previous){
+      if(edit){
+        result=edit;
+      }else if(resume && previous){
         result={call:{name:'worksheet',args:{change:{}}}};
       }else if(choice && previous?.choices?.[choice-1]){
         result={call:{name:'worksheet',args:{change:{choice}}}};
       }else{
         turn.requests++;
-        result=await ask(session,context,history,text,agent,write,agent?previous:null);
+        const here=pageInfo(true);
+        result=await ask(session,context,history,text,agent,write,agent?previous:null,here);
       }
       check();
       Object.assign(turn,result);
@@ -330,15 +388,15 @@ export function mount(session) {
         turn.wait=elapsed()-turn.ready;
         lock(true,'Сохраняю…');
         try {
-          await session.check();
-          if(currentLesson!==lessonKey())throw Error('Урок изменился. Запросите новый предпросмотр.');
+          await session.verify();
+          if(currentLesson!==lessonKey() || screen!==screenId())throw Error('Урок изменился. Запросите новый предпросмотр.');
           context.remember=()=>{
             turn.pages=prepared.pages;turn.set=prepared.set;turn.signatures=prepared.signatures;
             turn.applied=true;
             delete context.intent;
           };
           turn.result=await prepared.apply();
-          screen=screenBoardId();
+          screen=screenId();
           turn.total=elapsed();
           await record();
           box.append(node('div','mai-outcome',turn.result));
@@ -358,7 +416,7 @@ export function mount(session) {
         lock(true,'Проверяю место на доске…');
         try{
           prepared=await prepared.activate();
-          screen=screenBoardId();
+          screen=screenId();
           enterDestination();
           description.textContent=turn.preview=prepared.summary;
           review();lock(false,'Проверьте размещение.');end();
@@ -383,14 +441,14 @@ export function mount(session) {
   };
   q('#mai-send').onclick=()=>send();
   lock(true);
-  session.post('resume').then(async({dialog})=>{
+  (journal?session.post('resume'):Promise.resolve({})).then(async({dialog})=>{
     session.guard();
     if (!dialog?.board || liveLesson() || lesson!==lessonKey()) return;
     const b=boardByRef(dialog.board.id);
     if (!b || b.name!==dialog.board.name || b.cloudBoardId && b.cloudRole!=='owner') {
       throw Error('На Mac есть незавершённый диалог. Проверьте наличие его доски перед повтором.');
     }
-    if(screenBoardId() && screenBoardId()!==b.id)return;
+    if(screenId() && screenId()!==b.id)return;
     Object.assign(context,dialog);
     if(context.turns.some(t=>t.applied && t.set))await import('./monomials.js');
     restoreHistory();
@@ -413,5 +471,6 @@ export function mount(session) {
     }
     end();
   }
-  return ()=>{clearInterval(watch);dismiss();connections.remove();root.remove();style.remove();};
+  showContext();
+  return ()=>{clearInterval(scopeTimer);watch.disconnect();dispose?.();dismiss();if(!session.connections)connections.remove();root.remove();style?.remove();};
 }

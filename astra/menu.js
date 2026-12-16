@@ -1,16 +1,53 @@
 // Имя помощника может меняться независимо от профиля, истории и адреса службы.
 export const assistantName='AI';
 
+// У тренажёров уже есть своё меню «⋯». Вспомогательные страницы без
+// панели получают одну компактную кнопку, только после проверки роли.
+function host(signal){
+  const list=document.getElementById('trainerToolsItems');
+  if(!list && window.MathhMenu && document.querySelector('link[href*="liquid-glass.css"]'))
+    return window.MathhMenu.mount();
+  const el=list?.parentElement || document.createElement('div');
+  if(!list){
+    el.id='mai-tools';
+    el.dataset.tsNomirror='';
+    el.innerHTML='<button type="button" aria-label="Ещё" aria-expanded="false" aria-controls="mai-items">⋯</button><div id="mai-items" hidden></div>';
+    document.body.append(el);
+  }
+  const toggle=el.querySelector('button'),items=list||el.lastElementChild;
+  const opened=()=>toggle.getAttribute('aria-expanded')==='true';
+  const set=show=>{
+    if(list){if(opened()!==show)toggle.click();return;}
+    toggle.setAttribute('aria-expanded',String(show));items.hidden=!show;
+  };
+  if(!list){
+    toggle.onclick=()=>set(!opened());
+    document.addEventListener('pointerdown',e=>{if(!el.contains(e.target))set(false);},{signal});
+    document.addEventListener('keydown',e=>{if(opened()&&e.key==='Escape'){set(false);toggle.focus();}},{signal});
+  }
+  return {el,toggle,opened,measure(){},close:()=>set(false),open:()=>set(true),
+    destroy(){if(!list)el.remove();},
+    adopt(btn){
+      const row=document.createElement('div');
+      row.className=list?'trainer-tools-item':'';
+      row.append(btn);
+      items.append(row);
+      return {row,setActive:on=>btn.classList.toggle('is-on',on)};
+    }
+  };
+}
+
 export function addConnectionMenu(session,openChat,inLesson) {
-  const menu=window.MathhMenu.mount();
+  const menu=host(session.signal);
   const trigger=document.createElement('button');
   trigger.id='menuAI';
   trigger.type='button';
   trigger.textContent=assistantName;
+  trigger.setAttribute('aria-label','AI');
   trigger.setAttribute('aria-haspopup','menu');
   trigger.setAttribute('aria-expanded','false');
   trigger.setAttribute('aria-controls','mai-connections');
-  const item=menu.adopt(trigger,{label:'Подключение',keepOpen:true,
+  const item=menu.adopt(trigger,{label:'AI',keepOpen:true,
     before:document.getElementById('mnUpdatesBtn')?.closest('.lg-item')});
   item.row.dataset.tsNomirror='';
   const panel=document.createElement('div');
@@ -28,19 +65,37 @@ export function addConnectionMenu(session,openChat,inLesson) {
       <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4.5" width="16" height="12" rx="2"/><path d="M4.5 16.5 2 19a.6.6 0 0 0 .5 1h19a.6.6 0 0 0 .5-1l-2.5-2.5M10 16.5h4"/></svg>
       <span>Локальный AI<small>ИИ на этом устройстве</small></span>
     </button>
-    <p role="status" hidden></p>`;
+    <p role="status" hidden></p>
+    <button type="button" role="menuitem" id="mai-cancel-launch" hidden>Отменить подключение</button>`;
+  if(menu.toggle)panel.classList.add('mai-anchored');
   menu.el.append(panel);
   const local=panel.querySelector('#mai-launch'),mcp=panel.querySelector('#mai-partner');
-  const error=panel.querySelector('p');
+  const error=panel.querySelector('p'),cancel=panel.querySelector('#mai-cancel-launch');
   const {signal}=session;
   const motion=window.MathhFlyout?.(panel,trigger);
   const isOpen=()=>trigger.getAttribute('aria-expanded')==='true';
-  const actions=()=>[mcp,local].filter(b=>!b.disabled);
+  const actions=()=>[mcp,local,cancel].filter(b=>!b.hidden && !b.disabled);
   let loading=false;
+  function connected(on,partner){
+    session.openPartner=partner;
+    const label=on?'Локальный AI':'Подключить AI на этом Mac';
+    local.setAttribute('aria-label',label);
+    local.querySelector('span').firstChild.textContent=label;
+    local.querySelector('small').textContent=on?'Открыть чат с Qwen4':'Qwen4 · только это устройство';
+    local.dataset.connected=on;
+  }
+  connected(!!session.info,session.openPartner);
+  function note(text,failed=false){
+    error.textContent=text;
+    error.hidden=!text;
+    error.dataset.failed=failed;
+    if(isOpen())position();
+  }
   function refresh(){
     const connected=document.getElementById('mx-open')?.dataset.connected==='true';
     const reason=!session.openPartner?'Недоступно в этой вкладке':
       inLesson()?'Недоступно на уроке':!document.documentElement.classList.contains('bd-workspace')?'Откройте личную доску':'';
+    mcp.hidden=!session.openPartner;
     mcp.disabled=!!reason || loading;
     mcp.dataset.connected=connected;
     mcp.querySelector('small').textContent=reason || (loading?'Открываю…':connected?'Подключено':'Внешний агент');
@@ -48,6 +103,16 @@ export function addConnectionMenu(session,openChat,inLesson) {
   function position(){
     const r=trigger.getBoundingClientRect();
     const h=panel.offsetHeight;
+    if(menu.toggle){
+      const t=menu.toggle.getBoundingClientRect();
+      const left=r.left>panel.offsetWidth+22;
+      const bounds=trigger.closest('#trainerToolsItems')?.getBoundingClientRect() || r;
+      const below=bounds.bottom+8+h<innerHeight-8;
+      const top=left?r.top+(r.height-h)/2:below?bounds.bottom+8:bounds.top-h-8;
+      panel.style.top=Math.max(8,Math.min(innerHeight-h-8,top))+'px';
+      panel.style.right=Math.max(8,left?innerWidth-r.left+10:innerWidth-t.right)+'px';
+      return;
+    }
     panel.style.top=Math.round(Math.max(8,Math.min(r.top+(r.height-h)/2,innerHeight-h-8))-menu.el.getBoundingClientRect().top)+'px';
   }
   function change(show,animate=true){
@@ -56,22 +121,33 @@ export function addConnectionMenu(session,openChat,inLesson) {
     item.setActive(show);
     panel.inert=!show;
     if(show){
-      error.hidden=true;
+      if(!loading)error.hidden=true;
       refresh();
       panel.hidden=false;
       position();
     }
     const finish=()=>{panel.hidden=!isOpen();};
-    if(motion)motion(show,animate,finish);else finish();
+    if(motion && !menu.toggle)motion(show,animate,finish);else finish();
   }
   const close=()=>{change(false,false);menu.close();};
   trigger.onclick=e=>{
     change(!isOpen(),e.detail!==0);
-    if(isOpen()&&!e.detail)actions()[0].focus({preventScroll:true});
+    if(isOpen()&&!e.detail)actions()[0]?.focus({preventScroll:true});
   };
-  local.onclick=e=>{
-    if(!e.isTrusted)return;
-    close();openChat();
+  local.onclick=async e=>{
+    if(!e.isTrusted || loading)return;
+    loading=local.disabled=true;
+    cancel.hidden=!session.cancel || local.dataset.connected==='true';
+    refresh();
+    note('Проверяю подключение…');
+    try{await openChat();close();}
+    catch(err){note(err.message,true);}
+    finally{cancel.hidden=true;loading=local.disabled=false;refresh();}
+  };
+  cancel.onclick=e=>{
+    if(!e.isTrusted || cancel.hidden)return;
+    session.cancel();
+    close();
   };
   mcp.onclick=async e=>{
     if(!e.isTrusted || mcp.disabled || loading)return;
@@ -101,21 +177,24 @@ export function addConnectionMenu(session,openChat,inLesson) {
     e.preventDefault();e.stopPropagation();
     change(true,false);
     const list=actions(),i=list.indexOf(document.activeElement);
+    if(!list.length)return;
     const next=e.key==='Home'?0:e.key==='End'?list.length-1:e.key==='ArrowDown'?i+1:(i<0?list.length-1:i-1);
     list[(next+list.length)%list.length].focus({preventScroll:true});
   }
   trigger.onkeydown=panel.onkeydown=navigate;
   document.addEventListener('focusin',outside,{signal});
   const watch=new MutationObserver(()=>{
-    if(!menu.el.classList.contains('is-open'))change(false,false);
+    if(menu.opened?!menu.opened():!menu.el.classList.contains('is-open'))change(false,false);
     else if(isOpen())refresh();
   });
   for(const el of [menu.el,document.documentElement])watch.observe(el,{attributes:true,attributeFilter:['class']});
+  if(menu.toggle)watch.observe(menu.toggle,{attributes:true,attributeFilter:['aria-expanded']});
   const size=new ResizeObserver(()=>{if(isOpen())position();});
   size.observe(menu.el);size.observe(panel);
   window.addEventListener('resize',()=>{if(isOpen())position();},{signal});
   return {
-    panel,close,
-    remove(){watch.disconnect();size.disconnect();item.row.remove();panel.remove();menu.measure();}
+    panel,close,connected,note,
+    hint(){menu.open();change(true,false);},
+    remove(){watch.disconnect();size.disconnect();item.row.remove();panel.remove();menu.measure();menu.destroy?.();}
   };
 }
