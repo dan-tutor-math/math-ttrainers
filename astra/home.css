@@ -473,3 +473,7 @@ body:has(#aiScreen.in-chat.keyboard) :is(.home-topbar,.lg-side,.lg-menu:not(.is-
   #aiStart .home-workspace {gap:5px}
   .home-workspace button,.home-workspace select {min-height:40px}
 }
+
+#aiStart #homeDetach {width:40px;flex:none;padding:0;font:650 19px var(--font-ui)}
+body[data-ai-detached] #chooseSubjects {display:none}
+body[data-ai-detached] #aiScreen.in-chat #homeConnect:not([hidden]) {display:block;margin-block:6px 0}

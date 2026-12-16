@@ -789,6 +789,7 @@ body .lg-side{
   );
 })();</script>
 <main id="subjectScreen" class="wrap catalog-centered" aria-label="Банк заданий">
+<p id="aiDetachedAccess" role="status" hidden>Чтобы открыть отдельный чат, войдите в тот же аккаунт преподавателя через кнопку «Аккаунт».</p>
   <div class="subj-row"><div class="subj-bar" id="subjBar" role="group" aria-label="Предмет"><span class="catalog-indicator" id="subjectIndicator" aria-hidden="true"></span><div class="mh-skel mh-home" role="status" aria-busy="true"><span class="mh-label">Загружаем…</span><span class="mh-bar"></span><span class="mh-bar"></span><span class="mh-bar"></span><span class="mh-bar"></span><span class="mh-bar"></span><span class="mh-bar"></span></div></div></div>
   <div class="nav-bar" id="navBar" hidden>
     <div class="nav-tabs" id="mainTabs" role="group" aria-label="Раздел"><span class="catalog-indicator" aria-hidden="true"></span></div>
@@ -873,6 +874,7 @@ body .lg-side{
 <button class="file-add" type="button" aria-label="Прикрепить файл" title="Прикрепить текстовый файл (.txt, .md)">
   <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v18M3 12h18"/></svg>
 </button>
+<button id="homeDetach" class="model" type="button" title="Открыть чат отдельно" aria-label="Открыть чат отдельно" hidden>↗</button>
 <button class="model" type="button" id="aiModel" popovertarget="aiSettings" aria-expanded="false" aria-controls="aiSettings">
   <span id="modelName"></span><span id="effortName"></span>
 </button>

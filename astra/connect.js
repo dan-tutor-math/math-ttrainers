@@ -70,22 +70,66 @@ export async function offer(ticket){
     (!boards || window.CURRENT_USER?.id===user && ['owner','teacher'].includes(window.mathhRole?.())) &&
     (partner?window.MAI===partner:!window.MAI);
   // На главной история доступна только в личном режиме преподавателя.
-  let home=null;
+  const homePage=!!document.getElementById('homeAssistant');
+  const detachedMode=new URLSearchParams(location.search).get('ai');
+  const detached=homePage && ['phone','window'].includes(detachedMode);
+  const accessNote=detached?document.getElementById('aiDetachedAccess'):null;
+  let home=null,mountHome,invite=null,remote=null,receiving=null,joinInvite;
+  async function connectHome(status){
+    if (!detached) return connect(null,true);
+    if (remote && !remote.signal.aborted) return remote;
+    if (!invite?.secret) {
+      if (detachedMode==='phone') throw Error('Для подключения откройте новый QR-код в Mathh на Mac.');
+      return connect(null,true);
+    }
+    const ticket=invite,token=entry,who=user;
+    const controller=receiving=new AbortController();
+    const signal=AbortSignal.any([controller.signal,token.signal]);
+    invite=null;
+    history.replaceState(history.state,'',location.pathname+location.search);
+    const checkAccount=async()=>{
+      signal.throwIfAborted();
+      if (entry!==token || user!==who || !valid() || lesson()) throw Error('Доступ преподавателя к чату завершён.');
+      const {data,error}=await client.auth.getUser();
+      signal.throwIfAborted();
+      if (error || data?.user?.id!==who || !teacher(data.user)) throw Error('Войдите под тем же аккаунтом преподавателя.');
+    };
+    status(detachedMode==='phone'?'Подтвердите подключение в открытой вкладке Mathh на Mac.':'Получаю диалог из исходной вкладки…');
+    try {
+      await checkAccount();
+      const result=await joinInvite(ticket,account,who,checkAccount,status,signal);
+      remote=result.session;
+      remote.detachedSnapshot=result.snapshot;
+      return remote;
+    } catch (error) {
+      controller.abort();
+      throw error;
+    } finally {if(receiving===controller)receiving=null;}
+  }
+  function cancelHome(){
+    receiving?.abort();
+    if(link?.home && !link.drop)close();
+  }
   function refreshHome(){
-    if(!document.getElementById('homeAssistant'))return;
+    if(!homePage)return;
     if(!entry || !valid() || lesson()){
-      home?.();
+      home?.remove();
       home=null;
+      remote?.close();
+      remote=null;
       return;
     }
-    if(home || !account)return;
+    if(home || !mountHome || !account)return;
     const token=entry;
-    import('./home.js').then(({mountHome})=>{
-      if(token!==entry || home || !valid() || lesson())return;
-      home=mountHome(account,()=>connect(null,true),()=>{
-        if(link?.home && !link.drop)close();
-      },()=>entry===token && valid() && !lesson());
-    }).catch(()=>console.warn('Не удалось открыть модуль чата на главной.'));
+    home=mountHome(account,connectHome,cancelHome,()=>entry===token && valid() && !lesson(),{detached});
+    if (detached) home.open();
+  }
+  function openLocal(){
+    if(!homePage || lesson())return connect();
+    refreshHome();
+    if(!home)throw Error('Не удалось открыть чат на главной. Обновите страницу.');
+    link?.hide?.();
+    home.open();
   }
   function close(transfer=false){
     const active=link;
@@ -101,8 +145,10 @@ export async function offer(ticket){
   }
   function remove(transfer=false){
     life++;
-    home?.();
+    home?.remove();
     home=null;
+    remote?.close();
+    remote=null;
     account=null;
     close(transfer);
     entry?.abort();entry=null;
@@ -110,6 +156,7 @@ export async function offer(ticket){
   }
   async function initialise(u){
     const id=teacher(u)?u.id:null;
+    if (accessNote) accessNote.hidden=!!id;
     if(user!==id){
       if(user){ticket=null;invited=false;forget();}
       remove();user=id;
@@ -128,9 +175,20 @@ export async function offer(ticket){
       style.id='mai-style';style.rel='stylesheet';style.href=new URL('./chat.css',import.meta.url);
       document.head.append(style);
     }
-    menu=addConnectionMenu({signal:entry.signal,cancel:close},()=>connect(),lesson);
+    if(homePage && !mountHome){
+      try{
+        ({mountHome}=await import('./home.js'));
+        if (detached) {
+          const links=await import('./detached-link.js');
+          joinInvite=links.joinInvite;
+          invite=links.readInvite();
+        }
+      }catch{console.warn('Не удалось открыть модуль чата на главной.');}
+      if(current!==life || !entry)return;
+    }
+    menu=addConnectionMenu({signal:entry.signal,cancel:close},openLocal,lesson);
     const previous=saved();
-    if(previous && (previous.owner!==owner || lesson() || invited))forget();
+    if(previous && (detached || previous.owner!==owner || lesson() || invited))forget();
     else if(previous?.handoff){
       try{await connect(previous);}catch(err){
         if(current!==life || hidden)return;
@@ -140,7 +198,7 @@ export async function offer(ticket){
       }
     }
     if(current!==life || !entry)return;
-    if(document.getElementById('homeAssistant')){
+    if(homePage){
       // У ведущего подключение ученика не всегда меняет класс страницы.
       // Сверяем локальное состояние занятия, без обращения к сети и модели.
       let shared=lesson();
@@ -170,6 +228,10 @@ export async function offer(ticket){
     const who=user,owner=account,startedFor=group();
     const next=prepare(owner);
     const session=link={controller,home,user:who,signal,workspace:boards,close,post,guard,check,verify,connections:menu};
+    session.openElsewhere=(snapshot,canOpen)=>import('./detached-ui.js').then(({detachDialog})=>{
+      guard();
+      if (canOpen()) detachDialog(session,owner,snapshot,canOpen,()=>valid() && !lesson());
+    });
     function guard(){
       if(link!==session || signal.aborted || user!==who || !valid() || (!session.drop && startedFor!==group()))
         throw Error('Подключение закрыто. Проверьте аккаунт и режим урока.');

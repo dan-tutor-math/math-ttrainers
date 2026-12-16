@@ -485,3 +485,21 @@ body:has(#menuAI) .ex-head {margin-inline-end:52px}
   background:var(--mai-field);border:1px solid var(--mai-line);
 }
 #mai-chat .mai-author-cards label:has(input[type=checkbox]) {display:flex;align-items:center}
+
+.mathh-ai-detach {
+  box-sizing:border-box;width:min(460px,calc(100% - 24px));max-height:calc(100dvh - 24px);
+  padding:20px;border:1px solid var(--glass-border,var(--border));border-radius:20px;
+  background:var(--cab-window,var(--card));color:var(--pencil);box-shadow:var(--shadow);
+  font:500 14px/1.45 var(--font-ui);overflow:auto;
+}
+.mathh-ai-detach::backdrop {background:rgb(0 0 0/.32)}
+.mathh-ai-detach h2 {margin:0 0 14px;font:650 20px/1.25 var(--font-ui)}
+.mathh-ai-detach-actions, .mathh-ai-detach div:has(> button) {display:flex;flex-wrap:wrap;gap:8px}
+.mathh-ai-detach button {
+  min-height:40px;padding:7px 12px;border:1px solid color-mix(in srgb,currentColor 22%,transparent);
+  border-radius:12px;background:var(--hover-1,var(--bg));color:inherit;font:inherit;cursor:pointer;
+}
+.mathh-ai-detach :is(button,a):focus-visible {outline:2px solid var(--mathh-accent-text,var(--ink));outline-offset:2px}
+.mathh-ai-detach .mathh-ai-qr {display:block;width:fit-content;margin:14px auto 0;background:#fff;border-radius:12px}
+.mathh-ai-qr svg {display:block;width:min(192px,58vw);height:auto}
+.mathh-ai-detach [hidden] {display:none!important}

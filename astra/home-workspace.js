@@ -24,7 +24,7 @@ const safeHref=value=>{
 };
 const same=(a,b)=>a?.id===b?.id && a?.name===b?.name && a?.cloud===b?.cloud;
 
-export function mountWorkspace(form,signal,changed) {
+export function mountWorkspace(form,signal,changed,{detached=false}={}) {
   const toolbar=node('div','','home-workspace');
   toolbar.hidden=true;
   const mode=node('select');
@@ -135,7 +135,10 @@ export function mountWorkspace(form,signal,changed) {
     const matches=w.list().filter(r=>(!kind || r.kind===kind) && (!name || normal(r.name)===normal(name)));
     if(name && !matches.length)throw Error('Материал «'+name+'» не найден среди доступных личных досок и презентаций.');
     if(name && matches.length===1)return matches[0];
-    if(!forceChoice && !name && kind && matches.some(r=>same(r,target)))return matches.find(r=>same(r,target));
+    if(!forceChoice && !name && kind && target) {
+      const current=matches.find(r=>same(r,target) || target.cloud && r.cloud===target.cloud);
+      if (current) return current;
+    }
     return select(matches);
   }
   function select(rows){
@@ -237,6 +240,7 @@ export function mountWorkspace(form,signal,changed) {
       if(!href)continue;
       const link=node('a',entry.label);
       link.href=href;
+      if(detached){link.target='_blank';link.rel='noopener';}
       output.append(link);
     }
   }
@@ -362,6 +366,8 @@ export function mountWorkspace(form,signal,changed) {
   }
 
   return {cancel,blocked,dispatch,renderOutcome,
+    target:()=>target,
+    setInitialTarget(value){initial=value;setTarget(value);},
     setStreaming(active){streaming=active;render();},
     setSession(session){
       if(live===session)return;

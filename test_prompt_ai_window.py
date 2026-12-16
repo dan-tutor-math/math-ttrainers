@@ -22,7 +22,7 @@ import bridge
 URL='http://127.0.0.1:19813/'
 LOCAL='http://127.0.0.1:18642/'
 
-def setup(browser,path):
+def setup(browser,path,prepare_context=None):
     ctx=browser.new_context(viewport={'width':1230,'height':845},has_touch=True,locale='ru-RU')
     if browser.browser_type.name=='chromium':
         ctx.grant_permissions(['local-network-access'],origin=URL[:-1])
@@ -41,7 +41,7 @@ def setup(browser,path):
     def launch(tag):
         assert bridge.grant(tag)
         launches.append(tag)
-    page.expose_function('launchTest',launch)
+    ctx.expose_function('launchTest',launch)
     port=f'http://127.0.0.1:{bridge.PORT}/'
     def route(r):
         u=r.request.url
@@ -59,6 +59,8 @@ def setup(browser,path):
         if not file.is_file() or ROOT not in file.resolve().parents:return r.fulfill(status=404,body='')
         r.fulfill(path=file,content_type='application/javascript' if name.endswith('.js') else mimetypes.guess_type(name)[0] or 'application/octet-stream')
     ctx.route('**/*',route)
+    if prepare_context:
+        prepare_context(ctx)
     page.goto(URL+path,wait_until='load')
     return page,requests,errors,launches
 
@@ -193,18 +195,18 @@ def exercise(browser):
         p.click('#mai-opts')
         p.click('#mai-off')
         expect(panel).to_have_count(0)
-        p.goto(URL+'index.html')
+        p.goto(URL+'cabinet.html')
         expect(p.locator('#menuAI')).to_be_attached()
         expect(bubble).to_have_count(0)
         assert len(starts)==1 and not errors, errors
         menu(p);p.click('#mai-launch')
-        expect(p.locator('.mai-context')).to_contain_text('Главная')
+        expect(p.locator('.mai-context')).to_contain_text('Кабинет')
         expect(p.locator('.mai-user')).to_have_count(0)
-        send('Начало на главной')
+        send('Начало в кабинете')
         server_model['reasoning']={'thinks':None,'efforts':[]}
         try:
             p.reload()
-            expect(p.locator('.mai-user')).to_have_text('Начало на главной')
+            expect(p.locator('.mai-user')).to_have_text('Начало в кабинете')
             expect(p.locator('#mai-model-choice')).to_be_disabled()
             expect(p.locator('#mai-effort-name')).to_have_text('Усилие недоступно')
             send('Ответ без управления усилием')

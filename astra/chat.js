@@ -4,7 +4,7 @@ import {caption,pageInfo} from './page.js';
 import {assistantName,addConnectionMenu} from './menu.js';
 import {worksheet,preview} from './worksheet.js';
 import {ask,numberedEdit} from './agent.js';
-import {plan,inspect,attach,liveLesson,lessonKey,screenBoardId} from './board.js';
+import {plan,inspect,attach,liveLesson,lessonKey,screenBoardId,privateBoard} from './board.js';
 
 const node=(tag,cls='',text='')=>{
   const el=document.createElement(tag);el.className=cls;el.textContent=text;return el;
@@ -40,6 +40,7 @@ export function mount(session) {
         <button class="mai-icon" id="mai-history" title="История чатов" aria-label="История чатов" aria-controls="mai-archive" aria-expanded="false">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4v5h5M3.6 9a9 9 0 1 1 .3 7M12 7v5l3 2"/></svg>
         </button>
+        <button class="mai-icon" id="mai-detach" type="button" title="Открыть чат отдельно" aria-label="Открыть чат отдельно" hidden>↗</button>
         <button class="mai-icon" id="mai-opts" aria-label="Настройки" aria-expanded="false" aria-controls="mai-settings">⚙</button>
         <button class="mai-icon" id="mai-minimize" title="Свернуть" aria-label="Свернуть">−</button>
         <button class="mai-icon" id="mai-hide" title="Закрыть окно" aria-label="Закрыть окно">×</button>
@@ -271,6 +272,7 @@ export function mount(session) {
   function lock(value,message=''){
     busy=value;
     clock.disabled=q('#mai-new').disabled=busy;
+    q('#mai-detach').disabled=busy || !!pending;
     editor.disabled=q('#mai-send').disabled=busy || !canSend();
     if(workspace)q('#mai-mode').disabled=editor.disabled;
     status.textContent=message;
@@ -375,6 +377,34 @@ export function mount(session) {
     lock(false,'Отменено. На доске ничего не изменилось.');
     record().catch(()=>{status.textContent='Не удалось обновить журнал.';});
   }
+  const detach=q('#mai-detach');
+  const canDetach=()=>!!session.openElsewhere && workspace && !busy && !pending && !liveLesson();
+  detach.onclick=()=> {
+    if (!canDetach()) return;
+    syncScope();
+    const draft=editor.value;
+    const turns=context.turns.map(turn=>({
+      question:turn.text,answer:turn.answer || '',
+      model:q('#mai-model-name').textContent,
+      agent:turn.agent,error:turn.error,stopped:turn.cancelled,
+      outcome:turn.result?{message:turn.result}:undefined
+    }));
+    const current=screenId();
+    session.openElsewhere(async ()=>{
+      let target=null;
+      if (current) {
+        const board=getCurrentBoard();
+        if (board?.id!==current || lesson!==lessonKey() || !boardActive || !viewReady ||
+            board.trashedAt || board.cloudPendingId || window.boardsStorageLocked() ||
+            guestBoardSession || guidedView || getBoardAccess()!=='full')
+          throw Error('Перед переносом откройте нужную личную доску.');
+        await privateBoard(session,board);
+        if (screenId()!==current) throw Error('Доска сменилась. Откройте чат отдельно ещё раз.');
+        target={id:board.id,name:board.name,cloud:board.cloudBoardId||null,kind:boardIsDeck(board)?'deck':'board'};
+      }
+      return {title:turns[0]?.question?.slice(0,100),turns,draft,target};
+    },canDetach).catch(error=>{status.textContent=error.message;});
+  };
   function syncScope(){
     const current=screenId(),key=lessonKey();
     if(lesson===key && screen===current)return;
@@ -399,12 +429,15 @@ export function mount(session) {
   // Содержимое условия читаем один раз при отправке сообщения.
   const changed=()=>{
     if(!busy)syncScope();
+    detach.hidden=!session.openElsewhere || !workspace || liveLesson();
     if(!bubble.hidden)layout();
     if(!panel.hidden)showContext();
   };
   // Смена кода ведущей вкладки не всегда вызывает событие. Пока панель
   // видна, сверяем только локальные идентификаторы, без сети и без Qwen.
   function monitor(){
+    detach.hidden=!session.openElsewhere || !workspace || liveLesson();
+    detach.disabled=!canDetach();
     clearInterval(scopeTimer);
     if(workspace && !panel.hidden && !document.hidden)
       scopeTimer=setInterval(()=>{if(!busy)syncScope();},1000);
