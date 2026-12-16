@@ -1,0 +1,260 @@
+/* Локальная панель наследует палитру экрана. Внешний popover держит кнопку поверх
+   полноэкранного холста и диалогов, не закрывая для рисования остальную страницу. */
+#mai-chat {
+  --mai-base: #fcfdff;
+  --mai-fg: var(--pencil,#1d2735);
+  --mai-accent: var(--mathh-accent-text,var(--ink-text,var(--ink,#185494)));
+  --mai-btn: var(--lesson-action-bg,color-mix(in srgb,var(--ink,#185494) 83%,#172238));
+  --mai-card: color-mix(in srgb,var(--cab-window,var(--card,var(--mai-base))) 66%,var(--mai-base));
+  --mai-tint: color-mix(in srgb,var(--mai-card) 94%,var(--mai-accent));
+  --mai-text2: color-mix(in srgb,var(--mai-fg) 74%,var(--mai-base));
+  --mai-line: color-mix(in srgb,var(--mai-fg) 15%,transparent);
+  --mai-select: color-mix(in srgb,var(--mai-accent) 12%,transparent);
+  --mai-paper: color-mix(in srgb,var(--mai-reading) var(--mai-opacity,86%),transparent);
+  --mai-reading: color-mix(in srgb,var(--mai-tint) 38%,var(--mai-base));
+  --mai-labels: color-mix(in srgb,var(--mai-reading) 92%,transparent);
+  --mai-field: color-mix(in srgb,var(--mai-base) 85%,transparent);
+  --mai-shadow: 0 12px 44px #0f233e22, 0 1px 5px #142c4915;
+  --mai-err: #a42e38;
+  --mai-glint: #ffffffa6;
+  --mai-gap: 12px;
+  position:fixed;inset:0;z-index:2147483100;
+  width:100%;height:100%;max-width:none;max-height:none;min-height:0;
+  background:transparent;padding:0;border:0;margin:0;
+  overflow:visible;pointer-events:none;color-scheme:light;
+  color:var(--mai-fg);text-align:left;text-transform:none;text-indent:0;
+  font:500 14px/1.45 var(--font-ui,Onest,system-ui,-apple-system,sans-serif);
+  letter-spacing:normal;white-space:normal;
+  -webkit-user-select:text;user-select:text;accent-color:var(--mai-accent);
+  -webkit-tap-highlight-color:transparent;
+}
+#mai-chat::backdrop {pointer-events:none;background:none;backdrop-filter:none}
+html[data-theme=dark] #mai-chat, body.dark #mai-chat {
+  --mai-base:#222737;
+  --mai-err:#ffabb6;
+  --mai-glint:#ffffff1a;
+  --mai-shadow:0 12px 42px #05081466,0 1px 6px #05081444;
+  --mai-fg:var(--pencil,#f0f3ff);
+  --mai-accent:var(--mathh-accent-text,var(--ink-text,color-mix(in srgb,var(--ink,#5484ed) 55%,white)));
+  color-scheme:dark;
+}
+#mai-chat[data-glass=tone][data-light-glass=false] {
+  --mai-labels:color-mix(in srgb,var(--mai-reading) 74%,transparent);
+}
+#mai-chat[data-glass=clear] {
+  --mai-tint:var(--mai-base);
+  --mai-field:color-mix(in srgb,var(--mai-base) 58%,transparent);
+}
+#mai-chat *,#mai-chat *::before,#mai-chat *::after {box-sizing:border-box}
+#mai-chat [hidden],#mai-chat #mai-ribbons:empty,#mai-chat #mai-status:empty,#mai-chat .mai-outcome:empty {display:none!important}
+#mai-chat :is(button,input,textarea,select) {
+  font:inherit;line-height:1.32;min-width:0;min-height:0;max-width:100%;
+  color:inherit;letter-spacing:inherit;text-transform:none;text-shadow:none;
+  margin:0;padding:0;box-shadow:none;border:0;background:transparent;
+  border-radius:9px;user-select:auto;-webkit-user-select:auto;
+}
+#mai-chat button {
+  display:inline-flex;align-items:center;justify-content:center;gap:7px;
+  outline-offset:1px;cursor:pointer;min-height:34px;
+  padding:6px 10px;font-weight:550;white-space:normal;line-height:1.35;
+  -webkit-user-select:none;user-select:none;touch-action:manipulation;
+}
+#mai-chat button svg,#mai-chat .mai-item>svg {
+  position:static;display:block;width:18px;height:18px;flex:none;
+  stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round;fill:none;
+}
+#mai-chat button.mai-icon {width:33px;height:33px;min-height:33px;flex:none;padding:0;color:var(--mai-text2)}
+#mai-chat button[aria-pressed=true] {color:var(--mai-accent);background:var(--mai-select)}
+#mai-chat button:disabled {opacity:.48;cursor:default}
+#mai-chat :is(button[disabled],input[disabled],select[disabled]) {cursor:default}
+#mai-chat :is(input,textarea) {user-select:text;-webkit-user-select:text;caret-color:var(--mai-accent)}
+#mai-chat :is(select,input:not([type=checkbox],[type=range])) {
+  display:block;padding:8px 10px;background-color:var(--mai-field);width:100%;border:1px solid var(--mai-line);
+  text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+}
+#mai-chat select {cursor:pointer;--ms-caret:var(--mai-accent)}
+#mai-chat input[type=checkbox] {flex:none;width:17px;height:17px;margin-top:1px;appearance:auto}
+#mai-chat input[type=range] {flex:1;min-width:50px}
+#mai-chat output {font-variant-numeric:tabular-nums;min-width:48px;text-align:right}
+#mai-chat :focus-visible {outline:2px solid var(--mai-accent);outline-offset:1px}
+#mai-chat h2:focus {outline:0}
+#mai-chat :is(h2,h3,p,strong,summary,pre,code) {
+  text-align:left;letter-spacing:inherit;color:inherit;line-height:inherit;
+  font:inherit;background:transparent;margin:0;padding:0;border:none;text-shadow:none;
+}
+#mai-chat :is(strong,h2,h3) {font-weight:680}
+#mai-chat h2 {font-size:17px;line-height:1.27;letter-spacing:-.02em}
+#mai-chat h3 {font-size:15px}
+#mai-chat :is(.mai-primary,.mai-action,.mai-danger) {padding:8px 12px;min-height:37px;font-size:13px;border-radius:11px}
+#mai-chat .mai-primary {background:var(--mai-btn);color:white;font-weight:650}
+#mai-chat .mai-action {background:var(--mai-field);color:var(--mai-accent);border:1px solid var(--mai-line)}
+#mai-chat .mai-danger {color:var(--mai-err);border:1px solid currentColor}
+#mai-chat .mai-row {display:flex;gap:6px;align-items:center;min-width:0}
+#mai-chat .mai-note {display:block;font-size:12.5px;line-height:1.47;font-weight:500;color:var(--mai-text2);overflow-wrap:anywhere}
+#mai-chat .mai-choice {display:flex;align-items:flex-start;gap:8px;cursor:pointer;line-height:1.38;color:inherit;font-weight:600;white-space:normal;overflow-wrap:anywhere}
+#mai-chat .mai-field {display:flex;flex-direction:column;align-items:stretch;gap:4px;line-height:1.36;white-space:normal;font:inherit;color:inherit}
+#mai-chat .mai-stack {display:flex;flex-direction:column;align-items:stretch;gap:9px}
+#mai-chat .mai-pre {white-space:pre-wrap;overflow-wrap:anywhere;font-size:13.5px;line-height:1.55}
+#mai-chat .mai-box {
+  display:flex;flex-direction:column;align-items:stretch;gap:12px;
+  padding:15px 0 5px;border-top:1px solid var(--mai-line);
+}
+#mai-chat #mai-launch {
+  position:fixed;right:max(12px,env(safe-area-inset-right));bottom:max(86px,calc(77px + env(safe-area-inset-bottom)));
+  pointer-events:auto;font-weight:680;min-height:40px;padding:8px 14px 8px 12px;
+  border-radius:22px;border:1px solid color-mix(in srgb,var(--mai-accent) 23%,var(--mai-base));
+  background:var(--mai-tint);color:var(--mai-accent);gap:5px;
+  box-shadow:inset 0 1px 1px var(--mai-glint),0 3px 14px #091a321c;
+}
+#mai-chat #mai-launch svg {width:17px;height:17px;stroke-width:1.9}
+#mai-chat #mai-panel {
+  pointer-events:auto;position:fixed;display:flex;flex-direction:column;
+  top:calc(var(--mai-top,0px) + var(--mai-gap));right:var(--mai-gap);
+  width:min(var(--mai-width,396px),calc(100vw - 2 * var(--mai-gap)));
+  height:calc(var(--mai-vh,100dvh) - 2 * var(--mai-gap));min-width:0;
+  color:var(--mai-fg);background:var(--mai-paper);
+  border:1px solid color-mix(in srgb,var(--mai-glint) 78%,var(--mai-line));
+  box-shadow:inset 0 1px 0 var(--mai-glint), var(--mai-shadow);
+  padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom);
+  border-radius:19px;
+  backdrop-filter:blur(var(--mai-blur,22px)) saturate(135%);
+  -webkit-backdrop-filter:blur(var(--mai-blur,22px)) saturate(135%);
+  container:mai / inline-size;
+}
+html[data-fx=full] #mai-chat #mai-panel {
+  background-image:linear-gradient(137deg,color-mix(in srgb,var(--mai-glint) 47%,transparent),transparent 30%,transparent 86%,color-mix(in srgb,var(--mai-glint) 20%,transparent));
+}
+#mai-chat .mai-head,#mai-chat .mai-backbar {
+  display:flex;gap:3px;align-items:center;min-height:54px;padding:10px 11px 10px 14px;
+  border-bottom:1px solid var(--mai-line);flex:none;
+}
+#mai-chat .mai-backbar {gap:8px;min-height:46px;padding:7px 12px}
+#mai-chat .mai-backbar h2 {text-overflow:ellipsis;overflow:hidden;white-space:nowrap}
+#mai-chat #mai-model {
+  display:grid;grid-template-columns:minmax(0,1fr);align-items:center;
+  text-align:left;column-gap:5px;row-gap:2px;padding:3px 5px;flex:1;min-width:0;
+}
+#mai-chat #mai-model svg {grid-area:1/2/3/3;width:14px;height:14px}
+#mai-chat .mai-model-title,#mai-chat .mai-model-state {display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.28}
+#mai-chat .mai-model-title {font-size:15px;font-weight:680;letter-spacing:-.015em}
+#mai-chat .mai-model-state {font-size:11.5px;color:var(--mai-text2)}
+#mai-chat .mai-model-state[data-error=true] {color:var(--mai-err)}
+#mai-chat #mai-pane {flex:1;min-height:0;display:flex;flex-direction:column}
+#mai-chat :is(#mai-messages,#mai-sheet,#mai-ribbons,#mai-status,#mai-prompt) {
+  overflow:auto;scrollbar-width:thin;overscroll-behavior:contain;
+}
+#mai-chat :is(#mai-messages,#mai-sheet) {flex:1;min-height:0;overflow-wrap:anywhere;padding:16px 17px 18px}
+#mai-chat #mai-sheet {padding-block:14px 24px}
+#mai-chat #mai-sheet > * {margin-block-end:13px}
+#mai-chat #mai-sheet > button {width:100%}
+#mai-chat .mai-greeting {display:flex;flex-direction:column;align-items:stretch;gap:8px;padding-top:clamp(10px,10vh,120px)}
+#mai-chat .mai-greeting h2 {font-size:22px;font-weight:670;letter-spacing:-.03em}
+#mai-chat .mai-greeting .mai-note {font-size:14px;line-height:1.5;margin:0 0 10px;max-width:280px}
+#mai-chat :is(.mai-user,.mai-assistant) {margin:0 0 14px;color:inherit;overflow-wrap:anywhere;font:inherit}
+#mai-chat .mai-user {margin-left:auto;max-width:90%;width:max-content}
+#mai-chat .mai-body {font-size:15px;line-height:1.58;white-space:pre-wrap}
+#mai-chat .mai-user .mai-body {padding:10px 14px;border-radius:15px 15px 4px 15px;background:color-mix(in srgb,var(--mai-accent) 13%,var(--mai-base))}
+#mai-chat .mai-author {font-size:11.5px;line-height:1.4;margin-bottom:5px;color:var(--mai-text2)}
+#mai-chat .mai-detail {
+  font:inherit;color:inherit;background:none;border:0;border-radius:0;
+  display:block;margin-block:6px;box-shadow:none;padding:0;
+}
+#mai-chat .mai-detail summary {cursor:pointer;color:var(--mai-accent);font-size:12.5px;font-weight:600;padding:3px 0;display:list-item}
+#mai-chat .mai-detail[open] summary {margin-bottom:5px}
+#mai-chat .mai-actions {
+  display:flex;align-items:center;gap:4px;flex-wrap:wrap;margin-top:4px;
+}
+#mai-chat .mai-actions .mai-icon {width:28px;min-height:28px;height:28px}
+#mai-chat .mai-actions svg {width:15px;height:15px}
+#mai-chat .mai-user .mai-actions {justify-content:flex-end}
+#mai-chat .mai-preview {
+  background:var(--mai-field);padding:12px 13px;border:1px solid var(--mai-line);
+  border-radius:13px;overflow:hidden;margin-block:9px;
+}
+#mai-chat .mai-preview>.mai-pre {margin-top:7px}
+#mai-chat .mai-outcome {font-weight:600;color:var(--mai-accent);font-size:13px;margin:6px 0}
+#mai-chat .katex {font-size:1.12em;visibility:visible}
+#mai-chat .katex-display {margin:7px 0}
+#mai-chat #mai-status {font-size:12.5px;color:var(--mai-accent);padding:7px 14px;max-height:92px;line-height:1.4;overflow-wrap:anywhere}
+#mai-chat #mai-status.mai-error {color:var(--mai-err)}
+#mai-chat #mai-footer {display:flex;flex-direction:column;gap:6px;min-height:0;padding:4px 12px 10px;flex:none}
+#mai-chat .mai-compose {
+  display:flex;flex-direction:column;gap:5px;background:var(--mai-field);
+  border:1px solid var(--mai-line);padding:10px 8px 7px;min-width:0;
+  border-radius:16px;box-shadow:0 2px 6px #11244407,inset 0 1px var(--mai-glint);
+}
+#mai-chat .mai-compose:focus-within {border-color:color-mix(in srgb,var(--mai-accent) 72%,transparent)}
+#mai-chat #mai-prompt {
+  display:block;width:100%;resize:none;padding:0 5px;line-height:1.45;font-size:15px;
+  text-align:left;min-height:32px;outline:none;
+}
+#mai-chat #mai-prompt::placeholder {color:var(--mai-text2)}
+#mai-chat .mai-compose-tools {gap:3px}
+#mai-chat .mai-compose-tools select {
+  font-size:12.5px;font-weight:550;border:0;background-color:transparent;
+  padding:5px 4px;min-height:32px;width:auto;min-width:0;
+}
+#mai-chat :is(#mai-send,#mai-stop) {margin-left:auto;min-height:34px;width:34px;height:34px;border-radius:50%;color:white;padding:0}
+#mai-chat #mai-stop svg {fill:currentColor}
+#mai-chat .mai-shortcuts {justify-content:center;gap:6px;flex-wrap:wrap}
+#mai-chat .mai-shortcuts button {font-size:12.5px;min-height:31px;color:var(--mai-text2);padding:5px 9px}
+#mai-chat .mai-shortcuts svg {width:16px;height:16px}
+#mai-chat .mathh-options {
+  --ms-base:var(--mai-card);--ms-text:var(--mai-fg);--ms-accent:var(--mai-accent);--ms-line:var(--mai-line);
+  --ms-selection:color-mix(in srgb,var(--mai-accent) 16%,var(--mai-card));
+  --ms-hover:color-mix(in srgb,var(--mai-accent) 9%,var(--mai-card));
+  color:var(--mai-fg);background:var(--mai-paper);border-color:var(--mai-line);
+  backdrop-filter:blur(var(--mai-blur,22px));-webkit-backdrop-filter:blur(var(--mai-blur,22px));
+  box-shadow:inset 0 1px var(--mai-glint),var(--mai-shadow);pointer-events:auto;
+}
+@media (hover:hover) {
+  #mai-chat button:enabled:not(.mai-primary):hover,#mai-chat #mai-launch:hover,#mai-chat .mai-compose-tools select:hover {background-color:color-mix(in srgb,var(--mai-accent) 13%,var(--mai-card));color:var(--mai-accent)}
+  #mai-chat .mai-primary:enabled:hover {filter:brightness(1.12)}
+}
+@media (max-width:730px) {
+  #mai-chat {--mai-gap:0px}
+  #mai-chat #mai-panel {border-radius:0;width:100vw}
+  #mai-chat :is(#mai-resize,#mai-pin) {display:none}
+  #mai-chat #mai-launch {right:8px;min-height:38px;padding:7px 11px}
+  #mai-chat #mai-prompt {font-size:16px}
+  #mai-chat .mai-head .mai-icon {width:36px;height:38px}
+}
+@media (max-height:540px) {
+  #mai-chat #mai-footer {gap:3px;padding-bottom:5px}
+  #mai-chat .mai-head {padding-block:5px;min-height:42px}
+  #mai-chat .mai-greeting {padding:0}
+  #mai-chat #mai-ribbons {max-height:38px}
+  #mai-chat .mai-shortcuts {display:none}
+  #mai-chat #mai-prompt {max-height:55px}
+}
+@media (prefers-reduced-transparency:reduce) {
+  #mai-chat {--mai-paper:var(--mai-base)!important;--mai-labels:var(--mai-base)!important;--mai-field:var(--mai-base)!important;--mai-blur:0px!important}
+}
+@media (prefers-reduced-motion:no-preference) {
+  #mai-chat #mai-panel {animation:mai-slide-in .19s cubic-bezier(.16,.78,.28,1) both}
+  #mai-chat button {transition:background-color .15s,color .15s,filter .15s}
+  @keyframes mai-slide-in {from {opacity:0;translate:12px 0}to {opacity:1;translate:0}}
+}
+@media print {#mai-chat{display:none!important}html[data-mai-docked] body{margin-right:0!important}}
+/* В WebKit и при нулевой матовости поверхность остаётся прозрачной.
+   Подписи и сообщения получают собственную подложку. */
+#mai-chat :is(.mai-assistant,.mai-greeting,.mai-box,.mai-export) {
+  padding:12px;background:var(--mai-labels);border-radius:14px;
+}
+#mai-chat .mai-greeting {margin-top:clamp(0px,5vh,68px)}
+@media (max-height:640px) {#mai-chat .mai-greeting {margin-top:0}}
+#mai-chat :is(.mai-head,.mai-shortcuts,.mai-context-row,.mai-backbar,.mai-compose,.mai-item,#mai-status,.mathh-options,.mai-user .mai-actions) {
+  background:var(--mai-labels);
+}
+#mai-chat :is(.mai-context-row,.mai-shortcuts) {border-radius:10px;padding-inline:5px}
+#mai-chat .mai-head {border-radius:inherit;border-bottom-left-radius:0;border-bottom-right-radius:0}
+#mai-chat .mai-settings {padding:12px;background:var(--mai-labels);display:grid;gap:12px;max-height:53dvh;overflow:auto}
+#mai-chat .mai-settings input {flex:1}
+#mai-chat .mai-outcome {white-space:pre-line}
+#mai-chat .mai-nav {display:grid;gap:6px;padding-block:6px}
+#mai-chat .mai-nav button {justify-content:start;text-align:left}
+#mai-chat .mai-chaterror {color:var(--mai-err)}
+#mai-chat .mai-head {border-radius:19px 19px 0 0}
+#mai-chat .mai-head .mai-icon {font-size:20px}
+#mai-chat #mai-send {font-size:20px}
+#mai-chat .mai-detail p {margin:5px 0;white-space:pre-wrap}

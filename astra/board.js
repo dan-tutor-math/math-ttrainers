@@ -1,0 +1,249 @@
+// Только добавление на созданную в этом диалоге доску. Данные листа и ответов
+// принадлежат обычному движку Mathh, журнал преподавателя в них не попадает.
+const ensure=(test,text)=>{if (!test) throw Error(text);};
+const labelOf=p=>'('+p.col+', '+p.row+')';
+const at=(col,row)=>({col,row,x:(Math.floor(SHEET_COLS/2)+col)*sheetWpx(),y:(Math.floor(SHEET_ROWS/2)-row)*sheetHpx()});
+function reveal(p,zoom=2) {
+  setZoom(zoom,p.x,p.y,Math.min(90,innerWidth/8),Math.min(120,innerHeight/5));
+}
+function requireBoard(context) {
+  const b=getCurrentBoard();
+  ensure(context.board && boardActive && viewReady && !guidedView && !boardIsDeck(b) && b?.id===context.board.id &&
+    b.name===context.board.name && !b.trashedAt && !b.cloudPendingId && (!b.cloudBoardId || b.cloudRole==='owner') &&
+    getBoardAccess()==='full' && Array.isArray(b.objects),'Откройте личную доску этого диалога. Другие доски менять нельзя.');
+  return b;
+}
+function version(b) {
+  return JSON.stringify([b.id,b.name,b.cloudBoardId,sheetWpx(),sheetHpx(),b.objects.map(o=>[o.id,o.points[0],o.w,o.h])]);
+}
+async function saved(context,objects) {
+  const ok=await idbSaveDB();
+  const b=requireBoard(context);
+  ensure(ok && !window.boardsStorageLocked() && objects.every(o=>b.objects.some(v=>v.id===o.id)),
+    'Не удалось подтвердить сохранение. Проверьте эту же доску, не повторяйте добавление.');
+  undoCloseOpen();
+  boardsRedraw();
+  return b.cloudBoardId?'Проверьте синхронизацию при повторном открытии.':'Сохранено в браузере. Перенос в облако начнётся после выхода к списку досок.';
+}
+async function create(context,name,session) {
+  ensure(!boardActive && !context.board && !liveBoards().some(b=>b.name===name),'Такое имя уже есть или открыта доска. Проверьте список досок.');
+  const before=new Set(liveBoards().map(b=>b.id));
+  const btn=document.getElementById('blCreateBoard');
+  ensure(btn?.getClientRects().length && !curRealFolderId() && !inTrashView(),'Откройте основной список досок.');
+  btn.click();
+  const b=liveBoards().find(b=>!before.has(b.id));
+  ensure(b,'Проверьте список перед повтором.');
+  context.board={id:b.id,name};
+  context.remember();
+  const end=performance.now()+15000;
+  while (!boardActive || !viewReady || getCurrentBoard()?.id!==b.id) {
+    await new Promise(resolve=>setTimeout(resolve,60));
+    session.guard();
+    ensure(performance.now()<end,'Доска уже создана. Проверьте её в списке перед продолжением.');
+  }
+  session.guard();
+  const field=document.getElementById('bdName');
+  field.value=name;
+  field.dispatchEvent(new Event('input',{bubbles:true}));
+  requireBoard(context);
+  return 'Создана личная доска «'+name+'». '+await saved(context,[]);
+}
+function layout(sections,context,mode) {
+  const width=sheetWpx(),height=sheetHpx(),objects=[],pages=[];
+  const obstacles=getCurrentBoard().objects.map(objectBBox);
+  const taken=(x,y,w,h)=>obstacles.some(b=>x<b.maxX && b.minX<x+w && y<b.maxY && b.minY<y+h);
+  let page, col=context.next||0;
+  const pageFor=(title,existing)=>{
+    const p=existing || at(col++,0);
+    ensure(p.x+width<=totalW() && p.y+height<=totalH() && (existing || !taken(p.x,p.y,width,height)),
+      'На следующем листе недостаточно места. Доска не изменена.');
+    page={...p,title,width,height,items:[]}; pages.push(page);
+    if (!existing) {
+      const o={id:uid(),type:'text',fontSize:18,boxW:width-76,content:title,color:'--pencil'};
+      measureTextObj(o);
+      put(o,48,13);
+    }
+  };
+  function put(o,x,y,item) {
+    const {w,h}=o;
+    ensure(x>=0 && y>=0 && w>0 && h>0 && x+w<=width && y+h<=height &&
+      !taken(page.x+x,page.y+y,w,h),'Нарушена граница листа или задания пересеклись. Доска не изменена.');
+    o.points=[{x:page.x+x,y:page.y+y}];
+    obstacles.push({minX:page.x+x,minY:page.y+y,maxX:page.x+x+w,maxY:page.y+y+h});
+    objects.push(o);
+    if (item) {
+      const {object,...meta}=item;
+      page.items.push({...meta,id:o.id,w,h,x,y,interactive:!!o.task});
+    }
+  }
+  if (mode==='interactive_copy') {
+    const img=getCurrentBoard().objects.find(o=>o.id===context.image.id);
+    ensure(img && img.type==='image','Исходная картинка не найдена.');
+    const first=at(context.image.col,context.image.row);
+    let x=img.points[0].x+img.w+32-first.x;
+    const adjacent=sections.every((s,i)=>s.items.every((it,j)=> {
+      const {w,h}=it.object, left=x+i*(w+24), top=60+j*(h+20);
+      return left+w<=width-20 && top+h<=height-20 && !taken(first.x+left,first.y+top,w,h);
+    }));
+    if (adjacent) pageFor(context.set.title+' · Практика',first);
+    for (const section of sections) {
+      const w=section.items[0].object.w;
+      if (!page || x+w>width-20) {pageFor(context.set.title+' · Практика');x=24;}
+      let y=60;
+      for (const item of section.items) {
+        const o=item.object;
+        if (y+o.h>height-20) {
+          x+=w+24; y=60;
+          if (x+w>width-20) {pageFor(context.set.title+' · Практика');x=24;}
+        }
+        put(o,x,y,item);
+        y+=o.h+20;
+      }
+      x+=w+24;
+    }
+  } else for (const s of sections) {
+    pageFor(s.title);
+    if (s.available) {
+      Object.assign(page,{available:s.available,omitted:s.omitted,measurements:s.measurements,number:s.number});
+      for (const it of s.items) put(it.object,it.x,it.y,it);
+      continue;
+    }
+    let x=24,y=56,maxW=0;
+    for (const it of s.items) {
+      const o=it.object,scale=Math.min(1,(width-48)/o.w,(height-80)/o.h);
+      o.w*=scale; o.h*=scale;
+      if (y+o.h>height-20) {x+=maxW+24;maxW=0;y=56;}
+      if (x+o.w>width-20) {pageFor(s.title+' · продолжение с №'+it.number);x=24;y=56;maxW=0;}
+      if (s.exam) page.exam=s.exam; put(o,x,y,it);
+      maxW=Math.max(maxW,o.w); y+=o.h+20;
+    }
+  }
+  ensure(objects.length && new Set(objects.map(o=>o.id)).size===objects.length,'Проверьте набор объектов.');
+  return {objects,pages,next:col};
+}
+
+export async function plan(session,context,call,progress) {
+  const {name,args}=call;
+  session.guard();
+  if (name==='new_board') {
+    ensure(!context.board && typeof args.name==='string' && args.name.trim() && args.name.length<=100 && !/[\n\r]/.test(args.name),
+      'Для новой доски требуется уникальное короткое название.');
+    return {preview:'Новая личная доска «'+args.name+'». Без общего доступа.',apply:()=>create(context,args.name.trim(),session)};
+  }
+  const b=requireBoard(context), stamp=version(b);
+  const check=()=>{
+    session.guard();
+    ensure(version(requireBoard(context))===stamp,'Доска изменилась во время подготовки. Добавление отменено.');
+  };
+  let sections,set,preview;
+  const sheet={width:sheetWpx(),height:sheetHpx()};
+  const update=title=>{check();progress(title);};
+  if (name==='exam_set') {
+    ensure(Array.isArray(args.exams) && args.exams.length && args.exams.length<=2 && new Set(args.exams).size===args.exams.length &&
+      args.exams.every(e=>['oge','base'].includes(e)),'Укажите экзамены без повторов.');
+    await import('./variants.js');
+    check();
+    sections=await AstraVariants.build(args.exams,update);
+  } else if (name==='type_sheets') {
+    ensure(args.zoom===200,'Для сравнения размеров заданий нужен масштаб 200%.');
+    await import('./types.js');
+    check();
+    reveal(at(context.next,0));
+    sections=await AstraTypes.build(args.numbers,sheet,update);
+  } else if (name==='monomial_sheet') {
+    await import('./monomials.js');
+    check();
+    set=await AstraMonomials.create(args);
+    preview=AstraMonomials.preview(set);
+    sections=await AstraMonomials.image(set);
+  } else if (name==='interactive_copy') {
+    ensure(context.image && context.set && !context.image.copied,'Для копии нужно исходное изображение без готовой копии.');
+    await import('./monomials.js');
+    check();
+    sections=await AstraMonomials.interactive(context.set);
+  } else throw Error('Действие недоступно.');
+  check();
+  const {objects,pages,next}=layout(sections,context,name);
+  const signatures=[];
+  for(const o of objects) signatures.push([o.id,await fingerprint(o)]);
+  check();
+  const map=pages.map(p=>labelOf(p)+'  '+p.title+' · '+p.items.length).join('\n');
+  return {pages,set,preview,signatures,summary:map,apply:async()=>{
+    await privateBoard(session,b);
+    check();
+    // Одна штатная операция в истории, без промежуточного состояния листов.
+    commitObjects(objects);
+    context.next=next;
+    if (set) {context.set=set;context.image={id:pages[0].items[0].id,col:pages[0].col,row:pages[0].row};}
+    if (name==='interactive_copy') context.image.copied=true;
+    context.remember();
+    const result=await saved(context,objects);
+    reveal(pages[0],name==='type_sheets'?2:1);
+    return 'Добавлено на доску «'+b.name+'».\n'+map+'\n'+result;
+  }};
+}
+
+// При переносе в облако Mathh заменяет data URL на ключ с SHA-256 исходного
+// изображения. Сравниваем содержимое, не завися от представления ссылки.
+const digest=async bytes=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes)),
+  x=>x.toString(16).padStart(2,'0')).join('');
+function ordered(x){
+  if (Array.isArray(x)) return x.map(ordered);
+  return x && typeof x==='object'?Object.fromEntries(Object.keys(x).sort().map(k=>[k,ordered(x[k])])):x;
+}
+async function fingerprint(o) {
+  const {type,content,points,w,h,fontSize,task,tkey,variantSource,gen}=o;
+  let picture=null;
+  if (type==='image') {
+    picture=/^img:[^/]+\/([a-f0-9]{64})\./.exec(o.src)?.[1];
+    if (!picture) {
+      ensure(/^data:image\/[a-z]+;base64,/.test(o.src),'Не удалось сверить изображение.');
+      picture=await digest(Uint8Array.from(atob(o.src.split(',')[1]),x=>x.charCodeAt(0)));
+    }
+  }
+  const normalized=ordered({type,content,points,w,h,fontSize,picture,task,tkey,variantSource,gen});
+  return digest(new TextEncoder().encode(JSON.stringify(normalized)));
+}
+async function privateBoard(session,b) {
+  if (!b.cloudBoardId) return;
+  const [board,grants]=await Promise.all([
+    window.SB.from('boards').select('id,owner,title,trashed_at').eq('id',b.cloudBoardId).single(),
+    window.SB.from('board_access').select('board_id').eq('board_id',b.cloudBoardId).limit(1)
+  ]);
+  session.guard();
+  ensure(!board.error && board.data?.owner===session.user && board.data.id===b.cloudBoardId &&
+    board.data.title===b.name && !board.data.trashed_at && !grants.error && grants.data?.length===0,
+    'Не подтверждены владелец и личный доступ доски. Действие остановлено.');
+}
+
+export async function inspect(session,context) {
+  await session.check();
+  const b=requireBoard(context);
+  const known=context.turns.filter(t=>t.applied).flatMap(t=>t.signatures||[]);
+  const values=new Map(known);
+  const verify=async objects=>{
+    const checked=new Set();
+    for (const o of objects) {
+      ensure(o && !checked.has(o.id) && values.get(o.id)===await fingerprint(o),'Объекты, расположение или ответы отличаются от журнала.');
+      checked.add(o.id);
+    }
+    ensure(checked.size===values.size && known.length===values.size,'Состав доски отличается от журнала.');
+  };
+  await verify(b.objects);
+  if (!b.cloudBoardId) return {count:values.size,cloud:false};
+  await privateBoard(session,b);
+  const ids=[...values.keys()], objects=[];
+  // Только собственные известные ID. Не выгружаем соседние доски и не читаем чужие ответы.
+  for(let i=0;i<ids.length;i+=20){
+    session.guard();
+    const chunk=ids.slice(i,i+20);
+    const {data,error}=await window.SB.from('board_objects').select('obj_id,data').eq('board_id',b.cloudBoardId).in('obj_id',chunk);
+    ensure(!error && data?.length===chunk.length && data.every(r=>chunk.includes(r.obj_id) && r.data?.id===r.obj_id),
+      'Сервер пока не подтвердил все объекты. Проверьте синхронизацию, не добавляйте повторно.');
+    objects.push(...data.map(r=>r.data));
+  }
+  await verify(objects);
+  session.guard();
+  ensure(b===requireBoard(context),'Доска сменилась.');
+  return {count:values.size,cloud:true,ref:b.cloudBoardId};
+}

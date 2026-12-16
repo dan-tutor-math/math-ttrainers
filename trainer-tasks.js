@@ -2008,6 +2008,7 @@ function taColsKey(s){ s = String(s); return s.slice(0, 2).split('').sort().join
 // вариантов — цифры
 function taFieldIsText(f){
   if (!f) return false;
+  if (f.type === 'monomial') return true;
   if (f.type === 'word' || f.type === 'term') return true;
   if (f.type === 'yesno') return !(Array.isArray(f.choices) && f.choices.length && f.choices.every(c => /^\d+$/.test(String(c))));
   return false;
@@ -2017,6 +2018,7 @@ function taFieldIsText(f){
 function taCheckField(f, value){
   const raw = String(value || '').trim();
   if (!raw) return null;
+  if (f.type === 'monomial') return window.MathhMonomial?.check(f.value, raw) ?? null;
   const accepted = [f.value].concat(f.alts || []);
   if (f.type === 'yesno'){
     // варианты — «да/нет» или номера (обществознание №4, 5, 6…: choices '1'–'4'):

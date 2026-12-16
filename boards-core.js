@@ -10642,6 +10642,7 @@ function taskCheck(id){
       const empty = t.fields.some(f => !vals[f.id]);
       const f0 = t.fields.find(f => marks[f.id] === null) || t.fields[0];
       return taskFlash(id, empty ? 'Сначала впишите ответ'
+        : f0.type === 'monomial' ? 'Запишите одночлен, например −3x^2y'
         : (f0.seq ? (f0.exactLen ? 'Цифры подряд, без запятых: ровно ' + String(f0.value).length : 'Цифры подряд, без запятых — например, 135')
           : f0.type === 'yesno' ? (f0.choices && f0.choices.length ? 'Впишите номер варианта: ' + f0.choices.join(', ') : 'Ответьте «да» или «нет»')
           : (f0.type === 'word' || f0.type === 'term') ? 'Впишите слово'
