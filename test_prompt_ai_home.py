@@ -257,7 +257,35 @@ def check_gigachat(browser):
         assert [x['role'] for x in calls[1]]==['system','user','assistant','user']
         assert calls[1][1]['content']=='Реши уравнение'
         assert not starts and not events and not errors,(starts,events,errors)
-        print(browser.browser_type.name,'— GigaChat, темы, меню, формулы, история и чат без Mac проверены')
+
+        def choose_model(name):
+            picker.click()
+            select = p.get_by_role('combobox',name='Модель',exact=True)
+            select.press('Space')
+            p.get_by_role('listbox').get_by_role('option',name=name,exact=True).click()
+            p.keyboard.press('Escape')
+            expect(picker).to_contain_text(name)
+
+        p.set_viewport_size(dict(width=1230,height=845))
+        field.fill('Личный черновик для Qwen')
+        choose_model('Qwen4 35B')
+        mode = p.get_by_role('combobox',name='Режим работы ИИ')
+        expect(mode).to_be_visible()
+        mode.select_option('chat')
+        expect(field).to_have_value('Личный черновик для Qwen')
+        field.press('Enter')
+        expect(p.locator('#dialogLog .answer .katex')).to_have_count(3)
+        assert len(starts)==1
+        local = [data for action,data in events if action=='stream'][-1]
+        assert len(local['messages'])==2
+
+        choose_model('GigaChat 4')
+        field.fill('Продолжи облачный диалог')
+        field.press('Enter')
+        expect(p.locator('#dialogLog .answer .katex')).to_have_count(4)
+        assert len(starts)==1 and len(calls)==3 and not errors
+        assert 'Личный черновик для Qwen' not in [x['content'] for x in calls[-1]]
+        print(browser.browser_type.name,'— выбор обеих моделей, черновик, история, темы и чат без Mac проверены')
     finally:
         p.context.close()
 
