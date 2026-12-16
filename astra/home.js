@@ -2,9 +2,12 @@
 import {messageQueue} from './queue.js';
 import {mathText,typeset} from './math.js';
 import {ask,numberedEdit} from './agent.js';
-import {mountWorkspace} from './home-workspace.js';
+import {mountWorkspace} from './home-workspace.js?v=65';
 
-import {gigaModel} from './gigachat.js';
+import {gigaModel} from './gigachat.js?v=65';
+
+let returningToHome=performance.getEntriesByType('navigation')[0]?.type==='back_forward';
+window.addEventListener('pageshow',event=>{if(event.persisted)returningToHome=true;});
 
 // Мост Mac допускает один поток. Очередь общая и для ответов, и для
 // повторной сверки карточек в редакторе. Освобождаем её после чтения тела.
@@ -129,9 +132,9 @@ export function mountHome(owner,connect,cancelConnect,allowed,{detached=false,cl
     slider.disabled = effort.disabled = fast.disabled = byId('resetEffort').disabled = levels.length < 2;
     renderPreferences();
   }
-  function connectSelection() {
-    connection.toggleAttribute('data-local-connection',!!endpoint && model.value===localModel);
-    if(receivingInvite || !endpoint || model.value===gigaModel){
+  function connectSelection(manualLocal=false) {
+    connection.toggleAttribute('data-show-in-chat',!!endpoint || manualLocal);
+    if(receivingInvite || model.value===gigaModel || !endpoint && !manualLocal){
       startConnection();
       return;
     }
@@ -577,7 +580,8 @@ export function mountHome(owner,connect,cancelConnect,allowed,{detached=false,cl
       title:chat.classList.contains('in-chat')?selected?.title:'',
       turns:chat.classList.contains('in-chat')?selected?.turns:[],
       draft:input.value,
-      target:workspace.target()
+      target:workspace.target(),
+      mode:visibleChat()?.mode
     }),canOpen).catch(error=>{
       connection.hidden=false;
       connection.querySelector('span').textContent=error.message;
@@ -587,7 +591,7 @@ export function mountHome(owner,connect,cancelConnect,allowed,{detached=false,cl
   function importChat(snapshot) {
     const item={id:crypto.randomUUID(),title:snapshot.title || 'Чат с ИИ',
       turns:snapshot.turns || [],draft:snapshot.draft || '',target:snapshot.target || null,
-      updated:Date.now()};
+      mode:snapshot.mode,updated:Date.now()};
     if (item.turns.length) {
       chats=[item,...chats];
       openChat(item);
@@ -888,6 +892,15 @@ export function mountHome(owner,connect,cancelConnect,allowed,{detached=false,cl
   window.addEventListener('resize', finishMove, {signal});
   reduce.addEventListener('change', finishMove, {signal});
 
+  function rememberOpenChat(item) {
+    if(detached)return;
+    const previous=history.state?.mathhAiChat;
+    if((previous?.owner===owner ? previous.id : null)===(item?.id??null))return;
+    try{
+      history.replaceState({...history.state,mathhAiChat:item?{owner,id:item.id}:null},'');
+    }catch{} // История переписки остаётся доступной через список чатов.
+  }
+
   function showThread(open) {
     finishMove();
     settings.hidePopover();
@@ -897,6 +910,7 @@ export function mountHome(owner,connect,cancelConnect,allowed,{detached=false,cl
     const wasFollowing = follow;
     const startScroll = lastScroll;
     chat.classList.toggle('in-chat', open);
+    if(open)rememberOpenChat(selected);
     queue.paint();
     setHistory(open && wide.matches && expanded);
     chat.setAttribute('aria-labelledby', open ? 'dialogTitle' : 'aiHeading');
@@ -1204,7 +1218,10 @@ export function mountHome(owner,connect,cancelConnect,allowed,{detached=false,cl
     lastScroll = item.scroll || 0;
     follow = item.scroll == null;
     if (first) showThread(true);
-    else if (!wide.matches) setHistory(false);
+    else {
+      rememberOpenChat(item);
+      if (!wide.matches) setHistory(false);
+    }
     list.querySelector('[aria-current]')?.scrollIntoView({block:'nearest'});
     fitInput();
     if (!follow) log.scrollTop = lastScroll;
@@ -1215,6 +1232,7 @@ export function mountHome(owner,connect,cancelConnect,allowed,{detached=false,cl
   function goHome(fresh) {
     if(workspace.picking())return;
     parkChat();
+    rememberOpenChat(null);
     workspace.setThread(null);
     showThread(false);
     syncSend();
@@ -1343,7 +1361,7 @@ export function mountHome(owner,connect,cancelConnect,allowed,{detached=false,cl
   };
   back.hidden = false;
   alignBack();
-  function open(animate=false, focus=true) {
+  function open(animate=false, focus=true, {manualLocal=false}={}) {
     if (!allowed()) return;
     if (!animate) running?.();
     if (running || !chat.hidden) return;
@@ -1354,7 +1372,7 @@ export function mountHome(owner,connect,cancelConnect,allowed,{detached=false,cl
       chat.hidden=false;
       subjects.hidden=true;
     } else switchScreen(false,animate);
-    connectSelection();
+    connectSelection(manualLocal);
   }
   if (detached) {
     byId('leaveChat').onclick=()=>window.open(new URL('../index.html',import.meta.url),'_blank','noopener');
@@ -1377,7 +1395,10 @@ export function mountHome(owner,connect,cancelConnect,allowed,{detached=false,cl
     subjects.hidden = false;
     settings.hidePopover();
   }
-  byId('basketToggle').addEventListener('click',resetView,{signal,capture:true});
+  byId('basketToggle').addEventListener('click',()=>{
+    rememberOpenChat(null);
+    resetView();
+  },{signal,capture:true});
   window.addEventListener('resize', () => running?.(), {signal});
   reduce.addEventListener('change', () => running?.(), {signal});
 
@@ -1397,6 +1418,17 @@ export function mountHome(owner,connect,cancelConnect,allowed,{detached=false,cl
     byId('chatStyle')?.remove();
     delete root.dataset.chatStyle;
     for (const element of elements) element.remove();
+  }
+  const previous=history.state?.mathhAiChat;
+  const returning=returningToHome;
+  returningToHome=false;
+  if(!detached && returning && previous?.owner===owner){
+    loadChats();
+    const item=chats.find(c=>c.id===previous.id);
+    if(item){
+      open(false,true,{manualLocal:true});
+      openChat(item);
+    }
   }
   return {open:()=>open(false,!detached),remove};
 }

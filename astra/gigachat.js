@@ -15,13 +15,21 @@ export function gigaEndpoint(){
 }
 
 export async function openGigaSession({endpoint,user,key,signal,accessToken,guard,check,close,detach}){
-  let agent=false;
-  try{
-    const response=await fetch(endpoint,{credentials:'omit',cache:'no-store',redirect:'error',
-      signal:AbortSignal.any([signal,AbortSignal.timeout(5000)])});
-    agent=response.ok && (await response.json()).agent===true;
-  }catch{signal.throwIfAborted();}
+  let agent;
+  for(let attempt=0;attempt<2 && agent===undefined;attempt++){
+    signal.throwIfAborted();
+    try{
+      const response=await fetch(endpoint,{credentials:'omit',cache:'no-store',redirect:'error',
+        signal:AbortSignal.any([signal,AbortSignal.timeout(5000)])});
+      if(response.ok){
+        const info=await response.json();
+        if(typeof info?.agent==='boolean')agent=info.agent;
+      }
+    }catch{signal.throwIfAborted();}
+  }
   guard();
+  // Сбой проверки возможностей не означает, что модель поддерживает только чат.
+  if(agent===undefined)throw Error('Не удалось проверить возможности GigaChat. Повторите подключение.');
   const info={model:gigaModel,ready:true,cloud:true,journal:false,authorCards:agent,answerFields:agent};
   const session={
     info,user,key,signal,guard,check,close,

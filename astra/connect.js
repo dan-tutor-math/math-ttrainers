@@ -3,7 +3,7 @@
 import {addConnectionMenu} from './menu.js';
 import {shareSheet} from './placement.js';
 import {boards} from './page.js';
-import {gigaEndpoint,openGigaSession} from './gigachat.js';
+import {gigaEndpoint,openGigaSession} from './gigachat.js?v=65';
 const hex=bytes=>Array.from(new Uint8Array(bytes),x=>x.toString(16).padStart(2,'0')).join('');
 const hash=async s=>hex(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s)));
 const teacher=u=>!!u?.id && (u.app_metadata?.is_owner===true || u.app_metadata?.mathh_role==='teacher');
@@ -243,7 +243,7 @@ export async function offer(ticket){
     }
     if(homePage && !mountHome){
       try{
-        ({mountHome}=await import('./home.js?v=64'));
+        ({mountHome}=await import('./home.js?v=65'));
         if (detached) {
           const links=await import('./detached-link.js');
           joinInvite=links.joinInvite;

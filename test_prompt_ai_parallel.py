@@ -176,7 +176,7 @@ def exercise(browser):
         expect(log).to_contain_text('Начало Перед выходом')
         p.click('#showHistory')
         p.evaluate("document.documentElement.dataset.theme='light';MathhAccent.preview({id:'custom',color:'#a2385f'})")
-        expect(p.locator('#chatList button').filter(has_text='Первый')).to_contain_text('Отвечает')
+        expect(p.locator('#chatList button').filter(has_text='Первый')).to_contain_text('Готовлю ответ…')
         assert p.evaluate("document.documentElement.scrollWidth===320 && chatList.scrollWidth<=chatList.clientWidth")
         switch('Второй')
         send('Не отправлять после выхода')

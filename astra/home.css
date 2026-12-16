@@ -582,7 +582,7 @@ html[data-home-landscape] :is(#chatActions,.home-history-dialog){
 [data-home-landscape] #homeConnect{color:var(--home-brand-color);text-shadow:var(--home-letter-shadow)}
 #homeConnect button{cursor:pointer;background:transparent;color:inherit;font:inherit;text-shadow:inherit;border:0;text-decoration:underline;text-underline-offset:3px}
 #aiScreen.in-chat #homeConnect{display:none}
-#aiScreen.in-chat #homeConnect[data-local-connection]:not([hidden]){display:block;margin-block:6px 0}
+#aiScreen.in-chat #homeConnect[data-show-in-chat]:not([hidden]){display:block;margin-block:6px 0}
 
 #aiStart .home-workspace {
   display:flex;align-items:center;gap:2px;flex:1 1 0;min-width:0;

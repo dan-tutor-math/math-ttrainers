@@ -179,6 +179,8 @@ def qwen(data):
 
 
 def run(browser, endpoint):
+    failed_probes = [503]
+
     def prepare(ctx):
         def html(route):
             path = urlsplit(route.request.url).path.strip('/') or 'index.html'
@@ -191,7 +193,13 @@ def run(browser, endpoint):
 
         for path in ('index.html','boards.html','cabinet.html',TRAINER):
             ctx.route(URL+path+'*',html)
-        ctx.route(endpoint,lambda route:route.continue_())
+        def cloud(route):
+            if route.request.method=='GET' and failed_probes:
+                status=failed_probes.pop(0)
+                return route.fulfill(status=status,headers={'Access-Control-Allow-Origin':URL[:-1]})
+            route.continue_()
+
+        ctx.route(endpoint,cloud)
         ctx.add_init_script(INIT)
 
     home, _, errors, starts = setup(browser,'index.html',prepare)
@@ -288,6 +296,58 @@ def run(browser, endpoint):
           await openBoard(b.id);
           await idbSaveDB();
         }""", dict(LITE,id='giga-board',name='Личная доска',objects=[],imageLib=[]))
+        chat_mode=home.get_by_role('combobox',name='Режим работы ИИ')
+        field=home.locator('#question')
+        chat_title=home.locator('#dialogTitle').inner_text()
+        choose(home,'ask')
+        field.fill('Добавь карточку на доску Личная доска')
+        field.press('Enter')
+        result=home.locator('.home-agent-result').last
+        result.get_by_role('button',name='Проверить карточки').click(timeout=15000)
+        result.get_by_role('button',name='Подтвердить',exact=True).click(timeout=15000)
+        expect(result).to_contain_text('Добавлено на доску «Личная доска»',timeout=25000)
+        result.get_by_role('link',name='Открыть в Mathh').click()
+        home.wait_for_url('**/boards.html*')
+        expect(home.locator('#menuAI')).to_have_count(1)
+        home.wait_for_function("getCurrentBoard()?.id==='giga-board' && getCurrentBoard().objects.length>0")
+        failed_probes.append(503)
+        home.go_back()
+        expect(home.locator('#dialogTitle')).to_have_text(chat_title)
+        expect(chat_mode).to_be_visible()
+        expect(chat_mode).to_have_value('agent')
+        expect(home.get_by_role('button',name='Личная доска',exact=True)).to_be_visible()
+        verify_note(home,'Продолжение после возврата','review')
+
+        home.click('#startChat')
+        field.fill('Проверка обычного чата')
+        chat_mode.select_option('chat')
+        field.press('Enter')
+        expect(home.locator('#dialogLog')).to_contain_text('Ответ облачной модели')
+        # Режим должен записываться даже без отправки новой реплики.
+        original_chat=home.locator('#chatList').get_by_role('button',name=chat_title,exact=True)
+        original_chat.click()
+        expect(chat_mode).to_have_value('agent')
+        chat_mode.select_option('chat')
+        failed_probes[:]=[503,503]
+        home.reload()
+        home.click('#returnAI')
+        home.click('#resumeChat')
+        expect(home.locator('#homeConnect')).to_be_visible()
+        expect(home.locator('#homeConnect')).to_contain_text('Не удалось проверить возможности GigaChat')
+        field.fill('Запрос дождётся подключения')
+        expect(home.locator('#aiForm .send')).to_be_disabled()
+        home.get_by_role('button',name='Повторить',exact=True).click()
+        expect(home.locator('#homeConnect')).to_be_hidden()
+        expect(chat_mode).to_have_value('chat')
+        expect(home.locator('#dialogTitle')).to_have_text(chat_title)
+        chat_mode.select_option('agent')
+        home.locator('#chatList').get_by_role('button',name='Проверка обычного чата',exact=True).click()
+        expect(chat_mode).to_have_value('chat')
+        original_chat.click()
+        expect(chat_mode).to_have_value('agent')
+        assert not starts
+        print(browser.browser_type.name,'— возврат с доски, два режима в истории и восстановление связи с GigaChat',flush=True)
+
         open_popup(board,'GigaChat 4')
         for mode in ('ask','review','full'):
             verify_note(board,'Доска '+mode,mode,True)

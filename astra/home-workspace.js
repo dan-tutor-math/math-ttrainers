@@ -79,12 +79,19 @@ export function mountWorkspace(form,signal,changed,{detached=false}={}) {
   // Один комплект кнопок на экране. Черновики и их права на запись
   // принадлежат конкретному диалогу, даже когда его нет в DOM.
   const scopes=new Map();
+  const defaultMode=()=>window.MathhThemeProfile?.aiWindow()?.chatMode==='chat'?'chat':'agent';
+  function threadMode(thread){
+    if(thread?.mode==='chat' || thread?.mode==='agent')return thread.mode;
+    const last=thread?.turns?.findLast(turn=>typeof turn.agent==='boolean');
+    return last ? (last.agent?'agent':'chat') : defaultMode();
+  }
   function scope(thread){
     if(!scopes.has(thread))scopes.set(thread,{thread,target:thread?.target||null,
-      busy:false,pending:null,version:0,mode:mode.value});
+      busy:false,pending:null,version:0,mode:threadMode(thread)});
     return scopes.get(thread);
   }
   let active=scope(null);
+  mode.value=active.mode;
   const render=()=>{
     const {target,busy,batch}=active;
     toolbar.hidden=live?.info.authorCards!==true;
@@ -314,6 +321,10 @@ export function mountWorkspace(form,signal,changed,{detached=false}={}) {
   }
   mode.onchange=async()=>{
     active.mode=mode.value;
+    if(active.thread){
+      active.thread.mode=active.mode;
+      active.thread.updated=Date.now();
+    }
     cancel();
     if(mode.value==='chat')toggleEditor(false);
     render();
@@ -326,7 +337,7 @@ export function mountWorkspace(form,signal,changed,{detached=false}={}) {
   };
   window.addEventListener('mathh:theme-profile',()=>{
     if(!live || blocked() || streaming || active.pending || active.thread)return;
-    const next=window.MathhThemeProfile?.aiWindow()?.chatMode==='chat'?'chat':'agent';
+    const next=defaultMode();
     if(next!==mode.value){active.mode=mode.value=next;render();}
   },{signal});
   signal.addEventListener('abort',()=>{
@@ -582,7 +593,7 @@ export function mountWorkspace(form,signal,changed,{detached=false}={}) {
       cancelAll();
       live=session;
       showApproval();
-      active.mode=mode.value=window.MathhThemeProfile?.aiWindow()?.chatMode==='chat'?'chat':'agent';
+      if(!active.thread)active.mode=mode.value=defaultMode();
       render();
     },
     setThread(item){
@@ -592,6 +603,7 @@ export function mountWorkspace(form,signal,changed,{detached=false}={}) {
       if(!item)scopes.delete(null);
       active=scope(item);
       mode.value=active.mode;
+      if(item && form)item.mode=active.mode;
       render();
     },
     active:()=>live?.info.authorCards===true && mode.value==='agent',
@@ -603,6 +615,7 @@ export function mountWorkspace(form,signal,changed,{detached=false}={}) {
     },
     newThread(item){
       item.target=active.target;
+      item.mode=active.mode;
       this.setThread(item);
     }
   };
