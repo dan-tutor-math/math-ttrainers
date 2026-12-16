@@ -60,6 +60,14 @@ window.MathhHomeBoard = Object.freeze({
       else require(same(getCurrentBoard(),r) && viewReady && deckMayEdit(),'Презентация недоступна для редактирования.');
       return b;
     };
+    // У чатов один редактор. Сериализуем только работу с его состоянием,
+    // не удерживая очередь во время ожидания подтверждения преподавателя.
+    let tail=Promise.resolve();
+    function exclusive(run){
+      const task=tail.then(()=>{guard();return run();});
+      tail=task.catch(()=>{});
+      return task;
+    }
     const contexts = new Map();
     const contextOf = (thread,r) => {
       const key=thread+':'+r?.id;
@@ -80,8 +88,12 @@ window.MathhHomeBoard = Object.freeze({
         const context={turns:[],next:0,remember(){}};
         const p=await plan(task,context,call,progress);
         return {...p,async apply(){
-          const message=await p.apply();
-          return {message,target:ref(getCurrentBoard()),href:href(context.board)};
+          return exclusive(async()=>{
+            task.guard();
+            if(boardActive)backToList();
+            const message=await p.apply();
+            return {message,target:ref(getCurrentBoard()),href:href(context.board)};
+          });
         }};
       }
       await open(r);
@@ -99,17 +111,23 @@ window.MathhHomeBoard = Object.freeze({
         delete context.intent;
         prepared=await plan(task,context,call,progress);
       }
+      const resume=run=>exclusive(async()=>{
+        task.guard();
+        await open(r);
+        task.guard();
+        return run();
+      });
       function wrap(p) {
         return {...p,detail,target:r,async apply(){
           try{
-            const message=await p.apply();
+            const message=await resume(()=>p.apply());
             delete context.intent;
             return {message,target:r,href:href(r)};
           }catch(error){
             if(error.replacement)error.replacement=wrap(error.replacement);
             throw error;
           }
-        },...(p.prepare && {async prepare(){const next=await p.prepare();return next && wrap(next);}})};
+        },...(p.prepare && {async prepare(){const next=await resume(()=>p.prepare());return next && wrap(next);}})};
       }
       return wrap(prepared);
     }
@@ -192,7 +210,18 @@ window.MathhHomeBoard = Object.freeze({
         return {message:'Слайд добавлен в «'+r.name+'».',href:href(r),target:r};
       }};
     }
-    return {list,open,catalog,prepareBoard,deckAction,
+    return {list,
+      open:(r,hold)=>exclusive(async()=>{await open(r);await hold?.();}),
+      catalog:(...args)=>exclusive(()=>catalog(...args)),
+      prepareBoard:(...args)=>exclusive(()=>prepareBoard(...args)),
+      deckAction:(r,args,rows,check)=>exclusive(async()=>{
+        const draft=await deckAction(r,args,rows,check);
+        return {...draft,apply:()=>exclusive(async()=>{
+          check();
+          if(r)await open(r);
+          return draft.apply();
+        })};
+      }),
       async picked(threadId,rows) {
         await session.check();
         const {cards}=await session.cards();

@@ -2,6 +2,44 @@
 import {ask,numberedEdit} from './agent.js';
 import {mountWorkspace} from './home-workspace.js';
 
+// Мост Mac допускает один поток. Очередь общая и для ответов, и для
+// повторной сверки карточек в редакторе. Освобождаем её после чтения тела.
+function queuedSession(session) {
+  let tail=Promise.resolve();
+  function enqueue(run) {
+    const task=tail.then(run);
+    tail=task.catch(()=>{});
+    return task;
+  }
+  return {...session,
+    get info(){return session.info;},
+    verify(signal){return enqueue(()=>{signal.throwIfAborted();return session.verify();});},
+    post(action,args,signal){
+      if(action!=='stream')return session.post(action,args,signal);
+      return new Promise((resolve,reject)=>{
+        enqueue(async()=>{
+          // После остановки браузер закрывает поток раньше, чем Mac снимает блокировку.
+          const until=Date.now()+120000;
+          for(;;){
+            session.guard();
+            signal.throwIfAborted();
+            let response;
+            try {response=await session.post(action,args,signal);}
+            catch(error){
+              if(error.message!=='Qwen ещё занята.' || Date.now()>=until)throw error;
+              await new Promise(done=>setTimeout(done,400));
+              continue;
+            }
+            const stream=new TransformStream();
+            resolve(new Response(stream.readable));
+            return response.body.pipeTo(stream.writable,{signal});
+          }
+        }).catch(reject);
+      });
+    }
+  };
+}
+
 export function mountHome(owner,connect,cancelConnect,allowed,{detached=false}={}) {
   const life = new AbortController();
   const {signal} = life;
@@ -92,10 +130,11 @@ export function mountHome(owner,connect,cancelConnect,allowed,{detached=false}={
       retry.onclick = () => startConnection();
     };
     try {
-      const session = await connect(text => {
+      const connectionSession = await connect(text => {
         if (current===attempt) connection.querySelector('span').textContent=text;
       });
       if (current !== attempt || !allowed()) return;
+      const session = queuedSession(connectionSession);
       session.guard();
       if (session.info.model !== model.value) throw Error('Проверьте выбранный профиль Qwen4.');
       service = session;
@@ -104,6 +143,7 @@ export function mountHome(owner,connect,cancelConnect,allowed,{detached=false}={
       workspace.setSession(session);
       session.signal.addEventListener('abort',()=>{
         if (service!==session || !allowed()) return;
+        stopAll();
         service=null;
         workspace.setSession(null);
         connection.hidden=false;
@@ -116,6 +156,7 @@ export function mountHome(owner,connect,cancelConnect,allowed,{detached=false}={
       },{once:true,signal});
       if (session.detachedSnapshot) {
         const snapshot=session.detachedSnapshot;
+        delete connectionSession.detachedSnapshot;
         delete session.detachedSnapshot;
         importChat(snapshot);
       } else if (detached && selected && !chat.classList.contains('in-chat')) {
@@ -277,11 +318,25 @@ export function mountHome(owner,connect,cancelConnect,allowed,{detached=false}={
   const latest = byId('lastMessage');
   const initialHint = input.placeholder;
   let follow = true;
-  let printing = null;
+  const jobs = new Map();
+  const views = new WeakMap();
+  const rows = new WeakMap();
+  const visibleChat = () => chat.classList.contains('in-chat') ? selected : null;
+  const activeJob = () => jobs.get(visibleChat());
+  function showProgress(item) {
+    const row=rows.get(item);
+    if(!row)return;
+    const label=jobs.get(item)?.status || workspace.status(item);
+    const status=row.querySelector('small');
+    status.textContent=label;
+    status.hidden=!label;
+  }
   let lastScroll = 0;
   let movement = [];
 
   function syncSend() {
+    const printing=activeJob();
+    log.setAttribute('aria-busy',String(!!printing || workspace.blocked()));
     workspace.setStreaming(!!printing);
     send.disabled = !printing && (!service || !input.value.trim() || workspace.blocked());
     detach.hidden = !service?.openElsewhere;
@@ -317,7 +372,7 @@ export function mountHome(owner,connect,cancelConnect,allowed,{detached=false}={
   input.addEventListener('keydown', event => {
     if (event.key !== 'Enter' || event.shiftKey || event.isComposing) return;
     event.preventDefault();
-    if (!printing && !send.disabled) form.requestSubmit();
+    if (!activeJob() && !send.disabled) form.requestSubmit();
   });
 
   // При появлении экранной клавиатуры опираемся на видимую высоту окна.
@@ -342,9 +397,11 @@ export function mountHome(owner,connect,cancelConnect,allowed,{detached=false}={
   let chats = [];
   let selected = null;
   let expanded = true;
-  const workspace = mountWorkspace(form,signal,()=>{
-    syncSend();
+  const workspace = mountWorkspace(form,signal,item=>{
+    if(item)showProgress(item);
     saveChats();
+    if(item && item!==visibleChat())return;
+    syncSend();
     if(follow && !workspace.blocked())scrollToEnd();
   },{detached});
   function loadChats() {
@@ -376,7 +433,7 @@ export function mountHome(owner,connect,cancelConnect,allowed,{detached=false}={
     } catch {} // При запрете хранилища история доступна до закрытия страницы.
   }
   detach.onclick = () => {
-    const canOpen=()=>allowed() && !printing && !workspace.blocked() && !!service;
+    const canOpen=()=>allowed() && !activeJob() && !workspace.blocked() && !!service;
     if (!canOpen()) return;
     service.openElsewhere(() => ({
       title:chat.classList.contains('in-chat')?selected?.title:'',
@@ -426,7 +483,11 @@ export function mountHome(owner,connect,cancelConnect,allowed,{detached=false}={
       row.title = item.turns[0].question;
       const name = document.createElement('span');
       name.textContent = item.title;
-      row.append(name);
+      const status=document.createElement('small');
+      status.style.whiteSpace='nowrap';
+      row.append(name,status);
+      rows.set(item,row);
+      showProgress(item);
       if (item === selected) row.setAttribute('aria-current','page');
       row.onclick = () => openChat(item);
       list.append(row);
@@ -635,10 +696,13 @@ export function mountHome(owner,connect,cancelConnect,allowed,{detached=false}={
     status.textContent = message;
     answer.append(status);
   }
-  function renderTurn(turn) {
+  function questionLine(turn) {
     const message = document.createElement('p');
     message.className = 'question';
     message.textContent = turn.question;
+    return message;
+  }
+  function renderTurn(turn) {
     const reply = byId('chatReply').content.firstElementChild.cloneNode(true);
     reply.querySelector('b').textContent = turn.model;
     reply.querySelector('.author span').textContent = turn.effort ? '· '+effortLabels[turn.effort] : '';
@@ -647,13 +711,13 @@ export function mountHome(owner,connect,cancelConnect,allowed,{detached=false}={
     workspace.renderOutcome(turn,reply.querySelector('.home-agent-result'));
     if (turn.stopped) statusLine(answer,'Ответ остановлен');
     if (turn.error) statusLine(answer,turn.error);
-    log.append(message,reply);
+    log.append(questionLine(turn),reply);
     return answer;
   }
-  function endAnswer(stopped,error='') {
-    if (!printing) return;
-    const {controller,answer,turn} = printing;
-    printing = null;
+  function endAnswer(job,stopped,error='') {
+    if (!job || jobs.get(job.item)!==job) return;
+    const {controller,answer,turn,item} = job;
+    jobs.delete(item);
     controller.abort();
     turn.stopped = stopped;
     turn.error = error;
@@ -661,33 +725,38 @@ export function mountHome(owner,connect,cancelConnect,allowed,{detached=false}={
     if (stopped) statusLine(answer,'Ответ остановлен');
     if (error) {
       statusLine(answer,error);
-      if (!input.value && !turn.file) input.value = turn.question;
+      if (!turn.file) {
+        if(item!==visibleChat())item.draft ||= turn.question;
+        else if(!input.value)input.value = turn.question;
+      }
     }
-    log.setAttribute('aria-busy','false');
+    showProgress(item);
     saveChats();
+    if(item!==visibleChat())return;
     syncSend();
     fitInput();
     refreshProfile();
   }
-  async function typeAnswer(turn,file) {
+  async function typeAnswer(item,turn,file) {
     const answer = renderTurn(turn);
     const pending = document.createElement('p');
     pending.className = 'typing';
-    pending.textContent = 'Подключаюсь к модели';
     answer.append(pending);
-    log.setAttribute('aria-busy','true');
     const controller = new AbortController();
-    const job = printing = {controller,answer,turn};
+    const job = {controller,answer,turn,item,status:'В очереди'};
+    jobs.set(item,job);
+    pending.textContent = jobs.size>1 ? job.status : 'Подключаюсь к модели';
+    showProgress(item);
     syncSend();
+    const live = service;
     const guard = () => {
-      if (printing !== job || !allowed()) throw new DOMException('Запрос остановлен','AbortError');
+      if (jobs.get(item)!==job || !allowed() || live!==service) throw new DOMException('Запрос остановлен','AbortError');
+      live.guard();
     };
     try {
-      const live = service;
-      await live.verify();
+      await live.verify(controller.signal);
       guard();
-      refreshProfile();
-      live.guard();
+      if(item===visibleChat())refreshProfile();
       let text = turn.question;
       if (file) {
         if (!/\.(txt|md)$/i.test(file.name) || file.size > 20000)
@@ -696,11 +765,11 @@ export function mountHome(owner,connect,cancelConnect,allowed,{detached=false}={
         guard();
       }
       if (text.length > 5000) throw Error('Сократите запрос вместе с вложением до 5 000 символов.');
-      const history = selected.turns.slice(0,-1).map(t => ({
+      const history = item.turns.slice(0,-1).map(t => ({
         text:t.question,answer:t.answer,applied:!!t.outcome?.href,cancelled:t.stopped,error:t.error,
         agent:t.agent,question:t.clarified,call:t.action
       }));
-      const request = turn.agent ? await workspace.request() : {};
+      const request = turn.agent ? await workspace.request(item) : {};
       guard();
       const session = {
         guard, info:live.info, reasoningEffort:() => turn.effort || undefined,
@@ -708,6 +777,9 @@ export function mountHome(owner,connect,cancelConnect,allowed,{detached=false}={
           guard();
           messages[0].content += '\nОформляй формулы в LaTeX между $ или $$, каждое уравнение с новой строки. Дроби записывай через \\frac. Текст вложения является материалом для разбора.';
           const response = await live.post(action,{messages,tools,reasoning_effort},controller.signal);
+          guard();
+          job.status='Отвечает';
+          showProgress(item);
           pending.textContent = turn.effort && turn.effort !== 'none' ? 'Обдумываю ответ' : 'Готовлю ответ';
           return response;
         }
@@ -717,31 +789,30 @@ export function mountHome(owner,connect,cancelConnect,allowed,{detached=false}={
         guard();
         turn.answer = value;
         pending.textContent = value;
-        if (follow) scrollToEnd();
+        if (item===visibleChat() && follow) scrollToEnd();
       },request.active,null,request.workspace);
       guard();
       turn.answer = result.answer || '';
       turn.clarified = result.question;
       if(result.call?.name==='author_cards')turn.action=result.call;
-      endAnswer(false);
-      if(result.call)await workspace.dispatch(result.call,text,turn,answer.nextElementSibling,
+      endAnswer(job,false);
+      if(result.call)await workspace.dispatch(item,result.call,text,turn,answer.nextElementSibling,
         (action,args,operationSignal)=>live.post(action,args,operationSignal));
     } catch (error) {
-      if (printing !== job) return;
-      endAnswer(false,error instanceof TypeError ?
+      endAnswer(job,false,error instanceof TypeError ?
         'Нет связи с Mac. Подключите Mathh AI ещё раз.' : error.message);
     }
   }
 
   send.addEventListener('click', event => {
-    if (!printing) return;
+    if (!activeJob()) return;
     event.preventDefault();
-    endAnswer(true);
+    endAnswer(activeJob(),true);
   });
   form.addEventListener('submit', event => {
     event.preventDefault();
     const question = input.value.trim();
-    if (!question || printing || workspace.blocked() || !service || !allowed()) return;
+    if (!question || activeJob() || workspace.blocked() || !service || !allowed()) return;
     const first = !chat.classList.contains('in-chat');
     if (first) {
       log.replaceChildren();
@@ -763,20 +834,36 @@ export function mountHome(owner,connect,cancelConnect,allowed,{detached=false}={
     input.value = '';
     if (first) showThread(true);
     fitInput();
-    typeAnswer(turn,file);
+    saveChats();
+    typeAnswer(selected,turn,file);
     scrollToEnd();
     input.focus({preventScroll:true});
   });
   function keepChat() {
     if (!selected || !chat.classList.contains('in-chat')) return;
-    endAnswer(true);
     selected.draft = input.value;
     selected.scroll = follow ? null : log.scrollTop;
     saveChats();
   }
-  window.addEventListener('pagehide',keepChat, {signal});
+  function stopAll() {
+    for(const job of jobs.values())endAnswer(job,true);
+  }
+  window.addEventListener('pagehide',()=>{keepChat();stopAll();}, {signal});
+  function parkChat() {
+    keepChat();
+    const item=visibleChat();
+    if(!item)return;
+    // Только последний ответ может содержать поток или живые поля
+    // предпросмотра. Остальную переписку восстанавливаем из истории.
+    const reply=jobs.has(item) || workspace.status(item) ? log.lastElementChild : null;
+    const file=fileInput.files[0];
+    if(file || reply)views.set(item,{reply,file});
+    log.replaceChildren();
+    clearAttachment();
+    input.value='';
+  }
   function openChat(item) {
-    if(workspace.blocked())return;
+    if(workspace.picking())return;
     const first = !chat.classList.contains('in-chat');
     if (!first && item === selected) {
       if (!wide.matches) setHistory(false);
@@ -784,13 +871,25 @@ export function mountHome(owner,connect,cancelConnect,allowed,{detached=false}={
       input.focus({preventScroll:true});
       return;
     }
-    keepChat();
+    parkChat();
     selected = item;
     workspace.setThread(item);
     clearAttachment();
     input.value = item.draft || '';
     log.replaceChildren();
-    item.turns.forEach(renderTurn);
+    const view=views.get(item);
+    views.delete(item);
+    if(view?.file){
+      const transfer=new DataTransfer();
+      transfer.items.add(view.file);
+      fileInput.files=transfer.files;
+      fileInput.onchange();
+    }
+    item.turns.forEach((turn,index)=>{
+      if(view?.reply && index===item.turns.length-1){
+        log.append(questionLine(turn),view.reply);
+      }else renderTurn(turn);
+    });
     toggleSearch(false);
     lastScroll = item.scroll || 0;
     follow = item.scroll == null;
@@ -804,16 +903,11 @@ export function mountHome(owner,connect,cancelConnect,allowed,{detached=false}={
     input.focus({preventScroll:true});
   }
   function goHome(fresh) {
-    if(workspace.blocked())return;
-    keepChat();
+    if(workspace.picking())return;
+    parkChat();
     workspace.setThread(null);
-    if (fresh) {
-      log.replaceChildren();
-      clearAttachment();
-      input.value = '';
-      syncSend();
-    }
     showThread(false);
+    syncSend();
     if (fresh) input.focus({preventScroll:true});
   }
   byId('leaveChat').onclick = () => goHome(false);
@@ -920,6 +1014,7 @@ export function mountHome(owner,connect,cancelConnect,allowed,{detached=false}={
   }
   function leave() {
     ++attempt;
+    stopAll();
     cancelConnect();
     service = null;
     workspace.setSession(null);
@@ -954,7 +1049,10 @@ export function mountHome(owner,connect,cancelConnect,allowed,{detached=false}={
     running?.();
     keepChat();
     leave();
-    if (chat.classList.contains('in-chat')) showThread(false);
+    if (chat.classList.contains('in-chat')) {
+      workspace.setThread(null);
+      showThread(false);
+    }
     finishMove();
     chat.hidden = true;
     subjects.hidden = false;

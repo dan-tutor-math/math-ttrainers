@@ -48,10 +48,19 @@ export function mountWorkspace(form,signal,changed,{detached=false}={}) {
   document.body.append(editor);
 
   const picked=new Map();
-  let live=null,thread=null,target=null,client=null,frame=null,frameLife=null,decision=null,pending=null;
-  let busy=false,streaming=false,version=0,modeRevision=0;
-  let initial=null;
+  let live=null,client=null,frame=null,frameLife=null,decision=null;
+  let streaming=false,modeRevision=0,manual=false;
+  // Один комплект кнопок на экране. Черновики и их права на запись
+  // принадлежат конкретному диалогу, даже когда его нет в DOM.
+  const scopes=new Map();
+  function scope(thread){
+    if(!scopes.has(thread))scopes.set(thread,{thread,target:thread?.target||null,
+      busy:false,pending:null,version:0,mode:mode.value});
+    return scopes.get(thread);
+  }
+  let active=scope(null);
   const render=()=>{
+    const {target,busy}=active;
     toolbar.hidden=live?.info.authorCards!==true;
     material.hidden=mode.value==='chat';
     material.textContent=target?.name||'Выбрать доску';
@@ -59,29 +68,38 @@ export function mountWorkspace(form,signal,changed,{detached=false}={}) {
     open.hidden=mode.value==='chat'||!target;
     open.disabled=material.disabled=mode.disabled=busy || streaming;
   };
-  const cancel=()=>{
-    version++;
-    if(decision)decision.reject();
-    pending?.();
-    pending=null;
-    status.textContent='';
+  const cancel=(state=active)=>{
+    state.version++;
+    if(state===active){
+      decision?.reject();
+      status.textContent='';
+    }
+    state.pending?.();
+    state.pending=null;
+    changed(state.thread);
   };
-  const blocked=()=>busy;
-  const lock=on=>{
-    busy=on;
-    render();
-    changed();
+  const cancelAll=()=>{
+    for(const state of scopes.values())if(state.pending || state===active)cancel(state);
+    resetFrame();
+  };
+  const blocked=()=>active.busy;
+  const lock=(on,state=active)=>{
+    state.busy=on;
+    if(state===active)render();
+    changed(state.thread);
   };
   const showProblem=error=>{
     if(error.name!=='AbortError' && !signal.aborted)status.textContent=error.message;
   };
-  const setTarget=r=>{
-    target=r;
-    if(thread)thread.target=r;
-    render();
-    changed();
+  const setTarget=(r,state=active)=>{
+    state.target=r;
+    if(state.thread)state.thread.target=r;
+    if(state===active)render();
+    changed(state.thread);
   };
+  let releaseEditor;
   const toggleEditor=on=>{
+    if(!on){releaseEditor?.();releaseEditor=null;}
     editor.hidden=!on;
     if(!frame)return;
     // Перестановка iframe перезагружает страницу. Положение меняет CSS.
@@ -130,8 +148,10 @@ export function mountWorkspace(form,signal,changed,{detached=false}={}) {
     }
     return client;
   }
-  async function resolve(kind,name,forceChoice=false) {
+  async function resolve(kind,name,forceChoice=false,state=active,life,output) {
     const w=await workspace();
+    life?.signal.throwIfAborted();
+    const {target}=state;
     const matches=w.list().filter(r=>(!kind || r.kind===kind) && (!name || normal(r.name)===normal(name)));
     if(name && !matches.length)throw Error('Материал «'+name+'» не найден среди доступных личных досок и презентаций.');
     if(name && matches.length===1)return matches[0];
@@ -139,10 +159,28 @@ export function mountWorkspace(form,signal,changed,{detached=false}={}) {
       const current=matches.find(r=>same(r,target) || target.cloud && r.cloud===target.cloud);
       if (current) return current;
     }
+    if(!matches.length)throw Error('В этом разделе пока нет личных материалов.');
+    if(state!==active){
+      // Чужое окно выбора материала не должно перекрывать открытый чат.
+      state.waiting=true;
+      changed(state.thread);
+      try{
+        await new Promise((resume,reject)=>{
+          const choose=button('Выбрать материал',()=>{
+            if(state===active){choose.remove();resume();}
+          });
+          output.replaceChildren(choose,button('Отмена',()=>cancel(state)));
+          life.signal.addEventListener('abort',()=>reject(aborted()),{once:true});
+        });
+      }finally{
+        state.waiting=false;
+        changed(state.thread);
+      }
+    }
+    if(state!==active)throw aborted();
     return select(matches);
   }
   function select(rows){
-    if(!rows.length)throw Error('В этом разделе пока нет личных материалов.');
     return new Promise((resolve,reject)=>{
       const select=node('select');
       select.setAttribute('aria-label','Доска или презентация');
@@ -173,30 +211,36 @@ export function mountWorkspace(form,signal,changed,{detached=false}={}) {
     });
   }
   async function pickManually(){
-    if(busy)return;
+    if(blocked())return;
     cancel();
-    const stamp=version;
+    const stamp=active.version;
+    manual=true;
     lock(true);
     try{
       const selected=await resolve(null,null);
-      if(stamp!==version)throw aborted();
+      if(stamp!==active.version)throw aborted();
       await (await workspace()).open(selected);
-      if(stamp!==version)throw aborted();
+      if(stamp!==active.version)throw aborted();
       setTarget(selected);
       if(!editor.hidden)toggleEditor(true);
-    }finally{lock(false);}
+    }finally{manual=false;lock(false);}
   }
   async function showEditor(){
-    if(!target || busy)return;
-    const stamp=version;
+    const {target}=active;
+    if(!target || blocked())return;
+    const stamp=active.version;
+    manual=true;
     lock(true);
     try{
-      await (await workspace()).open(target);
-      if(stamp!==version)throw aborted();
-      toggleEditor(true);
-    }finally{lock(false);}
+      await (await workspace()).open(target,()=>{
+        if(stamp!==active.version)throw aborted();
+        toggleEditor(true);
+        return new Promise(resolve=>{releaseEditor=resolve;});
+      });
+    }finally{manual=false;lock(false);}
   }
   mode.onchange=async()=>{
+    active.mode=mode.value;
     cancel();
     if(mode.value==='chat')toggleEditor(false);
     render();
@@ -208,22 +252,23 @@ export function mountWorkspace(form,signal,changed,{detached=false}={}) {
     }
   };
   window.addEventListener('mathh:theme-profile',()=>{
-    if(!live || busy)return;
+    if(!live || blocked() || streaming || active.pending || active.thread)return;
     const next=window.MathhThemeProfile?.aiWindow()?.chatMode==='chat'?'chat':'agent';
-    if(next!==mode.value){cancel();mode.value=next;render();}
+    if(next!==mode.value){active.mode=mode.value=next;render();}
   },{signal});
   signal.addEventListener('abort',()=>{
-    cancel();resetFrame();dialog.remove();editor.remove();
+    cancelAll();dialog.remove();editor.remove();
   },{once:true});
 
-  function record(outcome,turn,output) {
-    if(outcome.target)setTarget(outcome.target);
+  function record(state,outcome,turn,output) {
+    const {thread}=state;
+    if(outcome.target)setTarget(outcome.target,state);
     if(outcome.section && thread)thread.section=outcome.section;
     turn.outcome={message:outcome.message||'',href:safeHref(outcome.href),linkLabel:outcome.linkLabel,
       section:outcome.section,links:outcome.links?.map(l=>({...l,href:safeHref(l.href)})).filter(l=>l.href)};
     output.replaceChildren();
     renderOutcome(turn,output);
-    changed();
+    changed(thread);
   }
   function renderOutcome(turn,output){
     const value=turn.outcome;
@@ -244,12 +289,12 @@ export function mountWorkspace(form,signal,changed,{detached=false}={}) {
       output.append(link);
     }
   }
-  async function dispatch(call,text,turn,output,requestModel) {
-    const stamp=version,session=live,current=thread;
+  async function dispatch(current,call,text,turn,output,requestModel) {
+    const state=scope(current),stamp=state.version,session=live;
     const life=new AbortController();
     const check=()=>{
       session.guard();
-      if(stamp!==version || current!==thread || life.signal.aborted)throw aborted();
+      if(stamp!==state.version || session!==live || life.signal.aborted)throw aborted();
     };
     const executor={
       ...session,guard:check,
@@ -260,9 +305,9 @@ export function mountWorkspace(form,signal,changed,{detached=false}={}) {
     const progress=message=>{check();progressNode.textContent=message;};
     const choose=async(kind,name)=>{
       const named=name && normal(text).includes(normal(name))?name:null;
-      const r=await resolve(kind,named,Boolean(name && !named));
+      const r=await resolve(kind,named,Boolean(name && !named),state,life,output);
       check();
-      setTarget(r);
+      setTarget(r,state);
       return r;
     };
     const env={session:executor,workspace,thread:current,choose,progress,
@@ -286,8 +331,8 @@ export function mountWorkspace(form,signal,changed,{detached=false}={}) {
       life.abort();
       output.replaceChildren(node('p','Черновик закрыт.'));
     };
-    pending=clear;
-    lock(true);
+    state.pending=clear;
+    lock(true,state);
     try{
       await executor.check();
       let prepared;
@@ -299,8 +344,8 @@ export function mountWorkspace(form,signal,changed,{detached=false}={}) {
       }
       check();
       if(!prepared?.apply && !prepared?.prepare){
-        pending=null;
-        record(prepared,turn,output);
+        state.pending=null;
+        record(state,prepared,turn,output);
         return;
       }
       const pane=node('div','','home-agent-preview');
@@ -313,10 +358,10 @@ export function mountWorkspace(form,signal,changed,{detached=false}={}) {
       for(const child of [prepared.detail,prepared.preview])if(child?.nodeType===1)pane.append(child);
       pane.append(summary,error,actions);
       output.replaceChildren(pane);
-      const dismiss=()=>{if(pending!==clear || busy)return;cancel();};
+      const dismiss=()=>{if(state.pending!==clear || state.busy)return;cancel(state);};
       const prepare=async()=>{
-        if(busy || pending!==clear)return;
-        lock(true);
+        if(state.busy || state.pending!==clear)return;
+        lock(true,state);
         error.textContent='';
         try{
           await executor.check();
@@ -327,25 +372,25 @@ export function mountWorkspace(form,signal,changed,{detached=false}={}) {
           error.textContent='';
           review();
         }catch(e){if(e.name!=='AbortError')error.textContent=e.message;}
-        finally{lock(false);}
+        finally{lock(false,state);}
       };
       const apply=async()=>{
-        if(busy || pending!==clear)return;
-        lock(true);
+        if(state.busy || state.pending!==clear)return;
+        lock(true,state);
         actions.replaceChildren();
         error.textContent='Сохраняю…';
         try{
           await executor.check();
           const result=await prepared.apply();
           check();
-          pending=null;
-          record(result,turn,output);
+          state.pending=null;
+          record(state,result,turn,output);
         }catch(e){
           if(e.name==='AbortError')return;
           error.textContent=e.message;
           if(e.replacement){prepared=e.replacement;review();}
-          else {pending=null;summary.textContent='Проверьте состояние в соответствующем разделе Mathh.';}
-        }finally{lock(false);}
+          else {state.pending=null;summary.textContent='Проверьте состояние в соответствующем разделе Mathh.';}
+        }finally{lock(false,state);}
       };
       function review(){
         const description=prepared.summary || (typeof prepared.preview==='string'?prepared.preview:'');
@@ -358,40 +403,47 @@ export function mountWorkspace(form,signal,changed,{detached=false}={}) {
       }
       review();
     }catch(error){
-      if(pending===clear){
-        pending=null;
+      if(state.pending===clear){
+        state.pending=null;
         output.replaceChildren(node('p',error.name==='AbortError'?'Черновик закрыт.':error.message));
       }
-    }finally{lock(false);}
+    }finally{lock(false,state);}
   }
 
   return {cancel,blocked,dispatch,renderOutcome,
-    target:()=>target,
-    setInitialTarget(value){initial=value;setTarget(value);},
-    setStreaming(active){streaming=active;render();},
+    picking:()=>manual,
+    status(item){
+      const state=scopes.get(item);
+      return state?.waiting?'Выбрать':state?.busy?'Работает':state?.pending?'Проверить':'';
+    },
+    target:()=>active.target,
+    setInitialTarget(value){setTarget(value);},
+    setStreaming(value){streaming=value;render();},
     setSession(session){
       if(live===session)return;
-      cancel();resetFrame();
+      cancelAll();
       live=session;
-      mode.value=window.MathhThemeProfile?.aiWindow()?.chatMode==='chat'?'chat':'agent';
+      active.mode=mode.value=window.MathhThemeProfile?.aiWindow()?.chatMode==='chat'?'chat':'agent';
       render();
     },
     setThread(item){
-      if(item===thread)return;
-      cancel();toggleEditor(false);
-      thread=item;
-      setTarget(item?.target || (!item?null:initial));
-      if(item)initial=null;
+      if(item===active.thread)return;
+      toggleEditor(false);
+      status.textContent='';
+      if(!item)scopes.delete(null);
+      active=scope(item);
+      mode.value=active.mode;
+      render();
     },
     active:()=>live?.info.authorCards===true && mode.value==='agent',
-    async request(){
-      initial=null;
+    async request(thread){
+      const {target}=scope(thread);
       let context={board:target?.kind==='board'?target:null};
       if(target?.kind==='board' && client)context=(await client).context(thread.id,target);
       return {context,active:context.intent,workspace:workspaceTools(thread,target)};
     },
     newThread(item){
-      initial=target;
+      item.target=active.target;
       this.setThread(item);
     }
   };
