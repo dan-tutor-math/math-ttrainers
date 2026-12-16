@@ -13,6 +13,47 @@ from test_prompt_cabinet_links import seed
 from test_prompt_lesson_reports import QuietHandler
 
 
+def check_first_paint(browser, base, width, fail=False):
+    meeting = "https://meet.example.org/first"
+    data = seed()
+    data["teacher_settings"] = [{"owner": TEACHER["id"], "updated_at": "1", "settings": {
+        "sessionBind": "tab", "studentCallLinks": {VANYA: meeting},
+    }}]
+    STATE["db"] = json.dumps(data)
+    with new_context(browser, bar_open=True) as ctx:
+        page = ctx.new_page()
+        page.set_viewport_size({"width": width, "height": 800})
+        page.goto(f"{base}/cabinet.html#/students/{VANYA}")
+        page.evaluate("""fail => {
+            const calls = CabinetCloud.getSettings.bind(CabinetCloud);
+            const gate = new Promise(resolve => { window.releaseCallSettings = resolve; });
+            CabinetCloud.getSettings = async owner => {
+                window.waitingForCallSettings = true;
+                await gate;
+                if (fail) {
+                    CabinetCloud.getSettings = calls;
+                    throw new Error('Временно нет связи');
+                }
+                return calls(owner);
+            };
+        }""", fail)
+        page.locator("#cSession").click()
+        page.wait_for_function("window.waitingForCallSettings")
+        bar = page.locator("#smBar")
+        end = bar.locator("[data-sm=end]")
+        expect(end).to_be_hidden()
+        page.evaluate("window.releaseCallSettings()")
+        expect(end).to_be_visible()
+        if fail:
+            retry = bar.get_by_role("button", name="Повторить загрузку звонка")
+            expect(retry).to_be_visible()
+            retry.click()
+            expect(bar.get_by_role("link", name="Позвонить")).to_have_attribute("href", meeting)
+        else:
+            assert end.evaluate("(end, href) => end.closest('#smBar').querySelector('.sm-call')?.href === href", meeting)
+            expect(bar.get_by_role("link", name="Позвонить")).to_be_in_viewport(ratio=1)
+
+
 def check(browser, base, width):
     meeting = "https://meet.example.org/first?room=123#lesson"
     replacement = "https://meet.example.org/next"
@@ -87,6 +128,9 @@ if __name__ == "__main__":
         Thread(target=server.serve_forever, daemon=True).start()
         for engine, width in [(pw.chromium, 1280), (pw.webkit, 390)]:
             with engine.launch() as browser:
-                check(browser, f"http://127.0.0.1:{server.server_port}", width)
-                print(f"{engine.name}, {width} px — переход, смена ученика и обновление ссылки проверены")
+                base = f"http://127.0.0.1:{server.server_port}"
+                check_first_paint(browser, base, width)
+                check_first_paint(browser, base, width, fail=True)
+                check(browser, base, width)
+                print(f"{engine.name}, {width} px — первый показ, повтор загрузки, переход и обновление ссылки проверены")
     print("Готово")

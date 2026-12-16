@@ -158,7 +158,12 @@ FAKE_SB_JS = r"""
     const listeners = [];
     const auth = {
       async getSession(){ return { data: { session: sess() }, error: null }; },
-      onAuthStateChange(cb){ listeners.push(cb); return { data: { subscription: { unsubscribe(){} } } }; },
+      async getUser(){ return { data: { user: sess()?.user || null }, error: null }; },
+      onAuthStateChange(cb){
+        listeners.push(cb);
+        setTimeout(() => cb('INITIAL_SESSION', sess()), 0);
+        return { data: { subscription: { unsubscribe(){} } } };
+      },
       async signInWithPassword({ email, password }){
         const u = USERS.find(x => x.email === email && x.password === password);
         if (!u) return { data: {}, error: { message: 'Invalid login credentials' } };

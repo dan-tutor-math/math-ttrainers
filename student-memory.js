@@ -1262,17 +1262,19 @@
     }
     if (authed !== was) renderBar();
   }
+  let initialAuth;
   function watchAuth(){
     const c = client();
-    if (!c || watchedClient === c) return;
+    if (!c || watchedClient === c) return initialAuth;
     watchedClient = c;
-    checkAuth();
+    initialAuth = checkAuth().finally(() => { initialAuth = null; });
     try { c.auth.onAuthStateChange(() => { checkAuth(); scheduleFlush(0); }); } catch (e) {}
+    return initialAuth;
   }
-  let callSetup;
+  let callSetup, callWait, callSetupFailed = false;
   function ensureCallControl(){
-    if (window.CabinetStudentCall || callSetup) return;
-    callSetup = (async () => {
+    if (window.CabinetStudentCall || callSetupFailed) return null;
+    if (!callSetup) callSetup = (async () => {
       // Автономным тренажёрам подключение к кабинету нужно только при открытой панели урока.
       if (!client()) {
         if (!window.SUPABASE_CONFIG) await loadScript('supabase-config.js');
@@ -1281,8 +1283,8 @@
       if (!window.CabinetCloud) await loadScript('cabinet-cloud.js');
       await loadScript('cabinet-student-call.js');
       window.CabinetStudentCall.setOwner(authOwner);
-      watchAuth();
-    })().catch(() => { callSetup = null; });
+    })().catch(() => { callSetupFailed = true; });
+    return callSetup;
   }
   let bar = null, barSig = null, menuOpen = false;
   // свёрнута ли плашка в точку — выбор преподавателя, общий для всех страниц:
@@ -1434,6 +1436,25 @@
     const addTasks = report?.reportId && ctxB;
     if (sig) sig += '|' + (mini ? 'm' : '') + '|' + (report?.owner || '') + '|' + (addTasks ? 'tasks' : '');
     if (sig === barSig) return;
+    const owner = s ? readSessionRaw()?.reportOwner || '' : '';
+    if (s && !mini){
+      // Ссылка меняет размеры панели, поэтому узнаём о ней до первого показа кнопок.
+      const pending = ensureCallControl() || watchAuth() || window.CabinetStudentCall?.prepareSession(owner);
+      if (pending){
+        if (bar) { bar.remove(); bar = null; }
+        barSig = null;
+        if (pending !== callWait){
+          callWait = pending;
+          const ready = () => {
+            if (callWait !== pending) return;
+            callWait = null;
+            renderBar();
+          };
+          pending.then(ready, ready);
+        }
+        return;
+      }
+    }
     barSig = sig; menuOpen = false;
     if (!sig){ if (bar) { bar.remove(); bar = null; } return; }
     css();
@@ -1448,7 +1469,6 @@
       bar.innerHTML = '<button type="button" class="sm-pip" data-sm="expand" title="' + esc(t) + '" aria-label="' + esc(t) + '">' +
         (s ? '<i class="' + (s.paused ? '' : 'on') + '"></i>' : '') + '</button>';
     } else if (s){
-      const owner = readSessionRaw()?.reportOwner || '';
       bar.innerHTML = '<span class="sm-student"><span class="sm-name">Сессия: <b>' + esc(members.length>1 ? members.map(m=>m.name).join(', ') : s.name || 'ученик') + '</b>' + (s.paused ? ' · на паузе' : '') + '</span>' +
         '<cab-student-call data-session data-sid="' + esc(s.id) + '" data-owner="' + esc(owner) + '"></cab-student-call></span>' +
         '<button type="button" data-sm="group" aria-label="Добавить ученика" title="Ученики и постоянная ссылка">+ Ученик</button>' +
@@ -1458,7 +1478,6 @@
           (addTasks ? '<button type="button" class="sm-add-tasks" data-sm="add-tasks" title="Добавить задания с доски" aria-label="Добавить задания с доски">+</button>' : '') +
           '</span>' : '') +
         '<span class="sm-dot">·</span><button type="button" data-sm="end">закончить</button>' + HIDE;
-      ensureCallControl();
     } else {
       bar.innerHTML = bound
         ? '<button type="button" data-sm="start" data-id="' + esc(bound.id) + '" data-name="' + esc(bound.name) + '">Начать сессию: <b>' + esc(bound.name) + '</b></button>' +

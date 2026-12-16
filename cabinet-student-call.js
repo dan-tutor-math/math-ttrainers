@@ -21,20 +21,23 @@
   function paintAll(){
     document.querySelectorAll('cab-student-call').forEach(button => button.paint());
   }
-  async function load(){
-    if (!owner || pending) return;
-    const request = pending = {};
-    try {
-      const settings = await CabinetCloud.getSettings(owner);
+  function load(){
+    if (!owner || pending) return pending;
+    const request = CabinetCloud.getSettings(owner).then(settings => {
       if (request !== pending) return;
       calls = settings?.studentCallLinks || {};
       failed = false;
-    } catch {
-      if (request !== pending) return;
-      failed = true;
-    } finally {
+    }, () => {
+      if (request === pending) failed = true;
+    }).finally(() => {
       if (request === pending) { pending = null; paintAll(); }
-    }
+    });
+    pending = request;
+    return pending;
+  }
+  function prepareSession(sessionOwner){
+    if (!owner || (sessionOwner && sessionOwner !== owner) || calls || failed) return null;
+    return load();
   }
   function setOwner(id){
     if (owner === (id || null)) return;
@@ -165,5 +168,5 @@
     try { if (JSON.parse(e.newValue)?.[0] === owner) { calls = pending = null; failed = false; paintAll(); } } catch {}
   });
   customElements.define('cab-student-call', CallButton);
-  window.CabinetStudentCall = { setOwner };
+  window.CabinetStudentCall = { setOwner, prepareSession };
 })();
