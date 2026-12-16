@@ -30,21 +30,22 @@ export async function openGigaSession({endpoint,user,key,signal,accessToken,guar
       await check();
       requestSignal?.throwIfAborted();
     },
-    async post(action,{messages,tools}={},requestSignal){
+    async post(action,{messages,tools,multiple}={},requestSignal){
       guard();
       if(action==='check')return info;
       if(action!=='stream')throw Error('Эта команда недоступна для GigaChat.');
       const token=await accessToken();
       guard();
       const response=await fetch(endpoint,{method:'POST',redirect:'error',credentials:'omit',
-        headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},
-        body:JSON.stringify({messages,...(agent && tools?.length && {tools})}),
+        headers:{Authorization:'Bearer '+token,'Content-Type':'application/json',Accept:'application/x-ndjson'},
+        body:JSON.stringify({messages,...(agent && tools?.length && {tools,multiple:!!multiple})}),
         signal:requestSignal?AbortSignal.any([signal,requestSignal]):signal});
       guard();
       if(!response.ok){
         const detail=await response.json().catch(()=>null);
         throw Error(detail?.error || 'GigaChat временно недоступен.');
       }
+      if(response.headers.get('Content-Type')?.startsWith('application/x-ndjson'))return response;
       const {answer,call}=await response.json();
       guard();
       if(call && (!agent || !tools?.some(tool=>tool.name===call.name) || typeof call.arguments!=='string'))

@@ -40,10 +40,45 @@ const fetcher=async(url,request)=>{
     return Response.json({choices:[{message:{content:'Ответ облачной модели'}}]});
   }
   assert.equal(data.tool_choice,'auto');
-  assert.equal(data.parallel_tool_calls,false);
   assert(data.tools.every(tool=>tool.type==='function' && tool.function.parameters.type==='object'));
+  const tool=(name,args)=>({name,arguments:JSON.stringify(args)});
   const invoke=(name,args)=>Response.json({choices:[{message:{content:null,
-    tool_calls:[{id:'tool-test',type:'function',function:{name,arguments:JSON.stringify(args)}}]}}]});
+    tool_calls:[{type:'function',function:tool(name,args)}]}}]});
+  const note=title=>tool('clarify',{kind:'notes_new',title,text:'Пример и решение.'});
+  const event=(delta,finish_reason=null)=>'data: '+JSON.stringify({choices:[{delta,finish_reason}]})+'\n\n';
+  const sse=body=>new Response(body,{headers:{'Content-Type':'text/event-stream'}});
+  if(text==='Проверка дедлайна'){
+    const encoder=new TextEncoder();
+    return sse(new ReadableStream({
+      start(controller){
+        controller.enqueue(encoder.encode(event({content:'Начало ответа'})));
+        request.signal.addEventListener('abort',()=>controller.error(request.signal.reason),{once:true});
+      }
+    }));
+  }
+  if(text.startsWith('Два конспекта ') || text==='Карточка и конспект для двух действий'){
+    assert.equal(data.parallel_tool_calls,true);
+    assert.equal(data.stream,true);
+    const title=text.slice('Два конспекта '.length);
+    const calls=text.startsWith('Два конспекта ')
+      ?[note(title+' первый'),title==='Некорректный'?{name:'clarify',arguments:'{}'}:note(title+' второй')]
+      :[tool('author_cards',{items:[{prompt:'На столе 6 стопок по 4 книги. Сколько книг на столе?',answer:'24'}]}),
+        note('Ключ к карточке')];
+    const head=calls.map(({name,arguments:args},index)=>({index,function:{name,arguments:args.slice(0,11)}}));
+    const tail=calls.map(({arguments:args},index)=>({index,function:{arguments:args.slice(11)}}));
+    const encoder=new TextEncoder();
+    return sse(new ReadableStream({
+      async start(controller){
+        await new Promise(resolve=>setTimeout(resolve,300));
+        controller.enqueue(encoder.encode(event({content:'Сначала подготовлю конспекты.'})));
+        await new Promise(resolve=>setTimeout(resolve,600));
+        const fragments=event({tool_calls:head})+event({tool_calls:tail})+event({},'tool_calls')+'data: [DONE]\n\n';
+        controller.enqueue(encoder.encode(fragments.slice(0,90)));
+        controller.enqueue(encoder.encode(fragments.slice(90)));
+        controller.close();
+      }
+    }));
+  }
   if(data.tools.length===1 && data.tools[0].function.name==='review_author_cards'){
     return invoke('review_author_cards',{items:JSON.parse(text).map(()=>({answer:'24'}))});
   }
@@ -60,9 +95,18 @@ const fetcher=async(url,request)=>{
   assert(text.startsWith('Сохрани конспект '),text);
   return invoke('clarify',{kind:'notes_new',title:text.slice('Сохрани конспект '.length),text:'Пример и решение.'});
 };
-const server=createGateway({authUrl:'https://test.supabase.co/auth/v1/user',publicKey:'public-test',
-  providerKey:'provider-test',origins:['http://127.0.0.1:19813'],fetcher});
-server.listen(0,'127.0.0.1',()=>console.log(server.address().port));
+const config={authUrl:'https://test.supabase.co/auth/v1/user',publicKey:'public-test',
+  providerKey:'provider-test',origins:['http://127.0.0.1:19813'],fetcher,
+  log:entry=>{
+    assert.deepEqual(Object.keys(entry).sort(),['code','elapsedMs','event','firstOutputMs','id','phase','providerStatus']);
+    if(entry.code==='timeout')assert(entry.elapsedMs>=100 && entry.firstOutputMs<entry.elapsedMs);
+  }};
+const listen=async options=>{
+  const server=createGateway({...config,...options});
+  await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
+  return server.address().port;
+};
+console.log(await listen({}),await listen({timeoutMs:150}));
 """
 
 INIT = """(() => {
@@ -100,7 +144,7 @@ INIT = """(() => {
 })()"""
 
 
-def check_gateway(endpoint):
+def check_gateway(endpoint, short_endpoint):
     headers={'Origin':URL[:-1],'Authorization':f'Bearer {FAKE_TOKEN}','Content-Type':'application/json'}
     template={'messages':[{'role':'system','content':'Тест инструментов Mathh.'},
                           {'role':'user','content':'Неизвестный ответ'}]}
@@ -113,6 +157,15 @@ def check_gateway(endpoint):
             assert error.code==status,error.read()
         else:
             raise AssertionError('Шлюз принял неподдерживаемый инструмент')
+
+    tool={'name':'clarify','description':'Тест','parameters':{'type':'object','properties':{},'required':[]}}
+    messages=[template['messages'][0],{'role':'user','content':'Проверка дедлайна'}]
+    request=Request(short_endpoint,headers={**headers,'Accept':'application/x-ndjson'},
+                    data=json.dumps(dict(messages=messages,tools=[tool])).encode())
+    with urlopen(request,timeout=10) as response:
+        events=[json.loads(line) for line in response if line.strip()]
+    assert events[:3]==[{'stage':'waiting'},{'stage':'generating'},{'text':'Начало ответа'}],events
+    assert 'не завершил ответ' in events[-1]['error'] and events[-1]['requestId'],events
 
 
 def qwen(data):
@@ -180,6 +233,33 @@ def run(browser, endpoint):
         page.get_by_role('combobox',name='Режим',exact=True).select_option('agent')
         expect(page.get_by_role('combobox',name=LABEL)).to_be_visible()
 
+    def batch(page,title,embedded=False,stop_second=False):
+        choose(page,'ask' if stop_second else 'review')
+        prompt=page.locator('#mai-prompt' if embedded else '#question')
+        prompt.fill('Два конспекта '+title)
+        prompt.press('Enter')
+        status=page.locator('#mai-status' if embedded else '#dialogLog .answer .typing')
+        expect(status).to_have_text('Получаю ответ GigaChat…')
+        parent=page.locator('.mai-platform' if embedded else '.home-agent-result').last
+        if stop_second:
+            approve=parent.get_by_role('button',name='Подтвердить',exact=True)
+            expect(approve).to_be_visible()
+            expect(parent).to_contain_text(title+' первый')
+            assert not page.evaluate(
+                'async title=>(await NotesStore.listSessions()).some(n=>n.name.startsWith(title))',title)
+            approve.click()
+            expect(parent).to_contain_text('Действие 2 из 2')
+            expect(parent).to_contain_text(title+' второй')
+            parent.get_by_role('button',name='Отмена',exact=True).click()
+            expect(parent).to_contain_text('Остановлено. Выполнено 1 из 2.')
+        else:
+            expect(parent).to_contain_text('Выполнено 2 из 2.')
+            result=parent.inner_text()
+            assert result.index(title+' первый')<result.index(title+' второй'),result
+        count=page.evaluate(
+            'async title=>(await NotesStore.listSessions()).filter(n=>n.name.startsWith(title)).length',title)
+        assert count==(1 if stop_second else 2),count
+
     try:
         home.click('#returnAI')
         home.click('#aiModel')
@@ -190,6 +270,16 @@ def run(browser, endpoint):
         expect(home.get_by_role('combobox',name='Режим работы ИИ')).to_have_value('agent')
         for mode in ('ask','review','full'):
             verify_note(home,'Главная '+mode,mode)
+        viewport=home.viewport_size
+        home.set_viewport_size(dict(width=390,height=844))
+        home.evaluate("document.documentElement.dataset.theme='dark'")
+        batch(home,'Подтверждение на главной',stop_second=True)
+        home.set_viewport_size(viewport)
+        home.evaluate("document.documentElement.dataset.theme='light'")
+        home.fill('#question','Два конспекта Некорректный')
+        home.press('#question','Enter')
+        expect(home.get_by_text('Не удалось проверить состав поручения. Изменений нет.').first).to_be_visible()
+        assert not home.evaluate("async ()=>(await NotesStore.listSessions()).some(n=>n.name.startsWith('Некорректный'))")
 
         board=track(ctx.new_page())
         board.goto(URL+'boards.html')
@@ -201,12 +291,20 @@ def run(browser, endpoint):
         open_popup(board,'GigaChat 4')
         for mode in ('ask','review','full'):
             verify_note(board,'Доска '+mode,mode,True)
+        batch(board,'Последовательность на доске',embedded=True)
 
         choose(board,'review')
         board.fill('#mai-prompt','Добавь карточку на эту доску')
         board.press('#mai-prompt','Enter')
         expect(board.locator('.mai-outcome').last).to_contain_text('Добавлено на доску',timeout=20000)
         assert board.evaluate('getCurrentBoard().objects.length') >= 2
+
+        board.fill('#mai-prompt','Карточка и конспект для двух действий')
+        board.press('#mai-prompt','Enter')
+        mixed=board.locator('.mai-platform').last
+        expect(mixed).to_contain_text('Выполнено 2 из 2.',timeout=25000)
+        expect(mixed).to_contain_text('Добавлено на доску')
+        expect(mixed).to_contain_text('Сохранён конспект «Ключ к карточке»')
 
         board.evaluate("""() => {
           CabinetCloud.listStudents=async()=>[{id:'test-student', name:'Лена', dur_min:60}];
@@ -262,8 +360,9 @@ if __name__=='__main__':
     with subprocess.Popen(['node','--input-type=module','-e',FAKE_PROVIDER],
                           cwd=ROOT,stdout=subprocess.PIPE,text=True) as gateway:
         try:
-            endpoint='http://127.0.0.1:'+str(int(gateway.stdout.readline()))+'/v1/chat'
-            check_gateway(endpoint)
+            port,short_port=map(int,gateway.stdout.readline().split())
+            endpoint=f'http://127.0.0.1:{port}/v1/chat'
+            check_gateway(endpoint,f'http://127.0.0.1:{short_port}/v1/chat')
             with tempfile.TemporaryDirectory() as tmp, http.server.ThreadingHTTPServer(('127.0.0.1',0),bridge.Handler) as server,sync_playwright() as pw:
                 bridge.PORT=server.server_port
                 bridge.ORIGIN=bridge.SITE=URL[:-1]

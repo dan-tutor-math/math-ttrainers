@@ -243,7 +243,7 @@ export async function offer(ticket){
     }
     if(homePage && !mountHome){
       try{
-        ({mountHome}=await import('./home.js?v=63'));
+        ({mountHome}=await import('./home.js?v=64'));
         if (detached) {
           const links=await import('./detached-link.js');
           joinInvite=links.joinInvite;
@@ -287,7 +287,7 @@ export async function offer(ticket){
       !window.MathhCatalog && script('subjects-catalog.js'),
       !window.MathhBg && script('bg-style.js')
     ]);
-    const {mount}=await import('./chat.js?v=63');
+    const {mount}=await import('./chat.js?v=64');
     await session.check();
     if(boards){
       const {setup}=await import('./partner.js');

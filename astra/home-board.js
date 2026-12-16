@@ -119,7 +119,7 @@ window.MathhHomeBoard = Object.freeze({
         const args=call.args.blocks?{...call.args,board:r.name}:call.args;
         const p=await worksheet(task,context,args,context.intent,text,progress,r);
         context.intent=p.draft;
-        if(p.draft.question)return {message:p.draft.question};
+        if(p.draft.question)return {message:p.draft.question,needsInput:true};
         prepared=p.prepared;
         detail=preview(p.draft);
       }else{

@@ -86,7 +86,7 @@ export function mountWorkspace(form,signal,changed,{detached=false}={}) {
   }
   let active=scope(null);
   const render=()=>{
-    const {target,busy}=active;
+    const {target,busy,batch}=active;
     toolbar.hidden=live?.info.authorCards!==true;
     material.hidden=approvalControl.hidden=mode.value==='chat';
     const name=target?.name||'Выбрать доску';
@@ -94,7 +94,7 @@ export function mountWorkspace(form,signal,changed,{detached=false}={}) {
     material.setAttribute('aria-label',name);
     material.title=target?name:'Выбрать личную доску или презентацию';
     open.hidden=mode.value==='chat'||!target;
-    open.disabled=material.disabled=mode.disabled=busy || streaming;
+    open.disabled=material.disabled=mode.disabled=busy || batch || streaming;
   };
   const cancel=(state=active)=>{
     state.version++;
@@ -107,7 +107,7 @@ export function mountWorkspace(form,signal,changed,{detached=false}={}) {
     changed(state.thread);
   };
   const cancelAll=()=>{
-    for(const state of scopes.values())if(state.pending || state===active)cancel(state);
+    for(const state of scopes.values())if(state.pending || state.batch || state===active)cancel(state);
     resetFrame();
   };
   const blocked=()=>active.busy;
@@ -344,6 +344,11 @@ export function mountWorkspace(form,signal,changed,{detached=false}={}) {
     changed(thread);
   }
   function renderOutcome(turn,output){
+    if(turn.batch){
+      for (const outcome of turn.batch.outcomes) renderOutcome({outcome},output);
+      if(turn.batch.status)output.append(node('p',turn.batch.status));
+      return;
+    }
     const value=turn.outcome;
     if(!value)return;
     if(value.message)output.append(node('p',value.message));
@@ -363,7 +368,7 @@ export function mountWorkspace(form,signal,changed,{detached=false}={}) {
       output.append(link);
     }
   }
-  async function dispatch(current,call,text,turn,output,requestModel,checkScope=()=>{}) {
+  async function dispatch(current,call,text,turn,output,requestModel,checkScope=()=>{},settled=()=>{}) {
     const state=scope(current),stamp=state.version,session=live;
     const life=new AbortController();
     const check=()=>{
@@ -405,6 +410,7 @@ export function mountWorkspace(form,signal,changed,{detached=false}={}) {
     const clear=()=>{
       life.abort();
       output.replaceChildren(node('p','Черновик закрыт.'));
+      settled('cancelled');
     };
     state.pending=clear;
     lock(true,state);
@@ -421,6 +427,7 @@ export function mountWorkspace(form,signal,changed,{detached=false}={}) {
       if(!prepared?.apply && !prepared?.prepare){
         state.pending=null;
         record(state,prepared,turn,output);
+        settled(prepared?.needsInput?'question':'done',prepared?.message);
         return;
       }
       const pane=node('div','','home-agent-preview');
@@ -467,11 +474,20 @@ export function mountWorkspace(form,signal,changed,{detached=false}={}) {
           turn.applied=true;
           state.pending=null;
           record(state,result,turn,output);
+          settled('done');
         }catch(e){
-          if(e.name==='AbortError')return;
+          if(e.name==='AbortError'){
+            if(state.pending===clear)state.pending=null;
+            settled('cancelled');
+            return;
+          }
           error.textContent=e.message;
           if(e.replacement){prepared=e.replacement;review();}
-          else {state.pending=null;summary.textContent='Проверьте состояние в соответствующем разделе Mathh.';}
+          else {
+            state.pending=null;
+            summary.textContent='Проверьте состояние в соответствующем разделе Mathh.';
+            settled('failed',e.message);
+          }
         }finally{lock(false,state);}
       };
       const skip=button('Пропустить сверку',()=>prepare(true));
@@ -502,15 +518,60 @@ export function mountWorkspace(form,signal,changed,{detached=false}={}) {
       if(state.pending===clear){
         state.pending=null;
         output.replaceChildren(node('p',error.name==='AbortError'?'Черновик закрыт.':error.message));
+        settled(error.name==='AbortError'?'cancelled':'failed',error.message);
       }
     }finally{lock(false,state);}
   }
 
-  return {cancel,blocked,dispatch,renderOutcome,approval:()=>approvalLevel(live),
+  async function dispatchBatch(current,calls,text,turn,output,requestModel,checkScope=()=>{}) {
+    const state=scope(current),stamp=state.version;
+    const total=calls.length;
+    const batch=turn.batch={outcomes:[],status:'',total,completed:0};
+    const summary=node('p','');
+    summary.setAttribute('role','status');
+    output.append(summary);
+    state.batch=true;
+    changed(current);
+    try {
+      for (const [index,call] of calls.entries()) {
+        const label=`Действие ${index+1} из ${total}`;
+        summary.textContent=batch.status=`${label}. Выполнено ${index} из ${total}.`;
+        if(state.version!==stamp)throw aborted();
+        checkScope();
+        const container=node('div','');
+        output.append(container);
+        // Свой предпросмотр и квитанция на каждую команду. Следующая ждёт подтверждения предыдущей.
+        const step={approval:turn.approval};
+        const {status,message}=await new Promise(resolve=>{
+          dispatch(current,call,text,step,container,requestModel,checkScope,(status,message)=>resolve({status,message}))
+            .catch(error=>resolve({status:'failed',message:error.message}));
+        });
+        if(status!=='done'){
+          if(status==='question')summary.textContent=batch.status=`Выполнено ${index} из ${total}. Нужно уточнение.`;
+          else if(status==='cancelled')summary.textContent=batch.status=`Остановлено. Выполнено ${index} из ${total}.`;
+          else summary.textContent=batch.status=`Выполнено ${index} из ${total}. ${label}: ${message}`;
+          if(status==='question' && message)batch.outcomes.push({message});
+          return;
+        }
+        batch.completed++;
+        if(step.outcome)batch.outcomes.push(step.outcome);
+        if(step.applied)turn.applied=true;
+      }
+      summary.textContent=batch.status=`Выполнено ${total} из ${total}.`;
+    }catch{
+      summary.textContent=batch.status=`Остановлено. Выполнено ${batch.completed} из ${total}.`;
+    }finally{
+      state.batch=false;
+      if(state===active)render();
+      changed(current);
+    }
+  }
+
+  return {cancel,blocked,dispatch,dispatchBatch,renderOutcome,approval:()=>approvalLevel(live),
     picking:()=>manual,
     status(item){
       const state=scopes.get(item);
-      return state?.waiting?'Выбрать':state?.busy?'Работает':state?.pending?'Проверить':'';
+      return state?.waiting?'Выбрать':state?.busy?'Работает':state?.pending?'Проверить':state?.batch?'Работает':'';
     },
     target:()=>active.target,
     tools:thread=>workspaceTools(thread,scope(thread).target),

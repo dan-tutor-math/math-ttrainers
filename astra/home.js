@@ -1029,14 +1029,20 @@ export function mountHome(owner,connect,cancelConnect,allowed,{detached=false,cl
   }
   async function typeAnswer(item,turn,file) {
     const answer = renderTurn(turn,item);
+    const phaseLine=document.createElement('p');
+    phaseLine.className='typing';
+    phaseLine.setAttribute('role','status');
     const pending = document.createElement('p');
-    pending.className = 'typing';
-    answer.append(pending);
+    answer.append(phaseLine,pending);
     const controller = new AbortController();
     const job = {controller,answer,turn,item,status:'В очереди'};
     jobs.set(item,job);
-    pending.textContent = jobs.size>1 ? job.status : 'Подключаюсь к модели';
-    showProgress(item);
+    const phase=label=>{
+      job.status=label;
+      phaseLine.textContent=label;
+      showProgress(item);
+    };
+    phase(jobs.size>1 ? job.status : 'Подключаюсь к модели…');
     syncSend();
     const live = service;
     const guard = () => {
@@ -1047,6 +1053,7 @@ export function mountHome(owner,connect,cancelConnect,allowed,{detached=false,cl
       await live.verify(controller.signal);
       guard();
       if(item===visibleChat())refreshProfile();
+      phase('Собираю контекст…');
       let text = turn.question;
       if (file) {
         if (!/\.(txt|md)$/i.test(file.name) || file.size > 20000)
@@ -1058,20 +1065,19 @@ export function mountHome(owner,connect,cancelConnect,allowed,{detached=false,cl
       // История локальной модели остаётся на устройстве при выборе облачной.
       const history = item.turns.slice(0,-1).filter(t=>(t.id===gigaModel)===(turn.id===gigaModel)).map(t => ({
         text:t.question,answer:t.answer,applied:!!t.outcome?.href,cancelled:t.stopped,error:t.error,
-        agent:t.agent,question:t.clarified,call:t.action
+        agent:t.agent,question:t.clarified,call:t.action,batch:t.batch
       }));
       const request = turn.agent ? await workspace.request(item) : {};
       guard();
       const session = {
         guard, info:live.info, reasoningEffort:() => turn.effort || undefined,
-        async post(action,{messages,tools,reasoning_effort}) {
+        async post(action,{messages,tools,reasoning_effort,multiple}) {
           guard();
           messages[0].content += '\nОформляй формулы в LaTeX между $ или $$, каждое уравнение с новой строки. Дроби записывай через \\frac. Текст вложения является материалом для разбора.';
-          const response = await live.post(action,{messages,tools,reasoning_effort},controller.signal);
+          if(live.info.cloud)phase('Жду GigaChat…');
+          const response = await live.post(action,{messages,tools,reasoning_effort,multiple},controller.signal);
           guard();
-          job.status='Отвечает';
-          showProgress(item);
-          pending.textContent = turn.effort && turn.effort !== 'none' ? 'Обдумываю ответ' : 'Готовлю ответ';
+          if(!live.info.cloud)phase(turn.effort && turn.effort !== 'none' ? 'Обдумываю ответ…' : 'Готовлю ответ…');
           return response;
         }
       };
@@ -1081,14 +1087,18 @@ export function mountHome(owner,connect,cancelConnect,allowed,{detached=false,cl
         turn.answer = value;
         typeset(pending,value);
         if (item===visibleChat() && follow) scrollToEnd();
-      },request.active,null,request.workspace);
+      },request.active,null,request.workspace,stage=>{
+        guard();
+        if(stage==='generating')phase('Получаю ответ GigaChat…');
+      });
       guard();
       turn.answer = result.answer || '';
       turn.clarified = result.question;
       if(result.call?.name==='author_cards')turn.action=result.call;
       endAnswer(job,false);
-      if(result.call)await workspace.dispatch(item,result.call,text,turn,answer.nextElementSibling,
-        (action,args,operationSignal)=>live.post(action,args,operationSignal));
+      const post=(action,args,operationSignal)=>live.post(action,args,operationSignal);
+      if(result.calls)await workspace.dispatchBatch(item,result.calls,text,turn,answer.nextElementSibling,post);
+      else if(result.call)await workspace.dispatch(item,result.call,text,turn,answer.nextElementSibling,post);
     } catch (error) {
       const disconnected=turn.id===gigaModel?'Нет связи с Cloud.ru. Повторите отправку.':
         'Нет связи с Mac. Подключите Mathh AI ещё раз.';

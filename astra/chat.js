@@ -365,7 +365,7 @@ export function mount(session) {
     const user=node('div','mai-user'),assistant=node('div','mai-assistant');
     user.append(typeset(node('div','mai-body'),turn.text));
     assistant.append(node('div','mai-author',assistantName+' · '+model),typeset(node('div','mai-body'),turn.answer));
-    if(turn.outcome && hasPlatform){
+    if((turn.outcome || turn.batch) && hasPlatform){
       const output=node('div','mai-platform home-agent-result');
       platformAgent().renderOutcome(turn,output);
       assistant.append(output);
@@ -427,7 +427,7 @@ export function mount(session) {
       question:turn.text,answer:turn.answer || '',
       id:session.info.model,model:q('#mai-model-name').textContent,
       agent:turn.agent,error:turn.error,stopped:turn.cancelled,
-      outcome:turn.outcome||(turn.result?{message:turn.result}:undefined)
+      outcome:turn.outcome||(turn.result?{message:turn.result}:undefined),batch:turn.batch
     }));
     const current=screenId();
     session.openElsewhere(async ()=>{
@@ -536,7 +536,7 @@ export function mount(session) {
         try{const b=await attach(session);check();context.board=b;context.temporary=!canArchive();}
         catch{check();}
       }
-      status.textContent=model+' отвечает…';
+      status.textContent=session.info.cloud?'Собираю контекст…':model+' отвечает…';
       const usePlatform=agent && hasPlatform && (!workspace || !liveLesson());
       let platformThread,request;
       if(usePlatform){
@@ -562,12 +562,17 @@ export function mount(session) {
         turn.requests++;
         const here=pageInfo(!session.info.cloud);
         if(session.info.cloud)delete here.name;
+        if(session.info.cloud)status.textContent='Жду GigaChat…';
         result=await ask(session,request?.context||context,history,text,agent,write,
-          agent?previous:null,here,request?.workspace);
+          agent?previous:null,here,request?.workspace,stage=>{
+            check();
+            if(stage==='generating')status.textContent='Получаю ответ GigaChat…';
+          });
       }
       check();
-      Object.assign(turn,result);
-      if (!result.call) {
+      const {calls,...response}=result;
+      Object.assign(turn,response);
+      if (!result.call && !calls) {
         turn.total=elapsed();
         if(agent && turn.question && !pending){
           const stop=button('Отмена',cancel);
@@ -577,6 +582,22 @@ export function mount(session) {
       }
       dismiss();
       turn.action=elapsed();
+      if(calls){
+        const output=node('div','mai-platform home-agent-result');
+        box.append(output);
+        platformPending=platformThread;
+        pending=()=>{
+          platformPending=null;
+          platform.cancel();
+        };
+        const batch=platform.dispatchBatch(platformThread,calls,text,turn,output,
+          (action,args,signal)=>session.post(action,args,signal),check);
+        lock(false);end();
+        await batch;
+        turn.total=elapsed();
+        await record();
+        return;
+      }
       write('Готовлю предпросмотр…');
       if(usePlatform && (!workspace || result.call.name==='platform_action')){
         write('');

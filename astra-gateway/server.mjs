@@ -1,4 +1,5 @@
 import { createServer } from 'node:http';
+import { randomUUID } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -6,6 +7,8 @@ import { pathToFileURL } from 'node:url';
 const model = 'GigaChat/GigaChat-4-708B-A41';
 const provider = 'https://foundation-models.api.cloud.ru/v1/chat/completions';
 const maxBytes = 72 * 1024;
+const maxCalls = 6;
+const streamType = 'application/x-ndjson';
 const allowedRoles = new Set(['system', 'user', 'assistant']);
 const allowedTools = new Set([
   'clarify','new_board','type_sheets','exam_set','monomial_sheet','interactive_copy',
@@ -26,13 +29,13 @@ async function readRequest(request) {
     if (bytes > maxBytes) throw Error('Запрос слишком длинный.');
     chunks.push(chunk);
   }
-  const {messages,tools=[]} = JSON.parse(Buffer.concat(chunks).toString('utf8'));
+  const {messages,tools=[],multiple=false} = JSON.parse(Buffer.concat(chunks).toString('utf8'));
   if (!Array.isArray(messages) || messages.length < 2 || messages.length > 12 ||
       messages[0]?.role !== 'system' || messages.at(-1)?.role !== 'user' ||
       messages.some(({role,content}={}) => !allowedRoles.has(role) || typeof content !== 'string')) {
     throw Error('Ожидается текстовый диалог.');
   }
-  if (!Array.isArray(tools) || tools.length>allowedTools.size ||
+  if (typeof multiple!=='boolean' || !Array.isArray(tools) || tools.length>allowedTools.size ||
       new Set(tools.map(tool=>tool?.name)).size!==tools.length ||
       tools.some(tool=>!allowedTools.has(tool?.name) || typeof tool.description!=='string' ||
         tool.description.length>8000 || tool.parameters?.type!=='object' ||
@@ -40,12 +43,61 @@ async function readRequest(request) {
     throw Error('Инструменты Mathh не распознаны.');
   }
   return {
+    multiple,
     messages:messages.map(({role,content}) => ({role,content})),
     tools:tools.map(({name,description,parameters})=>({type:'function',function:{name,description,parameters}}))
   };
 }
 
-export function createGateway({authUrl,publicKey,providerKey,origins,ownerId,fetcher=fetch}) {
+function providerError(code,status,message) {
+  return Object.assign(new Error(message),{code,status});
+}
+
+async function readProviderStream(body,send) {
+  const decoder=new TextDecoder();
+  const calls=new Map();
+  let buffer='',answer='',finish,done=false,generating=false;
+  for await (const chunk of body) {
+    buffer+=decoder.decode(chunk,{stream:true});
+    const lines=buffer.split('\n');
+    buffer=lines.pop();
+    for (const line of lines) {
+      if (!line.startsWith('data:')) continue;
+      const value=line.slice(5).trim();
+      if (value==='[DONE]') {done=true;break;}
+      const event=JSON.parse(value);
+      if (event.error) throw providerError('provider_event',502,'Cloud.ru прервал генерацию.');
+      const choice=event.choices?.[0];
+      if (!choice) continue;
+      finish=choice.finish_reason || finish;
+      const {content,tool_calls:parts}=choice.delta || {};
+      if (!generating && (content || parts?.length)) {
+        generating=true;
+        send({stage:'generating'});
+      }
+      if (typeof content==='string' && content) {
+        answer+=content;
+        send({text:content});
+      }
+      for (const {index,function:part} of parts || []) {
+        if (!Number.isInteger(index) || index<0 || index>=maxCalls)
+          throw providerError('invalid_calls',502,'GigaChat вернул неподдерживаемые действия.');
+        const call=calls.get(index) || {name:'',arguments:''};
+        call.name+=part?.name || '';
+        call.arguments+=part?.arguments || '';
+        if (call.name.length>100 || call.arguments.length>60000)
+          throw providerError('invalid_calls',502,'GigaChat вернул неподдерживаемые действия.');
+        calls.set(index,call);
+      }
+    }
+    if (done) break;
+  }
+  if (!done && !finish) throw providerError('incomplete_stream',502,'Cloud.ru прервал ответ до завершения.');
+  return {finish,answer,calls:[...calls].sort(([a],[b])=>a-b).map(([,call])=>call)};
+}
+
+export function createGateway({authUrl,publicKey,providerKey,origins,ownerId,fetcher=fetch,
+  log=entry=>console.info(JSON.stringify(entry)),timeoutMs=180000}) {
   const sites = new Set(origins);
   const requests = [];
   let active = 0;
@@ -56,12 +108,12 @@ export function createGateway({authUrl,publicKey,providerKey,origins,ownerId,fet
     if (request.url !== '/v1/chat') return reply(response,404,{error:'Маршрут не найден.'});
     if (!sites.has(origin)) return reply(response,403,{error:'Сайт не подключён к GigaChat.'});
     response.setHeader('Access-Control-Allow-Origin',origin);
-    response.setHeader('Vary','Origin');
+    response.setHeader('Vary','Origin, Accept');
     if (request.method === 'OPTIONS') {
       response.writeHead(204,{'Access-Control-Allow-Methods':'GET, POST','Access-Control-Allow-Headers':'Authorization, Content-Type'});
       return response.end();
     }
-    if (request.method === 'GET') return reply(response,200,{agent:true});
+    if (request.method === 'GET') return reply(response,200,{agent:true,stream:true});
     if (request.method !== 'POST') return reply(response,405,{error:'Ожидается запрос чата.'});
     const authorization = request.headers.authorization;
     if (!/^Bearer [\w.-]{20,8192}$/.test(authorization || '')) {
@@ -102,35 +154,83 @@ export function createGateway({authUrl,publicKey,providerKey,origins,ownerId,fet
     }
     requests.push(Date.now());
     active++;
+    // События интерфейса и сигналы для прокси не продлевают общий дедлайн модели.
+    const timeout=AbortSignal.timeout(timeoutMs);
+    const signal=AbortSignal.any([disconnect.signal,timeout]);
+    const stream=request.headers.accept===streamType;
+    const multiple=stream && payload.multiple && payload.tools.length>0;
+    const started=performance.now();
+    const id=randomUUID();
+    let providerStatus,heartbeat,firstOutputMs=null,code='ok',phase='provider_connect';
+    const elapsed=()=>Math.round(performance.now()-started);
+    const send=event=>{
+      if (event.stage==='generating') firstOutputMs??=elapsed();
+      if (!response.destroyed) response.write(JSON.stringify(event)+'\n');
+    };
     try {
+      if (stream) {
+        response.writeHead(200,{'Content-Type':streamType,'Cache-Control':'no-store, no-transform',
+          'X-Accel-Buffering':'no'});
+        send({stage:'waiting'});
+        heartbeat=setInterval(()=>{if (!response.destroyed) response.write('\n');},15000);
+      }
       const result = await fetcher(provider,{
         method:'POST',redirect:'error',
         headers:{Authorization:'Bearer '+providerKey,'Content-Type':'application/json'},
-        body:JSON.stringify({model,messages:payload.messages,max_tokens:2400,stream:false,
-          ...(payload.tools.length && {tools:payload.tools,tool_choice:'auto',parallel_tool_calls:false})}),
-        signal:AbortSignal.any([disconnect.signal,AbortSignal.timeout(75000)])
+        body:JSON.stringify({model,messages:payload.messages,max_tokens:multiple?4800:2400,stream,
+          ...(payload.tools.length && {tools:payload.tools,tool_choice:'auto',parallel_tool_calls:multiple})}),
+        signal
       });
-      if (result.status === 429) return reply(response,429,{error:'GigaChat занят. Повторите чуть позже.'});
-      if ([401,403].includes(result.status)) return reply(response,503,{error:'Cloud.ru отклонил ключ GigaChat. Проверьте срок действия ключа.'});
-      if (!result.ok) throw Error('Cloud.ru временно недоступен.');
-      const data = await result.json();
-      const message = data.choices?.[0]?.message;
-      const calls = message?.tool_calls ?? [];
-      if (calls.length) {
-        const call = calls[0]?.function;
-        if (!Array.isArray(calls) || calls.length!==1 || !payload.tools.some(tool=>tool.function.name===call?.name) ||
-            typeof call.arguments!=='string' || call.arguments.length>60000) {
-          throw Error('Получен неподдерживаемый вызов.');
-        }
-        // Модель предлагает действие. Проверка аргументов и запись выполняются в Mathh.
-        return reply(response,200,{call:{name:call.name,arguments:call.arguments},usage:data.usage});
+      providerStatus=result.status;
+      if (providerStatus===429) throw providerError('rate_limit',429,'GigaChat занят. Повторите чуть позже.');
+      if ([401,403].includes(providerStatus))
+        throw providerError('provider_auth',503,'Cloud.ru отклонил ключ GigaChat. Проверьте срок действия ключа.');
+      if (!result.ok) throw providerError('provider_http',502,'Cloud.ru вернул ошибку. Повторите чуть позже.');
+      phase='provider_response';
+      let finish,answer,calls,usage;
+      const sse=stream && result.headers.get('content-type')?.includes('text/event-stream');
+      if (sse) {
+        ({finish,answer,calls}=await readProviderStream(result.body,send));
+      } else {
+        const data=await result.json();
+        const choice=data.choices?.[0];
+        finish=choice?.finish_reason;
+        answer=choice?.message?.content;
+        calls=choice?.message?.tool_calls?.map(call=>call?.function) || [];
+        usage=data.usage;
       }
-      const answer = message?.content;
-      if (typeof answer !== 'string' || !answer.trim()) throw Error('Ответ GigaChat пуст.');
-      return reply(response,200,{answer,usage:data.usage});
-    } catch {
-      return reply(response,502,{error:'GigaChat не ответил. Повторите отправку.'});
-    } finally {active--;}
+      signal.throwIfAborted();
+      phase='validate_response';
+      if (finish==='length') throw providerError('output_limit',502,'Ответ достиг лимита длины. Разделите запрос на части.');
+      if (finish==='content_filter') throw providerError('provider_filter',502,'Cloud.ru остановил ответ фильтром.');
+      if (calls.length>(multiple?maxCalls:1) || calls.some(call=>
+        !payload.tools.some(tool=>tool.function.name===call?.name) ||
+        typeof call.arguments!=='string' || call.arguments.length>60000))
+        throw providerError('invalid_calls',502,'GigaChat вернул неподдерживаемые действия.');
+      if (!calls.length && (typeof answer!=='string' || !answer.trim()))
+        throw providerError('empty_response',502,'GigaChat вернул пустой ответ. Повторите отправку.');
+      if (!stream) return reply(response,200,calls.length?{call:calls[0],usage}:{answer,usage});
+      if (!sse && typeof answer==='string' && answer) send({stage:'generating',text:answer});
+      // Передаём команды только после получения и проверки полного ответа.
+      for (const call of calls) send({call:{name:call.name,arguments:call.arguments}});
+      send({done:true,model:'gigachat-4'});
+      response.end();
+    } catch (error) {
+      if (disconnect.signal.aborted) {code='cancelled';return;}
+      const failure=timeout.aborted
+        ?providerError('timeout',504,`GigaChat не завершил ответ за ${Math.round(timeoutMs/1000)} секунд.`)
+        :error.status?error:providerError(phase==='provider_connect'?'provider_network':'invalid_response',502,
+          phase==='provider_connect'?'Нет связи с Cloud.ru. Повторите отправку.':'Не удалось прочитать ответ GigaChat.');
+      code=failure.code;
+      const body={error:failure.message,requestId:id};
+      if (!stream) return reply(response,failure.status,body);
+      send(body);
+      response.end();
+    } finally {
+      clearInterval(heartbeat);
+      active--;
+      log({event:'gigachat_request',id,code,phase,providerStatus,firstOutputMs,elapsedMs:elapsed()});
+    }
   });
 }
 
