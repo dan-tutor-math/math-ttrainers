@@ -37,7 +37,7 @@ function host(signal){
   };
 }
 
-export function addConnectionMenu(session,openChat,inLesson) {
+export function addConnectionMenu(session,openChat,inLesson,openCloud) {
   const menu=host(session.signal);
   const trigger=document.createElement('button');
   trigger.id='menuAI';
@@ -65,16 +65,22 @@ export function addConnectionMenu(session,openChat,inLesson) {
       <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4.5" width="16" height="12" rx="2"/><path d="M4.5 16.5 2 19a.6.6 0 0 0 .5 1h19a.6.6 0 0 0 .5-1l-2.5-2.5M10 16.5h4"/></svg>
       <span>Локальный AI<small>ИИ на этом устройстве</small></span>
     </button>
+    <button type="button" role="menuitem" id="mai-gigachat" hidden>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 18h11a4 4 0 0 0 0-8h-.4A6 6 0 0 0 6 11a3.5 3.5 0 0 0 1 7Z"/></svg>
+      <span>GigaChat 4<small>Cloud.ru</small></span>
+    </button>
     <p role="status" hidden></p>
     <button type="button" role="menuitem" id="mai-cancel-launch" hidden>Отменить подключение</button>`;
   if(menu.toggle)panel.classList.add('mai-anchored');
   menu.el.append(panel);
   const local=panel.querySelector('#mai-launch'),mcp=panel.querySelector('#mai-partner');
+  const cloud=panel.querySelector('#mai-gigachat');
+  cloud.hidden=!openCloud;
   const error=panel.querySelector('p'),cancel=panel.querySelector('#mai-cancel-launch');
   const {signal}=session;
   const motion=window.MathhFlyout?.(panel,trigger);
   const isOpen=()=>trigger.getAttribute('aria-expanded')==='true';
-  const actions=()=>[mcp,local,cancel].filter(b=>!b.hidden && !b.disabled);
+  const actions=()=>[mcp,local,cloud,cancel].filter(b=>!b.hidden && !b.disabled);
   let loading=false;
   function connected(on,partner){
     session.openPartner=partner;
@@ -97,6 +103,7 @@ export function addConnectionMenu(session,openChat,inLesson) {
       inLesson()?'Недоступно на уроке':!document.documentElement.classList.contains('bd-workspace')?'Откройте личную доску':'';
     mcp.hidden=!session.openPartner;
     mcp.disabled=!!reason || loading;
+    cloud.disabled=loading;
     mcp.dataset.connected=connected;
     mcp.querySelector('small').textContent=reason || (loading?'Открываю…':connected?'Подключено':'Внешний агент');
   }
@@ -143,6 +150,15 @@ export function addConnectionMenu(session,openChat,inLesson) {
     try{await openChat();close();}
     catch(err){note(err.message,true);}
     finally{cancel.hidden=true;loading=local.disabled=false;refresh();}
+  };
+  if(openCloud)cloud.onclick=async e=>{
+    if(!e.isTrusted || loading)return;
+    loading=local.disabled=true;
+    refresh();
+    note('Подключаю GigaChat…');
+    try{await openCloud();close();}
+    catch(error){note(error.message,true);}
+    finally{loading=local.disabled=false;refresh();}
   };
   cancel.onclick=e=>{
     if(!e.isTrusted || cancel.hidden)return;

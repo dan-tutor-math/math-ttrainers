@@ -142,7 +142,8 @@ function matches(value,schema) {
 }
 export async function ask(session,context,history,text,agent,onText,active=null,here=null,workspace=null) {
   if(!agent)workspace=null;
-  if(workspace)context={...context,workspace:true};
+  const sharedWorkspace=workspace && !workspace.onBoard;
+  if(sharedWorkspace)context={...context,workspace:true};
   let tools=agent?toolsFor(context,active,text,history):[];
   const authorEnabled=agent && (context.board || workspace) && session.info.authorCards===true;
   const createsCards=/(?:составь|подготовь|сгенерируй|придумай|добавь|перенеси|оформи|сделай)[\s\S]*(?:задан|задач|пример|услови|карточ)|вставь[\s\S]*(?:текст|задан|задач|пример|услови)/iu.test(text) &&
@@ -162,14 +163,16 @@ export async function ask(session,context,history,text,agent,onText,active=null,
   }
   if(workspace)tools=tools.map(tool=>{
     if(tool.name==='clarify')return workspace.tool;
-    if(tool.name==='new_board')return tool;
+    if(!sharedWorkspace || tool.name==='new_board')return tool;
     const {properties,required}=tool.parameters;
     return {...tool,parameters:fields({...properties,target:{...string,
       description:'Точное название личной доски, если преподаватель явно указал её в этой реплике. Иначе пропусти; используется выбранная доска.'}},required)};
   });
-  const state={board:here?.page==='Доска'?here.name||null:context.board?.name||null};
+  const boardName=(here?.page==='Доска' && here.name)||context.board?.name||null;
+  const boardLabel=name=>session.info.cloud && name?'Выбранная личная доска':name;
+  const state={board:boardLabel(boardName)};
   if(here?.sheet || context.sheet)state.sheet=here?.sheet || context.sheet;
-  if(workspace?.state)state.workspace=workspace.state;
+  if(workspace?.state)state.workspace={...workspace.state,selected:boardLabel(workspace.state.selected)};
   // Агент уже получает имя открытой доски в board. Не дублируем
   // её как второй объект, особенно при правках активного поручения.
   if(here && !(agent && here.page==='Доска' && here.name))state.current=here;
@@ -189,7 +192,7 @@ export async function ask(session,context,history,text,agent,onText,active=null,
       tools=tools.filter(t=>t.name==='interactive_copy');
     }
   }
-  if(active)state.draft={board:active.board,blocks:active.blocks.map((b,i)=>({block:i+1,...b})),
+  if(active)state.draft={board:boardLabel(active.board),blocks:active.blocks.map((b,i)=>({block:i+1,...b})),
     choices:active.choices?.map(c=>c.label.slice(0,100)),pendingCount:active.pendingCount};
   // Ни содержимое доски, ни учительские ключи, ни координаты старых листов
   // в подсказку не входят. Первую реплику незаконченного запроса не обрезаем.
@@ -285,6 +288,6 @@ async function requestModel(session,tools,messages,onText,agent){
     }
   }
   if (model!==session.info.model || calls.length>1 || !calls.length && !answer.trim())
-    throw Error('Нет однозначного ответа Qwen. Запись отменена.');
+    throw Error('Нет однозначного ответа модели. Запись отменена.');
   return {answer,calls,model};
 }

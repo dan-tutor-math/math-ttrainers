@@ -221,6 +221,8 @@ def check_gigachat(browser):
         context.route(URL+'index.html', lambda route: route.fulfill(content_type='text/html',body=source))
 
         def answer(route):
+            if route.request.method=='GET':
+                return route.fulfill(json={'agent':False})
             assert route.request.headers['authorization']=='Bearer fake-mathh-session'
             calls.append(route.request.post_data_json['messages'])
             route.fulfill(json={'answer':'Облачный ответ $x=5$'})
@@ -308,6 +310,7 @@ def check_gigachat(browser):
 
         choose_model('GigaChat 4')
         field.fill('Продолжи облачный диалог')
+        expect(p.locator('#aiForm .send')).to_be_enabled()
         field.press('Enter')
         expect(p.locator('#dialogLog .answer .katex')).to_have_count(4)
         assert len(starts)==1 and len(calls)==3 and not errors

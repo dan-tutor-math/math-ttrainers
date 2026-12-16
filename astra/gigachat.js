@@ -1,0 +1,58 @@
+export const gigaModel='gigachat-4';
+const production='https://dan-tutor-math.github.io';
+const gateway='https://mathh-gigachat-pilot.containerapps.ru/v1/chat';
+
+export function gigaEndpoint(){
+  const address=document.querySelector('meta[name="mathh-gigachat-endpoint"]')?.content ||
+    (location.origin===production?gateway:null);
+  if(!address)return null;
+  let url;
+  try{url=new URL(address,location.href);}catch{return null;}
+  if(url.username || url.password)return null;
+  if(url.href===gateway)return url;
+  // Для тестовых запросов токен остаётся на loopback.
+  return location.hostname==='127.0.0.1' && url.hostname==='127.0.0.1' && url.protocol==='http:' ? url : null;
+}
+
+export async function openGigaSession({endpoint,user,key,signal,accessToken,guard,check,close,detach}){
+  let agent=false;
+  try{
+    const response=await fetch(endpoint,{credentials:'omit',cache:'no-store',redirect:'error',
+      signal:AbortSignal.any([signal,AbortSignal.timeout(5000)])});
+    agent=response.ok && (await response.json()).agent===true;
+  }catch{signal.throwIfAborted();}
+  guard();
+  const info={model:gigaModel,ready:true,cloud:true,journal:false,authorCards:agent,answerFields:agent};
+  const session={
+    info,user,key,signal,guard,check,close,
+    async verify(requestSignal){
+      requestSignal?.throwIfAborted();
+      await check();
+      requestSignal?.throwIfAborted();
+    },
+    async post(action,{messages,tools}={},requestSignal){
+      guard();
+      if(action==='check')return info;
+      if(action!=='stream')throw Error('Эта команда недоступна для GigaChat.');
+      const token=await accessToken();
+      guard();
+      const response=await fetch(endpoint,{method:'POST',redirect:'error',credentials:'omit',
+        headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},
+        body:JSON.stringify({messages,...(agent && tools?.length && {tools})}),
+        signal:requestSignal?AbortSignal.any([signal,requestSignal]):signal});
+      guard();
+      if(!response.ok){
+        const detail=await response.json().catch(()=>null);
+        throw Error(detail?.error || 'GigaChat временно недоступен.');
+      }
+      const {answer,call}=await response.json();
+      guard();
+      if(call && (!agent || !tools?.some(tool=>tool.name===call.name) || typeof call.arguments!=='string'))
+        throw Error('GigaChat предложил недопустимое действие.');
+      if(!call && (typeof answer!=='string' || !answer.trim()))throw Error('GigaChat вернул пустой ответ.');
+      return new Response(JSON.stringify(call?{call}:{text:answer})+'\n'+JSON.stringify({done:true,model:gigaModel})+'\n');
+    }
+  };
+  if(detach)session.openElsewhere=(snapshot,allowed)=>detach(session,snapshot,allowed);
+  return session;
+}

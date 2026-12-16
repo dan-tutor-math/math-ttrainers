@@ -148,7 +148,10 @@ export function mountAppearance(root,session){
   }
   function render(){
     const c=config(),enabled=c.enabled===true;
-    if(chatMode)chatMode.value=c.chatMode==='chat'?'chat':'agent';
+    if(chatMode){
+      const mode=c.chatMode??session.saved?.chatMode;
+      chatMode.value=['chat','agent'].includes(mode)?mode:(session.workspace===false?'chat':'agent');
+    }
     const style=styles.some(s=>s.id===c.chatStyle)?c.chatStyle:'mathh';
     size.value=Number.isFinite(c.textSize)?c.textSize:17;
     size.oninput();

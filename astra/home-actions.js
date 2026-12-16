@@ -46,7 +46,7 @@ const tool={
       required:['prompt','answer'],properties:{prompt:string,answer:string}}}
   }}
 };
-const guide=' На главной доступны команды всей платформы через clarify (kind определяет действие). Для карточек на доске используй author_cards, для переноса готового набора из банка — board_from_pick. Для презентации, работы, конспекта и расписания используй соответствующие kind. Если просят продолжить с последним подобранным набором, оставь items пустым, используя данные Mathh. За один ответ предложи следующий шаг. Подтверждение выводит Mathh. Не сообщай, что команда уже выполнена.';
+const guide=' В Mathh доступны команды всей платформы через clarify (kind определяет действие). Для карточек на доске используй author_cards, для переноса готового набора из банка — board_from_pick. Для презентации, работы, конспекта и расписания используй соответствующие kind. Если просят продолжить с последним подобранным набором, оставь items пустым, используя данные Mathh. За один ответ предложи следующий шаг. Подтверждение выводит Mathh. Не сообщай, что команда уже выполнена.';
 const require=(ok,message)=>{if(!ok)throw Error(message);};
 const norm=value=>String(value||'').trim().replace(/^[«"]|[»"]$/g,'').trim()
   .replace(/\s+/g,' ').toLocaleLowerCase('ru').replace(/ё/g,'е');
@@ -144,12 +144,13 @@ export async function platformAction(args,env) {
   if(kind==='basket_add'){
     const rows=args.text?[val(args.text,'текст задания',5000)]:(await env.picked())?.map(titleOf);
     require(rows?.length,'Сначала подберите задания или дайте текст для Подборки.');
+    const basket=await loadScript('basket-core','Basket');
     return {summary:'Добавить в Подборку · '+rows.length+'\n'+rows.join('\n'),async apply(){
       await session.check();
-      const items=rows.map(text=>window.Basket.add({title:'Задание',text}));
-      require(items.every(item=>window.Basket.all().some(saved=>saved.id===item.id)),'Браузер не подтвердил сохранение в Подборке.');
+      const items=rows.map(text=>basket.add({title:'Задание',text}));
+      require(items.every(item=>basket.all().some(saved=>saved.id===item.id)),'Браузер не подтвердил сохранение в Подборке.');
       const badge=document.getElementById('basketBadge');
-      if(badge)badge.textContent=window.Basket.count();
+      if(badge)badge.textContent=basket.count();
       return {...route('basket'),message:'Добавлено в Подборку · '+items.length};
     }};
   }

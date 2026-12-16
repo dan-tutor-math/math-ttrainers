@@ -55,17 +55,23 @@ export function mountWorkspace(form,signal,changed,{detached=false}={}) {
   approval.id='home-approval';
   const approvalControl=field(approval,'works');
   toolbar.append(field(mode,'effects'),approvalControl,material,open);
-  form.querySelector('.file-add').after(toolbar);
-  form.append(status);
-
+  if(form){
+    form.querySelector('.file-add').after(toolbar);
+    form.append(status);
+  }else if(!document.querySelector('link[href*="astra/home.css"]')){
+    const styles=document.createElement('link');
+    styles.rel='stylesheet';
+    styles.href=new URL('./home.css',import.meta.url);
+    document.head.append(styles);
+  }
   const dialog=node('dialog','','home-target-dialog');
   dialog.setAttribute('aria-label','Выбор материала');
-  form.after(dialog);
+  if(form)form.after(dialog);
   const editor=node('section','','home-workspace-editor');
   editor.hidden=true;
   const closeEditor=button('Свернуть редактор',()=>toggleEditor(false));
   editor.append(closeEditor);
-  document.body.append(editor);
+  if(form)document.body.append(editor);
 
   const picked=new Map();
   let live=null,client=null,frame=null,frameLife=null,decision=null;
@@ -244,6 +250,7 @@ export function mountWorkspace(form,signal,changed,{detached=false}={}) {
         decision=null;
         dialog.close();
         dialog.replaceChildren();
+        if(!form)dialog.remove();
         if(result)resolve(result);else reject(aborted());
       }
       decision={finish,reject:()=>finish()};
@@ -252,6 +259,7 @@ export function mountWorkspace(form,signal,changed,{detached=false}={}) {
       const buttons=node('div','','home-agent-buttons');
       buttons.append(accept,dismiss);
       dialog.replaceChildren(heading,select,info,buttons);
+      if(!dialog.isConnected)document.body.append(dialog);
       dialog.showModal();
       if(rows)update(rows,true);
       else workspace().then(async w=>{
@@ -341,8 +349,9 @@ export function mountWorkspace(form,signal,changed,{detached=false}={}) {
     if(value.message)output.append(node('p',value.message));
     const links=(value.links||[]).slice();
     if(value.href)links.unshift({href:value.href,label:value.linkLabel||'Открыть в Mathh'});
-    if(value.section==='basket'){
-      output.append(button('Открыть Подборку',()=>document.getElementById('basketToggle').click()));
+    const basket=document.getElementById('basketToggle');
+    if(value.section==='basket' && basket){
+      output.append(button('Открыть Подборку',()=>basket.click()));
       return;
     }
     for(const entry of links){
@@ -354,12 +363,13 @@ export function mountWorkspace(form,signal,changed,{detached=false}={}) {
       output.append(link);
     }
   }
-  async function dispatch(current,call,text,turn,output,requestModel) {
+  async function dispatch(current,call,text,turn,output,requestModel,checkScope=()=>{}) {
     const state=scope(current),stamp=state.version,session=live;
     const life=new AbortController();
     const check=()=>{
       session.guard();
       if(stamp!==state.version || session!==live || life.signal.aborted)throw aborted();
+      checkScope();
     };
     const executor={
       ...session,guard:check,
@@ -454,6 +464,7 @@ export function mountWorkspace(form,signal,changed,{detached=false}={}) {
           if(automatic && !mayAuto()){error.textContent='';review();return;}
           const result=await prepared.apply();
           check();
+          turn.applied=true;
           state.pending=null;
           record(state,result,turn,output);
         }catch(e){
@@ -502,6 +513,7 @@ export function mountWorkspace(form,signal,changed,{detached=false}={}) {
       return state?.waiting?'Выбрать':state?.busy?'Работает':state?.pending?'Проверить':'';
     },
     target:()=>active.target,
+    tools:thread=>workspaceTools(thread,scope(thread).target),
     setInitialTarget(value){setTarget(value);},
     setStreaming(value){streaming=value;render();},
     setSession(session){

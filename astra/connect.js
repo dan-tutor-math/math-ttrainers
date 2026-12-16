@@ -3,6 +3,7 @@
 import {addConnectionMenu} from './menu.js';
 import {shareSheet} from './placement.js';
 import {boards} from './page.js';
+import {gigaEndpoint,openGigaSession} from './gigachat.js';
 const hex=bytes=>Array.from(new Uint8Array(bytes),x=>x.toString(16).padStart(2,'0')).join('');
 const hash=async s=>hex(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s)));
 const teacher=u=>!!u?.id && (u.app_metadata?.is_owner===true || u.app_metadata?.mathh_role==='teacher');
@@ -122,22 +123,73 @@ export async function offer(ticket){
       return;
     }
     if(home || !mountHome || !account)return;
-    const token=entry, ownerUser=user;
-    async function accessToken(){
-      token.signal.throwIfAborted();
-      const {data,error}=await client.auth.getSession();
-      token.signal.throwIfAborted();
-      const session=data?.session;
-      if(error || session?.user?.id!==ownerUser || !teacher(session.user) || !session.access_token)
-        throw Error('Войдите под аккаунтом преподавателя.');
-      return session.access_token;
-    }
+    const token=entry;
     home=mountHome(account,connectHome,cancelHome,()=>entry===token && valid() && !lesson(),
-      {detached,accessToken,gigaOwner});
+      {detached,hasInvite:!!invite?.secret,cloudAvailable:!!cloudEndpoint(),
+        connectCloud:()=>makeCloudSession(true)});
     if (detached) home.open();
   }
+  const cloudEndpoint=()=>gigaOwner?gigaEndpoint():null;
+  async function makeCloudSession(homeContext=false){
+    const endpoint=cloudEndpoint(),token=entry,who=user,owner=account;
+    if(!endpoint || !token)throw Error('GigaChat недоступен для этого аккаунта.');
+    const controller=new AbortController();
+    const signal=AbortSignal.any([controller.signal,token.signal]);
+    const guard=()=>{
+      signal.throwIfAborted();
+      if(entry!==token || user!==who || !gigaOwner || !valid() || homeContext && lesson())
+        throw Error('Доступ преподавателя к чату завершён.');
+    };
+    const check=async()=>{
+      guard();
+      const {data,error}=await client.auth.getUser();
+      guard();
+      if(error || data?.user?.id!==who || data.user.app_metadata?.is_owner!==true)
+        throw Error('Войдите под аккаунтом владельца Mathh.');
+    };
+    async function accessToken(){
+      guard();
+      const {data,error}=await client.auth.getSession();
+      guard();
+      const session=data?.session;
+      if(error || session?.user?.id!==who || session.user.app_metadata?.is_owner!==true || !session.access_token)
+        throw Error('Войдите под аккаунтом владельца Mathh.');
+      return session.access_token;
+    }
+    const detach=(session,snapshot,canOpen)=>import('./detached-ui.js').then(({detachDialog})=>{
+      guard();
+      if(canOpen())detachDialog(session,owner,snapshot,canOpen,()=>valid() && !lesson());
+    });
+    try {
+      await check();
+      const session=await openGigaSession({endpoint,user:who,key:await hash('astra-board-v1:'+who),
+        signal,accessToken,guard,check,close:()=>controller.abort(),detach});
+      return {...session,controller,workspace:boards,platform:session.info.authorCards};
+    }catch(error){controller.abort();throw error;}
+  }
+  async function openCloud(){
+    if(link?.info?.cloud && link.drop){link.show();return;}
+    if(link?.working?.())throw Error('Завершите или отмените текущее поручение.');
+    close();
+    const session=await makeCloudSession();
+    link=session;
+    session.connections=menu;
+    session.close=()=>close();
+    try {
+      const mount=await prepareChat(session);
+      document.documentElement.setAttribute('data-mathh-astra-active','');
+      session.drop=mount(session);
+      session.show();
+    }catch(error){if(link===session)close();throw error;}
+  }
   function openLocal(){
-    if(!homePage || lesson())return connect();
+    if(!homePage || lesson()){
+      if(link?.info?.cloud){
+        if(link.working?.())throw Error('Завершите или отмените текущее поручение.');
+        close();
+      }
+      return connect();
+    }
     refreshHome();
     if(!home)throw Error('Не удалось открыть чат на главной. Обновите страницу.');
     link?.hide?.();
@@ -191,7 +243,7 @@ export async function offer(ticket){
     }
     if(homePage && !mountHome){
       try{
-        ({mountHome}=await import('./home.js?v=62'));
+        ({mountHome}=await import('./home.js?v=63'));
         if (detached) {
           const links=await import('./detached-link.js');
           joinInvite=links.joinInvite;
@@ -200,7 +252,8 @@ export async function offer(ticket){
       }catch{console.warn('Не удалось открыть модуль чата на главной.');}
       if(current!==life || !entry)return;
     }
-    menu=addConnectionMenu({signal:entry.signal,cancel:close},openLocal,lesson);
+    menu=addConnectionMenu({signal:entry.signal,cancel:close},openLocal,lesson,
+      !homePage && cloudEndpoint()?openCloud:null);
     const previous=saved();
     if(previous && (detached || previous.owner!==owner || lesson() || invited))forget();
     else if(previous?.handoff){
@@ -225,6 +278,26 @@ export async function offer(ticket){
     refreshHome();
     if(invited)menu.hint();
   }
+  async function prepareChat(session){
+    if(!window.CabinetCloud)await script('cabinet-cloud.js');
+    if(!window.MathhThemeProfile)await script('mathh-theme-profile.js');
+    await Promise.all([
+      !window.MathhFieldChoices && script('field-settings.js',true),
+      !window.MathhIcons && script('mathh-icons.js'),
+      !window.MathhCatalog && script('subjects-catalog.js'),
+      !window.MathhBg && script('bg-style.js')
+    ]);
+    const {mount}=await import('./chat.js?v=63');
+    await session.check();
+    if(boards){
+      const {setup}=await import('./partner.js');
+      session.guard();
+      const shared=setup(session,client=>{partner=client;});
+      session.cards=shared.cards;
+      if(session.info.partner===true)session.openPartner=shared.open;
+    }
+    return mount;
+  }
   async function connect(continuation=null,home=false){
     if(!valid())throw Error('Проверьте вход преподавателя и режим урока.');
     if(link && !link.drop)throw Error('Подключение уже выполняется.');
@@ -241,7 +314,7 @@ export async function offer(ticket){
     const {tab,proof}=launch;
     const who=user,owner=account,startedFor=group();
     const next=prepare(owner);
-    const session=link={controller,home,user:who,signal,workspace:boards,close,post,guard,check,verify,connections:menu};
+    const session=link={controller,home,user:who,signal,workspace:boards,platform:true,close,post,guard,check,verify,connections:menu};
     session.openElsewhere=(snapshot,canOpen)=>import('./detached-ui.js').then(({detachDialog})=>{
       guard();
       if (canOpen()) detachDialog(session,owner,snapshot,canOpen,()=>valid() && !lesson());
@@ -337,23 +410,7 @@ export async function offer(ticket){
       const previous=continuation||saved();
       if(previous?.owner===owner && !lesson())session.saved=previous.chat;
       if(session.saved?.dialog?.turns?.some(t=>t.applied && t.set))await import('./monomials.js');
-      if(!window.CabinetCloud)await script('cabinet-cloud.js');
-      if(!window.MathhThemeProfile)await script('mathh-theme-profile.js');
-      await Promise.all([
-        !window.MathhFieldChoices && script('field-settings.js',true),
-        !window.MathhIcons && script('mathh-icons.js'),
-        !window.MathhCatalog && script('subjects-catalog.js'),
-        !window.MathhBg && script('bg-style.js')
-      ]);
-      const {mount}=await import('./chat.js');
-      await check();
-      if(boards){
-        const {setup}=await import('./partner.js');
-        guard();
-        const shared=setup(session,client=>{partner=client;});
-        session.cards=shared.cards;
-        if(info.partner===true)session.openPartner=shared.open;
-      }
+      const mount=await prepareChat(session);
       document.documentElement.setAttribute('data-mathh-astra-active','');
       session.drop=mount(session);
       menu.connected(true,session.openPartner);

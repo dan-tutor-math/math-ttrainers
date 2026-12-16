@@ -7,6 +7,7 @@ import {assistantName,addConnectionMenu} from './menu.js';
 import {worksheet,preview} from './worksheet.js';
 import {ask,numberedEdit} from './agent.js';
 import {approvalLevel,canAutoApply,mountApproval} from './approvals.js';
+import {mountWorkspace} from './home-workspace.js';
 import {plan,inspect,attach,liveLesson,lessonKey,screenBoardId,privateBoard} from './board.js';
 
 const node=(tag,cls='',text='')=>{
@@ -21,6 +22,7 @@ const button=(text,action,cls='mai-action',label=text)=>{
 
 export function mount(session) {
   const workspace=session.workspace!==false;
+  const agentAvailable=session.info.cloud?session.info.authorCards===true:workspace || session.platform===true;
   const journal=workspace && session.info.journal!==false;
   let style;
   if(!document.getElementById('mai-style')){
@@ -114,15 +116,23 @@ export function mount(session) {
   let view='open';
   session.show=()=>toggle(true);
   session.hide=()=>toggle(false);
-  if(!workspace){
+  if(!agentAvailable){
     q('#mai-mode').remove();
     q('#mai-approval').remove();
+  }
+  if(!workspace){
     q('#mai-attach').hidden=q('#mai-inspect').hidden=true;
     q('#mai-attach').nextElementSibling.hidden=true;
     q('.mai-greeting h2').textContent='Чем помочь?';
-    q('.mai-greeting .mai-note').textContent='Можно обсудить текущую страницу или попросить объяснить задание. Для изменений на доске откройте AI на самой доске.';
+    q('.mai-greeting .mai-note').textContent=agentAvailable?
+      'В режиме «Агент» можно подготовить задания и сохранить их в Mathh.':
+      'Можно обсудить текущую страницу или попросить объяснить задание.';
   }
-  if(workspace && session.info.authorCards!==true)
+  if(workspace && !agentAvailable){
+    q('.mai-greeting h2').textContent='Чем помочь?';
+    q('.mai-greeting .mai-note').textContent='Можно обсудить материал доски.';
+  }
+  if(workspace && agentAvailable && session.info.authorCards!==true)
     q('.mai-greeting .mai-note').textContent='В режиме «Агент» можно создать личную доску, собрать варианты и листы по типам, подобрать линейные уравнения или сделать карточку на умножение одночленов.';
   const greeting=q('.mai-greeting').cloneNode(true);
   const archive=q('#mai-archive'),list=q('#mai-list'),clock=q('#mai-history');
@@ -135,6 +145,25 @@ export function mount(session) {
   const blank=()=>({board:null,next:0,turns:[],remember:()=>{},temporary:liveLesson()});
   let context=blank();
   let original=context;
+  let platformPending=null,platform;
+  const hasPlatform=agentAvailable && session.platform===true;
+  function platformAgent(){
+    if(!platform){
+      platform=mountWorkspace(null,session.signal,thread=>{
+        if(!platformPending || thread!==platformPending || platform.status(thread))return;
+        platformPending=null;
+        pending=null;
+        if(!busy){
+          record().catch(()=>{status.textContent='Не удалось обновить журнал.';});
+          queue.resume();
+        }
+      });
+      platform.setSession(session);
+    }
+    return platform;
+  }
+  const working=()=>busy || !!platform?.blocked();
+  session.working=()=>working() || !!pending;
   q('#mai-attach').onclick=async e=>{
     if(!e.isTrusted || busy)return;
     lock(true,'Проверяю открытую доску…');
@@ -152,8 +181,9 @@ export function mount(session) {
     } catch(e){lock(false,e.message);}
   };
   mountAppearance(root,session);
-  if(workspace)mountApproval(q('#mai-approval'),()=>session,error=>{status.textContent=error.message;},session.signal);
+  if(agentAvailable)mountApproval(q('#mai-approval'),()=>session,error=>{status.textContent=error.message;},session.signal);
   const effort=q('#mai-effort-panel'),choice=q('#mai-model-choice');
+  q('#mai-model-line').hidden=session.info.cloud===true;
   function placeEffort(){
     if(effort.hidden)return;
     const frame=panel.getBoundingClientRect(),anchor=choice.getBoundingClientRect();
@@ -244,7 +274,7 @@ export function mount(session) {
   let idleTimer,idleAt=Infinity,revision=0;
   const state=q('.mai-model-state');
   const qwen4=session.info.model==='mlx-community/Qwen4-35B-A3B-4bit';
-  const model=qwen4?'Qwen4':session.info.model?.split('/').at(-1)||'Локальный ИИ';
+  const model=session.info.cloud?'GigaChat 4':qwen4?'Qwen4':session.info.model?.split('/').at(-1)||'Локальный ИИ';
   q('#mai-model-name').textContent=q('#mai-effort-model').textContent=qwen4?'Qwen4 35B':model;
   session.onMemory=info=>{
     Object.assign(session.info,info);
@@ -254,7 +284,7 @@ export function mount(session) {
     idleAt=Infinity;
     state.dataset.error=String(info.memory==='error');
     state.textContent=({loaded:model+' · в памяти',sleep:model+' · спит',loading:'Загружаю '+model+'…',
-      error:model+' · нет связи'})[info.memory] || (info.ready?'Локально · '+model:'Модель выключена');
+      error:model+' · нет связи'})[info.memory] || (info.ready?(session.info.cloud?'Cloud.ru · ':'Локально · ')+model:'Модель выключена');
     state.title=info.memory==='sleep'?'Модель загрузится при отправке сообщения.':
       info.memory==='loaded'?'Через 90 минут без сообщений модель освободит память Mac.':state.textContent;
     if(info.memory==='loaded' && info.idleLeft>0){
@@ -274,7 +304,7 @@ export function mount(session) {
   }
   session.onMemory(session.info);
   document.addEventListener('visibilitychange',checkIdle,{signal:session.signal});
-  const queue=messageQueue(editor,()=>!busy && canSend() && (!pending || context.turns.at(-1)?.question),
+  const queue=messageQueue(editor,()=>!working() && canSend() && (!pending || context.turns.at(-1)?.question),
     item=>{
       if(item.lesson!==lessonKey() || item.screen!==screenId()){queue.clear();syncScope();return;}
       send(null,item);
@@ -287,7 +317,7 @@ export function mount(session) {
     editor.disabled=q('#mai-send').disabled=!canSend();
     q('#mai-send').setAttribute('aria-label',busy?'В очередь':'Отправить');
     if(!busy)queue.resume();
-    if(workspace)q('#mai-mode').disabled=busy || editor.disabled;
+    if(agentAvailable)q('#mai-mode').disabled=working() || editor.disabled;
     status.textContent=message;
     if(!busy)checkIdle();
   }
@@ -335,6 +365,11 @@ export function mount(session) {
     const user=node('div','mai-user'),assistant=node('div','mai-assistant');
     user.append(typeset(node('div','mai-body'),turn.text));
     assistant.append(node('div','mai-author',assistantName+' · '+model),typeset(node('div','mai-body'),turn.answer));
+    if(turn.outcome && hasPlatform){
+      const output=node('div','mai-platform home-agent-result');
+      platformAgent().renderOutcome(turn,output);
+      assistant.append(output);
+    }
     feed.append(user,assistant);end();
     return assistant;
   }
@@ -373,7 +408,7 @@ export function mount(session) {
     pending=null;
   }
   function cancel(){
-    if(busy)return;
+    if(working())return;
     dismiss();
     const last=context.turns.at(-1);
     if(last && !last.applied)last.cancelled=true;
@@ -383,16 +418,16 @@ export function mount(session) {
     record().catch(()=>{status.textContent='Не удалось обновить журнал.';});
   }
   const detach=q('#mai-detach');
-  const canDetach=()=>!!session.openElsewhere && workspace && !busy && !pending && !liveLesson();
+  const canDetach=()=>!!session.openElsewhere && agentAvailable && !working() && !pending && !liveLesson();
   detach.onclick=()=> {
     if (!canDetach()) return;
     syncScope();
     const draft=editor.value;
     const turns=context.turns.map(turn=>({
       question:turn.text,answer:turn.answer || '',
-      model:q('#mai-model-name').textContent,
+      id:session.info.model,model:q('#mai-model-name').textContent,
       agent:turn.agent,error:turn.error,stopped:turn.cancelled,
-      outcome:turn.result?{message:turn.result}:undefined
+      outcome:turn.outcome||(turn.result?{message:turn.result}:undefined)
     }));
     const current=screenId();
     session.openElsewhere(async ()=>{
@@ -435,14 +470,14 @@ export function mount(session) {
   // Содержимое условия читаем один раз при отправке сообщения.
   const changed=()=>{
     if(!busy)syncScope();
-    detach.hidden=!session.openElsewhere || !workspace || liveLesson();
+    detach.hidden=!session.openElsewhere || !agentAvailable || liveLesson();
     if(!bubble.hidden)layout();
     if(!panel.hidden)showContext();
   };
   // Смена кода ведущей вкладки не всегда вызывает событие. Пока панель
   // видна, сверяем только локальные идентификаторы, без сети и без Qwen.
   function monitor(){
-    detach.hidden=!session.openElsewhere || !workspace || liveLesson();
+    detach.hidden=!session.openElsewhere || !agentAvailable || liveLesson();
     detach.disabled=!canDetach();
     clearInterval(scopeTimer);
     if(workspace && !panel.hidden && !document.hidden)
@@ -461,10 +496,10 @@ export function mount(session) {
   for(const event of ['hashchange','popstate','focus'])window.addEventListener(event,changed,{signal:session.signal});
   async function send(choice,item){
     if(!canSend())return;
-    if(busy || queue.length && !item){
+    if(working() || queue.length && !item){
       const text=editor.value.trim();
       if(!choice && text){
-        queue.push({text,screen,lesson,agent:workspace && q('#mai-mode').value==='agent',approval:approvalLevel(session)});
+        queue.push({text,screen,lesson,agent:agentAvailable && q('#mai-mode').value==='agent',approval:approvalLevel(session)});
         editor.value='';editor.focus();
       }
       return;
@@ -473,13 +508,13 @@ export function mount(session) {
     const resume=choice==='resume';
     const text=item?.text || (resume?'Вернуться к черновику':choice?'Доска '+choice:editor.value.trim());
     if(!text)return;
-    const agent=item?.agent??(workspace && (!!choice || q('#mai-mode').value==='agent'));
+    const agent=item?.agent??(agentAvailable && (!!choice || q('#mai-mode').value==='agent'));
     if(agent && (pending || context.intent) && /^(?:отмена|отмени(?: всё| все| поручение| черновик)?|стоп|не надо)[.! ]*$/iu.test(text)){
       editor.value='';cancel();return;
     }
     const submittedApproval=item?.approval??approvalLevel(session);
     const start=performance.now(), elapsed=()=>Math.round(performance.now()-start);
-    const turn={text,agent,started:new Date().toISOString(),requests:0,corrections:0,firstText:null,action:null};
+    const turn={text,agent,approval:submittedApproval,started:new Date().toISOString(),requests:0,corrections:0,firstText:null,action:null};
     const box=message(turn),reply=box.querySelector('.mai-body');
     const write=s=>{turn.firstText??=elapsed();turn.answer=s;typeset(reply,s);end();};
     const history=context.turns.slice(context.historyStart||0);
@@ -501,8 +536,20 @@ export function mount(session) {
         try{const b=await attach(session);check();context.board=b;context.temporary=!canArchive();}
         catch{check();}
       }
-      status.textContent='Qwen отвечает…';
-      const previous=context.intent;
+      status.textContent=model+' отвечает…';
+      const usePlatform=agent && hasPlatform && (!workspace || !liveLesson());
+      let platformThread,request;
+      if(usePlatform){
+        platformThread=context.platform??={id:crypto.randomUUID()};
+        platformAgent().setThread(platformThread);
+        if(workspace && from && context.board?.id===from && !platformThread.target){
+          const board=getCurrentBoard();
+          platform.setInitialTarget({id:board.id,name:board.name,cloud:board.cloudBoardId||null,kind:'board'});
+        }
+        request=workspace?{workspace:{...platform.tools(platformThread),onBoard:true}}:await platform.request(platformThread);
+        check();
+      }
+      const previous=workspace?context.intent:request?.active;
       const edit=agent && numberedEdit(previous,text);
       let result;
       if(edit){
@@ -513,8 +560,10 @@ export function mount(session) {
         result={call:{name:'worksheet',args:{change:{choice}}}};
       }else{
         turn.requests++;
-        const here=pageInfo(true);
-        result=await ask(session,context,history,text,agent,write,agent?previous:null,here);
+        const here=pageInfo(!session.info.cloud);
+        if(session.info.cloud)delete here.name;
+        result=await ask(session,request?.context||context,history,text,agent,write,
+          agent?previous:null,here,request?.workspace);
       }
       check();
       Object.assign(turn,result);
@@ -529,6 +578,21 @@ export function mount(session) {
       dismiss();
       turn.action=elapsed();
       write('Готовлю предпросмотр…');
+      if(usePlatform && (!workspace || result.call.name==='platform_action')){
+        write('');
+        const output=node('div','mai-platform home-agent-result');
+        box.append(output);
+        platformPending=platformThread;
+        pending=()=>{
+          platformPending=null;
+          platform.cancel();
+        };
+        await platform.dispatch(platformThread,result.call,text,turn,output,
+          (action,args,signal)=>session.post(action,args,signal),check);
+        turn.total=elapsed();
+        await record();
+        lock(false);end();return;
+      }
       const progress=title=>{check();status.textContent=title;};
       progress('Проверяю материалы…');
       let prepared,proposal;
@@ -815,7 +879,8 @@ export function mount(session) {
       turns[turns.length-1]={...last,error:last.error||'Страница сменилась до завершения операции. Проверьте результат перед повтором.'};
       dialog={...context,turns};
     }
-    return {view,dialog,draft:editor.value,archive:[...local.values()].filter(row=>row.id!==context.dialogId)};
+    return {view,dialog,chatMode:q('#mai-mode')?.value,draft:editor.value,
+      archive:[...local.values()].filter(row=>row.id!==context.dialogId)};
   };
   const saved=session.saved;
   if(saved && !liveLesson()){

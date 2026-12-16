@@ -614,3 +614,7 @@ body:has(#menuAI) .ex-head {margin-inline-end:52px}
 @media(prefers-reduced-transparency:reduce){
   :is(.mathh-ai-detach,.home-target-dialog){background:var(--bg);backdrop-filter:none;-webkit-backdrop-filter:none}
 }
+
+#mai-chat .mai-platform .home-agent-buttons button {border:1px solid var(--mai-line);background:var(--mai-field)}
+#mai-chat .mai-platform .home-agent-buttons .primary {background:var(--mai-btn);color:white}
+#mai-chat .mai-platform a {color:var(--mai-accent)}

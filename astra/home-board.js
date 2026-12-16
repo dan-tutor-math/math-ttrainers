@@ -15,8 +15,8 @@ const href = r => 'boards.html#board='+encodeURIComponent(r.id);
 window.MathhHomeBoard = Object.freeze({
   async connect(link,signal) {
     const home = new URL(parent.location.href);
-    require(parent===top && home.origin===location.origin && new URL('index.html',home).pathname===home.pathname.replace(/\/$/,'/index.html'),
-      'Рабочая область доступна из чата на главной.');
+    require(parent===top && new URL('./',home).href===new URL('./',location.href).href,
+      'Рабочая область доступна из личного чата Mathh.');
     await link.check();
     const timeout = new Promise((_,reject) => {
       const timer=setTimeout(()=>reject(Error('Редактор досок не подтвердил вход.')),12000);

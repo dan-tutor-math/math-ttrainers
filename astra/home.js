@@ -4,50 +4,7 @@ import {mathText,typeset} from './math.js';
 import {ask,numberedEdit} from './agent.js';
 import {mountWorkspace} from './home-workspace.js';
 
-const gigaModel='gigachat-4';
-
-function gigaEndpoint() {
-  const address=document.querySelector('meta[name="mathh-gigachat-endpoint"]')?.content;
-  if(!address)return null;
-  const url=URL.parse(address,location.href);
-  if(!url || url.username || url.password)return null;
-  if(url.protocol==='https:')return url;
-  // Локальный стенд использует отдельный порт. На опубликованном сайте нужен HTTPS.
-  return location.hostname==='127.0.0.1' && url.hostname==='127.0.0.1' && url.protocol==='http:' ? url : null;
-}
-
-function gigaSession(endpoint,accessToken,allowed,signal) {
-  const guard=()=>{
-    signal.throwIfAborted();
-    if(!allowed())throw Error('Доступ преподавателя к чату завершён.');
-  };
-  return {
-    info:{model:gigaModel,ready:true},
-    signal,
-    guard,
-    async verify(requestSignal){
-      requestSignal.throwIfAborted();
-      guard();
-    },
-    async post(action,{messages},requestSignal){
-      guard();
-      if(action!=='stream')throw Error('GigaChat доступен в режиме «Чат».');
-      const token=await accessToken();
-      guard();
-      const response=await fetch(endpoint,{method:'POST',redirect:'error',credentials:'omit',
-        headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},
-        body:JSON.stringify({messages}),signal:AbortSignal.any([signal,requestSignal])});
-      if(!response.ok){
-        const detail=await response.json().catch(()=>null);
-        throw Error(detail?.error || 'GigaChat временно недоступен.');
-      }
-      const {answer}=await response.json();
-      if(typeof answer!=='string' || !answer.trim())throw Error('GigaChat вернул пустой ответ.');
-      // Общий чат читает ответы моста по строкам JSON.
-      return new Response(JSON.stringify({text:answer})+'\n'+JSON.stringify({done:true,model:gigaModel})+'\n');
-    }
-  };
-}
+import {gigaModel} from './gigachat.js';
 
 // Мост Mac допускает один поток. Очередь общая и для ответов, и для
 // повторной сверки карточек в редакторе. Освобождаем её после чтения тела.
@@ -87,7 +44,7 @@ function queuedSession(session) {
   };
 }
 
-export function mountHome(owner,connect,cancelConnect,allowed,{detached=false,accessToken,gigaOwner=false}={}) {
+export function mountHome(owner,connect,cancelConnect,allowed,{detached=false,cloudAvailable=false,connectCloud,hasInvite=false}={}) {
   const life = new AbortController();
   const {signal} = life;
   const container = document.getElementById('homeAssistant').content.cloneNode(true);
@@ -116,7 +73,8 @@ export function mountHome(owner,connect,cancelConnect,allowed,{detached=false,ac
   const trigger = byId('aiModel');
   const model = byId('aiModelChoice');
   const localModel=model.value;
-  const endpoint=!detached && gigaOwner ? gigaEndpoint() : null;
+  const endpoint=cloudAvailable;
+  let receivingInvite=hasInvite;
   if(endpoint){
     model.add(new Option('GigaChat 4',gigaModel));
     byId('aiGigaOption').hidden=false;
@@ -173,7 +131,7 @@ export function mountHome(owner,connect,cancelConnect,allowed,{detached=false,ac
   }
   function connectSelection() {
     connection.toggleAttribute('data-local-connection',!!endpoint && model.value===localModel);
-    if(!endpoint || model.value===gigaModel){
+    if(receivingInvite || !endpoint || model.value===gigaModel){
       startConnection();
       return;
     }
@@ -188,17 +146,12 @@ export function mountHome(owner,connect,cancelConnect,allowed,{detached=false,ac
   }
   async function startConnection() {
     const current = ++attempt;
-    if(model.value===gigaModel){
-      service=gigaSession(endpoint,accessToken,allowed,signal);
-      workspace.setSession(service);
-      connection.hidden=true;
-      retry.hidden=true;
-      refreshProfile();
-      syncSend();
-      return;
-    }
+    const cloud=!receivingInvite && model.value===gigaModel;
+    const receiving=receivingInvite;
+    receivingInvite=false;
     connection.hidden = false;
-    connection.querySelector('span').textContent = 'Разрешите открыть Mathh AI на Mac. Подключаюсь…';
+    connection.querySelector('span').textContent = cloud?'Подключаю GigaChat…':
+      'Разрешите открыть Mathh AI на Mac. Подключаюсь…';
     retry.hidden = false;
     retry.textContent = 'Отменить';
     retry.onclick = () => {
@@ -209,15 +162,33 @@ export function mountHome(owner,connect,cancelConnect,allowed,{detached=false,ac
       retry.onclick = () => startConnection();
     };
     try {
-      const connectionSession = await connect(text => {
-        if (current===attempt) connection.querySelector('span').textContent=text;
+      let connectionSession = cloud?await connectCloud():await connect(text=>{
+        if(current===attempt)connection.querySelector('span').textContent=text;
       });
-      if (current !== attempt || !allowed()) return;
-      const session = queuedSession(connectionSession);
+      if(receiving && endpoint && connectionSession.info.cloud && current===attempt && allowed()){
+        // Приглашение переносит переписку. Дальше облачная модель может работать из нового окна.
+        try{
+          const direct=await connectCloud();
+          if(current!==attempt || !allowed() || connectionSession.info.authorCards && !direct.info.authorCards)direct.close();
+          else{
+            direct.detachedSnapshot=connectionSession.detachedSnapshot;
+            connectionSession.close();
+            connectionSession=direct;
+          }
+        }catch{/* При временной недоступности оставляем исходное соединение. */}
+      }
+      if(current!==attempt || !allowed()){
+        if(connectionSession.info.cloud)connectionSession.close();
+        return;
+      }
+      const session=cloud?connectionSession:queuedSession(connectionSession);
       session.guard();
-      if (session.info.model !== localModel) throw Error('Проверьте выбранный профиль Qwen4.');
-      service = session;
-      connection.hidden = true;
+      if(session.info.model!==localModel && !(endpoint && session.info.model===gigaModel && (cloud || receiving)))
+        throw Error('Проверьте выбранную модель.');
+      model.value=session.info.model;
+      service=session;
+      connection.hidden=true;
+      retry.hidden=true;
       workspace.setSession(session);
       session.signal.addEventListener('abort',()=>{
         if (service!==session || !allowed()) return;
@@ -333,7 +304,9 @@ export function mountHome(owner,connect,cancelConnect,allowed,{detached=false,ac
     }
     model.value=next;
     if(service?.info.model===next)return;
+    const oldService=service;
     service=null;
+    if(oldService?.info.cloud)oldService.close?.();
     cancelConnect();
     workspace.setSession(null);
     savePreferences();
@@ -1346,7 +1319,9 @@ export function mountHome(owner,connect,cancelConnect,allowed,{detached=false,ac
     ++attempt;
     stopAll();
     cancelConnect();
+    const previous=service;
     service = null;
+    if(previous?.info.cloud)previous.close?.();
     workspace.setSession(null);
     connection.hidden = true;
     syncSend();

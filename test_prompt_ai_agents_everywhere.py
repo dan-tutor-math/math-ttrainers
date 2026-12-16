@@ -1,0 +1,282 @@
+"""Одна политика действий для Qwen4 и облачного GigaChat во всех чатах."""
+import http.server
+import json
+from pathlib import Path
+import subprocess
+import tempfile
+import threading
+from urllib.parse import urlsplit
+from urllib.error import HTTPError
+from urllib.request import Request, urlopen
+
+from playwright.sync_api import expect, sync_playwright
+from test_prompt_ai_author_cards import call_event
+from test_prompt_ai_window import LITE, URL, bridge, menu, setup
+
+ROOT = Path(__file__).resolve().parent
+TRAINER = 'neg_pos.html'
+LABEL = 'Подтверждение действий ИИ'
+FAKE_TOKEN = 'fake-mathh-session-for-agent'
+PROMPT = 'Сохрани конспект '
+
+FAKE_PROVIDER = r"""
+import assert from 'node:assert/strict';
+import {createGateway} from './astra-gateway/server.mjs';
+// Каждый сценарий начинается в новом окне лимита без ожидания реальной минуты.
+const realNow=Date.now;
+let passed=0;
+Date.now=()=>realNow()+(passed+=61000);
+
+
+const fetcher=async(url,request)=>{
+  if(url==='https://test.supabase.co/auth/v1/user'){
+    assert.equal(request.headers.authorization,'Bearer fake-mathh-session-for-agent');
+    return Response.json({id:'window-test',app_metadata:{is_owner:true}});
+  }
+  assert.equal(url,'https://foundation-models.api.cloud.ru/v1/chat/completions');
+  const data=JSON.parse(request.body);
+  const text=data.messages.at(-1).content;
+  if(!data.tools){
+    return Response.json({choices:[{message:{content:'Ответ облачной модели'}}]});
+  }
+  assert.equal(data.tool_choice,'auto');
+  assert.equal(data.parallel_tool_calls,false);
+  assert(data.tools.every(tool=>tool.type==='function' && tool.function.parameters.type==='object'));
+  const invoke=(name,args)=>Response.json({choices:[{message:{content:null,
+    tool_calls:[{id:'tool-test',type:'function',function:{name,arguments:JSON.stringify(args)}}]}}]});
+  if(data.tools.length===1 && data.tools[0].function.name==='review_author_cards'){
+    return invoke('review_author_cards',{items:JSON.parse(text).map(()=>({answer:'24'}))});
+  }
+  if(text==='Неизвестный ответ'){
+    return invoke('unsupported',{});
+  }
+  if(text.startsWith('Добавь карточку')){
+    const target=text.includes('Личная доска')?{target:'Личная доска'}:{};
+    return invoke('author_cards',{...target,items:[{prompt:'В коробке 4 ряда по 6 карандашей. Сколько карандашей в коробке?',answer:'24'}]});
+  }
+  if(text.startsWith('Поставь урок')){
+    return invoke('clarify',{kind:'lesson_new',student:'Лена',day:'2026-12-17',time:'13:00',minutes:60});
+  }
+  assert(text.startsWith('Сохрани конспект '),text);
+  return invoke('clarify',{kind:'notes_new',title:text.slice('Сохрани конспект '.length),text:'Пример и решение.'});
+};
+const server=createGateway({authUrl:'https://test.supabase.co/auth/v1/user',publicKey:'public-test',
+  providerKey:'provider-test',origins:['http://127.0.0.1:19813'],fetcher});
+server.listen(0,'127.0.0.1',()=>console.log(server.address().port));
+"""
+
+INIT = """(() => {
+  Object.defineProperty(window,'testUser',{
+    configurable:true,
+    set(value){
+      value.app_metadata.is_owner=true;
+      Object.defineProperty(window,'testUser',{value,configurable:true});
+    }
+  });
+  Object.defineProperty(window,'supabase',{
+    configurable:true,
+    set(value){
+      const create=value.createClient;
+      value.createClient=(...args)=>{
+        const client=create.apply(value,args);
+        const getSession=client.auth.getSession;
+        client.auth.getSession=async()=>{
+          const result=await getSession();
+          if(result.data?.session)result.data.session.access_token='fake-mathh-session-for-agent';
+          return result;
+        };
+        return client;
+      };
+      Object.defineProperty(window,'supabase',{value,configurable:true});
+    }
+  });
+  Object.defineProperty(window,'__fake',{configurable:true,set(table){
+    Object.defineProperty(table,'settings',{
+      get:()=>JSON.parse(localStorage.getItem('agents-test-settings')||'null'),
+      set:row=>localStorage.setItem('agents-test-settings',JSON.stringify(row))
+    });
+    Object.defineProperty(window,'__fake',{value:table,configurable:true});
+  }});
+})()"""
+
+
+def check_gateway(endpoint):
+    headers={'Origin':URL[:-1],'Authorization':f'Bearer {FAKE_TOKEN}','Content-Type':'application/json'}
+    template={'messages':[{'role':'system','content':'Тест инструментов Mathh.'},
+                          {'role':'user','content':'Неизвестный ответ'}]}
+    for name,status in (('unsupported',400),('clarify',502)):
+        tool={'name':name,'description':'Тест','parameters':{'type':'object','properties':{},'required':[]}}
+        request=Request(endpoint,headers=headers,data=json.dumps(dict(template,tools=[tool])).encode())
+        try:
+            urlopen(request,timeout=10)
+        except HTTPError as error:
+            assert error.code==status,error.read()
+        else:
+            raise AssertionError('Шлюз принял неподдерживаемый инструмент')
+
+
+def qwen(data):
+    text = data['messages'][-1]['content']
+    if text.startswith(PROMPT):
+        yield call_event('clarify', {'kind':'notes_new','title':text.removeprefix(PROMPT),
+                                     'text':'Пример и решение.'})
+    else:
+        yield {'text':'Ответ Qwen'}
+    yield {'done':True,'model':bridge.MODEL}
+
+
+def run(browser, endpoint):
+    def prepare(ctx):
+        def html(route):
+            path = urlsplit(route.request.url).path.strip('/') or 'index.html'
+            source = (ROOT/path).read_text()
+            if 'name="mathh-gigachat-endpoint"' in source:
+                source = source.replace('https://mathh-gigachat-pilot.containerapps.ru/v1/chat',endpoint)
+            else:
+                source = source.replace('<head>',f'<head><meta name="mathh-gigachat-endpoint" content="{endpoint}">',1)
+            route.fulfill(content_type='text/html',body=source)
+
+        for path in ('index.html','boards.html','cabinet.html',TRAINER):
+            ctx.route(URL+path+'*',html)
+        ctx.route(endpoint,lambda route:route.continue_())
+        ctx.add_init_script(INIT)
+
+    home, _, errors, starts = setup(browser,'index.html',prepare)
+    ctx = home.context
+
+    def track(page):
+        page.on('pageerror',lambda error:errors.append(str(error)))
+        return page
+
+    def choose(page,mode):
+        control=page.get_by_role('combobox',name=LABEL)
+        expect(control).to_be_enabled()
+        control.select_option(mode)
+        page.wait_for_function(
+            "mode=>MathhThemeProfile.aiApprovalPreferences('window-test')[0]===mode",arg=mode)
+
+    def verify_note(page,key,mode,embedded=False):
+        choose(page,mode)
+        prompt=page.locator('#mai-prompt' if embedded else '#question')
+        prompt.fill(PROMPT+key)
+        prompt.press('Enter')
+        parent=page.locator('.mai-platform' if embedded else '.home-agent-result').last
+        if mode=='ask':
+            approve=parent.get_by_role('button',name='Подтвердить',exact=True)
+            expect(approve).to_be_visible(timeout=18000)
+            assert not page.evaluate(
+                'async key=>(await NotesStore.listSessions()).some(n=>n.name===key)',key)
+            approve.click()
+        expect(parent).to_contain_text('Сохранён конспект «'+key+'»',timeout=20000)
+        expect(parent.get_by_role('button',name='Подтвердить',exact=True)).to_have_count(0)
+        assert page.evaluate('async key=>(await NotesStore.listSessions()).some(n=>n.name===key)',key)
+
+    def open_popup(page,model):
+        menu(page)
+        page.click('#mai-gigachat' if model=='GigaChat 4' else '#mai-launch')
+        expect(page.locator('.mai-model-state')).to_contain_text(model)
+        if model=='GigaChat 4':
+            expect(page.locator('#mai-model-choice')).to_be_hidden()
+        page.get_by_role('combobox',name='Режим',exact=True).select_option('agent')
+        expect(page.get_by_role('combobox',name=LABEL)).to_be_visible()
+
+    try:
+        home.click('#returnAI')
+        home.click('#aiModel')
+        options=home.get_by_role('combobox',name='Модель',exact=True)
+        options.press('Space')
+        home.get_by_role('listbox').get_by_role('option',name='GigaChat 4',exact=True).click()
+        home.keyboard.press('Escape')
+        expect(home.get_by_role('combobox',name='Режим работы ИИ')).to_have_value('agent')
+        for mode in ('ask','review','full'):
+            verify_note(home,'Главная '+mode,mode)
+
+        board=track(ctx.new_page())
+        board.goto(URL+'boards.html')
+        board.evaluate("""async b=>{
+          if (!boardByRef(b.id)) DB.boards.push(b);
+          await openBoard(b.id);
+          await idbSaveDB();
+        }""", dict(LITE,id='giga-board',name='Личная доска',objects=[],imageLib=[]))
+        open_popup(board,'GigaChat 4')
+        for mode in ('ask','review','full'):
+            verify_note(board,'Доска '+mode,mode,True)
+
+        choose(board,'review')
+        board.fill('#mai-prompt','Добавь карточку на эту доску')
+        board.press('#mai-prompt','Enter')
+        expect(board.locator('.mai-outcome').last).to_contain_text('Добавлено на доску',timeout=20000)
+        assert board.evaluate('getCurrentBoard().objects.length') >= 2
+
+        board.evaluate("""() => {
+          CabinetCloud.listStudents=async()=>[{id:'test-student', name:'Лена', dur_min:60}];
+          window.savedSchedule=[];
+          window.ScheduleCloud={listRange:async()=>savedSchedule,
+            addLesson:async (slot,people)=>savedSchedule.push({...slot,people})};
+        }""")
+        board.fill('#mai-prompt','Поставь урок для Лены на 13:00')
+        board.press('#mai-prompt','Enter')
+        result=board.locator('.mai-platform').last
+        expect(result.get_by_role('button',name='Подтвердить',exact=True)).to_be_visible()
+        assert board.evaluate('savedSchedule.length')==0
+        result.get_by_role('button',name='Отмена',exact=True).click()
+        choose(board,'full')
+        board.fill('#mai-prompt','Поставь урок для Лены на 13:00')
+        board.press('#mai-prompt','Enter')
+        expect(result).to_contain_text('запланирован')
+        assert board.evaluate('savedSchedule.length')==1
+
+        board.get_by_role('button',name='Открыть чат отдельно').click()
+        with ctx.expect_page() as target_page:
+            board.get_by_role('button',name='В отдельном окне',exact=True).click()
+        detached=track(target_page.value)
+        expect(detached.locator('#aiModel')).to_contain_text('GigaChat 4',timeout=20000)
+        for mode in ('ask','review','full'):
+            verify_note(detached,'Отдельное окно '+mode,mode)
+        assert detached.locator('.home-agent-result').last.get_by_role('link').is_visible()
+
+        trainer=track(ctx.new_page())
+        trainer.goto(URL+TRAINER)
+        open_popup(trainer,'GigaChat 4')
+        for mode in ('ask','review','full'):
+            verify_note(trainer,'Тренажёр '+mode,mode,True)
+        trainer.fill('#mai-prompt','Добавь карточку на доску Личная доска')
+        trainer.press('#mai-prompt','Enter')
+        expect(trainer.locator('.mai-platform').last).to_contain_text('Добавлено на доску «Личная доска»',timeout=25000)
+        cabinet=track(ctx.new_page())
+        cabinet.goto(URL+'cabinet.html#/schedule')
+        open_popup(cabinet,'GigaChat 4')
+        verify_note(cabinet,'Кабинет','review',True)
+        assert not starts,starts
+        trainer.get_by_role('button',name='Закрыть окно',exact=True).click()
+        open_popup(trainer,'Qwen4')
+        verify_note(trainer,'Qwen в тренажёре','review',True)
+        assert len(starts)==1,starts
+        assert not errors,errors
+        print(browser.browser_type.name,'— GigaChat на главной, доске, в тренажёре, кабинете и отдельном окне; Qwen в тренажёре',flush=True)
+    finally:
+        ctx.close()
+
+
+if __name__=='__main__':
+    with subprocess.Popen(['node','--input-type=module','-e',FAKE_PROVIDER],
+                          cwd=ROOT,stdout=subprocess.PIPE,text=True) as gateway:
+        try:
+            endpoint='http://127.0.0.1:'+str(int(gateway.stdout.readline()))+'/v1/chat'
+            check_gateway(endpoint)
+            with tempfile.TemporaryDirectory() as tmp, http.server.ThreadingHTTPServer(('127.0.0.1',0),bridge.Handler) as server,sync_playwright() as pw:
+                bridge.PORT=server.server_port
+                bridge.ORIGIN=bridge.SITE=URL[:-1]
+                bridge.HOME=Path(tmp)
+                bridge.runtime.STATUS['state']='ready'
+                bridge.runtime.get=lambda path:{'data':[{'id':bridge.MODEL}]} if path=='/v1/models' else {'weights':{'released':False}}
+                bridge.generate=qwen
+                threading.Thread(target=server.serve_forever,daemon=True).start()
+                try:
+                    for engine in (pw.chromium,pw.webkit):
+                        with engine.launch() as browser:
+                            run(browser,endpoint)
+                finally:
+                    server.shutdown()
+        finally:
+            gateway.terminate()
