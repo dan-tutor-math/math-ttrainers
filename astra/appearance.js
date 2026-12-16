@@ -18,6 +18,8 @@ export function mountAppearance(root,session){
   const scope=area.querySelector('#mai-scope'),error=area.querySelector('[role=status]');
   const color=area.querySelector('#mai-color'),trans=area.querySelector('#mai-trans'),blur=area.querySelector('#mai-blur');
   const size=area.querySelector('#mai-size');
+  const chatMode=root.querySelector('#mai-mode');
+  if(chatMode)chatMode.onchange=()=>save({chatMode:chatMode.value});
   const range=root.querySelector('#mai-effort-range'),list=root.querySelector('#mai-effort-list');
   const chip=root.querySelector('#mai-model-line'),send=root.querySelector('#mai-send'),under=root.querySelector('#mai-under');
   const choice=root.querySelector('#mai-model-choice');
@@ -86,7 +88,8 @@ export function mountAppearance(root,session){
     effortError.hidden=error.hidden=true;
     try{await profile.writeAIWindow(session.user,patch,defaults);}
     catch(e){if(!signal.aborted && turn===revision){
-      error.textContent='Не удалось сохранить оформление в аккаунте. '+e.message;
+      error.textContent='Не удалось сохранить настройку в аккаунте. '+e.message;
+      if(Object.hasOwn(patch,'chatMode'))root.querySelector('#mai-status').textContent=error.textContent;
       error.hidden=false;
       if(Object.hasOwn(patch,'reasoningEffort')){
         effortError.textContent=error.textContent;effortError.hidden=false;
@@ -145,6 +148,7 @@ export function mountAppearance(root,session){
   }
   function render(){
     const c=config(),enabled=c.enabled===true;
+    if(chatMode)chatMode.value=c.chatMode==='chat'?'chat':'agent';
     const style=styles.some(s=>s.id===c.chatStyle)?c.chatStyle:'mathh';
     size.value=Number.isFinite(c.textSize)?c.textSize:17;
     size.oninput();

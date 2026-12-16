@@ -472,3 +472,16 @@ body:has(#menuAI) .ex-head {margin-inline-end:52px}
 @container mai (max-width:365px) {
   #mai-chat #mai-pref-chatStyle {grid-auto-flow:row;grid-template-columns:repeat(2,minmax(0,1fr))}
 }
+
+#mai-chat .mai-author-cards {display:grid;gap:10px;margin-block:8px}
+#mai-chat .mai-author-cards fieldset {
+  display:grid;gap:8px;margin:0;padding:9px 10px 11px;min-width:0;
+  border:1px solid var(--mai-line);border-radius:11px;
+}
+#mai-chat .mai-author-cards legend {padding:0 4px;font-weight:650}
+#mai-chat .mai-author-cards label {display:grid;gap:4px;font-size:var(--mai-caption)}
+#mai-chat .mai-author-cards textarea {
+  width:100%;min-height:60px;padding:8px 10px;resize:vertical;
+  background:var(--mai-field);border:1px solid var(--mai-line);
+}
+#mai-chat .mai-author-cards label:has(input[type=checkbox]) {display:flex;align-items:center}

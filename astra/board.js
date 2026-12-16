@@ -187,6 +187,21 @@ export async function plan(session,context,call,progress,worksheet) {
       return message;
     }};
   }
+  if (name==='author_cards') {
+    ensure(session.info.authorCards===true,'Для авторских карточек обновите Mathh AI на Mac.');
+    await privateBoard(session,b);
+    check();
+    const {authorDraft}=await import('./author-cards.js');
+    const draft=await authorDraft(session,await session.cards(),args,update,check);
+    check();
+    return {preview:draft.preview,summary:'Заданий в наборе · '+args.items.length,edit:draft.edit,
+      async prepare(){
+        check();
+        sections=await draft.prepare();
+        if(!sections)return null;
+        return prepareLayout();
+      }};
+  }
   if (name==='worksheet' && worksheet) {
     await privateBoard(session,b);
     check();

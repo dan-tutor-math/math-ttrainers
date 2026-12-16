@@ -77,12 +77,12 @@ export function mount(session) {
         <p class="mai-note"></p><div id="mai-list"></div>
       </section>
       <div id="mai-messages"><div class="mai-greeting"><h2>Что подготовить?</h2>
-      <p class="mai-note">В режиме «Агент» можно создать личную доску, собрать варианты и листы по типам, подобрать линейные уравнения или сделать карточку на умножение одночленов. Перед записью вы увидите состав.</p></div></div>
+      <p class="mai-note">В режиме «Агент» можно создать личную доску, собрать варианты и листы по типам, подобрать линейные уравнения или подготовить авторские карточки. Перед записью вы увидите состав.</p></div></div>
       <div id="mai-status" role="status"></div>
       <div id="mai-footer"><div class="mai-compose">
         <textarea id="mai-prompt" aria-label="Сообщение для ${assistantName}" rows="3" maxlength="4500" placeholder="Напишите сообщение…"></textarea>
         <div class="mai-compose-tools mai-row">
-          <select id="mai-mode" aria-label="Режим"><option value="chat">Чат</option><option value="agent">Агент</option></select>
+          <select id="mai-mode" aria-label="Режим"><option value="chat">Чат</option><option value="agent" selected>Агент</option></select>
           <div id="mai-model-line">
             <button type="button" id="mai-model-choice" disabled aria-expanded="false" aria-controls="mai-effort-panel" aria-label="Модель и усилие" aria-describedby="mai-model-name mai-effort-name">
               <strong id="mai-model-name">Qwen4 35B</strong><span id="mai-effort-name">Усилие недоступно</span>
@@ -116,6 +116,8 @@ export function mount(session) {
     q('.mai-greeting h2').textContent='Чем помочь?';
     q('.mai-greeting .mai-note').textContent='Можно обсудить текущую страницу или попросить объяснить задание. Для изменений на доске откройте AI на самой доске.';
   }
+  if(workspace && session.info.authorCards!==true)
+    q('.mai-greeting .mai-note').textContent='В режиме «Агент» можно создать личную доску, собрать варианты и листы по типам, подобрать линейные уравнения или сделать карточку на умножение одночленов.';
   const greeting=q('.mai-greeting').cloneNode(true);
   const archive=q('#mai-archive'),list=q('#mai-list'),clock=q('#mai-history');
   function showContext(){
@@ -301,10 +303,10 @@ export function mount(session) {
       else setZoom(zoom,p.x,p.y,85,110);
     }));
     if(workspace){nav.append(links);box.append(nav);}
-    if(turn.call?.name==='worksheet'){
+    if(turn.call?.name==='worksheet' || turn.call?.name==='author_cards' && pages.some(p=>p.items.some(item=>item.interactive))){
       const key=node('details','mai-detail');
-      key.append(node('summary','','Уравнения и ключ преподавателя'));
-      for(const row of pages.flatMap(p=>p.items))key.append(node('p','','№'+row.number+'   '+row.prompt+'\n'+row.source+' · x = '+String(row.answer).replace('.',',').replace('-','−')));
+      key.append(node('summary','',turn.call.name==='worksheet'?'Уравнения и ключ преподавателя':'Ключи преподавателя'));
+      for(const row of pages.flatMap(p=>p.items).filter(item=>item.interactive))key.append(node('p','','№'+row.number+'   '+row.prompt+'\n'+row.source+(turn.call.name==='worksheet'?' · x = ':' · ')+(turn.call.name==='worksheet'?String(row.answer).replace('.',',').replace('-','−'):row.answer)));
       box.append(key);
     }
     if (turn.call?.name!=='exam_set') return;
@@ -504,6 +506,7 @@ export function mount(session) {
         check();
         write('Проверьте состав перед добавлением.');
       }
+      const author=prepared.prepare?prepared:null;
       const pane=node('div','mai-preview');
       turn.preview=prepared.summary||prepared.preview;
       if(proposal)pane.append(preview(proposal.draft));
@@ -561,8 +564,27 @@ export function mount(session) {
           review();lock(false,e.message);end();
         } finally {context.remember=()=>{};}
       };
-      const confirm=()=>{if(!busy && pending===invalidate)actions.replaceChildren(
-        button('Подтвердить',apply,'mai-primary mai-confirm'),button('Отмена',cancel));};
+      const editAuthor=()=>{
+        prepared=author;
+        author.edit();
+        description.textContent=author.summary;
+        review();
+      };
+      const confirm=async()=>{
+        if(busy || pending!==invalidate)return;
+        if(prepared.prepare){
+          lock(true,'Проверяю карточки…');
+          try{
+            const next=await prepared.prepare();
+            if(!next){lock(false,'Сверьте отмеченные условия и ключи.');return;}
+            prepared=next;
+            description.textContent=turn.preview=prepared.summary;
+            lock(false);
+          }catch(e){author.edit();lock(false,e.message);return;}
+        }
+        actions.replaceChildren(button('Подтвердить',apply,'mai-primary mai-confirm'),button('Отмена',cancel));
+        if(author)actions.append(button('Редактировать',editAuthor));
+      };
       const activate=async()=>{
         if(busy || pending!==invalidate)return;
         lock(true,'Проверяю место на доске…');
@@ -609,7 +631,6 @@ export function mount(session) {
     original=context=dialog;
     editor.value='';
     feed.replaceChildren(greeting.cloneNode(true));
-    if(workspace && context.turns.length)q('#mai-mode').value=context.turns.at(-1).agent?'agent':'chat';
     restoreHistory();
     lock(false);
     editor.focus({preventScroll:true});
@@ -713,8 +734,7 @@ export function mount(session) {
       turns[turns.length-1]={...last,error:last.error||'Страница сменилась до завершения операции. Проверьте результат перед повтором.'};
       dialog={...context,turns};
     }
-    return {view,dialog,draft:editor.value,mode:q('#mai-mode')?.value || session.saved?.mode,
-      archive:[...local.values()].filter(row=>row.id!==context.dialogId)};
+    return {view,dialog,draft:editor.value,archive:[...local.values()].filter(row=>row.id!==context.dialogId)};
   };
   const saved=session.saved;
   if(saved && !liveLesson()){
@@ -726,7 +746,6 @@ export function mount(session) {
       restoreHistory();
     }
     editor.value=saved.draft||'';
-    if(workspace && saved.mode)q('#mai-mode').value=saved.mode;
     toggle(saved.view==='open',saved.view==='minimized',false);
   }
   showContext();
