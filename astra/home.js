@@ -38,9 +38,21 @@ export function mountHome(owner,connect,cancelConnect,allowed) {
   let previousEffort = 'low';
   let preference = 'none';
   let style = 'codex';
+  const heading = byId('aiHeading');
+  const phrases = [
+    heading.textContent,
+    'Что сегодня на уроке?',
+    'Что разберём сегодня?',
+    'Подберём задания к уроку?',
+    'Какую тему объясним?',
+    'С чего начнём урок?'
+  ];
+  let nextPhrase = Math.floor(Math.random() * phrases.length);
+  let headingSize;
   try {
     const saved = JSON.parse(localStorage.getItem(key));
     if (saved?.style === 'claude') style = 'claude';
+    if (Number.isInteger(saved?.headingSize)) headingSize = saved.headingSize;
     if (Object.hasOwn(effortLabels,saved?.effort)) preference = saved.effort;
   } catch {}
 
@@ -115,7 +127,7 @@ export function mountHome(owner,connect,cancelConnect,allowed) {
   function savePreferences() {
     if (effort.value) preference = effort.value;
     renderPreferences();
-    try { localStorage.setItem(key, JSON.stringify({style,model:model.value,effort:preference})); } catch {}
+    try { localStorage.setItem(key, JSON.stringify({style,model:model.value,effort:preference,headingSize})); } catch {}
   }
   function changeStyle(next) {
     settings.hidePopover();
@@ -131,10 +143,22 @@ export function mountHome(owner,connect,cancelConnect,allowed) {
     theme.after(byId('chatStyleTemplate').content.cloneNode(true));
     const row = byId('chatStyle');
     row.querySelector('input[value="' + style + '"]').checked = true;
-    row.addEventListener('change', event => {
+    row.querySelector('.field-icon-group').addEventListener('change', event => {
       changeStyle(event.target.value);
       savePreferences();
     });
+    const size = byId('aiHeadingSize');
+    if (headingSize !== undefined) size.value = headingSize;
+    function previewHeadingSize() {
+      headingSize = size.valueAsNumber;
+      const percent = size.value + '%';
+      heading.style.setProperty('--heading-scale', headingSize / 100);
+      size.setAttribute('aria-valuetext', percent);
+      byId('aiHeadingSizeValue').textContent = percent;
+    }
+    previewHeadingSize();
+    size.addEventListener('input', previewHeadingSize);
+    size.addEventListener('change', savePreferences);
   }
   mountStyle();
   window.addEventListener('mathh:field-settings-mounted', mountStyle, {signal});
@@ -847,6 +871,8 @@ export function mountHome(owner,connect,cancelConnect,allowed) {
   alignBack();
   back.onclick = event => {
     if (!allowed() || running || !chat.hidden) return;
+    heading.textContent = phrases[nextPhrase];
+    nextPhrase = (nextPhrase + 1) % phrases.length;
     switchScreen(false, event.detail > 0);
     startConnection();
   };

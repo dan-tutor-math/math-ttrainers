@@ -9,6 +9,76 @@ from playwright.sync_api import sync_playwright, expect
 from test_prompt_ai_window import setup, bridge, URL, settle
 
 
+def check_heading(browser):
+    p,_,errors,_ = setup(browser,'index.html')
+    p.emulate_media(reduced_motion='reduce')
+    open_chat = p.locator('#returnAI')
+    heading = p.locator('#aiHeading')
+    size = p.get_by_role('slider',name='Размер заголовка')
+    theme = p.get_by_role('radiogroup',name='Тема')
+    palette = p.get_by_role('radiogroup',name='Цвет оформления')
+
+    def check_font(px):
+        p.wait_for_function(
+            "px => Math.abs(parseFloat(getComputedStyle(document.querySelector('#aiHeading')).fontSize) - px) < .02",
+            arg=px,
+        )
+
+    def open_settings():
+        p.click('#lgMenuToggle')
+        p.click('#menuFieldSettings')
+        expect(size).to_be_visible()
+
+    try:
+        open_chat.click()
+        expect(heading).to_be_visible()
+        check_font(43.296)
+        open_settings()
+        expect(size).to_have_value('88')
+        size.focus()
+        size.press('Home')
+        check_font(34.44)
+        expect(size).to_have_attribute('aria-valuetext','70%')
+        expect(p.locator('#aiHeadingSizeValue')).to_have_text('70%')
+        theme.get_by_role('radio',name='Тёмная').check()
+        expect(p.locator('html')).to_have_attribute('data-theme','dark')
+        palette.get_by_role('radio',name='Физика').check()
+        expect(p.locator('html')).to_have_attribute('data-mathh-accent','phys')
+        theme.get_by_role('radio',name='Светлая').check()
+        expect(p.locator('html')).to_have_attribute('data-theme','light')
+        palette.get_by_role('radio',name='Свой цвет').click()
+        p.get_by_label('Выбрать свой оттенок').fill('#852f73')
+        expect(p.locator('html')).to_have_attribute('data-mathh-accent','custom')
+        expect(size).to_have_value('70')
+
+        p.reload()
+        p.set_viewport_size(dict(width=320,height=700))
+        open_chat.tap()
+        check_font(24.5)
+        open_settings()
+        expect(size).to_have_value('70')
+        size.focus()
+        size.press('End')
+        check_font(38.5)
+        expect(size).to_have_attribute('aria-valuetext','110%')
+        box = size.bounding_box()
+        assert 0 <= box['x'] and box['x'] + box['width'] <= 320
+        p.click('#lgMenuToggle')
+        expect(size).to_be_hidden()
+        phrases = {heading.inner_text()}
+        for _ in range(5):
+            p.locator('#chooseSubjects').tap()
+            open_chat.tap()
+            expect(heading).to_be_visible()
+            assert heading.inner_text() not in phrases
+            phrases.add(heading.inner_text())
+            assert heading.evaluate('element => element.scrollWidth === element.clientWidth')
+        assert not errors,errors
+        print(browser.browser_type.name,'— размер, сохранение, две темы, палитры и шесть фраз на 320 px проверены')
+    finally:
+        p.context.close()
+
+
 def run(browser):
     p,events,errors,starts = setup(browser,'index.html')
     open_chat = p.locator('#returnAI')
@@ -132,6 +202,8 @@ if __name__=='__main__':
         threading.Thread(target=server.serve_forever,daemon=True).start()
         try:
             for engine in (pw.chromium,pw.webkit):
-                with engine.launch() as browser:run(browser)
+                with engine.launch() as browser:
+                    check_heading(browser)
+                    run(browser)
         finally:server.shutdown()
     print('Готово')
