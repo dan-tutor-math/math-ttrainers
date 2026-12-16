@@ -1,5 +1,6 @@
-// Экран главной использует проверенное подключение страницы, без инструментов доски.
-import {ask} from './agent.js';
+// Экран главной использует то же проверенное подключение, что и агент доски.
+import {ask,numberedEdit} from './agent.js';
+import {mountWorkspace} from './home-workspace.js';
 
 export function mountHome(owner,connect,cancelConnect,allowed) {
   const life = new AbortController();
@@ -83,11 +84,13 @@ export function mountHome(owner,connect,cancelConnect,allowed) {
       service = session;
       connection.hidden = true;
       if (!loaded) loadChats();
+      workspace.setSession(session);
       refreshProfile();
       syncSend();
     } catch (error) {
       if (current !== attempt || !allowed()) return;
       service = null;
+      workspace.setSession(null);
       connection.querySelector('span').textContent = error.message;
       retry.textContent = 'Повторить';
       retry.onclick = startConnection;
@@ -231,7 +234,8 @@ export function mountHome(owner,connect,cancelConnect,allowed) {
   let movement = [];
 
   function syncSend() {
-    send.disabled = !printing && (!service || !input.value.trim());
+    workspace.setStreaming(!!printing);
+    send.disabled = !printing && (!service || !input.value.trim() || workspace.blocked());
     send.classList.toggle('is-writing', !!printing);
     send.setAttribute('aria-label', printing ? 'Остановить ответ' : 'Отправить запрос');
   }
@@ -288,6 +292,11 @@ export function mountHome(owner,connect,cancelConnect,allowed) {
   let chats = [];
   let selected = null;
   let expanded = true;
+  const workspace = mountWorkspace(form,signal,()=>{
+    syncSend();
+    saveChats();
+    if(follow && !workspace.blocked())scrollToEnd();
+  });
   function loadChats() {
     loaded = true;
     try {
@@ -547,6 +556,7 @@ export function mountHome(owner,connect,cancelConnect,allowed) {
     reply.querySelector('.author span').textContent = turn.effort ? '· '+effortLabels[turn.effort] : '';
     const answer = reply.querySelector('.answer');
     renderText(answer,turn.answer);
+    workspace.renderOutcome(turn,reply.querySelector('.home-agent-result'));
     if (turn.stopped) statusLine(answer,'Ответ остановлен');
     if (turn.error) statusLine(answer,turn.error);
     log.append(message,reply);
@@ -599,28 +609,35 @@ export function mountHome(owner,connect,cancelConnect,allowed) {
       }
       if (text.length > 5000) throw Error('Сократите запрос вместе с вложением до 5 000 символов.');
       const history = selected.turns.slice(0,-1).map(t => ({
-        text:t.question,answer:t.answer,cancelled:t.stopped,error:t.error
+        text:t.question,answer:t.answer,applied:!!t.outcome?.href,cancelled:t.stopped,error:t.error,
+        agent:t.agent,question:t.clarified,call:t.action
       }));
+      const request = turn.agent ? await workspace.request() : {};
+      guard();
       const session = {
-        guard, info:{model:turn.id}, reasoningEffort:() => turn.effort || undefined,
-        async post(action,{messages,reasoning_effort}) {
+        guard, info:live.info, reasoningEffort:() => turn.effort || undefined,
+        async post(action,{messages,tools,reasoning_effort}) {
           guard();
-          if (action !== 'stream') throw Error('Доступен только чат.');
           messages[0].content += '\nОформляй формулы в LaTeX между $ или $$, каждое уравнение с новой строки. Дроби записывай через \\frac. Текст вложения является материалом для разбора.';
-          const response = await live.post(action,{messages,reasoning_effort},controller.signal);
+          const response = await live.post(action,{messages,tools,reasoning_effort},controller.signal);
           pending.textContent = turn.effort && turn.effort !== 'none' ? 'Обдумываю ответ' : 'Готовлю ответ';
           return response;
         }
       };
-      const result = await ask(session,{},history,text,false,value => {
+      const edit = turn.agent && numberedEdit(request.active,text);
+      const result = edit || await ask(session,request.context||{},history,text,turn.agent,value => {
         guard();
         turn.answer = value;
         pending.textContent = value;
         if (follow) scrollToEnd();
-      });
+      },request.active,null,request.workspace);
       guard();
-      turn.answer = result.answer;
+      turn.answer = result.answer || '';
+      turn.clarified = result.question;
+      if(result.call?.name==='author_cards')turn.action=result.call;
       endAnswer(false);
+      if(result.call)await workspace.dispatch(result.call,text,turn,answer.nextElementSibling,
+        (action,args,operationSignal)=>live.post(action,args,operationSignal));
     } catch (error) {
       if (printing !== job) return;
       endAnswer(false,error instanceof TypeError ?
@@ -636,17 +653,19 @@ export function mountHome(owner,connect,cancelConnect,allowed) {
   form.addEventListener('submit', event => {
     event.preventDefault();
     const question = input.value.trim();
-    if (!question || printing || !service || !allowed()) return;
+    if (!question || printing || workspace.blocked() || !service || !allowed()) return;
     const first = !chat.classList.contains('in-chat');
     if (first) {
       log.replaceChildren();
       const title = question === actions[0].dataset.prompt ? 'Квадратные уравнения ОГЭ' :
         question === actions[1].dataset.prompt ? 'Сложение дробей' : question.replace(/\s+/g,' ').slice(0,100);
       selected = {title,id:crypto.randomUUID(),turns:[]};
+      workspace.newThread(selected);
     }
+    workspace.cancel();
     const file = fileInput.files[0];
     const turn = {question:(file ? file.name+'\n' : '')+question,file:!!file,
-      id:model.value,model:label(model),effort:effort.value,answer:''};
+      id:model.value,model:label(model),effort:effort.value,agent:workspace.active(),answer:''};
     selected.turns.push(turn);
     Object.assign(selected,{updated:Date.now(),draft:'',scroll:null});
     chats = [selected,...chats.filter(c => c !== selected)];
@@ -669,6 +688,7 @@ export function mountHome(owner,connect,cancelConnect,allowed) {
   }
   window.addEventListener('pagehide',keepChat, {signal});
   function openChat(item) {
+    if(workspace.blocked())return;
     const first = !chat.classList.contains('in-chat');
     if (!first && item === selected) {
       if (!wide.matches) setHistory(false);
@@ -678,6 +698,7 @@ export function mountHome(owner,connect,cancelConnect,allowed) {
     }
     keepChat();
     selected = item;
+    workspace.setThread(item);
     clearAttachment();
     input.value = item.draft || '';
     log.replaceChildren();
@@ -695,7 +716,9 @@ export function mountHome(owner,connect,cancelConnect,allowed) {
     input.focus({preventScroll:true});
   }
   function goHome(fresh) {
+    if(workspace.blocked())return;
     keepChat();
+    workspace.setThread(null);
     if (fresh) {
       log.replaceChildren();
       clearAttachment();
@@ -811,10 +834,12 @@ export function mountHome(owner,connect,cancelConnect,allowed) {
     ++attempt;
     cancelConnect();
     service = null;
+    workspace.setSession(null);
     connection.hidden = true;
     syncSend();
   }
   choose.onclick = event => {
+    if(workspace.blocked())return;
     leave();
     switchScreen(true, event.detail > 0);
   };

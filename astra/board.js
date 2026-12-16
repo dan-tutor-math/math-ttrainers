@@ -207,6 +207,16 @@ export async function plan(session,context,call,progress,worksheet) {
     check();
     const {materialize}=await import('./equations.js');
     sections=await materialize(await session.cards(),worksheet,update,check);
+  } else if (name==='picked_cards') {
+    await privateBoard(session,b);
+    check();
+    const client=await session.cards(),items=[];
+    for (const [i,card] of args.cards.entries()) {
+      update('Открываю задание '+(i+1)+' из '+args.cards.length+'…');
+      const object=await client.board.renderCard(card,check);
+      items.push({object,number:i+1,prompt:card.title,source:card.source,answer:card.answer});
+    }
+    sections=[{title:args.title,items}];
   } else if (name==='exam_set') {
     ensure(Array.isArray(args.exams) && args.exams.length && args.exams.length<=2 && new Set(args.exams).size===args.exams.length &&
       args.exams.every(e=>['oge','base'].includes(e)),'Укажите экзамены без повторов.');
@@ -295,7 +305,7 @@ async function fingerprint(o) {
   const normalized=ordered({type,content,points,w,h,fontSize,picture,task,tkey,variantSource,gen});
   return digest(new TextEncoder().encode(JSON.stringify(normalized)));
 }
-async function privateBoard(session,b,filter=false) {
+export async function privateBoard(session,b,filter=false) {
   if (!b.cloudBoardId) return;
   const [board,grants]=await Promise.all([
     window.SB.from('boards').select('id,owner,title,trashed_at').eq('id',b.cloudBoardId).single(),

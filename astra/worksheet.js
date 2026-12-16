@@ -44,11 +44,11 @@ function revision(previous,args,text){
   return draft;
 }
 
-export async function worksheet(session,context,args,previous,text,progress){
+export async function worksheet(session,context,args,previous,text,progress,selected=null){
   const from=screenBoardId(),lesson=lessonKey();
   const draft=revision(previous,args,text);
   if(draft.question)return {draft};
-  const found=await resolveBoard(session,draft.board,draft.target);
+  const found=await resolveBoard(session,draft.board,selected||draft.target);
   if(!found.target)return {draft:{...draft,target:undefined,choices:found.choices,
     question:found.question,needBoard:!found.choices}};
   draft.target=found.target;

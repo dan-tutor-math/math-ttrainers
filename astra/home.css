@@ -423,3 +423,47 @@ body:has(#aiScreen.in-chat.keyboard) :is(.home-topbar,.lg-side,.lg-menu:not(.is-
 [data-home-landscape] #homeConnect{color:var(--home-brand-color);text-shadow:var(--home-letter-shadow)}
 #homeConnect button{cursor:pointer;background:transparent;color:inherit;font:inherit;text-shadow:inherit;border:0;text-decoration:underline;text-underline-offset:3px}
 #aiScreen.in-chat #homeConnect{display:none}
+
+#aiStart .home-workspace {display:flex;flex-wrap:wrap;align-items:center;gap:6px;min-width:0}
+#aiStart .home-workspace[hidden],.home-workspace-editor[hidden] {display:none}
+.home-workspace button,.home-workspace select,.home-agent-result button,.home-target-dialog button,.home-target-dialog select,
+.home-workspace-editor button {
+  min-height:36px;padding:5px 11px;border:1px solid var(--line, color-mix(in srgb,currentColor 20%,transparent));
+  border-radius:11px;background:var(--cab-window,var(--card));color:var(--pencil);font:500 14px/1.3 var(--font-ui);cursor:pointer
+}
+.home-workspace button:disabled,.home-workspace select:disabled,.home-target-dialog button:disabled {opacity:.55;cursor:default}
+.home-workspace button {max-width:min(100%,260px);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.home-workspace-status:not(:empty) {flex-basis:100%;font-size:14px}
+.home-agent-result:empty,.home-agent-error:empty {display:none}
+.home-agent-result {text-align:start;margin-top:8px;white-space:pre-wrap;overflow-wrap:anywhere}
+.home-agent-result a {display:inline-block;margin:4px 12px 4px 0;color:var(--mathh-accent-text,var(--ink))}
+.home-agent-preview {display:grid;gap:9px;padding:13px;border:1px solid var(--line,color-mix(in srgb,currentColor 20%,transparent));
+  border-radius:16px;background:var(--cab-window,var(--card));color:var(--pencil)}
+.home-agent-preview p,.home-agent-result p {margin:0}
+.home-agent-buttons {display:flex;flex-wrap:wrap;gap:7px;align-items:center}
+.home-agent-buttons .primary {background:var(--lesson-action-bg,var(--ink));color:white;border-color:transparent}
+.home-agent-error {color:var(--danger,var(--pencil));font-size:14px}
+.home-agent-preview .mai-stack,.home-agent-preview .mai-author-cards {display:grid;gap:9px;min-width:0}
+.home-agent-preview fieldset {min-width:0;border:1px solid var(--line,color-mix(in srgb,currentColor 20%,transparent));border-radius:11px}
+.home-agent-preview label {display:grid;gap:4px;margin-block:5px}
+.home-agent-preview label:has(input[type=checkbox]) {display:flex;align-items:center}
+.home-agent-preview textarea,.home-agent-preview input:not([type=checkbox]) {box-sizing:border-box;width:100%;padding:8px;
+  color:inherit;background:var(--bg);border:1px solid var(--line,color-mix(in srgb,currentColor 20%,transparent));
+  border-radius:9px;font:inherit}
+.home-target-dialog {
+  box-sizing:border-box;width:min(460px,calc(100% - 32px));padding:20px;border-radius:20px;
+  border:1px solid var(--line,color-mix(in srgb,currentColor 20%,transparent));background:var(--cab-window,var(--card));color:var(--pencil)
+}
+.home-target-dialog::backdrop {background:#15192866}
+.home-target-dialog h2 {margin:0 0 14px;font:600 19px/1.2 var(--font-ui)}
+.home-target-dialog select {display:block;width:100%;margin-bottom:13px}
+.home-workspace-frame {position:fixed;inset:0 auto auto 0;width:min(1320px,100%);height:min(780px,100%);border:0;opacity:0;z-index:-1;pointer-events:none}
+.home-workspace-editor {position:fixed;inset:10px 10px auto auto;z-index:2110}
+.home-workspace-frame.is-visible {
+  z-index:2109;inset:52px 10px 10px;width:calc(100% - 20px);height:calc(100% - 62px);opacity:1;pointer-events:auto;
+  border-radius:16px;box-shadow:0 8px 40px #0005;background:var(--cab-window,var(--card))
+}
+@media (max-width:600px) {
+  #aiStart .home-workspace {gap:5px}
+  .home-workspace button,.home-workspace select {min-height:40px}
+}

@@ -2337,6 +2337,16 @@ function resolveBasketTexInHtml(html){
    учителя (board-stage.js): без входа, без своих досок, без записи. Метка
    нужна до boards-core.js и boards-cloud.js — оба её проверяют */
 window.__boardViewer = /[?&]s=[^&#]/.test(location.search);</script>
+<script type="module">
+  if (parent !== self && new URLSearchParams(location.search).has('agent_workspace')) {
+    try {
+      if (parent === top && parent.location.origin === location.origin)
+        await import('./astra/home-board.js');
+    } catch (error) {
+      console.warn('Не загрузилась рабочая область агента Mathh.', error.message);
+    }
+  }
+</script>
 <!-- Промпт №84: презентации — до boards-core.js, доска может открыться сразу по #board= -->
 <!-- deck-core.js подгружается по требованию, когда открывают презентацию (№96, ensureDeckModule в boards-core.js) -->
 <script src="mathh-theme-profile.js"></script>

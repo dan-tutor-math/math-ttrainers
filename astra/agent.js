@@ -113,8 +113,8 @@ function toolsFor(context,active,text,history) {
     spec('clarify','Задать один вопрос, ответить словами или прямо объяснить недоступность операции. Не сообщай о записи.',
       {kind:{...string,enum:['question','answer','unavailable']},text:string})
   ];
-  if(!context.board) tools.push(spec('new_board','Только если явно просят создать новую личную доску. Имя скопируй буквально без кавычек.',{name:string}));
-  else tools.push(
+  if(!context.board || context.workspace) tools.push(spec('new_board','Только если явно просят создать новую личную доску. Имя скопируй буквально без кавычек.',{name:string}));
+  if(context.board || context.workspace) tools.push(
     spec('exam_set','Полные варианты математики в указанном порядке, каждый с нового листа, с отдельными ключами. oge — ОГЭ, base — ЕГЭ базового уровня.',{exams:list({...string,enum:['oge','base']})}),
     spec('monomial_sheet','Составить новый набор на умножение одночленов по уровням сложности. counts — три количества примеров по блокам. Показать карточку и ключ перед добавлением единого изображения.',{title:string,counts:list(integer)})
   );
@@ -139,24 +139,35 @@ function matches(value,schema) {
     default:return typeof value===schema.type;
   }
 }
-export async function ask(session,context,history,text,agent,onText,active=null,here=null) {
+export async function ask(session,context,history,text,agent,onText,active=null,here=null,workspace=null) {
+  if(!agent)workspace=null;
+  if(workspace)context={...context,workspace:true};
   let tools=agent?toolsFor(context,active,text,history):[];
-  const authorEnabled=agent && context.board && session.info.authorCards===true;
+  const authorEnabled=agent && (context.board || workspace) && session.info.authorCards===true;
   const createsCards=/(?:составь|подготовь|сгенерируй|придумай|добавь|перенеси|оформи|сделай)[\s\S]*(?:задан|задач|пример|услови|карточ)|вставь[\s\S]*(?:текст|задан|задач|пример|услови)/iu.test(text) &&
     !/вставь\s+(?:правильные\s+)?ответы/iu.test(text);
   const requestedFormat=authorEnabled?requestedAuthorFormat(text):undefined;
   const insertion=/(?:^|[\s,])(?:вставь|добавь|перенеси|оформи|размести)(?=[\s,.!?:«"]|$)/iu.test(text);
-  const staticTask=(requestedFormat==='image' || requestedFormat==='text') && (createsCards || insertion) &&
+  const staticTask=(!workspace || /на доску|на доске/iu.test(text)) &&
+    (requestedFormat==='image' || requestedFormat==='text') && (createsCards || insertion) &&
     !/(?:^|[.!?]\s*)не\s+(?:добав|встав|перенос|оформ|сдел|размещ)/iu.test(text);
   if(staticTask)tools=[authorCards];
   else if(authorEnabled)tools.push(authorCards);
-  if(agent && context.board && session.info.answerFields===true && isAnswerRequest(text) && !(authorEnabled && createsCards)){
+  if(agent && (context.board || workspace) && session.info.answerFields===true && isAnswerRequest(text) && !(authorEnabled && createsCards)){
     const verify=wantsCheck(text);
     tools=[spec(verify?'board_check_answers':'board_fill_answers',
       verify?'Вписать ответы в карточки на открытой доске и проверить.':'Вписать ответы в карточки на открытой доске.',
       answerFields,[]),tools.find(t=>t.name==='clarify')];
   }
+  if(workspace)tools=tools.map(tool=>{
+    if(tool.name==='clarify')return workspace.tool;
+    if(tool.name==='new_board')return tool;
+    const {properties,required}=tool.parameters;
+    return {...tool,parameters:fields({...properties,target:{...string,
+      description:'Точное название личной доски, если преподаватель явно указал её в этой реплике. Иначе пропусти; используется выбранная доска.'}},required)};
+  });
   const state={board:here?.page==='Доска'?here.name||null:context.board?.name||null};
+  if(workspace?.state)state.workspace=workspace.state;
   // Агент уже получает имя открытой доски в board. Не дублируем
   // её как второй объект, особенно при правках активного поручения.
   if(here && !(agent && here.page==='Доска' && here.name))state.current=here;
@@ -199,7 +210,7 @@ export async function ask(session,context,history,text,agent,onText,active=null,
   const authorHint=authorEnabled?' Для произвольных авторских карточек из текста или по новой теме используй author_cards. «Добавь их карточками» относится к последнему подходящему набору из переписки. Если тексты уже есть, сохрани формулировки и порядок. Банк ФИПИ и штатные типовые генераторы используй, когда преподаватель прямо указывает банк или вид набора. Если у отдельного задания нет однозначного ответа, укажи причину в issue.':'';
   const staticHint=staticTask?' Передай условие в author_cards с format='+requestedFormat+'. Mathh подготовит выбранный формат.':'';
 
-  const messages=[{role:'system',content:prompt+authorHint+staticHint+locationHint+'\nКонтекст '+JSON.stringify(state)},
+  const messages=[{role:'system',content:prompt+authorHint+staticHint+locationHint+(workspace?.guide||'')+'\nКонтекст '+JSON.stringify(state)},
     ...last.flatMap(m=>[{role:'user',content:m.text},{role:'assistant',content:answerFor(m)}]),
     {role:'user',content:text}];
   const {answer,calls,model}=await requestModel(session,tools,messages,onText,agent);
@@ -220,7 +231,11 @@ export async function ask(session,context,history,text,agent,onText,active=null,
     args.format=requestedFormat||args.format||'interactive';
     if(/целые ответы|ответы (?:должны|должен) быть целыми/iu.test(text))args.integerAnswers=true;
   }
-  if (name==='clarify') {onText(args.text);return {answer:args.text,question:args.kind==='question',model};}
+  if (name==='clarify') {
+    if(workspace?.operations.includes(args.kind))return {answer:'',model,call:{name:'platform_action',args}};
+    if(typeof args.text!=='string' || !args.text.trim())throw Error('Не удалось получить ответ от модели.');
+    onText(args.text);return {answer:args.text,question:args.kind==='question',model};
+  }
   // Масштаб рабочей области не меняет кегль и размеры самих заданий.
   if(name==='type_sheets' && args.numbers &&
       /(?:при|масштаб[а-я]*)(?: доски)?\s*200/iu.test(text) &&

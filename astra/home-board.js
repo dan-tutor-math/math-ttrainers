@@ -1,0 +1,223 @@
+// Исполняем операции в штатном редакторе досок с его проверками доступа.
+import {attach,lessonKey,liveLesson,openTarget,plan,privateBoard,screenBoardId} from './board.js';
+import {setup} from './partner.js';
+import {worksheet,preview} from './worksheet.js';
+
+const require = (ok,message) => {if(!ok)throw Error(message);};
+const normal = name => name.trim().replace(/^[«"]|[»"]$/g,'').trim()
+  .replace(/\s+/g,' ').toLocaleLowerCase('ru').replace(/ё/g,'е');
+const ref = b => ({id:b.id,name:b.name,cloud:b.cloudBoardId||null,kind:boardIsDeck(b)?'deck':'board'});
+const same = (b,r) => b && r && b.id===r.id && b.name===r.name && (b.cloudBoardId||null)===r.cloud;
+const eligible = b => !b.trashedAt && !b.cloudPendingId && (!b.cloudBoardId || b.cloudRole==='owner');
+const href = r => 'boards.html#board='+encodeURIComponent(r.id);
+
+window.MathhHomeBoard = Object.freeze({
+  async connect(link,signal) {
+    const home = new URL(parent.location.href);
+    require(parent===top && home.origin===location.origin && new URL('index.html',home).pathname===home.pathname.replace(/\/$/,'/index.html'),
+      'Рабочая область доступна из чата на главной.');
+    await link.check();
+    const timeout = new Promise((_,reject) => {
+      const timer=setTimeout(()=>reject(Error('Редактор досок не подтвердил вход.')),12000);
+      signal.addEventListener('abort',()=>{clearTimeout(timer);reject(signal.reason);},{once:true});
+      window.boardsBootReady.then(()=>clearTimeout(timer));
+    });
+    await Promise.race([window.boardsBootReady,timeout]);
+    const guard = () => {
+      link.guard();
+      require(!signal.aborted && window.CURRENT_USER?.id===link.user && ['teacher','owner'].includes(window.mathhRole?.()) &&
+        !window.MathhDemo?.active && !window.boardsStorageLocked() && !guestBoardSession && !liveLesson(),
+        'В редакторе нет доступа преподавателя к личным материалам.');
+    };
+    const session = {
+      get info(){return link.info;}, user:link.user,key:link.key,signal,guard,
+      async check(){guard();await link.check();guard();},
+      post:(action,args)=>link.post(action,args,signal),
+      reasoningEffort:()=>undefined
+    };
+    guard();
+    session.cards = setup(session,()=>{}).cards;
+    await window.cloudImportSharedBoards?.();
+    guard();
+    const list = () => {
+      guard();
+      return liveBoards().filter(eligible).map(b=>({...ref(b),
+        label:[getDB().folders.find(f=>f.id===b.folderId)?.name,b.cloudBoardId?'В облаке':'В браузере',
+          b.updatedAt?new Date(b.updatedAt).toLocaleDateString('ru-RU'):null].filter(Boolean).join(' · ')
+      }));
+    };
+    const open = async r => {
+      await session.check();
+      const b=liveBoards().find(b=>same(b,r) && eligible(b));
+      require(b,'Материал изменился или больше недоступен. Выберите его заново.');
+      await privateBoard(session,b);
+      guard();
+      if(screenBoardId()!==r.id) {
+        if(r.kind==='board')await openTarget(session,r,lessonKey(),screenBoardId());
+        else await openBoard(r.id);
+      }
+      if(r.kind==='board')await attach(session);
+      else require(same(getCurrentBoard(),r) && viewReady && deckMayEdit(),'Презентация недоступна для редактирования.');
+      return b;
+    };
+    const contexts = new Map();
+    const contextOf = (thread,r) => {
+      const key=thread+':'+r?.id;
+      if(!contexts.has(key))contexts.set(key,{board:r,turns:[],next:0,remember(){}});
+      return contexts.get(key);
+    };
+    function operation(check) {
+      return {...session,
+        guard(){guard();check();},
+        async check(){this.guard();await session.check();this.guard();}
+      };
+    }
+    async function prepareBoard(thread,r,call,text,progress,check) {
+      const task=operation(check);
+      if(call.name==='new_board'){
+        await task.check();
+        if(boardActive)backToList();
+        const context={turns:[],next:0,remember(){}};
+        const p=await plan(task,context,call,progress);
+        return {...p,async apply(){
+          const message=await p.apply();
+          return {message,target:ref(getCurrentBoard()),href:href(context.board)};
+        }};
+      }
+      await open(r);
+      task.guard();
+      const context=contextOf(thread,r);
+      let prepared,detail;
+      if(call.name==='worksheet'){
+        const args=call.args.blocks?{...call.args,board:r.name}:call.args;
+        const p=await worksheet(task,context,args,context.intent,text,progress,r);
+        context.intent=p.draft;
+        if(p.draft.question)return {message:p.draft.question};
+        prepared=p.prepared;
+        detail=preview(p.draft);
+      }else{
+        delete context.intent;
+        prepared=await plan(task,context,call,progress);
+      }
+      function wrap(p) {
+        return {...p,detail,target:r,async apply(){
+          try{
+            const message=await p.apply();
+            delete context.intent;
+            return {message,target:r,href:href(r)};
+          }catch(error){
+            if(error.replacement)error.replacement=wrap(error.replacement);
+            throw error;
+          }
+        },...(p.prepare && {async prepare(){const next=await p.prepare();return next && wrap(next);}})};
+      }
+      return wrap(prepared);
+    }
+    async function catalog(query,count,number,source){
+      await session.check();
+      const {tasks}=await session.cards();
+      if(number){
+        const cards=await tasks.pick({number,count,source});
+        guard();
+        return cards;
+      }
+      const result=await tasks.search(query,count);
+      guard();
+      return result;
+    }
+    async function deckAction(r,args,rows,check) {
+      const task=operation(check);
+      if(args.kind==='deck_new'){
+        const title=args.title;
+        require(!list().some(b=>b.kind==='deck' && normal(b.name)===normal(title)),
+          'Презентация с таким названием уже есть.');
+        return {summary:'Создать презентацию «'+title+'».',async apply(){
+          await task.check();
+          await ensureDeckModule();
+          task.guard();
+          require(!list().some(b=>b.kind==='deck' && normal(b.name)===normal(title)),
+            'Презентация с таким названием уже есть.');
+          if(boardActive)backToList();
+          require(!curRealFolderId() && !inTrashView(),'Откройте основной список презентаций.');
+          const previous=new Set(list().map(b=>b.id));
+          deckCreate();
+          const created=liveBoards().find(b=>!previous.has(b.id) && boardIsDeck(b));
+          require(created,'Проверьте список презентаций перед повтором.');
+          const until=performance.now()+12000;
+          while(screenBoardId()!==created.id || !viewReady){
+            task.guard();
+            require(performance.now()<until,'Презентация уже создана. Проверьте её в списке.');
+            await new Promise(resolve=>setTimeout(resolve,50));
+          }
+          const field=document.getElementById('bdName');
+          field.value=title;
+          field.dispatchEvent(new Event('input',{bubbles:true}));
+          require(await idbSaveDB(),'Проверьте сохранение презентации в редакторе.');
+          const target=ref(created);
+          return {message:'Создана презентация «'+title+'».',target,href:href(target)};
+        }};
+      }
+      await open(r);
+      const body=args.text || rows.map(row=>row.prompt).join('\n\n');
+      require(body,'Добавьте текст слайда или сначала подберите задания.');
+      const title=args.title||'Задания';
+      function objects(rect) {
+        const x=rect.x+rect.w*.07,y=rect.y+rect.h*.08,boxW=rect.w*.86;
+        const fontSize=Math.max(16,Math.floor(rect.h/26));
+        const create=(content,top,size)=>{
+          const obj={id:uid(),type:'text',content,points:[{x,y:top}],boxW,fontSize:size,color:'--pencil'};
+          measureTextObj(obj);
+          return obj;
+        };
+        const heading=create(title,y,fontSize*1.35);
+        const details=create(body,y+heading.h+fontSize,fontSize);
+        require(details.points[0].y+details.h<=rect.y+rect.h*.93,
+          'Текст не помещается на один слайд. Разбейте его на части или сократите.');
+        return [heading,details];
+      }
+      objects(deckSlideRect(deckCur()));
+      return {summary:'Новый слайд в «'+r.name+'»\n'+title+'\n'+body,async apply(){
+        await task.check();
+        require(screenBoardId()===r.id && same(getCurrentBoard(),r) && deckMayEdit(),
+          'Презентация сменилась. Запросите новый предпросмотр.');
+        await privateBoard(session,getCurrentBoard());
+        task.guard();
+        require(screenBoardId()===r.id && same(getCurrentBoard(),r) && deckMayEdit(),
+          'Презентация сменилась. Запросите новый предпросмотр.');
+        const current=deckSlideRect(deckCur());
+        const items=objects(current);
+        const before=deckObj().slides.length;
+        deckAddSlide(rect=>items.map(o=>({...o,points:[{x:o.points[0].x,y:o.points[0].y+rect.y-current.y}]})));
+        require(deckObj().slides.length===before+1 && await idbSaveDB(),'Проверьте сохранение слайда в редакторе.');
+        return {message:'Слайд добавлен в «'+r.name+'».',href:href(r),target:r};
+      }};
+    }
+    return {list,open,catalog,prepareBoard,deckAction,
+      async picked(threadId,rows) {
+        await session.check();
+        const {cards}=await session.cards();
+        const result=await cards.snapshot('home-pick:'+threadId,rows);
+        guard();
+        return result;
+      },
+      async workImages(rows,check) {
+        await session.check();
+        const task=operation(check);
+        const client=await session.cards(),shots=[];
+        for(const row of rows){
+          const card=row.blocks?row:client.cards.validate({text:row.prompt,answer:row.answer,
+            kind:Number.isFinite(client.cards.num(row.answer))?'number':'text'});
+          if(!row.blocks)require(client.cards.check(card,row.reviewedAnswer),
+            'Сверьте ключ. При повторном решении задачи «'+row.prompt+'» получился ответ «'+row.reviewedAnswer+'».');
+          const shot=await client.board.renderCard(card,task.guard);
+          require(shot.task && shot.src?.startsWith('data:image/'),'Не удалось подготовить задание с полем ответа.');
+          shots.push({task:shot.task,src:shot.src,css:shot.css,hot:shot.task.hot||shot.hot});
+        }
+        return shots;
+      },
+      context(thread,r){
+        const c=contextOf(thread,r);
+        return {board:c.board,image:c.image,set:c.set,intent:c.intent};
+      }};
+  }
+});

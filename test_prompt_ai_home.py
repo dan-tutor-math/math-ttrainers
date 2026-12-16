@@ -28,6 +28,9 @@ def run(browser):
         expect(subjects).to_be_hidden()
         expect(p.locator('#mai-panel')).to_be_hidden()
         assert len(starts)==1
+        mode = p.get_by_role('combobox', name='Режим работы ИИ')
+        if mode.is_visible():
+            mode.select_option('chat')
         picker.click()
         slider=p.locator('#aiRange')
         expect(slider).to_have_attribute('max','3')
