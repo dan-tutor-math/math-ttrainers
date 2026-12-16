@@ -5149,7 +5149,9 @@ function renderObject(c, obj, camv, opts){
       c.restore();
     }
     c.fillStyle = color;
-    textLayout(obj).lines.forEach((line, i) => {
+    const layout = textLayout(obj);
+    if (layout.math) bxDrawLayout(c,layout.math,p.x,p.y,camv.zoom,layout.maxW);
+    else layout.lines.forEach((line, i) => {
       const ly = p.y + i*lineH;
       c.fillText(line, p.x, ly);
       if (obj.underline || obj.strike){
@@ -5945,9 +5947,19 @@ function wrapTextLines(c, content, maxW){
 function textLayout(obj){
   const fs = obj.fontSize || 22;
   const font = textFontCss(obj, fs);
-  const key = font + '|' + (obj.boxW || 0) + '|' + (obj.content || '');
+  const candidate = typeof bxMathRanges === 'function' && /[\\$^_=<>≤≥]/.test(obj.content);
+  const key = (candidate ? bxFontEpoch : '') + '|' + font + '|' + !!obj.underline + '|' + !!obj.strike + '|' + (obj.boxW || 0) + '|' + (obj.content || '');
   const hit = textLayoutCache.get(obj);
   if (hit && hit.key === key) return hit;
+  const ranges = candidate && bxMathRanges(String(obj.content));
+  if (ranges && ranges.length){
+    const tx = bxTextOf(obj.content,{boardFont:true,sz:fs,b:obj.bold,i:obj.italic,u:obj.underline,s:obj.strike});
+    tx[bxFormula] = ranges;
+    const math = bxLayout(tx,obj.boxW || 1e6,1);
+    const res = {key,math,maxW:math.w,lines:math.lines};
+    textLayoutCache.set(obj,res);
+    return res;
+  }
   textMeasureCtx.font = font;
   const lines = obj.boxW ? wrapTextLines(textMeasureCtx, obj.content, obj.boxW) : String(obj.content || '').split('\n');
   let maxW = 0;
@@ -5961,7 +5973,7 @@ function measureTextObj(obj){
   const lay = textLayout(obj);
   const lineH = fs * 1.25;
   obj.w = Math.max(4, lay.maxW);
-  obj.h = Math.max(lineH, lay.lines.length * lineH);
+  obj.h = Math.max(lineH, lay.math ? lay.math.h : lay.lines.length * lineH);
 }
 
 function openTextEditor(existingObj, worldPt){
@@ -5976,6 +5988,7 @@ function openTextEditor(existingObj, worldPt){
 
   const ta = document.createElement('textarea');
   ta.className = 'bd-text-editor-input';
+  ta.addEventListener('paste', e => { if (typeof bxPasteMath === 'function') bxPasteMath(e); });
   ta.value = existingObj ? existingObj.content : '';
   ta.placeholder = 'Текст…';
   // перенос включается, когда у текста есть рамка (applyTextEditorLiveStyle);

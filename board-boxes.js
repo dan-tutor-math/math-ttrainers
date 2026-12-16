@@ -132,7 +132,7 @@ function bxRegisterFonts(){
 let bxFontEpoch = 0;
 const bxFontAsked = new Set();
 function bxScript(t){ return /[Ѐ-ӿ]/.test(t) ? 'c' : /[Ͱ-Ͽ]/.test(t) ? 'g' : 'l'; }
-function bxCss(r, px){ return (r.i ? 'italic ' : '') + (r.b ? '700 ' : '400 ') + Math.max(0.5, px).toFixed(2) + 'px "' + bxFace(r.f) + '", sans-serif'; }
+function bxCss(r, px){ if (r.boardFont) return textFontCss({bold:r.b,italic:r.i},px); return (r.i ? 'italic ' : '') + (r.b ? '700 ' : '400 ') + Math.max(0.5, px).toFixed(2) + 'px "' + bxFace(r.f) + '", sans-serif'; }
 function bxNeedFont(r, text){
   bxRegisterFonts();
   if (!document.fonts || !document.fonts.load) return;
@@ -234,7 +234,7 @@ const bxMeasureCv = document.createElement('canvas');
 const bxMeasure = bxMeasureCv.getContext('2d');
 const bxMetricCache = new Map();
 function bxMetrics(r){
-  const key = bxFace(r.f) + (r.b ? 'b' : '') + (r.i ? 'i' : '');
+  const key = (r.boardFont ? UI_FONT_FAMILY : bxFace(r.f)) + (r.b ? 'b' : '') + (r.i ? 'i' : '');
   let m = bxMetricCache.get(key);
   if (m) return m;
   bxMeasure.font = bxCss(r, 100);
@@ -261,12 +261,220 @@ function bxNumText(type, n){
   return core + '.';
 }
 
+/* Формулы живут только в раскладке. В базе, истории и редакторе остаются
+   исходные абзацы со всеми стилями, включая ошибочные команды. */
+const bxMathCache = new Map();
+const bxFormula = Symbol('формула');
+document.fonts?.addEventListener('loadingdone', event=>{
+  if (!event.fontfaces.some(f=>f.family.includes('KaTeX'))) return;
+  bxMathCache.clear();
+  bxFontEpoch++;
+  boardCacheReset('шрифты формул');
+  scheduleRedraw();
+  if (typeof deckThumbsInvalidate==='function') deckThumbsInvalidate();
+});
+const bxMathEm = 48;
+function bxMathShape(src, display){
+  const key = Number(display) + src;
+  if (bxMathCache.has(key)) return bxMathCache.get(key);
+  if (!src || /\\(?:href|url|includegraphics|htmlClass|htmlId|htmlStyle|htmlData)\b/.test(src) || src.length > 6000 || typeof katex === 'undefined') return null;
+  const host = document.createElement('span');
+  host.style.cssText = 'position:fixed;left:-20000px;top:0;width:max-content;white-space:nowrap;line-height:normal;pointer-events:none;opacity:0';
+  host.ariaHidden = 'true';
+  host.style.fontSize = bxMathEm+'px';
+  let shape = null;
+  try {
+    katex.render(src, host, {output:'html', displayMode:display, throwOnError:true,
+      trust:false, maxExpand:500, maxSize:20, strict:'ignore'});
+    if (host.querySelector('.katex-error, .katex-unsupported, a, img')) return null;
+    const root = host.querySelector('.katex');
+    root.style.cssText = 'display:inline-block;font-size:1em;white-space:nowrap;text-align:left';
+    const base = document.createElement('span');
+    base.style.cssText = 'display:inline-block;width:0;height:0';
+    root.querySelector('.katex-html').append(base);
+    // Нулевая метка даёт базовую линию даже у показателя степени и индекса.
+    const marks = [];
+    const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+    while (walker.nextNode()){
+      const n = walker.currentNode;
+      if (n.data.replace(/[\s\u200b]/g,'') && !n.parentElement.closest('svg')) marks.push([n, base.cloneNode()]);
+    }
+    for (const [n, mark] of marks) n.before(mark);
+    document.body.append(host);
+    const box = root.getBoundingClientRect(), ops = [];
+    const baseline = base.getBoundingClientRect().top - box.top;
+    for (const [n, mark] of marks){
+      const st = getComputedStyle(n.parentElement), rect = mark.getBoundingClientRect();
+      ops.push({text:n.data, x:rect.left-box.left, y:rect.top-box.top,
+        font:[st.fontStyle, st.fontWeight, st.fontSize, st.fontFamily].join(' ')});
+    }
+    for (const el of root.querySelectorAll('span')){
+      const st = getComputedStyle(el);
+      for (const side of ['Top','Bottom','Left','Right']){
+        let d = parseFloat(st['border'+side+'Width']);
+        if (!d || st['border'+side+'Color'] === 'rgba(0, 0, 0, 0)') continue;
+        // Браузер округляет толщину до целого пикселя ещё до уменьшения слайда.
+        if (el.classList.contains('frac-line')) d=Math.max(d,bxMathEm*0.047);
+        const b = el.getBoundingClientRect();
+        ops.push({rect:[(side==='Right'?b.right-d:b.left)-box.left,
+          (side==='Bottom'?b.bottom-d:b.top)-box.top,
+          side==='Left'||side==='Right'?d:b.width, side==='Top'||side==='Bottom'?d:b.height]});
+      }
+    }
+    // Радикалы и длинные стрелки KaTeX обрезает по ширине родителя.
+    for (const el of root.querySelectorAll('svg path,svg line')){
+      const svg = el.ownerSVGElement, m = el.getScreenCTM(), clip = svg.parentElement.getBoundingClientRect();
+      const path = new Path2D(el.getAttribute('d') || '');
+      if (el.localName === 'line'){
+        path.moveTo(el.x1.baseVal.value,el.y1.baseVal.value);
+        path.lineTo(el.x2.baseVal.value,el.y2.baseVal.value);
+      }
+      ops.push({path, stroke:el.localName==='line' ? parseFloat(getComputedStyle(el).strokeWidth) : 0,
+        matrix:[m.a,m.b,m.c,m.d,m.e-box.left,m.f-box.top],
+        clip:[clip.left-box.left,clip.top-box.top,clip.width,clip.height]});
+    }
+    if (ops.length && box.width && box.height) shape = {ops,w:box.width,h:box.height,base:baseline};
+  } catch (_) { /* Нераспознанное выражение остаётся обычным текстом. */ }
+  finally { host.remove(); }
+  if (bxMathCache.size >= 384) bxMathCache.delete(bxMathCache.keys().next().value);
+  bxMathCache.set(key,shape);
+  return shape;
+}
+function bxPaintMath(c, shape, x, y, scale, style){
+  c.save();
+  c.translate(x,y-shape.base*scale);
+  c.scale(scale,scale);
+  c.strokeStyle = c.fillStyle;
+  for (const op of shape.ops){
+    if (op.text){
+      c.font = op.font;
+      c.fillText(op.text,op.x,op.y);
+      if (style.b){
+        c.lineWidth=0.8;
+        c.strokeText(op.text,op.x,op.y);
+      }
+    }
+    else if (op.rect) c.fillRect(...op.rect);
+    else {
+      c.save();
+      const clip = new Path2D(); clip.rect(...op.clip); c.clip(clip);
+      c.transform(...op.matrix);
+      if (op.stroke){ c.lineWidth=op.stroke; c.stroke(op.path); }
+      else c.fill(op.path);
+      c.restore();
+    }
+  }
+  c.restore();
+}
+// У копии отрисованной формулы из браузера видимый текст часто дублирует
+// MathML. Берём только TeX из annotation, внешний HTML не попадает на страницу.
+function bxPasteMath(e){
+  const data=e.clipboardData;
+  if (!data) return;
+  let plain=data.getData('text/plain');
+  const html=data.getData('text/html');
+  if (/application\/x-tex|data-math=/i.test(html)){
+    const tpl=document.createElement('template');
+    tpl.innerHTML=html;
+    const doc=tpl.content;
+    doc.querySelectorAll('script,style,noscript').forEach(el=>el.remove());
+    let found=false;
+    for (const el of doc.querySelectorAll('annotation[encoding="application/x-tex"],[data-math]')){
+      if (!doc.contains(el)) continue;
+      const src=(el.getAttribute('data-math')||el.textContent).trim();
+      if (!src) continue;
+      const block=el.closest('.katex-display,math[display="block"]');
+      const target=block||el.closest('.katex')||el.closest('math')||el;
+      target.replaceWith(block?'\\['+src+'\\]':'\\('+src+'\\)');
+      found=true;
+    }
+    if (found){
+      doc.querySelectorAll('br').forEach(el=>el.replaceWith('\n'));
+      doc.querySelectorAll('p,div,li,h1,h2,h3,tr').forEach(el=>el.after('\n'));
+      plain=doc.textContent.replace(/\n[ \t]*\n+/g,'\n').trim();
+    }
+  }
+  if (!plain || !/[\\$^_]/.test(plain)) return;
+  if (e.target.tagName!=='TEXTAREA' && !bxMathRanges(plain).length) return;
+  if (document.execCommand('insertText',false,plain)) e.preventDefault();
+}
+
+function bxMathRanges(text){
+  const ranges = [];
+  function add(start,end,src,display){
+    const math = bxMathShape(src.trim(),display);
+    if (math) ranges.push({start,end,math,display});
+  }
+  // Одиночные доллары не пересекают перенос строки и не захватывают цены.
+  const explicit = /(?<!\\)(?:\$\$([\s\S]+?)(?<!\\)\$\$|\\\[([\s\S]+?)\\\]|\\\(([\s\S]+?)\\\)|\$(?![\s$])([^\n$]*?[^\s\\$])\$(?!\$)|\\begin\{(aligned|gathered|cases|array|[pbvBV]?matrix|align\*?|equation\*?)\}[\s\S]*?\\end\{\5\})/g;
+  let m;
+  while ((m=explicit.exec(text))){
+    add(m.index,explicit.lastIndex,m[1]??m[2]??m[3]??m[4]??m[0],!!(m[1]||m[2]||m[5]));
+  }
+  const explicitCount=ranges.length;
+  let offset=0, cursor=0;
+  for (const line of text.split('\n')){
+    const end=offset+line.length;
+    while (cursor<explicitCount && ranges[cursor].end<=offset) cursor++;
+    if ((cursor===explicitCount || ranges[cursor].start>=end) && !/[$]|\\[()[\]]/.test(line)){
+      // Отдельное задание, в том числе «1) Решите: \frac{x}{2}=5».
+      // В предложении без разделителей берём только явный TeX после слов.
+      const prefix=line.match(/^\s*(?:(?:\d+[.)]|[а-яa-z]\))\s+)?(?:[а-яёА-ЯЁ ,–—-]+:\s*|[а-яёА-ЯЁ ,–—-]+\s+(?=\\[a-zA-Z]))?/)[0];
+      const s=line.slice(prefix.length).trimEnd();
+      if (s && (!/[а-яё]/i.test(prefix) || /\\[a-zA-Z]+|[_^]/.test(s))){
+        const bare=s.replace(/\\(?:text|operatorname)\{[^{}]*\}|\\[a-zA-Z]+/g,'');
+        if (!/[а-яё]|[a-z]{3,}|[a-z]{2,}_|:\/\//i.test(bare) &&
+            (/\\[a-zA-Z]+/.test(s) || /[a-z0-9})][_^]\{?[-+a-z0-9]/i.test(s) ||
+             /[a-z0-9)]\s*[=<>≤≥]\s*[-+(\da-z]/i.test(s))){
+          add(offset+prefix.length,offset+prefix.length+s.length,s,!prefix.trim());
+        }
+      }
+    }
+    offset=end+1;
+  }
+  return ranges.sort((a,b)=>a.start-b.start);
+}
+// Сопоставляем позиции с исходными фрагментами: при вставке из браузера
+// даже одна формула может быть разбита на несколько шрифтов и абзацев.
+function bxMathParas(tx){
+  const paras=tx.paras, text=bxPlainText(tx);
+  if (!/[\\$^_=<>≤≥]/.test(text)) return paras;
+  const ranges=tx[bxFormula] || bxMathRanges(text);
+  if (!ranges.length) return paras;
+  const out=[];
+  let pos=0, i=0, current;
+  for (const p of paras){
+    if (!current || !ranges[i] || ranges[i].start>=pos){
+      current={...p,runs:[]}; out.push(current);
+    }
+    const emit=r=>current.runs.push(r);
+    for (const r of p.runs||[]){
+      const str=r.t||'', end=pos+str.length;
+      let j=0;
+      while (pos+j<end){
+        const at=pos+j, hit=ranges[i];
+        if (!hit || hit.start>at){
+          const next=hit?Math.min(end,hit.start):end;
+          emit({...r,t:str.slice(j,next-pos)}); j=next-pos;
+        } else {
+          if (at===hit.start) emit({...r,t:text.slice(hit.start,hit.end),[bxFormula]:hit.math,display:hit.display});
+          j=Math.min(hit.end,end)-pos;
+          if (hit.end<=end) i++;
+        }
+      }
+      pos=end;
+    }
+    pos++;
+  }
+  return out;
+}
+
 function bxLayout(tx, innerW, scale){ return bxLayoutRaw(tx, innerW, scale || 1); }
 function bxLayoutRaw(tx, innerW, scale){
   const lines = [];
   let y = 0, maxW = 0;
   const counters = [];
-  const paras = (tx && tx.paras) || [];
+  const paras = tx && tx.paras ? bxMathParas(tx) : [];
   const lsK = scale < 1 ? Math.max(0.8, scale) : 1;   // автоуменьшение ужимает и интервал
   paras.forEach((p, pi) => {
     const runs = (p.runs || []).filter(r => r && typeof r.t === 'string');
@@ -289,7 +497,11 @@ function bxLayoutRaw(tx, innerW, scale){
     const toks = [];
     runs.forEach(r => {
       const sz = (r.sz || 24) * scale * (r.bl ? 0.66 : 1);
-      if (r.t) bxNeedFont(r, r.t);
+      if (r[bxFormula]){
+        toks.push({r,sz,math:r[bxFormula],t:r.t,w:r[bxFormula].w*sz/bxMathEm});
+        return;
+      }
+      if (r.t && !r.boardFont) bxNeedFont(r, r.t);
       r.t.split(/(\n|[ \t ]+)/).forEach(part => {
         if (!part) return;
         if (part === '\n'){ toks.push({ br: true, r, sz }); return; }
@@ -318,7 +530,7 @@ function bxLayoutRaw(tx, innerW, scale){
     const metricOf = (r, sz) => { const m = bxMetrics(r); line.asc = Math.max(line.asc, m.asc * sz / (r.bl ? 0.66 : 1)); line.desc = Math.max(line.desc, m.desc * sz / (r.bl ? 0.66 : 1)); };
     const put = (t, r, sz, w, sp) => {
       const last = line.segs[line.segs.length - 1];
-      if (last && last.r === r && last.sz === sz && !sp === !last.sp){ last.t += t; last.w += w; }
+      if (last && !last.math && last.r === r && last.sz === sz && !sp === !last.sp){ last.t += t; last.w += w; }
       else line.segs.push({ x: line.w, t, r, sz, w, sp });
       line.w += w;
       metricOf(r, sz);
@@ -328,6 +540,17 @@ function bxLayoutRaw(tx, innerW, scale){
     while (i < toks.length){
       const tk = toks[i];
       if (tk.br){ metricOf(tk.r, tk.sz); newLine(false); i++; continue; }
+      if (tk.math){
+        if (line.segs.length && (tk.r.display || tk.w > avail()-line.w)) newLine(false);
+        const w=Math.min(tk.w,avail()), k=w/tk.math.w;
+        line.segs.push({...tk,x:line.w,w});
+        line.w+=w;
+        line.asc=Math.max(line.asc,tk.math.base*k+tk.sz*0.1);
+        line.desc=Math.max(line.desc,(tk.math.h-tk.math.base)*k+tk.sz*0.1);
+        i++;
+        if (tk.r.display && i<toks.length && !toks[i].br) newLine(false);
+        continue;
+      }
       if (tk.sp){
         if (line.segs.length) put(tk.t, tk.r, tk.sz, tk.w, true);
         i++; continue;
@@ -361,6 +584,7 @@ function bxLayoutRaw(tx, innerW, scale){
       if (p.lsPx) h = p.lsPx * scale;
       else if (p.ls) h = nat * p.ls * lsK;
       // лишнее (или недостающее) место интервала — сверху строки, как в PowerPoint
+      if (l.segs.some(s=>s.math)) h=Math.max(nat,h);
       l.h = h; l.base = h - l.desc;
       l.y = y; y += h;
       l.last = k === pLines.length - 1;
@@ -428,7 +652,7 @@ function bxDrawLayout(c, lay, x0, y0, z, iw){
         const ww = (s.w + l.gap) * z, by2 = by;
         if (r.hl){ c.fillStyle = bxRgba(r.hl, 1); c.fillRect(sx, y0 + l.y * z, ww, l.h * z); }
         if (r.u || r.s){
-          c.save(); c.strokeStyle = r.c || '#000000'; c.lineWidth = Math.max(0.6, s.sz * z * 0.06); c.beginPath();
+          c.save(); c.strokeStyle = r.boardFont ? c.fillStyle : r.c || '#000000'; c.lineWidth = Math.max(0.6, s.sz * z * 0.06); c.beginPath();
           if (r.u){ const uy = by2 + s.sz * z * 0.12; c.moveTo(sx, uy); c.lineTo(sx + ww, uy); }
           if (r.s){ const sy = by2 - s.sz * z * 0.28; c.moveTo(sx, sy); c.lineTo(sx + ww, sy); }
           c.stroke(); c.restore();
@@ -442,11 +666,12 @@ function bxDrawLayout(c, lay, x0, y0, z, iw){
         c.fillRect(sx, y0 + l.y * z, w + (gapAcc ? 0 : 0), l.h * z);
       }
       c.font = bxCss(r, s.sz * z);
-      c.fillStyle = r.c || '#000000';
-      c.fillText(s.t, sx, by + shift * z);
+      c.fillStyle = r.boardFont ? c.fillStyle : r.c || '#000000';
+      if (s.math) bxPaintMath(c,s.math,sx,by+shift*z,w/s.math.w,r);
+      else c.fillText(s.t, sx, by + shift * z);
       if (r.u || r.s){
         c.save();
-        c.strokeStyle = r.c || '#000000';
+        c.strokeStyle = r.boardFont ? c.fillStyle : r.c || '#000000';
         c.lineWidth = Math.max(0.6, s.sz * z * 0.06);
         c.beginPath();
         if (r.u){ const uy = by + shift * z + s.sz * z * 0.12; c.moveTo(sx, uy); c.lineTo(sx + w, uy); }
@@ -1467,8 +1692,12 @@ function bxOpenEditor(o, pt){
   wrap.dataset.anchor = bxEd.anchor;
   bxEditing = { id: o.id, cell };
   try { document.execCommand('styleWithCSS', false, true); document.execCommand('defaultParagraphSeparator', false, 'div'); } catch (e) {}
+  root.addEventListener('paste',bxPasteMath);
   root.addEventListener('input', () => { bxRenumber(root); bxEditorSync(); bxBarState(); });
   root.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)){
+      e.preventDefault(); e.stopPropagation(); bxCloseEditor(true); return;
+    }
     if (e.key === 'Escape'){
       e.preventDefault();
       if (o.type === 'table' && B?.kind !== 'deck'){
