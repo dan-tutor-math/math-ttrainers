@@ -61,6 +61,11 @@
   const style = document.createElement('style');
   style.id = 'mathh-accent-colors';
   document.head.append(style);
+  const rim = document.createElement('link');
+  rim.rel = 'stylesheet';
+  rim.href = new URL('mathh-glass-rim.css', document.currentScript.src).href;
+  rim.media = 'screen';
+  document.head.append(rim);
   const scope = 'html[data-mathh-accent]';
   // У кабинета и панели ученика свои поверхности и правила контраста.
   const sharedText = !/\/(?:cabinet|stage)(?:\.html)?\/?$/.test(location.pathname);

@@ -350,14 +350,44 @@
     border-color: rgb(249 253 255 / .78) rgb(192 216 230 / .25)
       var(--landscape-rim-tail) rgb(235 248 255 / .52);
     @supports (background-clip: border-area) {
+      --landscape-rim: radial-gradient(ellipse 79% 107% at 9% 0%,
+        rgb(255 255 255 / calc(var(--landscape-shine, .95) * var(--landscape-rim-strength, 100%))) 0%,
+        rgb(245 252 255 / calc(.73 * var(--landscape-rim-strength, 100%))) 23%,
+        rgb(216 237 246 / calc(.36 * var(--landscape-rim-strength, 100%))) 53%,
+        color-mix(in srgb, var(--landscape-rim-tail) var(--landscape-rim-strength, 100%), transparent) 100%);
       border-color: transparent;
-      background-image:
-        radial-gradient(ellipse 79% 107% at 9% 0%,
-          rgb(255 255 255 / var(--landscape-shine, .95)) 0%,
-          rgb(245 252 255 / .73) 23%, rgb(216 237 246 / .36) 53%, var(--landscape-rim-tail) 100%),
-        var(--landscape-face, linear-gradient(transparent, transparent));
+      background-image: var(--landscape-rim), var(--landscape-face, linear-gradient(transparent, transparent));
       background-origin: border-box;
       background-clip: border-area, padding-box;
+    }
+  }
+  @supports (background-clip: border-area) and (mask-composite: exclude) {
+    @media not (forced-colors: active) {
+      @media (prefers-reduced-transparency: reduce) {
+        html[data-home-landscape] {
+          --landscape-rim-preference: 100%;
+          --landscape-rim-content: none;
+        }
+      }
+      /* Прорезь маски отмерена padding: при масштабе 90% браузер
+         округляет border:2px до одного физического пикселя. */
+      html[data-home-landscape][data-subject][data-theme] body
+        :is(.lg-glass, .lg-menu-glass, .subj-bar, .nav-tabs, .nav-subtabs, .catalog-indicator) {
+        --landscape-rim-strength: var(--landscape-rim-preference, 72%);
+        &:not(:focus-visible) { outline-color: transparent; }
+      }
+      html[data-home-landscape][data-subject][data-theme] body
+        :is(.lg-glass, .lg-menu-glass, .subj-bar, .nav-tabs, .nav-subtabs, .catalog-indicator)::after {
+        content: var(--landscape-rim-content, "");
+        position: absolute;
+        inset: -1px;
+        padding: 2px;
+        border-radius: inherit;
+        background-image: var(--landscape-rim);
+        mask: linear-gradient(black, black) content-box exclude, linear-gradient(black, black);
+        opacity: .46;
+        pointer-events: none;
+      }
     }
   }
   @media (forced-colors: active) {

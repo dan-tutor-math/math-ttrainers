@@ -192,6 +192,24 @@ def run(browser):
         p.context.close()
 
 
+def check_landscape_rim(page):
+    page.locator('#lgMenuToggle').click()
+    page.locator('#homeLandscapeToggle').click()
+    expect(page.locator('html')).to_have_attribute('data-home-landscape', '')
+    page.locator('#lgMenuToggle').click()
+    for selector in ('#aiForm', '#aiThread', '#chatHistory', '.lg-side > .lg-glass'):
+        surface = page.locator(selector)
+        expect(surface).to_be_visible()
+        rim = surface.evaluate("""el => {
+            const s = getComputedStyle(el), a = getComputedStyle(el,'::after');
+            return [s.borderTopWidth, a.paddingTop, a.maskComposite, a.pointerEvents,
+                    s.borderTopLeftRadius === a.borderTopLeftRadius];
+        }""")
+        assert rim == ['1px', '2px', 'exclude, add', 'none', True], (selector, rim)
+    page.locator('#question').click()
+    expect(page.locator('#question')).to_be_focused()
+
+
 def check_gigachat(browser):
     calls = []
 
@@ -290,6 +308,7 @@ def check_gigachat(browser):
         expect(p.locator('#dialogLog .answer .katex')).to_have_count(4)
         assert len(starts)==1 and len(calls)==3 and not errors
         assert 'Личный черновик для Qwen' not in [x['content'] for x in calls[-1]]
+        check_landscape_rim(p)
         print(browser.browser_type.name,'— выбор обеих моделей, черновик, история, темы и чат без Mac проверены')
     finally:
         p.context.close()

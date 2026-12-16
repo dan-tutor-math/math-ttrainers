@@ -1,0 +1,60 @@
+/* Внутренний контур дополняет штатную обводку. Он не меняет размеры
+   окна и не прокручивается вместе с содержимым поповера. */
+:root {
+  --mathh-glass-rim: rgb(255 255 255 / .42);
+}
+:is(html[data-theme="dark"], body.dark, #mai-chat[data-theme="dark"]) {
+  --mathh-glass-rim: rgb(236 249 255 / .17);
+}
+html:is([data-home-colorless-glass], [data-colorless-glass]),
+#mai-chat[data-glass="clear"],
+[data-glass="clear"] {
+  --mathh-glass-rim: rgb(236 249 255 / .21);
+}
+
+:is(
+  /* Главная, общие меню и настройки. */
+  :where(.lg, .subj-bar, .nav-tabs, .nav-subtabs, .catalog-indicator, .topic, .feedback,
+    .field-settings-panel, .home-account-dialog, .home-account-btn, .vb-plate,
+    #mathhUpdates, .updates-sheet, .ts-share-pop, .ts-inv-card, .ts-ended-card,
+    #tsRestrictedHint, #mnCheck .mn-card, #bdUpdate, .mathh-options),
+  /* Помощник на главной, отдельное окно и панели доски. */
+  :where(#aiSettings, #mai-panel, #mai-connections,
+    #mai-chat .mai-compose, #mai-bubble, #mai-cards .mc-shell, #mx-panel,
+    .mathh-ai-detach, .home-target-dialog),
+  /* Доски, редактор заметок и презентации. Широкие полосы со
+     штатной границей только с одной стороны сюда не входят. */
+  :where(.bl-search, .bl-btn, .bl-card, .bl-menu-pop, .bl-sort-pop, .bl-more-pop,
+    .bl-selbar, .bl-tabs-modal, .bl-toast, .ag-card, .ag-user-pill, #bdCloudLoad,
+    .bd-share-pop, .bd-rail, .bd-zoom-pop,
+    html:not([data-fx="full"]) .bd-dock, .bd-extra-tools, .bd-access-note,
+    .bd-ref-panel, .bd-trainers-panel, .bd-optbar, .bd-patterns, .bd-imgsrc-pop,
+    .bd-text-editor-btns, .bd-formula-editor, .bd-ctx-menu, .bd-fig-menu, .bd-fig-panel,
+    .bx-bar:not([data-docked]), .bx-table-bar, .bx-pal, .ed-tools,
+    .deck-nav, .deck-strip, .deck-menu, .deck-pop, .deck-anim-dots:not(.in-show),
+    .dtb-ribbon.dtb-closed.dtb-peek .dtb-panel, .dtb-pop, .dtb-dd-menu, .dtb-sv-pop,
+    html.deck-show .dtb-show-bar),
+  /* Кабинет, расписание, расходы, работы и окна урока. */
+  :where(.ex-bar, .ex-glass, .ex-popover, .ex-dialog, .ex-appearance, .sc-wk,
+    .sc-body:not(:has(> .sc-weeks)), .sc-ghead, .sc-day, .sc-gwrap, .sc-plate,
+    .sc-scard, .si-box, .cs-menu, .gm-menu, .si-pop, dialog.day-calendar,
+    .pay-view-menu, .pay-overdue-list, .cab-float, .cab-window-tray,
+    .sc-sheet, .sc-clip, .sc-dtf, .sc-dtip, .sc-side, .pay-card, .sy-box, .cab-account-popup,
+    html[data-home-landscape] body.ex-signed dialog,
+    .demo-scenarios, .demo-scenario-note, .lr-panel, .lr-offer, #smMenu,
+    #smBar:not(.mini), #smUndo, #smRecovery,
+    .panel, .corner-btn, .wb-dialog, #bar, #leaveAsk, #ended > .card),
+  /* Тренажёры используют эти панели в обычном режиме и внутри урока. */
+  :where(.board-toolbar, .board-view-toolbar, .size-flyout, .tcard, .add-rail-body,
+    .add-qty-flyout, .medal-tray, .mode-card, .theory-text, .fm-pop, .fs-head)
+):not(:focus-visible) {
+  outline: 1px solid var(--mathh-glass-rim);
+  outline-offset: -2px;
+}
+
+@media (prefers-reduced-transparency: reduce), (forced-colors: active) {
+  /* Системный режим оставляет штатные границы и отдельный контур фокуса. */
+  :where(:root, body, #mai-chat, [data-glass="clear"]) {
+    --mathh-glass-rim: transparent !important;
+  }
+}
