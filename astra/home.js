@@ -171,6 +171,22 @@ export function mountHome(owner,connect,cancelConnect,allowed,{detached=false,ac
     slider.disabled = effort.disabled = fast.disabled = byId('resetEffort').disabled = levels.length < 2;
     renderPreferences();
   }
+  function connectSelection() {
+    connection.toggleAttribute('data-local-connection',!!endpoint && model.value===localModel);
+    if(!endpoint || model.value===gigaModel){
+      startConnection();
+      return;
+    }
+    // В меню с двумя моделями запрос браузера не должен мешать выбору.
+    if(!loaded)loadChats();
+    connection.hidden=false;
+    connection.querySelector('span').textContent='Локальная модель на Mac.';
+    retry.hidden=false;
+    retry.textContent='Подключить Qwen4';
+    retry.onclick=()=>startConnection();
+    refreshProfile();
+    syncSend();
+  }
   async function startConnection() {
     const current = ++attempt;
     if(model.value===gigaModel){
@@ -324,7 +340,7 @@ export function mountHome(owner,connect,cancelConnect,allowed,{detached=false,ac
     cancelConnect();
     workspace.setSession(null);
     savePreferences();
-    startConnection();
+    connectSelection();
   }
   model.addEventListener('change',()=>changeModel(model.value),{signal});
   for (const radio of radios) radio.addEventListener('change',()=>changeModel(radio.value),{signal});
@@ -1166,7 +1182,7 @@ export function mountHome(owner,connect,cancelConnect,allowed,{detached=false,ac
       chat.hidden=false;
       subjects.hidden=true;
     } else switchScreen(false,animate);
-    startConnection();
+    connectSelection();
   }
   if (detached) {
     byId('leaveChat').onclick=()=>window.open(new URL('../index.html',import.meta.url),'_blank','noopener');

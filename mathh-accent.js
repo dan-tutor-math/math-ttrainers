@@ -391,7 +391,7 @@ if (self === top && isSecureContext && !/\/(?:boards|work|stage|lesson|font-chec
     if (window.MathhDemo?.active || window.__boardViewer || window.name === 'tsStageFrame' ||
         /[?&](?:s|card|embed|bdgen|guest|viewer|demo)=/.test(location.search)) return;
     // Главная публикует меню моделей вместе с модулем подключения.
-    const module = document.getElementById('homeAssistant') ? './astra/connect.js?v=58' : './astra/connect.js';
+    const module = document.getElementById('homeAssistant') ? './astra/connect.js?v=59' : './astra/connect.js';
     import(module).then(m => m.offer()).catch(() => {});
   }, {once:true});
 }

@@ -440,6 +440,7 @@ body:has(#aiScreen.in-chat.keyboard) :is(.home-topbar,.lg-side,.lg-menu:not(.is-
 [data-home-landscape] #homeConnect{color:var(--home-brand-color);text-shadow:var(--home-letter-shadow)}
 #homeConnect button{cursor:pointer;background:transparent;color:inherit;font:inherit;text-shadow:inherit;border:0;text-decoration:underline;text-underline-offset:3px}
 #aiScreen.in-chat #homeConnect{display:none}
+#aiScreen.in-chat #homeConnect[data-local-connection]:not([hidden]){display:block;margin-block:6px 0}
 
 #aiStart .home-workspace {display:flex;flex-wrap:wrap;align-items:center;gap:6px;min-width:0}
 #aiStart .home-workspace[hidden],.home-workspace-editor[hidden] {display:none}

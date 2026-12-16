@@ -1,6 +1,5 @@
 """Полноэкранный чат на главной. Изолированные учётная запись и мост Mac."""
 import http.server
-import hashlib
 from pathlib import Path
 import tempfile
 import threading
@@ -207,16 +206,13 @@ def check_gigachat(browser):
             route.fulfill(json={'answer':'Облачный ответ $x=5$'})
 
         context.route(URL+'v1/chat',answer)
-        owner = hashlib.sha256(b'mathh:astra:owner:window-test').hexdigest()
-        context.add_init_script(f"""localStorage.setItem('mathh:ai-home:preferences:{owner}',
-          JSON.stringify({{model:'gigachat-4'}}));
-          Object.defineProperty(window,'testUser',{{
+        context.add_init_script("""Object.defineProperty(window,'testUser',{
             configurable:true,
-            set(value){{
+            set(value){
               value.app_metadata.is_owner=true;
-              Object.defineProperty(window,'testUser',{{value,configurable:true}});
-            }}
-          }});""")
+              Object.defineProperty(window,'testUser',{value,configurable:true});
+            }
+          });""")
 
     p,events,errors,starts = setup(browser,'index.html',prepare)
     try:
@@ -230,6 +226,20 @@ def check_gigachat(browser):
         p.locator('#returnAI').click()
         field = p.locator('#question')
         picker = p.locator('#aiModel')
+        connect_qwen = p.get_by_role('button',name='Подключить Qwen4',exact=True)
+
+        def choose_model(name):
+            picker.click()
+            select = p.get_by_role('combobox',name='Модель',exact=True)
+            select.press('Space')
+            p.get_by_role('listbox').get_by_role('option',name=name,exact=True).click()
+            p.keyboard.press('Escape')
+            expect(picker).to_contain_text(name)
+
+        expect(picker).to_contain_text('Qwen4 35B')
+        expect(connect_qwen).to_be_visible()
+        assert not starts and not events
+        choose_model('GigaChat 4')
         expect(picker).to_contain_text('GigaChat 4')
         expect(p.locator('#homeConnect')).to_contain_text('Cloud.ru')
         expect(p.get_by_role('combobox',name='Режим работы ИИ')).to_be_hidden()
@@ -258,17 +268,12 @@ def check_gigachat(browser):
         assert calls[1][1]['content']=='Реши уравнение'
         assert not starts and not events and not errors,(starts,events,errors)
 
-        def choose_model(name):
-            picker.click()
-            select = p.get_by_role('combobox',name='Модель',exact=True)
-            select.press('Space')
-            p.get_by_role('listbox').get_by_role('option',name=name,exact=True).click()
-            p.keyboard.press('Escape')
-            expect(picker).to_contain_text(name)
-
         p.set_viewport_size(dict(width=1230,height=845))
         field.fill('Личный черновик для Qwen')
         choose_model('Qwen4 35B')
+        expect(connect_qwen).to_be_visible()
+        assert not starts and not events
+        connect_qwen.click()
         mode = p.get_by_role('combobox',name='Режим работы ИИ')
         expect(mode).to_be_visible()
         mode.select_option('chat')
