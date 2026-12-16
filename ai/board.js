@@ -513,7 +513,7 @@
   async function proposal(type,args,ctx={}) {
     access();
     if(ctx.external && (!local || window!==window.top)) fail('Привяжите вкладку доски преподавателя.');
-    const extra=['board_state','board_select','board_replace','board_examples'].includes(type);
+    const extra=['board_state','board_select','board_replace','board_examples','board_fill_answers','board_check_answers'].includes(type);
     const plan=extra ? await M.board.extra(type,args,ctx) : await standard(type,args,ctx);
     return M.board.checked(plan,type,ctx);
   }

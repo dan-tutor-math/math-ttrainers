@@ -173,6 +173,20 @@ export async function plan(session,context,call,progress,worksheet) {
   let sections,set,preview;
   const sheet={width:sheetWpx(),height:sheetHpx()};
   const update=title=>{check();progress(title);};
+  if (name==='board_fill_answers' || name==='board_check_answers') {
+    await privateBoard(session,b);
+    check();
+    const {previewAnswers}=await import('../ai/board-answers.js');
+    const verify=name==='board_check_answers';
+    const prepared=previewAnswers(args,verify,check);
+    return {...prepared, async apply(){
+      await privateBoard(session,b);
+      const message=prepared.apply();
+      if(verify)await saved(context,[]);
+      context.remember();
+      return message;
+    }};
+  }
   if (name==='worksheet' && worksheet) {
     await privateBoard(session,b);
     check();

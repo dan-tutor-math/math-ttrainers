@@ -35,6 +35,17 @@ export function numberedEdit(draft,text){
   return {call:{name:'worksheet',args:{change:{replace}}}};
 }
 
+const answerFields={
+  scope:{...string,enum:['selection','sheet'],description:'Выделенные карточки или текущий лист. По умолчанию действует выделение, если оно есть.'},
+  numbers:{...list(integer),description:'Номера карточек по порядку размещения в выбранной области. Оставь пустым параметр, если нужны все.'},
+  values:{...list(list(string)),description:'Только явно продиктованные ответы, по массиву строк на карточку. Если пользователь просит правильные ответы без своих значений, не передавай параметр.'},
+  replace:{type:'boolean',description:'true только при явной просьбе заменить уже введённые ответы.'}
+};
+const isAnswerRequest=text=>/(?:впиши|введи|заполни|подставь|вставь)/iu.test(text) &&
+  (/ответ|пол[ея]|значени/iu.test(text) || /^\s*впиши(?:\s+и\s+проверь)?[.!]?\s*$/iu.test(text));
+const wantsCheck=text=>/(?:^|[\s,])(?:проверь|проверить|проверяй)(?:[\s,.!?]|$)/iu.test(text) &&
+  !/без провер|не (?:нужно |надо |нажимай )?провер/iu.test(text);
+
 function toolsFor(context,active,text,history) {
   // У локальной службы выпуска 40 уже есть разрешение на type_sheets.
   // Не смешиваем поля обзорного листа и ограниченного подбора. Иначе
@@ -102,6 +113,12 @@ function matches(value,schema) {
 }
 export async function ask(session,context,history,text,agent,onText,active=null,here=null) {
   let tools=agent?toolsFor(context,active,text,history):[];
+  if(agent && context.board && session.info.answerFields===true && isAnswerRequest(text)){
+    const verify=wantsCheck(text);
+    tools=[spec(verify?'board_check_answers':'board_fill_answers',
+      verify?'Вписать ответы в карточки на открытой доске и проверить.':'Вписать ответы в карточки на открытой доске.',
+      answerFields,[]),tools.find(t=>t.name==='clarify')];
+  }
   const state={board:here?.page==='Доска'?here.name||null:context.board?.name||null};
   // Агент уже получает имя открытой доски в board. Не дублируем
   // её как второй объект, особенно при правках активного поручения.
@@ -170,6 +187,8 @@ export async function ask(session,context,history,text,agent,onText,active=null,
   if(active?.blocks.length===1 && args?.change?.block===0)args.change.block=1;
   if (!params || !matches(args,params))
     throw Error('Не удалось проверить состав поручения. Изменений нет.');
+  if((name==='board_fill_answers'||name==='board_check_answers') && args.replace &&
+      !/замени|заменить|перезапиш|перезаписа|поверх/iu.test(text))args.replace=false;
   if (name==='clarify') {onText(args.text);return {answer:args.text,question:args.kind==='question',model};}
   // Масштаб рабочей области не меняет кегль и размеры самих заданий.
   if(name==='type_sheets' && args.numbers &&

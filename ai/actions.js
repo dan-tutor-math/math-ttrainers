@@ -71,7 +71,10 @@
     source:oneOf('fipi generator'),different_types:bool,types:array(string(40,{pattern:'^[a-zA-Z0-9_-]{1,40}$'}),20),
     codes:{...array(fipi,20),uniqueItems:true}
   };
+  const answerScope={scope:oneOf('selection sheet'),numbers:array(integer(1,10000),30),
+    values:array(array(string(100),20),30),replace:bool};
   const perTool={
+    board_fill_answers:answerScope,board_check_answers:answerScope,
     card_create:{card,kind:oneOf('number text single multi manual'),answer:string(5000,{minLength:0}),text:string(12000)},
     board_open:{name:string(120)},board_create:{name:string(120)},board_inequality:{a:integer(-30,30)},
     group_category:{name:string(40)},deck_create:{template:oneOf('урок практика теория'),title:string(110)},
@@ -209,6 +212,8 @@
     return visit(value);
   }
   function publicPreview(name,raw,extra){
+    if(name==='board_fill_answers'||name==='board_check_answers')
+      return 'Ответы и выбранные карточки видны преподавателю в предпросмотре Mathh.';
     if(name==='report_list') return redact(raw.split('\n')[0],extra);
     if(name==='student_edit')return 'Изменить карточку пробного ученика. Значения полей доступны преподавателю в Mathh.';
     if(name==='work_errors'||name==='errors_board')raw=raw.replace(/ · ответ [\s\S]*? → /g,' · ключ ');

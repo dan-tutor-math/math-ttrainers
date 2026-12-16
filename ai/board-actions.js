@@ -221,7 +221,7 @@
       requireBoard(false);
       if(!undo)affected=plan.affected?.()||[];
       const ids=select?selected():affected.filter(id=>byId(id));
-      if(!open&&!select)await persisted(affected);
+      if(!open&&!select&&!plan.transient)await persisted(affected);
       receipt={boardId:B.id,rev:B.rev||0,ids};
       after=signature(B.objects,affected);
       applied=!undo;
@@ -351,6 +351,10 @@
     if(type==='board_select')return changeSelection(args.ids);
     if(type==='board_replace')return replace(args.id,ctx);
     if(type==='board_examples')return examples(args,ctx);
+    if(type==='board_fill_answers'||type==='board_check_answers'){
+      const {previewAnswers}=await import('./board-answers.js');
+      return previewAnswers(args,type==='board_check_answers',()=>{requireBoard(true);ctx.guardWrite?.();});
+    }
     fail('Неизвестная команда доски.');
   }
   Object.assign(D,{state,checked,extra,freeSheet,sheetBounds,sheetAt,pageLayout,focus});
@@ -358,12 +362,16 @@
     ['state','Прочитать содержимое листов, выделение, исходные задания и ключи открытой доски',{sheet:'номер листа 1–100',id:'ID объекта для точного чтения'},'read'],
     ['select','Выделить объекты по ID, пустой список снимает выделение',{ids:'массив ID объектов'},'write'],
     ['replace','Заменить одно задание на доске другим того же типа без сдвига остальных',{id:'ID объекта, не код ФИПИ'},'sensitive'],
+    ['fill_answers','Вписать ответы в поля карточек без проверки',
+      {scope:'выделение или текущий лист',numbers:'номера карточек',values:'ответы по полям карточек',replace:'заменить черновики'},'sensitive'],
+    ['check_answers','Вписать ответы в поля карточек и запустить проверку',
+      {scope:'выделение или текущий лист',numbers:'номера карточек',values:'ответы по полям карточек',replace:'заменить черновики'},'sensitive'],
     ['examples','Добавить примеры одной картинкой и интерактивными карточками на свободном листе',
       {examples:'массив разных условий, например 2x² · 3x³',answers:'массив ответов строками, например 6x^5',sheet:'свободный лист 1–100, необязательно'},'sensitive']
   ];
   for(const [suffix,description,params,risk] of tools){
     const name='board_'+suffix;
-    M.register({name,description,params,risk,reversible:risk!=='read',keywords:/лист|выдел|замен|интерактивн|одночлен/i,
+    M.register({name,description,params,risk,reversible:risk!=='read'&&!suffix.endsWith('_answers'),keywords:/лист|выдел|замен|интерактивн|одночлен/i,
       async prepare(args={},ctx={}){
         if(ctx.external&&!local)fail('Привяжите вкладку доски преподавателя.');
         const win=await D.frame();

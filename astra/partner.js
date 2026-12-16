@@ -23,7 +23,7 @@ export function setup(session,admit){
   let openPanel, loading, bound;
   const tools=new Map(), prefs=new Map();
   const allowed=new Set(['board_state','board_examples','board_place','board_text','board_formula',
-    'board_graph','board_image','board_fipi13']);
+    'board_graph','board_image','board_fipi13','board_fill_answers','board_check_answers']);
   const teacher=()=>{
     try{session.guard();}catch{return false;}
     return !guestBoardSession && !window.__boardViewer;
