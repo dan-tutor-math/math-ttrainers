@@ -212,21 +212,12 @@
     const criteria = prepared.criteria || plain(card.answer?.criteria, card);
     if (spec.answer === 'long' && (!solution || !criteria)) throw Error('Неполный разбор №' + number);
     const width = card?.table?.length || spec.slug === 'oge_part2' ? 640 : 440;
-    const shot = await BoardVariantCard.shot(source, task, number, width, 0, card);
     const tkey = TaskKey.fromTask(spec.slug, { fipi, genKind: proto });
-    const data = boardLinkPayload({ img: shot.dataUrl, css: shot.css, card: shot.card, tkey,
-      task: task && { ...task, hot: { ...shot.hot, fields: shot.hot.fields || [], opts: shot.hot.opts || [] } } });
-    if (!data || !tkey || (task && !hotIsUsable(data.task, data.task.hot))) throw Error('Не получен снимок №' + number);
-    const im = new Image();
-    im.src = data.img;
-    await im.decode();
-    const natW = im.naturalWidth, natH = im.naturalHeight;
-    const w = Math.min(shot.css.w, sheetWpx() - 48, (sheetHpx() - 48) * natW / natH);
-    const object = { id: uid(), type: 'image', src: data.img, natW, natH, w, h: w * natH / natW,
-      locked: false, addedAt: Date.now(), variantBatch: batch, variantGroup: batch,
-      variantNumber: number, variantBlock: crypto.randomUUID(), variantSource: source, css: shot.css, tkey };
-    if (data.task) object.task = data.task;
-    if (data.shot.card) object.card = data.shot.card;
+    if (!tkey) throw Error('Нет привязки задания №' + number);
+    const object = await taskObject({source,task,number,width,card,tkey,batch});
+    const {natW,natH} = object;
+    object.w = Math.min(object.w, sheetWpx() - 48, (sheetHpx() - 48) * natW / natH);
+    object.h = object.w * natH / natW;
     const origin = fipi ? 'ФИПИ · ' + fipi : (prepared.origin || 'Генератор Mathh') + ' · ' + proto;
     return { number, label: '№' + number, object, source: origin, answer: key, solution, criteria };
   }
@@ -273,5 +264,24 @@
     }
     return sections;
   }
-  window.AstraVariants = { build };
+  // Условия, поля и рецепт для изменения ширины одинаковы у полного
+  // варианта и у подборки. Размер листа нужен только при размещении.
+  async function taskObject({source,task,number,width,card,tkey,batch}) {
+    const shot = await BoardVariantCard.shot(source, task, number, width, 0, card);
+    const data = boardLinkPayload({ img: shot.dataUrl, css: shot.css, card: shot.card, tkey,
+      task: task && { ...task, hot: { ...shot.hot, fields: shot.hot.fields || [], opts: shot.hot.opts || [] } } });
+    if (!data || (task && !hotIsUsable(data.task, data.task.hot))) throw Error('Не получен снимок №' + number);
+    const im = new Image();
+    im.src = data.img;
+    await im.decode();
+    const natW = im.naturalWidth, natH = im.naturalHeight;
+    const w = shot.css.w;
+    const object = { id: uid(), type: 'image', src: data.img, natW, natH, w, h: w * natH / natW,
+      locked: false, addedAt: Date.now(), variantBatch: batch, variantGroup: batch,
+      variantNumber: number, variantBlock: crypto.randomUUID(), variantSource: source, css: shot.css, tkey };
+    if (data.task) object.task = data.task;
+    if (data.shot.card) object.card = data.shot.card;
+    return object;
+  }
+  window.AstraVariants = { build, taskObject };
 })();

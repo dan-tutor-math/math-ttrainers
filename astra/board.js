@@ -128,20 +128,29 @@ function layout(sections,context,mode) {
       continue;
     }
     let x=24,y=56,maxW=0;
+    // У однотипных карточек выравниваем столбцы по высоте. Одинаковый
+    // зазор по обеим осям оставляет место для полей без уменьшения текста.
+    let gap=24,rows=Infinity,inColumn=0;
+    if(mode==='worksheet'){
+      gap=20;
+      const tallest=Math.max(...s.items.map(it=>it.object.h));
+      const capacity=Math.max(1,Math.floor((height-56)/(tallest+gap)));
+      rows=Math.ceil(s.items.length/Math.ceil(s.items.length/capacity));
+    }
     for (const it of s.items) {
       const o=it.object,scale=Math.min(1,(width-48)/o.w,(height-80)/o.h);
       o.w*=scale; o.h*=scale;
-      if (y+o.h>height-20) {x+=maxW+24;maxW=0;y=56;}
+      if (inColumn>=rows || y+o.h>height-20) {x+=maxW+gap;maxW=0;y=56;inColumn=0;}
       if (x+o.w>width-20) {pageFor(s.title+' · продолжение с №'+it.number);x=24;y=56;maxW=0;}
       if (s.exam) page.exam=s.exam; put(o,x,y,it);
-      maxW=Math.max(maxW,o.w); y+=o.h+20;
+      maxW=Math.max(maxW,o.w); y+=o.h+20;inColumn++;
     }
   }
   ensure(objects.length && new Set(objects.map(o=>o.id)).size===objects.length,'Проверьте набор объектов.');
   return {objects,pages,next:col};
 }
 
-export async function plan(session,context,call,progress) {
+export async function plan(session,context,call,progress,worksheet) {
   const {name,args}=call;
   session.guard();
   if (name==='new_board') {
@@ -164,7 +173,9 @@ export async function plan(session,context,call,progress) {
   let sections,set,preview;
   const sheet={width:sheetWpx(),height:sheetHpx()};
   const update=title=>{check();progress(title);};
-  if (name==='exam_set') {
+  if (name==='worksheet' && worksheet) {
+    sections=worksheet;
+  } else if (name==='exam_set') {
     ensure(Array.isArray(args.exams) && args.exams.length && args.exams.length<=2 && new Set(args.exams).size===args.exams.length &&
       args.exams.every(e=>['oge','base'].includes(e)),'Укажите экзамены без повторов.');
     await import('./variants.js');
@@ -252,16 +263,18 @@ async function fingerprint(o) {
   const normalized=ordered({type,content,points,w,h,fontSize,picture,task,tkey,variantSource,gen});
   return digest(new TextEncoder().encode(JSON.stringify(normalized)));
 }
-async function privateBoard(session,b) {
+async function privateBoard(session,b,filter=false) {
   if (!b.cloudBoardId) return;
   const [board,grants]=await Promise.all([
     window.SB.from('boards').select('id,owner,title,trashed_at').eq('id',b.cloudBoardId).single(),
     window.SB.from('board_access').select('board_id').eq('board_id',b.cloudBoardId).limit(1)
   ]);
   session.guard();
-  ensure(!board.error && board.data?.owner===session.user && board.data.id===b.cloudBoardId &&
-    board.data.title===b.name && !board.data.trashed_at && !grants.error && grants.data?.length===0,
-    'Не подтверждены владелец и личный доступ доски. Действие остановлено.');
+  ensure(!board.error && !grants.error,'Не удалось проверить доступ к доске. Попробуйте ещё раз.');
+  const personal=board.data?.owner===session.user && board.data.id===b.cloudBoardId &&
+    board.data.title===b.name && !board.data.trashed_at && grants.data?.length===0;
+  ensure(filter || personal,'Не подтверждены владелец и личный доступ доски. Действие остановлено.');
+  return personal;
 }
 
 export async function inspect(session,context) {
@@ -297,4 +310,58 @@ export async function inspect(session,context) {
   session.guard();
   ensure(b===requireBoard(context),'Доска сменилась.');
   return {count:values.size,cloud:true,ref:b.cloudBoardId};
+}
+
+const normalized=name=>String(name||'').trim().replace(/^[«"“]|[»"”]$/g,'').trim()
+  .replace(/\s+/g,' ').toLocaleLowerCase('ru').replace(/ё/g,'е');
+const candidate=b=>!boardIsDeck(b) && !b.trashedAt && !b.cloudPendingId &&
+  (!b.cloudBoardId || b.cloudRole==='owner') && (!liveLesson() || boardActive && b===getCurrentBoard()) &&
+  !(boardActive && b===getCurrentBoard() && (getBoardAccess()!=='full' || guidedView));
+const reference=b=>({id:b.id,name:b.name,cloud:b.cloudBoardId||null});
+const sameBoard=(ref,b)=>b && ref.id===b.id && ref.name===b.name && ref.cloud===(b.cloudBoardId||null);
+export function screenBoardId(){return boardActive?getCurrentBoard()?.id:null;}
+
+// Поиск идёт только по лёгкому индексу. Список досок и внутренние
+// идентификаторы модели не передаются. При выборе номер привязан к ID.
+export async function resolveBoard(session,name,selected){
+  await session.check();
+  ensure(!window.boardsStorageLocked() && !guestBoardSession,'Нет доступа к личным доскам.');
+  const query=normalized(name);
+  if(!query && !selected && !boardActive)return {question:'Как называется доска для этих заданий?'};
+  const choices=[];
+  for(const b of liveBoards()){
+    if(!candidate(b) || !(selected?sameBoard(selected,b):query?normalized(b.name)===query:b===getCurrentBoard()))continue;
+    const ref=reference(b);
+    if(b.cloudBoardId && !await privateBoard(session,b,true))continue;
+    session.guard();
+    ensure(sameBoard(ref,b) && candidate(b),'Доска изменилась. Выберите её ещё раз.');
+    const folder=getDB().folders.find(f=>f.id===b.folderId)?.name;
+    const date=new Date(b.updatedAt||b.createdAt||0);
+    const label=[folder?'Папка «'+folder+'»':'Без папки',b===getCurrentBoard() && boardActive?'открыта':'',
+      date.getTime()>0?date.toLocaleString('ru-RU'):''].filter(Boolean).join(' · ');
+    choices.push({...ref,label});
+  }
+  if(!choices.length)return {question:(liveLesson()?'На уроке доступна только открытая личная доска.':
+    'Такой доски нет среди доступных личных досок.')+' Какую доску использовать?'};
+  if(choices.length>1)return {choices,question:'На какую из досок «'+choices[0].name+'» добавить задания?'};
+  return {target:choices[0]};
+}
+
+// Переход на выбранную доску возможен только по кнопке после показа
+// состава. Загрузка и восстановление вида остаются у штатного openBoard.
+export async function openTarget(session,target,lesson,from){
+  const found=await resolveBoard(session,target.name,target);
+  ensure(found.target && lesson===lessonKey() && !liveLesson() && from===screenBoardId() &&
+    !saveFailedWarned && !penStroke && !dragMode && !textEditSession && !placeGhost,
+    'Не удалось перейти к выбранной доске. Завершите текущее действие и проверьте доступ.');
+  await openBoard(target.id);
+  const end=performance.now()+12000;
+  while(!viewReady && screenBoardId()===target.id && performance.now()<end){
+    session.guard();
+    await new Promise(resolve=>setTimeout(resolve,40));
+  }
+  const b=requireBoard({board:target});
+  ensure(lesson===lessonKey() && sameBoard(target,b),'Изменились доска или урок. Запросите новый предпросмотр.');
+  await privateBoard(session,b);
+  session.guard();
 }
