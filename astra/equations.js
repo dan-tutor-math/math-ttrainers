@@ -144,12 +144,8 @@ export async function compose(blocks,previous,replace){
 }
 
 export const title=b=>b.source==='fipi9'?'ОГЭ №9 · ФИПИ':'Авторские · перенос слагаемых';
-// При правке количества или одной строки снимки остальных строк прежние.
-// Кэш живёт столько же, сколько сами строки личного черновика.
-const pictures=new WeakMap();
-export async function materialize(draft,progress){
-  await import('./variants.js');
-  const batch=crypto.randomUUID(),sections=[];
+export async function materialize(client,draft,progress,guard){
+  const sections=[];
   let number=0;
   for(const [i,group] of draft.groups.entries()){
     const items=[];
@@ -157,20 +153,23 @@ export async function materialize(draft,progress){
       progress('Проверяю поля и ответы · '+(++number));
       const {fipi,prompt,answer}=row;
       ensure(checkEquation(row,draft.blocks[i]),'Не удалось проверить уравнение №'+number);
-      const source=fipi?{slug:'oge9',id:'fipi:'+fipi}:
-        {markup:'<div>Решите уравнение<div class="c-eq">'+prompt.replace(/x/g,'<i>x</i>')+'</div></div>'};
-      const field={id:'main',type:'num',label:'Ответ:',value:String(answer)};
-      const task={kind:'fields',fields:[field]};
-      const tkey=fipi?TaskKey.fromTask('oge9',{fipi}):null;
-      const cached=pictures.get(row);
-      const picture=cached?.variantNumber===number?cached:
-        await AstraVariants.taskObject({source,task,number,width:400,tkey,batch});
-      pictures.set(row,picture);
-      const object={...picture,variantBatch:batch,variantGroup:batch};
-      const hot=object.task?.hot;
-      ensure(hot?.fields?.length===1 && [hot.fields[0],hot.check].every(r=>r && r.w>0 && r.h>0 &&
+      let card;
+      if(fipi){
+        const original=(await client.tasks.search({fipi})).find(task=>task.page==='oge9');
+        ensure(original,'В каталоге Mathh нет задания ФИПИ '+fipi+'.');
+        card=await client.tasks.exact(original,fipi);
+        ensure(card.kind==='number' && Number(card.answer)===answer,'Не совпал ключ ФИПИ '+fipi+'.');
+      }else{
+        card=client.cards.validate({kind:'number',answer,blocks:[
+          {type:'text',value:number+'. Решите уравнение'},
+          {type:'formula',value:prompt.replaceAll('−','-')}
+        ]});
+      }
+      const object=await client.board.renderCard(card,guard);
+      const hot=object.task?.hot, field=object.task?.fields?.[0];
+      ensure(object.task?.fields?.length===1 && [hot?.fields?.[0],hot?.check].every(r=>r && r.w>0 && r.h>0 &&
         r.x>=0 && r.y>=0 && r.x+r.w<=1.001 && r.y+r.h<=1.001) &&
-        taCheckField(field,field.value)===true && taCheckField(field,String(answer+1))===false,
+        taCheckField(field,String(answer))===true && taCheckField(field,String(answer+1))===false,
         'Не удалось проверить поле задания №'+number);
       items.push({object,number,prompt,answer,source:fipi?'ФИПИ ОГЭ №9 · '+fipi:'Авторское'});
     }

@@ -174,7 +174,10 @@ export async function plan(session,context,call,progress,worksheet) {
   const sheet={width:sheetWpx(),height:sheetHpx()};
   const update=title=>{check();progress(title);};
   if (name==='worksheet' && worksheet) {
-    sections=worksheet;
+    await privateBoard(session,b);
+    check();
+    const {materialize}=await import('./equations.js');
+    sections=await materialize(await session.cards(),worksheet,update,check);
   } else if (name==='exam_set') {
     ensure(Array.isArray(args.exams) && args.exams.length && args.exams.length<=2 && new Set(args.exams).size===args.exams.length &&
       args.exams.every(e=>['oge','base'].includes(e)),'Укажите экзамены без повторов.');

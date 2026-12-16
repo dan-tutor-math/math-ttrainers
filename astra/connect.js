@@ -204,10 +204,12 @@ export async function offer(ticket){
       session.key=await hash('astra-board-v1:'+who);
       const {mount}=await import('./chat.js');
       await check();
-      if(boards && info.partner===true){
+      if(boards){
         const {setup}=await import('./partner.js');
         guard();
-        session.openPartner=setup(session,client=>{partner=client;});
+        const shared=setup(session,client=>{partner=client;});
+        session.cards=shared.cards;
+        if(info.partner===true)session.openPartner=shared.open;
       }
       document.documentElement.setAttribute('data-mathh-astra-active','');
       session.drop=mount(session);

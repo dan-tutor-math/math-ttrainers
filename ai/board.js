@@ -194,7 +194,7 @@
       }
     }
     const item=structuredClone(original);
-    guard?.();access(true);
+    guard();
     const size=await taskImageSize(item.dataUrl);
     const o=taskImageFromShot(item,size);
     if(item.source)o.variantSource=item.source;
@@ -205,11 +205,16 @@
     o.variantBlock='mc-bank-'+M.id();o.addedAt=Date.now();
     return o;
   }
-  async function one(c,guard) {
+  function one(c,guard) {
+    return renderCard(c,()=>{guard?.();access(true);});
+  }
+  // Рисование общее, право размещения проверяет команда, открывшая черновик.
+  async function renderCard(c,guard) {
+    guard();
     if(c.fipi){
       c=await C.sourceCheck(c,{bankOrder:true});
       const o=await bankObject(c,guard);
-      guard?.();access(true);
+      guard();
       await C.snapshot(o.variantBlock,c);remember(o.variantBlock,c);
       return o;
     }
@@ -218,7 +223,7 @@
     const o={id:uid(),type:'image',src:shot.dataUrl,w:shot.css.w,h:shot.css.h,natW:shot.natW,natH:shot.natH,
       card:shot.card,css:shot.css,variantBlock:id,addedAt:Date.now()};
     if(c.kind!=='note')o.task=shot.task;
-    guard?.(); access(true);
+    guard();
     await C.snapshot(id,c); remember(id,c);
     return o;
   }
@@ -695,6 +700,6 @@
         return win.MAI.board.proposal(name,args,ctx);
       }});
   }
-  Object.assign(M.board,{mount,proposal,access,one,place,finish,removeBatch,fingerprint,fetchCard,selectedText,openView,canReflow,reflow});
+  Object.assign(M.board,{mount,proposal,access,one,renderCard,place,finish,removeBatch,fingerprint,fetchCard,selectedText,openView,canReflow,reflow});
 
 })();

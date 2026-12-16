@@ -1,4 +1,4 @@
-import {normalize,compose,materialize,title} from './equations.js';
+import {normalize,compose,title} from './equations.js';
 import {resolveBoard,screenBoardId,openTarget,lessonKey,plan} from './board.js';
 
 const ensure=(ok,message)=>{if(!ok)throw Error(message);};
@@ -59,7 +59,6 @@ export async function worksheet(session,context,args,previous,text,progress){
   if(built.shortage)return {draft:{...draft,question:built.shortage}};
   delete draft.replace;
   draft.groups=built.groups;
-  const sections=await materialize(draft,progress);
   session.guard();
   ensure(lesson===lessonKey() && from===screenBoardId(),'Доска или урок изменились. Запросите новый предпросмотр.');
   const target=draft.target;
@@ -68,7 +67,7 @@ export async function worksheet(session,context,args,previous,text,progress){
   const place=async()=>{
     session.guard();
     ensure(lesson===lessonKey() && screenBoardId()===target.id,'Откройте выбранную доску.');
-    return plan(session,destination,{name:'worksheet',args},progress,sections);
+    return plan(session,destination,{name:'worksheet',args},progress,draft);
   };
   if(from===target.id)return {draft,destination,prepared:await place()};
   return {draft,destination,prepared:{

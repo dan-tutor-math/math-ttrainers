@@ -5,6 +5,10 @@
   if (!M || !M.teacher()) return;
   const fail=text=>{throw Error(text);};
   const frames=new Map(), scripts=new Map();
+  M.signal?.addEventListener('abort',()=>{
+    for(const entry of frames.values())entry.el.remove();
+    frames.clear();
+  },{once:true});
   function load(src) {
     if (!scripts.has(src)) scripts.set(src,new Promise((resolve,reject)=>{
       const s=document.createElement('script');
@@ -260,7 +264,7 @@
         ttHookTrainerFrameDoc(win.document,{});
         // Палитра текущего листа имеет приоритет над личным оформлением
         // тренажёра, в том числе когда в другой вкладке открыта другая тема.
-        window.MathhLinkedTheme.apply(win.document,{mode:boardTaskMode(),accent:window.MathhAccent?.taskAccent()});
+        applyTrainerTaskTheme(win.document);
         const nav=win.__trainerCatalog,n=+row.n||null;
         const unit=(await nav.list(n)).find(u=>u.id===row.type);
         const pos=unit?.fipi.indexOf(code)??-1;
@@ -305,11 +309,11 @@
         if(options.length) prompt+='\n'+options.map((o,i)=>(i+1)+') '+o.text).join('\n');
       }
     }
-    const bank=w.MAI.tasks.bankFields(code), field=bank?.fields[0];
+    const bank=w.MAI?.tasks?.bankFields(code), field=bank?.fields[0];
     if(bank?.fields.length===1 && ['plain','word','term','num'].includes(field.type)){
       Object.assign(answer,{kind:field.type==='num'?'number':'text',answer:field.value,alternatives:field.alts});
     }
-    if(!prompt) prompt=w.MAI.context().prompt;
+    if(!prompt) prompt=w.MAI?.context().prompt;
     if(!prompt) fail('Откройте '+row.href+' для просмотра полного условия.');
     const extra=task?.numline||question?.querySelector('img,svg:not(.katex svg),audio,video,canvas')||/вы услышите|прослушайте|на рисунке/i.test(prompt);
     let verification=extra?'Текстовая часть. Рисунок или запись откройте в тренажёре. Нужна ручная проверка.':'Нужна ручная проверка';
@@ -338,7 +342,7 @@
         verification='Проверены тип, код и принятый ключ ФИПИ';
       }
     }
-    return {id:row.page+'-'+code,title:row.title,source:'ФИПИ · '+code,fipi:code,subject:w.MAI.context().subjectName||row.subject,
+    return {id:row.page+'-'+code,title:row.title,source:'ФИПИ · '+code,fipi:code,subject:w.MAI?.context().subjectName||row.subject,
       ...answer,blocks:[{type:'text',value:prompt}],catalogue:{page:row.page,n:row.n,type:row.type},
       solution,verification};
   }
