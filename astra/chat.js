@@ -108,6 +108,7 @@ export function mount(session) {
   const bubble=q('#mai-bubble'),layout=floatingWindow(root,session);
   let view='open';
   session.show=()=>toggle(true);
+  session.hide=()=>toggle(false);
   if(!workspace){
     q('#mai-mode').remove();
     q('#mai-attach').hidden=q('#mai-inspect').hidden=true;

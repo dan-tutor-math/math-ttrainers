@@ -663,6 +663,7 @@ body .lg-side{
 <link rel="stylesheet" href="home-landscape.css?v=10">
 <link rel="stylesheet" href="katex-0.18.5.css" id="katexCss">
 <link rel="preload" href="katex-0.18.5.js" as="script">
+<link rel="stylesheet" href="astra/home.css">
 </head>
 <body>
 <div id="homeSceneBackdrop" aria-hidden="true"></div>
@@ -787,7 +788,7 @@ body .lg-side{
     { keepInViewport: true, preferLiveTitle: true }
   );
 })();</script>
-<main class="wrap catalog-centered" aria-label="Банк заданий">
+<main id="subjectScreen" class="wrap catalog-centered" aria-label="Банк заданий">
   <div class="subj-row"><div class="subj-bar" id="subjBar" role="group" aria-label="Предмет"><span class="catalog-indicator" id="subjectIndicator" aria-hidden="true"></span><div class="mh-skel mh-home" role="status" aria-busy="true"><span class="mh-label">Загружаем…</span><span class="mh-bar"></span><span class="mh-bar"></span><span class="mh-bar"></span><span class="mh-bar"></span><span class="mh-bar"></span><span class="mh-bar"></span></div></div></div>
   <div class="nav-bar" id="navBar" hidden>
     <div class="nav-tabs" id="mainTabs" role="group" aria-label="Раздел"><span class="catalog-indicator" aria-hidden="true"></span></div>
@@ -808,7 +809,131 @@ body .lg-side{
   </div>
 
   <footer>Ещё темы появятся здесь по мере готовности</footer>
+<button id="returnAI" hidden data-ts-nomirror type="button" class="subj-bar" aria-controls="aiScreen">
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M5 12l6-6m-6 6 6 6"/></svg>Открыть чат
+</button>
 </main>
+<template id="homeAssistant">
+<div class="wrap catalog-centered" id="aiScreen" hidden data-ts-nomirror role="main" aria-labelledby="aiHeading">
+<section id="aiStart">
+<aside id="chatHistory" class="subj-bar" aria-label="История чатов">
+  <div class="history-head">
+    <h2>Чаты</h2>
+    <button id="searchChats" type="button" aria-label="Поиск по чатам" aria-controls="findChat" aria-expanded="false">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="7.5"/><path d="m16 16 5 5"/></svg>
+    </button>
+    <button id="hideHistory" type="button" title="Скрыть список чатов" aria-label="Скрыть список чатов">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="4"/><path d="M9 4v16"/></svg>
+    </button>
+  </div>
+  <input id="findChat" type="search" aria-label="Найти чат" placeholder="Поиск по чатам" hidden>
+  <button id="startChat" type="button">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4H7a4 4 0 0 0-4 4v9a4 4 0 0 0 4 4h9a4 4 0 0 0 4-4v-5M9 15l1-4 9-9 3 3-9 9z"/></svg>Новый чат
+  </button>
+  <nav id="chatList" aria-label="Сохранённые чаты"></nav>
+</aside>
+<section id="aiThread" class="subj-bar" aria-label="Переписка">
+  <div class="thread-head">
+    <button id="showHistory" type="button" aria-controls="chatHistory" title="Показать список чатов" aria-label="Показать список чатов">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="4"/><path d="M9 4v16"/></svg>
+    </button>
+    <span id="dialogTitle">Чат с ИИ</span>
+    <button id="freshChat" type="button" aria-label="Новый чат">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16M12 4v16"/></svg><span>Новый чат</span>
+    </button>
+    <button id="leaveChat" type="button">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H4m7-7-7 7 7 7"/></svg>На главную
+    </button>
+  </div>
+  <div id="dialogLog" role="log" aria-label="Сообщения" aria-live="polite" tabindex="0"></div>
+  <button id="lastMessage" type="button" aria-label="К последнему сообщению" hidden>
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v16m7-7-7 7-7-7"/></svg>
+  </button>
+</section>
+<template id="chatReply">
+  <article class="reply">
+    <div class="author">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 3c.6 6 2 7.4 8 8-6 .6-7.4 2-8 8-.6-6-2-7.4-8-8 6-.6 7.4-2 8-8ZM19 2v5m-2.5-2.5h5M19 16v5m-2.5-2.5h5"/></svg>
+      <b></b><span></span>
+    </div>
+    <div class="answer"></div>
+  </article>
+</template>
+
+<div id="aiCurtain" class="catalog-window"><div>
+<h1 id="aiHeading">С чем помочь на уроке?</h1>
+<form class="composer subj-bar" id="aiForm">
+<input id="chatFile" type="file" accept=".txt,.md" hidden>
+<button type="button" class="attachment" id="attachment" hidden aria-label="Убрать вложение">
+  <span></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M6 18 18 6"/></svg>
+</button>
+<textarea rows="2" maxlength="5000" id="question" aria-label="Запрос локальному ИИ" placeholder="Задайте вопрос или опишите задачу…"></textarea>
+<div class="controls">
+<button class="file-add" type="button" aria-label="Прикрепить файл" title="Прикрепить текстовый файл (.txt, .md)">
+  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v18M3 12h18"/></svg>
+</button>
+<button class="model" type="button" id="aiModel" popovertarget="aiSettings" aria-expanded="false" aria-controls="aiSettings">
+  <span id="modelName"></span><span id="effortName"></span>
+</button>
+<button class="send" type="submit" disabled aria-label="Отправить запрос"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5m-6 6 6-6 6 6"/></svg></button></div>
+</form>
+<div id="homeConnect" role="status" hidden><span></span> <button type="button" id="retryHome"></button></div>
+</div></div>
+<div class="examples" role="group" aria-label="Быстрые действия">
+<button class="subj-bar example" data-prompt="Подбери пять заданий ОГЭ на квадратные уравнения."><svg viewBox="0 0 24 24"><rect x="7" y="6" width="13" height="15" rx="2"/><path d="M4 16V4a1 1 0 0 1 1-1h10m-5 8h7m-7 4h4"/></svg>Подобрать задания</button>
+<button class="subj-bar example" data-prompt="Объясни, как складывать дроби с разными знаменателями, на одном примере."><svg viewBox="0 0 24 24"><path d="M3 5q5-2 9 2 4-4 9-2v14q-5-2-9 1-4-3-9-1zm9 2v13"/></svg>Объяснить тему</button>
+<button type="button" id="resumeChat" class="subj-bar example" hidden>
+<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 18H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2h-9l-6 4z"/></svg>Продолжить чат</button>
+<button type="button" id="chooseSubjects" class="subj-bar example" aria-controls="subjectScreen"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>Выбрать предмет</button>
+</div></section></div>
+<section id="aiSettings" data-ts-nomirror popover aria-label="Модель и усилие">
+  <div class="codex-picker">
+    <div class="codex-top">
+      <button id="fastMode" aria-pressed="false" aria-label="Быстрый ответ" title="Быстрый ответ">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13.5 2 3 14h8l-.5 8L21 10h-8z"/></svg>
+      </button>
+      <div>
+        <div id="effortValue"></div>
+        <label class="select-face">
+          <span id="currentModel"></span>
+          <svg viewBox="0 0 20 20" aria-hidden="true"><path d="m7 4 6 6-6 6"/></svg>
+          <select aria-label="Модель" id="aiModelChoice">
+            <option value="mlx-community/Qwen4-35B-A3B-4bit">Qwen4 35B</option>
+          </select>
+        </label>
+      </div>
+      <button id="resetEffort" aria-label="Отключить рассуждения" title="Отключить рассуждения">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4v6h6M4 10a8.6 8.6 0 1 1 .8 6"/></svg>
+      </button>
+    </div>
+    <div id="effortTrack">
+      <div id="effortTicks" aria-hidden="true"></div>
+      <input id="aiRange" type="range" min="0" step="1" aria-label="Усилие рассуждений">
+    </div>
+  </div>
+  <div class="claude-picker">
+    <div id="modelList" role="radiogroup" aria-label="Модель">
+      <label class="model-item"><input type="radio" name="chatModel" aria-label="Qwen4 35B" checked><strong>Qwen4 35B</strong><small id="profileNote">Локальная модель на Mac</small></label>
+    </div>
+    <label class="select-face effort-row">
+      <strong>Усилие</strong>
+      <span id="claudeEffort"></span>
+      <svg viewBox="0 0 20 20" aria-hidden="true"><path d="m7 4 6 6-6 6"/></svg>
+      <select aria-label="Усилие рассуждений" id="aiEffort">
+      </select>
+    </label>
+  </div>
+</section>
+<template id="chatStyleTemplate">
+  <div class="field-icon-row" id="chatStyle">
+    <div class="field-icon-heading" id="chatStyleLabel">Оформление чата</div>
+    <div class="field-icon-group" role="radiogroup" aria-labelledby="chatStyleLabel">
+      <label class="field-icon-option"><input type="radio" name="chatStyle" value="codex"><span class="field-icon-face">Codex</span></label>
+      <label class="field-icon-option"><input type="radio" name="chatStyle" value="claude"><span class="field-icon-face">Claude</span></label>
+    </div>
+  </div>
+</template>
+</template>
 
 <script src="katex-0.18.5.js"></script>
 <script src="subjects-catalog.js"></script>

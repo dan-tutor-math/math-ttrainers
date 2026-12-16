@@ -69,6 +69,24 @@ export async function offer(ticket){
   const valid=()=>!hidden && user && allowed() &&
     (!boards || window.CURRENT_USER?.id===user && ['owner','teacher'].includes(window.mathhRole?.())) &&
     (partner?window.MAI===partner:!window.MAI);
+  // На главной история доступна только в личном режиме преподавателя.
+  let home=null;
+  function refreshHome(){
+    if(!document.getElementById('homeAssistant'))return;
+    if(!entry || !valid() || lesson()){
+      home?.();
+      home=null;
+      return;
+    }
+    if(home || !account)return;
+    const token=entry;
+    import('./home.js').then(({mountHome})=>{
+      if(token!==entry || home || !valid() || lesson())return;
+      home=mountHome(account,()=>connect(null,true),()=>{
+        if(link?.home && !link.drop)close();
+      },()=>entry===token && valid() && !lesson());
+    }).catch(()=>console.warn('Не удалось открыть модуль чата на главной.'));
+  }
   function close(transfer=false){
     const active=link;
     link=null;
@@ -83,6 +101,9 @@ export async function offer(ticket){
   }
   function remove(transfer=false){
     life++;
+    home?.();
+    home=null;
+    account=null;
     close(transfer);
     entry?.abort();entry=null;
     menu?.remove();menu=null;
@@ -118,14 +139,26 @@ export async function offer(ticket){
         menu.hint();menu.note(err.message,true);
       }
     }
+    if(current!==life || !entry)return;
+    if(document.getElementById('homeAssistant')){
+      // У ведущего подключение ученика не всегда меняет класс страницы.
+      // Сверяем локальное состояние занятия, без обращения к сети и модели.
+      let shared=lesson();
+      const timer=setInterval(()=>{
+        const next=lesson();
+        if(next!==shared){shared=next;refreshHome();}
+      },600);
+      entry.signal.addEventListener('abort',()=>clearInterval(timer),{once:true});
+    }
+    refreshHome();
     if(invited)menu.hint();
   }
-  async function connect(continuation=null){
+  async function connect(continuation=null,home=false){
     if(!valid())throw Error('Проверьте вход преподавателя и режим урока.');
     if(link && !link.drop)throw Error('Подключение уже выполняется.');
     if(link?.drop){
       const current=link;
-      try{await current.verify();current.show();return;}
+      try{await current.verify();if(home)current.hide();else current.show();return current;}
       catch(err){
         if(link===current)close();
         throw Error(err.name==='TypeError'?'Нет связи с Mac. Подключите AI ещё раз.':err.message);
@@ -136,7 +169,7 @@ export async function offer(ticket){
     const {tab,proof}=launch;
     const who=user,owner=account,startedFor=group();
     const next=prepare(owner);
-    const session=link={controller,user:who,signal,workspace:boards,close,post,guard,check,verify,connections:menu};
+    const session=link={controller,home,user:who,signal,workspace:boards,close,post,guard,check,verify,connections:menu};
     function guard(){
       if(link!==session || signal.aborted || user!==who || !valid() || (!session.drop && startedFor!==group()))
         throw Error('Подключение закрыто. Проверьте аккаунт и режим урока.');
@@ -146,16 +179,16 @@ export async function offer(ticket){
       const {data,error}=await client.auth.getUser();
       guard();
       if(error || data?.user?.id!==who || !teacher(data.user)){
-        close();
+        remove();
         throw Error('Сервер не подтвердил права преподавателя.');
       }
     }
-    async function post(action,args={}){
+    async function post(action,args={},requestSignal){
       if(action!=='close')guard();
       const response=await fetch('http://127.0.0.1:18642/'+action,{
         method:'POST',credentials:'omit',cache:'no-store',redirect:'error',referrerPolicy:'no-referrer',
         headers:{'Content-Type':'application/json','X-Mathh-Astra':'1'},
-        keepalive:action==='close',signal:action==='close'?undefined:signal,
+        keepalive:action==='close',signal:action==='close'?undefined:requestSignal?AbortSignal.any([signal,requestSignal]):signal,
         body:JSON.stringify({...args,tab,account:owner})
       });
       if(action==='pair' && response.status===425){
@@ -249,7 +282,9 @@ export async function offer(ticket){
       session.drop=mount(session);
       menu.connected(true,session.openPartner);
       forget();
-      if(!continuation || !session.saved)session.show();
+      if(home)session.hide();
+      else if(!continuation || !session.saved)session.show();
+      return session;
     }catch(e){
       if(link===session)close();
       if(e.name==='TypeError')throw Error('Не удалось связаться с Mac. Проверьте разрешение на доступ к локальной сети.');
@@ -262,6 +297,7 @@ export async function offer(ticket){
   const refresh=()=>{
     if(!valid()){if(entry){forget();remove();}return;}
     if(!entry)syncAuth();
+    else refreshHome();
   };
   const syncAuth=async()=>{
     const active=boards?window.CURRENT_USER:(await client.auth.getSession()).data?.session?.user;

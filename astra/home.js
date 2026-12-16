@@ -1,0 +1,857 @@
+// Экран главной использует проверенное подключение страницы, без инструментов доски.
+import {ask} from './agent.js';
+
+export function mountHome(owner,connect,cancelConnect,allowed) {
+  const life = new AbortController();
+  const {signal} = life;
+  const container = document.getElementById('homeAssistant').content.cloneNode(true);
+  const elements = [...container.children];
+  document.body.append(container);
+  const input = document.getElementById('question');
+  const form = document.getElementById('aiForm');
+  const send = form.querySelector('.send');
+  const fileInput = document.getElementById('chatFile');
+  const attachment = document.getElementById('attachment');
+  form.querySelector('.file-add').onclick = () => fileInput.click();
+  fileInput.onchange = () => {
+    const name = fileInput.files[0]?.name;
+    attachment.hidden = !name;
+    attachment.querySelector('span').textContent = name || '';
+  };
+  function clearAttachment(){
+    fileInput.value = '';
+    attachment.hidden = true;
+  }
+  attachment.onclick = clearAttachment;
+  const byId = id => document.getElementById(id);
+  const settings = byId('aiSettings');
+  const trigger = byId('aiModel');
+  const model = byId('aiModelChoice');
+  const effort = byId('aiEffort');
+  const slider = byId('aiRange');
+  const fast = byId('fastMode');
+  const key = 'mathh:ai-home:preferences:'+owner;
+  const root = document.documentElement;
+  const label = field => field.selectedOptions[0]?.textContent || 'Недоступно';
+  const effortLabels = {none:'Отключено',low:'Низкое',medium:'Среднее',high:'Высокое',xhigh:'Максимальное'};
+  let previousEffort = 'low';
+  let preference = 'none';
+  let style = 'codex';
+  try {
+    const saved = JSON.parse(localStorage.getItem(key));
+    if (saved?.style === 'claude') style = 'claude';
+    if (Object.hasOwn(effortLabels,saved?.effort)) preference = saved.effort;
+  } catch {}
+
+  const ticks = byId('effortTicks');
+  let service = null;
+  let attempt = 0;
+  const connection = byId('homeConnect');
+  const retry = byId('retryHome');
+  function refreshProfile() {
+    const info = service?.info;
+    const levels = Object.keys(effortLabels).filter(level => info?.reasoningEfforts?.includes(level));
+    byId('profileNote').textContent = info?.ready ? 'В памяти Mac' : 'Подключение к Mac';
+    if (levels.join() !== Array.from(effort.options, o => o.value).join()) {
+      effort.replaceChildren(...levels.map(level => new Option(effortLabels[level],level)));
+      ticks.replaceChildren(...levels.map(() => document.createElement('i')));
+      slider.max = Math.max(0,levels.length - 1);
+      effort.value = levels.includes(preference) ? preference : levels[0] || '';
+      if (!levels.includes(previousEffort)) previousEffort = levels.find(v => v !== 'none');
+    }
+    trigger.disabled = !service;
+    slider.disabled = effort.disabled = fast.disabled = byId('resetEffort').disabled = levels.length < 2;
+    renderPreferences();
+  }
+  async function startConnection() {
+    const current = ++attempt;
+    connection.hidden = false;
+    connection.querySelector('span').textContent = 'Разрешите открыть Mathh AI на Mac. Подключаюсь…';
+    retry.textContent = 'Отменить';
+    retry.onclick = () => {
+      ++attempt;
+      cancelConnect();
+      connection.querySelector('span').textContent = 'Подключение отменено.';
+      retry.textContent = 'Подключить';
+      retry.onclick = startConnection;
+    };
+    try {
+      const session = await connect();
+      if (current !== attempt || !allowed()) return;
+      session.guard();
+      if (session.info.model !== model.value) throw Error('Проверьте выбранный профиль Qwen4.');
+      service = session;
+      connection.hidden = true;
+      if (!loaded) loadChats();
+      refreshProfile();
+      syncSend();
+    } catch (error) {
+      if (current !== attempt || !allowed()) return;
+      service = null;
+      connection.querySelector('span').textContent = error.message;
+      retry.textContent = 'Повторить';
+      retry.onclick = startConnection;
+      refreshProfile();
+      syncSend();
+    }
+  }
+  function renderPreferences() {
+    byId('modelName').textContent = byId('currentModel').textContent = label(model);
+    const mode = effort.options.length ? label(effort) : 'Авто';
+    byId('effortName').textContent = byId('effortValue').textContent = byId('claudeEffort').textContent = mode;
+    trigger.title = label(model) + ' · Усилие ' + label(effort).toLowerCase();
+    trigger.setAttribute('aria-label', 'Локальный ИИ · ' + trigger.title);
+    slider.value = effort.selectedIndex;
+    slider.setAttribute('aria-valuetext', label(effort));
+    const progress = Math.max(0,effort.selectedIndex) / Math.max(1,Number(slider.max));
+    byId('effortTrack').style.setProperty('--progress', 'calc(' + progress * 100 + '% + ' + (16 - 32 * progress) + 'px)');
+    Array.from(ticks.children).forEach((tick, index) => tick.classList.toggle('filled', index < effort.selectedIndex));
+    fast.setAttribute('aria-pressed', effort.value === 'none');
+    if (effort.value && effort.value !== 'none') previousEffort = effort.value;
+  }
+  function savePreferences() {
+    if (effort.value) preference = effort.value;
+    renderPreferences();
+    try { localStorage.setItem(key, JSON.stringify({style,model:model.value,effort:preference})); } catch {}
+  }
+  function changeStyle(next) {
+    settings.hidePopover();
+    style = next;
+    root.dataset.chatStyle = style;
+  }
+  changeStyle(style);
+  renderPreferences();
+  refreshProfile();
+  function mountStyle() {
+    const theme = document.querySelector('#trainerFieldSettings .field-settings-theme');
+    if (!theme || byId('chatStyle')) return;
+    theme.after(byId('chatStyleTemplate').content.cloneNode(true));
+    const row = byId('chatStyle');
+    row.querySelector('input[value="' + style + '"]').checked = true;
+    row.addEventListener('change', event => {
+      changeStyle(event.target.value);
+      savePreferences();
+    });
+  }
+  mountStyle();
+  window.addEventListener('mathh:field-settings-mounted', mountStyle, {signal});
+  effort.addEventListener('change', savePreferences);
+  slider.addEventListener('input', () => {
+    effort.selectedIndex = Number(slider.value);
+    savePreferences();
+  });
+  fast.onclick = () => {
+    effort.value = effort.value === 'none' ? previousEffort : 'none';
+    savePreferences();
+  };
+  byId('resetEffort').onclick = () => {
+    effort.selectedIndex = 0;
+    savePreferences();
+  };
+
+  // Оба popover рисуются в верхнем слое браузера. Под ними повторяем тот же кадр,
+  // фильтр и тонировку, что и у каталога, с обрезкой по фактической границе меню.
+  const scene = byId('homeCatalogScene');
+  const reduceGlass = matchMedia('(prefers-reduced-transparency: reduce)');
+  reduceGlass.addEventListener('change', syncMenuGlass, {signal});
+  function syncMenuGlass() {
+    if (!settings.matches(':popover-open')) return;
+    const photo = scene.querySelector('img');
+    settings.toggleAttribute('data-photo', !!photo && !reduceGlass.matches);
+    if (!photo || !root.hasAttribute('data-home-landscape')) return;
+    const imageStyle = getComputedStyle(photo);
+    const formStyle = getComputedStyle(form);
+    const bleed = -parseFloat(imageStyle.left);
+    const set = (element, name, value) => {
+      if (element.style.getPropertyValue(name) !== value) element.style.setProperty(name, value);
+    };
+    set(settings, '--menu-photo', 'url("' + photo.src + '")');
+    set(settings, '--menu-position', imageStyle.objectPosition);
+    set(settings, '--menu-filter', imageStyle.filter);
+    set(settings, '--menu-shade', getComputedStyle(scene, '::after').background);
+    set(settings, '--menu-tint', formStyle.backgroundColor);
+    for (const panel of [settings, ...settings.querySelectorAll('.mathh-options')]) {
+      const rect = panel.getBoundingClientRect();
+      const radius = getComputedStyle(panel).borderTopLeftRadius;
+      const edges = [rect.top, innerWidth - rect.right, innerHeight - rect.bottom, rect.left];
+      const clip = extra => 'inset(' + edges.map(edge => edge + 1 + extra + 'px').join(' ') + ' round ' + radius + ')';
+      set(panel, '--menu-clip', clip(0));
+      set(panel, '--menu-photo-clip', clip(bleed));
+    }
+  }
+  const glassChanges = new MutationObserver(syncMenuGlass);
+  glassChanges.observe(scene, {childList:true});
+  glassChanges.observe(root, {attributes:true, attributeFilter:['data-home-landscape','data-theme','data-home-colorless-glass','style']});
+  glassChanges.observe(settings, {childList:true,subtree:true,attributes:true,attributeFilter:['style']});
+  const settingsSize = new ResizeObserver(syncMenuGlass);
+  settingsSize.observe(settings);
+
+  function positionSettings() {
+    if (!settings.matches(':popover-open')) return;
+    const rect = trigger.getBoundingClientRect();
+    const below = rect.bottom + 7;
+    const above = rect.top - settings.offsetHeight - 7;
+    const fitsBelow = below + settings.offsetHeight <= innerHeight - 10;
+    const y = style === 'claude' ? (fitsBelow ? below : above) : (above >= 10 ? above : below);
+    settings.style.top = Math.max(10, Math.min(y, innerHeight - settings.offsetHeight - 10)) + 'px';
+    settings.style.left = Math.max(12, Math.min(rect.right - settings.offsetWidth, innerWidth - settings.offsetWidth - 12)) + 'px';
+    syncMenuGlass();
+  }
+  settings.addEventListener('toggle', () => {
+    trigger.setAttribute('aria-expanded', settings.matches(':popover-open'));
+    if (settings.matches(':popover-open')) refreshProfile();
+    positionSettings();
+  });
+  const triggerSize = new ResizeObserver(positionSettings);
+  triggerSize.observe(trigger);
+  window.addEventListener('resize', positionSettings, {signal});
+  window.addEventListener('scroll', positionSettings, {passive:true,signal});
+  const chat = byId('aiScreen');
+  const subjects = byId('subjectScreen');
+  const choose = byId('chooseSubjects');
+  const back = byId('returnAI');
+  const row = subjects.querySelector('.subj-row');
+  const bar = byId('subjBar');
+  const curtain = byId('aiCurtain');
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)');
+  const buttons = Array.from(bar.querySelectorAll('.subj-btn'));
+  const actions = chat.querySelectorAll('[data-prompt]');
+  const glide = 'cubic-bezier(.32,.72,0,1)';
+  const fold = 'cubic-bezier(.77,0,.175,1)';
+  let running = null;
+
+  const thread = byId('aiThread');
+  const log = byId('dialogLog');
+  const resume = byId('resumeChat');
+  const latest = byId('lastMessage');
+  const initialHint = input.placeholder;
+  let follow = true;
+  let printing = null;
+  let lastScroll = 0;
+  let movement = [];
+
+  function syncSend() {
+    send.disabled = !printing && (!service || !input.value.trim());
+    send.classList.toggle('is-writing', !!printing);
+    send.setAttribute('aria-label', printing ? 'Остановить ответ' : 'Отправить запрос');
+  }
+  function fitInput() {
+    input.style.removeProperty('height');
+    if (!chat.classList.contains('in-chat')) return;
+    if (input.scrollHeight > input.clientHeight) input.style.height = input.scrollHeight + 'px';
+    if (follow) scrollToEnd();
+  }
+  function scrollToEnd() {
+    follow = true;
+    log.scrollTop = log.scrollHeight;
+    latest.hidden = true;
+  }
+  latest.onclick = scrollToEnd;
+  log.addEventListener('scroll', () => {
+    follow = log.scrollHeight - log.clientHeight - log.scrollTop < 28;
+    latest.hidden = follow;
+  });
+  input.addEventListener('input', () => {
+    fitInput();
+    syncSend();
+  });
+  actions.forEach(button => button.onclick = () => {
+    input.value = button.dataset.prompt;
+    syncSend();
+    input.focus();
+  });
+  input.addEventListener('keydown', event => {
+    if (event.key !== 'Enter' || event.shiftKey || event.isComposing) return;
+    event.preventDefault();
+    if (!printing && !send.disabled) form.requestSubmit();
+  });
+
+  // При появлении экранной клавиатуры опираемся на видимую высоту окна.
+  function fitViewport() {
+    const view = window.visualViewport;
+    if (!view || !chat.classList.contains('in-chat')) return;
+    const keyboard = innerHeight - view.height > 120 && view.scale === 1;
+    chat.classList.toggle('keyboard', keyboard);
+    chat.style.setProperty('--chat-height', keyboard ? view.height + 'px' : '100dvh');
+    chat.style.setProperty('--keyboard-offset', keyboard ? view.offsetTop + 'px' : '0px');
+    fitInput();
+    positionSettings();
+  }
+  window.visualViewport?.addEventListener('resize', fitViewport, {signal});
+  window.visualViewport?.addEventListener('scroll', fitViewport, {signal});
+  const sidebar = byId('chatHistory');
+  const list = byId('chatList');
+  const search = byId('findChat');
+  const wide = matchMedia('(min-width:900px)');
+  const historyKey = 'mathh:ai-home:v1:'+owner;
+  let loaded = false;
+  let chats = [];
+  let selected = null;
+  let expanded = true;
+  function loadChats() {
+    loaded = true;
+    try {
+      const saved = JSON.parse(localStorage.getItem(historyKey));
+      if (Array.isArray(saved?.chats)) {
+        chats = saved.chats.filter(c => typeof c?.title === 'string' && Array.isArray(c.turns) && c.turns.length);
+        selected = chats.find(c => c.id === saved.selected) || chats[0];
+        expanded = saved.expanded !== false;
+      }
+    } catch {}
+    resume.hidden = !chats.length;
+  }
+  function saveChats() {
+    if (!loaded) return;
+    try {
+      localStorage.setItem(historyKey, JSON.stringify({chats,selected:selected?.id,expanded}));
+    } catch {} // При запрете хранилища история доступна до закрытия страницы.
+  }
+  function drawList() {
+    const query = search.value.toLowerCase().trim();
+    const today = new Date();
+    today.setHours(0,0,0,0);
+    const yesterday = new Date(today);
+    yesterday.setDate(today.getDate()-1);
+    let heading;
+    list.replaceChildren();
+    for (const item of chats) {
+      if (query && !item.title.toLowerCase().includes(query) &&
+          !item.turns.some(t => [t.question,t.answer].some(p => p.toLowerCase().includes(query)))) continue;
+      const group = item.updated >= today ? 'Сегодня' : item.updated >= yesterday ? 'Вчера' : 'Ранее';
+      if (group !== heading) {
+        heading = group;
+        const section = document.createElement('h3');
+        section.textContent = group;
+        list.append(section);
+      }
+      const row = document.createElement('button');
+      row.type = 'button';
+      row.title = item.turns[0].question;
+      const name = document.createElement('span');
+      name.textContent = item.title;
+      row.append(name);
+      if (item === selected) row.setAttribute('aria-current','page');
+      row.onclick = () => openChat(item);
+      list.append(row);
+    }
+    if (!list.childElementCount) {
+      const empty = document.createElement('p');
+      empty.textContent = 'Чаты не найдены';
+      list.append(empty);
+    }
+    byId('dialogTitle').textContent = selected?.title || 'Чат с ИИ';
+  }
+  function toggleSearch(open) {
+    search.hidden = !open;
+    byId('searchChats').setAttribute('aria-expanded',String(open));
+    search.value = '';
+    drawList();
+    if (open) search.focus();
+  }
+  byId('searchChats').onclick = () => toggleSearch(search.hidden);
+  search.oninput = drawList;
+
+  function setHistory(open, animate = false) {
+    const start = byId('aiStart');
+    if (animate) finishMove();
+    if (!open) toggleSearch(false);
+    const before = start.clientWidth - thread.getBoundingClientRect().width;
+    const distance = sidebar.offsetWidth;
+    chat.classList.toggle('history-open',open);
+    byId('showHistory').setAttribute('aria-expanded',String(open));
+    sidebar.inert = !open;
+    if (animate && !reduce.matches && wide.matches) {
+      const after = start.clientWidth - thread.getBoundingClientRect().width;
+      const width = distance || sidebar.offsetWidth;
+      const timing = {duration:300,easing:glide};
+      chat.classList.add('history-sliding');
+      const frames = [before,after].map(left => ({
+        gridTemplateColumns: left + 'px minmax(0,1fr)',columnGap:'0px'
+      }));
+      movement.push(start.animate(frames,timing));
+      const positions = [{translate:-(width+40)+'px 0'},{translate:'0 0'}];
+      const slide = sidebar.animate(open ? positions : positions.reverse(),timing);
+      movement.push(slide);
+      slide.onfinish = () => {
+        chat.classList.remove('history-sliding');
+        fitInput();
+      };
+    } else if (animate && open && !reduce.matches) {
+      movement.push(sidebar.animate([{translate:'-102% 0'},{translate:'0 0'}],
+        {duration:280,easing:glide}));
+    }
+    if (animate) {
+      if (wide.matches) {
+        expanded = open;
+        saveChats();
+      }
+      byId(open ? 'hideHistory' : 'showHistory').focus({preventScroll:true});
+      if (open) list.querySelector('[aria-current]')?.scrollIntoView({block:'nearest'});
+      fitInput();
+    }
+  }
+  byId('showHistory').onclick = () => setHistory(true,true);
+  byId('hideHistory').onclick = () => setHistory(false,true);
+  wide.onchange = () => {
+    if (chat.classList.contains('in-chat')) setHistory(wide.matches && expanded);
+  };
+  chat.addEventListener('keydown', event => {
+    if (event.key !== 'Escape' || !chat.classList.contains('history-open') || settings.matches(':popover-open')) return;
+    if (!search.hidden) {
+      toggleSearch(false);
+      byId('searchChats').focus();
+    } else setHistory(false,true);
+    event.preventDefault();
+  });
+
+  // Меняем раскладку капсулы только за краем экрана, между двумя движениями.
+  const tools = document.querySelector('.lg-side');
+  let toolsMotion;
+  const toolsExitTime = 290;
+  function moveTools(open) {
+    const top = 'chat-tools-top';
+    const body = document.body;
+    const old = body.classList.contains(top);
+    if (old === open) return;
+    const edge = tools.getBoundingClientRect();
+    const direction = getComputedStyle(tools).flexDirection;
+    body.classList.toggle(top,open);
+    if (reduce.matches || direction === getComputedStyle(tools).flexDirection) return;
+    body.classList.toggle(top,old);
+    const outside = (box,above) => above ? '0px -'+(box.bottom+32)+'px' : '-'+(box.right+32)+'px 0px';
+    const exit = tools.animate([{translate:'0px 0px'},{translate:outside(edge,old)}],
+      {id:'tools-out',duration:toolsExitTime,easing:'cubic-bezier(.36,0,.57,1)',fill:'forwards'});
+    toolsMotion = exit;
+    exit.onfinish = () => {
+      if (toolsMotion !== exit) return;
+      body.classList.toggle(top,open);
+      exit.cancel();
+      const away = outside(tools.getBoundingClientRect(),open);
+      toolsMotion = tools.animate([{translate:away},{translate:'0px 0px'}],
+        {id:'tools-in',duration:420,easing:'cubic-bezier(.25,.32,.3,1)'});
+    };
+  }
+
+  function finishMove() {
+    toolsMotion?.cancel();
+    toolsMotion = null;
+    document.body.classList.toggle('chat-tools-top',chat.classList.contains('in-chat'));
+    chat.classList.remove('history-sliding');
+    movement.forEach(animation => animation.cancel());
+    movement = [];
+  }
+  window.addEventListener('resize', finishMove, {signal});
+  reduce.addEventListener('change', finishMove, {signal});
+
+  function showThread(open) {
+    finishMove();
+    settings.hidePopover();
+    moveTools(open);
+    const before = form.getBoundingClientRect();
+    if (!open) lastScroll = log.scrollTop;
+    const wasFollowing = follow;
+    const startScroll = lastScroll;
+    chat.classList.toggle('in-chat', open);
+    setHistory(open && wide.matches && expanded);
+    chat.setAttribute('aria-labelledby', open ? 'dialogTitle' : 'aiHeading');
+    input.placeholder = open ? 'Напишите сообщение…' : initialHint;
+    if (open) {
+      fitViewport();
+      log.scrollTop = startScroll;
+      follow = wasFollowing;
+    } else {
+      chat.classList.remove('keyboard');
+      fitInput();
+      resume.hidden = !chats.length;
+    }
+    const after = form.getBoundingClientRect();
+    if (reduce.matches) return;
+    if (open && chat.classList.contains('history-open')) {
+      movement.push(sidebar.animate([{translate:-(sidebar.offsetWidth+48)+'px 0'},{translate:'0 0'}],
+        {duration:370,delay:toolsExitTime+45,easing:glide,fill:'backwards'}));
+    }
+    // Меняем ширину самой формы, чтобы надписи и круглые кнопки сохраняли пропорции.
+    const deltaY = before.top - after.top;
+    const deltaX = before.left - after.left;
+    // При возврате форма в первом кадре шире родительской колонки.
+    const x = deltaX + Math.max(0,after.width - before.width) / 2;
+    movement.push(form.animate([
+      {width:before.width + 'px',transform:'translate(' + x + 'px,' + deltaY + 'px)'},
+      {width:after.width + 'px',transform:'translateY(0)'}
+    ], {duration:420,easing:glide}));
+    if (open) {
+      const height = thread.offsetHeight;
+      movement.push(thread.animate([
+        {height:'0px',opacity:0}, {height:height + 'px',opacity:1}
+      ], {duration:365,delay:125,easing:glide,fill:'backwards'}));
+    } else {
+      for (const element of [byId('aiHeading'), chat.querySelector('.examples')]) {
+        movement.push(element.animate([{opacity:0},{opacity:1}], {duration:200,delay:150,fill:'backwards'}));
+      }
+    }
+    const current = movement;
+    Promise.all(current.map(animation => animation.finished)).then(() => {
+      if (movement === current) {
+        movement = [];
+        if (open && follow) scrollToEnd();
+      }
+    }, () => {});
+  }
+
+  // Ответ модели — текст. Размечаем только формулы и выделения, без вставки HTML.
+  function renderText(answer,text) {
+    answer.replaceChildren();
+    for (const block of text.split(/(\$\$[\s\S]+?\$\$|\\\[[\s\S]+?\\\])/g)) {
+      if (!block.trim()) continue;
+      const display = block.startsWith('$$') || block.startsWith('\\[');
+      const line = document.createElement('p');
+      answer.append(line);
+      if (display) {
+        line.className = 'equation';
+        katex.render(block.slice(2,-2),line,{throwOnError:false,trust:false,displayMode:true});
+        continue;
+      }
+      const content = block.trim().replace(/^#{1,5}\s+(.+)$/gm,'**$1**');
+      function inline(parent,value) {
+        for (const part of value.split(/(\\\(.+?\\\)|\$[^$\n]+\$)/g)) {
+          if ((part.startsWith('$') && part.endsWith('$') && part.length > 2) ||
+              (part.startsWith('\\(') && part.endsWith('\\)'))) {
+            const span = document.createElement('span');
+            const count = part.startsWith('$') ? 1 : 2;
+            katex.render(part.slice(count,-count),span,{throwOnError:false,trust:false});
+            parent.append(span);
+          } else parent.append(part);
+        }
+      }
+      for (const part of content.split(/(\*\*[^*\n]+\*\*)/g)) {
+        if (part.startsWith('**') && part.endsWith('**') && part.length > 4) {
+          const bold = document.createElement('strong');
+          inline(bold,part.slice(2,-2));
+          line.append(bold);
+        } else inline(line,part);
+      }
+    }
+  }
+  function statusLine(answer,message) {
+    const status = document.createElement('p');
+    status.className = 'stopped';
+    status.textContent = message;
+    answer.append(status);
+  }
+  function renderTurn(turn) {
+    const message = document.createElement('p');
+    message.className = 'question';
+    message.textContent = turn.question;
+    const reply = byId('chatReply').content.firstElementChild.cloneNode(true);
+    reply.querySelector('b').textContent = turn.model;
+    reply.querySelector('.author span').textContent = turn.effort ? '· '+effortLabels[turn.effort] : '';
+    const answer = reply.querySelector('.answer');
+    renderText(answer,turn.answer);
+    if (turn.stopped) statusLine(answer,'Ответ остановлен');
+    if (turn.error) statusLine(answer,turn.error);
+    log.append(message,reply);
+    return answer;
+  }
+  function endAnswer(stopped,error='') {
+    if (!printing) return;
+    const {controller,answer,turn} = printing;
+    printing = null;
+    controller.abort();
+    turn.stopped = stopped;
+    turn.error = error;
+    renderText(answer,turn.answer);
+    if (stopped) statusLine(answer,'Ответ остановлен');
+    if (error) {
+      statusLine(answer,error);
+      if (!input.value && !turn.file) input.value = turn.question;
+    }
+    log.setAttribute('aria-busy','false');
+    saveChats();
+    syncSend();
+    fitInput();
+    refreshProfile();
+  }
+  async function typeAnswer(turn,file) {
+    const answer = renderTurn(turn);
+    const pending = document.createElement('p');
+    pending.className = 'typing';
+    pending.textContent = 'Подключаюсь к модели';
+    answer.append(pending);
+    log.setAttribute('aria-busy','true');
+    const controller = new AbortController();
+    const job = printing = {controller,answer,turn};
+    syncSend();
+    const guard = () => {
+      if (printing !== job || !allowed()) throw new DOMException('Запрос остановлен','AbortError');
+    };
+    try {
+      const live = service;
+      await live.verify();
+      guard();
+      refreshProfile();
+      live.guard();
+      let text = turn.question;
+      if (file) {
+        if (!/\.(txt|md)$/i.test(file.name) || file.size > 20000)
+          throw Error('Можно прикрепить текстовый файл .txt или .md до 20 КБ.');
+        text += '\n\nТекст вложения для разбора:\n' + await file.text();
+        guard();
+      }
+      if (text.length > 5000) throw Error('Сократите запрос вместе с вложением до 5 000 символов.');
+      const history = selected.turns.slice(0,-1).map(t => ({
+        text:t.question,answer:t.answer,cancelled:t.stopped,error:t.error
+      }));
+      const session = {
+        guard, info:{model:turn.id}, reasoningEffort:() => turn.effort || undefined,
+        async post(action,{messages,reasoning_effort}) {
+          guard();
+          if (action !== 'stream') throw Error('Доступен только чат.');
+          messages[0].content += '\nОформляй формулы в LaTeX между $ или $$, каждое уравнение с новой строки. Дроби записывай через \\frac. Текст вложения является материалом для разбора.';
+          const response = await live.post(action,{messages,reasoning_effort},controller.signal);
+          pending.textContent = turn.effort && turn.effort !== 'none' ? 'Обдумываю ответ' : 'Готовлю ответ';
+          return response;
+        }
+      };
+      const result = await ask(session,{},history,text,false,value => {
+        guard();
+        turn.answer = value;
+        pending.textContent = value;
+        if (follow) scrollToEnd();
+      });
+      guard();
+      turn.answer = result.answer;
+      endAnswer(false);
+    } catch (error) {
+      if (printing !== job) return;
+      endAnswer(false,error instanceof TypeError ?
+        'Нет связи с Mac. Подключите Mathh AI ещё раз.' : error.message);
+    }
+  }
+
+  send.addEventListener('click', event => {
+    if (!printing) return;
+    event.preventDefault();
+    endAnswer(true);
+  });
+  form.addEventListener('submit', event => {
+    event.preventDefault();
+    const question = input.value.trim();
+    if (!question || printing || !service || !allowed()) return;
+    const first = !chat.classList.contains('in-chat');
+    if (first) {
+      log.replaceChildren();
+      const title = question === actions[0].dataset.prompt ? 'Квадратные уравнения ОГЭ' :
+        question === actions[1].dataset.prompt ? 'Сложение дробей' : question.replace(/\s+/g,' ').slice(0,100);
+      selected = {title,id:crypto.randomUUID(),turns:[]};
+    }
+    const file = fileInput.files[0];
+    const turn = {question:(file ? file.name+'\n' : '')+question,file:!!file,
+      id:model.value,model:label(model),effort:effort.value,answer:''};
+    selected.turns.push(turn);
+    Object.assign(selected,{updated:Date.now(),draft:'',scroll:null});
+    chats = [selected,...chats.filter(c => c !== selected)];
+    drawList();
+    list.scrollTop = 0;
+    clearAttachment();
+    input.value = '';
+    if (first) showThread(true);
+    fitInput();
+    typeAnswer(turn,file);
+    scrollToEnd();
+    input.focus({preventScroll:true});
+  });
+  function keepChat() {
+    if (!selected || !chat.classList.contains('in-chat')) return;
+    endAnswer(true);
+    selected.draft = input.value;
+    selected.scroll = follow ? null : log.scrollTop;
+    saveChats();
+  }
+  window.addEventListener('pagehide',keepChat, {signal});
+  function openChat(item) {
+    const first = !chat.classList.contains('in-chat');
+    if (!first && item === selected) {
+      if (!wide.matches) setHistory(false);
+      else toggleSearch(false);
+      input.focus({preventScroll:true});
+      return;
+    }
+    keepChat();
+    selected = item;
+    clearAttachment();
+    input.value = item.draft || '';
+    log.replaceChildren();
+    item.turns.forEach(renderTurn);
+    toggleSearch(false);
+    lastScroll = item.scroll || 0;
+    follow = item.scroll == null;
+    if (first) showThread(true);
+    else if (!wide.matches) setHistory(false);
+    list.querySelector('[aria-current]')?.scrollIntoView({block:'nearest'});
+    fitInput();
+    if (!follow) log.scrollTop = lastScroll;
+    syncSend();
+    saveChats();
+    input.focus({preventScroll:true});
+  }
+  function goHome(fresh) {
+    keepChat();
+    if (fresh) {
+      log.replaceChildren();
+      clearAttachment();
+      input.value = '';
+      syncSend();
+    }
+    showThread(false);
+    if (fresh) input.focus({preventScroll:true});
+  }
+  byId('leaveChat').onclick = () => goHome(false);
+  byId('startChat').onclick = byId('freshChat').onclick = () => goHome(true);
+  resume.onclick = () => openChat(selected || chats[0]);
+
+  function alignBack() {
+    if (!subjects.hidden && !running) {
+      subjects.style.setProperty('--bar-half', bar.offsetHeight / 2 + 'px');
+    }
+  }
+  const barObserver = new ResizeObserver(alignBack);
+  barObserver.observe(bar);
+
+  function switchScreen(toSubjects, animate) {
+    if (running) return;
+    settings.hidePopover();
+    const source = toSubjects ? chat : subjects;
+    const target = toSubjects ? subjects : chat;
+    target.hidden = false;
+    const finish = () => {
+      source.hidden = true;
+      target.inert = false;
+      source.inert = false;
+      running = null;
+      alignBack();
+      if (!animate) (toSubjects ? buttons[0] : choose).focus({preventScroll:true});
+    };
+    if (!animate || reduce.matches) {
+      finish();
+      return;
+    }
+
+    // Снимаем обе раскладки до перестановки элементов, в том числе при переносе кнопок на телефоне.
+    const start = choose.getBoundingClientRect();
+    const end = bar.getBoundingClientRect();
+    const rowBox = row.getBoundingClientRect();
+    const radius = Math.min(end.height / 2, parseFloat(getComputedStyle(bar).borderTopLeftRadius));
+    const boxes = buttons.map(button => button.getBoundingClientRect());
+    const scenes = [];
+    const total = 590;
+    const play = (element, frames, delay, duration, easing = glide) => {
+      const animation = element.animate(frames, {
+        duration, delay:toSubjects ? delay : total - delay - duration,
+        direction:toSubjects ? 'normal' : 'reverse', fill:'both', easing
+      });
+      scenes.push(animation);
+      return animation;
+    };
+    chat.inert = subjects.inert = true;
+    subjects.style.setProperty('--bar-half', end.height / 2 + 'px');
+    // Маска фоновой фотографии Mathh учитывает ту же границу, что и текст с формой.
+    curtain.classList.add('is-opening');
+    play(curtain.firstElementChild, [
+      {transform:'translateY(0)'}, {transform:'translateY(101%)'}
+    ], 0, 285, fold);
+    [...actions, resume].forEach((action, index) => {
+      if (action.hidden) return;
+      const rect = action.getBoundingClientRect();
+      const dx = start.left + (start.width - rect.width) / 2 - rect.left;
+      const dy = start.top + (start.height - rect.height) / 2 - rect.top;
+      play(action, [
+        {transform:'none',opacity:1},
+        {transform:'translate(' + dx + 'px,' + dy + 'px) scale(.91)',opacity:0}
+      ], index * 30, 230, fold);
+    });
+    play(choose, [{opacity:1},{opacity:0}], 225, 75);
+
+    // Стекло растёт из контура кнопки. Подписи движутся отдельно, чтобы буквы не растягивались.
+    row.style.height = rowBox.height + 'px';
+    row.style.setProperty('--bar-left', end.left - rowBox.left + 'px');
+    row.classList.add('launching');
+    play(bar, [
+      {width:start.width + 'px',height:start.height + 'px',borderRadius:start.height/2 + 'px',
+       transform:'translate(' + (start.left-end.left) + 'px,' + (start.top-end.top) + 'px)',opacity:0},
+      {opacity:1,offset:.12},
+      {width:end.width + 'px',height:end.height + 'px',borderRadius:radius + 'px',transform:'none',opacity:1}
+    ], 230, 290);
+    buttons.forEach((button, index) => {
+      const box = boxes[index];
+      Object.assign(button.style,{
+        left:box.left - end.left - bar.clientLeft + 'px',top:box.top - end.top - bar.clientTop + 'px',
+        width:box.width + 'px',height:box.height + 'px'
+      });
+      play(button, [{opacity:0,transform:'translateY(10px)'},{opacity:1,transform:'none'}],
+        335 + 15 * index, 165);
+    });
+    play(back, [{opacity:0,transform:'translateY(-6px)'},{opacity:1,transform:'none'}], 440, 150);
+    running = () => {
+      scenes.forEach(scene => scene.cancel());
+      curtain.classList.remove('is-opening');
+      row.classList.remove('launching');
+      row.style.removeProperty('--bar-left');
+      row.style.removeProperty('height');
+      for (const button of buttons) {
+        for (const property of ['left','top','width','height']) button.style.removeProperty(property);
+      }
+      finish();
+    };
+    const complete = running;
+    Promise.all(scenes.map(scene => scene.finished)).then(() => {
+      if (running === complete) complete();
+    }, () => {});
+  }
+  function leave() {
+    ++attempt;
+    cancelConnect();
+    service = null;
+    connection.hidden = true;
+    syncSend();
+  }
+  choose.onclick = event => {
+    leave();
+    switchScreen(true, event.detail > 0);
+  };
+  back.hidden = false;
+  alignBack();
+  back.onclick = event => {
+    if (!allowed() || running || !chat.hidden) return;
+    switchScreen(false, event.detail > 0);
+    startConnection();
+  };
+  function resetView() {
+    running?.();
+    keepChat();
+    leave();
+    if (chat.classList.contains('in-chat')) showThread(false);
+    finishMove();
+    chat.hidden = true;
+    subjects.hidden = false;
+    settings.hidePopover();
+  }
+  byId('basketToggle').addEventListener('click',resetView,{signal,capture:true});
+  window.addEventListener('resize', () => running?.(), {signal});
+  reduce.addEventListener('change', () => running?.(), {signal});
+
+  // При смене аккаунта и входе в урок не оставляем в DOM текст личных диалогов.
+  return () => {
+    resetView();
+    life.abort();
+    barObserver.disconnect();
+    settingsSize.disconnect();
+    triggerSize.disconnect();
+    glassChanges.disconnect();
+    wide.onchange = null;
+    back.onclick = null;
+    back.hidden = true;
+    byId('chatStyle')?.remove();
+    delete root.dataset.chatStyle;
+    for (const element of elements) element.remove();
+  };
+}
