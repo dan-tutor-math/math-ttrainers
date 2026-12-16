@@ -6,6 +6,7 @@ import {caption,pageInfo} from './page.js';
 import {assistantName,addConnectionMenu} from './menu.js';
 import {worksheet,preview} from './worksheet.js';
 import {ask,numberedEdit} from './agent.js';
+import {approvalLevel,canAutoApply,mountApproval} from './approvals.js';
 import {plan,inspect,attach,liveLesson,lessonKey,screenBoardId,privateBoard} from './board.js';
 
 const node=(tag,cls='',text='')=>{
@@ -80,12 +81,13 @@ export function mount(session) {
         <p class="mai-note"></p><div id="mai-list"></div>
       </section>
       <div id="mai-messages"><div class="mai-greeting"><h2>Что подготовить?</h2>
-      <p class="mai-note">В режиме «Агент» можно создать личную доску, собрать варианты и листы по типам, подобрать линейные уравнения или подготовить авторские карточки. Перед записью вы увидите состав.</p></div></div>
+      <p class="mai-note">В режиме «Агент» можно создать личную доску, собрать варианты и листы по типам, подобрать линейные уравнения или подготовить авторские карточки.</p></div></div>
       <div id="mai-status" role="status"></div>
       <div id="mai-footer"><div class="mai-compose">
         <textarea id="mai-prompt" aria-label="Сообщение для ${assistantName}" rows="3" maxlength="4500" placeholder="Напишите сообщение…"></textarea>
         <div class="mai-compose-tools mai-row">
           <select id="mai-mode" aria-label="Режим"><option value="chat">Чат</option><option value="agent" selected>Агент</option></select>
+          <select id="mai-approval"></select>
           <div id="mai-model-line">
             <button type="button" id="mai-model-choice" disabled aria-expanded="false" aria-controls="mai-effort-panel" aria-label="Модель и усилие" aria-describedby="mai-model-name mai-effort-name">
               <strong id="mai-model-name">Qwen4 35B</strong><span id="mai-effort-name">Усилие недоступно</span>
@@ -114,6 +116,7 @@ export function mount(session) {
   session.hide=()=>toggle(false);
   if(!workspace){
     q('#mai-mode').remove();
+    q('#mai-approval').remove();
     q('#mai-attach').hidden=q('#mai-inspect').hidden=true;
     q('#mai-attach').nextElementSibling.hidden=true;
     q('.mai-greeting h2').textContent='Чем помочь?';
@@ -149,6 +152,7 @@ export function mount(session) {
     } catch(e){lock(false,e.message);}
   };
   mountAppearance(root,session);
+  if(workspace)mountApproval(q('#mai-approval'),()=>session,error=>{status.textContent=error.message;},session.signal);
   const effort=q('#mai-effort-panel'),choice=q('#mai-model-choice');
   function placeEffort(){
     if(effort.hidden)return;
@@ -460,7 +464,7 @@ export function mount(session) {
     if(busy || queue.length && !item){
       const text=editor.value.trim();
       if(!choice && text){
-        queue.push({text,screen,lesson,agent:workspace && q('#mai-mode').value==='agent'});
+        queue.push({text,screen,lesson,agent:workspace && q('#mai-mode').value==='agent',approval:approvalLevel(session)});
         editor.value='';editor.focus();
       }
       return;
@@ -473,15 +477,17 @@ export function mount(session) {
     if(agent && (pending || context.intent) && /^(?:отмена|отмени(?: всё| все| поручение| черновик)?|стоп|не надо)[.! ]*$/iu.test(text)){
       editor.value='';cancel();return;
     }
+    const submittedApproval=item?.approval??approvalLevel(session);
     const start=performance.now(), elapsed=()=>Math.round(performance.now()-start);
     const turn={text,agent,started:new Date().toISOString(),requests:0,corrections:0,firstText:null,action:null};
     const box=message(turn),reply=box.querySelector('.mai-body');
     const write=s=>{turn.firstText??=elapsed();turn.answer=s;typeset(reply,s);end();};
     const history=context.turns.slice(context.historyStart||0);
     const currentLesson=lesson,from=screen;
+    let expectedScreen=from;
     const check=()=>{
       session.guard();
-      if(currentLesson!==lessonKey() || from!==screenId())throw Error('Доска или урок изменились. Запросите новый предпросмотр.');
+      if(currentLesson!==lessonKey() || expectedScreen!==screenId())throw Error('Доска или урок изменились. Запросите новый предпросмотр.');
     };
     context.turns.push(turn);
     lock(true,'Проверяю подключение…');if(!item)editor.value='';showSettings(false);
@@ -547,7 +553,7 @@ export function mount(session) {
         delete context.intent;
         prepared=await plan(session,context,{...result.call,text},progress);
         check();
-        write('Проверьте состав перед добавлением.');
+        write('Подготовил состав.');
       }
       const author=prepared.prepare?prepared:null;
       const pane=node('div','mai-preview');
@@ -592,14 +598,18 @@ export function mount(session) {
           description.textContent=turn.preview=prepared.summary;
         }));
       };
-      const apply=async()=>{
-        if (busy || pending!==invalidate) return;
-        pending=null;actions.remove();visibility.remove();pane.querySelector('.mai-place')?.remove();
-        turn.wait=elapsed()-turn.ready;
-        lock(true,'Сохраняю…');
+      const namedTarget=proposal?.draft.board?.trim().toLocaleLowerCase('ru');
+      const mayOpen=!prepared.activate || !!choice || !!namedTarget && text.toLocaleLowerCase('ru').includes(namedTarget);
+      const mayAuto=()=>mayOpen && canAutoApply(session,submittedApproval,result.call,liveLesson());
+      const apply=async(automatic=false)=>{
+        if ((!automatic && busy) || pending!==invalidate) return;
+        lock(true,automatic?'Сохраняю автоматически…':'Сохраняю…');
         try {
           await session.verify();
-          if(currentLesson!==lessonKey() || screen!==screenId())throw Error('Урок изменился. Запросите новый предпросмотр.');
+          check();
+          if(automatic && !mayAuto()){lock(false,'Проверьте перед добавлением.');return;}
+          pending=null;actions.remove();visibility.remove();pane.querySelector('.mai-place')?.remove();
+          turn.wait=elapsed()-turn.ready;
           context.remember=()=>{
             turn.pages=prepared.pages;turn.set=prepared.set;turn.signatures=prepared.signatures;
             turn.applied=true;
@@ -612,7 +622,7 @@ export function mount(session) {
           box.append(node('div','mai-outcome',turn.result));
           showPages(box,turn);lock(false);end();
         } catch(e){
-          if(!e.replacement){failure(box,turn,e);return;}
+          if(!e.replacement){dismiss();failure(box,turn,e);return;}
           prepared=e.replacement;
           description.textContent=turn.preview=prepared.summary;
           pane.prepend(visibility);box.append(actions);
@@ -625,32 +635,36 @@ export function mount(session) {
         description.textContent=author.summary;
         review();
       };
-      const confirm=async(skip=false)=>{
-        if(busy || pending!==invalidate)return;
+      const confirm=async(skip=false,automatic=false)=>{
+        if((!automatic && busy) || pending!==invalidate)return false;
         if(prepared.prepare){
           lock(true,'Проверяю карточки…');
           try{
             const next=await prepared.prepare(skip);
-            if(!next){lock(false,'Сверьте отмеченные условия и ключи.');return;}
+            if(!next){lock(false,'Сверьте отмеченные условия и ключи.');return false;}
             prepared=next;
             placement();
             description.textContent=turn.preview=prepared.summary;
-            lock(false);
-          }catch(e){author.edit();lock(false,e.message);return;}
+            if(!automatic)lock(false);
+          }catch(e){author.edit();lock(false,e.message);return false;}
         }
-        actions.replaceChildren(button('Подтвердить',apply,'mai-primary mai-confirm'),button('Отмена',cancel));
+        actions.replaceChildren(button('Подтвердить',()=>apply(),'mai-primary mai-confirm'),button('Отмена',cancel));
         if(author)actions.append(button('Редактировать',editAuthor));
+        return true;
       };
-      const activate=async()=>{
-        if(busy || pending!==invalidate)return;
+      const activate=async(automatic=false)=>{
+        if((!automatic && busy) || pending!==invalidate)return false;
         lock(true,'Проверяю место на доске…');
         try{
+          expectedScreen=proposal.draft.target.id;
           prepared=await prepared.activate();
           screen=screenId();
           enterDestination();
           description.textContent=turn.preview=prepared.summary;
-          review();await record();lock(false,'Проверьте размещение.');end();
-        }catch(e){dismiss();failure(box,turn,e);}
+          review();
+          if(!automatic){await record();lock(false,'Проверьте размещение.');end();}
+          return true;
+        }catch(e){dismiss();failure(box,turn,e);return false;}
       };
       const skip=button('Пропустить сверку',()=>confirm(true));
       const showSkip=()=>{skip.hidden=!author?.warnings() || author!==prepared;};
@@ -661,12 +675,17 @@ export function mount(session) {
         showSkip();
         const label=prepared.activate?'Открыть «'+proposal.draft.board+'»':
           draft?(liveLesson()?'Показать ученику':'Добавить на доску'):'Применить';
-        actions.replaceChildren(button(label,prepared.activate?activate:confirm,'mai-primary mai-apply'),skip,button('Отмена',cancel));
+        actions.replaceChildren(button(label,prepared.activate?()=>activate():()=>confirm(),'mai-primary mai-apply'),skip,button('Отмена',cancel));
         if(draft)actions.append(button('Оставить в черновике',()=>toggle(false)));
       }
       if(!prepared.activate)enterDestination();
       review();
       turn.ready=elapsed();
+      if(mayAuto()){
+        if(prepared.activate && !await activate(true))return;
+        if(!await confirm(false,true)){await record();return;}
+        if(mayAuto()){await apply(true);return;}
+      }
       await record();
       lock(false,proposal?'Можно изменить черновик сообщением.':'Проверьте перед добавлением.');end();
     } catch(e){failure(box,turn,e);}

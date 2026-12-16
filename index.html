@@ -876,7 +876,8 @@ body .lg-side{
   <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v18M3 12h18"/></svg>
 </button>
 <button id="homeDetach" class="model" type="button" title="Открыть чат отдельно" aria-label="Открыть чат отдельно" hidden>↗</button>
-<button class="model" type="button" id="aiModel" popovertarget="aiSettings" aria-expanded="false" aria-controls="aiSettings">
+<button class="model" type="button" id="aiModel" popovertarget="aiSettings" aria-expanded="false" aria-controls="aiSettings" aria-labelledby="modelName effortName">
+  <svg class="home-model-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="3"/><path d="M9 3v3m6-3v3m-6 12v3m6-3v3M3 9h3m-3 6h3m12-6h3m-3 6h3"/></svg>
   <span id="modelName"></span><span id="effortName"></span>
 </button>
 <button class="send" type="submit" disabled aria-label="Отправить запрос"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5m-6 6 6-6 6 6"/></svg></button></div>
@@ -933,6 +934,7 @@ body .lg-side{
   <div class="field-icon-row" id="chatStyle">
     <div class="field-icon-heading" id="chatStyleLabel">Оформление чата</div>
     <div class="field-icon-group" role="radiogroup" aria-labelledby="chatStyleLabel">
+      <label class="field-icon-option"><input type="radio" name="chatStyle" value="chatgpt"><span class="field-icon-face">ChatGPT</span></label>
       <label class="field-icon-option"><input type="radio" name="chatStyle" value="codex"><span class="field-icon-face">Codex</span></label>
       <label class="field-icon-option"><input type="radio" name="chatStyle" value="claude"><span class="field-icon-face">Claude</span></label>
     </div>

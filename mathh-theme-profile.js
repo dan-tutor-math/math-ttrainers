@@ -528,6 +528,11 @@
     get, info, setBoard, firstAppearance,
     refreshAccount(){ connect(); return refreshProfile(); },
     aiWindow:() => ({...current().aiWindow}),
+    aiApprovalPreferences(id) {
+      if (!id || id !== owner || !teacher || !profileReady || restricted()) return [];
+      // Повышение вступает в силу после записи, понижение — сразу в этом браузере.
+      return [profile.aiWindow?.approvalMode,current().aiWindow?.approvalMode];
+    },
     async writeAIWindow(id, patch, defaults) {
       if (!teacher || owner !== id) throw new Error('Войдите в аккаунт преподавателя.');
       await update('aiWindow', patch, {defaults});

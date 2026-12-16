@@ -25,6 +25,28 @@
   background-image: linear-gradient(-45deg, transparent 46%, var(--ms-caret) 49% 66%, transparent 69%),
     linear-gradient(45deg, transparent 46%, var(--ms-caret) 49% 66%, transparent 69%) !important;
 }
+/* Значение читается как подпись поля. Контур нужен для наведения и клавиатуры. */
+:root[data-mathh-selects] :is(.home-workspace :is(select,button),#mai-mode,[data-ai-approval]) {
+  field-sizing:content;width:auto;max-width:min(100%,260px);min-height:32px;padding:4px 8px!important;
+  color:var(--ai-controls-ink,var(--mathh-accent-text,var(--ink)));
+  background:none!important;border:1px solid transparent;border-radius:8px;
+  font-weight:550;text-overflow:ellipsis;
+}
+:root[data-mathh-selects] :is(.home-workspace :is(select,button),#mai-mode,[data-ai-approval]):is(:focus-visible,[data-mathh-open]) {
+  outline:1px solid currentColor!important;outline-offset:-1px;
+}
+@media (hover:hover) {
+  :root[data-mathh-selects] :is(.home-workspace :is(select,button),#mai-mode,[data-ai-approval]):enabled:hover {
+    border-color:color-mix(in srgb,currentColor 48%,transparent);
+  }
+}
+@media (max-width:600px), (pointer:coarse) {
+  :root[data-mathh-selects] :is(.home-workspace :is(select,button),#mai-mode,[data-ai-approval]) {min-height:40px}
+}
+#aiStart .home-workspace > .mathh-options .ms-option[aria-selected="true"],
+#mai-chat .mai-compose-tools > select[data-mathh-open] ~ .mathh-options .ms-option[aria-selected="true"] {
+  color:var(--ms-accent)
+}
 .mathh-options {
   --ms-paper: color-mix(in srgb, var(--card, #fff) 88%, var(--bg, #eef1f7));
   --ms-base: #fff;
@@ -84,6 +106,13 @@ html[data-theme="dark"] .mathh-options {
   cursor: pointer;
   white-space: normal;
   overflow-wrap: anywhere;
+}
+.mathh-options .ms-description {
+  display: block;
+  margin-top: 2px;
+  color: color-mix(in srgb, var(--ms-text) 78%, var(--ms-base));
+  font-size: 13px;
+  font-weight: 400;
 }
 .mathh-options .ms-option::after {
   content: '';

@@ -1,4 +1,5 @@
 import {platformAction,workspaceTools} from './home-actions.js';
+import {approvalLevel,canAutoApply,mountApproval} from './approvals.js';
 
 const node=(tag,text='',cls='')=>{
   const el=document.createElement(tag);
@@ -31,12 +32,31 @@ export function mountWorkspace(form,signal,changed,{detached=false}={}) {
   mode.setAttribute('aria-label','Режим работы ИИ');
   mode.add(new Option('Агент','agent'));
   mode.add(new Option('Чат','chat'));
-  const material=button('Выбрать доску',()=>pickManually().catch(showProblem));
-  const open=button('Показать редактор',()=>showEditor().catch(showProblem));
+  mode.title='Режим работы ИИ';
+  const compactIcon=name=>window.MathhIcons.el(name,'home-toolbar-icon');
+  const field=(select,icon)=>{
+    const label=node('label','','home-toolbar-control');
+    label.append(select,compactIcon(icon));
+    return label;
+  };
+  const action=(text,icon,run)=>{
+    const control=button('',run);
+    control.className='home-toolbar-control';
+    control.setAttribute('aria-label',text);
+    control.title=text;
+    control.append(node('span',text,'home-toolbar-label'),compactIcon(icon));
+    return control;
+  };
+  const material=action('Выбрать доску','boards',()=>pickManually().catch(showProblem));
+  const open=action('Показать редактор','pencil',()=>showEditor().catch(showProblem));
   const status=node('span','','home-workspace-status');
   status.setAttribute('role','status');
-  toolbar.append(mode,material,open,status);
-  form.append(toolbar);
+  const approval=node('select');
+  approval.id='home-approval';
+  const approvalControl=field(approval,'works');
+  toolbar.append(field(mode,'effects'),approvalControl,material,open);
+  form.querySelector('.file-add').after(toolbar);
+  form.append(status);
 
   const dialog=node('dialog','','home-target-dialog');
   dialog.setAttribute('aria-label','Выбор материала');
@@ -62,9 +82,11 @@ export function mountWorkspace(form,signal,changed,{detached=false}={}) {
   const render=()=>{
     const {target,busy}=active;
     toolbar.hidden=live?.info.authorCards!==true;
-    material.hidden=mode.value==='chat';
-    material.textContent=target?.name||'Выбрать доску';
-    material.title=target?target.name:'Выбрать личную доску или презентацию';
+    material.hidden=approvalControl.hidden=mode.value==='chat';
+    const name=target?.name||'Выбрать доску';
+    material.querySelector('.home-toolbar-label').textContent=name;
+    material.setAttribute('aria-label',name);
+    material.title=target?name:'Выбрать личную доску или презентацию';
     open.hidden=mode.value==='chat'||!target;
     open.disabled=material.disabled=mode.disabled=busy || streaming;
   };
@@ -91,6 +113,7 @@ export function mountWorkspace(form,signal,changed,{detached=false}={}) {
   const showProblem=error=>{
     if(error.name!=='AbortError' && !signal.aborted)status.textContent=error.message;
   };
+  const showApproval=mountApproval(approval,()=>live,showProblem,signal);
   const setTarget=(r,state=active)=>{
     state.target=r;
     if(state.thread)state.thread.target=r;
@@ -405,8 +428,8 @@ export function mountWorkspace(form,signal,changed,{detached=false}={}) {
       pane.append(summary,error,actions);
       output.replaceChildren(pane);
       const dismiss=()=>{if(state.pending!==clear || state.busy)return;cancel(state);};
-      const prepare=async(skip=false)=>{
-        if(state.busy || state.pending!==clear)return;
+      const prepare=async(skip=false,automatic=false)=>{
+        if((!automatic && state.busy) || state.pending!==clear)return;
         lock(true,state);
         error.textContent='';
         try{
@@ -418,15 +441,17 @@ export function mountWorkspace(form,signal,changed,{detached=false}={}) {
           error.textContent='';
           review();
         }catch(e){editable.edit();if(e.name!=='AbortError')error.textContent=e.message;}
-        finally{lock(false,state);}
+        finally{if(!automatic)lock(false,state);}
       };
-      const apply=async()=>{
-        if(state.busy || state.pending!==clear)return;
+      const mayAuto=()=>canAutoApply(session,turn.approval,call);
+      const apply=async(automatic=false)=>{
+        if((!automatic && state.busy) || state.pending!==clear)return;
         lock(true,state);
         actions.replaceChildren();
-        error.textContent='Сохраняю…';
+        error.textContent=automatic?'Сохраняю автоматически…':'Сохраняю…';
         try{
           await executor.check();
+          if(automatic && !mayAuto()){error.textContent='';review();return;}
           const result=await prepared.apply();
           check();
           state.pending=null;
@@ -450,7 +475,7 @@ export function mountWorkspace(form,signal,changed,{detached=false}={}) {
         }));
         const description=prepared.summary || (typeof prepared.preview==='string'?prepared.preview:'');
         summary.textContent=[prepared.target?'Доска «'+prepared.target.name+'»':'',description].filter(Boolean).join('\n');
-        actions.replaceChildren(button(prepared.prepare?'Проверить карточки':'Подтвердить',prepared.prepare?()=>prepare():apply,true),
+        actions.replaceChildren(button(prepared.prepare?'Проверить карточки':'Подтвердить',prepared.prepare?()=>prepare():()=>apply(),true),
           skip,button('Отмена',dismiss));
         showSkip();
         if(editable && prepared!==editable)actions.append(button('Редактировать',()=>{
@@ -458,6 +483,10 @@ export function mountWorkspace(form,signal,changed,{detached=false}={}) {
         }));
       }
       review();
+      if(mayAuto()){
+        if(editable)await prepare(false,true);
+        if(state.pending===clear && !prepared.prepare && mayAuto())await apply(true);
+      }
     }catch(error){
       if(state.pending===clear){
         state.pending=null;
@@ -466,7 +495,7 @@ export function mountWorkspace(form,signal,changed,{detached=false}={}) {
     }finally{lock(false,state);}
   }
 
-  return {cancel,blocked,dispatch,renderOutcome,
+  return {cancel,blocked,dispatch,renderOutcome,approval:()=>approvalLevel(live),
     picking:()=>manual,
     status(item){
       const state=scopes.get(item);
@@ -479,6 +508,7 @@ export function mountWorkspace(form,signal,changed,{detached=false}={}) {
       if(live===session)return;
       cancelAll();
       live=session;
+      showApproval();
       active.mode=mode.value=window.MathhThemeProfile?.aiWindow()?.chatMode==='chat'?'chat':'agent';
       render();
     },

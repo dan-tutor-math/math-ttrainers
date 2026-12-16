@@ -145,7 +145,7 @@ export function mountHome(owner,connect,cancelConnect,allowed,{detached=false,ac
   let headingSize;
   try {
     const saved = JSON.parse(localStorage.getItem(key));
-    if (saved?.style === 'claude') style = 'claude';
+    if (['chatgpt','claude'].includes(saved?.style)) style = saved.style;
     if (Number.isInteger(saved?.headingSize)) headingSize = saved.headingSize;
     if (Object.hasOwn(effortLabels,saved?.effort)) preference = saved.effort;
     if (endpoint && saved?.model===gigaModel) model.value=gigaModel;
@@ -952,7 +952,8 @@ export function mountHome(owner,connect,cancelConnect,allowed,{detached=false,ac
     if (!question || !service || !allowed()) return;
     const file = fileInput.files[0];
     const turn = {question:(file ? file.name+'\n' : '')+question,file:!!file,
-      id:model.value,model:label(model),effort:effort.value,agent:workspace.active(),answer:''};
+      id:model.value,model:label(model),effort:effort.value,agent:workspace.active(),
+      approval:workspace.approval(),answer:''};
     if(activeJob() || workspace.blocked() || queue.length){
       if(!visibleChat())return;
       queue.push({turn,file,text:turn.question,thread:selected,service});

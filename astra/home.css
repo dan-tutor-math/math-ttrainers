@@ -27,14 +27,18 @@
 #aiScreen[hidden], #subjectScreen[hidden]{display:none}
 #aiScreen{max-width:760px;margin:auto}
 #aiStart .composer{flex-wrap:nowrap;max-width:none}
-#aiStart .controls{display:flex;align-items:center;justify-content:flex-end;gap:12px;width:100%;min-width:0}
+#aiStart .controls{
+  display:flex;align-items:center;gap:6px;width:100%;min-width:0;
+  container:ai-compose / inline-size;
+}
 #aiStart .send{flex:none}
 html:not([data-home-landscape]) #aiStart .composer{color:var(--pencil)}
-#aiStart .file-add,#aiStart .attachment{display:none}
-[data-chat-style=claude] #aiStart .file-add{
-  display:grid;place-items:center;min-width:40px;height:40px;border:none;border-radius:50%;
-  margin-right:auto;margin-left:-6px;background:transparent;color:inherit;cursor:pointer
+#aiStart .attachment{display:none}
+#aiStart .file-add{
+  display:grid;place-items:center;flex:none;width:36px;height:36px;padding:0;
+  border:none;border-radius:50%;background:transparent;color:inherit;cursor:pointer
 }
+#aiStart .controls:has(.home-workspace[hidden]) .file-add{margin-inline-end:auto}
 #aiStart .attachment:not([hidden]){
   display:flex;align-items:center;gap:7px;align-self:flex-start;max-width:100%;
   border:0;background:color-mix(in srgb,currentColor 8%,transparent);border-radius:11px;
@@ -51,12 +55,21 @@ html:not([data-home-landscape]) #aiStart .composer{color:var(--pencil)}
 #aiStart .model[aria-expanded=true]{background:color-mix(in srgb,currentColor 8%,transparent)}
 #modelName{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #effortName{opacity:.68;white-space:nowrap;font-weight:450}
+[data-chat-style=chatgpt] #aiStart .composer{border-radius:24px}
 [data-chat-style=claude] #aiStart .composer{border-radius:20px;padding:17px 18px 12px;gap:6px}
 [data-chat-style=claude] #aiStart .model{border-radius:11px}
-@media(max-width:415px){
-  [data-chat-style=claude] #aiStart .model{flex-direction:column;align-items:flex-start;gap:1px}
-  [data-chat-style=claude] #modelName{max-width:100%}
-  [data-chat-style=claude] #effortName{font-size:12px}
+#aiStart .home-model-icon{display:none}
+@container ai-compose (max-width:460px){
+  #aiStart #aiModel{
+    flex:0 0 32px;min-height:36px;padding:0;
+    flex-direction:row;align-items:center;justify-content:center
+  }
+  #aiStart #aiModel :is(#modelName,#effortName){display:none}
+  #aiStart #aiModel .home-model-icon{display:block}
+}
+@container ai-compose (max-width:360px){
+  #aiStart .file-add,#aiStart #homeDetach{width:32px}
+  #aiStart .controls .send{width:36px;height:36px}
 }
 #aiSettings{
   position:fixed;inset:auto;margin:0;padding:10px 14px 11px;
@@ -145,6 +158,35 @@ html[data-home-landscape] #aiStart :is(.mai-author-cards,.home-workspace) .mathh
 html[data-home-landscape][data-home-colorless-glass][data-theme=light] #aiStart :is(.mai-author-cards,.home-workspace) .mathh-options{
   color:var(--home-brand-color);--ms-accent:currentColor;text-shadow:var(--home-letter-shadow);
   background:rgb(24 32 50 / calc(.65 - .35 * var(--home-glass-transparency,.47)))
+}
+#aiStart .home-workspace > .mathh-options {
+  --ms-accent:var(--ai-controls-ink,var(--mathh-accent-text,var(--ink)));
+  --ms-text:var(--catalog-ink,var(--pencil));
+  --ms-selection:color-mix(in srgb,var(--ms-accent) 17%,transparent);
+  --ms-hover:color-mix(in srgb,var(--ms-accent) 9%,transparent);
+}
+html[data-home-landscape] #aiStart .home-workspace > .mathh-options {
+  border-color:rgb(249 253 255/.78) rgb(192 216 230/.25) var(--landscape-rim-tail) rgb(235 248 255/.52);
+  box-shadow:inset 0 1px var(--glass-inset),var(--shadow);
+  /* Меню в верхнем слое читает фон страницы, как диалог обновлений. */
+  -webkit-backdrop-filter:var(--landscape-blur) !important;
+  backdrop-filter:var(--landscape-blur) !important;
+}
+html[data-home-landscape][data-home-colorless-glass][data-theme=light] #aiStart .home-workspace {
+  --ai-controls-ink:color-mix(in srgb,var(--mathh-accent-text,var(--ink)) 27%,var(--home-brand-color));
+}
+html[data-home-landscape][data-home-colorless-glass][data-theme=light] #aiStart .home-workspace
+  > .mathh-options {
+  --ms-accent:var(--ai-controls-ink);
+  --ms-text:var(--home-brand-color);
+  --ms-base:rgb(24 32 50);
+}
+@media (prefers-reduced-transparency:reduce) {
+  #aiStart .home-workspace > .mathh-options {
+    background:var(--cab-window,var(--card));border-color:var(--line);
+    color:var(--pencil);text-shadow:none;
+    -webkit-backdrop-filter:none;backdrop-filter:none;
+  }
 }
 html[data-home-landscape] #aiSettings,
 html[data-home-landscape] #aiSettings .mathh-options{
@@ -310,6 +352,7 @@ body.chat-tools-top .lg-side :is(:hover,:focus-visible) > .lg-tip{
   border-radius:22px 22px 6px 22px;padding:12px 19px;
   color:var(--mathh-accent-text,var(--ink));background:var(--hover-2);font-weight:500;
 }
+[data-chat-style=chatgpt] #dialogLog .question{border-radius:20px}
 [data-theme=dark] #dialogLog .question{color:inherit;background:color-mix(in srgb,var(--ink) 24%,transparent)}
 [data-home-landscape] #dialogLog .question{
   color:white;background:var(--catalog-selected);text-shadow:none
@@ -442,8 +485,37 @@ body:has(#aiScreen.in-chat.keyboard) :is(.home-topbar,.lg-side,.lg-menu:not(.is-
 #aiScreen.in-chat #homeConnect{display:none}
 #aiScreen.in-chat #homeConnect[data-local-connection]:not([hidden]){display:block;margin-block:6px 0}
 
-#aiStart .home-workspace {display:flex;flex-wrap:wrap;align-items:center;gap:6px;min-width:0}
-#aiStart .home-workspace[hidden],.home-workspace-editor[hidden] {display:none}
+#aiStart .home-workspace {
+  display:flex;align-items:center;gap:2px;flex:1 1 0;min-width:0;
+  container:ai-workspace / inline-size
+}
+#aiStart :is(.home-workspace,.home-toolbar-control)[hidden] {display:none!important}
+.home-workspace-editor[hidden] {display:none}
+#aiStart .home-workspace .home-toolbar-icon {display:none;pointer-events:none}
+#aiStart .home-workspace .home-toolbar-control {position:relative;min-width:0}
+#aiStart .home-workspace label.home-toolbar-control {display:inline-flex;flex:none}
+#aiStart .home-workspace .home-toolbar-label {display:block;overflow:hidden;text-overflow:ellipsis}
+#aiStart .home-workspace :is(button,select) {padding:3px 6px!important;font-size:13px;text-shadow:inherit}
+@container ai-workspace (max-width:325px) {
+  #aiStart .home-workspace .home-toolbar-control {
+    display:grid;place-items:center;flex:0 1 34px;min-width:24px;height:36px;
+    color:var(--ai-controls-ink,var(--mathh-accent-text,var(--ink)));border-radius:8px;
+  }
+  #aiStart .home-workspace .home-toolbar-icon {display:block}
+  #aiStart .home-workspace .home-toolbar-label {display:none}
+  #aiStart .home-workspace label select {
+    position:absolute;inset:0;width:100%;height:100%;min-height:0;opacity:0
+  }
+  #aiStart .home-workspace label:has(select:disabled) {opacity:.55}
+  #aiStart .home-workspace label:has(select:is(:focus-visible,[data-mathh-open])) {
+    outline:1px solid currentColor;outline-offset:-1px
+  }
+  @media (hover:hover) {
+    #aiStart .home-workspace label:has(select:enabled):hover {
+      outline:1px solid color-mix(in srgb,currentColor 48%,transparent);outline-offset:-1px
+    }
+  }
+}
 .home-workspace button,.home-workspace select,.home-agent-result button,.home-target-dialog button,.home-target-dialog select,
 .home-workspace-editor button {
   min-height:36px;padding:5px 11px;border:1px solid var(--line, color-mix(in srgb,currentColor 20%,transparent));
@@ -451,16 +523,12 @@ body:has(#aiScreen.in-chat.keyboard) :is(.home-topbar,.lg-side,.lg-menu:not(.is-
 }
 .home-workspace button:disabled,.home-workspace select:disabled,.home-target-dialog button:disabled {opacity:.55;cursor:default}
 .home-workspace button {max-width:min(100%,260px);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.home-workspace-status:not(:empty) {flex-basis:100%;font-size:14px}
+.home-workspace-status {font-size:13px;overflow-wrap:anywhere}
+.home-workspace-status:empty {display:none}
 .home-agent-result:empty,.home-agent-error:empty {display:none}
 .home-agent-result {text-align:start;margin-top:8px;white-space:pre-wrap;overflow-wrap:anywhere}
 .home-agent-result a {display:inline-block;margin:4px 12px 4px 0;color:var(--mathh-accent-text,var(--ink))}
 .home-agent-preview {display:grid;gap:9px;grid-template-columns:minmax(0,1fr)}
-#aiStart .home-workspace :is(button,select){
-  color:inherit;text-shadow:inherit;--ms-caret:currentColor;border-color:transparent;
-  background-color:color-mix(in srgb,currentColor 8%,transparent)
-}
-#aiStart .home-workspace :is(button,select):hover{background-color:color-mix(in srgb,currentColor 14%,transparent)}
 [data-home-landscape][data-home-colorless-glass][data-theme=light] #aiScreen :is(.mai-author-cards,.mai-place){
   --review-color:color-mix(in srgb,var(--mathh-accent-text,var(--ink)) 23%,var(--home-brand-color))
 }
@@ -485,12 +553,7 @@ body:has(#aiScreen.in-chat.keyboard) :is(.home-topbar,.lg-side,.lg-menu:not(.is-
   z-index:2109;inset:52px 10px 10px;width:calc(100% - 20px);height:calc(100% - 62px);opacity:1;pointer-events:auto;
   border-radius:16px;box-shadow:0 8px 40px #0005;background:var(--cab-window,var(--card))
 }
-@media (max-width:600px) {
-  #aiStart .home-workspace {gap:5px}
-  .home-workspace button,.home-workspace select {min-height:40px}
-}
-
-#aiStart #homeDetach {width:40px;flex:none;padding:0;font:650 19px var(--font-ui)}
+#aiStart #homeDetach {width:34px;flex:none;padding:0;font:650 19px var(--font-ui);align-items:center}
 body[data-ai-detached] #chooseSubjects {display:none}
 body[data-ai-detached] #aiScreen.in-chat #homeConnect:not([hidden]) {display:block;margin-block:6px 0}
 #aiScreen #aiThread #dialogLog,#aiScreen #aiStart #question{font-size:var(--home-chat-size,17px)}

@@ -430,7 +430,20 @@ body:has(#menuAI) .ex-head {margin-inline-end:52px}
 #mai-chat .field-icon-face {min-height:36px;height:auto;padding:5px 2px;overflow-wrap:anywhere}
 #mai-chat .field-icon-option input {touch-action:manipulation}
 #mai-chat #mai-footer {position:relative}
-#mai-chat .mai-compose-tools {flex-wrap:wrap;row-gap:2px}
+#mai-chat .mai-compose-tools {flex-wrap:wrap;row-gap:2px;--ai-controls-ink:var(--mai-accent)}
+#mai-chat #mai-mode:has(option[value="chat"]:checked) + #mai-approval {display:none}
+#mai-chat #mai-footer .mai-compose-tools > select[data-mathh-open] ~ .mathh-options {
+  background:var(--mai-paper);
+  --ms-selection:color-mix(in srgb,var(--mai-accent) 17%,transparent);
+  --ms-hover:color-mix(in srgb,var(--mai-accent) 9%,transparent);
+  -webkit-backdrop-filter:blur(var(--mai-blur,22px)) saturate(135%);
+  backdrop-filter:blur(var(--mai-blur,22px)) saturate(135%);
+}
+@media (prefers-reduced-transparency:reduce) {
+  #mai-chat #mai-footer .mai-compose-tools > select[data-mathh-open] ~ .mathh-options {
+    -webkit-backdrop-filter:none;backdrop-filter:none;
+  }
+}
 #mai-chat #mai-model-line {margin-inline-start:auto;max-width:100%}
 #mai-chat #mai-model-choice {
   display:flex;flex-wrap:wrap;gap:2px 6px;max-width:100%;padding:5px 9px;border-radius:20px;

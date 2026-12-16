@@ -153,7 +153,18 @@
       const label = document.createElement('span');
       label.textContent = option.label || option.value;
       if (option.style.fontFamily) label.style.fontFamily = option.style.fontFamily;
-      row.append(label);
+      if (option.dataset.description) {
+        const content = document.createElement('span');
+        const description = document.createElement('span');
+        label.id = row.id + '-label';
+        description.id = row.id + '-description';
+        description.className = 'ms-description';
+        description.textContent = option.dataset.description;
+        row.setAttribute('aria-labelledby', label.id);
+        row.setAttribute('aria-describedby', description.id);
+        content.append(label, description);
+        row.append(content);
+      } else row.append(label);
       host.append(row);
       entries.push({ option, row, disabled });
     }
