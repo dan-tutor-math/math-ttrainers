@@ -40,7 +40,7 @@ def model(request):
     elif not tools:
         yield {'text': '\n'.join(q+' Ответ '+a for q,a in CHAT)}
     elif CHAT[0][0] in text and 'Добавь их' not in text:
-        assert 'author_cards' in tools
+        assert tools=={'author_cards'},tools
         yield call_event('author_cards', {'items':[{'prompt': CHAT[0][0]}]})
     else:
         assert 'author_cards' in tools and 'board_fill_answers' not in tools
