@@ -108,8 +108,12 @@ export async function offer(ticket){
   async function connect(){
     if(!valid())throw Error('Проверьте вход преподавателя и режим урока.');
     if(link?.drop){
-      try{await link.verify();link.show();return;}
-      catch{close();throw Error('Подключение завершилось. Нажмите подключение ещё раз.');}
+      const current=link;
+      try{await current.verify();current.show();return;}
+      catch(err){
+        if(link===current)close();
+        throw Error(err.name==='TypeError'?'Нет связи с Mac. Подключите AI ещё раз.':err.message);
+      }
     }
     const controller=new AbortController(),signal=controller.signal;
     // Переход в приложение должен быть синхронным с нажатием, в том числе в Safari.
@@ -148,10 +152,25 @@ export async function offer(ticket){
       if(['pair','check'].includes(action) && info.model!==model)throw Error('Профиль Qwen изменился.');
       return info;
     }
+    // У запущенной службы модель может быть уже выгружена из памяти.
+    // Возвращаем её только по действию преподавателя.
+    function loaded(info){
+      guard();
+      session.onMemory?.(info);
+      if(info.memory==='error')throw Error('Не удалось загрузить Qwen4 на Mac. Повторите подключение.');
+      if(info.ready)return true;
+      menu.note('Загружаю Qwen4 в память Mac…');
+      return false;
+    }
     async function verify(){
       await check();
-      if(!(await post('check')).ready)throw Error('Qwen пока не готова.');
-      guard();
+      const deadline=performance.now()+120000;
+      let info=await post('check',{wake:true});
+      while(!loaded(info)){
+        if(performance.now()>deadline)throw Error('Загрузка Qwen4 затянулась. Повторите подключение.');
+        await pause(1000,signal);
+        info=await post('check');
+      }
     }
     try{
       // Ссылка содержит только отпечаток. Полный секрет остаётся в памяти вкладки.
@@ -174,10 +193,11 @@ export async function offer(ticket){
           if(e.name!=='TypeError' || invite || session.paired)throw e;
           if(await networkDenied())throw Error('Браузер запретил подключение к Mac. В настройках сайта разрешите доступ к локальной сети и повторите подключение.');
         }
-        if(info)session.paired=true;
         guard();
-        if(info?.ready)break;
-        menu.note(info?'Загружаю Qwen4…':'Разрешите открыть Mathh AI на этом Mac и доступ сайта к локальной сети.');
+        if(info){
+          session.paired=true;
+          if(loaded(info))break;
+        }else menu.note('Разрешите открыть Mathh AI на этом Mac и доступ сайта к локальной сети.');
         await pause(1000,signal);
       }while(true);
       session.info=info;

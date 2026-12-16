@@ -31,7 +31,13 @@ export function mount(session) {
   root.innerHTML=`
     <aside id="mai-panel" aria-label="${assistantName}">
       <header class="mai-head">
-        <div id="mai-model"><strong class="mai-model-title">${assistantName}</strong><span class="mai-model-state">Локально · Qwen4</span><span class="mai-context"></span></div>
+        <div id="mai-model"><strong class="mai-model-title">${assistantName}</strong><span class="mai-model-state" role="status">Локально · Qwen4</span><span class="mai-context"></span></div>
+        <button class="mai-icon" id="mai-new" title="Новый чат" aria-label="Новый чат">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M12 5v14"/></svg>
+        </button>
+        <button class="mai-icon" id="mai-history" title="История чатов" aria-label="История чатов" aria-controls="mai-archive" aria-expanded="false">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4v5h5M3.6 9a9 9 0 1 1 .3 7M12 7v5l3 2"/></svg>
+        </button>
         <button class="mai-icon" id="mai-opts" aria-label="Настройки">⚙</button>
         <button class="mai-icon" id="mai-hide" aria-label="Свернуть">×</button>
       </header>
@@ -42,10 +48,14 @@ export function mount(session) {
         <label class="mai-row">Матовость<input id="mai-blur" type="range" min="0" max="42"></label>
         <span class="mai-note">История и ключи этого диалога остаются на вашем Mac. Отключение не меняет материалы на доске.</span>
         <button class="mai-action" id="mai-attach">Работать на открытой доске</button>
-        <span class="mai-note">Для выбранной вручную доски диалог хранится до закрытия вкладки. Можно скачать журнал.</span>
+        <span class="mai-note">При ручной смене доски новый диалог доступен до отключения AI или смены урока. Можно скачать журнал.</span>
         <button class="mai-action" id="mai-inspect">Сверить сохранение доски</button>
         <button class="mai-action" id="mai-export">Скачать журнал и ключи</button>
         <button class="mai-danger" id="mai-off">Отключить ${assistantName}</button>
+      </section>
+      <section id="mai-archive" hidden aria-label="История чатов">
+        <div class="mai-row"><h2>История чатов</h2><button id="mai-back">К чату</button></div>
+        <p class="mai-note"></p><div id="mai-list"></div>
       </section>
       <div id="mai-messages"><div class="mai-greeting"><h2>Что подготовить?</h2>
       <p class="mai-note">В режиме «Агент» можно создать личную доску, собрать варианты и листы по типам, подобрать линейные уравнения или сделать карточку на умножение одночленов. Перед записью вы увидите состав.</p></div></div>
@@ -71,14 +81,16 @@ export function mount(session) {
     q('.mai-greeting h2').textContent='Чем помочь?';
     q('.mai-greeting .mai-note').textContent='Можно обсудить текущую страницу или попросить объяснить задание. Для изменений на доске откройте AI на самой доске.';
   }
-  if(!journal)q('.mai-settings .mai-note').textContent='Этот диалог доступен до закрытия страницы. Вы можете скачать его на Mac.';
+  const greeting=q('.mai-greeting').cloneNode(true);
+  const archive=q('#mai-archive'),list=q('#mai-list'),clock=q('#mai-history');
   function showContext(){
     const label=q('.mai-context');
     const text=caption();
     if(label.textContent!==text)label.textContent=label.title=text;
   }
   let busy=false;
-  let context={board:null,next:0,turns:[],remember:()=>{}};
+  const blank=()=>({board:null,next:0,turns:[],remember:()=>{},temporary:liveLesson()});
+  let context=blank();
   let original=context;
   q('#mai-attach').onclick=async e=>{
     if(!e.isTrusted || busy)return;
@@ -119,10 +131,16 @@ export function mount(session) {
   function toggle(value) {
     panel.hidden=!value;
     monitor();
-    if (value){syncScope();showContext();editor.focus({preventScroll:true});}
+    if (value){syncScope();showContext();checkIdle();(archive.hidden?editor:q('#mai-back')).focus({preventScroll:true});}
   }
   q('#mai-hide').onclick=()=>{toggle(false);document.querySelector('#lgMenuToggle,.trainer-tools-toggle,#mai-tools>button')?.focus({preventScroll:true});};
-  q('#mai-opts').onclick=()=>{settings.hidden=!settings.hidden;};
+  q('#mai-opts').onclick=()=>{
+    closeHistory();
+    q('.mai-settings .mai-note').textContent=canArchive() && !context.temporary?
+      'История и ключи этого диалога остаются на вашем Mac. Отключение не меняет материалы на доске.':
+      'Диалог доступен до отключения AI или смены урока и доски. Вы можете скачать его на Mac.';
+    settings.hidden=!settings.hidden;
+  };
   q('#mai-off').onclick=session.close;
   q('#mai-inspect').onclick=async()=>{
     if (busy) return;
@@ -141,15 +159,49 @@ export function mount(session) {
     a.download=assistantName+' — журнал и ключи.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),30000);
   };
   document.addEventListener('keydown',e=>{
+    if(e.key==='Escape' && !panel.hidden && !archive.hidden){
+      e.preventDefault();e.stopPropagation();closeHistory();clock.focus();return;
+    }
     if(e.altKey && e.code==='KeyI'){e.preventDefault();connections.close();toggle(panel.hidden);}
-  },{signal:session.signal});
+  },{signal:session.signal,capture:true});
   document.body.append(root);
-  if (!session.info.ready) q('.mai-model-state').textContent='Qwen выключена · доступна доска';
+  // Одна проверка у границы простоя. Закрытая вкладка не опрашивает Mac,
+  // а сама проверка никогда не запускает модель.
+  let idleTimer,idleAt=Infinity,revision=0;
+  const state=q('.mai-model-state');
+  session.onMemory=info=>{
+    revision++;
+    clearTimeout(idleTimer);
+    idleAt=Infinity;
+    state.dataset.error=String(info.memory==='error');
+    state.textContent=({loaded:'Qwen4 · в памяти',sleep:'Qwen4 · спит',loading:'Загружаю Qwen4…',
+      error:'Qwen4 · нет связи'})[info.memory] || (info.ready?'Локально · Qwen4':'Qwen выключена · доступна доска');
+    state.title=info.memory==='sleep'?'Модель загрузится при отправке сообщения.':
+      info.memory==='loaded'?'Через 90 минут без сообщений Qwen4 освободит память Mac.':state.textContent;
+    if(info.memory==='loaded' && info.idleLeft>0){
+      const delay=(info.idleLeft+2)*1000;
+      idleAt=Date.now()+delay;
+      idleTimer=setTimeout(checkIdle,delay);
+    }
+  };
+  async function checkIdle(){
+    if(panel.hidden || document.hidden || Date.now()<idleAt || busy)return;
+    const before=revision;
+    idleAt=Infinity;
+    try{
+      const info=await session.post('check');
+      if(before===revision && !session.signal.aborted)session.onMemory(info);
+    }catch{if(before===revision)session.onMemory({memory:'error'});}
+  }
+  session.onMemory(session.info);
+  document.addEventListener('visibilitychange',checkIdle,{signal:session.signal});
   function lock(value,message=''){
     busy=value;
+    clock.disabled=q('#mai-new').disabled=busy;
     editor.disabled=q('#mai-send').disabled=busy || !session.info.ready;
     if(workspace)q('#mai-mode').disabled=editor.disabled;
     status.textContent=message;
+    if(!busy)checkIdle();
   }
   const end=()=>{feed.scrollTop=feed.scrollHeight;};
   function solution(text) {
@@ -205,10 +257,26 @@ export function mount(session) {
     feed.append(user,assistant);end();
     return assistant;
   }
+  // Личный журнал принадлежит только основной вкладке досок. Вторая
+  // вкладка, тренажёр и урок не получают даже заголовков из него.
+  const canArchive=()=>journal && session.info.history===true && !liveLesson() && lesson===lessonKey();
+  const local=new Map();
+  function snapshot(){
+    if(!context.turns.length || lesson!==lessonKey())return;
+    context.dialogId??=crypto.randomUUID().replaceAll('-','');
+    const id=context.dialogId;
+    local.set(id,{id,dialog:JSON.parse(JSON.stringify(context)),at:Date.now(),
+      title:context.turns[0].text.slice(0,100),board:context.board?.name});
+  }
   async function record(){
-    if (!journal || !context.board || context.temporary || liveLesson() || lesson!==lessonKey())return;
-    if (context.intent?.target && context.intent.target.id!==context.board.id)return;
-    await session.post('journal',{dialog:context});
+    if(lesson!==lessonKey() || screen!==screenId())return;
+    snapshot();
+    if(!canArchive() || context.temporary || !context.dialogId)return;
+    if(screen && context.board?.id!==screen)return;
+    if(context.board && context.intent?.target && context.intent.target.id!==context.board.id)return;
+    const id=context.dialogId,copy=local.get(id);
+    await session.post('journal',{dialogId:id,dialog:copy.dialog});
+    if(local.get(id)===copy)local.delete(id);
   }
   function failure(box,turn,error) {
     turn.error=error.message;
@@ -238,11 +306,12 @@ export function mount(session) {
     if(lesson===key && screen===current)return;
     const changed=lesson!==key;
     screen=current;lesson=key;
+    closeHistory();
+    local.clear();
     if(!changed && current===context.board?.id)return;
     dismiss();delete context.intent;
     if(changed)original=null;
-    context=!changed && original?.board?.id===current?original:
-      {board:null,next:0,turns:[],remember:()=>{},temporary:liveLesson()};
+    context=!changed && original?.board?.id===current?original:blank();
     editor.value='';
     feed.replaceChildren();
     restoreHistory();
@@ -298,10 +367,10 @@ export function mount(session) {
       await session.verify();
       check();
       showContext();
-      if(agent && from && !context.board && session.workspace){
+      if((agent || canArchive()) && from && !context.board && session.workspace){
         // В контекст поручения попадает только проверенная личная доска.
         // Поиск другой доски остаётся доступен из режима просмотра.
-        try{const b=await attach(session);check();context.board=b;context.temporary=true;}
+        try{const b=await attach(session);check();context.board=b;context.temporary=!canArchive();}
         catch{check();}
       }
       status.textContent='Qwen отвечает…';
@@ -375,7 +444,13 @@ export function mount(session) {
       }
       function enterDestination(){
         if(!proposal || context===proposal.destination)return;
-        // На другой доске не будет прежних задач, ключей и истории.
+        // Запрос из списка после проверки адресата остаётся тем же диалогом.
+        // При переходе между двумя досками не переносим чужие ключи.
+        if(!context.board && !from && canArchive()){
+          proposal.destination.dialogId=context.dialogId;
+          proposal.destination.temporary=false;
+          proposal.destination.turns=context.turns.slice(0,-1);
+        }
         delete context.intent;
         context=proposal.destination;
         context.intent=proposal.draft;
@@ -419,7 +494,7 @@ export function mount(session) {
           screen=screenId();
           enterDestination();
           description.textContent=turn.preview=prepared.summary;
-          review();lock(false,'Проверьте размещение.');end();
+          review();await record();lock(false,'Проверьте размещение.');end();
         }catch(e){dismiss();failure(box,turn,e);}
       };
       function review(){
@@ -432,7 +507,7 @@ export function mount(session) {
       if(!prepared.activate)enterDestination();
       review();
       turn.ready=elapsed();
-      if(proposal)await record();
+      await record();
       lock(false,proposal?'Можно изменить черновик сообщением.':'Проверьте перед добавлением.');end();
     } catch(e){failure(box,turn,e);}
   }
@@ -440,19 +515,98 @@ export function mount(session) {
     if (e.key==='Enter' && !e.shiftKey && !e.isComposing){e.preventDefault();send();}
   };
   q('#mai-send').onclick=()=>send();
-  lock(true);
-  (journal?session.post('resume'):Promise.resolve({})).then(async({dialog})=>{
-    session.guard();
-    if (!dialog?.board || liveLesson() || lesson!==lessonKey()) return;
-    const b=boardByRef(dialog.board.id);
-    if (!b || b.name!==dialog.board.name || b.cloudBoardId && b.cloudRole!=='owner') {
-      throw Error('На Mac есть незавершённый диалог. Проверьте наличие его доски перед повтором.');
-    }
-    if(screenId() && screenId()!==b.id)return;
-    Object.assign(context,dialog);
-    if(context.turns.some(t=>t.applied && t.set))await import('./monomials.js');
+  // Открытие окна никогда не читает прежний разговор. Выбор из истории
+  // восстанавливает переписку, но не кнопки подтверждения старого снимка.
+  let pageRequest=0;
+  function closeHistory(){
+    pageRequest++;
+    archive.hidden=true;
+    clock.setAttribute('aria-expanded','false');
+    list.replaceChildren();
+  }
+  function switchChat(dialog){
+    dismiss();
+    closeHistory();
+    settings.hidden=true;
+    original=context=dialog;
+    editor.value='';
+    feed.replaceChildren(greeting.cloneNode(true));
+    if(workspace && context.turns.length)q('#mai-mode').value=context.turns.at(-1).agent?'agent':'chat';
     restoreHistory();
-  }).then(()=>lock(false),e=>lock(true,e.message));
+    lock(false);
+    editor.focus({preventScroll:true});
+  }
+  async function readArchive(run){
+    const request=++pageRequest;
+    const current=()=>request===pageRequest && !session.signal.aborted && lesson===lessonKey() && screen===screenId();
+    list.inert=true;
+    try{
+      await session.check();
+      if(current())await run(current);
+    }catch(e){
+      if(current())archive.querySelector('.mai-note').textContent=e.message;
+    }finally{
+      if(current())list.inert=false;
+    }
+  }
+  function resume(item){
+    readArchive(async current=>{
+      const {dialog}=item.dialog?item:await session.post('resume',{dialogId:item.id});
+      if(!current())return;
+      if(!Array.isArray(dialog?.turns))throw Error('Диалог недоступен на этом Mac.');
+      if(dialog.turns.some(t=>t.applied && t.set))await import('./monomials.js');
+      session.guard();
+      if(!current())return;
+      const ref=dialog.board || dialog.intent?.target;
+      if(ref){
+        const b=workspace && boardByRef(ref.id);
+        if(!b || b.name!==ref.name || b.trashedAt || b.cloudBoardId && b.cloudRole!=='owner')
+          throw Error('Личная доска этого диалога больше не доступна.');
+      }
+      if(screen && (ref || !item.dialog) && screen!==ref?.id)
+        throw Error('Откройте историю в списке досок или на доске этого диалога.');
+      switchChat({...dialog,dialogId:item.id,remember:()=>{}});
+    });
+  }
+  function historyPage(offset=0,more){
+    readArchive(async current=>{
+      const data=canArchive()?await session.post('history',{offset}):{items:[]};
+      if(!current())return;
+      more?.remove();
+      const items=data.items.filter(row=>!local.has(row.id));
+      if(!offset)items.push(...local.values());
+      for(const row of items.sort((a,b)=>b.at-a.at)){
+        const el=button('',()=>resume(row),'mai-history-row',row.title);
+        el.disabled=!!row.unavailable;
+        const date=row.at?new Date(row.at).toLocaleString('ru-RU',{dateStyle:'short',timeStyle:'short'}):'';
+        el.append(node('span','',row.title),node('span','mai-note',[row.board,date,row.dialog?'Временно':''].filter(Boolean).join(' · ')));
+        list.append(el);
+      }
+      if(data.more){
+        const next=button('Показать ещё',()=>historyPage(offset+data.items.length,next));
+        list.append(next);
+      }
+      if(!list.childElementCount)list.append(node('p','mai-note','Здесь появятся ваши диалоги.'));
+    });
+  }
+  clock.onclick=e=>{
+    if(!e.isTrusted || busy)return;
+    syncScope();
+    if(!archive.hidden){closeHistory();editor.focus();return;}
+    settings.hidden=true;
+    archive.hidden=false;
+    clock.setAttribute('aria-expanded','true');
+    archive.querySelector('.mai-note').textContent=canArchive()?'Диалоги на этом Mac':'Только для текущего подключения и урока.';
+    q('#mai-back').focus({preventScroll:true});
+    historyPage();
+  };
+  q('#mai-back').onclick=()=>{closeHistory();editor.focus();};
+  q('#mai-new').onclick=e=>{
+    if(!e.isTrusted || busy)return;
+    syncScope();
+    switchChat(blank());
+  };
+  lock(false);
   function restoreHistory(){
     for (const turn of context.turns) {
       const box=message(turn);
@@ -460,7 +614,7 @@ export function mount(session) {
         box.append(AstraMonomials.preview(turn.set));
       }
       box.append(node('div','mai-outcome',turn.result||turn.error||''));
-      showPages(box,turn);
+      if(turn.applied)showPages(box,turn);
     }
     // После перезапуска ни снимок, ни право записи из журнала не берём.
     // Явный возврат заново сверяет банк, доску, права и свободные листы.
@@ -472,5 +626,5 @@ export function mount(session) {
     end();
   }
   showContext();
-  return ()=>{clearInterval(scopeTimer);watch.disconnect();dispose?.();dismiss();if(!session.connections)connections.remove();root.remove();style?.remove();};
+  return ()=>{clearTimeout(idleTimer);clearInterval(scopeTimer);watch.disconnect();dispose?.();dismiss();local.clear();if(!session.connections)connections.remove();root.remove();style?.remove();};
 }

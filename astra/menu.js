@@ -139,7 +139,7 @@ export function addConnectionMenu(session,openChat,inLesson) {
     loading=local.disabled=true;
     cancel.hidden=!session.cancel || local.dataset.connected==='true';
     refresh();
-    note('Проверяю подключение…');
+    note(local.dataset.connected==='true'?'Проверяю Qwen4…':'Запускаю Qwen4 на Mac…');
     try{await openChat();close();}
     catch(err){note(err.message,true);}
     finally{cancel.hidden=true;loading=local.disabled=false;refresh();}

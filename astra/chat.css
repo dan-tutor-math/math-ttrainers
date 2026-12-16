@@ -343,3 +343,19 @@ body:has(#menuAI) .ex-head {margin-inline-end:52px}
     text-align:center;line-height:1.12;padding:5px 6px;font-size:clamp(11px,3vw,13px);
   }
 }
+
+#mai-chat #mai-archive {
+  flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;padding:12px 16px;
+  background:var(--mai-labels);border-radius:0 0 18px 18px;
+}
+#mai-chat #mai-archive:not([hidden])~:is(#mai-messages,#mai-footer,#mai-status) {display:none}
+#mai-chat #mai-archive .mai-row {justify-content:space-between}
+#mai-chat #mai-back {color:var(--mai-accent)}
+#mai-chat #mai-list {padding-top:12px}
+#mai-chat .mai-history-row {
+  display:grid;width:100%;grid-template-columns:minmax(0,1fr);gap:4px;
+  padding:12px 9px;text-align:left;
+}
+#mai-chat .mai-history-row+.mai-history-row {border-top:1px solid var(--mai-line);border-radius:0}
+#mai-chat .mai-history-row span {overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+#mai-chat .mai-history-row:is(:hover,:focus-visible),#mai-chat #mai-history[aria-expanded=true] {background:var(--mai-select);color:var(--mai-accent)}
