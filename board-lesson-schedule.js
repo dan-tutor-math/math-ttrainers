@@ -64,7 +64,7 @@
     if (window.__boardsBooted && (!lessons.length || list.style.display !== 'none')) renderList();
   }
 
-  async function tick(force = false) {
+  async function tick(force = false, picker = false) {
     clearTimeout(timer);
     const id = teacherId();
     const now = new Date(), today = dayKey(now);
@@ -75,7 +75,7 @@
       refreshAt = 0;
       updateMarks(+now);
     }
-    if (!owner || document.hidden || list.style.display === 'none') return;
+    if (!owner || document.hidden || !picker && list.style.display === 'none') return;
     updateMarks(+now);
     timer = setTimeout(tick, minute - (+now % minute));
     if (!force && day === today && +now < refreshAt) return;
@@ -94,6 +94,8 @@
   }
 
   window.BoardLessonSchedule = {
+    // В чате список открывается и поверх уже выбранной доски редактора.
+    refreshForPicker() { return tick(true, true); },
     mark(board) { return earlierLesson(marks.get(board.cloudBoardId), marks.get(board.id)); }
   };
   // Запрос к базе запускается после завершения обработчика входа Supabase.

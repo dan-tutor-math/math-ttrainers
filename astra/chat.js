@@ -1,3 +1,5 @@
+import {messageQueue} from './queue.js';
+import {typeset} from './math.js';
 import {mountAppearance} from './appearance.js';
 import {floatingWindow} from './window.js';
 import {caption,pageInfo} from './page.js';
@@ -268,27 +270,26 @@ export function mount(session) {
   }
   session.onMemory(session.info);
   document.addEventListener('visibilitychange',checkIdle,{signal:session.signal});
+  const queue=messageQueue(editor,()=>!busy && canSend() && (!pending || context.turns.at(-1)?.question),
+    item=>{
+      if(item.lesson!==lessonKey() || item.screen!==screenId()){queue.clear();syncScope();return;}
+      send(null,item);
+    },session.signal);
   const canSend=()=>session.info.ready || ['sleep','loading'].includes(session.info.memory);
   function lock(value,message=''){
     busy=value;
     clock.disabled=q('#mai-new').disabled=busy;
     q('#mai-detach').disabled=busy || !!pending;
-    editor.disabled=q('#mai-send').disabled=busy || !canSend();
-    if(workspace)q('#mai-mode').disabled=editor.disabled;
+    editor.disabled=q('#mai-send').disabled=!canSend();
+    q('#mai-send').setAttribute('aria-label',busy?'В очередь':'Отправить');
+    if(!busy)queue.resume();
+    if(workspace)q('#mai-mode').disabled=busy || editor.disabled;
     status.textContent=message;
     if(!busy)checkIdle();
   }
   const end=()=>{feed.scrollTop=feed.scrollHeight;};
   function solution(text) {
-    const p=node('p');
-    for (const part of (text||'').split(/(\$\$[^$]+\$\$|\$[^$]+\$)/g)) {
-      if (!part.startsWith('$') || !part.endsWith('$')) {p.append(part);continue;}
-      const span=node('span','mai-formula');
-      if(!window.katex){p.append(part);continue;}
-      katex.render(part.replace(/^\$+|\$+$/g,''),span,{throwOnError:false,trust:false,output:'html'});
-      p.append(span);
-    }
-    return p;
+    return typeset(node('p'),text);
   }
   function showPages(box,turn) {
     const pages=turn.pages||[];
@@ -308,7 +309,7 @@ export function mount(session) {
     if(turn.call?.name==='worksheet' || turn.call?.name==='author_cards' && pages.some(p=>p.items.some(item=>item.interactive))){
       const key=node('details','mai-detail');
       key.append(node('summary','',turn.call.name==='worksheet'?'Уравнения и ключ преподавателя':'Ключи преподавателя'));
-      for(const row of pages.flatMap(p=>p.items).filter(item=>item.interactive))key.append(node('p','','№'+row.number+'   '+row.prompt+'\n'+row.source+(turn.call.name==='worksheet'?' · x = ':' · ')+(turn.call.name==='worksheet'?String(row.answer).replace('.',',').replace('-','−'):row.answer)));
+      for(const row of pages.flatMap(p=>p.items).filter(item=>item.interactive))key.append(typeset(node('p'),'№'+row.number+'   '+row.prompt+'\n'+row.source+(turn.call.name==='worksheet'?' · x = ':' · ')+(turn.call.name==='worksheet'?String(row.answer).replace('.',',').replace('-','−'):row.answer)));
       box.append(key);
     }
     if (turn.call?.name!=='exam_set') return;
@@ -328,8 +329,8 @@ export function mount(session) {
   function message(turn) {
     q('.mai-greeting')?.remove();
     const user=node('div','mai-user'),assistant=node('div','mai-assistant');
-    user.append(node('div','mai-body',turn.text));
-    assistant.append(node('div','mai-author',assistantName+' · '+model),node('div','mai-body',turn.answer));
+    user.append(typeset(node('div','mai-body'),turn.text));
+    assistant.append(node('div','mai-author',assistantName+' · '+model),typeset(node('div','mai-body'),turn.answer));
     feed.append(user,assistant);end();
     return assistant;
   }
@@ -408,6 +409,7 @@ export function mount(session) {
   function syncScope(){
     const current=screenId(),key=lessonKey();
     if(lesson===key && screen===current)return;
+    queue.clear();
     const changed=lesson!==key;
     screen=current;lesson=key;
     closeHistory();
@@ -453,20 +455,28 @@ export function mount(session) {
     watch.observe(el,{childList:true,attributes:true,attributeFilter:['hidden','class','style']});
   }
   for(const event of ['hashchange','popstate','focus'])window.addEventListener(event,changed,{signal:session.signal});
-  async function send(choice){
-    if (busy || !canSend()) return;
+  async function send(choice,item){
+    if(!canSend())return;
+    if(busy || queue.length && !item){
+      const text=editor.value.trim();
+      if(!choice && text){
+        queue.push({text,screen,lesson,agent:workspace && q('#mai-mode').value==='agent'});
+        editor.value='';editor.focus();
+      }
+      return;
+    }
     syncScope();
     const resume=choice==='resume';
-    const text=resume?'Вернуться к черновику':choice?'Доска '+choice:editor.value.trim();
+    const text=item?.text || (resume?'Вернуться к черновику':choice?'Доска '+choice:editor.value.trim());
     if(!text)return;
-    const agent=workspace && (!!choice || q('#mai-mode').value==='agent');
+    const agent=item?.agent??(workspace && (!!choice || q('#mai-mode').value==='agent'));
     if(agent && (pending || context.intent) && /^(?:отмена|отмени(?: всё| все| поручение| черновик)?|стоп|не надо)[.! ]*$/iu.test(text)){
       editor.value='';cancel();return;
     }
     const start=performance.now(), elapsed=()=>Math.round(performance.now()-start);
     const turn={text,agent,started:new Date().toISOString(),requests:0,corrections:0,firstText:null,action:null};
     const box=message(turn),reply=box.querySelector('.mai-body');
-    const write=s=>{turn.firstText??=elapsed();turn.answer=s;reply.textContent=s;end();};
+    const write=s=>{turn.firstText??=elapsed();turn.answer=s;typeset(reply,s);end();};
     const history=context.turns.slice(context.historyStart||0);
     const currentLesson=lesson,from=screen;
     const check=()=>{
@@ -474,7 +484,7 @@ export function mount(session) {
       if(currentLesson!==lessonKey() || from!==screenId())throw Error('Доска или урок изменились. Запросите новый предпросмотр.');
     };
     context.turns.push(turn);
-    lock(true,'Проверяю подключение…');editor.value='';showSettings(false);
+    lock(true,'Проверяю подключение…');if(!item)editor.value='';showSettings(false);
     try {
       await session.verify();
       check();
@@ -535,7 +545,7 @@ export function mount(session) {
         write(turn.answer);
       }else{
         delete context.intent;
-        prepared=await plan(session,context,result.call,progress);
+        prepared=await plan(session,context,{...result.call,text},progress);
         check();
         write('Проверьте состав перед добавлением.');
       }
@@ -570,9 +580,21 @@ export function mount(session) {
         context.turns.push(turn);
         feed.replaceChildren(box.previousElementSibling,box);
       }
+      pane.addEventListener('placementchange',e=>{
+        const apply=actions.querySelector('.mai-primary');
+        if(apply)apply.disabled=e.target.hasAttribute('data-invalid');
+      });
+      const placement=()=>{
+        pane.querySelector('.mai-place')?.remove();
+        if(prepared.picker)description.before(prepared.picker(next=>{
+          if(busy || pending!==invalidate)throw Error('Закройте предыдущий предпросмотр.');
+          prepared=next;
+          description.textContent=turn.preview=prepared.summary;
+        }));
+      };
       const apply=async()=>{
         if (busy || pending!==invalidate) return;
-        pending=null;actions.remove();visibility.remove();
+        pending=null;actions.remove();visibility.remove();pane.querySelector('.mai-place')?.remove();
         turn.wait=elapsed()-turn.ready;
         lock(true,'Сохраняю…');
         try {
@@ -603,14 +625,15 @@ export function mount(session) {
         description.textContent=author.summary;
         review();
       };
-      const confirm=async()=>{
+      const confirm=async(skip=false)=>{
         if(busy || pending!==invalidate)return;
         if(prepared.prepare){
           lock(true,'Проверяю карточки…');
           try{
-            const next=await prepared.prepare();
+            const next=await prepared.prepare(skip);
             if(!next){lock(false,'Сверьте отмеченные условия и ключи.');return;}
             prepared=next;
+            placement();
             description.textContent=turn.preview=prepared.summary;
             lock(false);
           }catch(e){author.edit();lock(false,e.message);return;}
@@ -629,11 +652,16 @@ export function mount(session) {
           review();await record();lock(false,'Проверьте размещение.');end();
         }catch(e){dismiss();failure(box,turn,e);}
       };
+      const skip=button('Пропустить сверку',()=>confirm(true));
+      const showSkip=()=>{skip.hidden=!author?.warnings() || author!==prepared;};
+      author?.preview.addEventListener('reviewchange',showSkip);
       function review(){
         pending=invalidate;
+        placement();
+        showSkip();
         const label=prepared.activate?'Открыть «'+proposal.draft.board+'»':
           draft?(liveLesson()?'Показать ученику':'Добавить на доску'):'Применить';
-        actions.replaceChildren(button(label,prepared.activate?activate:confirm,'mai-primary mai-apply'),button('Отмена',cancel));
+        actions.replaceChildren(button(label,prepared.activate?activate:confirm,'mai-primary mai-apply'),skip,button('Отмена',cancel));
         if(draft)actions.append(button('Оставить в черновике',()=>toggle(false)));
       }
       if(!prepared.activate)enterDestination();
@@ -657,6 +685,7 @@ export function mount(session) {
     list.replaceChildren();
   }
   function switchChat(dialog){
+    queue.clear();
     if(!canArchive() || context.temporary)snapshot();
     dismiss();
     closeHistory();

@@ -1,4 +1,6 @@
 // Экран главной использует то же проверенное подключение, что и агент доски.
+import {messageQueue} from './queue.js';
+import {mathText,typeset} from './math.js';
 import {ask,numberedEdit} from './agent.js';
 import {mountWorkspace} from './home-workspace.js';
 
@@ -212,6 +214,23 @@ export function mountHome(owner,connect,cancelConnect,allowed,{detached=false}={
       changeStyle(event.target.value);
       savePreferences();
     });
+    const textSize=byId('aiTextSize');
+    const renderSize=()=>{
+      byId('aiScreen').style.setProperty('--home-chat-size',textSize.value+'px');
+      textSize.setAttribute('aria-valuetext',textSize.value+' пикс.');
+      byId('aiTextSizeValue').textContent=textSize.value+' px';
+    };
+    const loadSize=()=>{
+      textSize.value=window.MathhThemeProfile?.aiWindow()?.textSize??17;
+      renderSize();
+    };
+    textSize.oninput=renderSize;
+    textSize.onchange=async()=>{
+      try{await window.MathhThemeProfile.writeAIWindow(service?.user||window.MathhThemeProfile.info().ownerId,{textSize:textSize.valueAsNumber});}
+      catch(e){loadSize();byId('aiTextSizeValue').textContent=e.message;}
+    };
+    window.addEventListener('mathh:theme-profile',loadSize,{signal});
+    loadSize();
     const size = byId('aiHeadingSize');
     if (headingSize !== undefined) size.value = headingSize;
     function previewHeadingSize() {
@@ -338,11 +357,12 @@ export function mountHome(owner,connect,cancelConnect,allowed,{detached=false}={
     const printing=activeJob();
     log.setAttribute('aria-busy',String(!!printing || workspace.blocked()));
     workspace.setStreaming(!!printing);
-    send.disabled = !printing && (!service || !input.value.trim() || workspace.blocked());
+    const stop=!!printing && !input.value.trim();
+    send.disabled = !stop && (!service || !input.value.trim() || workspace.blocked() && !selected);
     detach.hidden = !service?.openElsewhere;
     detach.disabled = !!printing || workspace.blocked();
-    send.classList.toggle('is-writing', !!printing);
-    send.setAttribute('aria-label', printing ? 'Остановить ответ' : 'Отправить запрос');
+    send.classList.toggle('is-writing',stop);
+    send.setAttribute('aria-label', stop ? 'Остановить ответ' : printing || workspace.blocked() ? 'В очередь' : 'Отправить запрос');
   }
   function fitInput() {
     input.style.removeProperty('height');
@@ -372,7 +392,7 @@ export function mountHome(owner,connect,cancelConnect,allowed,{detached=false}={
   input.addEventListener('keydown', event => {
     if (event.key !== 'Enter' || event.shiftKey || event.isComposing) return;
     event.preventDefault();
-    if (!activeJob() && !send.disabled) form.requestSubmit();
+    if (!send.disabled) form.requestSubmit();
   });
 
   // При появлении экранной клавиатуры опираемся на видимую высоту окна.
@@ -397,8 +417,20 @@ export function mountHome(owner,connect,cancelConnect,allowed,{detached=false}={
   let chats = [];
   let selected = null;
   let expanded = true;
+  // У каждого диалога свои сообщения и подтверждения. Мост Mac последовательно обслуживает готовые запросы.
+  const queue=messageQueue(input,
+    entry=>entry.service===service && allowed() && !jobs.has(entry.thread) && !workspace.status(entry.thread),
+    ({thread,turn,file})=>{
+      thread.turns.push(turn);
+      thread.updated=Date.now();
+      thread.scroll=null;
+      saveChats();
+      typeAnswer(thread,turn,file);
+      if(thread===visibleChat() && follow)scrollToEnd();
+    },signal,entry=>entry.thread===visibleChat());
   const workspace = mountWorkspace(form,signal,item=>{
     if(item)showProgress(item);
+    queue.resume();
     saveChats();
     if(item && item!==visibleChat())return;
     syncSend();
@@ -610,6 +642,7 @@ export function mountHome(owner,connect,cancelConnect,allowed,{detached=false}={
     const wasFollowing = follow;
     const startScroll = lastScroll;
     chat.classList.toggle('in-chat', open);
+    queue.paint();
     setHistory(open && wide.matches && expanded);
     chat.setAttribute('aria-labelledby', open ? 'dialogTitle' : 'aiHeading');
     input.placeholder = open ? 'Напишите сообщение…' : initialHint;
@@ -659,7 +692,7 @@ export function mountHome(owner,connect,cancelConnect,allowed,{detached=false}={
   // Ответ модели — текст. Размечаем только формулы и выделения, без вставки HTML.
   function renderText(answer,text) {
     answer.replaceChildren();
-    for (const block of text.split(/(\$\$[\s\S]+?\$\$|\\\[[\s\S]+?\\\])/g)) {
+    for (const block of mathText(text).split(/(\$\$[\s\S]+?\$\$|\\\[[\s\S]+?\\\])/g)) {
       if (!block.trim()) continue;
       const display = block.startsWith('$$') || block.startsWith('\\[');
       const line = document.createElement('p');
@@ -699,10 +732,10 @@ export function mountHome(owner,connect,cancelConnect,allowed,{detached=false}={
   function questionLine(turn) {
     const message = document.createElement('p');
     message.className = 'question';
-    message.textContent = turn.question;
+    typeset(message,turn.question);
     return message;
   }
-  function renderTurn(turn) {
+  function renderTurn(turn,item=null) {
     const reply = byId('chatReply').content.firstElementChild.cloneNode(true);
     reply.querySelector('b').textContent = turn.model;
     reply.querySelector('.author span').textContent = turn.effort ? '· '+effortLabels[turn.effort] : '';
@@ -711,7 +744,8 @@ export function mountHome(owner,connect,cancelConnect,allowed,{detached=false}={
     workspace.renderOutcome(turn,reply.querySelector('.home-agent-result'));
     if (turn.stopped) statusLine(answer,'Ответ остановлен');
     if (turn.error) statusLine(answer,turn.error);
-    log.append(questionLine(turn),reply);
+    if(!item || item===visibleChat())log.append(questionLine(turn),reply);
+    else views.set(item,{...views.get(item),reply});
     return answer;
   }
   function endAnswer(job,stopped,error='') {
@@ -731,6 +765,7 @@ export function mountHome(owner,connect,cancelConnect,allowed,{detached=false}={
       }
     }
     showProgress(item);
+    queue.resume();
     saveChats();
     if(item!==visibleChat())return;
     syncSend();
@@ -738,7 +773,7 @@ export function mountHome(owner,connect,cancelConnect,allowed,{detached=false}={
     refreshProfile();
   }
   async function typeAnswer(item,turn,file) {
-    const answer = renderTurn(turn);
+    const answer = renderTurn(turn,item);
     const pending = document.createElement('p');
     pending.className = 'typing';
     answer.append(pending);
@@ -788,7 +823,7 @@ export function mountHome(owner,connect,cancelConnect,allowed,{detached=false}={
       const result = edit || await ask(session,request.context||{},history,text,turn.agent,value => {
         guard();
         turn.answer = value;
-        pending.textContent = value;
+        typeset(pending,value);
         if (item===visibleChat() && follow) scrollToEnd();
       },request.active,null,request.workspace);
       guard();
@@ -805,14 +840,23 @@ export function mountHome(owner,connect,cancelConnect,allowed,{detached=false}={
   }
 
   send.addEventListener('click', event => {
-    if (!activeJob()) return;
+    if (!activeJob() || input.value.trim()) return;
     event.preventDefault();
     endAnswer(activeJob(),true);
   });
   form.addEventListener('submit', event => {
     event.preventDefault();
     const question = input.value.trim();
-    if (!question || activeJob() || workspace.blocked() || !service || !allowed()) return;
+    if (!question || !service || !allowed()) return;
+    const file = fileInput.files[0];
+    const turn = {question:(file ? file.name+'\n' : '')+question,file:!!file,
+      id:model.value,model:label(model),effort:effort.value,agent:workspace.active(),answer:''};
+    if(activeJob() || workspace.blocked() || queue.length){
+      if(!visibleChat())return;
+      queue.push({turn,file,text:turn.question,thread:selected,service});
+      clearAttachment();input.value='';syncSend();fitInput();input.focus();
+      return;
+    }
     const first = !chat.classList.contains('in-chat');
     if (first) {
       log.replaceChildren();
@@ -822,16 +866,12 @@ export function mountHome(owner,connect,cancelConnect,allowed,{detached=false}={
       workspace.newThread(selected);
     }
     workspace.cancel();
-    const file = fileInput.files[0];
-    const turn = {question:(file ? file.name+'\n' : '')+question,file:!!file,
-      id:model.value,model:label(model),effort:effort.value,agent:workspace.active(),answer:''};
     selected.turns.push(turn);
     Object.assign(selected,{updated:Date.now(),draft:'',scroll:null});
     chats = [selected,...chats.filter(c => c !== selected)];
     drawList();
     list.scrollTop = 0;
-    clearAttachment();
-    input.value = '';
+    clearAttachment();input.value='';
     if (first) showThread(true);
     fitInput();
     saveChats();
@@ -846,6 +886,7 @@ export function mountHome(owner,connect,cancelConnect,allowed,{detached=false}={
     saveChats();
   }
   function stopAll() {
+    queue.clear();
     for(const job of jobs.values())endAnswer(job,true);
   }
   window.addEventListener('pagehide',()=>{keepChat();stopAll();}, {signal});
@@ -873,6 +914,7 @@ export function mountHome(owner,connect,cancelConnect,allowed,{detached=false}={
     }
     parkChat();
     selected = item;
+    queue.paint();
     workspace.setThread(item);
     clearAttachment();
     input.value = item.draft || '';

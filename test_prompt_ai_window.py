@@ -96,7 +96,8 @@ def exercise(browser):
     def send(text):
         p.fill('#mai-prompt',text)
         p.click('#mai-send')
-        expect(p.locator('#mai-prompt')).to_be_enabled()
+        # Поле теперь доступно во время ответа, историю сохраняем до разблокировки меню.
+        expect(p.locator('#mai-new')).to_be_enabled()
         expect(p.locator('.mai-chaterror')).to_have_count(0)
     def drag(x,y,dx,dy):
         p.mouse.move(x,y)

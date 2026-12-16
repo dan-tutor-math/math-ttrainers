@@ -111,8 +111,10 @@ export async function platformAction(args,env) {
   if(kind==='board_find' || kind==='deck_list'){
     const type=kind==='board_find'?'board':'deck';
     if(args.target && type==='board')return {message:'Выбрана доска.',target:await choose(type,args.target),section:'boards'};
+    const w=await workspace();
+    await Promise.all([w.refresh,w.schedule()]);
     return {...route(type==='board'?'boards':'decks'),message:lines(
-      (await workspace()).list().filter(r=>r.kind===type).map(r=>r.name+' · '+r.label),'В списке пока пусто.')};
+      w.list().filter(r=>r.kind===type).map(r=>r.name+' · '+r.label),'В списке пока пусто.')};
   }
   if(kind==='task_find' || kind==='task_pick'){
     const w=await workspace();

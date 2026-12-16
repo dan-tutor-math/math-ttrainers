@@ -94,10 +94,12 @@ def run(browser, url):
       });
     }""", {"boards": BOARDS, "session": session(TEACHER)})
     page.clock.install(time="2026-12-01T08:59:54+03:00")
-    page.clock.pause_at("2026-12-01T08:59:59+03:00")
+    page.clock.pause_at("2026-12-01T08:59:57+03:00")
     page.goto(url + "/boards.html")
     card = lambda b: page.locator('#blGrid [data-board="' + b + '"]')
     ordered = lambda: page.locator("#blGrid .bl-card").evaluate_all("(cards) => cards.map(c => c.dataset.board || c.dataset.folder)")
+    # Первый показ ждёт тему аккаунта до 1,5 с. Виртуальные часы иначе стоят.
+    page.clock.run_for(2000)
     expect(card("anna")).to_be_visible()
     expect(page.locator("#blSortLabel")).to_have_text("По расписанию")
     assert ordered()[:4] == ["anna", "boris", "shared", "class"], ordered()
@@ -138,7 +140,7 @@ def run(browser, url):
     choose("az")
     page.clock.run_for(2000)  # обычная отложенная запись выбора в IndexedDB
     page.reload()
-    page.clock.run_for(50)
+    page.clock.run_for(1600)
     expect(page.locator("#blSortLabel")).to_have_text("По названию (А—Я)")
     expect(card("boris")).to_have_attribute("data-lesson", "now")
     page.locator('#blGrid [data-folder="class"]').click()

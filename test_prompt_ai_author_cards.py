@@ -70,7 +70,7 @@ def exercise(browser):
         def send(text):
             p.fill('#mai-prompt',text)
             p.click('#mai-send')
-            expect(p.locator('#mai-prompt')).to_be_enabled(timeout=40000)
+            expect(p.locator('#mai-mode')).to_be_enabled(timeout=40000)
             expect(p.locator('.mai-chaterror')).to_have_count(0)
         def fields():
             return p.locator('.mai-author-cards fieldset')
@@ -99,6 +99,7 @@ def exercise(browser):
         expect(p.locator('.mai-confirm')).to_have_count(0)
         count(5)
         active.get_by_role('textbox',name='Правильный ответ').fill('6')
+        fields().last.locator('summary').click()
         fields().last.get_by_role('textbox',name='Условие').fill(FIXED)
         fields().last.get_by_role('textbox',name='Правильный ответ').fill('24')
         approve()
@@ -139,6 +140,7 @@ def exercise(browser):
         send('Добавь обычным текстом на доску:\n'+CHAT[0][0])
         formats.last.click()
         p.locator('#mathh-select-options').get_by_role('option',name='Интерактивная карточка',exact=True).click()
+        fields().last.locator('summary').click()
         expect(fields().last.get_by_role('textbox',name='Правильный ответ')).to_be_visible()
         approve()
         count(10)

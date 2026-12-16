@@ -2018,12 +2018,12 @@ function currentBoardsAndFolders(){
   return { folders: [], boards: live.filter(b => b.folderId === curFolderId) };
 }
 
-function sortBoards(list){
+function sortBoards(list, mode = sortMode){
   const arr = list.slice();
-  if (sortMode === 'my') return arr;   // как расставил пользователь — не трогаем
+  if (mode === 'my') return arr;   // как расставил пользователь — не трогаем
   // «по дате работы» — когда доску последний раз открывали или правили;
   // для повседневной работы это куда полезнее даты создания
-  if (sortMode === 'schedule') {
+  if (mode === 'schedule') {
     arr.sort((a, b) => {
       const x = boardLesson(a), y = boardLesson(b);
       if (x && y) return x.rank - y.rank || x.start - y.start;
@@ -2031,9 +2031,9 @@ function sortBoards(list){
       return (b.createdAt || 0) - (a.createdAt || 0);
     });
   }
-  else if (sortMode === 'work') arr.sort((a,b) => workedAt(b) - workedAt(a));
-  else if (sortMode === 'new') arr.sort((a,b) => (b.createdAt||0) - (a.createdAt||0));
-  else if (sortMode === 'old') arr.sort((a,b) => (a.createdAt||0) - (b.createdAt||0));
+  else if (mode === 'work') arr.sort((a,b) => workedAt(b) - workedAt(a));
+  else if (mode === 'new') arr.sort((a,b) => (b.createdAt||0) - (a.createdAt||0));
+  else if (mode === 'old') arr.sort((a,b) => (a.createdAt||0) - (b.createdAt||0));
   else arr.sort((a,b) => a.name.localeCompare(b.name, 'ru'));
   return arr;
 }
@@ -9236,7 +9236,7 @@ async function insertBoardVariant(p){
     img.src = it.img;
     await img.decode();
     const o = {id:uid(),type:'image',src:it.img,natW:img.naturalWidth,natH:img.naturalHeight,
-      locked:paper,addedAt:Date.now(),variantBatch:p.batch};
+      locked:true,addedAt:Date.now(),variantBatch:p.batch};
     o.variantNumber = Number.isInteger(item.number) && item.number>0 ? item.number : decoded.length+1;
     if (!paper){
       o.css = it.shot.css;
@@ -10739,6 +10739,11 @@ function commitTaskState(obj, st){
 function taskCheck(id){
   const obj = taskObjById(id);
   if (!obj?.task) return;
+  // У ручной карточки нет эталона. Без локального редактора (например, у
+  // ученика) не сравниваем введённый ответ с пустой строкой и не ставим ошибку.
+  if (obj.task.hot?.checkText === 'На проверку' && obj.task.fields?.length === 1 &&
+      obj.task.fields[0].type === 'term' && !obj.task.fields[0].value)
+    return taskFlash(id, 'Ответ проверяет преподаватель');
   if (window.__boardViewer) { window.BoardSessionAnswers?.submit(obj); return; }
   if (!taskMayAnswer()) return;
   const t = obj.task, prev = t.st || null;
@@ -13865,6 +13870,8 @@ function pasteClipboard(clientPt){
     // и не часть стопки заданий (промпт №13 «раскладка заданий»): иначе копия
     // заняла бы чужое место в раскладке столбиков
     delete obj.stack;
+    // Копия — новое задание. При переносе через «Вырезать» сохраняем выбор учителя.
+    if (!clipboardCut && (obj.task || obj.gen || obj.tkey || obj.variantBatch)) obj.locked = true;
     if (freshCopy && (obj.task || obj.gen || obj.tkey)){
       if (obj.task) delete obj.task.st;
       if (obj.sol) obj.sol.open = false;

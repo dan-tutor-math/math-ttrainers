@@ -1,3 +1,4 @@
+import {typeset} from './math.js';
 import {normalize,compose,title} from './equations.js';
 import {resolveBoard,screenBoardId,openTarget,lessonKey,plan} from './board.js';
 
@@ -67,7 +68,7 @@ export async function worksheet(session,context,args,previous,text,progress,sele
   const place=async()=>{
     session.guard();
     ensure(lesson===lessonKey() && screenBoardId()===target.id,'Откройте выбранную доску.');
-    return plan(session,destination,{name:'worksheet',args},progress,draft);
+    return plan(session,destination,{name:'worksheet',args,text},progress,draft);
   };
   if(from===target.id)return {draft,destination,prepared:await place()};
   return {draft,destination,prepared:{
@@ -98,7 +99,7 @@ export function preview(draft){
 
     for(const row of draft.groups[i]){
       const label='№'+(++n);
-      const line=node('p',label+'   '+row.prompt);
+      const line=typeset(node('p'),label+'   $'+row.prompt+'$');
       if(row.fipi)line.append(node('span','ФИПИ · '+row.fipi,'mai-note'));
       part.append(line);
       keys.append(node('p',label+'   x = '+String(row.answer).replace('-', '−').replace('.',',')));

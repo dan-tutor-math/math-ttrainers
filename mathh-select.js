@@ -30,8 +30,9 @@
     return editable(field) ? document.getElementById(field.dataset.mathhList) : field;
   }
   function eligible(target) {
-    if (!(target instanceof Element) || target.matches(':disabled')) return false;
-    if (target instanceof HTMLSelectElement) return !target.multiple && target.size <= 1;
+    // Предпросмотр переносит поля из iframe доски. Их конструкторы принадлежат другому окну.
+    if (target?.nodeType !== Node.ELEMENT_NODE || target.matches(':disabled')) return false;
+    if (target.matches('select')) return !target.multiple && target.size <= 1;
     return target.matches(editableSelector) && !target.readOnly && optionsOf(target) instanceof HTMLDataListElement;
   }
   function close() {

@@ -473,20 +473,14 @@ body:has(#menuAI) .ex-head {margin-inline-end:52px}
   #mai-chat #mai-pref-chatStyle {grid-auto-flow:row;grid-template-columns:repeat(2,minmax(0,1fr))}
 }
 
-#mai-chat .mai-author-cards {display:grid;gap:10px;margin-block:8px}
-#mai-chat .mai-author-cards fieldset {
-  display:grid;gap:8px;margin:0;padding:9px 10px 11px;min-width:0;
-  border:1px solid var(--mai-line);border-radius:11px;
+/* Единственное стекло под заданиями — сама панель чата. */
+#mai-chat :is(.mai-assistant,.mai-preview):has(.mai-author-cards,.mai-worksheet){
+  padding:0;background:transparent;border:0;border-radius:0;overflow:visible
 }
-#mai-chat .mai-author-cards legend {padding:0 4px;font-weight:650}
-#mai-chat .mai-author-cards label {display:grid;gap:4px;font-size:var(--mai-caption)}
-#mai-chat .mai-author-cards textarea {
-  width:100%;min-height:60px;padding:8px 10px;resize:vertical;
-  background:var(--mai-field);border:1px solid var(--mai-line);
-}
-#mai-chat .mai-author-cards label:has(input[type=checkbox]) {display:flex;align-items:center}
+#mai-chat .mai-assistant:has(.mai-author-cards,.mai-worksheet){margin-inline:-6px}
 
 .mathh-ai-detach {
+  position:fixed;inset:0;margin:auto;text-align:start;
   box-sizing:border-box;width:min(460px,calc(100% - 24px));max-height:calc(100dvh - 24px);
   padding:20px;border:1px solid var(--glass-border,var(--border));border-radius:20px;
   background:var(--cab-window,var(--card));color:var(--pencil);box-shadow:var(--shadow);
@@ -495,6 +489,9 @@ body:has(#menuAI) .ex-head {margin-inline-end:52px}
 .mathh-ai-detach::backdrop {background:rgb(0 0 0/.32)}
 .mathh-ai-detach h2 {margin:0 0 14px;font:650 20px/1.25 var(--font-ui)}
 .mathh-ai-detach-actions, .mathh-ai-detach div:has(> button) {display:flex;flex-wrap:wrap;gap:8px}
+.mathh-ai-detach .mathh-ai-detach-actions{display:grid;grid-template-columns:repeat(auto-fit,minmax(122px,1fr))}
+.mathh-ai-detach > button{display:block;margin:16px 0 0 auto}
+.mathh-ai-detach > p:not(:empty){margin-block:12px}
 .mathh-ai-detach button {
   min-height:40px;padding:7px 12px;border:1px solid color-mix(in srgb,currentColor 22%,transparent);
   border-radius:12px;background:var(--hover-1,var(--bg));color:inherit;font:inherit;cursor:pointer;
@@ -503,3 +500,104 @@ body:has(#menuAI) .ex-head {margin-inline-end:52px}
 .mathh-ai-detach .mathh-ai-qr {display:block;width:fit-content;margin:14px auto 0;background:#fff;border-radius:12px}
 .mathh-ai-qr svg {display:block;width:min(192px,58vw);height:auto}
 .mathh-ai-detach [hidden] {display:none!important}
+
+:is(#mai-chat,#aiScreen) :is(.mai-author-cards,.mai-place){
+  --review-color:var(--mai-accent,var(--mathh-accent-text,var(--ink)));
+  --review-line:color-mix(in srgb,currentColor 16%,transparent);
+  min-width:0;white-space:normal;overflow-wrap:anywhere;
+}
+:is(#mai-chat,#aiScreen) .mai-author-cards{
+  container:cards / inline-size;font:inherit;line-height:1.45;
+  --edit-fill:color-mix(in srgb,currentColor 7%,transparent)
+}
+:is(#mai-chat,#aiScreen) .mai-author-cards fieldset{
+  display:block;min-inline-size:0;margin:0;padding:0;border:0
+}
+:is(#mai-chat,#aiScreen) .mai-author-cards fieldset summary{
+  display:grid;grid-template-columns:2.6ch minmax(0,1fr) fit-content(32%) .7em;
+  gap:.55em;align-items:baseline;list-style:none;padding:.46em .25em;
+  border-radius:8px;cursor:pointer
+}
+:is(#mai-chat,#aiScreen) .mai-author-cards fieldset summary::-webkit-details-marker{display:none}
+:is(#mai-chat,#aiScreen) .mai-author-cards fieldset summary b{
+  white-space:nowrap;text-align:right;font-size:.88em;font-weight:550;font-variant-numeric:tabular-nums;opacity:.72
+}
+:is(#mai-chat,#aiScreen) .mai-author-cards fieldset summary > span:first-of-type{
+  min-width:0;overflow-x:auto;scrollbar-width:thin
+}
+:is(#mai-chat,#aiScreen) .mai-author-cards fieldset summary::after{
+  content:'';grid-column:4;grid-row:1;align-self:center;justify-self:center;opacity:.64;
+  width:.36em;height:.36em;border:solid currentColor;border-width:0 1.5px 1.5px 0;transform:rotate(45deg)
+}
+:is(#mai-chat,#aiScreen) .mai-author-cards fieldset details[open] summary::after{transform:rotate(225deg)}
+:is(#mai-chat,#aiScreen) .mai-author-cards .mai-key{
+  min-width:0;font-size:.87em;opacity:.85;white-space:normal;overflow-x:auto;scrollbar-width:thin
+}
+/* Если строка короткая, переносим выражение целиком вместе со знаком равенства. */
+:is(#mai-chat,#aiScreen) .mai-author-cards summary .mai-formula{display:inline-block;max-width:100%}
+:is(#mai-chat,#aiScreen) .mai-author-cards .katex-display{margin:0}
+:is(#mai-chat,#aiScreen) .mai-author-cards label{
+  display:flex;align-items:center;gap:.45em;flex-wrap:wrap;font-size:.88em;margin:0 0 .45em
+}
+:is(#mai-chat,#aiScreen) .mai-author-cards fieldset label{margin-inline:calc(2.6ch + .9em) .25em}
+:is(#mai-chat,#aiScreen) .mai-author-cards :is(select,textarea,input:not([type=checkbox])){
+  box-sizing:border-box;width:auto;max-width:100%;min-width:0;min-height:2.1em;padding:.35em .6em;
+  font:inherit;line-height:1.4;color:inherit;text-shadow:inherit;caret-color:currentColor;
+  background-color:var(--edit-fill);border:0;border-radius:7px
+}
+:is(#mai-chat,#aiScreen) .mai-author-cards>label select{
+  --ms-caret:currentColor;cursor:pointer;background-color:transparent;font-weight:550;text-overflow:ellipsis
+}
+:is(#mai-chat,#aiScreen) .mai-author-cards fieldset textarea{
+  height:auto;flex:1 1 16em;min-height:2.3em;max-height:12em;resize:vertical;field-sizing:content
+}
+:is(#mai-chat,#aiScreen) .mai-author-cards fieldset input:not([type=checkbox]){
+  width:9ch;min-width:min(100%,7ch);max-width:min(100%,24ch);field-sizing:content
+}
+@supports(field-sizing:content){
+  :is(#mai-chat,#aiScreen) .mai-author-cards fieldset input:not([type=checkbox]){width:auto}
+}
+:is(#mai-chat,#aiScreen) .mai-author-cards :focus-visible{outline:2px solid var(--review-color);outline-offset:-1px}
+@media(hover:hover){
+  :is(#mai-chat,#aiScreen) .mai-author-cards :is(fieldset summary,select):hover{background-color:var(--edit-fill)}
+}
+@container cards (max-width:420px){
+  :is(#mai-chat,#aiScreen) .mai-author-cards fieldset summary{
+    grid-template-columns:2.6ch minmax(0,1fr) .7em;gap:.1em .38em;padding-inline:0
+  }
+  :is(#mai-chat,#aiScreen) .mai-author-cards fieldset summary::after{grid-column:3}
+  :is(#mai-chat,#aiScreen) .mai-author-cards .mai-key{grid-column:2}
+}
+:is(#mai-chat,#aiScreen) .mai-author-cards .mai-note{
+  margin:0 .25em .6em calc(2.6ch + .9em);font-size:.88em;color:var(--review-color);font-weight:600;opacity:1
+}
+:is(#mai-chat,#aiScreen) .mai-author-cards .mai-review summary b,
+:is(#mai-chat,#aiScreen) .mai-author-cards .mai-review .mai-key{
+  color:var(--review-color);font-weight:700;opacity:1
+}
+:is(#mai-chat,#aiScreen) .mai-author-cards .mai-review .mai-note::before{
+  content:'';display:inline-block;width:.48em;height:.48em;border-radius:50%;
+  margin:0 .48em .12em 0;background:var(--mai-accent,var(--mathh-accent-text,var(--ink)))
+}
+:is(#mai-chat,#aiScreen) .mai-author-cards .mai-report{font-size:.88em}
+:is(#mai-chat,#aiScreen) .mai-author-cards [hidden],#aiScreen .home-agent-buttons [hidden]{display:none!important}
+:is(#mai-chat,#aiScreen) :is(.mai-place,.mai-report) summary{cursor:pointer;padding:7px 0;font-weight:550;color:var(--review-color)}
+:is(#mai-chat,#aiScreen) .mai-place>div:first-of-type{display:flex;flex-wrap:wrap;gap:6px;margin-block:6px}
+:is(#mai-chat,#aiScreen) .mai-place>div:last-of-type{width:fit-content;max-width:100%;margin:12px auto;position:relative}
+.mai-place canvas{display:block;max-width:100%;height:auto;touch-action:none;cursor:crosshair;outline:1px solid var(--review-line)}
+.mai-place i{position:absolute;box-sizing:border-box;border:2px solid var(--review-color);background:color-mix(in srgb,var(--review-color) 19%,transparent);pointer-events:none}
+.mai-place p{font-size:.87em}
+.mai-place p[role=status]{color:var(--review-color);font-weight:600}
+:is(#mai-chat,#aiScreen) .katex-display{overflow-x:auto;overflow-y:hidden;max-width:100%;padding-block:.25em}
+:is(#mai-chat,#aiScreen) .mai-queue{max-height:88px;overflow:auto;min-width:0;font:500 14px/1.35 var(--font-ui);text-align:left}
+:is(#mai-chat,#aiScreen) .mai-queue>div{display:flex;align-items:center;gap:6px}
+:is(#mai-chat,#aiScreen) .mai-queue span{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:1}
+:is(#mai-chat,#aiScreen) .mai-queue button{background:transparent;color:inherit;border:0;cursor:pointer;font-size:19px;width:32px;min-height:32px;padding:0}
+:is(#mai-chat,#aiScreen) .mai-report .mai-explanation{color:inherit;margin:4px 0 12px}
+:is(.mathh-ai-detach,.home-target-dialog){
+  -webkit-backdrop-filter:blur(var(--mai-blur,22px)) saturate(135%);
+  backdrop-filter:blur(var(--mai-blur,22px)) saturate(135%);
+}
+@media(prefers-reduced-transparency:reduce){
+  :is(.mathh-ai-detach,.home-target-dialog){background:var(--bg);backdrop-filter:none;-webkit-backdrop-filter:none}
+}

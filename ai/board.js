@@ -199,8 +199,8 @@
     const o=taskImageFromShot(item,size);
     if(item.source)o.variantSource=item.source;
     o.w=o.css.w;o.h=o.css.h;
-    // У пакета остаётся прежняя возможность выделить и заменить одну задачу
-    // по подтверждению. Если учитель её закрепил, замена по-прежнему запрещена.
+    // Закрепление задаёт place при добавлении. Замена уже откреплённой карточки
+    // сохраняет её состояние, чтобы преподаватель мог отменить замену.
     delete o.locked;
     o.variantBlock='mc-bank-'+M.id();o.addedAt=Date.now();
     return o;
@@ -372,7 +372,10 @@
     access(true);if(!active())fail('Откройте доску.');
     if(M.background && opts.sheet==null && opts.position!=='right')opts.sheet=M.board.freeSheet();
     const positions=locate(objects,opts.position==='right',opts.sheet);
-    objects.forEach((o,i)=>{o.points=[positions[i]];});
+    objects.forEach((o,i)=>{
+      o.points=[positions[i]];
+      if(o.task || o.tkey || o.gen)o.locked=true;
+    });
     commitObjects(objects);
     flushPendingSave();undoCloseOpen();boardsRedraw();
     if (!objects.every(o=>active().objects.includes(o))) fail('Проверьте объекты на доске. Повторять запись небезопасно.');

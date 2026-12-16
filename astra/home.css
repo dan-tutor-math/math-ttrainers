@@ -2,15 +2,15 @@
 #aiStart h1{--heading-base:clamp(32px,4vw,54px);font:550 var(--heading-base)/1.08 var(--font-ui);font-size:calc(var(--heading-base) * var(--heading-scale,.88));overflow-wrap:anywhere;letter-spacing:-.055em;margin:0 0 25px;color:var(--pencil);text-wrap:balance}
 [data-home-landscape] #aiStart h1{color:var(--home-brand-color);text-shadow:var(--home-brand-shadow)}
 #chatStyle .home-heading-size{margin-top:12px}
-#chatStyle #aiHeadingSize{
+#chatStyle :is(#aiHeadingSize,#aiTextSize){
   display:block;width:100%;height:28px;margin:0;
   accent-color:var(--choice-ink,var(--mathh-accent-text,var(--ink)));cursor:pointer;
 }
-#chatStyle #aiHeadingSize:focus-visible{outline:2px solid var(--mathh-accent-text,var(--ink));outline-offset:2px}
+#chatStyle :is(#aiHeadingSize,#aiTextSize):focus-visible{outline:2px solid var(--mathh-accent-text,var(--ink));outline-offset:2px}
 #aiStart .composer{margin:auto;box-sizing:border-box;display:flex;flex-direction:column;align-items:stretch;width:100%;padding:20px 20px 13px;border-radius:28px;gap:12px;color:var(--catalog-ink,var(--pencil));text-align:start}
 #aiStart textarea{resize:none;box-sizing:border-box;width:100%;height:54px;padding:0 3px;border:0;background:transparent;color:inherit;font:450 20px/1.35 var(--font-ui);outline:0;letter-spacing:-.025em}
 #aiStart textarea::placeholder{color:inherit;opacity:.72}
-#aiStart svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+#aiStart svg:not(.katex svg){width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
 #aiStart .send{display:grid;place-items:center;width:42px;height:42px;border-radius:50%;border:0;background:var(--catalog-selected,var(--ink));color:white;cursor:pointer}
 #aiStart .send:disabled{opacity:.64;cursor:default}
 #aiStart .examples{display:flex;justify-content:center;flex-wrap:wrap;gap:8px;margin-top:17px}
@@ -128,16 +128,23 @@ html[data-theme=dark] #aiSettings{--effort-ink:color-mix(in srgb,var(--ink) 50%,
 #aiSettings .effort-row{border-top:1px solid color-mix(in srgb,currentColor 16%,transparent);margin:5px 10px 0;padding:11px 2px 6px;gap:8px}
 #aiSettings .effort-row strong{font:500 15px var(--font-ui);margin-right:auto}
 /* Панель и вложенный список используют стекло поля. Пейзаж перекрывает текст под меню. */
-#aiSettings, #aiSettings .mathh-options{
+#aiSettings, #aiSettings .mathh-options, #aiStart :is(.mai-author-cards,.home-workspace) .mathh-options{
   background:var(--glass-strong);
   border:1px solid var(--glass-border);
   box-shadow:var(--shadow),inset 0 1px var(--glass-inset);
   -webkit-backdrop-filter:blur(24px) saturate(180%);
   backdrop-filter:blur(24px) saturate(180%);
   color:var(--catalog-ink,var(--pencil));
-  --ms-accent:var(--effort-ink);
+  --ms-accent:var(--effort-ink,var(--mathh-accent-text,var(--ink)));
   --ms-selection:color-mix(in srgb,currentColor 12%,transparent);
   --ms-hover:color-mix(in srgb,currentColor 7%,transparent);
+}
+html[data-home-landscape] #aiStart :is(.mai-author-cards,.home-workspace) .mathh-options{
+  -webkit-backdrop-filter:var(--landscape-blur);backdrop-filter:var(--landscape-blur)
+}
+html[data-home-landscape][data-home-colorless-glass][data-theme=light] #aiStart :is(.mai-author-cards,.home-workspace) .mathh-options{
+  color:var(--home-brand-color);--ms-accent:currentColor;text-shadow:var(--home-letter-shadow);
+  background:rgb(24 32 50 / calc(.65 - .35 * var(--home-glass-transparency,.47)))
 }
 html[data-home-landscape] #aiSettings,
 html[data-home-landscape] #aiSettings .mathh-options{
@@ -308,6 +315,10 @@ body.chat-tools-top .lg-side :is(:hover,:focus-visible) > .lg-tip{
   color:white;background:var(--catalog-selected);text-shadow:none
 }
 #dialogLog .reply{max-width:min(100%,78ch);margin-bottom:28px}
+/* Задания используют ширину окна, обычные ответы сохраняют длину строки. */
+#dialogLog .reply:has(.mai-author-cards,.mai-worksheet){
+  max-width:none;margin-inline:calc(clamp(10px,1.3vw,18px) - var(--chat-padding))
+}
 #dialogLog .reply:last-child{margin-bottom:0}
 #dialogLog .author{display:flex;align-items:center;gap:8px;font-size:14px;font-weight:650;margin-bottom:12px}
 #dialogLog .author span{font-size:13px;font-weight:450;opacity:.8}
@@ -443,25 +454,29 @@ body:has(#aiScreen.in-chat.keyboard) :is(.home-topbar,.lg-side,.lg-menu:not(.is-
 .home-agent-result:empty,.home-agent-error:empty {display:none}
 .home-agent-result {text-align:start;margin-top:8px;white-space:pre-wrap;overflow-wrap:anywhere}
 .home-agent-result a {display:inline-block;margin:4px 12px 4px 0;color:var(--mathh-accent-text,var(--ink))}
-.home-agent-preview {display:grid;gap:9px;padding:13px;border:1px solid var(--line,color-mix(in srgb,currentColor 20%,transparent));
-  border-radius:16px;background:var(--cab-window,var(--card));color:var(--pencil)}
+.home-agent-preview {display:grid;gap:9px;grid-template-columns:minmax(0,1fr)}
+#aiStart .home-workspace :is(button,select){
+  color:inherit;text-shadow:inherit;--ms-caret:currentColor;border-color:transparent;
+  background-color:color-mix(in srgb,currentColor 8%,transparent)
+}
+#aiStart .home-workspace :is(button,select):hover{background-color:color-mix(in srgb,currentColor 14%,transparent)}
+[data-home-landscape][data-home-colorless-glass][data-theme=light] #aiScreen :is(.mai-author-cards,.mai-place){
+  --review-color:color-mix(in srgb,var(--mathh-accent-text,var(--ink)) 23%,var(--home-brand-color))
+}
 .home-agent-preview p,.home-agent-result p {margin:0}
 .home-agent-buttons {display:flex;flex-wrap:wrap;gap:7px;align-items:center}
 .home-agent-buttons .primary {background:var(--lesson-action-bg,var(--ink));color:white;border-color:transparent}
 .home-agent-error {color:var(--danger,var(--pencil));font-size:14px}
-.home-agent-preview .mai-stack,.home-agent-preview .mai-author-cards {display:grid;gap:9px;min-width:0}
-.home-agent-preview fieldset {min-width:0;border:1px solid var(--line,color-mix(in srgb,currentColor 20%,transparent));border-radius:11px}
-.home-agent-preview label {display:grid;gap:4px;margin-block:5px}
-.home-agent-preview label:has(input[type=checkbox]) {display:flex;align-items:center}
-.home-agent-preview textarea,.home-agent-preview input:not([type=checkbox]) {box-sizing:border-box;width:100%;padding:8px;
-  color:inherit;background:var(--bg);border:1px solid var(--line,color-mix(in srgb,currentColor 20%,transparent));
-  border-radius:9px;font:inherit}
+.home-agent-preview .mai-stack {display:grid;gap:9px;min-width:0}
 .home-target-dialog {
+  position:fixed;inset:0;margin:auto;max-height:calc(100dvh - 28px);overflow:auto;
+  font:500 15px/1.45 var(--font-ui);text-align:start;
   box-sizing:border-box;width:min(460px,calc(100% - 32px));padding:20px;border-radius:20px;
   border:1px solid var(--line,color-mix(in srgb,currentColor 20%,transparent));background:var(--cab-window,var(--card));color:var(--pencil)
 }
 .home-target-dialog::backdrop {background:#15192866}
 .home-target-dialog h2 {margin:0 0 14px;font:600 19px/1.2 var(--font-ui)}
+.home-target-dialog .home-agent-buttons {justify-content:flex-end;margin-top:16px}
 .home-target-dialog select {display:block;width:100%;margin-bottom:13px}
 .home-workspace-frame {position:fixed;inset:0 auto auto 0;width:min(1320px,100%);height:min(780px,100%);border:0;opacity:0;z-index:-1;pointer-events:none}
 .home-workspace-editor {position:fixed;inset:10px 10px auto auto;z-index:2110}
@@ -477,3 +492,12 @@ body:has(#aiScreen.in-chat.keyboard) :is(.home-topbar,.lg-side,.lg-menu:not(.is-
 #aiStart #homeDetach {width:40px;flex:none;padding:0;font:650 19px var(--font-ui)}
 body[data-ai-detached] #chooseSubjects {display:none}
 body[data-ai-detached] #aiScreen.in-chat #homeConnect:not([hidden]) {display:block;margin-block:6px 0}
+#aiScreen #aiThread #dialogLog,#aiScreen #aiStart #question{font-size:var(--home-chat-size,17px)}
+#aiScreen #aiStart #question{min-height:1.45em}
+#aiThread .home-agent-buttons button,#aiThread .mai-place button{
+  border:1px solid var(--chat-line);background:var(--chat-hover);border-radius:11px
+}
+#aiThread .home-agent-buttons button.primary{
+  background:var(--lesson-action-bg,var(--ink));color:white;border-color:transparent
+}
+#aiThread .home-agent-buttons button.primary:hover{filter:brightness(1.08)}

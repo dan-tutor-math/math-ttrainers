@@ -9,6 +9,7 @@ from playwright.sync_api import expect, sync_playwright
 from test_prompt_b1_student_memory import new_context
 from test_prompt_cabinet_exam_grid import QuietHandler, cell, open_student
 from test_prompt84_deck_slides import BOOT_JS
+from test_prompt_field_settings import open_trainer_settings
 
 
 def menu(page):
@@ -17,8 +18,7 @@ def menu(page):
 
 def check_settings(page, base, touch=False):
     page.goto(base + '/oge7.html')
-    gear = page.get_by_role('button', name='Настройки', exact=True)
-    gear.click()
+    open_trainer_settings(page)
     field = page.get_by_label('Фон страницы', exact=True)
     field.tap() if touch else field.click()
     popup = menu(page)

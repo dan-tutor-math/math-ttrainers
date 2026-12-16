@@ -1,5 +1,6 @@
 // Разрешён только видимый учебный материал. Не копируем экран, адрес,
 // заполненные поля, карточки учеников, журнал или текст общего холста.
+import {currentSheet} from './placement.js';
 const file=location.pathname.split('/').pop() || 'index.html';
 export const boards=file==='boards.html';
 const labels={
@@ -24,7 +25,7 @@ export function pageInfo(withTask=false){
     if(!b)return {page:'Список досок'};
     const deck=boardIsDeck(b);
     const personal=!guestBoardSession && !guidedView && (!b.cloudBoardId || b.cloudRole==='owner') && getBoardAccess()==='full';
-    return {page:deck?'Презентация':'Доска',...(personal?{name:b.name.slice(0,120)}:{})};
+    return {page:deck?'Презентация':'Доска',...(personal?{name:b.name.slice(0,120),sheet:!deck && viewReady?currentSheet():undefined}:{})};
   }
   const route=location.hash.match(/^#\/([a-z-]+)/)?.[1];
   if(file==='cabinet.html')return {page:'Кабинет',section:sections[route]};

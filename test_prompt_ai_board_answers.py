@@ -34,6 +34,7 @@ def exercise(browser):
       await client.board.add([bank,author,bank,author],{sheet:1});
       window.cardsInTest=B.objects.map(o=>o.id);
       if(B.objects.length!==4)throw Error('Не добавлены учебные карточки.');
+      if(!B.objects.every(o=>o.locked))throw Error('Карточки из банка и авторские задания должны быть закреплены.');
       window.choose=i=>setSelectionIds([cardsInTest[i]]);
       window.state=i=>{
         const o=taskObjById(cardsInTest[i]);

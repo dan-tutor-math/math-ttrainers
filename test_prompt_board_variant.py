@@ -71,7 +71,7 @@ def run():
         panel.click("#wbCards")
         panel.wait_for_function("document.querySelector('#wbStatus')?.textContent.includes('Заданий: 9')",timeout=120000)
         ids = a.evaluate("B.objects.filter(o=>o.variantBatch).map(o=>o.id)")
-        assert len(ids)==9 and a.evaluate("B.objects.every(o=>o.task.hot.check && !o.locked)")
+        assert len(ids)==9 and a.evaluate("B.objects.every(o=>o.task.hot.check && o.locked)")
         assert b.evaluate("B.objects.length") == 0
         stored = panel.evaluate("__works.E.blocks.map(b=>b.card)")
         assert len(stored)==9 and len(set(stored))==9
@@ -115,6 +115,7 @@ def run():
         a.evaluate("openBoard('Вариант А')")
         a.wait_for_function("window.getCurrentBoard()?.objects?.length===11")
         assert a.evaluate("id=>B.objects.find(o=>o.id===id)?.task.st.res",ids[0])=="ok"
+        assert a.evaluate("B.objects.every(o=>o.locked)")
         before=a.evaluate("B.objects.length")
         assert a.evaluate("""async()=>{const o=B.objects[0], packet={variant:'cards',boardId:B.id,
           batch:o.variantBatch,items:[{img:o.src,css:o.css,task:o.task}]};

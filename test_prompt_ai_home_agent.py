@@ -98,7 +98,7 @@ def exercise(browser):
         assert a != b
 
         send('Добавь карточку на доску Алгебра')
-        expect(result.get_by_role('textbox',name='Условие')).to_have_value(EXAMPLE)
+        expect(result.locator('.mai-author-cards fieldset summary')).to_contain_text(EXAMPLE)
         assert frame().evaluate('getCurrentBoard().name') == 'Алгебра'
         assert frame().evaluate('getCurrentBoard().objects.length') == 0
         result.get_by_role('button',name='Проверить карточки').click()

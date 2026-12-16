@@ -1,8 +1,8 @@
+import {activeSheet,currentSheet,nearby,placementPicker,requestedSheet} from './placement.js';
 const ensure=(test,text)=>{if (!test) throw Error(text);};
 const labelOf=p=>'('+p.col+', '+p.row+')';
 const at=(col,row)=>({col,row,x:(Math.floor(SHEET_COLS/2)+col)*sheetWpx(),y:(Math.floor(SHEET_ROWS/2)-row)*sheetHpx()});
-// Размещение проверяется по координатам всех объектов. Личный экран учителя
-// не используется для поиска места, измерения или вставки.
+// Камера задаёт только начальный лист. Поиск места и вставка её не перемещают.
 export function lessonKey() {
   const ts=window.TrainerSession;
   return JSON.stringify([ts?.getCode?.()||'',window.StudentMemory?.lessonRun?.()||'',
@@ -62,20 +62,21 @@ async function create(context,name,session) {
   requireBoard(context);
   return 'Создана личная доска «'+name+'». '+await saved(context,[]);
 }
-function layout(sections,context,mode) {
+function layout(sections,context,mode,anchor) {
+  const candidates=nearby(anchor,getCurrentBoard().pageOrder==='v');
   const width=sheetWpx(),height=sheetHpx(),objects=[],pages=[];
   const obstacles=getCurrentBoard().objects.map(objectBBox);
   const taken=(x,y,w,h)=>obstacles.some(b=>x<b.maxX && b.minX<x+w && y<b.maxY && b.minY<y+h);
-  let page, col=context.next||0;
+  let page, col=0;
   const pageFor=(title,existing)=>{
     let p=existing;
-    while (!p && col<100) {
-      const candidate=getCurrentBoard().pageOrder==='v'?at(0,-col):at(col,0);
-      col++;
+    while (!p && col<candidates.length) {
+      const {col:x,row:y}=candidates[col++];
+      const candidate=at(x,y);
       if(!taken(candidate.x,candidate.y,width,height))p=candidate;
     }
     ensure(p && p.x+width<=totalW() && p.y+height<=totalH(),
-      'Нет свободного листа среди первых 100. Доска не изменена.');
+      'Не найден свободный лист поблизости. Доска не изменена.');
     page={...p,title,width,height,items:[]}; pages.push(page);
     if (!existing) {
       const o={id:uid(),type:'text',fontSize:18,boxW:width-76,content:title,color:'--pencil'};
@@ -91,9 +92,55 @@ function layout(sections,context,mode) {
     obstacles.push({minX:page.x+x,minY:page.y+y,maxX:page.x+x+w,maxY:page.y+y+h});
     objects.push(o);
     if (item) {
+      // Закрепляем все форматы задания, включая обычный текст и формулы. Заголовок листа остаётся свободным.
+      o.locked=true;
       const {object,...meta}=item;
       page.items.push({...meta,id:o.id,w,h,x,y,interactive:!!o.task});
     }
+  }
+  // На начатом листе ищем свободное место между записями. Вручную
+  // выделенная область ограничивает весь набор, выход за неё требует нового выбора.
+  const start=at(anchor.col,anchor.row);
+  if(['author_cards','picked_cards','worksheet'].includes(mode) &&
+     (anchor.area || taken(start.x,start.y,width,height))){
+    const area=anchor.area||{x:24,y:24,w:width-48,h:height-48};
+    const right=area.x+area.w,bottom=area.y+area.h;
+    const free=(w,h)=>{
+      const boxes=obstacles.filter(b=>b.minX<start.x+right && b.minY<start.y+bottom &&
+        b.maxX>start.x+area.x && b.maxY>start.y+area.y);
+      const xs=[area.x,...new Set(boxes.map(b=>Math.ceil(b.maxX-start.x+16)))].sort((a,b)=>a-b);
+      boxes.sort((a,b)=>a.minY-b.minY);
+      for(const x of xs){
+        if(x+w>right)break;
+        let y=area.y;
+        for(const b of boxes){
+          if(b.minY>=start.y+y+h)break;
+          if(b.minX>=start.x+x+w || b.maxX<=start.x+x)continue;
+          if(b.maxY>start.y+y)y=Math.ceil(b.maxY-start.y+16);
+        }
+        if(y+h<=bottom)return {x,y};
+      }
+    };
+    col=1;
+    const rest=[];
+    for(const s of sections){
+      const items=[];
+      for(const it of s.items){
+        const o=it.object;
+        const scale=Math.min(1,(width-48)/o.w,(height-80)/o.h);
+        const pos=rest.length||items.length?null:free(o.w*scale,o.h*scale);
+        if(!pos){
+          ensure(!anchor.area,'Набор не помещается в выделенной области. Выберите область побольше или весь лист.');
+          items.push(it);
+          continue;
+        }
+        if(!page)pageFor(s.title,{...start,partial:true,area:anchor.area});
+        o.w*=scale;o.h*=scale;
+        put(o,pos.x,pos.y,it);
+      }
+      if(items.length)rest.push({...s,items});
+    }
+    sections=rest;
   }
   if (mode==='interactive_copy') {
     const img=getCurrentBoard().objects.find(o=>o.id===context.image.id);
@@ -171,6 +218,8 @@ export async function plan(session,context,call,progress,worksheet) {
       'Изменились доска, занятие или исходная карточка. Запросите новый предпросмотр.');
   };
   let sections,set,preview;
+  const start=session.sheet||currentSheet();
+  const anchor=requestedSheet(call.text||session.prompt||'',start);
   const sheet={width:sheetWpx(),height:sheetHpx()};
   const update=title=>{check();progress(title);};
   if (name==='board_fill_answers' || name==='board_check_answers') {
@@ -194,10 +243,10 @@ export async function plan(session,context,call,progress,worksheet) {
     const {authorDraft}=await import('./author-cards.js');
     const draft=await authorDraft(session,await session.cards(),args,update,check);
     check();
-    return {preview:draft.preview,summary:'Заданий в наборе · '+args.items.length,edit:draft.edit,
-      async prepare(){
+    return {preview:draft.preview,summary:'Заданий в наборе · '+args.items.length,edit:draft.edit,warnings:draft.warnings,
+      async prepare(skip){
         check();
-        sections=await draft.prepare();
+        sections=await draft.prepare(skip);
         if(!sections)return null;
         return prepareLayout();
       }};
@@ -242,14 +291,17 @@ export async function plan(session,context,call,progress,worksheet) {
   } else throw Error('Действие недоступно.');
   check();
   return prepareLayout();
-  async function prepareLayout(){
-    const {objects,pages,next}=layout(sections,context,name);
+  async function prepareLayout(place=anchor){
+    check();
+    // Новый выбор не должен менять координаты уже подтверждаемого предпросмотра.
+    const copy=sections.map(s=>({...s,items:s.items.map(it=>({...it,object:{...it.object}}))}));
+    const {objects,pages,next}=layout(copy,context,name,place);
     const signatures=[];
     for(const o of objects) signatures.push([o.id,await fingerprint(o)]);
     check();
     const map=(name==='type_sheets'?'Размер заданий '+sheet.size+'%\n':'')+pages.map(p=>labelOf(p)+'  '+p.title+' · '+p.items.length+(p.omitted?.length?' · не поместилось '+p.omitted.length:'')).join('\n');
     let used=false;
-    return {pages,set,preview,signatures,summary:map,apply:async()=>{
+    const prepared={pages,set,preview,signatures,summary:map,apply:async()=>{
       ensure(!used,'Этот предпросмотр уже использован.');
       used=true;
       await privateBoard(session,b);
@@ -266,10 +318,10 @@ export async function plan(session,context,call,progress,worksheet) {
       for(const o of b.objects) for(const [i,area] of areas.entries()){
         if(!intersects(o,area))continue;
         const p=pages[i];
-        if(original && context.image.col===p.col && context.image.row===p.row &&
+        if((p.partial || original && context.image.col===p.col && context.image.row===p.row) &&
             !p.items.some(it=>intersects(o,{x:p.x+it.x,y:p.y+it.y,w:it.w,h:it.h})))continue;
         const conflict=Error('Лист уже занят. Проверьте новое место для тех же заданий.');
-        conflict.replacement=await prepareLayout();
+        conflict.replacement=await prepareLayout({col:place.col,row:place.row});
         throw conflict;
       }
       // Одна штатная операция в истории, без промежуточного состояния листов.
@@ -281,6 +333,23 @@ export async function plan(session,context,call,progress,worksheet) {
       const result=await saved(context,objects);
       return 'Добавлено на доску «'+b.name+'».\n'+map+'\n'+result;
     }};
+    if(name!=='interactive_copy'){
+      prepared.picker=(onChange,resume)=>{
+        const readSheet=async()=>top===self?currentSheet():
+          await activeSheet(session.user,{id:b.id,cloud:b.cloudBoardId})||currentSheet();
+        const picker=placementPicker(readSheet,check,async value=>{
+          check();
+          const replacement=await prepareLayout(value);
+          if(replacement.pages[0].col!==value.col || replacement.pages[0].row!==value.row)
+            throw Error('На листе не хватает места. Выберите другой лист.');
+          onChange(replacement);
+          picker.update(replacement.pages);
+        },['author_cards','picked_cards','worksheet'].includes(name),resume);
+        picker.update(pages);
+        return picker.root;
+      };
+    }
+    return prepared;
   }
 }
 

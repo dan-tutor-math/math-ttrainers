@@ -111,10 +111,16 @@ def desktop(browser):
             target.get_by_role('combobox', name='Режим работы ИИ').select_option('agent')
             expect(target.get_by_role('button', name='Алгебра', exact=True)).to_be_visible()
             if label == 'В новой вкладке':
+                # Сдвиг после переноса чата должен попасть в предпросмотр новой вкладки.
+                source.evaluate('''()=>{
+                  cam.x=104.5*sheetWpx()-cssW/2/cam.zoom;
+                  cam.y=98.5*sheetHpx()-cssH/2/cam.zoom;
+                }''')
                 ask(target, 'Добавь карточку на доску «Алгебра»')
                 result=target.locator('.home-agent-result').last
-                expect(result.get_by_role('textbox',name='Условие')).to_have_value(EXAMPLE, timeout=20000)
+                expect(result.locator('.mai-author-cards fieldset summary')).to_contain_text(EXAMPLE, timeout=20000)
                 result.get_by_role('button',name='Проверить карточки').click()
+                expect(result.locator('.mai-place summary')).to_contain_text('(4, 2)')
                 approve(target, 'Добавлено на доску «Алгебра»')
                 ask(target, 'Сохрани конспект')
                 approve(target, 'Сохранён конспект')

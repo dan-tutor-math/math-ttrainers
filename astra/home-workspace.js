@@ -152,7 +152,14 @@ export function mountWorkspace(form,signal,changed,{detached=false}={}) {
     const w=await workspace();
     life?.signal.throwIfAborted();
     const {target}=state;
-    const matches=w.list().filter(r=>(!kind || r.kind===kind) && (!name || normal(r.name)===normal(name)));
+    const matching=()=>w.list().filter(r=>(!kind || r.kind===kind) && (!name || normal(r.name)===normal(name)));
+    if(!name && !forceChoice && target){
+      const selected=matching().find(r=>same(r,target));
+      if(selected)return selected;
+    }
+    await w.refresh;
+    life?.signal.throwIfAborted();
+    const matches=matching();
     if(name && !matches.length)throw Error('Материал «'+name+'» не найден среди доступных личных досок и презентаций.');
     if(name && matches.length===1)return matches[0];
     if(!forceChoice && !name && kind && target) {
@@ -160,6 +167,8 @@ export function mountWorkspace(form,signal,changed,{detached=false}={}) {
       if (current) return current;
     }
     if(!matches.length)throw Error('В этом разделе пока нет личных материалов.');
+    await w.schedule();
+    life?.signal.throwIfAborted();
     if(state!==active){
       // Чужое окно выбора материала не должно перекрывать открытый чат.
       state.waiting=true;
@@ -178,38 +187,69 @@ export function mountWorkspace(form,signal,changed,{detached=false}={}) {
       }
     }
     if(state!==active)throw aborted();
-    return select(matches);
+    return select(matching());
   }
   function select(rows){
     return new Promise((resolve,reject)=>{
-      const select=node('select');
+      const select=node('select'),info=node('p','Загружаю список досок…');
+      info.setAttribute('role','status');
       select.setAttribute('aria-label','Доска или презентация');
-      const ordered=rows.sort((a,b)=>a.kind.localeCompare(b.kind)||a.name.localeCompare(b.name,'ru'));
-      select.add(new Option('Выберите материал',''));
-      ordered.forEach((r,i)=>select.add(new Option(r.name+' · '+(r.kind==='deck'?'Презентация · ':'')+r.label,String(i))));
+      select.disabled=true;
+      const ordered=[];
+      function update(rows,done){
+        if(decision?.finish!==finish)return;
+        // Время урока и облачный индекс могут прийти в разном порядке.
+        // Сохраняем выбор по id, а не по позиции в обновившемся списке.
+        const id=select.value;
+        ordered.splice(0,ordered.length,...rows);
+        select.replaceChildren(new Option('Выберите материал',''),...rows.map(r=>
+          new Option(r.name+' · '+(r.kind==='deck'?'Презентация · ':'')+r.label,r.id)));
+        select.value=rows.some(r=>r.id===id)?id:'';
+        accept.disabled=!select.value;
+        select.disabled=!ordered.length;
+        info.textContent=done?(ordered.length?'':'Пока нет личных материалов.'):'Обновляю список из облака…';
+        info.hidden=!info.textContent;
+      }
       const accept=button('Выбрать',()=>{
-        if(select.value!=='')finish(ordered[Number(select.value)]);
+        if(select.value!=='')finish(ordered.find(r=>r.id===select.value));
       },true);
       accept.disabled=true;
       select.onchange=()=>{accept.disabled=!select.value;};
       const dismiss=button('Отмена',()=>finish());
       function finish(result){
-        if(!decision)return;
+        if(decision?.finish!==finish)return;
         decision=null;
         dialog.close();
         dialog.replaceChildren();
         if(result)resolve(result);else reject(aborted());
       }
-      decision={reject:()=>finish()};
+      decision={finish,reject:()=>finish()};
       dialog.oncancel=event=>{event.preventDefault();finish();};
       const heading=node('h2','Куда направить агента?');
       const buttons=node('div','','home-agent-buttons');
       buttons.append(accept,dismiss);
-      dialog.replaceChildren(heading,select,buttons);
+      dialog.replaceChildren(heading,select,info,buttons);
       dialog.showModal();
-      select.focus();
+      if(rows)update(rows,true);
+      else workspace().then(async w=>{
+        if(decision?.finish!==finish)return;
+        update(w.list(),false);
+        await Promise.all([w.refresh,w.schedule()].map(async load=>{
+          await load;
+          if(decision?.finish===finish)update(w.list(),false);
+        }));
+        if(decision?.finish===finish)update(w.list(),true);
+      }).catch(e=>{
+        if(decision?.finish!==finish)return;
+        info.hidden=false;
+        info.textContent=ordered.length?'Не удалось обновить список из облака.':e.message;
+      });
     });
   }
+  // Начинаем загружать редактор при наведении или фокусе, пока учитель выбирает действие.
+  const warm=()=>{if(!client && live && !blocked())workspace().catch(()=>{});};
+  material.addEventListener('pointerenter',warm);
+  material.addEventListener('focus',warm);
   async function pickManually(){
     if(blocked())return;
     cancel();
@@ -217,9 +257,11 @@ export function mountWorkspace(form,signal,changed,{detached=false}={}) {
     manual=true;
     lock(true);
     try{
-      const selected=await resolve(null,null);
+      const selected=await select();
       if(stamp!==active.version)throw aborted();
-      await (await workspace()).open(selected);
+      status.textContent='Открываю «'+selected.name+'»…';
+      try{await (await workspace()).open(selected);}
+      finally{if(stamp===active.version)status.textContent='';}
       if(stamp!==active.version)throw aborted();
       setTarget(selected);
       if(!editor.hidden)toggleEditor(true);
@@ -354,24 +396,28 @@ export function mountWorkspace(form,signal,changed,{detached=false}={}) {
       error.setAttribute('role','status');
       progressNode=error;
       const actions=node('div','','home-agent-buttons');
+      pane.addEventListener('placementchange',e=>{
+        const apply=actions.querySelector('.primary');
+        if(apply)apply.disabled=e.target.hasAttribute('data-invalid');
+      });
       const editable=prepared.prepare?prepared:null;
       for(const child of [prepared.detail,prepared.preview])if(child?.nodeType===1)pane.append(child);
       pane.append(summary,error,actions);
       output.replaceChildren(pane);
       const dismiss=()=>{if(state.pending!==clear || state.busy)return;cancel(state);};
-      const prepare=async()=>{
+      const prepare=async(skip=false)=>{
         if(state.busy || state.pending!==clear)return;
         lock(true,state);
         error.textContent='';
         try{
           await executor.check();
-          const next=await prepared.prepare();
+          const next=await prepared.prepare(skip);
           check();
           if(!next){error.textContent='Сверьте отмеченные условия и ключи.';return;}
           prepared=next;
           error.textContent='';
           review();
-        }catch(e){if(e.name!=='AbortError')error.textContent=e.message;}
+        }catch(e){editable.edit();if(e.name!=='AbortError')error.textContent=e.message;}
         finally{lock(false,state);}
       };
       const apply=async()=>{
@@ -392,11 +438,21 @@ export function mountWorkspace(form,signal,changed,{detached=false}={}) {
           else {state.pending=null;summary.textContent='Проверьте состояние в соответствующем разделе Mathh.';}
         }finally{lock(false,state);}
       };
+      const skip=button('Пропустить сверку',()=>prepare(true));
+      const showSkip=()=>{skip.hidden=!editable?.warnings() || prepared!==editable;};
+      editable?.preview.addEventListener('reviewchange',showSkip);
       function review(){
+        pane.querySelector('.mai-place')?.remove();
+        if(prepared.picker)summary.before(prepared.picker(next=>{
+          if(state.busy || state.pending!==clear)throw aborted();
+          prepared=next;
+          summary.textContent='Доска «'+prepared.target.name+'»\n'+prepared.summary;
+        }));
         const description=prepared.summary || (typeof prepared.preview==='string'?prepared.preview:'');
         summary.textContent=[prepared.target?'Доска «'+prepared.target.name+'»':'',description].filter(Boolean).join('\n');
-        actions.replaceChildren(button(prepared.prepare?'Проверить карточки':'Подтвердить',prepared.prepare?prepare:apply,true),
-          button('Отмена',dismiss));
+        actions.replaceChildren(button(prepared.prepare?'Проверить карточки':'Подтвердить',prepared.prepare?()=>prepare():apply,true),
+          skip,button('Отмена',dismiss));
+        showSkip();
         if(editable && prepared!==editable)actions.append(button('Редактировать',()=>{
           prepared=editable;editable.edit();review();
         }));
@@ -439,7 +495,7 @@ export function mountWorkspace(form,signal,changed,{detached=false}={}) {
     async request(thread){
       const {target}=scope(thread);
       let context={board:target?.kind==='board'?target:null};
-      if(target?.kind==='board' && client)context=(await client).context(thread.id,target);
+      if(target?.kind==='board')context=await (await workspace()).context(thread.id,target);
       return {context,active:context.intent,workspace:workspaceTools(thread,target)};
     },
     newThread(item){

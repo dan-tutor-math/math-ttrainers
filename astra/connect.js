@@ -1,6 +1,7 @@
 // Подключение только по нажатию преподавателя. Фоновая проверка порта
 // или запрос к Qwen при открытии обычной страницы не нужны.
 import {addConnectionMenu} from './menu.js';
+import {shareSheet} from './placement.js';
 import {boards} from './page.js';
 const hex=bytes=>Array.from(new Uint8Array(bytes),x=>x.toString(16).padStart(2,'0')).join('');
 const hash=async s=>hex(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s)));
@@ -165,6 +166,7 @@ export async function offer(ticket){
     if(entry)return;
     const current=++life;
     entry=new AbortController();
+    if(boards)shareSheet(id,valid,entry.signal);
     const owner=await hash('mathh:astra:owner:'+id);
     const prepared=await prepare(owner);
     if(current!==life)return;

@@ -46,6 +46,8 @@ def run(browser):
     page.goto(url_of('boards.html'))
     page.evaluate(SEED_JS, [[lite('bA', 'Урок'), lite('bB', 'Урок')],
                             {bid: {'objects': [], 'imageLib': []} for bid in ('bA', 'bB')}])
+    # WebKit отменяет незавершённый импорт при немедленном переходе в сессию.
+    page.evaluate("async()=>{await window.boardsBootReady; await import('./astra/connect.js');}")
     page.goto(url_of('boards.html?tsnew=QZXYABCD'))
     page.wait_for_function('() => window.TrainerSession?.getCode()')
     page.evaluate(BOOT_JS)

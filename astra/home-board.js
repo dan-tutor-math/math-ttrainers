@@ -1,5 +1,6 @@
 // Исполняем операции в штатном редакторе досок с его проверками доступа.
 import {attach,lessonKey,liveLesson,openTarget,plan,privateBoard,screenBoardId} from './board.js';
+import {activeSheet,currentSheet} from './placement.js';
 import {setup} from './partner.js';
 import {worksheet,preview} from './worksheet.js';
 
@@ -37,27 +38,38 @@ window.MathhHomeBoard = Object.freeze({
     };
     guard();
     session.cards = setup(session,()=>{}).cards;
-    await window.cloudImportSharedBoards?.();
-    guard();
+    // Для ручного выбора достаточно локального индекса. Облако пополняет уже открытый список.
+    const refresh=Promise.resolve(window.cloudImportSharedBoards?.()).then(guard);
+    refresh.catch(()=>{});
     const list = () => {
       guard();
-      return liveBoards().filter(eligible).map(b=>({...ref(b),
-        label:[getDB().folders.find(f=>f.id===b.folderId)?.name,b.cloudBoardId?'В облаке':'В браузере',
+      return sortBoards(liveBoards().filter(eligible),'schedule')
+        .sort((a,b)=>Number(boardIsDeck(a))-Number(boardIsDeck(b))).map(b=>{
+        const lesson=boardLesson(b);
+        const time=lesson && new Date(lesson.start).toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'});
+        return {...ref(b),
+        label:[lesson && (lesson.rank===0?'Сейчас · ':'')+time,getDB().folders.find(f=>f.id===b.folderId)?.name,b.cloudBoardId?'В облаке':'В браузере',
           b.updatedAt?new Date(b.updatedAt).toLocaleDateString('ru-RU'):null].filter(Boolean).join(' · ')
-      }));
+      };});
     };
+    const schedule=()=>window.BoardLessonSchedule?.refreshForPicker();
     const open = async r => {
-      await session.check();
-      const b=liveBoards().find(b=>same(b,r) && eligible(b));
-      require(b,'Материал изменился или больше недоступен. Выберите его заново.');
-      await privateBoard(session,b);
       guard();
-      if(screenBoardId()!==r.id) {
-        if(r.kind==='board')await openTarget(session,r,lessonKey(),screenBoardId());
-        else await openBoard(r.id);
+      const b=liveBoards().find(b=>same(b,r) && eligible(b) && ref(b).kind===r.kind);
+      require(b,'Материал изменился или больше недоступен. Выберите его заново.');
+      if(r.kind==='board'){
+        // openTarget уже проверяет вход и личный доступ до и после открытия.
+        if(screenBoardId()!==r.id)await openTarget(session,r,lessonKey(),screenBoardId());
+        else await attach(session);
+      }else{
+        await session.check();
+        await privateBoard(session,b);
+        guard();
+        if(screenBoardId()!==r.id)await openBoard(r.id);
+        require(viewReady && deckMayEdit(),'Презентация недоступна для редактирования.');
       }
-      if(r.kind==='board')await attach(session);
-      else require(same(getCurrentBoard(),r) && viewReady && deckMayEdit(),'Презентация недоступна для редактирования.');
+      guard();
+      require(same(getCurrentBoard(),r),'Материал изменился. Выберите его заново.');
       return b;
     };
     // У чатов один редактор. Сериализуем только работу с его состоянием,
@@ -99,6 +111,9 @@ window.MathhHomeBoard = Object.freeze({
       await open(r);
       task.guard();
       const context=contextOf(thread,r);
+      task.sheet=await activeSheet(session.user,r)||currentSheet();
+      task.prompt=text;
+      task.guard();
       let prepared,detail;
       if(call.name==='worksheet'){
         const args=call.args.blocks?{...call.args,board:r.name}:call.args;
@@ -118,7 +133,9 @@ window.MathhHomeBoard = Object.freeze({
         return run();
       });
       function wrap(p) {
-        return {...p,detail,target:r,async apply(){
+        return {...p,detail,target:r,
+          ...(p.picker && {picker:change=>p.picker(next=>change(wrap(next)),resume)}),
+          async apply(){
           try{
             const message=await resume(()=>p.apply());
             delete context.intent;
@@ -127,7 +144,7 @@ window.MathhHomeBoard = Object.freeze({
             if(error.replacement)error.replacement=wrap(error.replacement);
             throw error;
           }
-        },...(p.prepare && {async prepare(){const next=await resume(()=>p.prepare());return next && wrap(next);}})};
+        },...(p.prepare && {async prepare(skip){const next=await resume(()=>p.prepare(skip));return next && wrap(next);}})};
       }
       return wrap(prepared);
     }
@@ -210,7 +227,7 @@ window.MathhHomeBoard = Object.freeze({
         return {message:'Слайд добавлен в «'+r.name+'».',href:href(r),target:r};
       }};
     }
-    return {list,
+    return {refresh,schedule,list,
       open:(r,hold)=>exclusive(async()=>{await open(r);await hold?.();}),
       catalog:(...args)=>exclusive(()=>catalog(...args)),
       prepareBoard:(...args)=>exclusive(()=>prepareBoard(...args)),
@@ -244,9 +261,11 @@ window.MathhHomeBoard = Object.freeze({
         }
         return shots;
       },
-      context(thread,r){
+      async context(thread,r){
         const c=contextOf(thread,r);
-        return {board:c.board,image:c.image,set:c.set,intent:c.intent};
+        const sheet=await activeSheet(session.user,r)||(screenBoardId()===r.id && viewReady?currentSheet():undefined);
+        guard();
+        return {board:c.board,sheet,image:c.image,set:c.set,intent:c.intent};
       }};
   }
 });
