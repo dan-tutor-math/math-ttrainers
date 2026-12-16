@@ -2,6 +2,7 @@
 <html lang="ru" data-home-photo-glass>
 <head>
 <meta charset="UTF-8">
+<meta name="mathh-gigachat-endpoint" content="https://mathh-gigachat-pilot.containerapps.ru/v1/chat">
 <link rel="stylesheet" href="mathh-loading.css">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="icon" href="favicon.ico" sizes="any">
@@ -869,7 +870,7 @@ body .lg-side{
 <button type="button" class="attachment" id="attachment" hidden aria-label="Убрать вложение">
   <span></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M6 18 18 6"/></svg>
 </button>
-<textarea rows="2" maxlength="5000" id="question" aria-label="Запрос локальному ИИ" placeholder="Задайте вопрос или опишите задачу…"></textarea>
+<textarea rows="2" maxlength="5000" id="question" aria-label="Запрос ИИ" placeholder="Задайте вопрос или опишите задачу…"></textarea>
 <div class="controls">
 <button class="file-add" type="button" aria-label="Прикрепить файл" title="Прикрепить текстовый файл (.txt, .md)">
   <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v18M3 12h18"/></svg>
@@ -916,7 +917,8 @@ body .lg-side{
   </div>
   <div class="claude-picker">
     <div id="modelList" role="radiogroup" aria-label="Модель">
-      <label class="model-item"><input type="radio" name="chatModel" aria-label="Qwen4 35B" checked><strong>Qwen4 35B</strong><small id="profileNote">Локальная модель на Mac</small></label>
+      <label class="model-item"><input type="radio" name="chatModel" value="mlx-community/Qwen4-35B-A3B-4bit" aria-label="Qwen4 35B" checked><strong>Qwen4 35B</strong><small id="profileNote">Локальная модель на Mac</small></label>
+      <label class="model-item" id="aiGigaOption" hidden><input type="radio" name="chatModel" value="gigachat-4" aria-label="GigaChat 4"><strong>GigaChat 4</strong><small>Cloud.ru · Чат</small></label>
     </div>
     <label class="select-face effort-row">
       <strong>Усилие</strong>

@@ -4,6 +4,51 @@ import {mathText,typeset} from './math.js';
 import {ask,numberedEdit} from './agent.js';
 import {mountWorkspace} from './home-workspace.js';
 
+const gigaModel='gigachat-4';
+
+function gigaEndpoint() {
+  const address=document.querySelector('meta[name="mathh-gigachat-endpoint"]')?.content;
+  if(!address)return null;
+  const url=URL.parse(address,location.href);
+  if(!url || url.username || url.password)return null;
+  if(url.protocol==='https:')return url;
+  // Локальный стенд использует отдельный порт. На опубликованном сайте нужен HTTPS.
+  return location.hostname==='127.0.0.1' && url.hostname==='127.0.0.1' && url.protocol==='http:' ? url : null;
+}
+
+function gigaSession(endpoint,accessToken,allowed,signal) {
+  const guard=()=>{
+    signal.throwIfAborted();
+    if(!allowed())throw Error('Доступ преподавателя к чату завершён.');
+  };
+  return {
+    info:{model:gigaModel,ready:true},
+    signal,
+    guard,
+    async verify(requestSignal){
+      requestSignal.throwIfAborted();
+      guard();
+    },
+    async post(action,{messages},requestSignal){
+      guard();
+      if(action!=='stream')throw Error('GigaChat доступен в режиме «Чат».');
+      const token=await accessToken();
+      guard();
+      const response=await fetch(endpoint,{method:'POST',redirect:'error',credentials:'omit',
+        headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},
+        body:JSON.stringify({messages}),signal:AbortSignal.any([signal,requestSignal])});
+      if(!response.ok){
+        const detail=await response.json().catch(()=>null);
+        throw Error(detail?.error || 'GigaChat временно недоступен.');
+      }
+      const {answer}=await response.json();
+      if(typeof answer!=='string' || !answer.trim())throw Error('GigaChat вернул пустой ответ.');
+      // Общий чат читает ответы моста по строкам JSON.
+      return new Response(JSON.stringify({text:answer})+'\n'+JSON.stringify({done:true,model:gigaModel})+'\n');
+    }
+  };
+}
+
 // Мост Mac допускает один поток. Очередь общая и для ответов, и для
 // повторной сверки карточек в редакторе. Освобождаем её после чтения тела.
 function queuedSession(session) {
@@ -42,7 +87,7 @@ function queuedSession(session) {
   };
 }
 
-export function mountHome(owner,connect,cancelConnect,allowed,{detached=false}={}) {
+export function mountHome(owner,connect,cancelConnect,allowed,{detached=false,accessToken,gigaOwner=false}={}) {
   const life = new AbortController();
   const {signal} = life;
   const container = document.getElementById('homeAssistant').content.cloneNode(true);
@@ -70,6 +115,13 @@ export function mountHome(owner,connect,cancelConnect,allowed,{detached=false}={
   const settings = byId('aiSettings');
   const trigger = byId('aiModel');
   const model = byId('aiModelChoice');
+  const localModel=model.value;
+  const endpoint=!detached && gigaOwner ? gigaEndpoint() : null;
+  if(endpoint){
+    model.add(new Option('GigaChat 4',gigaModel));
+    byId('aiGigaOption').hidden=false;
+  }else byId('aiGigaOption').remove();
+  const radios=Array.from(byId('modelList').querySelectorAll('input'));
   const effort = byId('aiEffort');
   const slider = byId('aiRange');
   const fast = byId('fastMode');
@@ -96,6 +148,7 @@ export function mountHome(owner,connect,cancelConnect,allowed,{detached=false}={
     if (saved?.style === 'claude') style = 'claude';
     if (Number.isInteger(saved?.headingSize)) headingSize = saved.headingSize;
     if (Object.hasOwn(effortLabels,saved?.effort)) preference = saved.effort;
+    if (endpoint && saved?.model===gigaModel) model.value=gigaModel;
   } catch {}
 
   const ticks = byId('effortTicks');
@@ -106,7 +159,7 @@ export function mountHome(owner,connect,cancelConnect,allowed,{detached=false}={
   function refreshProfile() {
     const info = service?.info;
     const levels = Object.keys(effortLabels).filter(level => info?.reasoningEfforts?.includes(level));
-    byId('profileNote').textContent = info?.ready ? 'В памяти Mac' : 'Подключение к Mac';
+    byId('profileNote').textContent = info?.model===localModel && info.ready ? 'В памяти Mac' : 'Локальная модель на Mac';
     if (levels.join() !== Array.from(effort.options, o => o.value).join()) {
       effort.replaceChildren(...levels.map(level => new Option(effortLabels[level],level)));
       ticks.replaceChildren(...levels.map(() => document.createElement('i')));
@@ -114,12 +167,23 @@ export function mountHome(owner,connect,cancelConnect,allowed,{detached=false}={
       effort.value = levels.includes(preference) ? preference : levels[0] || '';
       if (!levels.includes(previousEffort)) previousEffort = levels.find(v => v !== 'none');
     }
-    trigger.disabled = !service;
+    trigger.disabled = !service && !endpoint;
     slider.disabled = effort.disabled = fast.disabled = byId('resetEffort').disabled = levels.length < 2;
     renderPreferences();
   }
   async function startConnection() {
     const current = ++attempt;
+    if(model.value===gigaModel){
+      service=gigaSession(endpoint,accessToken,allowed,signal);
+      if(!loaded)loadChats();
+      workspace.setSession(service);
+      connection.hidden=false;
+      connection.querySelector('span').textContent='Cloud.ru · отправляются сообщения GigaChat и новые вложения.';
+      retry.hidden=true;
+      refreshProfile();
+      syncSend();
+      return;
+    }
     connection.hidden = false;
     connection.querySelector('span').textContent = 'Разрешите открыть Mathh AI на Mac. Подключаюсь…';
     retry.hidden = false;
@@ -138,7 +202,7 @@ export function mountHome(owner,connect,cancelConnect,allowed,{detached=false}={
       if (current !== attempt || !allowed()) return;
       const session = queuedSession(connectionSession);
       session.guard();
-      if (session.info.model !== model.value) throw Error('Проверьте выбранный профиль Qwen4.');
+      if (session.info.model !== localModel) throw Error('Проверьте выбранный профиль Qwen4.');
       service = session;
       connection.hidden = true;
       if (!loaded) loadChats();
@@ -179,10 +243,12 @@ export function mountHome(owner,connect,cancelConnect,allowed,{detached=false}={
   }
   function renderPreferences() {
     byId('modelName').textContent = byId('currentModel').textContent = label(model);
-    const mode = effort.options.length ? label(effort) : 'Авто';
+    const cloud=model.value===gigaModel;
+    const mode = cloud ? 'Cloud.ru' : effort.options.length ? label(effort) : 'Авто';
+    for (const radio of radios) radio.checked=radio.value===model.value;
     byId('effortName').textContent = byId('effortValue').textContent = byId('claudeEffort').textContent = mode;
     trigger.title = label(model) + ' · Усилие ' + label(effort).toLowerCase();
-    trigger.setAttribute('aria-label', 'Локальный ИИ · ' + trigger.title);
+    trigger.setAttribute('aria-label', 'Модель ИИ · ' + trigger.title);
     slider.value = effort.selectedIndex;
     slider.setAttribute('aria-valuetext', label(effort));
     const progress = Math.max(0,effort.selectedIndex) / Math.max(1,Number(slider.max));
@@ -246,6 +312,22 @@ export function mountHome(owner,connect,cancelConnect,allowed,{detached=false}={
   }
   mountStyle();
   window.addEventListener('mathh:field-settings-mounted', mountStyle, {signal});
+  function changeModel(next){
+    if(!endpoint || jobs.size || chats.some(item=>workspace.status(item))){
+      model.value=service?.info.model===gigaModel?gigaModel:localModel;
+      renderPreferences();
+      return;
+    }
+    model.value=next;
+    if(service?.info.model===next)return;
+    service=null;
+    cancelConnect();
+    workspace.setSession(null);
+    savePreferences();
+    startConnection();
+  }
+  model.addEventListener('change',()=>changeModel(model.value),{signal});
+  for (const radio of radios) radio.addEventListener('change',()=>changeModel(radio.value),{signal});
   effort.addEventListener('change', savePreferences);
   slider.addEventListener('input', () => {
     effort.selectedIndex = Number(slider.value);
@@ -354,6 +436,8 @@ export function mountHome(owner,connect,cancelConnect,allowed,{detached=false}={
   let movement = [];
 
   function syncSend() {
+    model.disabled=jobs.size>0 || chats.some(item=>workspace.status(item));
+    for (const radio of radios) radio.disabled=model.disabled;
     const printing=activeJob();
     log.setAttribute('aria-busy',String(!!printing || workspace.blocked()));
     workspace.setStreaming(!!printing);
@@ -800,7 +884,8 @@ export function mountHome(owner,connect,cancelConnect,allowed,{detached=false}={
         guard();
       }
       if (text.length > 5000) throw Error('Сократите запрос вместе с вложением до 5 000 символов.');
-      const history = item.turns.slice(0,-1).map(t => ({
+      // История локальной модели остаётся на устройстве при выборе облачной.
+      const history = item.turns.slice(0,-1).filter(t=>(t.id===gigaModel)===(turn.id===gigaModel)).map(t => ({
         text:t.question,answer:t.answer,applied:!!t.outcome?.href,cancelled:t.stopped,error:t.error,
         agent:t.agent,question:t.clarified,call:t.action
       }));
@@ -834,8 +919,9 @@ export function mountHome(owner,connect,cancelConnect,allowed,{detached=false}={
       if(result.call)await workspace.dispatch(item,result.call,text,turn,answer.nextElementSibling,
         (action,args,operationSignal)=>live.post(action,args,operationSignal));
     } catch (error) {
-      endAnswer(job,false,error instanceof TypeError ?
-        'Нет связи с Mac. Подключите Mathh AI ещё раз.' : error.message);
+      const disconnected=turn.id===gigaModel?'Нет связи с Cloud.ru. Повторите отправку.':
+        'Нет связи с Mac. Подключите Mathh AI ещё раз.';
+      endAnswer(job,false,error instanceof TypeError ? disconnected : error.message);
     }
   }
 

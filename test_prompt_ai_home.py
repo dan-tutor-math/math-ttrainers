@@ -1,5 +1,6 @@
 """Полноэкранный чат на главной. Изолированные учётная запись и мост Mac."""
 import http.server
+import hashlib
 from pathlib import Path
 import tempfile
 import threading
@@ -102,6 +103,7 @@ def run(browser):
         p.screenshot(path='/tmp/47-'+browser.browser_type.name+'-home.png')
         open_chat.click()
         expect(picker).to_be_enabled()
+        expect(p.locator('#aiModelChoice option[value="gigachat-4"]')).to_have_count(0)
         expect(subjects).to_be_hidden()
         expect(p.locator('#mai-panel')).to_be_hidden()
         assert len(starts)==1
@@ -191,6 +193,75 @@ def run(browser):
         p.context.close()
 
 
+def check_gigachat(browser):
+    calls = []
+
+    def prepare(context):
+        source = (Path(__file__).parent / 'index.html').read_text()
+        source = source.replace('https://mathh-gigachat-pilot.containerapps.ru/v1/chat','/v1/chat')
+        context.route(URL+'index.html', lambda route: route.fulfill(content_type='text/html',body=source))
+
+        def answer(route):
+            assert route.request.headers['authorization']=='Bearer fake-mathh-session'
+            calls.append(route.request.post_data_json['messages'])
+            route.fulfill(json={'answer':'Облачный ответ $x=5$'})
+
+        context.route(URL+'v1/chat',answer)
+        owner = hashlib.sha256(b'mathh:astra:owner:window-test').hexdigest()
+        context.add_init_script(f"""localStorage.setItem('mathh:ai-home:preferences:{owner}',
+          JSON.stringify({{model:'gigachat-4'}}));
+          Object.defineProperty(window,'testUser',{{
+            configurable:true,
+            set(value){{
+              value.app_metadata.is_owner=true;
+              Object.defineProperty(window,'testUser',{{value,configurable:true}});
+            }}
+          }});""")
+
+    p,events,errors,starts = setup(browser,'index.html',prepare)
+    try:
+        p.evaluate("""() => {
+          const clients=[window.SB,window.__mathhSb,window.CabinetCloud?.client(),
+                         window.WorksCloud?.client(),window.StudentMemory?.lessonClient?.()];
+          for (const client of clients.filter(Boolean)) client.auth.getSession=async()=>({
+            data:{session:{user:window.testUser,access_token:'fake-mathh-session'}}
+          });
+        }""")
+        p.locator('#returnAI').click()
+        field = p.locator('#question')
+        picker = p.locator('#aiModel')
+        expect(picker).to_contain_text('GigaChat 4')
+        expect(p.locator('#homeConnect')).to_contain_text('Cloud.ru')
+        expect(p.get_by_role('combobox',name='Режим работы ИИ')).to_be_hidden()
+        for theme,palette in (('light','math'),('dark','phys')):
+            p.evaluate("""([theme,palette]) => {
+              document.documentElement.dataset.theme=theme;
+              document.documentElement.dataset.mathhAccent=palette;
+            }""",[theme,palette])
+            picker.click()
+            select = p.get_by_role('combobox',name='Модель',exact=True)
+            expect(select).to_have_value('gigachat-4')
+            select.press('Space')
+            expect(p.get_by_role('listbox')).to_be_visible()
+            p.keyboard.press('Escape')
+            expect(p.get_by_role('listbox')).to_be_hidden()
+            p.keyboard.press('Escape')
+        p.set_viewport_size(dict(width=375,height=800))
+        field.fill('Реши уравнение')
+        field.press('Enter')
+        expect(p.locator('#dialogLog .answer')).to_contain_text('Облачный ответ')
+        expect(p.locator('#dialogLog .answer .katex')).to_have_count(1)
+        field.fill('Проверь ответ')
+        field.press('Enter')
+        expect(p.locator('#dialogLog .answer .katex')).to_have_count(2)
+        assert [x['role'] for x in calls[1]]==['system','user','assistant','user']
+        assert calls[1][1]['content']=='Реши уравнение'
+        assert not starts and not events and not errors,(starts,events,errors)
+        print(browser.browser_type.name,'— GigaChat, темы, меню, формулы, история и чат без Mac проверены')
+    finally:
+        p.context.close()
+
+
 if __name__=='__main__':
     with tempfile.TemporaryDirectory() as tmp, http.server.ThreadingHTTPServer(('127.0.0.1',0),bridge.Handler) as server,sync_playwright() as pw:
         bridge.PORT=server.server_port
@@ -212,5 +283,6 @@ if __name__=='__main__':
                 with engine.launch() as browser:
                     check_heading(browser)
                     run(browser)
+                    check_gigachat(browser)
         finally:server.shutdown()
     print('Готово')

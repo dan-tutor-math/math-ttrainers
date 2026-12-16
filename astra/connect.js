@@ -60,6 +60,7 @@ export async function offer(ticket){
   const client=await accountClient();
   if(!client?.auth)return;
   let user,menu,link,entry,partner,account,launch,life=0;
+  let gigaOwner=false;
   async function prepare(owner){
     const tab=hex(crypto.getRandomValues(new Uint8Array(32)));
     return {tab,proof:await hash(tab+owner)};
@@ -121,8 +122,18 @@ export async function offer(ticket){
       return;
     }
     if(home || !mountHome || !account)return;
-    const token=entry;
-    home=mountHome(account,connectHome,cancelHome,()=>entry===token && valid() && !lesson(),{detached});
+    const token=entry, ownerUser=user;
+    async function accessToken(){
+      token.signal.throwIfAborted();
+      const {data,error}=await client.auth.getSession();
+      token.signal.throwIfAborted();
+      const session=data?.session;
+      if(error || session?.user?.id!==ownerUser || !teacher(session.user) || !session.access_token)
+        throw Error('Войдите под аккаунтом преподавателя.');
+      return session.access_token;
+    }
+    home=mountHome(account,connectHome,cancelHome,()=>entry===token && valid() && !lesson(),
+      {detached,accessToken,gigaOwner});
     if (detached) home.open();
   }
   function openLocal(){
@@ -157,10 +168,11 @@ export async function offer(ticket){
   }
   async function initialise(u){
     const id=teacher(u)?u.id:null;
+    const canUseGiga=!!id && u.app_metadata?.is_owner===true;
     if (accessNote) accessNote.hidden=!!id;
-    if(user!==id){
+    if(user!==id || gigaOwner!==canUseGiga){
       if(user){ticket=null;invited=false;forget();}
-      remove();user=id;
+      remove();user=id;gigaOwner=canUseGiga;
     }
     if(!valid()){if(entry){forget();remove();}return;}
     if(entry)return;
