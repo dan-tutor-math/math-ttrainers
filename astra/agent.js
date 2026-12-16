@@ -143,7 +143,8 @@ export async function ask(session,context,history,text,agent,onText,active=null,
     choices:active.choices?.map(c=>c.label.slice(0,100)),pendingCount:active.pendingCount};
   // Ни содержимое доски, ни учительские ключи, ни координаты старых листов
   // в подсказку не входят. Первую реплику незаконченного запроса не обрезаем.
-  const recent=history.filter(m=>!m.cancelled && !m.error && (m.agent??agent)===agent);
+  const carried=(context.travelUntil||0)-(context.historyStart||0);
+  const recent=history.filter((m,i)=>!m.cancelled && !m.error && (i<carried || (m.agent??agent)===agent));
   const last=recent.slice(-5);
   const pending=recent.findLastIndex(m=>!m.question);
   if(recent.length-pending>6)last.unshift(recent[pending+1]);
@@ -155,7 +156,8 @@ export async function ask(session,context,history,text,agent,onText,active=null,
   const messages=[{role:'system',content:prompt+locationHint+'\nКонтекст '+JSON.stringify(state)},
     ...last.flatMap(m=>[{role:'user',content:m.text},{role:'assistant',content:(m.applied?'Поручение завершено.':m.answer||'Подготовлен черновик.').slice(0,1200)}]),
     {role:'user',content:text}];
-  const response=await session.post('stream',{tools,messages});
+  const effort=session.reasoningEffort?.();
+  const response=await session.post('stream',effort?{tools,messages,reasoning_effort:effort}:{tools,messages});
   const reader=response.body.getReader(),decoder=new TextDecoder();
   let buffer='',answer='',model=null;
   const calls=[];

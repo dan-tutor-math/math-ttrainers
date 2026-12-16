@@ -72,7 +72,7 @@
     document.head.append(sheet);
   }
   const board = /\/boards(?:\.html)?\/?$/.test(location.pathname);
-  function variables(selected, dark) {
+  function paletteValues(selected, dark) {
     const color = selected.color;
     const source = buttonColors[selected.id] || color;
     // У выбранного пользователем оттенка может быть любая яркость. Заливка
@@ -111,7 +111,10 @@
     };
     // Доска и слайды читают --grid как цвет бумаги в редакторе и при экспорте.
     if (!board) vars['--grid'] = grid;
-    return Object.entries(vars).map(([name,value]) => name + ':' + value + '!important').join(';');
+    return vars;
+  }
+  function variables(selected, dark) {
+    return Object.entries(paletteValues(selected, dark)).map(([name,value]) => name + ':' + value + '!important').join(';');
   }
 
   function softSurface(color, dark, opacity) {
@@ -184,8 +187,8 @@
     paint();
     window.dispatchEvent(new CustomEvent('mathh-accent-change'));
   }
-  function darkSurfaces() {
-    if (dark.base === 'tone' && dark.contrast === 'normal') return '';
+  function darkValues(dark, selected) {
+    if (dark.base === 'tone' && dark.contrast === 'normal') return {};
     const tone = selected?.color || colors.math;
     const bg = dark.base === 'black' ? '#000000' : dark.base === 'graphite' ? '#141519' : mix(tone, '#0c0e13', .94);
     const strength = {soft:.066, normal:.113, high:.18}[dark.contrast];
@@ -202,8 +205,7 @@
     // Акцентные ссылки должны оставаться читаемыми и на более светлой панели.
     const text = legible(tone, card, '#ffffff');
     values['--mathh-accent-text'] = values['--ink-text'] = text;
-    const rules = Object.entries(values).map(([k,v]) => k+':'+v+'!important').join(';');
-    return 'html:root[data-theme="dark"]{' + rules + '}';
+    return values;
   }
 
   let personal = read();
@@ -230,8 +232,9 @@
         scope + ' #examJumpMenu .exam-jump-subjects{background:var(--hover-1)}' +
         scope + ' .exam-vb-pop{background:var(--card)}';
     }
-    const surfaces = darkSurfaces();
-    if (surfaces) style.textContent += surfaces;
+    const surfaces = Object.entries(darkValues(dark, selected));
+    if (surfaces.length) style.textContent += 'html:root[data-theme="dark"]{' +
+      surfaces.map(([k,v]) => k+':'+v+'!important').join(';') + '}';
     const card = board && taskAccent();
     if (card) style.textContent += '#bdTaskLayer{' + variables(card, false) +
       '}#bdTaskLayer[data-theme="dark"]{' + variables(card, true) + '}';
@@ -252,6 +255,10 @@
 
   window.MathhAccent = {
     colors, taskAccent,
+    windowColors(accent, isDark, settings) {
+      const palette = choice(accent.id, accent.color) || choice('math');
+      return {...paletteValues(palette, isDark), ...(isDark ? darkValues(darkSettings(settings), palette) : {})};
+    },
     setBoardAccent(value) {
       if (!board || (boardAccent === undefined) === (value === undefined) &&
           boardAccent?.id === value?.id && boardAccent?.color === value?.color) return;

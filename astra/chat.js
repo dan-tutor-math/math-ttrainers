@@ -1,3 +1,5 @@
+import {mountAppearance} from './appearance.js';
+import {floatingWindow} from './window.js';
 import {caption,pageInfo} from './page.js';
 import {assistantName,addConnectionMenu} from './menu.js';
 import {worksheet,preview} from './worksheet.js';
@@ -31,26 +33,43 @@ export function mount(session) {
   root.innerHTML=`
     <aside id="mai-panel" aria-label="${assistantName}">
       <header class="mai-head">
-        <div id="mai-model"><strong class="mai-model-title">${assistantName}</strong><span class="mai-model-state" role="status">Локально · Qwen4</span><span class="mai-context"></span></div>
+        <div id="mai-model"><strong class="mai-model-title">${assistantName}</strong><span class="mai-context"></span></div>
         <button class="mai-icon" id="mai-new" title="Новый чат" aria-label="Новый чат">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M12 5v14"/></svg>
         </button>
         <button class="mai-icon" id="mai-history" title="История чатов" aria-label="История чатов" aria-controls="mai-archive" aria-expanded="false">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4v5h5M3.6 9a9 9 0 1 1 .3 7M12 7v5l3 2"/></svg>
         </button>
-        <button class="mai-icon" id="mai-opts" aria-label="Настройки">⚙</button>
-        <button class="mai-icon" id="mai-hide" aria-label="Свернуть">×</button>
+        <button class="mai-icon" id="mai-opts" aria-label="Настройки" aria-expanded="false" aria-controls="mai-settings">⚙</button>
+        <button class="mai-icon" id="mai-minimize" title="Свернуть" aria-label="Свернуть">−</button>
+        <button class="mai-icon" id="mai-hide" title="Закрыть окно" aria-label="Закрыть окно">×</button>
       </header>
-      <section class="mai-settings" hidden>
-        <strong>Оформление окна</strong>
-        <div class="mai-row"><button data-tone="tone">Тонированное</button><button data-tone="clear">Прозрачное</button></div>
-        <label class="mai-row">Прозрачность<input id="mai-trans" type="range" min="0" max="90"></label>
-        <label class="mai-row">Матовость<input id="mai-blur" type="range" min="0" max="42"></label>
-        <span class="mai-note">История и ключи этого диалога остаются на вашем Mac. Отключение не меняет материалы на доске.</span>
-        <button class="mai-action" id="mai-attach">Работать на открытой доске</button>
-        <span class="mai-note">При ручной смене доски новый диалог доступен до отключения AI или смены урока. Можно скачать журнал.</span>
-        <button class="mai-action" id="mai-inspect">Сверить сохранение доски</button>
-        <button class="mai-action" id="mai-export">Скачать журнал и ключи</button>
+      <section class="mai-settings" id="mai-settings" hidden>
+        <div class="mai-pref-head"><h2>Настройки ИИ</h2><button id="mai-pref-back" type="button">К чату</button></div>
+        <div id="mai-appearance">
+          <label class="mai-pref-scope">Оформление окна ИИ<select id="mai-scope" disabled>
+            <option value="page">Как на странице</option><option value="own">Настроить окно ИИ</option>
+          </select></label>
+          <div data-group="chatStyle"></div>
+          <label class="mai-pref-line">Размер текста<input id="mai-size" type="range" min="14" max="24" step="1" value="17"><output>17 px</output></label>
+          <div id="mai-own" hidden>
+            <div data-group="mode"></div><div data-group="accent"></div>
+            <label class="mai-pref-line" hidden>Свой цвет<input type="color" id="mai-color" value="#5760ac"></label>
+            <div data-group="background"></div><div data-group="fx"></div>
+            <details id="mai-dark"><summary>Настройки тёмной темы</summary><div data-group="base"></div><div data-group="contrast"></div></details>
+            <div data-group="tone"></div>
+            <label class="mai-pref-line">Прозрачность<input id="mai-trans" type="range" min="0" max="90"><output></output></label>
+            <label class="mai-pref-line">Матовость<input id="mai-blur" type="range" min="0" max="42"><output></output></label>
+          </div>
+          <p role="status" class="mai-pref-error" hidden></p>
+        </div>
+        <details id="mai-board-log"><summary>Доска и журнал</summary>
+          <button class="mai-action" id="mai-attach">Работать на открытой доске</button>
+          <span class="mai-note">Для другой личной доски будет открыт её диалог.</span>
+          <button class="mai-action" id="mai-inspect">Сверить сохранение доски</button>
+          <button class="mai-action" id="mai-export">Скачать журнал и ключи</button>
+          <span class="mai-note" id="mai-log-note"></span>
+        </details>
         <button class="mai-danger" id="mai-off">Отключить ${assistantName}</button>
       </section>
       <section id="mai-archive" hidden aria-label="История чатов">
@@ -64,15 +83,30 @@ export function mount(session) {
         <textarea id="mai-prompt" aria-label="Сообщение для ${assistantName}" rows="3" maxlength="4500" placeholder="Напишите сообщение…"></textarea>
         <div class="mai-compose-tools mai-row">
           <select id="mai-mode" aria-label="Режим"><option value="chat">Чат</option><option value="agent">Агент</option></select>
-          <span class="mai-note">Только на этом Mac</span>
+          <div id="mai-model-line">
+            <button type="button" id="mai-model-choice" disabled aria-expanded="false" aria-controls="mai-effort-panel" aria-label="Модель и усилие" aria-describedby="mai-model-name mai-effort-name">
+              <strong id="mai-model-name">Qwen4 35B</strong><span id="mai-effort-name">Усилие недоступно</span>
+            </button>
+          </div>
           <button id="mai-send" class="mai-primary" aria-label="Отправить">↑</button>
         </div>
-      </div></div>
-    </aside>`;
+      </div>
+      <div id="mai-under"><span class="mai-model-state" role="status">Локально · Qwen4</span></div>
+      </div>
+      <section id="mai-effort-panel" aria-label="Модель и усилие" hidden>
+        <div class="mai-effort-title"><strong>Усилие</strong><button type="button" id="mai-effort-reset" title="Вернуть исходное усилие" aria-label="Вернуть исходное усилие">↺</button></div>
+        <div class="mai-effort-slider"><output for="mai-effort-range">Отключено</output>
+          <input id="mai-effort-range" type="range" min="0" max="0" step="1" value="0" aria-label="Усилие рассуждений"></div>
+        <label class="mai-effort-list"><span id="mai-effort-model"></span><select id="mai-effort-list" aria-label="Усилие рассуждений"></select></label>
+        <p class="mai-effort-error" role="status" hidden></p>
+      </section>
+    </aside><button type="button" id="mai-bubble" aria-label="Развернуть чат с ИИ" title="Развернуть чат с ИИ" hidden>ИИ</button>`;
   const q=selector=>root.querySelector(selector);
   const feed=q('#mai-messages'),editor=q('#mai-prompt'),status=q('#mai-status'),panel=q('#mai-panel');
   const settings=q('.mai-settings');
   const connections=session.connections||addConnectionMenu(session,()=>toggle(true),liveLesson);
+  const bubble=q('#mai-bubble'),layout=floatingWindow(root,session);
+  let view='open';
   session.show=()=>toggle(true);
   if(!workspace){
     q('#mai-mode').remove();
@@ -104,42 +138,66 @@ export function mount(session) {
         feed.replaceChildren();
         restoreHistory();
       }
-      settings.hidden=true;
+      showSettings(false);
       lock(false,'Выбрана доска «'+board.name+'». До подтверждения задания видны только вам.');
     } catch(e){lock(false,e.message);}
   };
-  const pref='mathh:astra:glass:'+session.key;
-  let tone='tone';
-  const trans=q('#mai-trans'),blur=q('#mai-blur');
-  let cfg;
-  try {cfg=JSON.parse(localStorage.getItem(pref));} catch {}
-  trans.value=cfg?.trans??14;blur.value=cfg?.blur??22;
-  function glass(choice) {
-    tone=connections.panel.dataset.glass=root.dataset.glass=choice==='clear'?'clear':'tone';
-    root.querySelectorAll('[data-tone]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.tone===tone)));
-    for(const layer of [root,connections.panel]){
-      layer.style.setProperty('--mai-opacity',100-Number(trans.value)+'%');
-      layer.style.setProperty('--mai-blur',blur.value+'px');
-    }
-    blur.closest('label').hidden=tone!=='clear';
-    try {localStorage.setItem(pref,JSON.stringify({tone,trans:trans.value,blur:blur.value}));} catch {}
+  mountAppearance(root,session);
+  const effort=q('#mai-effort-panel'),choice=q('#mai-model-choice');
+  function placeEffort(){
+    if(effort.hidden)return;
+    const frame=panel.getBoundingClientRect(),anchor=choice.getBoundingClientRect();
+    const left=Math.max(6,Math.min(frame.width-effort.offsetWidth-6,anchor.right-frame.left-effort.offsetWidth));
+    const top=Math.max(6,anchor.top-frame.top-effort.offsetHeight-6);
+    effort.style.left=left+'px';
+    effort.style.top=top+'px';
   }
-  glass(cfg?.tone);
-  root.querySelectorAll('[data-tone]').forEach(b=>b.onclick=()=>glass(b.dataset.tone));
-  trans.oninput=blur.oninput=()=>glass(tone);
+  const effortSize=new ResizeObserver(placeEffort);
+  for(const el of [panel,choice,effort])effortSize.observe(el);
+  session.signal.addEventListener('abort',()=>effortSize.disconnect(),{once:true});
+  function showEffort(open){
+    effort.hidden=!open;
+    choice.setAttribute('aria-expanded',String(open));
+    placeEffort();
+    if(open)(root.dataset.chatStyle==='claude'?q('#mai-effort-list'):q('#mai-effort-range')).focus({preventScroll:true});
+  }
+  session.closeEffort=()=>showEffort(false);
+  choice.onclick=()=>showEffort(effort.hidden);
+  function outsideEffort(e){
+    if(!effort.hidden && !choice.contains(e.target) && !effort.contains(e.target))showEffort(false);
+  }
+  document.addEventListener('pointerdown',outsideEffort,{signal:session.signal,capture:true});
+  document.addEventListener('focusin',outsideEffort,{signal:session.signal});
   let scopeTimer;
-  function toggle(value) {
+  function toggle(value,minimized=false,focus=true) {
+    view=value?'open':minimized?'minimized':'closed';
+    bubble.hidden=!minimized;
+    if(!value)showEffort(false);
     panel.hidden=!value;
+    layout();
     monitor();
-    if (value){syncScope();showContext();checkIdle();(archive.hidden?editor:q('#mai-back')).focus({preventScroll:true});}
+    if (value){syncScope();showContext();checkIdle();if(focus)(!settings.hidden?q('#mai-pref-back'):archive.hidden?editor:q('#mai-back')).focus({preventScroll:true});}
   }
+  q('#mai-minimize').onclick=()=>{toggle(false,true);bubble.focus({preventScroll:true});};
+  bubble.onclick=session.show;
   q('#mai-hide').onclick=()=>{toggle(false);document.querySelector('#lgMenuToggle,.trainer-tools-toggle,#mai-tools>button')?.focus({preventScroll:true});};
+  function showSettings(open){
+    if(open)showEffort(false);
+    settings.hidden=!open;
+    q('#mai-opts').setAttribute('aria-expanded',String(open));
+  }
+  q('#mai-pref-back').onclick=()=>{showSettings(false);editor.focus({preventScroll:true});};
   q('#mai-opts').onclick=()=>{
     closeHistory();
-    q('.mai-settings .mai-note').textContent=canArchive() && !context.temporary?
+    q('#mai-log-note').textContent=canArchive() && !context.temporary?
       'История и ключи этого диалога остаются на вашем Mac. Отключение не меняет материалы на доске.':
       'Диалог доступен до отключения AI или смены урока и доски. Вы можете скачать его на Mac.';
-    settings.hidden=!settings.hidden;
+    showSettings(settings.hidden);
+    if(!settings.hidden){
+      settings.scrollTop=0;
+      q('#mai-pref-back').focus({preventScroll:true});
+      window.MathhThemeProfile?.refreshAccount?.();
+    }else editor.focus({preventScroll:true});
   };
   q('#mai-off').onclick=session.close;
   q('#mai-inspect').onclick=async()=>{
@@ -159,6 +217,12 @@ export function mount(session) {
     a.download=assistantName+' — журнал и ключи.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),30000);
   };
   document.addEventListener('keydown',e=>{
+    if(e.key==='Escape' && !effort.hidden && !root.querySelector('[data-mathh-open]')){
+      e.preventDefault();e.stopPropagation();showEffort(false);choice.focus();return;
+    }
+    if(e.key==='Escape' && !panel.hidden && !settings.hidden && !root.querySelector('[data-mathh-open]')){
+      e.preventDefault();e.stopPropagation();showSettings(false);q('#mai-opts').focus();return;
+    }
     if(e.key==='Escape' && !panel.hidden && !archive.hidden){
       e.preventDefault();e.stopPropagation();closeHistory();clock.focus();return;
     }
@@ -169,15 +233,20 @@ export function mount(session) {
   // а сама проверка никогда не запускает модель.
   let idleTimer,idleAt=Infinity,revision=0;
   const state=q('.mai-model-state');
+  const qwen4=session.info.model==='mlx-community/Qwen4-35B-A3B-4bit';
+  const model=qwen4?'Qwen4':session.info.model?.split('/').at(-1)||'Локальный ИИ';
+  q('#mai-model-name').textContent=q('#mai-effort-model').textContent=qwen4?'Qwen4 35B':model;
   session.onMemory=info=>{
+    Object.assign(session.info,info);
+    session.renderEffort?.();
     revision++;
     clearTimeout(idleTimer);
     idleAt=Infinity;
     state.dataset.error=String(info.memory==='error');
-    state.textContent=({loaded:'Qwen4 · в памяти',sleep:'Qwen4 · спит',loading:'Загружаю Qwen4…',
-      error:'Qwen4 · нет связи'})[info.memory] || (info.ready?'Локально · Qwen4':'Qwen выключена · доступна доска');
+    state.textContent=({loaded:model+' · в памяти',sleep:model+' · спит',loading:'Загружаю '+model+'…',
+      error:model+' · нет связи'})[info.memory] || (info.ready?'Локально · '+model:'Модель выключена');
     state.title=info.memory==='sleep'?'Модель загрузится при отправке сообщения.':
-      info.memory==='loaded'?'Через 90 минут без сообщений Qwen4 освободит память Mac.':state.textContent;
+      info.memory==='loaded'?'Через 90 минут без сообщений модель освободит память Mac.':state.textContent;
     if(info.memory==='loaded' && info.idleLeft>0){
       const delay=(info.idleLeft+2)*1000;
       idleAt=Date.now()+delay;
@@ -195,10 +264,11 @@ export function mount(session) {
   }
   session.onMemory(session.info);
   document.addEventListener('visibilitychange',checkIdle,{signal:session.signal});
+  const canSend=()=>session.info.ready || ['sleep','loading'].includes(session.info.memory);
   function lock(value,message=''){
     busy=value;
     clock.disabled=q('#mai-new').disabled=busy;
-    editor.disabled=q('#mai-send').disabled=busy || !session.info.ready;
+    editor.disabled=q('#mai-send').disabled=busy || !canSend();
     if(workspace)q('#mai-mode').disabled=editor.disabled;
     status.textContent=message;
     if(!busy)checkIdle();
@@ -209,6 +279,7 @@ export function mount(session) {
     for (const part of (text||'').split(/(\$\$[^$]+\$\$|\$[^$]+\$)/g)) {
       if (!part.startsWith('$') || !part.endsWith('$')) {p.append(part);continue;}
       const span=node('span','mai-formula');
+      if(!window.katex){p.append(part);continue;}
       katex.render(part.replace(/^\$+|\$+$/g,''),span,{throwOnError:false,trust:false,output:'html'});
       p.append(span);
     }
@@ -222,13 +293,13 @@ export function mount(session) {
     const links=node('div','mai-nav');
     for (const p of pages) links.append(button('('+p.col+', '+p.row+')  '+p.title,()=>{
       session.guard();
-      if (!boardActive || getCurrentBoard()?.id!==context.board.id) {status.textContent='Откройте доску этого диалога.';return;}
+      if (!workspace || !boardActive || getCurrentBoard()?.id!==context.board?.id) {status.textContent='Откройте доску этого диалога.';return;}
       toggle(false);
       const zoom=2;
       if (typeof followTaskView==='function') followTaskView(p.x-85/zoom,p.y-110/zoom,zoom);
       else setZoom(zoom,p.x,p.y,85,110);
     }));
-    nav.append(links);box.append(nav);
+    if(workspace){nav.append(links);box.append(nav);}
     if(turn.call?.name==='worksheet'){
       const key=node('details','mai-detail');
       key.append(node('summary','','Уравнения и ключ преподавателя'));
@@ -253,7 +324,7 @@ export function mount(session) {
     q('.mai-greeting')?.remove();
     const user=node('div','mai-user'),assistant=node('div','mai-assistant');
     user.append(node('div','mai-body',turn.text));
-    assistant.append(node('div','mai-author',assistantName+' · Qwen4'),node('div','mai-body',turn.answer));
+    assistant.append(node('div','mai-author',assistantName+' · '+model),node('div','mai-body',turn.answer));
     feed.append(user,assistant);end();
     return assistant;
   }
@@ -307,8 +378,12 @@ export function mount(session) {
     const changed=lesson!==key;
     screen=current;lesson=key;
     closeHistory();
-    local.clear();
+    if(changed)local.clear();
     if(!changed && current===context.board?.id)return;
+    if(!changed && (!current || !context.board && !context.intent)){
+      dismiss();
+      return;
+    }
     dismiss();delete context.intent;
     if(changed)original=null;
     context=!changed && original?.board?.id===current?original:blank();
@@ -321,6 +396,7 @@ export function mount(session) {
   // Содержимое условия читаем один раз при отправке сообщения.
   const changed=()=>{
     if(!busy)syncScope();
+    if(!bubble.hidden)layout();
     if(!panel.hidden)showContext();
   };
   // Смена кода ведущей вкладки не всегда вызывает событие. Пока панель
@@ -342,7 +418,7 @@ export function mount(session) {
   }
   for(const event of ['hashchange','popstate','focus'])window.addEventListener(event,changed,{signal:session.signal});
   async function send(choice){
-    if (busy || !session.info.ready) return;
+    if (busy || !canSend()) return;
     syncScope();
     const resume=choice==='resume';
     const text=resume?'Вернуться к черновику':choice?'Доска '+choice:editor.value.trim();
@@ -354,7 +430,7 @@ export function mount(session) {
     const start=performance.now(), elapsed=()=>Math.round(performance.now()-start);
     const turn={text,agent,started:new Date().toISOString(),requests:0,corrections:0,firstText:null,action:null};
     const box=message(turn),reply=box.querySelector('.mai-body');
-    const write=s=>{turn.firstText??=elapsed();reply.textContent=s;end();};
+    const write=s=>{turn.firstText??=elapsed();turn.answer=s;reply.textContent=s;end();};
     const history=context.turns.slice(context.historyStart||0);
     const currentLesson=lesson,from=screen;
     const check=()=>{
@@ -362,7 +438,7 @@ export function mount(session) {
       if(currentLesson!==lessonKey() || from!==screenId())throw Error('Доска или урок изменились. Запросите новый предпросмотр.');
     };
     context.turns.push(turn);
-    lock(true,'Проверяю подключение…');editor.value='';settings.hidden=true;
+    lock(true,'Проверяю подключение…');editor.value='';showSettings(false);
     try {
       await session.verify();
       check();
@@ -525,9 +601,10 @@ export function mount(session) {
     list.replaceChildren();
   }
   function switchChat(dialog){
+    if(!canArchive() || context.temporary)snapshot();
     dismiss();
     closeHistory();
-    settings.hidden=true;
+    showSettings(false);
     original=context=dialog;
     editor.value='';
     feed.replaceChildren(greeting.cloneNode(true));
@@ -593,7 +670,7 @@ export function mount(session) {
     if(!e.isTrusted || busy)return;
     syncScope();
     if(!archive.hidden){closeHistory();editor.focus();return;}
-    settings.hidden=true;
+    showSettings(false);
     archive.hidden=false;
     clock.setAttribute('aria-expanded','true');
     archive.querySelector('.mai-note').textContent=canArchive()?'Диалоги на этом Mac':'Только для текущего подключения и урока.';
@@ -613,17 +690,43 @@ export function mount(session) {
       if (turn.applied && turn.set) {
         box.append(AstraMonomials.preview(turn.set));
       }
-      box.append(node('div','mai-outcome',turn.result||turn.error||''));
+      box.append(node('div','mai-outcome',turn.result||turn.error||turn.preview||''));
       if(turn.applied)showPages(box,turn);
     }
     // После перезапуска ни снимок, ни право записи из журнала не берём.
     // Явный возврат заново сверяет банк, доску, права и свободные листы.
-    if(context.intent && session.info.ready){
+    if(workspace && context.intent && session.info.ready){
       const controls=node('div','mai-actions');
       controls.append(button('Вернуться к черновику',()=>send('resume')),button('Отмена',cancel));
       feed.append(controls);pending=()=>controls.remove();
     }
     end();
+  }
+  session.snapshot=()=>{
+    if(lesson!==lessonKey() || liveLesson())return null;
+    snapshot();
+    let dialog=context;
+    if(busy && context.turns.length){
+      const turns=context.turns.slice();
+      const last=turns.at(-1);
+      turns[turns.length-1]={...last,error:last.error||'Страница сменилась до завершения операции. Проверьте результат перед повтором.'};
+      dialog={...context,turns};
+    }
+    return {view,dialog,draft:editor.value,mode:q('#mai-mode')?.value || session.saved?.mode,
+      archive:[...local.values()].filter(row=>row.id!==context.dialogId)};
+  };
+  const saved=session.saved;
+  if(saved && !liveLesson()){
+    for(const row of saved.archive||[])local.set(row.id,row);
+    const dialog=saved.dialog;
+    if(Array.isArray(dialog?.turns)){
+      context=original={...dialog,travelUntil:dialog.turns.length,remember:()=>{}};
+      if(screen && context.board && screen!==context.board.id)context=original=blank();
+      restoreHistory();
+    }
+    editor.value=saved.draft||'';
+    if(workspace && saved.mode)q('#mai-mode').value=saved.mode;
+    toggle(saved.view==='open',saved.view==='minimized',false);
   }
   showContext();
   return ()=>{clearTimeout(idleTimer);clearInterval(scopeTimer);watch.disconnect();dispose?.();dismiss();local.clear();if(!session.connections)connections.remove();root.remove();style?.remove();};

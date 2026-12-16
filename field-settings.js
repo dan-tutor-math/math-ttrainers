@@ -136,6 +136,10 @@
     };
   }
 
+  // Окно ИИ использует те же переключатели, сохраняя выбор в своём профиле.
+  window.MathhFieldChoices = {themes, effects, makeIconGroup};
+  if (document.currentScript.hasAttribute('data-choices-only')) return;
+
   function mountThemeProfile(themeRow, syncChoices) {
     const profile = window.MathhThemeProfile;
     const group = document.createElement('div');

@@ -45,11 +45,12 @@
   }
 
   // какой узор реально рисуется сейчас
-  function effective() {
-    var v = get();
+  function patternId(v) {
     if (v === 'auto') return root.dataset.bgDefault || (GRID_SUBJECTS[subject()] ? 'big' : 'none');
     return v;
   }
+
+  function effective() { return patternId(get()); }
 
   var style = document.createElement('style');
   style.id = 'mathh-bg';
@@ -98,7 +99,7 @@
     .observe(root, { attributes: true, attributeFilter: ['data-subject'] });
 
   window.MathhBg = {
-    presets: PRESETS, get: get, set: set, effective: effective,
+    subject: subject, pattern: function (id) { return byId(patternId(id)); }, presets: PRESETS, get: get, set: set, effective: effective,
     onChange: function (fn) { subs.push(fn); }
   };
 

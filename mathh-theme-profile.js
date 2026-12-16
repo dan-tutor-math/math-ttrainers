@@ -124,7 +124,7 @@
     try { edits = JSON.parse(sessionStorage.getItem(outboxKey(id))); } catch {}
     if (!Array.isArray(edits)) return;
     for (const edit of edits) {
-      if (edit?.operationId && (own(scopeMap, edit.scope) || ['home','undo','dark'].includes(edit.scope)))
+      if (edit?.operationId && (own(scopeMap, edit.scope) || ['home','undo','dark','aiWindow'].includes(edit.scope)))
         update(edit.scope, edit.patch, edit).catch(error => {
           window.dispatchEvent(new CustomEvent('mathh:theme-save-error', {detail:{owner:id, message:error.message}}));
         });
@@ -143,8 +143,8 @@
     if (edit.scope === 'undo') return result;
     // Светлые слайды и тон тёмной темы общие для окон этого аккаунта.
     // Сохраняем только выбранное поле, чтобы два окна не затирали друг друга.
-    if (edit.scope === 'dark') {
-      result.dark = {...base.dark, ...edit.patch};
+    if (edit.scope === 'dark' || edit.scope === 'aiWindow') {
+      result[edit.scope] = {...edit.defaults, ...base[edit.scope], ...edit.patch};
       return result;
     }
     if (edit.scope === 'home') {
@@ -296,7 +296,7 @@
     const dark = appearance.darkSettings?.(current().dark);
     appearance.setDark?.(dark);
     const detail = {...info(), ...effective, dark};
-    const signature = JSON.stringify([detail, home, get('section'), get('student'), boardView, theme]);
+    const signature = JSON.stringify([detail, home, get('section'), get('student'), boardView, theme, current().aiWindow]);
     if (signature !== lastEvent) {
       lastEvent = signature;
       window.dispatchEvent(new CustomEvent('mathh:theme-profile', {detail}));
@@ -457,7 +457,7 @@
 
   async function update(scope, patch, options = {}) {
     if (!info().canWrite) throw new Error('Дождитесь открытия настроек аккаунта.');
-    if (!['home','section','undo','dark'].includes(scope) && ((!board && !options.id) || !own(scopeMap, scope))) throw new Error('Откройте доску.');
+    if (!['home','section','undo','dark','aiWindow'].includes(scope) && ((!board && !options.id) || !own(scopeMap, scope))) throw new Error('Откройте доску.');
     if (scope === 'student' && !student && !options.id) throw new Error('У доски нет однозначной привязки к ученику.');
     const active = owner, cloud = teacher, initial = seed;
     const previewId = options.operationId || Array.from(crypto.getRandomValues(new Uint32Array(4))).join('-');
@@ -526,6 +526,12 @@
 
   window.MathhThemeProfile = {
     get, info, setBoard, firstAppearance,
+    refreshAccount(){ connect(); return refreshProfile(); },
+    aiWindow:() => ({...current().aiWindow}),
+    async writeAIWindow(id, patch, defaults) {
+      if (!teacher || owner !== id) throw new Error('Войдите в аккаунт преподавателя.');
+      await update('aiWindow', patch, {defaults});
+    },
     dark:() => appearance.darkSettings?.(current().dark),
     async writeDark(key, value) {
       const next = appearance.darkSettings({[key]:value});

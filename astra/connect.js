@@ -4,7 +4,6 @@ import {addConnectionMenu} from './menu.js';
 import {boards} from './page.js';
 const hex=bytes=>Array.from(new Uint8Array(bytes),x=>x.toString(16).padStart(2,'0')).join('');
 const hash=async s=>hex(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s)));
-const model='mlx-community/Qwen4-35B-A3B-4bit';
 const teacher=u=>!!u?.id && (u.app_metadata?.is_owner===true || u.app_metadata?.mathh_role==='teacher');
 const lesson=()=>!!(window.TrainerSession?.isShared?.() || window.StudentMemory?.lessonRun?.() || window.GroupLesson?.active?.());
 function allowed(){
@@ -16,9 +15,10 @@ function allowed(){
     (!boards || !location.search && !window.boardsStorageLocked() && !guestBoardSession) &&
     (!lesson() || (ts?.isLeader?.()===true && !!ts?.getCode?.()));
 }
-function script(file){
+function script(file,choicesOnly=false){
   return new Promise((resolve,reject)=>{
     const s=document.createElement('script');
+    if(choicesOnly)s.dataset.choicesOnly='';
     s.src=new URL('../'+file,import.meta.url);
     s.onload=resolve;s.onerror=reject;document.head.append(s);
   });
@@ -50,7 +50,12 @@ function pause(ms,signal){
   });
 }
 export async function offer(ticket){
-  if(!allowed())return;
+  const slot='mathh:astra:navigation';
+  function forget(){try{sessionStorage.removeItem(slot);}catch{}}
+  function saved(){
+    try{return JSON.parse(sessionStorage.getItem(slot));}catch{return null;}
+  }
+  if(!allowed()){forget();return;}
   const client=await accountClient();
   if(!client?.auth)return;
   let user,menu,link,entry,partner,account,launch,life=0;
@@ -64,31 +69,31 @@ export async function offer(ticket){
   const valid=()=>!hidden && user && allowed() &&
     (!boards || window.CURRENT_USER?.id===user && ['owner','teacher'].includes(window.mathhRole?.())) &&
     (partner?window.MAI===partner:!window.MAI);
-  function close(){
+  function close(transfer=false){
     const active=link;
     link=null;
     if(active){
       active.controller.abort();
       active.drop?.();
-      if(active.paired)active.post('close').catch(()=>{});
+      if(active.paired)active.post('close',transfer===true?{navigation:true}:{}).catch(()=>{});
       partner=null;
       document.documentElement.removeAttribute('data-mathh-astra-active');
     }
     menu?.connected(false);
   }
-  function remove(){
+  function remove(transfer=false){
     life++;
-    close();
+    close(transfer);
     entry?.abort();entry=null;
     menu?.remove();menu=null;
   }
   async function initialise(u){
     const id=teacher(u)?u.id:null;
     if(user!==id){
-      if(user){ticket=null;invited=false;}
+      if(user){ticket=null;invited=false;forget();}
       remove();user=id;
     }
-    if(!valid()){if(entry)remove();return;}
+    if(!valid()){if(entry){forget();remove();}return;}
     if(entry)return;
     const current=++life;
     entry=new AbortController();
@@ -102,11 +107,22 @@ export async function offer(ticket){
       style.id='mai-style';style.rel='stylesheet';style.href=new URL('./chat.css',import.meta.url);
       document.head.append(style);
     }
-    menu=addConnectionMenu({signal:entry.signal,cancel:close},connect,lesson);
+    menu=addConnectionMenu({signal:entry.signal,cancel:close},()=>connect(),lesson);
+    const previous=saved();
+    if(previous && (previous.owner!==owner || lesson() || invited))forget();
+    else if(previous?.handoff){
+      try{await connect(previous);}catch(err){
+        if(current!==life || hidden)return;
+        // Истечение подключения не стирает переписку при новом ручном запуске.
+        try{sessionStorage.setItem(slot,JSON.stringify({...previous,handoff:null}));}catch{}
+        menu.hint();menu.note(err.message,true);
+      }
+    }
     if(invited)menu.hint();
   }
-  async function connect(){
+  async function connect(continuation=null){
     if(!valid())throw Error('Проверьте вход преподавателя и режим урока.');
+    if(link && !link.drop)throw Error('Подключение уже выполняется.');
     if(link?.drop){
       const current=link;
       try{await current.verify();current.show();return;}
@@ -149,7 +165,9 @@ export async function offer(ticket){
       if(!response.ok)throw Error((await response.json()).error || 'Нет подключения к Mac.');
       if(action==='stream')return response;
       const info=await response.json();
-      if(['pair','check'].includes(action) && info.model!==model)throw Error('Профиль Qwen изменился.');
+      if(['pair','rejoin','check'].includes(action) && (
+        typeof info.model!=='string' || !info.model || session.info && info.model!==session.info.model
+      ))throw Error('Профиль локальной модели изменился. Подключитесь снова.');
       return info;
     }
     // У запущенной службы модель может быть уже выгружена из памяти.
@@ -176,19 +194,23 @@ export async function offer(ticket){
       // Ссылка содержит только отпечаток. Полный секрет остаётся в памяти вкладки.
       const invite=invitedFor===group()?ticket:null;
       ticket=null;invited=false;
-      if(!invite){
+      if(!invite && !continuation){
         guard();
         location.href='mathh-local-ai://connect/'+proof;
       }
       await check();
       const deadline=performance.now()+120000;
       let info;
-      do{
+      if(continuation){
+        info=await post('rejoin',{handoff:continuation.handoff,workspace:boards?'boards':'page'});
+        session.paired=true;
+        session.handoff=info.handoff;
+      }else do{
         guard();
         if(performance.now()>deadline)throw Error('Mac не ответил. Проверьте установку Mathh AI и доступ сайта к локальной сети.');
         try{
-          info=await post(session.paired?'check':'pair',invite?{ticket:invite}:
-            {launch:'mac',workspace:boards?'boards':'page'});
+          info=await post(session.paired?'check':'pair',invite?{ticket:invite,navigation:true}:
+            {launch:'mac',navigation:true,workspace:boards?'boards':'page'});
         }catch(e){
           if(e.name!=='TypeError' || invite || session.paired)throw e;
           if(await networkDenied())throw Error('Браузер запретил подключение к Mac. В настройках сайта разрешите доступ к локальной сети и повторите подключение.');
@@ -196,12 +218,24 @@ export async function offer(ticket){
         guard();
         if(info){
           session.paired=true;
+          if(info.handoff)session.handoff=info.handoff;
           if(loaded(info))break;
         }else menu.note('Разрешите открыть Mathh AI на этом Mac и доступ сайта к локальной сети.');
         await pause(1000,signal);
       }while(true);
       session.info=info;
       session.key=await hash('astra-board-v1:'+who);
+      const previous=continuation||saved();
+      if(previous?.owner===owner && !lesson())session.saved=previous.chat;
+      if(session.saved?.dialog?.turns?.some(t=>t.applied && t.set))await import('./monomials.js');
+      if(!window.CabinetCloud)await script('cabinet-cloud.js');
+      if(!window.MathhThemeProfile)await script('mathh-theme-profile.js');
+      await Promise.all([
+        !window.MathhFieldChoices && script('field-settings.js',true),
+        !window.MathhIcons && script('mathh-icons.js'),
+        !window.MathhCatalog && script('subjects-catalog.js'),
+        !window.MathhBg && script('bg-style.js')
+      ]);
       const {mount}=await import('./chat.js');
       await check();
       if(boards){
@@ -214,7 +248,8 @@ export async function offer(ticket){
       document.documentElement.setAttribute('data-mathh-astra-active','');
       session.drop=mount(session);
       menu.connected(true,session.openPartner);
-      session.show();
+      forget();
+      if(!continuation || !session.saved)session.show();
     }catch(e){
       if(link===session)close();
       if(e.name==='TypeError')throw Error('Не удалось связаться с Mac. Проверьте разрешение на доступ к локальной сети.');
@@ -225,7 +260,7 @@ export async function offer(ticket){
     }
   }
   const refresh=()=>{
-    if(!valid()){if(entry)remove();return;}
+    if(!valid()){if(entry){forget();remove();}return;}
     if(!entry)syncAuth();
   };
   const syncAuth=async()=>{
@@ -233,12 +268,22 @@ export async function offer(ticket){
     await initialise(active);
   };
   client.auth.onAuthStateChange((event,session)=>{
-    if(event==='SIGNED_OUT')initialise(null);
+    if(event==='SIGNED_OUT'){forget();initialise(null);}
     else if(session?.user)initialise(session.user);
   });
   const observer=new MutationObserver(refresh);
   observer.observe(document.documentElement,{attributes:true,attributeFilter:['class','data-mathh-mcp-active']});
-  window.addEventListener('pagehide',()=>{hidden=true;ticket=null;invited=false;remove();});
+  window.addEventListener('pagehide',()=>{
+    let transfer=false;
+    if(link?.snapshot && valid() && !lesson()){
+      const chat=link.snapshot();
+      if(chat)try{
+        sessionStorage.setItem(slot,JSON.stringify({owner:account,chat,handoff:link.handoff||null}));
+        transfer=!!link.handoff;
+      }catch{}
+    }
+    hidden=true;ticket=null;invited=false;remove(transfer);
+  });
   window.addEventListener('pageshow',e=>{if(e.persisted){hidden=false;syncAuth();}});
   window.addEventListener('mathh:field-settings-mounted',()=>{if(menu && !link && document.querySelector('#trainerToolsItems') && !document.querySelector('#trainerToolsItems #menuAI')){remove();syncAuth();}});
   window.addEventListener('focus',refresh);

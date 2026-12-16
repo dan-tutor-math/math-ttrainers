@@ -191,7 +191,7 @@
     list.setAttribute('aria-label', name ? 'Варианты поля «' + name + '»' : 'Варианты');
     // Родитель сохраняет местный цвет и принадлежность к диалогу, верхний слой — прокрутку за границами панели.
     const container = (field.closest('label') || field).parentElement;
-    const host = typeof list.showPopover === 'function' ? container : field.closest('dialog[open]') || document.body;
+    const host = typeof list.showPopover === 'function' ? container : field.closest('dialog[open],#mai-chat') || document.body;
     if (typeof list.showPopover === 'function') list.setAttribute('popover', 'manual');
     host.append(list);
     list.showPopover?.();
