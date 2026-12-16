@@ -13,7 +13,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="theme-color" content="#0B0E1A">
 <script>(function(){try{var t=localStorage.getItem('theme');if(!t){t=window.matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';}document.documentElement.setAttribute('data-theme',t);}catch(e){}})();</script>
-<script src="mathh-accent.js?v=61"></script>
+<script src="mathh-accent.js?v=62"></script>
 <script src="mathh-theme-profile.js"></script>
 <script src="bg-style.js"></script>
 <script src="home-landscape.js?v=8"></script>
@@ -664,7 +664,7 @@ body .lg-side{
 <link rel="stylesheet" href="home-landscape.css?v=11">
 <link rel="stylesheet" href="katex-0.18.5.css" id="katexCss">
 <link rel="preload" href="katex-0.18.5.js" as="script">
-<link rel="stylesheet" href="astra/home.css?v=59">
+<link rel="stylesheet" href="astra/home.css?v=62">
 </head>
 <body>
 <div id="homeSceneBackdrop" aria-hidden="true"></div>
@@ -833,6 +833,9 @@ body .lg-side{
     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4H7a4 4 0 0 0-4 4v9a4 4 0 0 0 4 4h9a4 4 0 0 0 4-4v-5M9 15l1-4 9-9 3 3-9 9z"/></svg>Новый чат
   </button>
   <nav id="chatList" aria-label="Сохранённые чаты"></nav>
+  <button id="openChatArchive" type="button" aria-haspopup="dialog">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><use href="#chatArchiveIcon"/></svg>Архив
+  </button>
 </aside>
 <section id="aiThread" class="subj-bar" aria-label="Переписка">
   <div class="thread-head">
@@ -889,8 +892,51 @@ body .lg-side{
 <button class="subj-bar example" data-prompt="Объясни, как складывать дроби с разными знаменателями, на одном примере."><svg viewBox="0 0 24 24"><path d="M3 5q5-2 9 2 4-4 9-2v14q-5-2-9 1-4-3-9-1zm9 2v13"/></svg>Объяснить тему</button>
 <button type="button" id="resumeChat" class="subj-bar example" hidden>
 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 18H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2h-9l-6 4z"/></svg>Продолжить чат</button>
+<button type="button" id="resumeChatArchive" class="subj-bar example" aria-haspopup="dialog" hidden>
+  <svg viewBox="0 0 24 24" aria-hidden="true"><use href="#chatArchiveIcon"/></svg>Архив
+</button>
 <button type="button" id="chooseSubjects" class="subj-bar example" aria-controls="subjectScreen"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>Выбрать предмет</button>
 </div></section></div>
+<svg width="0" height="0" aria-hidden="true" style="position:absolute">
+  <defs>
+    <symbol id="chatArchiveIcon" viewBox="0 0 24 24"><path d="M5 8v11a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8M10 12h4"/><rect x="3" y="4" width="18" height="4" rx="1"/></symbol>
+    <symbol id="chatDeleteIcon" viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3m3 0-1 13H7L6 7m4 4v5m4-5v5"/></symbol>
+  </defs>
+</svg>
+<dialog id="chatArchive" class="home-history-dialog" aria-labelledby="chatArchiveTitle" data-ts-nomirror>
+  <header>
+    <h2 id="chatArchiveTitle">Архив чатов</h2>
+    <form method="dialog"><button type="submit" autofocus>Закрыть</button></form>
+  </header>
+  <nav id="archivedChats" aria-label="Архивные чаты"></nav>
+</dialog>
+<div id="chatActions" popover aria-label="Действия с чатом" data-ts-nomirror>
+  <button type="button" id="pinChat">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 4 5 5-3 1-2 4v3l-2 2-3-3-5 5m5-5-5-5 2-2h3l4-2z"/></svg>
+    <svg viewBox="0 0 24 24" aria-hidden="true" class="chat-action-alternate"><path d="m3 3 18 18M15 4l5 5-3 1-1 2m-5-3 3-2 1-3M7 9l-2 2 5 5m0 0 3 3 2-2v-2m-5 1-5 5"/></svg>
+    <span>Закрепить</span>
+  </button>
+  <button type="button" id="archiveChat">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><use href="#chatArchiveIcon"/></svg>
+    <svg viewBox="0 0 24 24" aria-hidden="true" class="chat-action-alternate"><path d="M4 20h16m-8-4V4m-5 5 5-5 5 5"/></svg>
+    <span>Архивировать</span>
+  </button>
+  <button type="button" id="deleteChat">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><use href="#chatDeleteIcon"/></svg><span>Удалить</span>
+  </button>
+</div>
+<dialog id="deleteChatDialog" class="home-history-dialog" aria-labelledby="deleteChatTitle" aria-describedby="deleteChatText" data-ts-nomirror>
+  <form method="dialog">
+    <h2 id="deleteChatTitle">Удалить чат?</h2>
+    <p id="deleteChatText"></p>
+    <div class="home-agent-buttons">
+      <button value="cancel" autofocus>Отмена</button>
+      <button value="delete" class="primary">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><use href="#chatDeleteIcon"/></svg>Удалить
+      </button>
+    </div>
+  </form>
+</dialog>
 <section id="aiSettings" data-ts-nomirror popover aria-label="Модель и усилие">
   <div class="codex-picker">
     <div class="codex-top">
@@ -919,7 +965,7 @@ body .lg-side{
   <div class="claude-picker">
     <div id="modelList" role="radiogroup" aria-label="Модель">
       <label class="model-item"><input type="radio" name="chatModel" value="mlx-community/Qwen4-35B-A3B-4bit" aria-label="Qwen4 35B" checked><strong>Qwen4 35B</strong><small id="profileNote">Локальная модель на Mac</small></label>
-      <label class="model-item" id="aiGigaOption" hidden><input type="radio" name="chatModel" value="gigachat-4" aria-label="GigaChat 4"><strong>GigaChat 4</strong><small>Cloud.ru · Чат</small></label>
+      <label class="model-item" id="aiGigaOption" hidden><input type="radio" name="chatModel" value="gigachat-4" aria-label="GigaChat 4"><strong>GigaChat 4</strong><small>Cloud.ru · сообщения и новые вложения</small></label>
     </div>
     <label class="select-face effort-row">
       <strong>Усилие</strong>

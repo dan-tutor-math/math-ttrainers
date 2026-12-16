@@ -1,5 +1,7 @@
 """Полноэкранный чат на главной. Изолированные учётная запись и мост Mac."""
+from hashlib import sha256
 import http.server
+import json
 from pathlib import Path
 import tempfile
 import threading
@@ -133,11 +135,11 @@ def run(browser):
         field.fill('Второй вопрос')
         field.press('Enter')
         expect(log.locator('.answer .katex')).to_have_count(1)
-        expect(p.locator('#chatList button')).to_have_count(2)
+        expect(p.locator('#chatList .chat-history-row')).to_have_count(2)
         assert len([d for a,d in events if a=='stream'][-1]['messages'])==2
         p.click('#searchChats')
         p.fill('#findChat','первый')
-        p.click('#chatList button')
+        p.click('#chatList .chat-history-row button:first-child')
         expect(field).to_have_value('Черновик')
         p.click('#hideHistory')
         expect(p.locator('#chatHistory')).to_be_hidden()
@@ -256,10 +258,11 @@ def check_gigachat(browser):
 
         expect(picker).to_contain_text('Qwen4 35B')
         expect(connect_qwen).to_be_visible()
+        expect(p.locator('#homeConnect span')).to_be_empty()
         assert not starts and not events
         choose_model('GigaChat 4')
         expect(picker).to_contain_text('GigaChat 4')
-        expect(p.locator('#homeConnect')).to_contain_text('Cloud.ru')
+        expect(p.locator('#homeConnect')).to_be_hidden()
         expect(p.get_by_role('combobox',name='Режим работы ИИ')).to_be_hidden()
         for theme,palette in (('light','math'),('dark','phys')):
             p.evaluate("""([theme,palette]) => {
@@ -294,6 +297,7 @@ def check_gigachat(browser):
         connect_qwen.click()
         mode = p.get_by_role('combobox',name='Режим работы ИИ')
         expect(mode).to_be_visible()
+        expect(p.locator('#homeConnect')).to_be_hidden()
         mode.select_option('chat')
         expect(field).to_have_value('Личный черновик для Qwen')
         field.press('Enter')
@@ -310,6 +314,212 @@ def check_gigachat(browser):
         assert 'Личный черновик для Qwen' not in [x['content'] for x in calls[-1]]
         check_landscape_rim(p)
         print(browser.browser_type.name,'— выбор обеих моделей, черновик, история, темы и чат без Mac проверены')
+    finally:
+        p.context.close()
+
+
+def check_history_actions(browser):
+    owner = sha256(b'mathh:astra:owner:window-test').hexdigest()
+    history_key = 'mathh:ai-home:v1:' + owner
+    saved = {'selected': 'history-b', 'chats': [
+        {'id': 'history-b', 'title': 'Второй чат', 'updated': 1700000000001,
+         'turns': [{'question': 'Второй чат', 'answer': 'Ответ второго'}]},
+        {'id': 'history-a', 'title': 'Первый чат', 'updated': 1700000000000,
+         'turns': [{'question': 'Первый чат', 'answer': 'Ответ первого'}], 'draft': 'Черновик первого'},
+    ]}
+
+    def prepare(context):
+        context.add_init_script(f"""if (!localStorage.getItem({json.dumps(history_key)})) {{
+            localStorage.setItem({json.dumps(history_key)},{json.dumps(json.dumps(saved))});
+        }}""")
+
+    p,events,errors,_ = setup(browser,'index.html',prepare)
+    p.emulate_media(reduced_motion='reduce')
+    chat_list = p.locator('#chatList')
+    menu = p.locator('#chatActions')
+    archive = p.get_by_role('dialog',name='Архив чатов')
+    confirm = p.get_by_role('dialog',name='Удалить чат?')
+
+    def actions(title, root=chat_list):
+        return root.get_by_role('button',name=f'Действия с чатом «{title}»',exact=True)
+
+    def action(label):
+        return menu.get_by_role('button',name=label,exact=True)
+
+    def glass(**settings):
+        p.evaluate("""settings => {
+            for (const [option,value] of Object.entries(settings)) {
+                const key='mathh:experimental-landscape'+(option==='enabled'?'':':'+option);
+                localStorage.setItem(key,value);
+                window.dispatchEvent(new StorageEvent('storage',{key}));
+            }
+        }""",settings)
+
+    def surfaces():
+        return p.evaluate("""() => {
+            const canvas = document.createElement('canvas');
+            canvas.width = canvas.height = 1;
+            const pixel = canvas.getContext('2d');
+            return ['#chatArchive','#chatActions','#deleteChatDialog'].map(selector=>{
+                const style=getComputedStyle(document.querySelector(selector));
+                pixel.clearRect(0,0,1,1);
+                pixel.fillStyle=style.backgroundColor;
+                pixel.fillRect(0,0,1,1);
+                const opacity=pixel.getImageData(0,0,1,1).data[3]/255;
+                return [style.backgroundColor,style.color,style.backdropFilter||style.webkitBackdropFilter,opacity];
+            });
+        }""")
+
+    def check_transparency():
+        glass(transparency='15')
+        dense = surfaces()
+        glass(transparency='85')
+        clear = surfaces()
+        for before,after in zip(dense,clear):
+            assert abs(before[3]-.85)<.01 and abs(after[3]-.15)<.01,(before,after)
+            assert before[2]==after[2],(before,after)
+
+    try:
+        p.click('#returnAI')
+        p.click('#resumeChat')
+        first = actions('Первый чат')
+        first.press('Enter')
+        expect(action('Закрепить')).to_be_focused()
+        for label in ('Закрепить','Архивировать','Удалить'):
+            expect(action(label).locator('svg:visible')).to_have_count(1)
+        p.keyboard.press('Escape')
+        expect(menu).to_be_hidden()
+        expect(first).to_be_focused()
+        expect(chat_list).to_be_visible()
+        first.click()
+        p.locator('#dialogTitle').click()
+        expect(menu).to_be_hidden()
+        first.click()
+        action('Закрепить').click()
+        expect(chat_list.locator('.chat-history-row').first).to_contain_text('Первый чат')
+        expect(chat_list.get_by_role('heading',name='Закреплённые')).to_be_visible()
+
+        p.reload()
+        p.click('#returnAI')
+        p.click('#resumeChat')
+        expect(chat_list.locator('.chat-history-row').first).to_contain_text('Первый чат')
+        first.click()
+        expect(action('Открепить').locator('svg.chat-action-alternate')).to_be_visible()
+        action('Открепить').click()
+        expect(chat_list.get_by_role('heading',name='Закреплённые')).to_have_count(0)
+        first.click()
+        action('Архивировать').click()
+        expect(first).to_have_count(0)
+        p.click('#openChatArchive')
+        expect(archive).to_be_visible()
+        archive.get_by_role('button',name='Первый чат',exact=True).click()
+        expect(p.locator('#dialogLog')).to_contain_text('Ответ первого')
+        expect(p.locator('#question')).to_have_value('Черновик первого')
+        p.click('#openChatArchive')
+        actions('Первый чат',archive).click()
+        expect(action('Закрепить')).to_be_hidden()
+        p.keyboard.press('Escape')
+        expect(archive).to_be_visible()
+        expect(actions('Первый чат',archive)).to_be_focused()
+        actions('Первый чат',archive).click()
+        expect(action('Вернуть из архива').locator('svg.chat-action-alternate')).to_be_visible()
+        p.evaluate("""() => {
+            document.documentElement.dataset.theme='light';
+            MathhAccent.preview({id:'phys'});
+        }""")
+        glass(enabled='on', **{'light-glass':'tinted','transparency':'68','blur':'2'})
+        tinted = surfaces()
+        assert all('blur(' in surface[2] for surface in tinted),tinted
+        p.evaluate("MathhAccent.preview({id:'custom',color:'#a2385f'})")
+        accent = surfaces()
+        assert all(a[0]!=b[0] for a,b in zip(tinted,accent)),(tinted,accent)
+        check_transparency()
+        glass(transparency='68')
+        glass(**{'light-glass':'clear'})
+        expect(p.locator('html')).to_have_attribute('data-home-colorless-glass','')
+        clear = surfaces()
+        assert all(a[:2]!=b[:2] for a,b in zip(accent,clear)),(accent,clear)
+        check_transparency()
+        glass(transparency='24')
+        denser = surfaces()
+        assert all(a[0]!=b[0] for a,b in zip(clear,denser)),(clear,denser)
+        glass(blur='9')
+        frosted = surfaces()
+        assert all(a[2]!=b[2] for a,b in zip(denser,frosted)),(denser,frosted)
+        if browser.browser_type.name=='chromium':
+            devtools=p.context.new_cdp_session(p)
+            devtools.send('Emulation.setEmulatedMedia',{'features':[
+                {'name':'prefers-reduced-motion','value':'reduce'},
+                {'name':'prefers-reduced-transparency','value':'reduce'},
+            ]})
+            assert p.evaluate("matchMedia('(prefers-reduced-transparency: reduce)').matches")
+            assert all(surface[2]=='none' for surface in surfaces())
+            devtools.send('Emulation.setEmulatedMedia',{'features':[
+                {'name':'prefers-reduced-motion','value':'reduce'},
+            ]})
+        expect(archive).to_be_visible()
+        expect(menu).to_be_visible()
+        action('Вернуть из архива').click()
+        expect(archive.get_by_text('Архив пуст')).to_be_visible()
+        expect(archive.get_by_role('button',name='Закрыть',exact=True)).to_be_focused()
+        archive.get_by_role('button',name='Закрыть',exact=True).click()
+        expect(first).to_be_visible()
+
+        p.set_viewport_size(dict(width=320,height=700))
+        p.click('#showHistory')
+        second = actions('Второй чат')
+        second.tap()
+        expect(menu).to_be_visible()
+        p.evaluate("""() => {
+            document.documentElement.dataset.theme='dark';
+            MathhAccent.preview({id:'phys'});
+        }""")
+        expect(menu).to_be_visible()
+        check_transparency()
+        dark_surface = menu.evaluate('el => getComputedStyle(el).backgroundColor')
+        p.evaluate("""() => {
+            document.documentElement.dataset.theme='light';
+            MathhAccent.preview({id:'custom',color:'#a2385f'});
+        }""")
+        assert menu.evaluate('el => getComputedStyle(el).backgroundColor') != dark_surface
+        bounds = menu.bounding_box()
+        assert bounds['x'] >= 0 and bounds['x'] + bounds['width'] <= 320
+        action('Удалить').tap()
+        expect(confirm.get_by_role('button',name='Отмена')).to_be_focused()
+        confirm.get_by_role('button',name='Отмена').tap()
+        expect(second).to_be_focused()
+        expect(second).to_be_visible()
+        second.tap()
+        action('Удалить').tap()
+        confirm.get_by_role('button',name='Удалить',exact=True).tap()
+        expect(second).to_have_count(0)
+        assert p.evaluate('(key) => JSON.parse(localStorage[key]).chats.every(c=>c.id!=="history-b")',history_key)
+        first.tap()
+        action('Архивировать').tap()
+        expect(p.locator('#resumeChat')).to_be_hidden()
+        expect(p.locator('#resumeChatArchive')).to_be_visible()
+
+        # Имитируем запись старой вкладки, которая ещё держит удалённую переписку.
+        p.evaluate("""([key,oldChat])=>{
+            const history=JSON.parse(localStorage[key]);
+            history.chats.push(oldChat);
+            localStorage[key]=JSON.stringify(history);
+        }""",[history_key,saved['chats'][0]])
+        p.reload()
+        p.click('#returnAI')
+        expect(p.locator('#resumeChat')).to_be_hidden()
+        p.locator('#resumeChatArchive').tap()
+        expect(archive.get_by_role('button',name='Первый чат',exact=True)).to_be_visible()
+        actions('Первый чат',archive).tap()
+        action('Вернуть из архива').tap()
+        archive.get_by_role('button',name='Закрыть',exact=True).tap()
+        p.locator('#resumeChat').tap()
+        expect(p.locator('#dialogLog')).to_contain_text('Ответ первого')
+        p.click('#showHistory')
+        expect(first).to_be_visible()
+        expect(second).to_have_count(0)
+        assert not errors and not any(action=='stream' for action,_ in events),(errors,events)
+        print(browser.browser_type.name,'— значки, оформление открытых окон, закрепление, архив и меню на 320 px проверены')
     finally:
         p.context.close()
 
@@ -336,5 +546,6 @@ if __name__=='__main__':
                     check_heading(browser)
                     run(browser)
                     check_gigachat(browser)
+                    check_history_actions(browser)
         finally:server.shutdown()
     print('Готово')

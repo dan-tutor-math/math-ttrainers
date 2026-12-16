@@ -447,11 +447,110 @@ body:has(#aiScreen.in-chat.keyboard) :is(.home-topbar,.lg-side,.lg-menu:not(.is-
 #chatHistory #chatList{padding:0 10px 16px;flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;
   border-top:1px solid var(--chat-line);scrollbar-width:thin;scrollbar-color:var(--chat-line) transparent}
 #chatHistory h3,#chatHistory p{margin:19px 12px 7px;font:550 13px/1.4 var(--font-ui);opacity:.74}
-#chatList button{width:100%;justify-content:start;padding:0 12px;margin:2px 0}
-#chatList button span,#aiThread #dialogTitle{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-#chatList button[aria-current],#chatHistory button[aria-expanded=true]{background:color-mix(in srgb,currentColor 15%,transparent);font-weight:600}
+#chatHistory #openChatArchive{
+  justify-content:start;margin:0 10px 9px;padding-inline:12px;
+}
+.chat-history-row{
+  display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;margin-block:2px;border-radius:12px;
+}
+.chat-history-row:has([aria-current]){
+  background:color-mix(in srgb,currentColor 15%,transparent);font-weight:600;
+}
+:is(#chatList,#archivedChats) .chat-history-row button:first-child{
+  min-width:0;justify-content:start;padding-inline:12px 0;
+}
+.chat-history-row button span,#aiThread #dialogTitle{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.chat-history-row small{white-space:nowrap;font-size:11px;opacity:.72}
+:is(#chatHistory,#chatArchive) .chat-history-more{padding:0;font:650 22px/1 var(--font-ui);opacity:.75}
+:is(#chatHistory,#chatArchive) .chat-history-more:is(:focus-visible,[aria-expanded=true]){opacity:1}
+#chatHistory button[aria-expanded=true],#chatArchive button[aria-expanded=true]{
+  background:color-mix(in srgb,currentColor 15%,transparent);
+}
 @media(hover:hover) and (pointer:fine){
-  #chatHistory button:not([aria-current]):hover,#aiThread #showHistory:hover{background:var(--chat-hover)}
+  #chatHistory button:not([aria-current]):hover,#aiThread #showHistory:hover,
+  #chatArchive .chat-history-row button:hover{background:color-mix(in srgb,currentColor 9%,transparent)}
+}
+#chatActions{
+  position:fixed;inset:auto;margin:0;box-sizing:border-box;width:max-content;max-width:calc(100vw - 16px);
+  max-height:calc(100dvh - 16px);overflow:auto;padding:5px;border-radius:14px;
+  font:500 14px/1.3 var(--font-ui);
+}
+:is(#chatActions,.home-history-dialog){
+  --history-surface:var(--cab-window,var(--card));
+  --history-ink:var(--pencil);
+  --history-accent:var(--mathh-accent-text,var(--ink));
+  background:var(--history-surface);color:var(--history-ink);
+  border:1px solid var(--glass-border);
+  box-shadow:var(--shadow),inset 0 1px var(--glass-inset);
+}
+[data-home-landscape] :is(#chatActions,.home-history-dialog){
+  --history-tint:color-mix(in srgb,rgb(var(--home-glass-rgb)) 84%,var(--ink));
+  --history-surface:color-mix(in srgb,var(--history-tint) calc(100% * var(--home-glass-alpha)),transparent);
+  --history-ink:var(--catalog-ink,var(--pencil));
+  --history-blur:blur(calc(2px + var(--home-scene-blur,3px))) saturate(115%);
+  border-color:rgb(249 253 255/.78) rgb(192 216 230/.25) var(--landscape-rim-tail) rgb(235 248 255/.52);
+}
+[data-home-landscape][data-theme=dark] :is(#chatActions,.home-history-dialog){
+  --history-accent:color-mix(in srgb,var(--ink) 60%,white);
+  text-shadow:var(--home-letter-shadow);
+}
+[data-home-landscape][data-home-colorless-glass][data-theme=light] :is(#chatActions,.home-history-dialog){
+  --history-surface:rgb(25 31 43 / var(--home-glass-alpha));
+  --history-blur:blur(calc(2px + var(--home-scene-blur,3px))) brightness(.82) saturate(115%);
+  --history-ink:var(--home-brand-color);
+  --history-accent:color-mix(in srgb,var(--ink) 30%,white);
+  text-shadow:var(--home-letter-shadow);
+}
+/* Меню размывает содержимое под собой. Плотность тона задаётся отдельно. */
+html[data-home-landscape] :is(#chatActions,.home-history-dialog){
+  -webkit-backdrop-filter:var(--history-blur)!important;
+  backdrop-filter:var(--history-blur)!important;
+}
+:is(#chatHistory,#chatArchive) #chatActions button,
+#chatActions button{
+  display:flex;align-items:center;justify-content:start;gap:9px;width:100%;min-height:40px;padding:0 11px;
+  border:0;border-radius:9px;background:transparent;color:inherit;font:inherit;cursor:pointer;
+}
+#chatActions svg,#deleteChatDialog .primary svg{
+  width:17px;height:17px;flex:none;fill:none;stroke:currentColor;stroke-width:1.6;
+  stroke-linecap:round;stroke-linejoin:round;
+}
+#chatActions svg{color:var(--history-accent)}
+#chatActions .chat-action-alternate,#chatActions [data-alternate] svg:first-child{display:none}
+#chatActions [data-alternate] .chat-action-alternate{display:block}
+:is(#chatHistory,#chatArchive) #chatActions button[hidden]{display:none}
+#chatActions button:disabled{opacity:.55;cursor:default}
+:is(#chatHistory,#chatArchive) #chatActions button:focus-visible,
+#chatActions button:focus-visible{
+  background:color-mix(in srgb,currentColor 12%,transparent);
+  outline:2px solid var(--history-accent);outline-offset:-2px;
+}
+#chatActions button:not(:disabled):hover{background:color-mix(in srgb,currentColor 9%,transparent)}
+#chatActions #deleteChat{border-top:1px solid color-mix(in srgb,currentColor 14%,transparent)}
+:is(#chatArchive,#deleteChatDialog) button{color:inherit;text-shadow:inherit}
+:is(#chatArchive,#deleteChatDialog) button:not(.primary){background:color-mix(in srgb,currentColor 7%,transparent)}
+:is(#chatArchive,#deleteChatDialog) button:focus-visible{
+  outline:2px solid var(--history-accent);outline-offset:2px;
+}
+#chatArchive header{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:12px}
+#chatArchive header h2{margin:0}
+#chatArchive .chat-history-row button{
+  display:flex;align-items:center;gap:8px;min-height:40px;min-width:40px;
+  background:transparent;border:0;color:inherit;text-align:start;
+}
+#archivedChats{max-height:min(480px,65dvh);overflow:auto;overscroll-behavior:contain}
+#archivedChats p{margin:12px 0 4px;opacity:.75}
+#deleteChatDialog p{margin:0;overflow-wrap:anywhere}
+#deleteChatDialog .primary{display:inline-flex;align-items:center;gap:7px;color:white;text-shadow:none}
+@media(pointer:coarse){
+  #chatActions button,#chatArchive .chat-history-row button{min-height:44px}
+}
+@media(prefers-reduced-transparency:reduce){
+  html[data-home-landscape] :is(#chatActions,.home-history-dialog){
+    background:var(--cab-window,var(--card))!important;color:var(--pencil)!important;text-shadow:none!important;
+    --history-accent:var(--mathh-accent-text,var(--ink));
+    -webkit-backdrop-filter:none!important;backdrop-filter:none!important;
+  }
 }
 #aiThread .thread-head{gap:6px;justify-content:start}
 #aiThread .thread-head button{flex:none}
@@ -516,7 +615,7 @@ body:has(#aiScreen.in-chat.keyboard) :is(.home-topbar,.lg-side,.lg-menu:not(.is-
     }
   }
 }
-.home-workspace button,.home-workspace select,.home-agent-result button,.home-target-dialog button,.home-target-dialog select,
+.home-workspace button,.home-workspace select,.home-agent-result button,.home-target-dialog button,.home-target-dialog select,.home-history-dialog button,
 .home-workspace-editor button {
   min-height:36px;padding:5px 11px;border:1px solid var(--line, color-mix(in srgb,currentColor 20%,transparent));
   border-radius:11px;background:var(--cab-window,var(--card));color:var(--pencil);font:500 14px/1.3 var(--font-ui);cursor:pointer
@@ -537,15 +636,18 @@ body:has(#aiScreen.in-chat.keyboard) :is(.home-topbar,.lg-side,.lg-menu:not(.is-
 .home-agent-buttons .primary {background:var(--lesson-action-bg,var(--ink));color:white;border-color:transparent}
 .home-agent-error {color:var(--danger,var(--pencil));font-size:14px}
 .home-agent-preview .mai-stack {display:grid;gap:9px;min-width:0}
-.home-target-dialog {
+:is(.home-target-dialog,.home-history-dialog) {
   position:fixed;inset:0;margin:auto;max-height:calc(100dvh - 28px);overflow:auto;
   font:500 15px/1.45 var(--font-ui);text-align:start;
   box-sizing:border-box;width:min(460px,calc(100% - 32px));padding:20px;border-radius:20px;
+}
+.home-target-dialog {
   border:1px solid var(--line,color-mix(in srgb,currentColor 20%,transparent));background:var(--cab-window,var(--card));color:var(--pencil)
 }
 .home-target-dialog::backdrop {background:#15192866}
-.home-target-dialog h2 {margin:0 0 14px;font:600 19px/1.2 var(--font-ui)}
-.home-target-dialog .home-agent-buttons {justify-content:flex-end;margin-top:16px}
+.home-history-dialog::backdrop {background:color-mix(in srgb,var(--cab-bg,var(--bg,#151928)) 36%,transparent)}
+:is(.home-target-dialog,.home-history-dialog) h2 {margin:0 0 14px;font:600 19px/1.2 var(--font-ui)}
+:is(.home-target-dialog,.home-history-dialog) .home-agent-buttons {justify-content:flex-end;margin-top:16px}
 .home-target-dialog select {display:block;width:100%;margin-bottom:13px}
 .home-workspace-frame {position:fixed;inset:0 auto auto 0;width:min(1320px,100%);height:min(780px,100%);border:0;opacity:0;z-index:-1;pointer-events:none}
 .home-workspace-editor {position:fixed;inset:10px 10px auto auto;z-index:2110}

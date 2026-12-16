@@ -178,9 +178,8 @@ export function mountHome(owner,connect,cancelConnect,allowed,{detached=false,ac
       return;
     }
     // В меню с двумя моделями запрос браузера не должен мешать выбору.
-    if(!loaded)loadChats();
     connection.hidden=false;
-    connection.querySelector('span').textContent='Локальная модель на Mac.';
+    connection.querySelector('span').textContent='';
     retry.hidden=false;
     retry.textContent='Подключить Qwen4';
     retry.onclick=()=>startConnection();
@@ -191,10 +190,8 @@ export function mountHome(owner,connect,cancelConnect,allowed,{detached=false,ac
     const current = ++attempt;
     if(model.value===gigaModel){
       service=gigaSession(endpoint,accessToken,allowed,signal);
-      if(!loaded)loadChats();
       workspace.setSession(service);
-      connection.hidden=false;
-      connection.querySelector('span').textContent='Cloud.ru · отправляются сообщения GigaChat и новые вложения.';
+      connection.hidden=true;
       retry.hidden=true;
       refreshProfile();
       syncSend();
@@ -221,7 +218,6 @@ export function mountHome(owner,connect,cancelConnect,allowed,{detached=false,ac
       if (session.info.model !== localModel) throw Error('Проверьте выбранный профиль Qwen4.');
       service = session;
       connection.hidden = true;
-      if (!loaded) loadChats();
       workspace.setSession(session);
       session.signal.addEventListener('abort',()=>{
         if (service!==session || !allowed()) return;
@@ -241,8 +237,9 @@ export function mountHome(owner,connect,cancelConnect,allowed,{detached=false,ac
         delete connectionSession.detachedSnapshot;
         delete session.detachedSnapshot;
         importChat(snapshot);
-      } else if (detached && selected && !chat.classList.contains('in-chat')) {
-        openChat(selected);
+      } else if (detached && !chat.classList.contains('in-chat')) {
+        const item = resumeTarget();
+        if (item) openChat(item);
       }
       refreshProfile();
       syncSend();
@@ -441,6 +438,7 @@ export function mountHome(owner,connect,cancelConnect,allowed,{detached=false,ac
   const visibleChat = () => chat.classList.contains('in-chat') ? selected : null;
   const activeJob = () => jobs.get(visibleChat());
   function showProgress(item) {
+    if (item === actionItem) updateDeleteAction(item);
     const row=rows.get(item);
     if(!row)return;
     const label=jobs.get(item)?.status || workspace.status(item);
@@ -511,16 +509,49 @@ export function mountHome(owner,connect,cancelConnect,allowed,{detached=false,ac
   const sidebar = byId('chatHistory');
   const list = byId('chatList');
   const search = byId('findChat');
+  const archive = byId('chatArchive');
+  const archiveList = byId('archivedChats');
+  const archiveEntry = byId('resumeChatArchive');
+  const actionMenu = byId('chatActions');
+  const pin = byId('pinChat');
+  const archiveAction = byId('archiveChat');
+  const deleteAction = byId('deleteChat');
+  const confirmation = byId('deleteChatDialog');
   const wide = matchMedia('(min-width:900px)');
   const historyKey = 'mathh:ai-home:v1:'+owner;
+  const statePrefix = 'mathh:ai-home-state:v1:'+encodeURIComponent(owner)+':';
+  const unsavedStates = new Map();
   let loaded = false;
   let chats = [];
   let selected = null;
   let expanded = true;
+  let actionItem = null;
+  let actionAnchor = null;
+  let deleteItem = null;
+  let deleteAnchor = null;
+
+  function chatState(item) {
+    if (unsavedStates.has(item.id)) return unsavedStates.get(item.id);
+    try { return localStorage.getItem(statePrefix + item.id) || 'active'; }
+    catch { return 'active'; }
+  }
+  function inHistory(item) {
+    const state = chatState(item);
+    return state === 'active' || state === 'pinned';
+  }
+  function resumeTarget() {
+    return selected && inHistory(selected) ? selected : chats.find(inHistory);
+  }
+  function refreshHistoryEntries() {
+    resume.hidden = !resumeTarget();
+    archiveEntry.hidden = !chats.some(item => chatState(item) === 'archived');
+  }
   // У каждого диалога свои сообщения и подтверждения. Мост Mac последовательно обслуживает готовые запросы.
   const queue=messageQueue(input,
-    entry=>entry.service===service && allowed() && !jobs.has(entry.thread) && !workspace.status(entry.thread),
+    entry=>chatState(entry.thread)==='deleted' ||
+      entry.service===service && allowed() && !jobs.has(entry.thread) && !workspace.status(entry.thread),
     ({thread,turn,file})=>{
+      if(chatState(thread)==='deleted'){queue.resume();return;}
       thread.turns.push(turn);
       thread.updated=Date.now();
       thread.scroll=null;
@@ -541,12 +572,13 @@ export function mountHome(owner,connect,cancelConnect,allowed,{detached=false,ac
     try {
       const saved = JSON.parse(localStorage.getItem(historyKey));
       if (Array.isArray(saved?.chats)) {
-        chats = saved.chats.filter(c => typeof c?.title === 'string' && Array.isArray(c.turns) && c.turns.length);
-        selected = chats.find(c => c.id === saved.selected) || chats[0];
+        chats = saved.chats.filter(c => typeof c?.title === 'string' && Array.isArray(c.turns) &&
+          c.turns.length && chatState(c)!=='deleted');
+        selected = chats.find(c => c.id === saved.selected && inHistory(c)) || chats.find(inHistory) || null;
         expanded = saved.expanded !== false;
       }
     } catch {}
-    resume.hidden = !chats.length;
+    refreshHistoryEntries();
   }
   function saveChats() {
     if (!loaded) return;
@@ -560,8 +592,9 @@ export function mountHome(owner,connect,cancelConnect,allowed,{detached=false,ac
       for (const item of chats) {
         if ((merged.get(item.id)?.updated||0)<=item.updated) merged.set(item.id,item);
       }
-      const saved=[...merged.values()].sort((a,b)=>b.updated-a.updated);
-      localStorage.setItem(historyKey, JSON.stringify({chats:saved,selected:selected?.id,expanded}));
+      // Отдельная отметка удаления сохраняется, пока старая вкладка может повторно записать историю.
+      const saved=[...merged.values()].filter(item=>chatState(item)!=='deleted').sort((a,b)=>b.updated-a.updated);
+      localStorage.setItem(historyKey, JSON.stringify({chats:saved,selected:resumeTarget()?.id,expanded}));
     } catch {} // При запрете хранилища история доступна до закрытия страницы.
   }
   detach.onclick = () => {
@@ -592,45 +625,189 @@ export function mountHome(owner,connect,cancelConnect,allowed,{detached=false,ac
       fitInput();
     }
   }
-  function drawList() {
-    const query = search.value.toLowerCase().trim();
+  function drawRows(container, archived = false) {
+    const query = archived ? '' : search.value.toLowerCase().trim();
     const today = new Date();
     today.setHours(0,0,0,0);
     const yesterday = new Date(today);
     yesterday.setDate(today.getDate()-1);
+    const candidates = chats.map(item=>({item,state:chatState(item)})).filter(({state})=>
+      archived ? state==='archived' : state==='active' || state==='pinned');
+    candidates.sort((a,b)=>Number(b.state==='pinned')-Number(a.state==='pinned') ||
+      b.item.updated-a.item.updated);
     let heading;
-    list.replaceChildren();
-    for (const item of chats) {
+    container.replaceChildren();
+    for (const {item,state} of candidates) {
       if (query && !item.title.toLowerCase().includes(query) &&
-          !item.turns.some(t => [t.question,t.answer].some(p => p.toLowerCase().includes(query)))) continue;
-      const group = item.updated >= today ? 'Сегодня' : item.updated >= yesterday ? 'Вчера' : 'Ранее';
-      if (group !== heading) {
+          !item.turns.some(t => [t.question,t.answer].some(p => p?.toLowerCase().includes(query)))) continue;
+      const group = state==='pinned' ? 'Закреплённые' : item.updated >= today ? 'Сегодня' :
+        item.updated >= yesterday ? 'Вчера' : 'Ранее';
+      if (!archived && group !== heading) {
         heading = group;
         const section = document.createElement('h3');
         section.textContent = group;
-        list.append(section);
+        container.append(section);
       }
+      const entry = document.createElement('div');
+      entry.className = 'chat-history-row';
       const row = document.createElement('button');
       row.type = 'button';
       row.title = item.turns[0].question;
       const name = document.createElement('span');
       name.textContent = item.title;
       const status=document.createElement('small');
-      status.style.whiteSpace='nowrap';
       row.append(name,status);
       rows.set(item,row);
       showProgress(item);
       if (item === selected) row.setAttribute('aria-current','page');
-      row.onclick = () => openChat(item);
-      list.append(row);
+      row.onclick = () => {
+        if (archived) archive.close();
+        openChat(item);
+      };
+      const more = document.createElement('button');
+      more.className = 'chat-history-more';
+      more.type = 'button';
+      more.textContent = '⋯';
+      more.setAttribute('aria-label','Действия с чатом «'+item.title+'»');
+      more.setAttribute('aria-controls',actionMenu.id);
+      more.setAttribute('aria-expanded','false');
+      more.onclick = () => openActions(item,more,archived);
+      entry.append(row,more);
+      container.append(entry);
     }
-    if (!list.childElementCount) {
+    if (!container.childElementCount) {
       const empty = document.createElement('p');
-      empty.textContent = 'Чаты не найдены';
-      list.append(empty);
+      empty.textContent = archived ? 'Архив пуст' : 'Чаты не найдены';
+      container.append(empty);
     }
+  }
+  function drawList() {
+    closeActions();
+    drawRows(list);
+    if (archive.open) drawRows(archiveList,true);
+    refreshHistoryEntries();
     byId('dialogTitle').textContent = selected?.title || 'Чат с ИИ';
   }
+  function canDelete(item) {
+    return !jobs.has(item) && !workspace.status(item) && !workspace.picking();
+  }
+  function updateDeleteAction(item) {
+    deleteAction.disabled = !canDelete(item);
+    deleteAction.title = deleteAction.disabled ? 'Сначала завершите ответ или закройте черновик' : '';
+  }
+  function closeActions(restoreFocus = false) {
+    const anchor = actionAnchor;
+    if (actionMenu.matches(':popover-open')) actionMenu.hidePopover();
+    if (restoreFocus) anchor?.focus({preventScroll:true});
+  }
+  actionMenu.addEventListener('beforetoggle',event=>{
+    if (event.newState !== 'closed') return;
+    actionAnchor?.setAttribute('aria-expanded','false');
+    actionAnchor = actionItem = null;
+  });
+  function openActions(item, anchor, archived) {
+    const wasOpen = actionAnchor === anchor;
+    closeActions();
+    if (wasOpen || chatState(item)==='deleted') return;
+    (archived ? archive : sidebar).append(actionMenu);
+    actionAnchor = anchor;
+    actionItem = item;
+    anchor.setAttribute('aria-expanded','true');
+    const pinned = chatState(item)==='pinned';
+    pin.hidden = archived;
+    pin.toggleAttribute('data-alternate',pinned);
+    pin.querySelector('span').textContent = pinned ? 'Открепить' : 'Закрепить';
+    archiveAction.toggleAttribute('data-alternate',archived);
+    archiveAction.querySelector('span').textContent = archived ? 'Вернуть из архива' : 'Архивировать';
+    updateDeleteAction(item);
+    actionMenu.showPopover({source:anchor});
+    const rect = anchor.getBoundingClientRect();
+    const {width,height} = actionMenu.getBoundingClientRect();
+    actionMenu.style.left = Math.max(8,Math.min(innerWidth-width-8,rect.right-width))+'px';
+    const top = rect.bottom+4+height <= innerHeight-8 ? rect.bottom+4 : rect.top-height-4;
+    actionMenu.style.top = Math.max(8,top)+'px';
+    (archived ? archiveAction : pin).focus({preventScroll:true});
+  }
+  actionMenu.addEventListener('keydown',event=>{
+    if (event.key !== 'Escape') return;
+    event.preventDefault();
+    event.stopPropagation();
+    closeActions(true);
+  });
+  for (const element of [list,archiveList,window]) {
+    element.addEventListener(element===window ? 'resize' : 'scroll',()=>closeActions(),{signal});
+  }
+  byId('openChatArchive').onclick = archiveEntry.onclick = () => {
+    drawRows(archiveList,true);
+    archive.showModal();
+  };
+  archive.addEventListener('close',()=>closeActions());
+
+  function changeChatState(item, next) {
+    closeActions();
+    if (!allowed() || chatState(item)==='deleted') return;
+    try {
+      if (next==='active') localStorage.removeItem(statePrefix + item.id);
+      else localStorage.setItem(statePrefix + item.id,next);
+      unsavedStates.delete(item.id);
+    } catch { unsavedStates.set(item.id,next); }
+    if ((next==='archived' || next==='deleted') && item===visibleChat() && !workspace.picking()) {
+      const replacement = chats.find(inHistory);
+      const wasOpen = chat.classList.contains('history-open');
+      if (replacement) {
+        openChat(replacement);
+        if (wasOpen && !wide.matches) setHistory(true);
+      } else {
+        goHome(false);
+        selected = null;
+      }
+    }
+    if (next==='deleted') {
+      chats = chats.filter(chat=>chat!==item);
+      views.delete(item);
+      queue.resume();
+    }
+    drawList();
+    saveChats();
+    const moved = !archive.open && (next==='active' || next==='pinned') ?
+      rows.get(item)?.nextElementSibling : null;
+    const fallback = archive.open ? archive.querySelector('button') :
+      chat.classList.contains('history-open') ? byId('openChatArchive') :
+      !archiveEntry.hidden && !visibleChat() ? archiveEntry : input;
+    if (moved?.getClientRects().length) moved.focus();
+    else fallback.focus({preventScroll:true});
+  }
+  pin.onclick = () => changeChatState(actionItem,chatState(actionItem)==='pinned' ? 'active' : 'pinned');
+  archiveAction.onclick = () => {
+    if (workspace.picking()) return;
+    changeChatState(actionItem,chatState(actionItem)==='archived' ? 'active' : 'archived');
+  };
+  deleteAction.onclick = () => {
+    deleteItem = actionItem;
+    deleteAnchor = actionAnchor;
+    closeActions(true);
+    confirmation.returnValue = '';
+    byId('deleteChatText').textContent = 'Переписку «'+deleteItem.title+'» нельзя будет восстановить.';
+    confirmation.showModal();
+  };
+  confirmation.addEventListener('close',()=>{
+    if (confirmation.returnValue==='delete' && deleteItem && canDelete(deleteItem)) {
+      changeChatState(deleteItem,'deleted');
+    } else deleteAnchor?.focus({preventScroll:true});
+    deleteItem = deleteAnchor = null;
+  });
+  window.addEventListener('storage',event=>{
+    if (!event.key?.startsWith(statePrefix) || !loaded) return;
+    const item = chats.find(item=>statePrefix+item.id===event.key);
+    if (!item) return;
+    if (chatState(item)==='deleted') {
+      if (item===visibleChat()) goHome(false);
+      chats = chats.filter(chat=>chat!==item);
+      if (selected===item && !visibleChat()) selected=null;
+      queue.resume();
+    }
+    drawList();
+  },{signal});
   function toggleSearch(open) {
     search.hidden = !open;
     byId('searchChats').setAttribute('aria-expanded',String(open));
@@ -687,6 +864,11 @@ export function mountHome(owner,connect,cancelConnect,allowed,{detached=false,ac
   };
   chat.addEventListener('keydown', event => {
     if (event.key !== 'Escape' || !chat.classList.contains('history-open') || settings.matches(':popover-open')) return;
+    if (actionMenu.matches(':popover-open')) {
+      closeActions(true);
+      event.preventDefault();
+      return;
+    }
     if (!search.hidden) {
       toggleSearch(false);
       byId('searchChats').focus();
@@ -753,7 +935,7 @@ export function mountHome(owner,connect,cancelConnect,allowed,{detached=false,ac
     } else {
       chat.classList.remove('keyboard');
       fitInput();
-      resume.hidden = !chats.length;
+      refreshHistoryEntries();
     }
     const after = form.getBoundingClientRect();
     if (reduce.matches) return;
@@ -949,7 +1131,7 @@ export function mountHome(owner,connect,cancelConnect,allowed,{detached=false,ac
   form.addEventListener('submit', event => {
     event.preventDefault();
     const question = input.value.trim();
-    if (!question || !service || !allowed()) return;
+    if (!question || !service || !allowed() || visibleChat() && chatState(selected)==='deleted') return;
     const file = fileInput.files[0];
     const turn = {question:(file ? file.name+'\n' : '')+question,file:!!file,
       id:model.value,model:label(model),effort:effort.value,agent:workspace.active(),
@@ -1057,7 +1239,10 @@ export function mountHome(owner,connect,cancelConnect,allowed,{detached=false,ac
   }
   byId('leaveChat').onclick = () => goHome(false);
   byId('startChat').onclick = byId('freshChat').onclick = () => goHome(true);
-  resume.onclick = () => openChat(selected || chats[0]);
+  resume.onclick = () => {
+    const item = resumeTarget();
+    if (item) openChat(item);
+  };
 
   function alignBack() {
     if (!subjects.hidden && !running) {
@@ -1179,6 +1364,7 @@ export function mountHome(owner,connect,cancelConnect,allowed,{detached=false,ac
     if (running || !chat.hidden) return;
     heading.textContent = phrases[nextPhrase];
     nextPhrase = (nextPhrase + 1) % phrases.length;
+    if (!loaded) loadChats();
     if (detached && !focus) {
       chat.hidden=false;
       subjects.hidden=true;
@@ -1192,6 +1378,9 @@ export function mountHome(owner,connect,cancelConnect,allowed,{detached=false,ac
   back.onclick = event => open(event.detail > 0);
   function resetView() {
     running?.();
+    closeActions();
+    confirmation.close();
+    archive.close();
     keepChat();
     leave();
     if (chat.classList.contains('in-chat')) {
