@@ -1,6 +1,5 @@
-/* Локальная панель наследует палитру экрана. Внешний popover держит кнопку поверх
-   полноэкранного холста и диалогов, не закрывая для рисования остальную страницу. */
-#mai-chat {
+/* Меню входит в верхнюю панель Mathh. Оформление синхронно с окном чата. */
+:is(#mai-chat,#mai-connections) {
   --mai-base: #fcfdff;
   --mai-fg: var(--pencil,#1d2735);
   --mai-accent: var(--mathh-accent-text,var(--ink-text,var(--ink,#185494)));
@@ -18,6 +17,8 @@
   --mai-err: #a42e38;
   --mai-glint: #ffffffa6;
   --mai-gap: 12px;
+}
+#mai-chat {
   position:fixed;inset:0;z-index:2147483100;
   width:100%;height:100%;max-width:none;max-height:none;min-height:0;
   background:transparent;padding:0;border:0;margin:0;
@@ -29,7 +30,7 @@
   -webkit-tap-highlight-color:transparent;
 }
 #mai-chat::backdrop {pointer-events:none;background:none;backdrop-filter:none}
-html[data-theme=dark] #mai-chat, body.dark #mai-chat {
+:is(html[data-theme=dark],body.dark) :is(#mai-chat,#mai-connections) {
   --mai-base:#222737;
   --mai-err:#ffabb6;
   --mai-glint:#ffffff1a;
@@ -41,7 +42,7 @@ html[data-theme=dark] #mai-chat, body.dark #mai-chat {
 #mai-chat[data-glass=tone][data-light-glass=false] {
   --mai-labels:color-mix(in srgb,var(--mai-reading) 74%,transparent);
 }
-#mai-chat[data-glass=clear] {
+:is(#mai-chat,#mai-connections)[data-glass=clear] {
   --mai-tint:var(--mai-base);
   --mai-field:color-mix(in srgb,var(--mai-base) 58%,transparent);
 }
@@ -99,14 +100,50 @@ html[data-theme=dark] #mai-chat, body.dark #mai-chat {
   display:flex;flex-direction:column;align-items:stretch;gap:12px;
   padding:15px 0 5px;border-top:1px solid var(--mai-line);
 }
-#mai-chat #mai-launch {
-  position:fixed;right:max(12px,env(safe-area-inset-right));bottom:max(86px,calc(77px + env(safe-area-inset-bottom)));
-  pointer-events:auto;font-weight:680;min-height:40px;padding:8px 14px 8px 12px;
-  border-radius:22px;border:1px solid color-mix(in srgb,var(--mai-accent) 23%,var(--mai-base));
-  background:var(--mai-tint);color:var(--mai-accent);gap:5px;
-  box-shadow:inset 0 1px 1px var(--mai-glint),0 3px 14px #091a321c;
+#menuAI.lg-btn {
+  font:750 15px/1 var(--font-ui,system-ui);
+  letter-spacing:-.045em;
+  color:var(--mathh-accent-text,var(--ink));
 }
-#mai-chat #mai-launch svg {width:17px;height:17px;stroke-width:1.9}
+#menuAI.lg-btn.is-on {background:var(--lesson-action-bg,var(--ink));color:white}
+.lg-menu:has(#menuAI[aria-expanded=true]) .lg-label {visibility:hidden}
+#mai-connections {
+  position:absolute;z-index:2;right:calc(100% + 10px);
+  width:min(218px,calc(100vw - var(--lg-menu-w,44px) - 36px));
+  max-height:calc(100dvh - 16px);overflow:auto;
+  padding:6px;box-sizing:border-box;pointer-events:auto;
+  color:var(--mai-fg);background:var(--mai-paper);
+  border:1px solid color-mix(in srgb,var(--mai-glint) 75%,var(--mai-line));
+  border-radius:17px;box-shadow:inset 0 1px 0 var(--mai-glint),0 6px 26px #0f233e1c,0 1px 4px #0f233e0e;
+  -webkit-backdrop-filter:blur(var(--mai-blur,22px)) saturate(135%);
+  backdrop-filter:blur(var(--mai-blur,22px)) saturate(135%);
+  font:600 14px/1.26 var(--font-ui,system-ui);letter-spacing:normal;
+}
+#mai-connections[inert] {pointer-events:none}
+#mai-connections[hidden],#mai-connections [hidden] {display:none!important}
+#mai-connections button {
+  display:flex;align-items:center;gap:12px;width:100%;text-align:left;
+  min-height:54px;padding:8px 11px;background:none;border:0;border-radius:12px;
+  color:inherit;font:inherit;letter-spacing:inherit;cursor:pointer;box-sizing:border-box;
+}
+#mai-connections button+button {margin-top:3px}
+#mai-connections button+button::before {
+  content:"";position:absolute;left:48px;right:15px;height:1px;
+  align-self:flex-start;margin-top:-10px;background:var(--mai-line);pointer-events:none;
+}
+#mai-connections svg {
+  flex:none;width:21px;height:21px;fill:none;stroke:var(--mai-accent);
+  stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round;
+}
+#mai-connections small {display:block;margin-top:3px;font:500 12px/1.25 var(--font-ui,system-ui);color:var(--mai-text2)}
+#mai-connections button[data-connected=true] small {color:var(--ok,var(--mai-accent))}
+#mai-connections button:disabled {opacity:.68;cursor:default}
+#mai-connections button:focus-visible {outline:2px solid var(--mai-accent);outline-offset:-2px}
+#mai-connections button:enabled:is(:hover,:active,:focus-visible) {background:var(--mai-select)}
+#mai-connections p {color:var(--mai-err);margin:4px 10px 8px;font-size:12px;font-weight:500;overflow-wrap:anywhere}
+@media (prefers-reduced-transparency:reduce) {
+  #mai-connections {background:var(--mai-base);-webkit-backdrop-filter:none;backdrop-filter:none}
+}
 #mai-chat #mai-panel {
   pointer-events:auto;position:fixed;display:flex;flex-direction:column;
   top:calc(var(--mai-top,0px) + var(--mai-gap));right:var(--mai-gap);
@@ -208,14 +245,13 @@ html[data-fx=full] #mai-chat #mai-panel {
   box-shadow:inset 0 1px var(--mai-glint),var(--mai-shadow);pointer-events:auto;
 }
 @media (hover:hover) {
-  #mai-chat button:enabled:not(.mai-primary):hover,#mai-chat #mai-launch:hover,#mai-chat .mai-compose-tools select:hover {background-color:color-mix(in srgb,var(--mai-accent) 13%,var(--mai-card));color:var(--mai-accent)}
+  #mai-chat button:enabled:not(.mai-primary):hover,#mai-chat .mai-compose-tools select:hover {background-color:color-mix(in srgb,var(--mai-accent) 13%,var(--mai-card));color:var(--mai-accent)}
   #mai-chat .mai-primary:enabled:hover {filter:brightness(1.12)}
 }
 @media (max-width:730px) {
   #mai-chat {--mai-gap:0px}
   #mai-chat #mai-panel {border-radius:0;width:100vw}
   #mai-chat :is(#mai-resize,#mai-pin) {display:none}
-  #mai-chat #mai-launch {right:8px;min-height:38px;padding:7px 11px}
   #mai-chat #mai-prompt {font-size:16px}
   #mai-chat .mai-head .mai-icon {width:36px;height:38px}
 }
@@ -258,3 +294,7 @@ html[data-fx=full] #mai-chat #mai-panel {
 #mai-chat .mai-head .mai-icon {font-size:20px}
 #mai-chat #mai-send {font-size:20px}
 #mai-chat .mai-detail p {margin:5px 0;white-space:pre-wrap}
+
+#mai-chat .mai-assistant .mai-actions {flex-wrap:wrap;justify-content:flex-start}
+#mai-chat .mai-assistant .mai-actions button {max-width:100%;white-space:normal}
+#mai-chat .mai-settings {max-height:62dvh;overflow-y:auto}

@@ -5001,6 +5001,8 @@ function renderImageObject(c, obj, camv){
       css.paperRects.every(r => Array.isArray(r) && r.length === 4 && r.every(Number.isFinite));
     const native = hasPaper && typeof BoardTaskPaper !== 'undefined' && BoardTaskPaper.themed(im, obj, boardTaskMode(), window.MathhAccent?.taskAccent()?.color || '', taskVar);
     function drawPicture(x, y){
+      // В личной копии на Mac векторное условие масштабируется вместе с холстом.
+      if (obj.variantBlock?.startsWith?.('mc-') && window.MAI?.board?.paint?.(c, obj, x, y, w, h)) return;
       if (native && native !== im) BoardTaskPaper.draw(c, im, native, obj, x, y, w, h);
       else c.drawImage(im, x, y, w, h);
       if (hasPaper && !native) paintTaskPaper(c, im, css, x, y, w, h);
@@ -8535,30 +8537,42 @@ canvas.addEventListener('pointerdown', cancelTaskFollow);
 // Сдвигаем только камеру, ровно настолько, чтобы карточка была видна.
 // Начинаем с текущего положения: следующая вставка может прийти до финиша.
 function revealWorldRect(r, smooth = true){
-  cancelTaskFollow();
   if (guidedView) return;
   const v = visibleBoardRect();
   const dx = r.w > v.w || r.x < v.x ? r.x - v.x : Math.max(0, r.x + r.w - v.x - v.w);
   const dy = r.h > v.h || r.y < v.y ? r.y - v.y : Math.max(0, r.y + r.h - v.y - v.h);
-  if (!dx && !dy) return;
+  followTaskView(cam.x + dx, cam.y + dy, cam.zoom, smooth);
+}
+
+// Переход по ссылке из чата и кнопка «+» используют один полёт.
+// Ручной жест или следующий переход всегда получает управление сразу.
+function followTaskView(toX, toY, toZoom, smooth = true){
+  cancelTaskFollow();
+  if (!boardActive || !B || guidedView || ![toX, toY, toZoom].every(Number.isFinite) || toZoom <= 0) return;
+  const board = B, {x, y, zoom} = cam;
+  if (x === toX && y === toY && zoom === toZoom) return;
+  const move = t => {
+    cam.x = t === 1 ? toX : x + (toX - x) * t;
+    cam.y = t === 1 ? toY : y + (toY - y) * t;
+    if (zoom !== toZoom) cam.zoom = t === 1 ? toZoom : zoom + (toZoom - zoom) * t;
+    clampCam();
+    if (zoom !== toZoom) updateZoomLabel();
+    requestFrame();
+  };
   if (!smooth || matchMedia('(prefers-reduced-motion: reduce)').matches){
-    cam.x += dx; cam.y += dy;
-    clampCam(); requestFrame(); rememberView();
+    move(1);
+    rememberView();
     return;
   }
-  const board = B, {x, y, zoom} = cam;
   const start = performance.now();
-  let projectedX = x, projectedY = y;
+  let projectedX = x, projectedY = y, projectedZoom = zoom;
   function step(now){
     taskFollowFrame = 0;
-    if (B !== board || !boardActive || guidedView || cam.zoom !== zoom ||
+    if (B !== board || !boardActive || guidedView || cam.zoom !== projectedZoom ||
         cam.x !== projectedX || cam.y !== projectedY) return;
-    const t = Math.min(1, (now - start) / 280);
-    const eased = (1 - Math.cos(t * Math.PI)) / 2;
-    cam.x = x + dx * eased; cam.y = y + dy * eased;
-    clampCam();
-    projectedX = cam.x; projectedY = cam.y;
-    requestFrame();
+    const t = clamp((now - start) / 280, 0, 1);
+    move((1 - Math.cos(t * Math.PI)) / 2);
+    projectedX = cam.x; projectedY = cam.y; projectedZoom = cam.zoom;
     if (t < 1) taskFollowFrame = requestAnimationFrame(step);
     else rememberView();
   }
@@ -8790,6 +8804,23 @@ function newStackSpot(w, h, g){
 
 // снимок задания с разбором (captureTaskWithSolution) — в trainer-capture.js
 
+// Панель тренажёра и пакетная вставка готовят одну и ту же карточку.
+// Место и запись в историю выбирает вызывающая сторона для всего пакета.
+function taskImageFromShot({dataUrl, task, gen, shot, cw}, sz, id){
+  const card = shot?.card, css = shot?.css;
+  // Промпт №66: задание с тренажёра сразу закреплено — ластиком его не
+  // стереть и случайным касанием не сдвинуть (двигают его после двойного
+  // клика, как любую закреплённую картинку; открепить — из меню)
+  const obj = { id: id || uid(), type:'image', src: dataUrl, w: sz.w, h: sz.h, natW: sz.natW, natH: sz.natH, locked: true };
+  if (task) obj.task = task;
+  if (gen) obj.gen = gen;   // Промпт №68: из чего делать «ещё такое же»
+  if (card && card.r > 0) obj.card = card;   // Промпт №70: скругление карточки (renderImageObject)
+  if (css) obj.css = Object.assign({}, css, cw ? { cw } : {});
+  if (shot && shot.sol) obj.sol = shot.sol;   // «Тренировка»: разбор по кнопке (trainer-tasks.js)
+  if (shot && shot.tkey) obj.tkey = shot.tkey;   // ключ задания для журнала кабинета (task-key.js)
+  return obj;
+}
+
 // вставка одной готовой картинки задания на доску — тот же формат объекта,
 // что и у обычной вставленной картинки (см. imgModalInsert выше).
 // beside — исходное задание для «ещё такое же» и сторона (src, dir); без
@@ -8798,7 +8829,6 @@ function newStackSpot(w, h, g){
 // place = { x, y, w, h } — место и размер выбрал сам учитель (ручное
 // размещение с призраком): задание начинает там новую стопку
 async function insertTaskImage(dataUrl, task, gen, beside, shot, cw, place){
-  const card = shot && shot.card;
   const sz = await taskImageSize(dataUrl);
   const css = shot && shot.css;
   if (typeof place === 'function'){
@@ -8842,16 +8872,8 @@ async function insertTaskImage(dataUrl, task, gen, beside, shot, cw, place){
     pt = { x: q.x, y: q.y }; sz.w = q.w; sz.h = q.h;
     if (stack && stack.i === 0){ stack.x0 = pt.x; stack.y0 = pt.y; }
   }
-  // Промпт №66: задание с тренажёра сразу закреплено — ластиком его не
-  // стереть и случайным касанием не сдвинуть (двигают его после двойного
-  // клика, как любую закреплённую картинку; открепить — из меню)
-  const obj = { id: place?.id || uid(), type:'image', src: dataUrl, points:[pt], w: sz.w, h: sz.h, natW: sz.natW, natH: sz.natH, locked: true };
-  if (task) obj.task = task;
-  if (gen) obj.gen = gen;   // Промпт №68: из чего делать «ещё такое же»
-  if (card && card.r > 0) obj.card = card;   // Промпт №70: скругление карточки (renderImageObject)
-  if (css) obj.css = Object.assign({}, css, cw ? { cw } : {});
-  if (shot && shot.sol) obj.sol = shot.sol;   // «Тренировка»: разбор по кнопке (trainer-tasks.js)
-  if (shot && shot.tkey) obj.tkey = shot.tkey;   // ключ задания для журнала кабинета (task-key.js)
+  const obj = taskImageFromShot({dataUrl, task, gen, shot, cw}, sz, place?.id);
+  obj.points = [pt];
   if (stack) obj.stack = stack;
   obj.gap = gap;
   obj.addedAt = Date.now();
@@ -9964,7 +9986,8 @@ const taskWidthPreview = new Map();            // id → { w (доска), side,
 function variantCanReflow(o){
   return !!(o?.css && variantGroup(o) && (o.variantSource?.slug || o.variantSource?.curTask || o.variantSource?.markup || /^fipi:/.test(o.tkey || '')));
 }
-function taskCanReflow(o){ return !!(o?.type === 'image' && o.css?.w && (o.gen?.html != null || variantCanReflow(o))); }
+function taskCanReflow(o){ return !!(o?.type === 'image' && o.css?.w &&
+  (o.gen?.html != null || variantCanReflow(o) || isAstraProduct(o) || window.MAI?.board?.canReflow?.(o))); }
 function variantResizeRole(role){ return ['in','is','iw','ie','nw','ne','sw','se'].includes(role); }
 function leftResize(role){ return role==='iw' || role==='nw' || role==='sw'; }
 function topResize(role){ return role==='in' || role==='nw' || role==='ne'; }
@@ -10009,6 +10032,11 @@ function reflowTaskWidth(id, worldW, side, requestedH){
       const number=obj.variantNumber || group.indexOf(obj)+1;
       if (requestedH!=null) minH=Math.round(requestedH/s);
       shot=await BoardVariantCard.shot(source,obj.task,number,cw,minH);
+    } else if (isAstraProduct(obj)) {
+      if(!window.AstraMonomials)await import('./astra/monomials.js');
+      shot=await AstraMonomials.reflow(obj,cw);
+    } else if (window.MAI?.board?.canReflow?.(obj)) {
+      shot=await window.MAI.board.reflow(obj,cw);
     } else shot=await shotTaskAtWidth(g,obj.task,!!obj.sol,cw);
     // живые поля обязаны найтись и на перестроенном — иначе лучше оставить как было
     if (obj.task && !shot.hot) throw new Error('на перестроенном задании не нашлось поле ответа');
@@ -10105,6 +10133,15 @@ function taskLayer(){
     .bd-task-btn{position:absolute;box-sizing:border-box;pointer-events:auto;margin:0;padding:0;border:none;
       background:var(--ink);color:#fff;font-weight:700;font-family:inherit;cursor:pointer;white-space:nowrap;overflow:hidden;}
     .bd-task-btn:disabled{cursor:default;}
+    .bd-task .mc-split {position:absolute;display:flex;overflow:hidden}
+    .bd-task .mc-split .bd-task-btn {position:static;flex:1;min-width:0;height:100%;border-radius:0!important}
+    .bd-task .mc-confirm {box-sizing:border-box;pointer-events:auto;display:grid;place-items:center;
+      padding:0;margin:0;height:100%;aspect-ratio:1;flex:none;cursor:pointer;background:var(--ink);color:#fff;
+      border:none;border-left:1px solid rgba(255,255,255,.48);border-radius:0}
+    .bd-task .mc-confirm svg {width:49%;height:49%}
+    .bd-task .mc-confirm:enabled:hover,.bd-task .mc-split .bd-task-btn:enabled:hover {filter:brightness(1.13)}
+    .bd-task .mc-split button:focus-visible {outline:2px solid currentColor;outline-offset:-4px}
+    .bd-task .mc-confirm:disabled {cursor:default}
     .bd-task-opt{position:absolute;box-sizing:border-box;pointer-events:auto;margin:0;padding:0;cursor:pointer;
       background:transparent;border:2.5px solid transparent;border-radius:.45em;}
     .bd-task-opt:hover{background:var(--hover-1);}
@@ -10293,6 +10330,61 @@ function syncVariantStory(rec, obj, p0){
   return p.y-p0.y+Math.min(panel.offsetHeight,height);
 }
 
+function mountAuthorCheck(rec,obj,canConfirm,access,answers){
+  if(!rec.check || !canConfirm(obj))return;
+  const {hot}=obj.task, box=hot.check, wrap=document.createElement('div');
+  wrap.className='mc-split';
+  taskPlace(wrap,box);
+  const r=hot.style?.btnRadius??10;
+  wrap.style.borderRadius=(100*r/(hot.w*box.w))+'% / '+(100*r/(hot.h*box.h))+'%';
+  const button=document.createElement('button');
+  button.className='mc-confirm';button.type='button';
+  button.title='Подставить верный ответ и зачесть';
+  button.setAttribute('aria-label',button.title);
+  button.setAttribute('data-ts-nomirror','');
+  button.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12.5 9.5 18 20 6" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  rec.check.replaceWith(wrap);rec.check.removeAttribute('style');
+  wrap.append(rec.check,button);rec.confirm=button;
+  button.onclick=e=>{
+    if(!e.isTrusted)return;
+    const o=taskObjById(obj.id);
+    if(!canConfirm(o) || o.variantBlock!==obj.variantBlock || taskEls.get(o.id)!==rec ||
+        o.task.st?.res==='ok' || !mayTouch(o))return;
+    try {access();} catch(error){return taskFlash(o.id,error.message);}
+    // Одночлен вычисляем из самого условия. У ученика нет этой кнопки
+    // и не появляется отдельная команда в канале совместной работы.
+    const result={res:'ok',tries:(o.task.st?.tries||0)+1};
+    if(o.task.kind==='fields'){
+      result.vals={};result.marks={};
+      for(const [i,field] of o.task.fields.entries()){
+        const value=answers==null && field.type==='monomial'
+          ? window.MathhMonomial.canonical(field.value) : [].concat(answers)[i];
+        if(value==null || !String(value).trim())return;
+        if(field.type==='monomial' ? !window.MathhMonomial.check(field.value,String(value)) : String(value)!==field.value)return;
+        result.vals[field.id]=String(value);
+        result.marks[field.id]=true;
+      }
+      for(const input of rec.inputs)input.value=result.vals[input.dataset.fid];
+    }else if(o.task.kind==='multi'){
+      result.picks=o.task.correct.slice().sort((a,b)=>a-b);
+    }else return;
+    taskDrafts.delete(o.id);
+    commitTaskState(o,result);
+    taskLiveOut(o.id,true);
+  };
+}
+
+function isAstraProduct(o){
+  return o?.task?.kind==='fields' && o.task.fields?.length===1 && o.task.fields[0].type==='monomial' &&
+    o.task.fields[0].id==='ans' && !o.variantBlock && !!o.task.hot?.check;
+}
+function teacherMayMark(o){
+  return isAstraProduct(o) && window===top && !window.__boardViewer && boardAccess==='full' &&
+    !guestBoardSession && !window.boardsStorageLocked?.() && !window.StudentMemory?.isFollower?.() &&
+    !document.documentElement.matches('.ts-follower,.bd-viewer') &&
+    ['teacher','owner'].includes(window.mathhRole?.()) && window.CURRENT_USER?.id &&
+    (!B.cloudBoardId || B.cloudRole==='owner') && taskMayAnswer();
+}
 function buildTaskOverlay(obj){
   const root = document.createElement('div');
   root.className = 'bd-task';
@@ -10357,7 +10449,7 @@ function buildTaskOverlay(obj){
           extras: taskFieldIsMath(obj, f) ? ['-', ','] : [],
           extendedMath,
           template: extendedMath && practice ? taPracticeTemplate(f) : null,
-          onCheck: () => taskCheck(id)
+          onCheck: () => rec.localRefresh && rec.check ? rec.check.click() : taskCheck(id)
         });
       }
       face.appendChild(inp);
@@ -10392,6 +10484,13 @@ function buildTaskOverlay(obj){
   msg.className = 'bd-task-msg';
   root.appendChild(msg);
   rec.msg = msg;
+  if(teacherMayMark(obj)){
+    mountAuthorCheck(rec,obj,teacherMayMark,()=>{});
+    rec.localRefresh=(record,o)=>{
+      if(record.confirm)record.confirm.disabled=!teacherMayMark(o)||o.task.st?.res==='ok';
+    };
+  }
+  if (!window.__boardViewer && obj.variantBlock?.startsWith?.('mc-')) window.MAI?.board?.mount?.(rec, obj);
   if (window.__boardViewer) {
     root.querySelectorAll('button:not(.bd-task-btn,.bd-task-opt)').forEach(button => { button.tabIndex = -1; });
   }
@@ -10573,6 +10672,7 @@ function applyTaskState(rec, obj, remote){
     if (rec.check) rec.check.disabled = !!(st && st.res === 'ok');
   }
   if (window.__boardViewer) syncTaskViewerControls(rec, obj);
+  else rec.localRefresh?.(rec, obj);
 }
 
 function taskMayAnswer(){ return boardAccess !== 'view'; }

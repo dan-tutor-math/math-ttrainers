@@ -196,6 +196,32 @@
     }
     return [{title:set.title,items:[{object:picture(c,w,h),label:set.title,source}]}];
   }
+  function controls(w,h){
+    const box=(x,y,width)=>({x:x/w,y:y/h,w:width/w,h:36/h});
+    const inline=w>=300;
+    return {w,h,fields:[box(14,79,inline?w-162:w-28)],opts:[],
+      check:inline?box(w-140,79,126):box(14,123,w-28)};
+  }
+  async function reflow(o,w){
+    // Исходное условие доступно и после закрытия чата. При повторном
+    // растягивании дроби и степени рисуем заново, без потери резкости.
+    const factors=o.task.fields[0].value.split(' · ').map(part=>{
+      const match=/^(-?\d+)(?:\/(\d+))?((?:[a-z](?:\^\d+)?)+)$/.exec(part.replace(/^\((.*)\)$/,'$1'));
+      if(!match)throw Error('Не удалось восстановить исходное условие.');
+      return {n:+match[1],d:+(match[2]||1),powers:Object.fromEntries(
+        [...match[3].matchAll(/([a-z])(?:\^(\d+))?/g)].map(([,v,n])=>[v,+(n||1)]))};
+    });
+    const im=getImg(o.src);
+    await Promise.all([fonts(),im.decode()]);
+    const h=w>=300?128:172,c=sheet(w,h);
+    // В заголовке старых карточек номер и уровень есть только на снимке.
+    const labelWidth=Math.min(o.css.w,w,200);
+    c.drawImage(im,0,0,im.naturalWidth*labelWidth/o.css.w,im.naturalHeight*29/o.css.h,
+      0,0,labelWidth,29);
+    expression(c,{factors},14,58,21,w-28);
+    return {dataUrl:c.canvas.toDataURL('image/png'),card:{r:14/w},
+      css:{...o.css,w,h},hot:controls(w,h)};
+  }
   function itemFor(row) {
     const w=310,h=128,c=sheet(w,h);
     const label='№'+row.number+' · Уровень '+row.level;
@@ -204,9 +230,7 @@
     const object=picture(c,w,h);
     object.css={w,h,bg:'rgb(255,255,255)',paperRects:[],paperVersion:2,
       colors:{mode:'light',accent:'',ink:'004c99',pairs:[['ffffff','222328'],['004c99','b6dce3'],['1d1d1f','f2f3f5']]}};
-    const box=(x,width)=>({x:x/w,y:79/h,w:width/w,h:36/h});
-    object.task={kind:'fields',fields:[{id:'ans',type:'monomial',value:row.prompt}],
-      hot:{w,h,fields:[box(14,167)],opts:[],check:box(189,107)}};
+    object.task={kind:'fields',fields:[{id:'ans',type:'monomial',value:row.prompt}],hot:controls(w,h)};
     return {object,label,source,number:row.number,level:row.level,prompt:row.prompt,answer:row.answer,
       solution:row.prompt+' = '+row.answer};
   }
@@ -219,5 +243,5 @@
     })).filter(group => group.items.length);
   }
 
-  window.AstraMonomials = {create,preview,image,interactive};
+  window.AstraMonomials = {create,preview,image,interactive,reflow};
 })();

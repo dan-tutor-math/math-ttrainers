@@ -1,27 +1,36 @@
 // Вход на сайт по-прежнему выполняет Mathh. Локальной службе не нужны данные входа.
+import {assistantName} from './menu.js';
 const hex = bytes => Array.from(new Uint8Array(bytes), x => x.toString(16).padStart(2,'0')).join('');
 const hash = async s => hex(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s)));
 const model = 'mlx-community/Qwen4-35B-A3B-4bit';
 
-function available(user) {
+function available(user,partner) {
+  const ts=window.TrainerSession;
+  const lesson=ts?.isShared?.() || window.StudentMemory?.lessonRun?.() || window.GroupLesson?.active?.();
+  // Разрешено только ведущее окно. Сцена и гостевые вкладки никогда
+  // не получают ни чат, ни приглашение на внешний канал.
   return user && window.CURRENT_USER?.id === user && ['teacher','owner'].includes(window.mathhRole?.())
     && self === top && !window.__boardViewer && !window.MathhDemo?.active && !window.boardsStorageLocked()
     && !location.search && !document.documentElement.matches('.ts-follower,.bd-viewer')
-    && !window.TrainerSession?.isShared?.() && !window.StudentMemory?.lessonRun?.()
-    && !window.StudentMemory?.isFollower?.() && !window.GroupLesson?.active?.()
-    && !window.MAI && !document.documentElement.hasAttribute('data-mathh-mcp-active')
+    && !window.StudentMemory?.isFollower?.() && (!lesson || (ts?.isLeader?.()===true && !!ts?.getCode?.()))
+    && (partner ? window.MAI===partner : !window.MAI) && !document.documentElement.hasAttribute('data-mathh-mcp-active')
     && sessionStorage.getItem('tsTab:role') !== 'follower';
 }
 
 export async function offer(ticket) {
   const user=window.CURRENT_USER?.id;
   if (!available(user)) return;
+  // Приглашение, показанное до смены режима урока, не переносится
+  // в новый режим. Уже подтверждённая панель остаётся у ведущего.
+  const offeredInLesson=!!window.TrainerSession?.isShared?.();
+  const valid=()=>available(user,partner) &&
+    (paired || offeredInLesson===!!window.TrainerSession?.isShared?.());
   const tab=hex(crypto.getRandomValues(new Uint8Array(32)));
   const account=await hash('mathh:astra:owner:'+user);
-  let live=true, paired=false, drop;
+  let live=true, paired=false, drop, partner;
   const abort=new AbortController();
   const guard=()=>{
-    if (!live || !available(user)) throw Error('Подключение закрыто. Проверьте аккаунт и режим урока.');
+    if (!live || !valid()) throw Error('Подключение закрыто. Проверьте аккаунт и режим урока.');
   };
   async function check() {
     guard();
@@ -51,10 +60,10 @@ export async function offer(ticket) {
   offer.id='astra-connect';
   offer.type='button';
   offer.className='bl-btn primary';
-  offer.textContent='Подключить ИИ на этом Mac';
+  offer.textContent='Подключить '+assistantName+' на этом Mac';
   const notice=document.createElement('span');
   notice.setAttribute('role','status');
-  const stop=setInterval(()=>{if (!available(user)) close();},250);
+  const stop=setInterval(()=>{if (!valid()) close();},250);
   const listener=window.SB.auth.onAuthStateChange((event,session)=>{
     if (event==='SIGNED_OUT' || session && session.user?.id!==user) close();
   });
@@ -90,11 +99,17 @@ export async function offer(ticket) {
       const key=await hash('astra-board-v1:'+user);
       guard();
       document.documentElement.setAttribute('data-mathh-astra-active','');
-      drop=mount({guard,check,verify,post,close,info,key,user,signal:abort.signal});
+      const session={guard,check,verify,post,close,info,key,user,signal:abort.signal};
+      if (info.partner===true) {
+        const {setup}=await import('./partner.js');
+        guard();
+        session.openPartner=setup(session,client=>{partner=client;});
+      }
+      drop=mount(session);
       offer.remove(); notice.remove();
     } catch (e) {
       if (paired) close();
-      notice.textContent=e.name==='TypeError'?'Проверьте запуск Астры и разрешение браузера на подключение к Mac.':e.message;
+      notice.textContent=e.name==='TypeError'?'Проверьте запуск локальной службы и разрешение браузера на подключение к Mac.':e.message;
       offer.disabled=false;
     }
   };

@@ -1,5 +1,6 @@
+import {assistantName,addConnectionMenu} from './menu.js';
 import {ask} from './agent.js';
-import {plan,inspect} from './board.js';
+import {plan,inspect,attach,liveLesson,lessonKey} from './board.js';
 
 const node=(tag,cls='',text='')=>{
   const el=document.createElement(tag);el.className=cls;el.textContent=text;return el;
@@ -20,10 +21,9 @@ export function mount(session) {
   root.id='mai-chat';
   // Только постоянная разметка панели. Ни слова модели, ни данные задания сюда не подставляются.
   root.innerHTML=`
-    <button id="mai-launch" hidden>ИИ</button>
-    <aside id="mai-panel" aria-label="Астра">
+    <aside id="mai-panel" aria-label="${assistantName}">
       <header class="mai-head">
-        <div id="mai-model"><strong class="mai-model-title">Астра</strong><span class="mai-model-state">Локально · Qwen4 · Splash M1</span></div>
+        <div id="mai-model"><strong class="mai-model-title">${assistantName}</strong><span class="mai-model-state">Локально · Qwen4 · Splash M1</span></div>
         <button class="mai-icon" id="mai-opts" aria-label="Настройки">⚙</button>
         <button class="mai-icon" id="mai-hide" aria-label="Свернуть">×</button>
       </header>
@@ -33,15 +33,17 @@ export function mount(session) {
         <label class="mai-row">Прозрачность<input id="mai-trans" type="range" min="0" max="90"></label>
         <label class="mai-row">Матовость<input id="mai-blur" type="range" min="0" max="42"></label>
         <span class="mai-note">История и ключи этого диалога остаются на вашем Mac. Отключение не меняет материалы на доске.</span>
+        <button class="mai-action" id="mai-attach">Работать на открытой доске</button>
+        <span class="mai-note">Для выбранной вручную доски диалог хранится до закрытия вкладки. Можно скачать журнал.</span>
         <button class="mai-action" id="mai-inspect">Сверить сохранение доски</button>
         <button class="mai-action" id="mai-export">Скачать журнал и ключи</button>
-        <button class="mai-danger" id="mai-off">Отключить Астру</button>
+        <button class="mai-danger" id="mai-off">Отключить ${assistantName}</button>
       </section>
       <div id="mai-messages"><div class="mai-greeting"><h2>Что подготовить?</h2>
       <p class="mai-note">В режиме «Агент» можно создать личную доску, собрать варианты и листы по типам, сделать карточку на умножение одночленов. Перед записью вы увидите состав.</p></div></div>
       <div id="mai-status" role="status"></div>
       <div id="mai-footer"><div class="mai-compose">
-        <textarea id="mai-prompt" aria-label="Сообщение Астре" rows="3" maxlength="4500" placeholder="Напишите Астре…"></textarea>
+        <textarea id="mai-prompt" aria-label="Сообщение для ${assistantName}" rows="3" maxlength="4500" placeholder="Напишите сообщение…"></textarea>
         <div class="mai-compose-tools mai-row">
           <select id="mai-mode" aria-label="Режим"><option value="chat">Чат</option><option value="agent">Агент</option></select>
           <span class="mai-note">Только на этом Mac</span>
@@ -50,10 +52,26 @@ export function mount(session) {
       </div></div>
     </aside>`;
   const q=selector=>root.querySelector(selector);
-  const feed=q('#mai-messages'),editor=q('#mai-prompt'),status=q('#mai-status'),panel=q('#mai-panel'),launch=q('#mai-launch');
+  const feed=q('#mai-messages'),editor=q('#mai-prompt'),status=q('#mai-status'),panel=q('#mai-panel');
   const settings=q('.mai-settings');
+  const connections=addConnectionMenu(session,()=>toggle(true),liveLesson);
   let busy=false;
-  const context={board:null,next:0,turns:[],remember:()=>{}};
+  let context={board:null,next:0,turns:[],remember:()=>{}};
+  const original=context;
+  q('#mai-attach').onclick=async e=>{
+    if(!e.isTrusted || busy)return;
+    lock(true,'Проверяю открытую доску…');
+    try {
+      const board=await attach(session);
+      if(context.board?.id!==board.id){
+        context=original.board?.id===board.id ? original : {board,temporary:true,next:0,turns:[],remember:()=>{}};
+        feed.replaceChildren();
+        restoreHistory();
+      }
+      settings.hidden=true;
+      lock(false,'Выбрана доска «'+board.name+'». До подтверждения задания видны только вам.');
+    } catch(e){lock(false,e.message);}
+  };
   const pref='mathh:astra:glass:'+session.key;
   let tone='tone';
   const trans=q('#mai-trans'),blur=q('#mai-blur');
@@ -61,10 +79,12 @@ export function mount(session) {
   try {cfg=JSON.parse(localStorage.getItem(pref));} catch {}
   trans.value=cfg?.trans??14;blur.value=cfg?.blur??22;
   function glass(choice) {
-    tone=root.dataset.glass=choice==='clear'?'clear':'tone';
+    tone=connections.panel.dataset.glass=root.dataset.glass=choice==='clear'?'clear':'tone';
     root.querySelectorAll('[data-tone]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.tone===tone)));
-    root.style.setProperty('--mai-opacity',100-Number(trans.value)+'%');
-    root.style.setProperty('--mai-blur',blur.value+'px');
+    for(const layer of [root,connections.panel]){
+      layer.style.setProperty('--mai-opacity',100-Number(trans.value)+'%');
+      layer.style.setProperty('--mai-blur',blur.value+'px');
+    }
     blur.closest('label').hidden=tone!=='clear';
     try {localStorage.setItem(pref,JSON.stringify({tone,trans:trans.value,blur:blur.value}));} catch {}
   }
@@ -72,10 +92,10 @@ export function mount(session) {
   root.querySelectorAll('[data-tone]').forEach(b=>b.onclick=()=>glass(b.dataset.tone));
   trans.oninput=blur.oninput=()=>glass(tone);
   function toggle(value) {
-    launch.hidden=value;panel.hidden=!value;
+    panel.hidden=!value;
     if (value) editor.focus({preventScroll:true});
   }
-  launch.onclick=()=>toggle(true);q('#mai-hide').onclick=()=>toggle(false);
+  q('#mai-hide').onclick=()=>{toggle(false);document.getElementById('lgMenuToggle')?.focus({preventScroll:true});};
   q('#mai-opts').onclick=()=>{settings.hidden=!settings.hidden;};
   q('#mai-off').onclick=session.close;
   q('#mai-inspect').onclick=async()=>{
@@ -85,17 +105,17 @@ export function mount(session) {
       const result=await inspect(session,context);
       context.comparison={...result,at:new Date().toISOString()};
       await record();
-      lock(false,'Объекты совпадают · '+result.count+'. '+(result.cloud?'Личный доступ и чтение из облака подтверждены.':'Пока только в браузере.'));
+      lock(false,'Объекты из журнала совпадают · '+result.count+'. '+(result.cloud?'Личный доступ и чтение из облака подтверждены.':'Пока только в браузере.'));
     } catch (e) {lock(false,e.message);}
   };
   q('#mai-export').onclick=async()=>{
     await session.check();
     const a=node('a');
     a.href=URL.createObjectURL(new Blob([JSON.stringify(context,null,2)],{type:'application/json'}));
-    a.download='Астра — журнал и ключи.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),30000);
+    a.download=assistantName+' — журнал и ключи.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),30000);
   };
   document.addEventListener('keydown',e=>{
-    if(e.altKey && e.code==='KeyI'){e.preventDefault();toggle(panel.hidden);}
+    if(e.altKey && e.code==='KeyI'){e.preventDefault();connections.close();toggle(panel.hidden);}
   },{signal:session.signal});
   document.body.append(root);
   if (!session.info.ready) q('.mai-model-state').textContent='Qwen выключена · доступна доска';
@@ -124,7 +144,10 @@ export function mount(session) {
     for (const p of pages) links.append(button('('+p.col+', '+p.row+')  '+p.title,()=>{
       session.guard();
       if (!boardActive || getCurrentBoard()?.id!==context.board.id) {status.textContent='Откройте доску этого диалога.';return;}
-      toggle(false);setZoom(2,p.x,p.y,85,110);
+      toggle(false);
+      const zoom=2;
+      if (typeof followTaskView==='function') followTaskView(p.x-85/zoom,p.y-110/zoom,zoom);
+      else setZoom(zoom,p.x,p.y,85,110);
     }));
     nav.append(links);box.append(nav);
     if (turn.call?.name!=='exam_set') return;
@@ -145,12 +168,12 @@ export function mount(session) {
     q('.mai-greeting')?.remove();
     const user=node('div','mai-user'),assistant=node('div','mai-assistant');
     user.append(node('div','mai-body',turn.text));
-    assistant.append(node('div','mai-author','Астра · Qwen4'),node('div','mai-body',turn.answer));
+    assistant.append(node('div','mai-author',assistantName+' · Qwen4'),node('div','mai-body',turn.answer));
     feed.append(user,assistant);end();
     return assistant;
   }
   async function record(){
-    if (context.board) await session.post('journal',{dialog:context});
+    if (context.board && !context.temporary) await session.post('journal',{dialog:context});
   }
   function failure(box,turn,error) {
     turn.error=error.message;
@@ -161,6 +184,7 @@ export function mount(session) {
   async function send(){
     const text=editor.value.trim();
     if (busy || !text || !session.info.ready) return;
+    const lesson=lessonKey();
     const start=performance.now(), elapsed=()=>Math.round(performance.now()-start);
     const turn={text,started:new Date().toISOString(),requests:0,corrections:0,firstText:null,action:null};
     const box=message(turn),reply=box.querySelector('.mai-body');
@@ -177,38 +201,60 @@ export function mount(session) {
       turn.action=elapsed();
       write('Подготовлю предпросмотр.');
       status.textContent='Проверяю материалы…';
-      const prepared=await plan(session,context,result.call,title=>{status.textContent=title;});
+      if(lesson!==lessonKey())throw Error('Урок изменился. Запросите новый предпросмотр.');
+      let prepared=await plan(session,context,result.call,title=>{status.textContent=title;});
       session.guard();
       const pane=node('div','mai-preview');
       turn.preview=prepared.summary||prepared.preview;
       if (prepared.preview instanceof Node) pane.append(prepared.preview);
-      pane.append(node('div','mai-pre',turn.preview));
+      const description=node('div','mai-pre',turn.preview);
+      pane.append(description);
       const actions=node('div','mai-actions');
+      const draft=result.call.name!=='new_board';
+      const visibility=node('p','mai-note','Черновик виден только вам. На доске его пока нет.');
+      if(draft)pane.prepend(visibility);
       box.append(pane,actions);
       let used=false;
       const apply=async()=>{
         if (used) return;
-        used=true;actions.remove();
+        used=true;actions.remove();visibility.remove();
         turn.wait=elapsed()-turn.ready;
         status.textContent='Сохраняю…';
         try {
-          await session.verify();
-          turn.pages=prepared.pages; turn.set=prepared.set; turn.signatures=prepared.signatures;
-          context.remember=()=>{turn.applied=true;};
+          await session.check();
+          if(lesson!==lessonKey())throw Error('Урок изменился. Запросите новый предпросмотр.');
+          context.remember=()=>{
+            turn.pages=prepared.pages;turn.set=prepared.set;turn.signatures=prepared.signatures;
+            turn.applied=true;
+          };
           turn.result=await prepared.apply();
           turn.total=elapsed();
           await record();
           box.append(node('div','mai-outcome',turn.result));
           showPages(box,turn);lock(false);end();
-        } catch(e){failure(box,turn,e);}
+        } catch(e){
+          if(!e.replacement){failure(box,turn,e);return;}
+          prepared=e.replacement;
+          used=false;
+          description.textContent=turn.preview=prepared.summary;
+          pane.prepend(visibility);
+          box.append(actions);
+          review();status.textContent=e.message;end();
+        } finally {context.remember=()=>{};}
       };
       const cancel=()=>{
         if(used)return;
-        used=true;actions.remove();turn.cancelled=true;
+        used=true;actions.remove();pane.remove();turn.cancelled=true;
         lock(false,'Отменено. На доске ничего не изменилось.');
       };
       const confirm=()=>actions.replaceChildren(button('Подтвердить',apply,'mai-primary mai-confirm'),button('Отмена',cancel));
-      actions.append(button('Применить',confirm,'mai-primary mai-apply'),button('Отмена',cancel));
+      const review=()=>{
+        actions.replaceChildren();
+        actions.append(button(draft ? (liveLesson()?'Показать ученику':'Добавить на доску') : 'Применить',
+          confirm,'mai-primary mai-apply'),button('Отмена',cancel));
+        if(draft)actions.append(button('Оставить в черновике',()=>toggle(false)));
+      };
+      review();
       turn.ready=elapsed();
       status.textContent='Проверьте перед добавлением.';end();
     } catch(e){failure(box,turn,e);}
@@ -226,16 +272,19 @@ export function mount(session) {
       throw Error('На Mac есть незавершённый диалог. Проверьте наличие его доски перед повтором.');
     }
     Object.assign(context,dialog);
+    if(context.turns.some(t=>t.applied && t.set))await import('./monomials.js');
+    restoreHistory();
+  }).then(()=>lock(false),e=>lock(true,e.message));
+  function restoreHistory(){
     for (const turn of context.turns) {
       const box=message(turn);
       if (turn.applied && turn.set) {
-        await import('./monomials.js');
         box.append(AstraMonomials.preview(turn.set));
       }
       box.append(node('div','mai-outcome',turn.result||turn.error||''));
       showPages(box,turn);
     }
     end();
-  }).then(()=>lock(false),e=>lock(true,e.message));
-  return ()=>{root.remove();style.remove();};
+  }
+  return ()=>{connections.remove();root.remove();style.remove();};
 }

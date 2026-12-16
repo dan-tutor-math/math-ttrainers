@@ -1,20 +1,34 @@
-// Только добавление на созданную в этом диалоге доску. Данные листа и ответов
-// принадлежат обычному движку Mathh, журнал преподавателя в них не попадает.
 const ensure=(test,text)=>{if (!test) throw Error(text);};
 const labelOf=p=>'('+p.col+', '+p.row+')';
 const at=(col,row)=>({col,row,x:(Math.floor(SHEET_COLS/2)+col)*sheetWpx(),y:(Math.floor(SHEET_ROWS/2)-row)*sheetHpx()});
-function reveal(p,zoom=2) {
-  setZoom(zoom,p.x,p.y,Math.min(90,innerWidth/8),Math.min(120,innerHeight/5));
+// Размещение проверяется по координатам всех объектов. Личный экран учителя
+// не используется для поиска места, измерения или вставки.
+export function lessonKey() {
+  const ts=window.TrainerSession;
+  return JSON.stringify([ts?.getCode?.()||'',window.StudentMemory?.lessonRun?.()||'',
+    !!ts?.isShared?.(),!!window.GroupLesson?.active?.()]);
+}
+export function liveLesson() {
+  return !!(window.TrainerSession?.isShared?.() || window.StudentMemory?.lessonRun?.() || window.GroupLesson?.active?.());
+}
+export async function attach(session) {
+  await session.check();
+  const b=getCurrentBoard();
+  const board={id:b?.id,name:b?.name};
+  requireBoard({board});
+  await privateBoard(session,b);
+  ensure(requireBoard({board})===b,'Доска сменилась.');
+  return board;
 }
 function requireBoard(context) {
   const b=getCurrentBoard();
-  ensure(context.board && boardActive && viewReady && !guidedView && !boardIsDeck(b) && b?.id===context.board.id &&
+  ensure(context.board && b && !window.boardsStorageLocked() && !guestBoardSession && boardActive && viewReady && !guidedView && !boardIsDeck(b) && b?.id===context.board.id &&
     b.name===context.board.name && !b.trashedAt && !b.cloudPendingId && (!b.cloudBoardId || b.cloudRole==='owner') &&
     getBoardAccess()==='full' && Array.isArray(b.objects),'Откройте личную доску этого диалога. Другие доски менять нельзя.');
   return b;
 }
 function version(b) {
-  return JSON.stringify([b.id,b.name,b.cloudBoardId,sheetWpx(),sheetHpx(),b.objects.map(o=>[o.id,o.points[0],o.w,o.h])]);
+  return JSON.stringify([b.id,b.name,b.cloudBoardId,sheetWpx(),sheetHpx(),b.pageOrder,lessonKey()]);
 }
 async function saved(context,objects) {
   const ok=await idbSaveDB();
@@ -26,7 +40,7 @@ async function saved(context,objects) {
   return b.cloudBoardId?'Проверьте синхронизацию при повторном открытии.':'Сохранено в браузере. Перенос в облако начнётся после выхода к списку досок.';
 }
 async function create(context,name,session) {
-  ensure(!boardActive && !context.board && !liveBoards().some(b=>b.name===name),'Такое имя уже есть или открыта доска. Проверьте список досок.');
+  ensure(!liveLesson() && !boardActive && !context.board && !liveBoards().some(b=>b.name===name),'Такое имя уже есть или открыта доска. Проверьте список досок.');
   const before=new Set(liveBoards().map(b=>b.id));
   const btn=document.getElementById('blCreateBoard');
   ensure(btn?.getClientRects().length && !curRealFolderId() && !inTrashView(),'Откройте основной список досок.');
@@ -54,9 +68,14 @@ function layout(sections,context,mode) {
   const taken=(x,y,w,h)=>obstacles.some(b=>x<b.maxX && b.minX<x+w && y<b.maxY && b.minY<y+h);
   let page, col=context.next||0;
   const pageFor=(title,existing)=>{
-    const p=existing || at(col++,0);
-    ensure(p.x+width<=totalW() && p.y+height<=totalH() && (existing || !taken(p.x,p.y,width,height)),
-      'На следующем листе недостаточно места. Доска не изменена.');
+    let p=existing;
+    while (!p && col<100) {
+      const candidate=getCurrentBoard().pageOrder==='v'?at(0,-col):at(col,0);
+      col++;
+      if(!taken(candidate.x,candidate.y,width,height))p=candidate;
+    }
+    ensure(p && p.x+width<=totalW() && p.y+height<=totalH(),
+      'Нет свободного листа среди первых 100. Доска не изменена.');
     page={...p,title,width,height,items:[]}; pages.push(page);
     if (!existing) {
       const o={id:uid(),type:'text',fontSize:18,boxW:width-76,content:title,color:'--pencil'};
@@ -131,9 +150,16 @@ export async function plan(session,context,call,progress) {
     return {preview:'Новая личная доска «'+args.name+'». Без общего доступа.',apply:()=>create(context,args.name.trim(),session)};
   }
   const b=requireBoard(context), stamp=version(b);
+  const source=()=>name==='interactive_copy' && context.image
+    ? b.objects.find(o=>o.id===context.image.id) : null;
+  const original=source();
+  const unchanged=()=>JSON.stringify([source()?.points,source()?.w,source()?.h]);
+  const imageURL=original?.src;
+  const imageStamp=unchanged();
   const check=()=>{
     session.guard();
-    ensure(version(requireBoard(context))===stamp,'Доска изменилась во время подготовки. Добавление отменено.');
+    ensure(requireBoard(context)===b && version(b)===stamp && source()===original && original?.src===imageURL && unchanged()===imageStamp,
+      'Изменились доска, занятие или исходная карточка. Запросите новый предпросмотр.');
   };
   let sections,set,preview;
   const sheet={width:sheetWpx(),height:sheetHpx()};
@@ -145,10 +171,9 @@ export async function plan(session,context,call,progress) {
     check();
     sections=await AstraVariants.build(args.exams,update);
   } else if (name==='type_sheets') {
-    ensure(args.zoom===200,'Для сравнения размеров заданий нужен масштаб 200%.');
+    sheet.size=args.size??100;
     await import('./types.js');
     check();
-    reveal(at(context.next,0));
     sections=await AstraTypes.build(args.numbers,sheet,update);
   } else if (name==='monomial_sheet') {
     await import('./monomials.js');
@@ -163,24 +188,47 @@ export async function plan(session,context,call,progress) {
     sections=await AstraMonomials.interactive(context.set);
   } else throw Error('Действие недоступно.');
   check();
-  const {objects,pages,next}=layout(sections,context,name);
-  const signatures=[];
-  for(const o of objects) signatures.push([o.id,await fingerprint(o)]);
-  check();
-  const map=pages.map(p=>labelOf(p)+'  '+p.title+' · '+p.items.length).join('\n');
-  return {pages,set,preview,signatures,summary:map,apply:async()=>{
-    await privateBoard(session,b);
+  return prepareLayout();
+  async function prepareLayout(){
+    const {objects,pages,next}=layout(sections,context,name);
+    const signatures=[];
+    for(const o of objects) signatures.push([o.id,await fingerprint(o)]);
     check();
-    // Одна штатная операция в истории, без промежуточного состояния листов.
-    commitObjects(objects);
-    context.next=next;
-    if (set) {context.set=set;context.image={id:pages[0].items[0].id,col:pages[0].col,row:pages[0].row};}
-    if (name==='interactive_copy') context.image.copied=true;
-    context.remember();
-    const result=await saved(context,objects);
-    reveal(pages[0],name==='type_sheets'?2:1);
-    return 'Добавлено на доску «'+b.name+'».\n'+map+'\n'+result;
-  }};
+    const map=(name==='type_sheets'?'Размер заданий '+sheet.size+'%\n':'')+pages.map(p=>labelOf(p)+'  '+p.title+' · '+p.items.length+(p.omitted?.length?' · не поместилось '+p.omitted.length:'')).join('\n');
+    let used=false;
+    return {pages,set,preview,signatures,summary:map,apply:async()=>{
+      ensure(!used,'Этот предпросмотр уже использован.');
+      used=true;
+      await privateBoard(session,b);
+      check();
+      ensure(!window.boardsStorageLocked() && !saveFailedWarned && !penStroke && !dragMode && !textEditSession,
+        'Завершите текущее действие и проверьте сохранение доски.');
+      // Прочие записи учителя не делают предпросмотр устаревшим. Занятый
+      // после показа лист нельзя тихо заменить другим без согласия учителя.
+      const areas=pages.map(p=>({x:p.x,y:p.y,w:p.width,h:p.height}));
+      const intersects=(o,r)=>{
+        const box=objectBBox(o);
+        return box.minX<r.x+r.w && box.maxX>r.x && box.minY<r.y+r.h && box.maxY>r.y;
+      };
+      for(const o of b.objects) for(const [i,area] of areas.entries()){
+        if(!intersects(o,area))continue;
+        const p=pages[i];
+        if(original && context.image.col===p.col && context.image.row===p.row &&
+            !p.items.some(it=>intersects(o,{x:p.x+it.x,y:p.y+it.y,w:it.w,h:it.h})))continue;
+        const conflict=Error('Лист уже занят. Проверьте новое место для тех же заданий.');
+        conflict.replacement=await prepareLayout();
+        throw conflict;
+      }
+      // Одна штатная операция в истории, без промежуточного состояния листов.
+      commitObjects(objects);
+      context.next=next;
+      if (set) {context.set=set;context.image={id:pages[0].items[0].id,col:pages[0].col,row:pages[0].row};}
+      if (name==='interactive_copy') context.image.copied=true;
+      context.remember();
+      const result=await saved(context,objects);
+      return 'Добавлено на доску «'+b.name+'».\n'+map+'\n'+result;
+    }};
+  }
 }
 
 // При переносе в облако Mathh заменяет data URL на ключ с SHA-256 исходного
@@ -220,6 +268,7 @@ export async function inspect(session,context) {
   await session.check();
   const b=requireBoard(context);
   const known=context.turns.filter(t=>t.applied).flatMap(t=>t.signatures||[]);
+  ensure(known.length || !b.objects.length,'На этой доске ещё нет заданий из журнала чата.');
   const values=new Map(known);
   const verify=async objects=>{
     const checked=new Set();
@@ -229,7 +278,9 @@ export async function inspect(session,context) {
     }
     ensure(checked.size===values.size && known.length===values.size,'Состав доски отличается от журнала.');
   };
-  await verify(b.objects);
+  // В журнал входят только задания из чата. На уроке рядом остаются
+  // рисунки учителя и материалы из внешнего клиента.
+  await verify(b.objects.filter(o=>values.has(o.id)));
   if (!b.cloudBoardId) return {count:values.size,cloud:false};
   await privateBoard(session,b);
   const ids=[...values.keys()], objects=[];

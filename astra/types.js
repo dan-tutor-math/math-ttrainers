@@ -7,15 +7,12 @@
   const require = (ok, message) => { if (!ok) throw Error(message); };
   const sum = numbers => numbers.reduce((a, b) => a + b, 0);
 
-  // Пример на экране при 200% занимает вдвое больше пикселей, чем единиц
-  // доски. Плотность исходного PNG и devicePixelRatio в это отношение не входят.
-  async function reference(el, info) {
-    require(cam.zoom === ZOOM, 'Для измерения задания установите масштаб доски 200%.');
-    const shot = await captureTrainerNode(el, info, { width: el.offsetWidth, scale: 2 });
-    const {w, h} = shot.css;
-    const scale = rememberedTaskScale() || scaleForNewStack(shot.css);
-    return {zoom: ZOOM, css: {w,h}, scale, screenWidth:w*scale*ZOOM, screenHeight:h*scale*ZOOM,
-      pixelRatio:devicePixelRatio, rasterScale:2, viewport:{width:cssW, height:cssH}};
+  // Эталон снят один раз при 200%. Камера, плотность монитора и последний
+  // размер ручной вставки не влияют на размеры новых листов.
+  function reference(percent) {
+    const w=796, h=255, scale=0.68954248366*percent/100;
+    return {zoom:ZOOM, percent, css:{w,h}, scale,
+      screenWidth:w*scale*ZOOM, screenHeight:h*scale*ZOOM, rasterScale:2};
   }
 
   // Поля ответа и фигуры измеряются после загрузки шрифтов и изображений.
@@ -112,10 +109,6 @@
       const el = nodes[0]?.el;
       const info = trainerTaskInfo(win,tid,el);
       require(info && (info.kind === 'fields' || info.kind === 'choice'), 'Нет поля или вариантов для ' + unit.id);
-      if (!measurements.reference) {
-        await settled(el);
-        measurements.reference = await reference(el,info);
-      }
       const label = 'Тип ' + (/^[A-Z]\d+$/.test(unit.id) ? unit.id : index+1);
       const source = code ? 'ФИПИ ' + code + (task.unchecked ? ' · ответ не сверен' : '') : 'Генератор Mathh';
       panel = copyPanel(el,label,source);
@@ -162,7 +155,7 @@
   function layout(records, sheet, width, count, target) {
     const roomW = sheet.width-2*MARGIN, roomH = sheet.height-TOP-MARGIN;
     const maxScale = Math.min((roomW-(count-1)*GAP)/count/width, target);
-    const minScale = .48;
+    const minScale = .48 * (sheet.size || 100)/100;
     if (maxScale < minScale) return null;
     const all = records.map((r,i) => ({i,h:r.heights[width]})).filter(r=>!!r.h);
     const fit = (items,scale,limit=roomH) => columns(items,count,limit/scale,GAP/scale);
@@ -200,7 +193,7 @@
     let pick;
     for (const width of widths) {
       let top;
-      for(let n=1; n<=Math.min(records.length, Math.floor(sheet.width/(width*.48))); n++) {
+      for(let n=1; n<=Math.min(records.length, Math.floor(sheet.width/(width*.48*(sheet.size || 100)/100))); n++) {
         const plan = layout(records,sheet,width,n,target);
         if (plan && (!top || top.score < plan.score)) top=plan;
       }
@@ -223,9 +216,9 @@
     await img.decode();
     require(img.naturalWidth===css.w*2 && img.naturalHeight===css.h*2,'Неверный размер снимка.');
     entry.heights[width] = css.h;
-    entry.object = {id:uid(), type:'image', src, natW:img.naturalWidth, natH:img.naturalHeight,
-      locked:true, css:{...css,cw:width}, card, task:{v:1,...entry.info,hot}, gen:entry.gen,
-      tkey:entry.tkey, addedAt:Date.now()};
+    entry.object = taskImageFromShot({dataUrl:src,task:{v:1,...entry.info,hot},gen:entry.gen,
+      shot:{css,card,tkey:entry.tkey},cw:width},{natW:img.naturalWidth,natH:img.naturalHeight,w:css.w,h:css.h});
+    entry.object.addedAt=Date.now();
   }
 
   async function section(number, sheet, progress) {
@@ -248,11 +241,11 @@
     const units = await win.__trainerCatalog.list();
     const available = units.map(u=>u.id);
     require(units.length && new Set(available).size===units.length,'Не удалось получить разные типы №'+number);
-    const records = [], measurements = {sheet:{...sheet},gap:GAP,layouts:[],snapshots:[]};
+    const records = [], measurements = {sheet:{...sheet},reference:reference(sheet.size || 100),gap:GAP,layouts:[],snapshots:[]};
     for (const [i,unit] of units.entries()) {
       records.push(await sample(win,tid,unit,i,measurements));
     }
-    const target = Math.min(.65, Math.max(units.length<=14 ? .64 : .58, measurements.reference.scale));
+    const target = .65 * measurements.reference.percent/100;
     let plan = best(records,sheet,target,WIDTHS,measurements.layouts);
     progress('ОГЭ №'+number+' · готовлю '+plan.placed+' из '+units.length+' типов');
     for (const entry of records) {
@@ -289,6 +282,8 @@
     require(Array.isArray(numbers) && numbers.length && numbers.every(n=>Number.isInteger(n) && n>=6 && n<=14)
       && new Set(numbers).size===numbers.length,'Укажите разные номера ОГЭ с 6 по 14.');
     require(sheet?.width===sheetWpx() && sheet.height===sheetHpx(),'Размеры листа изменились.');
+    require(sheet.size==null || (Number.isInteger(sheet.size) && sheet.size>=75 && sheet.size<=150),
+      'Выберите размер заданий от 75 до 150%.');
     const result=[];
     for (const n of numbers) result.push(await section(n,sheet,progress));
     return result;
