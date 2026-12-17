@@ -183,7 +183,7 @@ def check_mac(browser):
     """Проверяем раздельные пропуска Mac и сайта и возврат к облаку."""
     site='https://dan-tutor-math.github.io/math-ttrainers/'
     mac='http://127.0.0.1:19954'
-    cloud='https://mathh-gigachat-pilot.containerapps.ru'
+    cloud='https://mathh-agent-free.dan-kolesnikovshops.workers.dev'
     token='a'*64
     calls=[]
     with browser.new_context() as ctx:
@@ -193,11 +193,11 @@ def check_mac(browser):
             url=r.request.url
             if url.startswith(site):
                 if url.split('?')[0].endswith('index.html'):
-                    return r.fulfill(content_type='text/html',body='<html lang="ru"><script src="mathh-accent.js?v=73"></script><body>Mathh</body></html>')
+                    return r.fulfill(content_type='text/html',body='<html lang="ru"><script src="mathh-accent.js?v=74"></script><body>Mathh</body></html>')
                 if 'mathh-accent.js' in r.request.url:
                     return r.fulfill(path=Path.cwd()/'mathh-accent.js',content_type='application/javascript')
                 if 'connect.js' in r.request.url:
-                    return r.fulfill(content_type='application/javascript',body="export {acceptMacInvite} from './nemotron.js?v=73'; export function offer(){window.offered=true}")
+                    return r.fulfill(content_type='application/javascript',body="export {acceptMacInvite} from './nemotron.js?v=74'; export function offer(){window.offered=true}")
                 if url.split('?')[0].endswith(('nemotron.js','model-profile.js')):
                     return r.fulfill(path=ROOT/'astra'/url.split('?')[0].split('/')[-1],content_type='application/javascript')
             if url.startswith((mac+'/v1/nemotron',cloud+'/v1/nemotron')):
@@ -218,7 +218,7 @@ def check_mac(browser):
             try:
                 p.wait_for_function('window.offered===true',timeout=4500)
                 result=p.evaluate("""async key=>{
-                  const {openNemoSession}=await import('./astra/nemotron.js?v=73');
+                  const {openNemoSession}=await import('./astra/nemotron.js?v=74');
                   const session=await openNemoSession({endpoint:new URL('https://mathh-gigachat-pilot.containerapps.ru/v1/chat'),
                     user:'test',key,signal:new AbortController().signal,guard(){},accessToken:async()=>'website-only'});
                   await session.post('stream',{messages:[{role:'user',content:'Пример'}]});

@@ -55,7 +55,11 @@ function localPass(key){
 
 export async function openNemoSession({endpoint,user,key,signal,guard,accessToken,check,close,quota,detach}){
   const pass=localPass(key);
-  const url=new URL('/v1/nemotron',pass?'http://127.0.0.1:19954':endpoint);
+  // Рабочий адрес не задаётся параметрами ссылки. На стендах используем
+  // только уже проверенный локальный адрес из подключения Mathh.
+  const site=location.origin==='https://dan-tutor-math.github.io'
+    ? 'https://mathh-agent-free.dan-kolesnikovshops.workers.dev' : endpoint;
+  const url=new URL('/v1/nemotron',pass?'http://127.0.0.1:19954':site);
   const info=identify({model:nemoModel,provider:'openrouter',viaMac:!!pass,ready:true,cloud:true,journal:false,
     tools:true,authorCards:true,answerFields:true,stream:true,multiple:true,attachments:{image:['vl']}});
   async function send(usage,body,stop){

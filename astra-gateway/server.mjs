@@ -118,7 +118,7 @@ async function readProviderStream(body,send,expected) {
   return {finish,answer,usage,calls:[...calls].sort(([a],[b])=>a-b).map(([,call])=>call)};
 }
 
-export function createGateway({authUrl,publicKey,providerKey,origins,ownerId,openrouterKey,fetcher=fetch,
+export function createGateway({authUrl,publicKey,providerKey,origins,ownerId,openrouterKey,budget,fetcher=fetch,
   log=entry=>console.info(JSON.stringify(entry)),timeoutMs=180000}) {
   const sites = new Set(origins);
   const requests = [];
@@ -137,7 +137,7 @@ export function createGateway({authUrl,publicKey,providerKey,origins,ownerId,ope
     const nemo=meter || request.url==='/v1/nemotron';
     const limit=nemo?4300000:maxBytes;
     if (request.url !== '/v1/chat' && !nemo) return reply(response,404,{error:'Маршрут не найден.'});
-    if (!sites.has(origin)) return reply(response,403,{error:'Сайт не подключён к GigaChat.'});
+    if (!sites.has(origin)) return reply(response,403,{error:nemo?'Сайт не подключён к Nemotron.':'Сайт не подключён к GigaChat.'});
     response.setHeader('Access-Control-Allow-Origin',origin);
     response.setHeader('Vary','Origin, Accept');
     if (request.method === 'OPTIONS') {
@@ -176,7 +176,10 @@ export function createGateway({authUrl,publicKey,providerKey,origins,ownerId,ope
     const allowed = user?.id && (ownerId ? user.id === ownerId && (owner || teacher) : owner) && (!nemo || owner);
     if (!allowed) return reply(response,403,{error:'Облачный ИИ доступен только в аккаунте владельца.'});
 
-    if(meter)return reply(response,200,usage());
+    if(meter){
+      try{return reply(response,200,budget?await budget.read():usage());}
+      catch{return reply(response,503,{error:'Не удалось проверить лимит Nemotron.'});}
+    }
     let payload;
     try {payload = await readRequest(request,nemo,limit);}
     catch {return reply(response,400,{error:'Нужен диалог и поддерживаемые инструменты Mathh, до 72 КБ.'});}
@@ -186,11 +189,22 @@ export function createGateway({authUrl,publicKey,providerKey,origins,ownerId,ope
     if (active >= 2 || requests.length >= 12) {
       return reply(response,429,{error:'Слишком много запросов. Повторите через минуту.'});
     }
+    const id=randomUUID();
     if(nemo){
-      if(usage().used>=50)return reply(response,429,{error:'На сегодня исчерпан лимит Nemotron.'});
-      used++;
+      let meter;
+      if(budget){
+        // Допуск общий для всех экземпляров сервера. При отказе хранилища не тратим ключ.
+        try{meter=await budget.reserve(id);}
+        catch{return reply(response,503,{error:'Не удалось проверить лимит Nemotron.'});}
+        if(meter.busy)return reply(response,429,{error:'Слишком много запросов. Повторите через минуту.'});
+        if(meter.full)return reply(response,429,{error:'На сегодня исчерпан лимит Nemotron.'});
+      }else{
+        if(usage().used>=50)return reply(response,429,{error:'На сегодня исчерпан лимит Nemotron.'});
+        used++;
+        meter=usage();
+      }
       response.setHeader('Access-Control-Expose-Headers','X-Mathh-Quota');
-      response.setHeader('X-Mathh-Quota',JSON.stringify(usage()));
+      response.setHeader('X-Mathh-Quota',JSON.stringify(meter));
     }
     requests.push(Date.now());
     active++;
@@ -200,7 +214,6 @@ export function createGateway({authUrl,publicKey,providerKey,origins,ownerId,ope
     const stream=request.headers.accept===streamType;
     const multiple=stream && payload.multiple && payload.tools.length>0;
     const started=performance.now();
-    const id=randomUUID();
     let providerStatus,heartbeat,firstOutputMs=null,code='ok',phase='provider_connect';
     const elapsed=()=>Math.round(performance.now()-started);
     const send=event=>{
@@ -225,7 +238,15 @@ export function createGateway({authUrl,publicKey,providerKey,origins,ownerId,ope
       });
       providerStatus=result.status;
       if(nemo && !result.ok){
-        const reason={401:'OpenRouter отклонил ключ.',403:'OpenRouter ограничил доступ к модели.',
+        // Чужое сообщение об ошибке может включать данные запроса. Сохраняем только категорию.
+        if(providerStatus===403){
+          const message=(await result.json().catch(()=>null))?.error?.message;
+          const category=/region|country|location|territor/i.test(message)?'region':
+            /guardrail|moderation|policy|filter/i.test(message)?'policy':
+            /permission|allowlist|budget/i.test(message)?'permissions':'unknown';
+          throw providerError('router_forbidden_'+category,502,'OpenRouter ограничил доступ к модели.');
+        }
+        const reason={401:'OpenRouter отклонил ключ.',
           404:'Нет доступного бесплатного провайдера Nemotron.',429:'Лимит OpenRouter или провайдера. Повторите позже.'};
         throw providerError('router_http',502,reason[providerStatus]||'Бесплатная модель Nemotron недоступна. Повторите позже.');
       }
@@ -283,12 +304,13 @@ export function createGateway({authUrl,publicKey,providerKey,origins,ownerId,ope
     } finally {
       clearInterval(heartbeat);
       active--;
+      if(nemo && budget)budget.release(id).catch(()=>{});
       log({event:nemo?'nemotron_request':'gigachat_request',id,code,phase,providerStatus,firstOutputMs,elapsedMs:elapsed()});
     }
   });
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
+if (typeof process!=='undefined' && process.argv?.[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
   const env = process.env;
   const providerKey = env.CLOUDRU_API_KEY ||
     (env.MATHH_GIGACHAT_KEY_FILE && readFileSync(env.MATHH_GIGACHAT_KEY_FILE,'utf8').trim());
