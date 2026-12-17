@@ -1,9 +1,10 @@
+import {identify} from './model-profile.js';
 // Подключение только по нажатию преподавателя. Фоновая проверка порта
 // или запрос к Qwen при открытии обычной страницы не нужны.
 import {addConnectionMenu} from './menu.js';
 import {shareSheet} from './placement.js';
 import {boards} from './page.js';
-import {gigaEndpoint,openGigaSession} from './gigachat.js?v=65';
+import {gigaEndpoint,openGigaSession} from './gigachat.js?v=67';
 const hex=bytes=>Array.from(new Uint8Array(bytes),x=>x.toString(16).padStart(2,'0')).join('');
 const hash=async s=>hex(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s)));
 const teacher=u=>!!u?.id && (u.app_metadata?.is_owner===true || u.app_metadata?.mathh_role==='teacher');
@@ -51,8 +52,9 @@ function pause(ms,signal){
     signal.addEventListener('abort',cancel,{once:true});
   });
 }
-export async function offer(ticket){
-  const slot='mathh:astra:navigation';
+export async function offer(ticket,small=false){
+  if(small && (!/^[a-zA-Z0-9_-]{43}$/.test(ticket||'') || !document.getElementById('homeAssistant') || location.search))return;
+  const slot=small?'mathh:astra:qwen35:navigation':'mathh:astra:navigation';
   function forget(){try{sessionStorage.removeItem(slot);}catch{}}
   function saved(){
     try{return JSON.parse(sessionStorage.getItem(slot));}catch{return null;}
@@ -125,11 +127,11 @@ export async function offer(ticket){
     if(home || !mountHome || !account)return;
     const token=entry;
     home=mountHome(account,connectHome,cancelHome,()=>entry===token && valid() && !lesson(),
-      {detached,hasInvite:!!invite?.secret,cloudAvailable:!!cloudEndpoint(),
+      {detached,small,hasInvite:!!invite?.secret,cloudAvailable:!!cloudEndpoint(),
         connectCloud:()=>makeCloudSession(true)});
     if (detached) home.open();
   }
-  const cloudEndpoint=()=>gigaOwner?gigaEndpoint():null;
+  const cloudEndpoint=()=>gigaOwner && !small?gigaEndpoint():null;
   async function makeCloudSession(homeContext=false){
     const endpoint=cloudEndpoint(),token=entry,who=user,owner=account;
     if(!endpoint || !token)throw Error('GigaChat недоступен для этого аккаунта.');
@@ -183,6 +185,7 @@ export async function offer(ticket){
     }catch(error){if(link===session)close();throw error;}
   }
   function openLocal(){
+    if(small && lesson())throw Error('Для этого подключения нужен личный чат вне урока.');
     if(!homePage || lesson()){
       if(link?.info?.cloud){
         if(link.working?.())throw Error('Завершите или отмените текущее поручение.');
@@ -201,7 +204,7 @@ export async function offer(ticket){
     if(active){
       active.controller.abort();
       active.drop?.();
-      if(active.paired)active.post('close',transfer===true?{navigation:true}:{}).catch(()=>{});
+      if(active.paired)active.post('close',!small && transfer===true?{navigation:true}:{}).catch(()=>{});
       partner=null;
       document.documentElement.removeAttribute('data-mathh-astra-active');
     }
@@ -243,7 +246,7 @@ export async function offer(ticket){
     }
     if(homePage && !mountHome){
       try{
-        ({mountHome}=await import('./home.js?v=66'));
+        ({mountHome}=await import('./home.js?v=67'));
         if (detached) {
           const links=await import('./detached-link.js');
           joinInvite=links.joinInvite;
@@ -255,7 +258,7 @@ export async function offer(ticket){
     menu=addConnectionMenu({signal:entry.signal,cancel:close},openLocal,lesson,
       !homePage && cloudEndpoint()?openCloud:null);
     const previous=saved();
-    if(previous && (detached || previous.owner!==owner || lesson() || invited))forget();
+    if(previous && (small || detached || previous.owner!==owner || lesson() || invited))forget();
     else if(previous?.handoff){
       try{await connect(previous);}catch(err){
         if(current!==life || hidden)return;
@@ -276,7 +279,7 @@ export async function offer(ticket){
       entry.signal.addEventListener('abort',()=>clearInterval(timer),{once:true});
     }
     refreshHome();
-    if(invited)menu.hint();
+    if(invited && !small)menu.hint();
   }
   async function prepareChat(session){
     if(!window.CabinetCloud)await script('cabinet-cloud.js');
@@ -315,7 +318,7 @@ export async function offer(ticket){
     const who=user,owner=account,startedFor=group();
     const next=prepare(owner);
     const session=link={controller,home,user:who,signal,workspace:boards,platform:true,close,post,guard,check,verify,connections:menu};
-    session.openElsewhere=(snapshot,canOpen)=>import('./detached-ui.js').then(({detachDialog})=>{
+    if(!small)session.openElsewhere=(snapshot,canOpen)=>import('./detached-ui.js').then(({detachDialog})=>{
       guard();
       if (canOpen()) detachDialog(session,owner,snapshot,canOpen,()=>valid() && !lesson());
     });
@@ -334,7 +337,8 @@ export async function offer(ticket){
     }
     async function post(action,args={},requestSignal){
       if(action!=='close')guard();
-      const response=await fetch('http://127.0.0.1:18642/'+action,{
+      const url=small?'http://127.0.0.1:19898/':'http://127.0.0.1:18642/';
+      const response=await fetch(url+action,{
         method:'POST',credentials:'omit',cache:'no-store',redirect:'error',referrerPolicy:'no-referrer',
         headers:{'Content-Type':'application/json','X-Mathh-Astra':'1'},
         keepalive:action==='close',signal:action==='close'?undefined:requestSignal?AbortSignal.any([signal,requestSignal]):signal,
@@ -348,7 +352,8 @@ export async function offer(ticket){
       if(action==='stream')return response;
       const info=await response.json();
       if(['pair','rejoin','check'].includes(action) && (
-        typeof info.model!=='string' || !info.model || session.info && info.model!==session.info.model
+        typeof info.model!=='string' || !info.model || session.info && info.model!==session.info.model ||
+        small && (info.model!=='mlx-community/Qwen3.5-9B-4bit' || info.cloud || info.ready!==true)
       ))throw Error('Профиль локальной модели изменился. Подключитесь снова.');
       return info;
     }
@@ -371,11 +376,14 @@ export async function offer(ticket){
         await pause(1000,signal);
         info=await post('check');
       }
+      if(session.info && ['authorCards','answerFields'].some(k=>session.info[k]===true && info[k]!==true))
+        throw Error('Возможности модели изменились. Подключитесь снова.');
     }
     try{
       // Ссылка содержит только отпечаток. Полный секрет остаётся в памяти вкладки.
       const invite=invitedFor===group()?ticket:null;
       ticket=null;invited=false;
+      if(small && !invite)throw Error('Откройте новое приглашение Qwen3.5 9B на этом Mac.');
       if(!invite && !continuation){
         guard();
         location.href='mathh-local-ai://connect/'+proof;
@@ -405,7 +413,7 @@ export async function offer(ticket){
         }else menu.note('Разрешите открыть Mathh AI на этом Mac и доступ сайта к локальной сети.');
         await pause(1000,signal);
       }while(true);
-      session.info=info;
+      session.info=identify(info);
       session.key=await hash('astra-board-v1:'+who);
       const previous=continuation||saved();
       if(previous?.owner===owner && !lesson())session.saved=previous.chat;
@@ -444,7 +452,7 @@ export async function offer(ticket){
   observer.observe(document.documentElement,{attributes:true,attributeFilter:['class','data-mathh-mcp-active']});
   window.addEventListener('pagehide',()=>{
     let transfer=false;
-    if(link?.snapshot && valid() && !lesson()){
+    if(!small && link?.snapshot && valid() && !lesson()){
       const chat=link.snapshot();
       if(chat)try{
         sessionStorage.setItem(slot,JSON.stringify({owner:account,chat,handoff:link.handoff||null}));

@@ -392,11 +392,15 @@
 // Общая точка входа для верхнего окна. Приглашение на доске принимает
 // сама страница до загрузки остальных скриптов. В кадрах меню нет.
 if (self === top && isSecureContext && !/\/(?:boards|work|stage|lesson|font-check|soc_oge_long)\.html$/.test(location.pathname)) {
+  // Секрет приглашения не передаётся серверу страниц и убирается до запуска чата.
+  const localInvite = /\/(?:index\.html)?$/.test(location.pathname) && !location.search &&
+    /^#qwen35=([a-zA-Z0-9_-]{43})$/.exec(location.hash);
+  if (localInvite) history.replaceState(history.state, '', location.pathname);
   window.addEventListener('load', () => {
     if (window.MathhDemo?.active || window.__boardViewer || window.name === 'tsStageFrame' ||
         /[?&](?:s|card|embed|bdgen|guest|viewer|demo)=/.test(location.search)) return;
     // Главная публикует меню моделей вместе с модулем подключения.
-    const module = './astra/connect.js?v=66';
-    import(module).then(m => m.offer()).catch(() => {});
+    const module = './astra/connect.js?v=67';
+    import(module).then(m => localInvite ? m.offer(localInvite[1], true) : m.offer()).catch(() => {});
   }, {once:true});
 }

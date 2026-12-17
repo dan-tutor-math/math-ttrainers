@@ -1,3 +1,4 @@
+import {contracts} from './action-contracts.js';
 import {reviewAuthorCards} from './agent.js';
 
 const sections={
@@ -95,9 +96,25 @@ async function loadScript(name,api){
   return loading.get(api);
 }
 
-export function workspaceTools(thread,target){
-  return {tool,operations,guide,state:{today:today(),section:thread.section||'boards',
-    selected:target?.name||null,picked:thread.pickedCount||0}};
+const sectionsByText=[
+  [/дос[ок]/iu,'board'],[/слайд|презентац/iu,'deck'],[/тренаж|задан|фипи|огэ|номер|подбор/iu,'catalog'],
+  [/подборк/iu,'basket'],[/работ|домаш/iu,'work'],[/конспект/iu,'notes'],
+  [/учен|учащ/iu,'students'],[/заняти|урок|расписан/iu,'schedule'],[/отч[её]т/iu,'reports']
+];
+export function workspaceTools(thread,target,text='',small=false){
+  const plan=thread.mode==='plan';
+  const state={today:today(),section:thread.section||'boards',selected:target?.name||null,picked:plan?0:thread.pickedCount||0};
+  if(!small && !plan)return {tool,operations,guide,state};
+  const scopes=sectionsByText.filter(([pattern])=>pattern.test(text)).map(([,scope])=>scope);
+  const offered=operations.filter(k=>(!plan || contracts[k].effect!=='write') &&
+    (!small || scopes.includes(contracts[k].scope) || k==='open_section'));
+  const keys=new Set(['kind','text',...offered.flatMap(k=>contracts[k].fields)]);
+  const props=Object.fromEntries(Object.entries(tool.parameters.properties).filter(([k])=>keys.has(k)));
+  props.kind={...props.kind,enum:['question','answer','unavailable',...offered]};
+  const description='Ответить или уточнить через text. '+offered.map(k=>k+' — '+actions[k]).join('; ');
+  return {tool:{...tool,description,parameters:{...tool.parameters,properties:props}},operations:offered,state,plan,small,
+    guide:plan?' Режим «План». Разрешены чтение и подбор в памяти. Изменения только опиши как предложение.':
+      ' Используй доступные команды. Если нужного действия нет или условия неясны, уточни запрос.'};
 }
 
 export async function platformAction(args,env) {
@@ -125,7 +142,10 @@ export async function platformAction(args,env) {
     const result=await w.catalog(isPick?'':val(args.query,'тему или номер'),count,isPick?args.number:0,args.source||'fipi');
     session.guard();
     if(isPick){
-      require(args.number && result.length && result.every(r=>r.blocks),'Укажите номер задания ОГЭ по математике.');
+      require(result.length===count && new Set(result.map(r=>r.id)).size===count &&
+        result.every(r=>r.id && r.blocks?.length && r.answer!=null && (args.source==='generator' ||
+          r.id==='oge'+args.number+'-'+r.fipi && /^ФИПИ\s/u.test(r.source))),
+        'Состав подбора не подтверждён. Уточните источник, номер и количество.');
       await env.setPicked(structuredClone(result));
       return {message:'Подобрано заданий · '+result.length+'\n'+result.map((r,i)=>(i+1)+'. '+titleOf(r)).join('\n'),
         section:'trainers'};

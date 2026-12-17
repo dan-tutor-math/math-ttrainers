@@ -1,5 +1,5 @@
 // Исполняем операции в штатном редакторе досок с его проверками доступа.
-import {attach,fingerprint,lessonKey,liveLesson,openTarget,plan,privateBoard,screenBoardId} from './board.js?v=66';
+import {attach,fingerprint,inspect as inspectSaved,lessonKey,liveLesson,openTarget,plan,privateBoard,screenBoardId} from './board.js?v=67';
 import {activeSheet,currentSheet} from './placement.js';
 import {setup} from './partner.js';
 import {worksheet,preview} from './worksheet.js';
@@ -100,7 +100,7 @@ window.MathhHomeBoard = Object.freeze({
       // При переключении диалога редактор выгружает тяжёлые поля. Полную сверку
       // повторяем после штатного открытия и непосредственно перед вставкой.
       require(b && b.rev===stamp.rev && lessonKey()===stamp.lesson &&
-        (screenBoardId()!==r.id || Array.isArray(b.objects) && revision(b).layout===stamp.layout),
+        (screenBoardId()!==r.id || getBoardAccess()==='full' && Array.isArray(b.objects) && revision(b).layout===stamp.layout),
         'Доска или урок изменились. Подберите задания заново.');
     }
     // Сверяем запись в той же очереди редактора, в том числе при потере ответа.
@@ -115,6 +115,9 @@ window.MathhHomeBoard = Object.freeze({
       require(byId.size===b.objects.length && watch.before.every(id=>byId.has(id)) &&
         p.signatures.every(([id])=>!old.has(id) && byId.has(id)) &&
         added.length===watch.ids.length && expected.length===added.length,'Состав доски не подтверждён.');
+      for(const [id,digest] of watch.previous){
+        require(await fingerprint(byId.get(id))===digest,'Изменилось содержимое прежнего объекта.');
+      }
       for(const [id,digest] of p.signatures){
         require(await fingerprint(byId.get(id))===digest,'Изменилось содержимое добавленного объекта.');
       }
@@ -127,6 +130,33 @@ window.MathhHomeBoard = Object.freeze({
       guard();
       require(b===getCurrentBoard() && same(b,r),'Сменилась доска.');
       watch.verified=true;
+      if(!r.cloud)return;
+      // Синхронизация может закончиться позднее локальной записи. Читаем по ID
+      // только добавленные объекты. Даже при неопределённом исходе запись не повторяем.
+      const deadline=AbortSignal.timeout(10000);
+      const current=()=>{
+        guard();
+        require(b===getCurrentBoard() && same(b,r) && getBoardAccess()==='full','Сменилась доска или доступ.');
+      };
+      const context={board:r,turns:[{applied:true,signatures:p.signatures}]};
+      const read={...session,guard(){current();deadline.throwIfAborted();}};
+      for(const delay of [450,1600]){
+        await new Promise(done=>setTimeout(done,delay));
+        current();
+        if(deadline.aborted)break;
+        try{
+          const checked=await Promise.race([inspectSaved(read,context),
+            new Promise((_,reject)=>deadline.addEventListener('abort',()=>reject(deadline.reason),{once:true}))]);
+          current();
+          if(checked.cloud && checked.ref===r.cloud && checked.count===p.signatures.length){
+            watch.cloudCount=checked.count;
+            break;
+          }
+        }catch(error){
+          current();
+          if(deadline.aborted || !error.message?.startsWith('Сервер пока не подтвердил'))break;
+        }
+      }
     }
     async function prepareBoard(thread,r,call,text,progress,check,watch) {
       const task=operation(check);
@@ -149,6 +179,9 @@ window.MathhHomeBoard = Object.freeze({
       const context=contextOf(thread,r);
       task.sheet=await activeSheet(session.user,r)||currentSheet();
       if(watch){
+        // Подбор целым набором занимает чистый лист. Учебные записи и ответы
+        // не перемешиваются с новыми карточками даже на частично занятом листе.
+        task.sheet={...task.sheet,emptySheet:true};
         task.beforeCommit=()=>{
           task.guard();
           unchanged(r,watch.stamp);
@@ -178,6 +211,7 @@ window.MathhHomeBoard = Object.freeze({
       });
       function wrap(p) {
         return {...p,detail,target:r,
+          ...(watch && {reconcile:()=>verifyPick(p,r,watch)}),
           ...(p.picker && {picker:change=>p.picker(next=>change(wrap(next)),resume)}),
           async apply(){
           try{
@@ -287,7 +321,11 @@ window.MathhHomeBoard = Object.freeze({
       inspect:r=>exclusive(async()=>{
         await open(r);
         const b=getCurrentBoard();
-        return {stamp:revision(b),before:b.objects.map(o=>o.id)};
+        const stamp=revision(b);
+        const previous=[];
+        for(const o of b.objects)previous.push([o.id,await fingerprint(o)]);
+        unchanged(r,stamp);
+        return {stamp,before:previous.map(([id])=>id),previous};
       }),
       open:(r,hold)=>exclusive(async()=>{await open(r);await hold?.();}),
       catalog:(...args)=>exclusive(()=>catalog(...args)),

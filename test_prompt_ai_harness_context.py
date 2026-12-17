@@ -7,20 +7,20 @@ from test_prompt_ai_harness import run,connect,create,action,ids,codes,send,wait
 # Только в контрольной группе добавляем штатные схемы агента к тому же запросу.
 # Запускаем сборку через ask, а на границе post получаем список без обращения к модели.
 FULL=r"""
-import {ask} from './agent.js?v=66';
-import {workspaceTools} from './home-actions.js';
+import {ask} from './agent.js?v=67';
+import {workspaceTools} from './home-actions.js?v=67';
 async function catalogue(stage,text){
   const stop=Error('catalogue');
   let all;
   const session={info:{authorCards:true,answerFields:true},post(action,body){all=structuredClone(body.tools);throw stop;}};
-  try{await ask(session,{board:{name:'Учебная'}},[],text,true,()=>{},null,null,workspaceTools({},null));}
+  try{await ask(session,{board:{name:'Учебная'}},[],'ФИПИ',true,()=>{},null,null,workspaceTools({},null));}
   catch(error){if(error!==stop)throw error;}
   const full=all.find(tool=>tool.name==='clarify');
   const props=full.parameters.properties;
-  full.parameters={...full.parameters,properties:{...props,kind:{...props.kind,enum:[...new Set([
-    ...props.kind.enum,...stage.parameters.properties.kind.enum
-  ])]}}};
-  full.description+='\n'+stage.description;
+  // Полный справочник одинаков на всех шагах, без указания нужного действия.
+  props.kind.enum.push('task_more','take','cancel');
+  full.description+='; task_more — один добор без повторов; take — оставить первые count из найденных; cancel — отменить.';
+  for(const field of Object.keys(stage.parameters.properties))if(!props[field])throw Error('Неполная схема');
   return all;
 }
 """

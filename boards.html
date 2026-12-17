@@ -11,7 +11,7 @@
   addEventListener('DOMContentLoaded', async () => {
     await window.boardsBootReady;
     if (window.MathhDemo?.active) return;
-    const {offer} = await import('./astra/connect.js');
+    const {offer} = await import('./astra/connect.js?v=67');
     offer(match?.[1]);
   }, {once:true});
 })();
@@ -2341,7 +2341,7 @@ window.__boardViewer = /[?&]s=[^&#]/.test(location.search);</script>
   if (parent !== self && new URLSearchParams(location.search).has('agent_workspace')) {
     try {
       if (parent === top && parent.location.origin === location.origin)
-        await import('./astra/home-board.js?v=66');
+        await import('./astra/home-board.js?v=67');
     } catch (error) {
       console.warn('Не загрузилась рабочая область агента Mathh.', error.message);
     }

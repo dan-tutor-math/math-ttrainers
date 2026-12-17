@@ -1,11 +1,11 @@
 // Экран главной использует то же проверенное подключение, что и агент доски.
-import {bankRequest} from './harness-pick.js';
+import {bankRequest} from './harness-pick.js?v=67';
 import {messageQueue} from './queue.js';
 import {mathText,typeset} from './math.js';
-import {ask,numberedEdit} from './agent.js?v=66';
-import {mountWorkspace} from './home-workspace.js?v=66';
+import {ask,numberedEdit} from './agent.js?v=67';
+import {mountWorkspace} from './home-workspace.js?v=67';
 
-import {gigaModel} from './gigachat.js?v=65';
+import {gigaModel} from './gigachat.js?v=67';
 
 let returningToHome=performance.getEntriesByType('navigation')[0]?.type==='back_forward';
 window.addEventListener('pageshow',event=>{if(event.persisted)returningToHome=true;});
@@ -28,18 +28,19 @@ function queuedSession(session) {
         enqueue(async()=>{
           // После остановки браузер закрывает поток раньше, чем Mac снимает блокировку.
           const until=Date.now()+120000;
+          let attempts=0;
           for(;;){
             session.guard();
             signal.throwIfAborted();
             let response;
             try {response=await session.post(action,args,signal);}
             catch(error){
-              if(error.message!=='Qwen ещё занята.' || Date.now()>=until)throw error;
-              await new Promise(done=>setTimeout(done,400));
+              if(error.message!=='Qwen ещё занята.' || Date.now()>=until || ++attempts>=30)throw error;
+              await new Promise(done=>setTimeout(done,Math.min(5000,attempts*400)));
               continue;
             }
             const stream=new TransformStream();
-            resolve(new Response(stream.readable));
+            resolve(new Response(stream.readable,{headers:response.headers}));
             return response.body.pipeTo(stream.writable,{signal});
           }
         }).catch(reject);
@@ -48,7 +49,7 @@ function queuedSession(session) {
   };
 }
 
-export function mountHome(owner,connect,cancelConnect,allowed,{detached=false,cloudAvailable=false,connectCloud,hasInvite=false}={}) {
+export function mountHome(owner,connect,cancelConnect,allowed,{detached=false,small=false,cloudAvailable=false,connectCloud,hasInvite=false}={}) {
   const life = new AbortController();
   const {signal} = life;
   const container = document.getElementById('homeAssistant').content.cloneNode(true);
@@ -76,6 +77,14 @@ export function mountHome(owner,connect,cancelConnect,allowed,{detached=false,cl
   const settings = byId('aiSettings');
   const trigger = byId('aiModel');
   const model = byId('aiModelChoice');
+  if(small){
+    const radio=byId('modelList').querySelector('input');
+    const title='Qwen3.5 9B';
+    model.options[0].value=radio.value='mlx-community/Qwen3.5-9B-4bit';
+    model.options[0].textContent=radio.closest('label').querySelector('strong').textContent=title;
+    radio.setAttribute('aria-label',title);
+    form.querySelector('.file-add').hidden=true;
+  }
   const localModel=model.value;
   const endpoint=cloudAvailable;
   let receivingInvite=hasInvite;
@@ -134,8 +143,8 @@ export function mountHome(owner,connect,cancelConnect,allowed,{detached=false,cl
     renderPreferences();
   }
   function connectSelection(manualLocal=false) {
-    connection.toggleAttribute('data-show-in-chat',!!endpoint || manualLocal);
-    if(receivingInvite || model.value===gigaModel || !endpoint && !manualLocal){
+    connection.toggleAttribute('data-show-in-chat',small || !!endpoint || manualLocal);
+    if(receivingInvite || model.value===gigaModel || !small && !endpoint && !manualLocal){
       startConnection();
       return;
     }
@@ -143,7 +152,7 @@ export function mountHome(owner,connect,cancelConnect,allowed,{detached=false,cl
     connection.hidden=false;
     connection.querySelector('span').textContent='';
     retry.hidden=false;
-    retry.textContent='Подключить Qwen4';
+    retry.textContent=small?'Подключить Qwen3.5 9B':'Подключить Qwen4';
     retry.onclick=()=>startConnection();
     refreshProfile();
     syncSend();
@@ -1077,13 +1086,14 @@ export function mountHome(owner,connect,cancelConnect,allowed,{detached=false,cl
         guard();
       }
       if (text.length > 5000) throw Error('Сократите запрос вместе с вложением до 5 000 символов.');
-      const rules=turn.agent && !file ? workspace.skills(text,turn.skillId) : [];
-      if(!rules.length && (turn.skillId || turn.agent && !file && /^\/[\p{L}0-9_-]+(?:\s|$)/u.test(text))){
+      if(turn.mode!==item.mode)throw Error('Режим диалога изменился. Отправьте поручение заново.');
+      const rules=turn.agent && turn.mode==='agent' && !file ? workspace.skills(text,turn.skillId) : [];
+      if(!rules.length && (turn.skillId || turn.agent && turn.mode==='agent' && !file && /^\/[\p{L}0-9_-]+(?:\s|$)/u.test(text))){
         turn.answer='Нет включённого навыка с такой командой. Откройте «Навыки» и проверьте версию.';
         endAnswer(job,false);
         return;
       }
-      if(turn.agent && !file && (rules.length || bankRequest(text))){
+      if(turn.agent && !file && (rules.length || bankRequest(text,turn.mode==='plan'))){
         endAnswer(job,false);
         await workspace.harness(item,turn,answer.nextElementSibling,rules.length?rules:null);
         return;
@@ -1093,7 +1103,7 @@ export function mountHome(owner,connect,cancelConnect,allowed,{detached=false,cl
         text:t.question,answer:t.answer,applied:!!t.outcome?.href,cancelled:t.stopped,error:t.error,
         agent:t.agent,question:t.clarified,call:t.action,batch:t.batch
       }));
-      const request = turn.agent ? await workspace.request(item) : {};
+      const request = turn.agent ? await workspace.request(item,text) : {};
       guard();
       const session = {
         guard, info:live.info, reasoningEffort:() => turn.effort || undefined,
@@ -1107,7 +1117,7 @@ export function mountHome(owner,connect,cancelConnect,allowed,{detached=false,cl
           return response;
         }
       };
-      const edit = turn.agent && numberedEdit(request.active,text);
+      const edit = turn.agent && turn.mode==='agent' && numberedEdit(request.active,text);
       const result = edit || await ask(session,request.context||{},history,text,turn.agent,value => {
         guard();
         turn.answer = value;
@@ -1118,7 +1128,7 @@ export function mountHome(owner,connect,cancelConnect,allowed,{detached=false,cl
         if(stage==='generating')phase('Получаю ответ GigaChat…');
       });
       guard();
-      turn.answer = result.answer || '';
+      turn.answer = (turn.mode==='plan'?'План · без изменения материалов.\n':'')+(result.answer || '');
       turn.clarified = result.question;
       if(result.call?.name==='author_cards')turn.action=result.call;
       endAnswer(job,false);
@@ -1149,7 +1159,7 @@ export function mountHome(owner,connect,cancelConnect,allowed,{detached=false,cl
       return;
     }
     const turn = {question:(file ? file.name+'\n' : '')+question,file:!!file,
-      id:model.value,model:label(model),effort:effort.value,agent:workspace.active(),
+      id:model.value,model:label(model),effort:effort.value,agent:workspace.active(),mode:workspace.mode(),
       approval:workspace.approval(),skillId:workspace.chosen()||undefined,answer:''};
     if(activeJob() || workspace.blocked() || queue.length){
       if(!visibleChat())return;

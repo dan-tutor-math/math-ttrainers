@@ -101,7 +101,7 @@ function layout(sections,context,mode,anchor) {
   // На начатом листе ищем свободное место между записями. Вручную
   // выделенная область ограничивает весь набор, выход за неё требует нового выбора.
   const start=at(anchor.col,anchor.row);
-  if(['author_cards','picked_cards','worksheet'].includes(mode) &&
+  if(!anchor.emptySheet && ['author_cards','picked_cards','worksheet'].includes(mode) &&
      (anchor.area || taken(start.x,start.y,width,height))){
     const area=anchor.area||{x:24,y:24,w:width-48,h:height-48};
     const right=area.x+area.w,bottom=area.y+area.h;

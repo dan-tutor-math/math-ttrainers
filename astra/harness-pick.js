@@ -1,9 +1,9 @@
-import {choice,fail} from './harness.js';
+import {choice,fail} from './harness.js?v=67';
 
 // Маршрутизация ограничивает каталог. Условия и следующее действие извлекает модель.
-export function bankRequest(text){
-  return /фипп?и/iu.test(text) && /дос(?:к|о)/iu.test(text) &&
-    /подбер|подбир|перенес|добав|размест|встав|собер|нужн|постав|полож|вылож|отбер|найд|заполн|сдела|выбер|подготов|дай/iu.test(text) &&
+export function bankRequest(text,plan=false){
+  return /фипп?и/iu.test(text) && (plan || /дос(?:к|о)/iu.test(text)) &&
+    /возьм|подбер|подбир|перенес|добав|размест|встав|собер|нужн|постав|полож|вылож|отбер|найд|заполн|сдела|выбер|подготов|дай/iu.test(text) &&
     !/авторск|генератор|аналог|создай (?:новую )?доску/iu.test(text);
 }
 
@@ -71,8 +71,13 @@ export function picking(engine,target){
       run.request.match(/доск[уе]\s+([А-ЯЁ][а-яёА-ЯЁ0-9 -]*)(?:[.!?,]|$)/u)?.[1]?.trim();
     fail((!named || named===target.name) && !/(?:другую|новую|иную|вторую|другой)\s+доск/iu.test(run.request),'Название отличается от выбранной доски. Выберите нужную доску заново.');
     fail(!/не\s+(?:перенос|добав|размещ|встав|запис)|егэ|не\s+на\s+дос/iu.test(run.request),'Уточните действие с доской.');
-    fail(new Set(numbers.map(m=>m[1])).size===1 && validCount(requested),'Укажите один номер ОГЭ и количество от 1 до 20.');
-    run.watch=await w.inspect(target);
+    if(!run.watch)run.watch=await w.inspect(target);
+    guard();
+    if(new Set(numbers.map(m=>m[1])).size!==1 || !validCount(requested)){
+      run.missing=number && numbers.length===1 && requested===null?'count':!number && validCount(requested)?'number':'both';
+      return false;
+    }
+    run.missing=null;
     guard();
     const args=await decide('plan',lookup,{constraints:originals,selected:true},run.request,a=>
       a.kind==='question' || (a.source==='fipi' && validCount(a.count) && a.count===requested &&
@@ -82,6 +87,17 @@ export function picking(engine,target){
     run.number=args.number;
     run.count=run.originalCount=args.count;
     Object.assign(run.constraints,{number:args.number,count:args.count});
+    return true;
+  }
+  function supplement(text){
+    // Продолжение без нового адресата, смены источника или неявной команды на запись.
+    const short=text.trim().toLowerCase().replace(/[.!?]$/u,'');
+    if(run.missing==='count' && /^(?:возьми |нужно )?[а-яё0-9]+(?: задан(?:ия|ий|ие))?$/u.test(short) && validCount(quantity(short))){
+      run.request+=' Количество заданий '+quantity(short)+'.';
+    }else if(run.missing==='number' && /^(?:№|номер)?\s*\d{1,2}$/u.test(short)){
+      run.request+=' Номер ОГЭ №'+short.match(/\d+/u)[0]+'.';
+    }else return false;
+    return true;
   }
   async function next(){
     const full=selection.cards.length===run.count;
@@ -122,5 +138,5 @@ export function picking(engine,target){
     event('preview','ok');
     return prepared;
   }
-  return {start,read,next,refine,take,prepare,label,detail};
+  return {start,supplement,read,next,refine,take,prepare,label,detail};
 }

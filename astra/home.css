@@ -714,3 +714,11 @@ dialog.skill-library {
   .skill-library .skill-pair:not([hidden]) {grid-template-columns:minmax(0,1fr);gap:8px}
   .skill-library .home-agent-buttons button {flex:1 1 auto;min-height:42px}
 }
+
+.home-agent-result .home-agent-progress {
+  margin-block:6px; font:450 13px/1.5 var(--font-ui); color:var(--pencil);
+  font-variant-numeric:tabular-nums; white-space:pre-line; overflow-wrap:anywhere;
+}
+.home-agent-result .home-agent-buttons button:focus-visible {
+  outline:2px solid var(--mathh-accent-text,var(--ink));outline-offset:2px;
+}

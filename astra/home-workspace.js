@@ -1,8 +1,10 @@
+import {progress as describeRun} from './harness.js?v=67';
+import {permit,preflight,verifyOutcome} from './action-contracts.js';
 import {mountSkillEditor} from './skill-editor.js';
 import {locate} from './skills.js';
 import {startSkill} from './home-skill-run.js';
-import {startHarness} from './home-harness.js';
-import {platformAction,workspaceTools} from './home-actions.js';
+import {startHarness} from './home-harness.js?v=67';
+import {platformAction,workspaceTools} from './home-actions.js?v=67';
 import {approvalLevel,canAutoApply,mountApproval} from './approvals.js';
 
 const node=(tag,text='',cls='')=>{
@@ -35,6 +37,7 @@ export function mountWorkspace(form,signal,changed,{detached=false}={}) {
   const mode=node('select');
   mode.setAttribute('aria-label','Режим работы ИИ');
   mode.add(new Option('Агент','agent'));
+  mode.add(new Option('План','plan'));
   mode.add(new Option('Чат','chat'));
   mode.title='Режим работы ИИ';
   const compactIcon=name=>window.MathhIcons.el(name,'home-toolbar-icon');
@@ -88,7 +91,7 @@ export function mountWorkspace(form,signal,changed,{detached=false}={}) {
   let sessionId;
   const defaultMode=()=>window.MathhThemeProfile?.aiWindow()?.chatMode==='chat'?'chat':'agent';
   function threadMode(thread){
-    if(thread?.mode==='chat' || thread?.mode==='agent')return thread.mode;
+    if(['chat','agent','plan'].includes(thread?.mode))return thread.mode;
     const last=thread?.turns?.findLast(turn=>typeof turn.agent==='boolean');
     return last ? (last.agent?'agent':'chat') : defaultMode();
   }
@@ -120,7 +123,9 @@ export function mountWorkspace(form,signal,changed,{detached=false}={}) {
   const render=()=>{
     const {target,busy,batch}=active;
     toolbar.hidden=live?.info.authorCards!==true;
-    library.hidden=material.hidden=approvalControl.hidden=mode.value==='chat';
+    material.hidden=mode.value==='chat';
+    library.hidden=mode.value!=='agent';
+    approvalControl.hidden=mode.value==='chat';
     library.disabled=busy || batch || streaming || !!active.pending;
     const name=target?.name||'Выбрать доску';
     material.querySelector('.home-toolbar-label').textContent=name;
@@ -131,6 +136,7 @@ export function mountWorkspace(form,signal,changed,{detached=false}={}) {
   };
   const cancel=(state=active)=>{
     state.version++;
+    state.planCards=null;
     if(state===active){
       decision?.reject();
       status.textContent='';
@@ -187,7 +193,7 @@ export function mountWorkspace(form,signal,changed,{detached=false}={}) {
       f.title='Редактор досок и презентаций Mathh';
       f.inert=true;
       f.setAttribute('aria-hidden','true');
-      f.src=new URL('../boards.html?agent_workspace=1&v=66',import.meta.url);
+      f.src=new URL('../boards.html?agent_workspace=1&v=67',import.meta.url);
       const closing=AbortSignal.any([signal,frameLife.signal,session.signal]);
       client=new Promise((resolve,reject)=>{
         const timer=setTimeout(()=>reject(Error('Редактор досок не загрузился. Повторите попытку.')),18000);
@@ -355,6 +361,8 @@ export function mountWorkspace(form,signal,changed,{detached=false}={}) {
     if(mode.value==='chat')toggleEditor(false);
     render();
     const revision=++modeRevision,session=live;
+    // «План» действует только в выбранном диалоге главной. На доске остаются два прежних режима.
+    if(mode.value==='plan')return;
     try{
       await window.MathhThemeProfile?.writeAIWindow(session.user,{chatMode:mode.value});
     }catch(error){
@@ -362,7 +370,8 @@ export function mountWorkspace(form,signal,changed,{detached=false}={}) {
     }
   };
   window.addEventListener('mathh:theme-profile',()=>{
-    if(!live || blocked() || streaming || active.pending || active.thread)return;
+    // Обновление палитры и подтверждений не должно снимать запрет записи в новом диалоге.
+    if(!live || blocked() || streaming || active.pending || active.thread || active.mode==='plan')return;
     const next=defaultMode();
     if(next!==mode.value){active.mode=mode.value=next;render();}
   },{signal});
@@ -389,6 +398,8 @@ export function mountWorkspace(form,signal,changed,{detached=false}={}) {
     const value=turn.outcome;
     if(!value)return;
     if(value.message)output.append(node('p',value.message));
+    if(turn.trace?.actions!=null && Array.isArray(turn.trace.log))
+      output.append(node('p',describeRun(turn.trace),'home-agent-progress'));
     const links=(value.links||[]).slice();
     if(value.href)links.unshift({href:value.href,label:value.linkLabel||'Открыть в Mathh'});
     const basket=document.getElementById('basketToggle');
@@ -408,10 +419,38 @@ export function mountWorkspace(form,signal,changed,{detached=false}={}) {
   async function dispatch(current,call,text,turn,output,requestModel,checkScope=()=>{},settled=()=>{}) {
     const state=scope(current),stamp=state.version,session=live;
     const life=new AbortController();
+    const modeOf=()=>form?state.mode:current.mode==='plan'?'plan':'agent';
+    let policy,timer,spent=0,since=null;
     const check=()=>{
       session.guard();
       if(stamp!==state.version || session!==live || life.signal.aborted)throw aborted();
       checkScope();
+      if(form && (current.mode!==state.mode || turn.mode && turn.mode!==state.mode))
+        throw Error('Режим изменился. Начните заново.');
+      turn.approval=Math.min(turn.approval??0,approvalLevel(session));
+      if(policy){
+        if(spent+(since===null?0:performance.now()-since)>=policy.timeout)
+          throw Error('Время действия истекло. Проверьте результат.');
+        permit(call,modeOf(),session);
+      }
+    };
+    const stopClock=()=>{
+      clearTimeout(timer);
+      if(since!==null)spent+=performance.now()-since;
+      since=null;
+    };
+    const startClock=()=>{
+      stopClock();
+      since=performance.now();
+      timer=setTimeout(()=>{
+        if(state.pending!==clear)return;
+        state.pending=null;
+        life.abort();
+        const message='Время действия истекло. Проверьте результат перед новым поручением.';
+        output.textContent=message;
+        settled('failed',message);
+        lock(false,state);
+      },Math.max(0,policy.timeout-spent));
     };
     const executor={
       ...session,guard:check,
@@ -422,7 +461,9 @@ export function mountWorkspace(form,signal,changed,{detached=false}={}) {
     const progress=message=>{check();progressNode.textContent=message;};
     const choose=async(kind,name)=>{
       const named=name && normal(text).includes(normal(name))?name:null;
+      stopClock();
       const r=await resolve(kind,named,Boolean(name && !named),state,life,output);
+      startClock();
       check();
       setTarget(r,state);
       return r;
@@ -437,6 +478,8 @@ export function mountWorkspace(form,signal,changed,{detached=false}={}) {
         return picked.get(current.id);
       },
       async setPicked(rows){
+        check();
+        if(modeOf()==='plan'){state.planCards=structuredClone(rows);return;}
         const w=await workspace();
         check();
         await w.picked(current.id,rows);
@@ -445,13 +488,15 @@ export function mountWorkspace(form,signal,changed,{detached=false}={}) {
         current.pickedCount=rows.length;
       }};
     const clear=()=>{
-      life.abort();
+      stopClock();life.abort();
       output.replaceChildren(node('p','Черновик закрыт.'));
       settled('cancelled');
     };
     state.pending=clear;
     lock(true,state);
     try{
+      policy=permit(call,modeOf(),session);
+      startClock();
       await executor.check();
       let prepared;
       if(call.name==='platform_action')prepared=await platformAction(call.args,env);
@@ -462,11 +507,13 @@ export function mountWorkspace(form,signal,changed,{detached=false}={}) {
       }
       check();
       if(!prepared?.apply && !prepared?.prepare){
+        verifyOutcome(policy,prepared,false);
         state.pending=null;
         record(state,prepared,turn,output);
         settled(prepared?.needsInput?'question':'done',prepared?.message);
         return;
       }
+      if(policy.effect!=='write')throw Error('Команда чтения не может применять изменения.');
       const pane=node('div','','home-agent-preview');
       const summary=node('p','','home-agent-summary');
       const error=node('p','','home-agent-error');
@@ -484,7 +531,7 @@ export function mountWorkspace(form,signal,changed,{detached=false}={}) {
       const dismiss=()=>{if(state.pending!==clear || state.busy)return;cancel(state);};
       const prepare=async(skip=false,automatic=false)=>{
         if((!automatic && state.busy) || state.pending!==clear)return;
-        lock(true,state);
+        lock(true,state);startClock();
         error.textContent='';
         try{
           await executor.check();
@@ -495,12 +542,12 @@ export function mountWorkspace(form,signal,changed,{detached=false}={}) {
           error.textContent='';
           review();
         }catch(e){editable.edit();if(e.name!=='AbortError')error.textContent=e.message;}
-        finally{if(!automatic)lock(false,state);}
+        finally{stopClock();if(!automatic && !life.signal.aborted)lock(false,state);}
       };
       const mayAuto=()=>canAutoApply(session,turn.approval,call);
       const apply=async(automatic=false)=>{
         if((!automatic && state.busy) || state.pending!==clear)return;
-        lock(true,state);
+        lock(true,state);startClock();
         actions.replaceChildren();
         error.textContent=automatic?'Сохраняю автоматически…':'Сохраняю…';
         try{
@@ -508,6 +555,7 @@ export function mountWorkspace(form,signal,changed,{detached=false}={}) {
           if(automatic && !mayAuto()){error.textContent='';review();return;}
           const result=await prepared.apply();
           check();
+          verifyOutcome(policy,result,true);
           turn.applied=true;
           state.pending=null;
           record(state,result,turn,output);
@@ -525,7 +573,7 @@ export function mountWorkspace(form,signal,changed,{detached=false}={}) {
             summary.textContent='Проверьте состояние в соответствующем разделе Mathh.';
             settled('failed',e.message);
           }
-        }finally{lock(false,state);}
+        }finally{stopClock();if(!life.signal.aborted)lock(false,state);}
       };
       const skip=button('Пропустить сверку',()=>prepare(true));
       const showSkip=()=>{skip.hidden=!editable?.warnings() || prepared!==editable;};
@@ -557,7 +605,7 @@ export function mountWorkspace(form,signal,changed,{detached=false}={}) {
         output.replaceChildren(node('p',error.name==='AbortError'?'Черновик закрыт.':error.message));
         settled(error.name==='AbortError'?'cancelled':'failed',error.message);
       }
-    }finally{lock(false,state);}
+    }finally{stopClock();if(!life.signal.aborted)lock(false,state);}
   }
 
   async function dispatchBatch(current,calls,text,turn,output,requestModel,checkScope=()=>{}) {
@@ -567,6 +615,8 @@ export function mountWorkspace(form,signal,changed,{detached=false}={}) {
     const summary=node('p','');
     summary.setAttribute('role','status');
     output.append(summary);
+    try{preflight(calls,form?state.mode:current.mode==='plan'?'plan':'agent',live);}
+    catch(error){summary.textContent=batch.status=error.message;return;}
     state.batch=true;
     changed(current);
     try {
@@ -578,7 +628,7 @@ export function mountWorkspace(form,signal,changed,{detached=false}={}) {
         const container=node('div','');
         output.append(container);
         // Свой предпросмотр и квитанция на каждую команду. Следующая ждёт подтверждения предыдущей.
-        const step={approval:turn.approval};
+        const step={approval:turn.approval,mode:turn.mode};
         const {status,message}=await new Promise(resolve=>{
           dispatch(current,call,text,step,container,requestModel,checkScope,(status,message)=>resolve({status,message}))
             .catch(error=>resolve({status:'failed',message:error.message}));
@@ -607,10 +657,22 @@ export function mountWorkspace(form,signal,changed,{detached=false}={}) {
   function harness(thread,turn,output,rules){
     const state=scope(thread),session=live,stamp=state.version;
     const target=state.target && {...state.target};
+    let modeAtStart=turn.mode;
+    const owner=session.user;
     const task=(rules?startSkill:startHarness)({session,sessionId,thread,turn,output,workspace,target,rules,
       scopeCheck(){
-        if(state.version!==stamp || state.task!==task || live!==session || state.mode!=='agent' ||
-          !same(state.target,target) || thread.mode!=='agent')throw aborted();
+        if(state.version!==stamp || state.task!==task || live!==session || session.user!==owner ||
+          !['agent','plan'].includes(modeAtStart) || state.mode!==modeAtStart || thread.mode!==modeAtStart ||
+          !same(state.target,target) || state.target?.kind!==target?.kind)
+          throw Error('Диалог, аккаунт, режим или доска изменились. Начните заново.');
+      },
+      transfer(){
+        if(state!==active || state.task!==task || modeAtStart!=='plan' || mode.value!=='plan')
+          throw Error('Откройте исходный план. Передача остановлена.');
+        modeAtStart=state.mode=thread.mode=mode.value='agent';
+        thread.updated=Date.now();
+        render();
+        changed(thread);
       },
       lock:value=>{if(state.task===task)lock(value,state);},
       finish(result){
@@ -653,7 +715,7 @@ export function mountWorkspace(form,signal,changed,{detached=false}={}) {
       live=session;
       sessionId=crypto.randomUUID();
       showApproval();
-      if(!active.thread)active.mode=mode.value=defaultMode();
+      if(!active.thread && active.mode!=='plan')active.mode=mode.value=defaultMode();
       render();
     },
     setThread(item){
@@ -666,12 +728,13 @@ export function mountWorkspace(form,signal,changed,{detached=false}={}) {
       if(item && form)item.mode=active.mode;
       render();
     },
-    active:()=>live?.info.authorCards===true && mode.value==='agent',
-    async request(thread){
+    mode:()=>mode.value,
+    active:()=>live?.info.authorCards===true && ['agent','plan'].includes(mode.value),
+    async request(thread,text){
       const {target}=scope(thread);
       let context={board:target?.kind==='board'?target:null};
       if(target?.kind==='board')context=await (await workspace()).context(thread.id,target);
-      return {context,active:context.intent,workspace:workspaceTools(thread,target)};
+      return {context,active:context.intent,workspace:workspaceTools(thread,target,text,!live.info.cloud && /(?:^|[-_])(?:[0-9](?:\.\d+)?|1[0-6])b(?:[-_]|$)/i.test(live.info.model))};
     },
     newThread(item){
       item.target=active.target;
