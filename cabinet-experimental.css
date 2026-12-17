@@ -291,7 +291,7 @@ html[data-experimental-cabinet][data-theme="light"] {
 .ex-schedule-list[data-mode=week] .ex-day header{padding:2px 6px 6px}
 .ex-schedule-list[data-mode=week] h3{font-size:16px;font-weight:600;letter-spacing:normal}
 .ex-slot .ex-scheduled-row{display:flex;gap:11px;padding:16px 3px;border:0;border-top:1px solid var(--ex-line);border-radius:0;color:var(--ex-text);background:transparent}
-.ex-scheduled-row time{min-width:0;color:var(--ex-sub);font:400 13px/normal Onest,sans-serif;font-variant-numeric:tabular-nums}
+.ex-scheduled-row time{white-space:nowrap;min-width:0;color:var(--ex-sub);font:400 13px/normal Onest,sans-serif;font-variant-numeric:tabular-nums}
 .ex-schedule-list[data-mode=day] .ex-scheduled-row{display:grid;grid-template-columns:5ch minmax(0,1fr) auto 15px;column-gap:12px;padding-inline:9px;min-height:70px}
 .ex-slot:has(>.ex-attendance){display:grid;grid-template-columns:calc(5ch + 9px) minmax(0,1fr) auto 24px;column-gap:12px}
 .ex-schedule-list[data-mode=day] .ex-slot:has(>.ex-attendance) .ex-scheduled-row{grid-area:1/1/2/-1;grid-template-columns:subgrid;column-gap:inherit}
@@ -311,7 +311,7 @@ html[data-experimental-cabinet][data-theme="light"] {
 .ex-aside progress{width:100%;height:5px;accent-color:var(--ex-ice)}
 @media(max-width:980px){#expView[data-view=schedule] .ex-main{padding:19px}}
 @media(max-width:740px){#expView[data-view=schedule] .ex-main{padding:19px 18px}}
-@media(max-width:680px){.ex-switch button{min-height:42px}.ex-week{margin-bottom:12px}.ex-slot .ex-scheduled-row{gap:7px}.ex-schedule-list[data-mode=week] .ex-scheduled-row{grid-template-columns:39px minmax(0,1fr) auto 11px;gap:5px}}
+@media(max-width:680px){.ex-switch button{min-height:42px}.ex-week{margin-bottom:12px}.ex-slot .ex-scheduled-row{gap:7px}.ex-schedule-list[data-mode=week] .ex-scheduled-row{grid-template-columns:48px minmax(0,1fr) auto 11px;gap:5px}}
 @media(max-width:400px){.ex-dayrail{--ex-day-gap:1px}.ex-switch button{padding-inline:10px}}
 .ex-lesson-details{padding-top:16px;border-top:1px solid var(--ex-line);margin-top:10px}.ex-lesson-details dl div{display:block;padding:5px 0}.ex-lesson-details dt{color:var(--ex-sub);font-size:12px}.ex-lesson-details dd{text-align:left;font-weight:500}.ex-week-totals{font-size:13px}
 .ex-inline-lesson{display:none}

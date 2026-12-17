@@ -60,14 +60,72 @@ body.editing .tc-dot[data-scope="type"]{background-color:var(--muted-2);}
 #lessonGrowStatus:empty{margin-top:0;}
 .ti-btns.lesson-actions{flex-wrap:wrap;max-width:100%;}
 .ti-btns button.lesson-add{width:auto;padding-inline:8px;font-size:13px;}
-.wlist{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px;}
-.wcard{display:flex;flex-direction:column;gap:8px;margin:0;}
-.wcard .wk{font-size:12px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--muted-2);}
-.wcard .wt{font-size:18px;font-weight:700;line-height:1.25;}
-.wcard .wm{font-size:13.5px;color:var(--muted-2);line-height:1.45;}
-.wcard .wrecipients{overflow-wrap:anywhere;}
-.wcard .wb{display:flex;gap:8px;flex-wrap:wrap;margin-top:4px;}
-.wcard.closed{opacity:.75;}
+/* Список — одно окно кабинета. У заголовков и счётчиков общие колонки. */
+body.works-list .wrap{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:20px 12px;}
+.works-list #pageTitle{text-align:left;font-size:28px;font-weight:600;letter-spacing:normal;}
+.works-list #acct{min-width:0;margin:0;gap:8px;font-size:13px;overflow-wrap:anywhere;justify-content:flex-end;}
+.works-list #acct b{font-weight:500;min-width:0;}
+.works-list .acct-label{display:none;}
+#scrList{grid-column:1/-1;min-width:0;}
+#scrList .list-head{justify-content:flex-start;}
+#scrList .btn{font-size:14px;border-radius:10px;padding:10px 16px;min-height:40px;}
+#scrList .btn.quiet,.works-list #auOut{color:var(--mathh-control-text,var(--mathh-accent-text,var(--ink)));}
+#scrList :focus-visible{outline:2px solid var(--mathh-control-text,var(--mathh-accent-text,var(--ink)));outline-offset:2px;}
+.wlist{background:var(--cab-window,var(--card));border:1px solid var(--glass-border);border-radius:20px;
+  backdrop-filter:blur(24px);-webkit-backdrop-filter:blur(24px);box-shadow:inset 0 1px var(--glass-inset),var(--shadow);}
+.wcard{display:grid;grid-template-columns:minmax(0,1fr) 188px auto;align-items:center;gap:20px;padding:20px 24px;}
+.wcard+.wcard{border-top:1px solid color-mix(in srgb,var(--pencil) 12%,transparent);}
+.wcard .wk,.wcard .wm,.wcount{font-size:13px;line-height:1.45;color:color-mix(in srgb,var(--pencil) 72%,transparent);}
+.winfo{overflow-wrap:anywhere;}
+.wcard .wt{font-size:18px;font-weight:600;line-height:1.3;margin:4px 0;}
+.wcount{display:grid;grid-template-columns:1fr 1fr;gap:8px;font-variant-numeric:tabular-nums;}
+.wcount b{font-size:18px;font-weight:600;color:var(--pencil);display:inline-block;}
+.wcard .wb{display:flex;gap:8px;align-items:center;}
+#workList .btn{padding:8px 12px;min-height:36px;font-size:13px;white-space:nowrap;}
+#workList [data-a="res"]{background:var(--hl-10);color:var(--mathh-control-text,var(--mathh-accent-text,var(--ink)));}
+#workList .btn:hover{background:var(--hl-10);border-color:transparent;}
+#workList [data-a="res"]:hover{background:var(--ink);color:white;}
+#workList .wmore{display:inline-flex;align-items:center;justify-content:center;gap:4px;}
+.wactions{position:fixed;inset:auto;margin:0;padding:4px;width:max-content;max-width:calc(100vw - 24px);max-height:calc(100dvh - 24px);
+  --menu-surface:var(--cab-window,var(--card));
+  border-radius:14px;border:1px solid var(--glass-border);background:linear-gradient(var(--menu-surface),var(--menu-surface)) var(--bg);color:var(--pencil);
+  box-shadow:var(--shadow),0 0 0 1px color-mix(in srgb,var(--pencil) 9%,transparent);}
+.wactions button{display:block;width:100%;text-align:left;background:none;border:0;border-radius:10px;
+  padding:10px 12px;min-height:40px;font:500 14px var(--font-ui);cursor:pointer;color:inherit;}
+.wactions button:hover,.wactions button:focus-visible{background:var(--hl-10);}
+.wactions [data-a="del"]{color:color-mix(in srgb,var(--teacher) 75%,black);}
+html[data-theme="dark"] .wactions [data-a="del"]{color:color-mix(in srgb,var(--teacher) 45%,white);}
+@media (prefers-reduced-transparency:reduce){
+  .wlist{background:var(--bg);backdrop-filter:none;-webkit-backdrop-filter:none;}
+}
+@media(min-width:761px) and (max-width:1280px){body.works-list{padding-top:76px;}}
+@media(max-width:860px){
+  .wcard{grid-template-columns:minmax(0,1fr) auto;gap:8px 16px;padding:16px;}
+  .wcount{display:flex;gap:16px;}
+  .wcount b{display:inline;font-size:14px;}
+  .wcard .wb{grid-column:2;grid-row:1/3;}
+}
+@media(max-width:760px){
+  body.works-list{padding:68px 12px 40px;}
+  body.works-list .wrap{gap:16px 8px;}
+  .works-list #pageTitle{font-size:24px;}
+  #workList .wmore{flex:0 0 auto;padding-inline:12px;}
+  .works-list #acct{font-size:12px;flex-wrap:nowrap;}
+  .works-list #acct b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1;text-align:right;}
+  #scrList .list-head{display:grid;grid-template-columns:1fr 1fr;gap:8px;}
+  #scrList .btn,#workList .btn{font-size:13px;min-height:44px;padding:8px;}
+  #newWork{grid-column:1/-1;}
+  .wcard{grid-template-columns:minmax(0,1fr);padding:16px;gap:8px;}
+  .wcard .wb{grid-column:auto;grid-row:auto;margin-top:4px;gap:4px;}
+  .wcard .wb .btn{flex:1;}
+  .wactions button{min-height:44px;}
+}
+@media(max-width:370px){
+  .wcard{padding:12px;}
+  #workList .wmore{padding-inline:6px;}
+  #workList .btn{padding:6px;font-size:12px;}
+  #scrList .list-head .btn{padding-inline:4px;}
+}
 .badge{display:inline-block;font-size:11.5px;font-weight:700;padding:2px 8px;border-radius:8px;background:var(--warn-tint);color:var(--warn);margin-left:6px;vertical-align:2px;}
 .empty{text-align:center;color:var(--muted-2);padding:30px 10px;line-height:1.5;}
 
@@ -863,12 +921,14 @@ async function pickTaskBoard(b, number, trigger) {
 function show(id, loadingKind = 'works'){
   if (id === 'scrLoading') window.MathhLoading?.show($('scrLoading'), loadingKind);
   currentBoardPicker?.close(false);
+  closeWorkActions();
   // кнопка «назад» в браузере уводит с результатов, а просмотр лежит поверх страницы
   closeReview();
   ['scrLoading', 'scrAuth', 'scrList', 'scrEdit', 'scrResults', 'scrBuild'].forEach(s => { $(s).hidden = s !== id; });
   document.body.classList.toggle('editing', id === 'scrEdit' || id === 'scrBuild');
+  document.body.classList.toggle('works-list', id === 'scrList');
   const titled = id === 'scrList' || id === 'scrAuth' || id === 'scrLoading';
-  $('pageTitle').hidden = !titled; $('pageSub').hidden = !titled;
+  $('pageTitle').hidden = !titled; $('pageSub').hidden = !titled || id === 'scrList';
 }
 const fmtDate = s => { try { return new Date(s).toLocaleString('ru-RU', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }); } catch (e) { return ''; } };
 const fmtMin = ms => { const m = Math.round((ms || 0) / 60000); return m < 1 ? (ms > 0 ? '<1 мин' : '—') : m + ' мин'; };
@@ -935,7 +995,7 @@ async function boot(){
 function renderAcct(){
   const a = $('acct');
   if (!user){ a.hidden = true; return; }
-  a.innerHTML = 'Вы вошли: <b>' + esc(user.email || '') + '</b> <button class="btn quiet small" id="auOut">Выйти</button>';
+  a.innerHTML = '<span class="acct-label">Вы вошли:</span> <b>' + esc(user.email || '') + '</b> <button class="btn quiet small" id="auOut">Выйти</button>';
   a.hidden = false;
   $('auOut').addEventListener('click', async () => { await C.signOut(); if (!window.MathhDemo?.active){ user = null; route(); } });
 }
@@ -1020,7 +1080,7 @@ async function openList(){
   const box = $('workList');
   if (!worksCache.length){ box.innerHTML = '<div class="empty">Работ пока нет. Нажмите «Новая работа», выберите тренажёр и добавляйте задания.</div>'; return; }
   box.innerHTML = '';
-  worksCache.forEach(w => {
+  worksCache.forEach((w, index) => {
     const vs = (w.work_variants || []).slice().sort((a, b) => a.num - b.num);
     const v = vs[0];
     const n = v ? (v.blocks || []).filter(isTask).length : 0;
@@ -1029,17 +1089,50 @@ async function openList(){
     const fin = atts.filter(a => a.finished_at).length;
     const recipientNames = (recipients.get(w.id) || []).map(id => names.get(id) || 'Имя недоступно');
     const el = document.createElement('div');
-    el.className = 'panel wcard' + (w.closed ? ' closed' : '');
+    el.className = 'wcard' + (w.closed ? ' closed' : '');
     el.dataset.id = w.id;
-    el.innerHTML = '<div class="wk">' + esc(C.kindLabel(w.kind, w.settings)) + (w.closed ? '<span class="badge">приём закрыт</span>' : '') + '</div>'
+    const actionsId = 'work-actions-' + index;
+    el.innerHTML = '<div class="winfo"><div class="wk">' + esc(C.kindLabel(w.kind, w.settings)) + (w.closed ? '<span class="badge">приём закрыт</span>' : '') + ' · ' + esc(fmtDate(w.created_at)) + '</div>'
       + '<div class="wt">' + esc(w.title || 'Без названия') + '</div>'
       + (recipientNames.length ? '<div class="wm wrecipients">Кому: ' + esc(recipientNames.join(', ')) + '</div>' : '')
       + '<div class="wm">Заданий: ' + n + (nv ? ' · видео: ' + nv : '') + (vs.length > 1 ? ' · вариантов: ' + vs.length : '') + ' · ' + (w.settings && w.settings.feedback === 'end' ? 'результат в конце' : 'результат сразу')
-      + '<br>Начали: ' + atts.length + ' · сдали: ' + fin + ' · создана ' + esc(fmtDate(w.created_at)) + '</div>'
+      + '</div></div><div class="wcount"><span>Начали: <b>' + atts.length + '</b></span><span>Сдали: <b>' + fin + '</b></span></div>'
       + '<div class="wb"><button class="btn small" data-a="res">Результаты</button><button class="btn quiet small" data-a="edit">Изменить</button>'
-      + (v ? '<button class="btn quiet small" data-a="copy">' + (vs.length > 1 ? 'Ссылки' : 'Ссылка') + '</button>' : '')
-      + (v && (v.blocks || []).some(isTask) ? '<button class="btn quiet small" data-a="next" title="Копия работы: группы заданий — на следующие места банка, остальные задания те же">Следующая работа</button>' : '')
-      + '<button class="btn danger small" data-a="del">Удалить</button></div>';
+      + '<button class="btn quiet small wmore" popovertarget="' + actionsId + '">Ещё<svg aria-hidden="true" width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="m4 6 4 4 4-4"/></svg></button>'
+      + '<div class="wactions" popover id="' + actionsId + '" role="group" aria-label="Другие действия">'
+      + (v ? '<button data-a="copy">' + (vs.length > 1 ? 'Ссылки' : 'Ссылка') + '</button>' : '')
+      + (v && (v.blocks || []).some(isTask) ? '<button data-a="next" title="Копия работы: группы заданий — на следующие места банка, остальные задания те же">Следующая работа</button>' : '')
+      + '<button data-a="del">Удалить</button></div></div>';
+    const more = el.querySelector('.wmore');
+    const actions = el.querySelector('.wactions');
+    // Верхний слой не обрезается стеклом окна. У нижнего края раскрываем вверх.
+    function positionActions(){
+      const r = more.getBoundingClientRect();
+      const h = actions.offsetHeight;
+      actions.style.left = Math.max(12, Math.min(innerWidth - 12, r.right) - actions.offsetWidth) + 'px';
+      actions.style.top = Math.max(12, r.bottom + h + 20 <= innerHeight ? r.bottom + 8 : r.top - h - 8) + 'px';
+    }
+    actions.addEventListener('toggle', () => {
+      if (!actions.matches(':popover-open')) return;
+      positionActions();
+      actions.querySelector('button').focus({preventScroll:true});
+    });
+    actions.addEventListener('keydown', event => {
+      // После касания WebKit не возвращает клавиатурный фокус кнопке сам.
+      if (event.key === 'Escape'){
+        event.preventDefault();
+        actions.hidePopover();
+        more.focus({preventScroll:true});
+        return;
+      }
+      if (!['ArrowDown','ArrowUp'].includes(event.key)) return;
+      event.preventDefault();
+      const buttons = [...actions.children];
+      buttons[(buttons.indexOf(event.target) + (event.key === 'ArrowDown' ? 1 : -1) + buttons.length) % buttons.length].focus();
+    });
+    actions.addEventListener('click', event => {
+      if (event.target.closest('button')) actions.hidePopover();
+    }, true);
     el.querySelector('[data-a="res"]').addEventListener('click', () => go('#/results/' + w.id));
     el.querySelector('[data-a="edit"]').addEventListener('click', () => go('#/edit/' + w.id));
     const nx = el.querySelector('[data-a="next"]'); if (nx) nx.addEventListener('click', () => nextWork(w.id));
@@ -1062,6 +1155,11 @@ async function openList(){
     box.appendChild(el);
   });
 }
+function closeWorkActions(){
+  document.querySelector('#workList .wactions:popover-open')?.hidePopover();
+}
+window.addEventListener('resize', closeWorkActions);
+window.addEventListener('scroll', closeWorkActions, {passive:true});
 $('newWork').addEventListener('click', () => go('#/new'));
 async function copyText(t){
   try { await navigator.clipboard.writeText(t); toast('Ссылка скопирована'); }

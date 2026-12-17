@@ -185,6 +185,7 @@ def run():
         wid_b = save(tp, "Работа Б")
         tp.goto(f"{BASE}/works.html#/")
         tp.wait_for_selector("#scrList:not([hidden])")
+        tp.click(f".wcard[data-id='{wid_b}'] .wmore")
         tp.wait_for_selector(f".wcard[data-id='{wid_b}'] [data-a='next']")
         before = tp.evaluate(VARS)[0]
         tp.click(f".wcard[data-id='{wid_b}'] [data-a='next']")
@@ -202,6 +203,7 @@ def run():
         tp.evaluate("() => { window.__works.E.dirty = false; }")
         # работа A: 3 варианта занимали места 0–8 — следующая начинается с 9
         tp.goto(f"{BASE}/works.html#/")
+        tp.click(f".wcard[data-id='{wid_a}'] .wmore")
         tp.wait_for_selector(f".wcard[data-id='{wid_a}'] [data-a='next']")
         tp.click(f".wcard[data-id='{wid_a}'] [data-a='next']")
         tp.wait_for_selector("#scrEdit:not([hidden])")

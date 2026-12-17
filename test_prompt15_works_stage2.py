@@ -255,6 +255,7 @@ def run():
         print("\n— L. список")
         tp.evaluate("() => { location.hash = '#/'; }")
         tp.wait_for_selector("#scrList:not([hidden])")
+        tp.click("#workList .wmore")
         card = tp.inner_text("#workList")
         check("L1 «вариантов: 2», кнопка «Ссылки»", "вариантов: 2" in card and "Ссылки" in card, card)
         tctx.grant_permissions(["clipboard-read", "clipboard-write"], origin=BASE)

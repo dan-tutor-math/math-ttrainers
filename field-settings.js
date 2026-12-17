@@ -632,6 +632,28 @@
     };
   }
 
+  // Страницы обновляют счётчик истории и возвращают значок после галочки.
+  // Следим только за текстом этих кнопок, не за всем деревом задания.
+  function trainerIcons() {
+    const history = '<path d="M3 11a9 9 0 1 1 2.6 7.4M3 5v6h6M12 7v5l3 2"/>';
+    const inbox = '<path d="M12 3v10m-4-4 4 4 4-4M7 6H5l-3 9v5h20v-5l-3-9h-2M2 15h6l2 2h4l2-2h6"/>';
+    const shuffle = '<path d="M3 6h2c6 0 7 12 13 12h3m-3-3 3 3-3 3M3 18h2c2 0 3-1 5-4m4-5c1-2 2-3 4-3h3m-3-3 3 3-3 3"/>';
+    function decorate(el) {
+      const node = el.firstChild;
+      if (node?.nodeType !== Node.TEXT_NODE) return;
+      const match = node.data.match(/^\s*(📥|🕓|🎲)\s*/u);
+      if (!match) return;
+      const path = match[1] === '📥' ? inbox : match[1] === '🎲' ? shuffle : history;
+      if (path === inbox && !el.hasAttribute('aria-label')) el.setAttribute('aria-label', el.title || 'В подборку');
+      node.data = node.data.slice(match[0].length);
+      el.insertAdjacentHTML('afterbegin', '<svg class="trainer-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">' + path + '</svg>');
+    }
+    for (const el of document.querySelectorAll('#basketAddBtn,#calcHistoryBtn,#exampleHistoryToggle,.mode-card.random .mtitle')) {
+      decorate(el);
+      new MutationObserver(() => decorate(el)).observe(el, {childList:true});
+    }
+  }
+
   function mountTrainerTools(settings, closeSettings) {
     const storageKey = 'mathh:trainer-tools-open';
     const toolbar = document.createElement('div');
@@ -757,6 +779,7 @@
 
     document.body.append(toolbar);
     root.dataset.trainerTools = '';
+    trainerIcons();
     collectButtons();
     syncPressed();
     restoreExpanded();

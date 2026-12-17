@@ -2,6 +2,7 @@
 <html lang="ru" data-bg-default="none">
 <head>
 <meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, viewport-fit=cover">
 <link rel="stylesheet" href="mathh-loading.css">
 <link rel="preload" href="mathh-loading.js" as="script">
 <script src="mathh-demo-content.js"></script>
@@ -77,7 +78,6 @@ html[data-experimental-cabinet] .ex-head > .ex-bar:first-child{min-width:0;flex:
 <script src="mathh-icons.js"></script>
 <script src="liquid-glass.js"></script>
 <script src="field-settings.js" data-icon-choices data-accent-choices defer></script>
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, viewport-fit=cover">
 <title>Кабинет — Mathh</title>
 <link rel="preload" href="fonts/onest-cyrillic.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="fonts/onest-latin.woff2" as="font" type="font/woff2" crossorigin>
@@ -315,10 +315,10 @@ select.cs-in{cursor:pointer;-webkit-appearance:none;appearance:none;}
   .cab-head>.btn{min-width:44px;min-height:44px;}
   .cab-nav{order:1;flex:0 0 100%;}
   .cab-sections{width:100%;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:2px;padding:2px;}
-  html[data-mathh-demo] .cab-sections{grid-template-columns:repeat(3,minmax(0,1fr));}
+  html[data-mathh-demo] .cab-sections{grid-template-columns:repeat(4,minmax(0,1fr));}
   .cab-sections a{min-height:36px;padding:3px 1px;font-size:clamp(11px,3.2vw,14px);}
   .cab-nav .cab-settings-link{position:absolute;inset-block-start:0;inset-inline-end:0;width:44px;height:44px;}
-  .cab-nav .cab-view-link{position:absolute;inset-block-start:0;inset-inline-end:48px;min-height:44px;}
+  .cab-nav .cab-view-link{position:absolute;inset-block-start:0;inset-inline-end:48px;min-height:44px;max-width:calc(100% - 144px);white-space:normal;line-height:1.15;text-align:center;padding:4px;}
 }
 /* Собственное полотно прокрутки позволяет менять размер окна за любой край. */
 .cab-float{position:fixed;inset:0 auto auto 0;margin:0;transform-origin:top left;overscroll-behavior:contain;

@@ -49,7 +49,12 @@
     function board(id, name, lines) {
       const x = 100 * 76 * 24 + 120;
       const y = 100 * 54 * 24 + 100;
-      return { id, name, folderId: null, createdAt: stamp, updatedAt: stamp, cellSize: 24, sheetCols: 76, sheetRows: 54, pageOrder: 'h', view: { x, y, cx: x + 250, cy: y + 145, zoom: 0.8 }, objects: lines.map((line, i) => text(id + '-text-' + i, line, x, y + i * 70, i ? 30 : 38)) };
+      // В деморежиме оставляем слева место для инструментов, справа — для конца строки.
+      const narrow = window.innerWidth < 660;
+      const width = Math.max(360, ...lines.map((line, i) => line.length * (i ? 18 : 23)));
+      const zoom = narrow ? Math.min(0.8, (window.innerWidth - 116) / width) : 0.8;
+      const cx = narrow ? x + width / 2 - 30 / zoom : x + 250;
+      return { id, name, folderId: null, createdAt: stamp, updatedAt: stamp, cellSize: 24, sheetCols: 76, sheetRows: 54, pageOrder: 'h', view: { x, y, cx, cy: y + 145, zoom }, objects: lines.map((line, i) => text(id + '-text-' + i, line, x, y + i * 70, i ? 30 : 38)) };
     }
     function deck(id, name, lines) {
       return { id, name, kind: 'deck', folderId: null, createdAt: stamp, updatedAt: stamp, cellSize: 24, sheetCols: 76, sheetRows: 54, pageOrder: 'h', objects: [
