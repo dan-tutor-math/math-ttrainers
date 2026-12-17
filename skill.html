@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="ru" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="referrer" content="no-referrer">
+  <title>Просмотр навыка — Mathh</title>
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="onest.css">
+  <link rel="stylesheet" href="astra/home.css?v=68">
+  <script src="mathh-select.js"></script>
+</head>
+<body class="skill-page">
+  <main class="skill-library" data-ts-nomirror>
+    <h1>Личные навыки</h1>
+    <p>Откройте расширенный просмотр из карточки навыка в чате Mathh.</p>
+    <a href="./index.html">На главную</a>
+  </main>
+  <script>
+    // Вкладка без чата не читает библиотеку и не открывает второе подключение.
+    window.opener?.postMessage('mathh:skill-page',location.origin);
+  </script>
+</body>
+</html>

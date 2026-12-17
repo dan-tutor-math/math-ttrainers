@@ -3,7 +3,7 @@ import {bankRequest} from './harness-pick.js?v=67';
 import {messageQueue} from './queue.js';
 import {mathText,typeset} from './math.js';
 import {ask,numberedEdit} from './agent.js?v=67';
-import {mountWorkspace} from './home-workspace.js?v=67';
+import {mountWorkspace} from './home-workspace.js?v=68';
 
 import {gigaModel} from './gigachat.js?v=67';
 

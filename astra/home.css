@@ -715,6 +715,85 @@ dialog.skill-library {
   .skill-library .home-agent-buttons button {flex:1 1 auto;min-height:42px}
 }
 
+/* На карточке читают инструкцию. Поля и проверка занимают отдельную страницу. */
+dialog.skill-library:has(.skill-reading) {width:min(510px,calc(100% - 24px));padding:24px}
+.skill-library header {align-items:start}
+.skill-library header h2 {margin-block:5px 0;font-size:21px;line-height:1.28;letter-spacing:-.025em}
+.skill-library .skill-icons {display:flex;flex:none;gap:2px;margin:-3px -6px 0 0}
+.skill-library .skill-icons button {
+  width:40px;height:40px;padding:9px;min-height:0;border-color:transparent;
+  background:transparent;color:inherit;cursor:pointer
+}
+.skill-icons svg {display:block;width:100%;height:100%;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.skill-library .skill-icons button:hover {background:color-mix(in srgb,currentColor 7%,transparent)}
+.skill-status {display:flex;align-items:center;gap:8px 16px;flex-wrap:wrap;font-size:14px}
+.skill-active {display:flex;align-items:center;gap:7px}
+.skill-active::before {content:'';width:8px;height:8px;flex:none;border-radius:50%;background:var(--ok)}
+.skill-status code {color:var(--history-accent);font:500 14px/1.5 var(--font-mono,monospace);overflow-wrap:anywhere;min-width:0}
+.skill-library:has(.skill-reading) .skill-content {margin-top:5px;gap:16px}
+.skill-reading {border-top:1px solid color-mix(in srgb,currentColor 14%,transparent);padding-top:17px}
+.skill-reading h3 {font-size:14px;margin:0 0 6px;font-weight:600}
+.skill-reading p {white-space:pre-wrap;font-size:16px;font-weight:430;line-height:1.55}
+.skill-library .skill-reading + p {font-size:14px}
+.skill-library .skill-content:has(.skill-reading) .home-agent-buttons {margin-top:7px}
+.skill-library .skill-content:has(.skill-reading) .home-agent-buttons button:first-child {margin-inline-end:auto}
+.skill-library .skill-plan:empty {display:none}
+.skill-page {
+  --font-ui:Onest,-apple-system,BlinkMacSystemFont,"Helvetica Neue",Arial,sans-serif;
+  --history-accent:var(--mathh-accent-text,var(--ink,#004c99));
+  margin:0;background:var(--bg,#eef1f7);color:var(--pencil,#1d1d1f);font:450 16px/1.5 var(--font-ui)
+}
+.skill-page main {width:min(1060px,calc(100% - 64px));margin:0 auto;padding:32px 0 60px;overflow-wrap:anywhere}
+.skill-page a {color:var(--history-accent)}
+.skill-page header {align-items:center}
+.skill-page .skill-library header button {padding:6px 0;color:var(--history-accent);background:transparent;border:0}
+.skill-page button {cursor:pointer}
+.skill-page h1 {margin:22px 0 27px;font:620 clamp(27px,3vw,36px)/1.2 var(--font-ui);letter-spacing:-.035em}
+.skill-page h2 {margin:0;font:610 20px/1.3 var(--font-ui);letter-spacing:-.02em}
+.skill-columns {display:grid;grid-template-columns:minmax(0,1.8fr) minmax(300px,1fr);align-items:start;gap:clamp(24px,4vw,60px)}
+.skill-fields,.skill-page aside {display:grid;grid-template-columns:minmax(0,1fr);gap:20px}
+.skill-page .skill-library label {gap:8px;font-weight:550}
+.skill-page .skill-library :is(input:not([type=checkbox]),textarea,select) {
+  background:var(--cab-window,var(--card));border-color:color-mix(in srgb,currentColor 17%,transparent);
+  padding:12px 14px;font-weight:430;line-height:1.5
+}
+.skill-page .skill-library select {padding-inline-end:36px}
+.skill-page .skill-library .skill-pair label:has(input[type=checkbox]) {align-self:end;min-height:50px;font-weight:450}
+.skill-page .skill-fields>.skill-note {margin-top:-14px}
+.skill-page .skill-library textarea {min-height:165px}
+.skill-page aside {padding:24px;border-radius:20px;background:var(--cab-window,var(--card));gap:16px}
+.skill-page .skill-check {font-size:14px}
+.skill-page .skill-library .skill-plan,.skill-page .skill-library .skill-trial:not(:empty),.skill-page .skill-library .skill-diff:not(:empty) {gap:12px;padding-top:16px}
+.skill-page .skill-plan strong {display:block;font-weight:610}
+.skill-page .skill-versions {font-size:14px}
+.skill-page summary {padding-block:6px}
+.skill-page .skill-versions .skill-item {margin-top:8px;gap:9px}
+.skill-page .skill-versions button {justify-self:start}
+.skill-page .skill-library>.home-agent-buttons {gap:10px;margin-top:24px}
+.skill-page .skill-library>.home-agent-buttons button {font-size:15px;min-height:44px;padding:10px 16px}
+.skill-text-controls {display:flex;align-items:center;justify-content:space-between;margin-block:-4px -14px}
+.skill-page .skill-library .skill-text-controls button {font-size:14px;min-height:32px;padding:3px 8px;border-color:transparent;background:none;color:var(--history-accent)}
+.skill-page .skill-library .skill-text {min-height:165px;white-space:pre-wrap;line-height:1.55;padding:12px 0}
+.skill-library .skill-create-actions {display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+.skill-library .skill-create-actions button {height:100%}
+.skill-library .skill-content>details.skill-diff {display:block}
+.skill-library .skill-content>details.skill-diff p {margin-top:8px}
+@media (max-width:780px){
+  .skill-page main {width:calc(100% - 36px);padding:16px 0 28px}
+  .skill-columns {grid-template-columns:minmax(0,1fr)}
+  .skill-page aside {padding:18px}
+  .skill-page h1 {margin:14px 0 20px}
+  .skill-page .skill-fields {gap:14px}
+  .skill-text-controls {margin-block:-4px -8px}
+  .skill-page .skill-fields>.skill-note {margin-top:-8px}
+  .skill-page .skill-library textarea {min-height:120px;height:150px}
+  .skill-page .skill-library .skill-pair label:has(input[type=checkbox]) {min-height:40px}
+}
+@media (max-width:540px){
+  dialog.skill-library:has(.skill-reading) {padding:18px}
+  .skill-library header h2 {font-size:18px}
+}
+
 .home-agent-result .home-agent-progress {
   margin-block:6px; font:450 13px/1.5 var(--font-ui); color:var(--pencil);
   font-variant-numeric:tabular-nums; white-space:pre-line; overflow-wrap:anywhere;

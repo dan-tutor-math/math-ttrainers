@@ -1,6 +1,6 @@
 import {progress as describeRun} from './harness.js?v=67';
 import {permit,preflight,verifyOutcome} from './action-contracts.js';
-import {mountSkillEditor} from './skill-editor.js';
+import {mountSkillEditor} from './skill-editor.js?v=68';
 import {locate} from './skills.js';
 import {startSkill} from './home-skill-run.js';
 import {startHarness} from './home-harness.js?v=67';
