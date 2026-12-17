@@ -52,10 +52,13 @@
   async function history(report){
     const m = window.StudentMemory, sid = report.studentId;
     const prefix = 'lessonTask:' + report.owner + ':' + sid + ':';
-    const local = new Map(), prior = new Map(), pastSignatures = new Map();
+    const local = new Map(), prior = new Map(), pastSignatures = new Map(), solved = new Map();
     const issued = 'lessonIssued:' + report.owner + ':' + sid + ':';
     const remember = (sig, at) => {
       if (sig) pastSignatures.set(sig, Math.max(at || 0, pastSignatures.get(sig) || 0));
+    };
+    const rememberSolved = (key, at) => {
+      if (key?.startsWith('fipi:') && at > (solved.get(key) || 0)) solved.set(key, at);
     };
     for (const key of Object.keys(localStorage)) if (key.startsWith(issued))
       remember(key.slice(issued.length), Number(localStorage.getItem(key)));
@@ -67,6 +70,7 @@
       if (storageKey === lessonPrefix + 'partial') { incomplete = true; continue; }
       for (const item of Object.values(batch || {})){
         const key = norm(item.key);
+        if (item.solved) rememberSolved(key, item.at);
         if (!prior.has(key) || item.at > prior.get(key).at)
           prior.set(key, { at:item.at, event:item.worked ? 'ok' : 'board' });
         remember(item.sig, item.at);
@@ -83,6 +87,7 @@
     // Старая история не различает разные числа одного генератора.
     for (const r of [...rows, ...queue]){
       const key = norm(r.task_key), t = Date.parse(r.at);
+      if (r.event === 'ok') rememberSolved(key, t);
       if (!prior.has(key) || t > prior.get(key).at) prior.set(key, { at:t, event:r.event });
       // У занятия без времени в этот день могли быть и другие уроки ученика.
       if (report.dateOnly && r.lesson_id !== report.lessonId) continue;
@@ -93,23 +98,28 @@
         worked:!!old?.worked || r.event !== 'board', at:Math.min(old?.at || t, t) });
     }
     for (const key of m?.keys({ studentId:sid }) || []){
-      if (prior.has(norm(key))) continue;
-      const last = m.summary(key, { studentId:sid })?.events?.at(-1);
-      if (last) prior.set(norm(key), { at:last.at, event:last.event });
+      const normalized = norm(key);
+      if (prior.has(normalized) && (!normalized.startsWith('fipi:') || solved.has(normalized))) continue;
+      const entry = m.summary(key, { studentId:sid });
+      rememberSolved(normalized, entry?.ok?.last);
+      const last = entry?.events?.at(-1);
+      if (last && !prior.has(normalized)) prior.set(normalized, { at:last.at, event:last.event });
     }
     const items = [...(report.homeworkVersion ? local : legacy).values()].sort((a, b) => a.at - b.at);
-    return { items, prior, incomplete, pastSignatures, studentId:sid };
+    return { items, prior, incomplete, pastSignatures, solved, studentId:sid };
   }
 
-  // Один индекс банка используется всеми позициями урока. Разные навыки
-  // одного номера экзамена не взаимозаменяемы.
+  // По умолчанию сохраняем тип. Соседние типы одного номера доступны
+  // только при явном выборе массовой замены.
   function groups(index){
-    const bank = new Map(), generated = new Map();
+    const bank = new Map(), generated = new Map(), byNumber = new Map();
     for (const [line, row] of Object.entries(index)){
       const [slug, number] = line.split('|'), n = number ? Number(number) : null;
       const exam = TaskKey.examOf(slug);
+      const rowGroups = [];
       for (const proto of row.protos){
         const group = { slug, n, proto };
+        rowGroups.push(group);
         const k = 'gen:' + slug + ':' + proto.id;
         if (!generated.has(k)) generated.set(k, []);
         generated.get(k).push(group);
@@ -119,15 +129,49 @@
           bank.get(key).push(group);
         }
       }
+      byNumber.set(line, rowGroups);
     }
-    return item => {
+    function matchesFor(item, strict){
       const list = bank.get(norm(item.key)) || generated.get(item.key) ||
         generated.get('gen:' + TaskKey.canonPage(item.page) + ':' + item.proto) || [];
       const family = list.filter(g => (!item.page || TaskKey.canonPage(item.page) === g.slug) &&
-        (item.n == null || g.n == null || g.n === item.n));
-      const matches = family.length ? family : list;
+        (item.n == null || g.n == null || g.n === Number(item.n)));
+      return family.length || strict ? family : list;
+    }
+    function groupFor(item){
+      const matches = matchesFor(item, false);
       return matches.find(g => g.proto.id === item.proto) || (matches.length === 1 ? matches[0] : null);
-    };
+    }
+    async function groupsForNumber(item){
+      if (!item) return null;
+      const matches = matchesFor(item, true);
+      const exact = matches.filter(g => g.proto.id === item.proto);
+      const source = exact.length ? exact : matches;
+      const [first] = source;
+      if (first && source.some(g => g.slug !== first.slug || g.n !== first.n)) return null;
+      const page = item.page || item.recipe?.tid;
+      const slug = first?.slug || TaskKey.canonPage(page);
+      const alias = slug !== page && /^(?:ege|egeb|oge|soc|soce|eng|phys|inf|rus|ruse)(\d+)$/.exec(page);
+      const n = first?.n ?? (Number(item.n ?? alias?.[1]) || null);
+      // Задание могло исчезнуть из банка. Номер из истории всё ещё
+      // позволяет искать замену, если каталог подтверждает эту страницу.
+      let siblings = byNumber.get(slug + '|' + (n ?? '')) || byNumber.get(slug + '|');
+      if (!siblings) return null;
+      // Два тренажёра ОГЭ содержат несколько номеров на одной странице.
+      if (slug === 'oge1_5' || slug === 'oge15_18'){
+        const geometry = slug === 'oge15_18';
+        if (geometry && !window.GEOM_KINDS) await import('./oge15_18-kinds.js');
+        const numberOf = ({ proto:{ id } }) => {
+          if (!geometry) return Number(/_t([1-5])$/.exec(id)?.[1]);
+          return id === 'grid' || id.startsWith('fipi18_') ? 18 : window.GEOM_KINDS?.byId[id]?.n;
+        };
+        const number = first ? numberOf(first) : n;
+        if (!number || source.some(g => numberOf(g) !== number)) return null;
+        siblings = siblings.filter(g => numberOf(g) === number);
+      }
+      return { slug, source:source.length ? source : siblings.filter(g => g.proto.id === item.proto), siblings };
+    }
+    return { groupFor, groupsForNumber };
   }
 
   function signature(block){
@@ -137,9 +181,9 @@
       snap?.curTask || snap?.P || snap?.task || StudentMemory.lessonAnswer(task));
   }
 
-  async function pick(item, env, blocks, previous){
+  async function pick(item, env, blocks, previous, freshGroup){
     const { groupFor, prior, items, materialize, fromRecipe } = env;
-    const group = groupFor(item);
+    const group = freshGroup || groupFor(item);
     const excluded = new Set([...items, ...blocks].map(x => norm(x.key || x.tkey)));
     if (previous?.tkey) excluded.add(norm(previous.tkey));
     const signatures = new Set([...items.flatMap(x => [x.sig, x.answerSig]), ...blocks.map(b =>
@@ -153,14 +197,20 @@
       });
     }
     options.sort((a, b) => (a.last?.at || 0) - (b.last?.at || 0));
-    const fresh = options.find(c => !c.last);
-    if (fresh) return { block:await materialize(group, fresh.pos), note:'' };
+    let failure;
+    for (const fresh of options.filter(c => !c.last)){
+      try { return { block:await materialize(group, fresh.pos), note:'' }; }
+      catch (err) {
+        if (!freshGroup) throw err;
+        failure = err;
+      }
+    }
     let generatedRepeat = null;
     if (group?.proto.hasGen || !group && item.recipe){
       for (let tryNo = 0; tryNo < 3; tryNo++){
         let block;
         try { block = group ? await materialize(group, group.proto.fipi.length + tryNo) : await fromRecipe(item.recipe); }
-        catch { break; }
+        catch (err) { failure = err; break; }
         if (!block || excluded.has(norm(block.tkey)) && block.tkey?.startsWith('fipi:')) continue;
         const sig = block._lessonSig;
         // У выбора ответа одинаковый номер кнопки встречается у разных условий.
@@ -174,8 +224,12 @@
         }
         if (env.pastSignatures.has(answerSig)) continue;
         if (block.tkey?.startsWith('fipi:') && prior.has(norm(block.tkey))) continue;
-        return { block, note:'Другой пример того же типа · из конструктора' };
+        return { block, note:freshGroup ? '' : 'Другой пример того же типа · из конструктора' };
       }
+    }
+    if (freshGroup){
+      if (failure) throw failure;
+      return null;
     }
     const repeat = options[0];
     if (generatedRepeat && (!repeat || generatedRepeat.at < repeat.last.at))
@@ -184,5 +238,41 @@
     const where = repeat.last.event === 'hw' ? 'Было в домашней работе' : 'Встречалось';
     return { block:await materialize(group, repeat.pos), note:where + ' ' + date(repeat.last.at) };
   }
-  window.LessonHomework = { lessonId, lessons, draft, writeDraft, history, groups, pick, signature };
+
+  async function pickReplacement(item, env, blocks, useSolved){
+    const number = await env.groupsForNumber(item);
+    if (!number) return null;
+    const { slug, source, siblings } = number;
+    let failure;
+    if (useSolved){
+      const used = new Set(blocks.map(b => norm(b.tkey)));
+      const original = norm(item.key);
+      const exam = TaskKey.examOf(slug);
+      const options = siblings.flatMap(group => (group.proto.fipi || []).flatMap((id, pos) => {
+        const key = norm('fipi:' + exam + ':' + id);
+        const at = env.solved.get(key);
+        return id && at && !used.has(key) ? [{ group, key, pos, at }] : [];
+      }));
+      // По возможности выбираем другое решённое условие. Если такого нет,
+      // для повторения подходит и исходное, если ученик решил его верно.
+      options.sort((a, b) => Number(a.key === original) - Number(b.key === original) || a.at - b.at);
+      for (const { group, key, pos, at } of options){
+        try {
+          const block = await env.materialize(group, pos);
+          if (norm(block.tkey) === key) return { block, group, note:'Решено ранее · ' + date(at) };
+        } catch (err) { failure = err; }
+      }
+    } else {
+      for (const group of siblings){
+        if (source.includes(group)) continue;
+        try {
+          const hit = await pick(item, env, blocks, null, group);
+          if (hit) return { ...hit, group, note:'Другой тип того же номера' };
+        } catch (err) { failure = err; }
+      }
+    }
+    if (failure) throw failure;
+    return null;
+  }
+  window.LessonHomework = { lessonId, lessons, draft, writeDraft, history, groups, pick, pickReplacement, signature };
 })();

@@ -58,6 +58,25 @@ body.editing .tc-dot[data-scope="type"]{background-color:var(--muted-2);}
 .lesson-grow-actions .btn{min-width:44px;}
 .lesson-grow-actions .btn:disabled{opacity:.5;cursor:default;}
 #lessonGrowStatus:empty{margin-top:0;}
+#lessonReplace{--lesson-replace-accent:var(--mathh-control-text,var(--mathh-accent-text,var(--ink)));margin-bottom:12px;}
+#lessonReplace.panel{
+  padding:12px;
+  font-size:13px;
+  border-color:color-mix(in srgb,var(--lesson-replace-accent) 32%,var(--glass-border));
+  background-image:linear-gradient(115deg,color-mix(in srgb,var(--lesson-replace-accent) 9%,transparent),transparent 78%);
+}
+#lessonReplaceWarning{color:var(--lesson-replace-accent);font-weight:600;}
+#lessonReplaceActions:not([hidden]){display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;}
+#lessonReplaceActions .btn{min-height:40px;white-space:normal;color:var(--lesson-replace-accent);}
+#lessonReplaceActions .btn:focus-visible,#lessonReplaceStatus:focus-visible{outline:2px solid var(--lesson-replace-accent);outline-offset:2px;}
+#lessonReplaceStatus:not(:empty){margin-top:6px;}
+@media (prefers-reduced-transparency:reduce){
+  #lessonReplace.panel{
+    background-color:var(--bg);
+    backdrop-filter:none;
+    -webkit-backdrop-filter:none;
+  }
+}
 .ti-btns.lesson-actions{flex-wrap:wrap;max-width:100%;}
 .ti-btns button.lesson-add{width:auto;padding-inline:8px;font-size:13px;}
 /* Список — одно окно кабинета. У заголовков и счётчиков общие колонки. */
@@ -520,6 +539,14 @@ html[data-theme="dark"] .work-board-picker{color-scheme:dark}
       <h2 id="edHead">Новая работа</h2>
       <button class="btn small" id="wkBoardActions" hidden>На доску…</button>
       <button class="btn quiet small" id="edBuild" title="Набрать номера и прототипы экзамена и дописать их группами в эту работу">Собрать вариант</button>
+    </div>
+    <div class="panel" id="lessonReplace" hidden>
+      <div id="lessonReplaceWarning">Для некоторых заданий нет автоматической замены того же типа. Можно подобрать задания тех же номеров.</div>
+      <div id="lessonReplaceActions" role="group" aria-label="Заменить все незаполненные задания">
+        <button type="button" class="btn quiet small" id="lessonReplaceFresh">Подобрать новые задания</button>
+        <button type="button" class="btn quiet small" id="lessonReplaceSolved">Взять уже решённые</button>
+      </div>
+      <div id="lessonReplaceStatus" role="status" tabindex="-1"></div>
     </div>
     <div class="panel work-actions-top" id="wkActionsTop"></div>
     <div class="ed">
@@ -1494,7 +1521,7 @@ function taskRow(b, i, tasks, isMaster, num, inSeries){
       const label = ['Из конструктора · тип встречался, точные числа известны только для записанных вариантов',
         'Из конструктора · тот же тип, другой вариант'].includes(b._lessonNote)
         ? 'Другой пример того же типа · из конструктора' : b._lessonNote;
-      const repeat = /встречал|было в домашней/i.test(label);
+      const repeat = /встречал|было в домашней|^решено ранее/i.test(label);
       note += '<div class="ti-gen' + (repeat ? ' same' : '') + '">' + esc(label) + '</div>';
     }
     if (b.theory) note = '<div class="ti-theory">📘 с теорией к заданию</div>' + note;
@@ -1601,7 +1628,7 @@ $('edBack').addEventListener('click', () => go('#/'));
 let saving = false;
 async function save(){
   if (saving || homework?.busy) return;
-  if (E.blocks.some(b => b.type === 'lesson-slot' && !b.optional)){
+  if (E.blocks.some(needsLessonReplacement)){
     toast('Выберите замену или уберите незаполненные задания'); return;
   }
   // работа из одних видео ученику не сдать: «Завершить» и итог — по заданиям
@@ -4513,9 +4540,18 @@ function renderLessonTools(){
   tools.querySelectorAll('button').forEach(b => { b.disabled = disabled; });
   const status = homework?.growStatus || '';
   if ($('lessonGrowStatus').textContent !== status) $('lessonGrowStatus').textContent = status;
+  const pending = !!homework && E.blocks.some(needsLessonReplacement);
+  const replaceStatus = homework?.replaceStatus || '';
+  const replacement = $('lessonReplace');
+  replacement.hidden = !pending && !replaceStatus;
+  replacement.classList.toggle('panel', pending);
+  replacement.classList.toggle('hint', !pending);
+  $('lessonReplaceWarning').hidden = $('lessonReplaceActions').hidden = !pending;
+  $('lessonReplaceFresh').disabled = $('lessonReplaceSolved').disabled = busy || saving;
+  if ($('lessonReplaceStatus').textContent !== replaceStatus) $('lessonReplaceStatus').textContent = replaceStatus;
   $('wkTasks').inert = busy;
   $('wkVariants').inert = busy;
-  $('wkSave').disabled = saving || busy;
+  for (const bar of workActionBars) bar.saveButton.disabled = saving || busy;
   $('edBuild').disabled = busy;
 }
 $('lessonGrow').querySelectorAll('[data-factor]').forEach(b => {
@@ -4691,17 +4727,23 @@ async function lessonRecipe(recipe){
 async function lessonEnv(report){
   const [data, index] = await Promise.all([HW.history(report), catIndex().catch(() => null)]);
   if (!index) data.incomplete = true;
-  return { ...data, studentName:report.studentName, groupFor:HW.groups(index || {}), materialize:lessonBlock, fromRecipe:lessonRecipe };
+  return { ...data, studentName:report.studentName, ...HW.groups(index || {}), materialize:lessonBlock, fromRecipe:lessonRecipe };
+}
+function lessonGroupName(g){
+  return [trainerName(trainerOf(g.slug, g.n)?.tid || g.slug), plainTitle(g.proto.title)].join(' · ');
 }
 function sourceName(item, env){
   const g = env.groupFor(item);
-  if (g) return [trainerName(trainerOf(g.slug, g.n)?.tid || g.slug), plainTitle(g.proto.title)].join(' · ');
+  if (g) return lessonGroupName(g);
   return item.page ? trainerName(item.page) : 'Задание ' + item.key.split(':').at(-1);
+}
+function lessonTask(slot, { block, note }){
+  return { type:'task', ...block, id:slot.id, mode:slot.mode || 'exam', name:slot.name,
+    _lessonItem:slot._lessonItem, _lessonNote:note };
 }
 async function chooseLessonBlock(slot, env, blocks, previous = slot){
   const hit = await HW.pick(slot._lessonItem, env, blocks, previous);
-  return hit && { type:'task', ...hit.block, id:slot.id, mode:slot.mode || 'exam', name:slot.name,
-    _lessonItem:slot._lessonItem, _lessonNote:hit.note };
+  return hit && lessonTask(slot, hit);
 }
 async function restoreLessonNotes(id, workId){
   const owner = user.id, token = lessonRoute, key = owner + ':' + id;
@@ -4804,6 +4846,59 @@ async function replaceLesson(b){
     markDirty(); renderTasks();
   } catch { toast('Замена не загрузилась. Попробуйте ещё раз.'); }
   finally { h.busy = false; if (h === homework) renderLessonTools(); }
+}
+
+function needsLessonReplacement(b){
+  return b.type === 'lesson-slot' && !b.optional;
+}
+$('lessonReplaceFresh').onclick = e => replaceLessonSlots(false, e.currentTarget);
+$('lessonReplaceSolved').onclick = e => replaceLessonSlots(true, e.currentTarget);
+async function replaceLessonSlots(useSolved, control){
+  const h = homework, blocks = E.blocks, route = lessonRoute;
+  if (!h || h.busy || saving || adding) return;
+  const slots = blocks.filter(needsLessonReplacement);
+  if (!slots.length) return;
+  const current = () => h === homework && blocks === E.blocks && route === lessonRoute;
+  const hadFocus = document.activeElement === control;
+  const replacements = new Map(), used = blocks.slice();
+  let failed = 0;
+  h.busy = true;
+  h.replaceStatus = 'Подбираю замены…';
+  renderLessonTools();
+  try {
+    for (const slot of slots){
+      if (!current()) return;
+      try {
+        const hit = await HW.pickReplacement(slot._lessonItem, h.env, used, useSolved);
+        if (!hit) continue;
+        const { block, group } = hit;
+        const item = { key:block.tkey, page:group.slug, n:group.n, proto:group.proto.id };
+        const next = lessonTask({ ...slot, name:lessonGroupName(group), _lessonItem:item }, hit);
+        replacements.set(slot, next);
+        used.push(next);
+      } catch { failed++; }
+    }
+    if (!current()) return;
+    for (const [i, slot] of blocks.entries()){
+      if (!replacements.has(slot)) continue;
+      if (manualSlot === slot) setManualSlot(null);
+      blocks[i] = replacements.get(slot);
+    }
+    const count = replacements.size;
+    h.replaceStatus = 'Заменено ' + count + ' из ' + slots.length + '.';
+    if (count + failed < slots.length) h.replaceStatus += ' Для части заданий подходящей замены нет.';
+    if (failed) h.replaceStatus += ' Часть замен не загрузилась. Можно повторить подбор.';
+    if (count) { markDirty(); renderTasks(); }
+  } finally {
+    h.busy = false;
+    if (h === homework){
+      if (!current()) h.replaceStatus = '';
+      renderLessonTools();
+      if (hadFocus && (document.activeElement === document.body || document.activeElement === control)){
+        (control.parentElement.hidden ? $('lessonReplaceStatus') : control).focus({ preventScroll:true });
+      }
+    }
+  }
 }
 
 function homeworkManual(block, env, existing){
