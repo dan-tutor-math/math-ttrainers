@@ -225,15 +225,20 @@
   <div class="kind" id="wKind"></div>
   <h1 id="wTitle">Работа</h1>
   <div class="sub" id="wSub"></div>
+  <p class="sub" id="wDue" hidden></p>
 
   <section id="scrLoading"><div class="mh-skel mh-sheet" role="status" aria-busy="true"><span class="mh-label">Загружаем работу…</span></div></section>
 
   <section id="scrError" hidden><div class="err" id="errText"></div><div id="errHint"></div></section>
 
+  <section id="scrAssigned" class="panel start-card" hidden aria-label="Назначенные домашние работы">
+    <div id="assignedList"></div>
+  </section>
+
   <section id="scrStart" hidden>
     <div class="panel start-card">
       <div class="meta" id="startMeta"></div>
-      <label class="label" for="wName">Как тебя зовут?</label>
+      <label class="label" id="wNameLabel" for="wName">Как тебя зовут?</label>
       <div class="start-row">
         <input class="field" id="wName" maxlength="60" autocomplete="name" placeholder="Имя и фамилия">
         <button class="btn" id="wStart">Начать</button>
@@ -293,14 +298,15 @@
 <script src="work-print.js"></script>
 <script src="card-render.js"></script>
 <script src="generated-card.js"></script>
-<script src="works-cloud.js"></script>
+<script src="works-cloud.js?v=assignments"></script>
 <script src="mathh-demo-data.js"></script>
 <script>
 (function(){
 'use strict';
 const C = window.WorksCloud;
 const $ = id => document.getElementById(id);
-const code = (new URLSearchParams(location.search).get('c') || '').trim().toUpperCase();
+const params = new URLSearchParams(location.search);
+const code = (params.get('c') || '').trim().toUpperCase();
 
 function curTheme(){ return document.documentElement.getAttribute('data-theme') === 'dark' ? 'dark' : 'light'; }
 // живые кадры не перезагружаем — им достаточно сменить тему; картинки и
@@ -322,7 +328,7 @@ function toast(msg){
   clearTimeout(toast._t); toast._t = setTimeout(() => t.classList.remove('show'), 2600);
 }
 function show(id){
-  ['scrLoading', 'scrError', 'scrStart', 'scrTask', 'scrDone'].forEach(s => { $(s).hidden = s !== id; });
+  ['scrLoading', 'scrError', 'scrStart', 'scrTask', 'scrDone', 'scrAssigned'].forEach(s => { $(s).hidden = s !== id; });
 }
 function fail(text, hint){
   $('errText').textContent = text; $('errHint').textContent = hint || '';
@@ -336,7 +342,7 @@ const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&am
    drafts — набранное, но не отправленное (живёт только в браузере).
    notes — заметки ученика по id задания (тоже только в браузере). */
 const S = {
-  work: null, settings: {}, blocks: null, att: null, answers: {}, drafts: {}, notes: {}, cur: 0, finished: false,
+  work: null, settings: {}, blocks: null, att: null, assigned: false, overdue: false, answers: {}, drafts: {}, notes: {}, cur: 0, finished: false,
   activeMs: 0, taskMs: 0, tick: null, view: 'one', fill: 1, lzoom: 1, notesOn: false,
 };
 const feedbackEnd = () => S.settings.feedback === 'end';
@@ -471,6 +477,7 @@ function flush(){
 setInterval(flush, 10000);
 window.addEventListener('online', flush);
 function handleFatal(e){
+  if (e.code === 'assignment_due'){ endAssignment(); return; }
   if (e.code === 'attempt_finished'){ toast(e.message); finishLocal(); return; }
   if (e.code === 'attempt_not_found'){ C.forget(code); fail(e.message, 'Обнови страницу и начни заново.'); return; }
   toast(e.message);
@@ -531,12 +538,56 @@ function autoFinish(){
 }
 
 /* ── загрузка ── */
+const deadlineLabel = value => new Intl.DateTimeFormat('ru-RU',{dateStyle:'medium',timeStyle:'short'}).format(new Date(value));
+function endAssignment(){
+  S.overdue = true;
+  clearInterval(S.tick);
+  clearInterval(timerT);
+  $('wTimer').hidden = true;
+  fail('Срок сдачи прошёл', 'Сохранённые ответы остались в работе. Если нужен новый срок, напиши учителю.');
+}
+async function assignedList(){
+  $('wTitle').textContent = 'Мои домашние работы';
+  document.title = 'Мои домашние работы — Mathh';
+  const list = $('assignedList');
+  const account = await C.currentUser();
+  if (!account){
+    const link = document.createElement('a'); link.href = 'index.html'; link.textContent = 'Войти в Mathh на главной';
+    list.replaceChildren(link); show('scrAssigned'); return;
+  }
+  try {
+    const [rows, latest] = [await C.myAssignments(), await C.currentUser()];
+    if (latest?.id !== account.id){ list.replaceChildren(); fail('Вход изменился', 'Обнови страницу.'); return; }
+    const status = {new:'К выполнению', started:'Начата', finished:'Сдана', overdue:'Срок прошёл', closed:'Приём закрыт'};
+    for (const row of rows){
+      const p = document.createElement('p'), a = document.createElement('a');
+      a.href = 'work.html?c='+encodeURIComponent(row.code); a.textContent = row.title || 'Домашняя работа';
+      p.append(a, ' · до '+deadlineLabel(row.due_at)+' · '+(status[row.status]||'')); list.append(p);
+    }
+    if (!rows.length) list.textContent = 'Назначенных домашних работ пока нет.';
+    show('scrAssigned');
+    watchAssignmentAccount(account.id);
+  } catch (e){ fail(e.message); }
+}
+function watchAssignmentAccount(id){
+  C.client()?.auth.onAuthStateChange((_event, session)=>{
+    if (session?.user?.id===id) return;
+    S.att=null; queue=[];
+    $('assignedList').replaceChildren(); clearInterval(S.tick); clearInterval(timerT);
+    fail('Вход изменился', 'Войди в нужный аккаунт и открой работу заново.');
+  });
+}
 async function boot(){
+  if (!code && params.get('mine') === '1'){ await assignedList(); return; }
   if (!code){ fail('В ссылке нет кода работы', 'Попроси у учителя ссылку ещё раз.'); return; }
+  const openingUser=await C.currentUser();
   let opened;
   try { opened = await C.open(code); }
   catch (e) { fail(e.message, e.code === 'network' ? 'Проверь интернет и обнови страницу.' : ''); return; }
   if (!opened){ fail('Работа не найдена', 'Проверь ссылку — может быть, она скопировалась не целиком.'); return; }
+  if (opened.assigned && (!openingUser || (await C.currentUser())?.id!==openingUser.id)){
+    fail('Вход изменился', 'Войди в Mathh и открой работу заново.'); return;
+  }
   S.work = opened.work;
   S.settings = (opened.work && opened.work.settings) || {};
   S.fill = clampFill(Number(lsGet(LS.fill, 1)) || 1);
@@ -547,7 +598,15 @@ async function boot(){
   $('wKind').textContent = C.kindLabel(S.work.kind, S.settings);
   $('wTitle').textContent = S.work.title || C.kindLabel(S.work.kind, S.settings);
   document.title = ($('wTitle').textContent || 'Работа') + ' — Mathh';
-  const rec = C.recall(code);
+  S.assigned = opened.assigned === true;
+  S.overdue = opened.overdue === true;
+  if (S.assigned){
+    watchAssignmentAccount(openingUser.id);
+    $('wDue').textContent = 'Срок сдачи: '+deadlineLabel(opened.due_at);
+    $('wDue').hidden = false;
+    $('wName').hidden = $('wNameLabel').hidden = true;
+  }
+  const rec = S.assigned ? opened.attempt_ref : C.recall(code);
   if (opened.closed){
     // приём закрыт, но свои результаты ученик посмотреть может
     if (rec && await tryResume(rec, true)) return;
@@ -557,6 +616,7 @@ async function boot(){
   S.blocks = (opened.variant && opened.variant.blocks) || [];
   prefetchCards();
   if (rec && await tryResume(rec, false)) return;
+  if (S.overdue){ endAssignment(); return; }
   showStart();
 }
 async function tryResume(rec, closed){
@@ -582,6 +642,7 @@ async function tryResume(rec, closed){
     fail('Учитель закрыл приём этой работы');
     return true;
   }
+  if (S.overdue){ endAssignment(); return true; }
   S.cur = Math.min(Math.max(0, lsGet(LS.idx(), 0) | 0), Math.max(0, taskBlocks().length - 1));
   // зашёл, когда время уже вышло, — сразу сдаём и показываем итог
   if (hasTimer() && timeLeft() <= 0){
@@ -605,16 +666,17 @@ function showStart(){
     timeLimitMs() ? '<div>Время на работу: <b>' + Math.round(timeLimitMs() / 60000) + ' мин</b>. Отсчёт пойдёт после «Начать»; когда время выйдет, работа сдастся сама.</div>' : '',
   ].join('');
   show('scrStart');
-  setTimeout(() => $('wName').focus(), 50);
+  setTimeout(() => $(S.assigned?'wStart':'wName').focus(), 50);
 }
 $('wStart').addEventListener('click', startWork);
 $('wName').addEventListener('keydown', e => { if (e.key === 'Enter') startWork(); });
 async function startWork(){
   const name = $('wName').value.trim();
-  if (!name){ $('startMsg').textContent = 'Напиши своё имя'; return; }
+  if (!name && !S.assigned){ $('startMsg').textContent = 'Напиши своё имя'; return; }
   $('wStart').disabled = true; $('startMsg').textContent = '';
   try {
     const r = await C.start(code, name);
+    if (S.assigned && r.existing && await tryResume(r, false)) return;
     // начало — по часам сервера; старая база без started_at — по своим
     S.att = { attempt: r.attempt, secret: r.secret, name: r.name, startedAt: r.started_at || new Date().toISOString() };
     C.remember(code, { attempt: r.attempt, secret: r.secret, name: r.name });
@@ -1974,6 +2036,7 @@ $('wConfirmYes').addEventListener('click', async () => {
     finishLocal();
   } catch (e) {
     if (e.code === 'attempt_finished') finishLocal();
+    else if (e.code === 'assignment_due') endAssignment();
     else toast(e.code === 'network' ? 'Нет связи — работа не завершена. Попробуй ещё раз, когда появится интернет' : e.message);
   } finally { btn.disabled = false; }
 });

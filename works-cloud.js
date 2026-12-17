@@ -32,6 +32,13 @@
   const ERRORS = {
     work_not_found: 'Работа не найдена — проверьте ссылку',
     work_closed: 'Учитель закрыл приём этой работы',
+    assignment_access: 'Назначать домашнюю может преподаватель',
+    assignment_due: 'Срок сдачи прошёл. Укажи будущий срок или напиши учителю',
+    assignment_student_changed: 'Карточка ученика изменилась. Проверьте получателя заново',
+    assignment_no_account: 'Ученик должен войти в Mathh хотя бы один раз под привязанной почтой',
+    assignment_work_changed: 'Работа или вариант изменились. Подготовьте новый предпросмотр',
+    assignment_exists: 'По этому материалу уже есть назначение. Проверьте список работ',
+    assignment_invalid: 'Укажите ученика, будущий срок и вариант с заданиями',
     bad_name: 'Напиши имя — от 1 до 60 букв',
     attempt_not_found: 'Не нашли эту попытку — начни работу заново',
     attempt_finished: 'Работа уже завершена — ответы больше не меняются',
@@ -77,6 +84,13 @@
     rpc('work_save_answer', { p_attempt: attempt, p_secret: secret, p_answer: answer, p_active_ms: Math.round(activeMs || 0) });
   const finish = (attempt, secret, activeMs) =>
     rpc('work_finish', { p_attempt: attempt, p_secret: secret, p_active_ms: Math.round(activeMs || 0) });
+  const myAssignments = () => rpc('work_my_assignments', {});
+  const assignmentReceipt = (student, type, id) => rpc('work_assignment_receipt', {
+    p_student:student, p_source_type:type, p_source_id:id
+  });
+  const assignHomework = ({id,student,version,due,source}) => rpc('work_assign_homework', {
+    p_id:id, p_student:student, p_student_version:version, p_due:due, p_source:source
+  });
 
   // заход ученика на этом устройстве: по коду ссылки — номер захода и секрет.
   // localStorage может быть недоступен (приватный режим) — тогда просто не
@@ -115,7 +129,7 @@
   }
   async function getWork(id){
     return check(await client().from('works')
-      .select('id, title, kind, settings, closed, created_at, work_variants(id, num, code, blocks)')
+      .select('id, title, kind, settings, closed, created_at, updated_at, work_variants(id, num, code, blocks, updated_at)')
       .eq('id', id).single());
   }
   // w: { id?, title, kind, settings, variants: [{ id?, num, blocks }], deleted: [id варианта] }
@@ -146,11 +160,17 @@
       if (!v.id){
         out.push(check(await c.from('work_variants').insert({ work_id: id, num: v.num, blocks: v.blocks || [] }).select('id, num, code').single()));
       } else {
-        const r = check(await c.from('work_variants').update({ blocks: v.blocks || [] }).eq('id', v.id).select('id, num, code'));
-        out.push(r && r[0] ? r[0] : { id: v.id, num: v.num, code: v.code });
+        const row = await updateVariant(v.id,v.blocks || []);
+        out.push(row || { id: v.id, num: v.num, code: v.code });
       }
     }
     return { id, variants: out };
+  }
+  async function updateVariant(id, blocks, version){
+    let update=client().from('work_variants').update({blocks}).eq('id',id);
+    if(version!=null)update=update.eq('updated_at',version);
+    const [row]=check(await update.select('id, num, code'))||[];
+    return row||null;
   }
   async function setClosed(id, closed){ check(await client().from('works').update({ closed: !!closed }).eq('id', id).select('id')); }
   async function deleteWork(id){ check(await client().from('works').delete().eq('id', id)); }
@@ -289,8 +309,8 @@
 
   window.WorksCloud = {
     client, errorText, codeOf, WorkError,
-    open, start, resume, save, finish, remember, recall, forget,
-    currentUser, signIn, signOut, listWorks, getWork, saveWork, setClosed, deleteWork, results, deleteAttempt,
+    open, start, resume, save, finish, myAssignments, assignmentReceipt, assignHomework, remember, recall, forget,
+    currentUser, signIn, signOut, listWorks, getWork, saveWork, updateVariant, setClosed, deleteWork, results, deleteAttempt,
     uploadImage, linkFor, kindLabel, KINDS, templates,
   };
 })();

@@ -8,7 +8,7 @@
   const words=s=>s.split(' ');
   const required={
     card_collect:'collection',board_create:'name',board_open:'name',board_fipi13:'count',board_text:'text',
-    board_formula:'formula',board_graph:'a b c',board_edit:'text',board_align:'edge',
+    board_formula:'formula',board_graph:'a b c',board_edit:'text',board_align:'edge',board_resize:'scale',board_table:'matrix',
     board_select:'ids',board_replace:'id',board_examples:'examples answers',
     student_create:'name',student_edit:'student',student_remove:'student',student_restore:'student',
     student_history:'student',lesson_create:'student day time',lesson_move:'lesson',lesson_cancel:'lesson',
@@ -57,7 +57,9 @@
     board:string(120),query:string(500),name:string(80),id:string(160),ids:{...array(string(160),50,0),uniqueItems:true},
     position:oneOf('right auto'),edge:oneOf('left right top bottom center'),width:integer(1,1000),height:integer(1,1000),
     sheet:integer(1,100),a:number(-10000,10000),b:number(-10000,10000),c:number(-10000,10000),
-    dx:number(-5000,5000),dy:number(-5000,5000),formula:string(1000),examples:array(string(350),12),answers:array(string(100),12),
+    dx:number(-5000,5000),dy:number(-5000,5000),scale:number(.25,4),
+    matrix:array(array(string(500,{minLength:0}),20),50),
+    formula:string(1000),examples:array(string(350),12),answers:array(string(100),12),
     left:integer(-30,30),right:integer(-30,30),sign:oneOf('< > <= >= ≤ ≥'),smaller:bool,choice:bool,
     grade:string(2,{pattern:'^([1-9]|10|11)$'}),note:string(1000,{minLength:0}),title:string(160),topic:string(140),rating:string(1,{pattern:'^[1-5]$'}),
     student:string(80),group:string(80),work:string(160),lesson:string(160),template:string(80),slot:string(80),members:string(3000),

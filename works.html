@@ -7,6 +7,15 @@
 <script src="mathh-demo-session.js"></script>
 <style>
 html[data-mathh-demo] :is(#wkLink,#wkLinkTop,#wkCopy,#wkCopyTop,#rsLinkBox,#rsMoreLinks){display:none!important;}
+
+.wk-assignment{box-sizing:border-box;width:min(480px,calc(100vw - 32px));max-height:calc(100dvh - 32px);
+  padding:22px;border:1px solid var(--line);border-radius:16px;background:var(--cab-window,var(--card));
+  color:var(--pencil);font-family:var(--font-ui);overflow:auto}
+.wk-assignment::backdrop{background:#0005}
+.wk-assignment h2{margin:0 0 16px}
+.wk-assignment-fields{display:grid;gap:6px}
+.wk-assignment .field{width:100%;margin-bottom:8px;box-sizing:border-box;color-scheme:inherit}
+.wk-assignment pre{font:inherit;white-space:pre-wrap;max-height:240px;overflow:auto;overflow-wrap:anywhere}
 </style>
 <script src="mathh-accent.js"></script>
 <script src="field-settings.js" data-icon-choices data-accent-choices defer></script>
@@ -493,7 +502,7 @@ html[data-theme="dark"] .work-board-picker{color-scheme:dark}
 <button class="corner-btn right" id="themeToggle" data-field-settings-trigger title="Светлая/тёмная тема" aria-label="Переключить тему">🌙</button>
 <div class="wrap">
   <h1 id="pageTitle">Работы</h1>
-  <div class="sub" id="pageSub">Домашние, самостоятельные и контрольные из заданий тренажёров — ученику ссылкой</div>
+  <div class="sub" id="pageSub">Домашние, самостоятельные и контрольные из заданий тренажёров</div>
   <div class="acct" id="acct" hidden></div>
 
   <section id="scrLoading"><div class="mh-skel mh-lines" role="status" aria-busy="true"><span class="mh-label">Загружаем работы…</span></div></section>
@@ -523,6 +532,7 @@ html[data-theme="dark"] .work-board-picker{color-scheme:dark}
   <template id="wkActionsTemplate">
     <div class="sheet-foot">
       <button class="btn" id="wkSave">Сохранить</button>
+      <button class="btn quiet" id="wkAssign">Назначить ученику</button>
       <button class="btn quiet" id="wkPrint" title="Печать или PDF: задания по вариантам, бланк ответов, ключ для учителя; книжная или альбомная">🖨 Печать / PDF</button>
       <span class="saved" id="wkSaved"></span>
     </div>
@@ -532,6 +542,20 @@ html[data-theme="dark"] .work-board-picker{color-scheme:dark}
       <a id="wkOpen" class="wk-student-link" href="#" target="_blank" rel="noopener">Открыть как ученик ↗</a>
     </div>
   </template>
+
+  <dialog id="wkAssignment" class="wk-assignment" aria-labelledby="wkAssignmentTitle">
+    <h2 id="wkAssignmentTitle">Назначить домашнюю</h2>
+    <div class="wk-assignment-fields">
+      <label for="wkAssignStudent">Ученик</label><select id="wkAssignStudent" class="field"></select>
+      <label for="wkAssignDue">Срок сдачи</label><input id="wkAssignDue" class="field" type="datetime-local" required>
+    </div>
+    <p id="wkAssignStatus" class="form-msg" role="status"></p>
+    <pre id="wkAssignPreview" hidden></pre>
+    <div class="sheet-foot">
+      <button class="btn" id="wkAssignApply" type="button">Предпросмотр</button>
+      <button class="btn quiet" id="wkAssignClose" type="button">Закрыть</button>
+    </div>
+  </dialog>
 
   <section id="scrEdit" hidden>
     <div class="ed-top">
@@ -767,10 +791,11 @@ html[data-theme="dark"] .work-board-picker{color-scheme:dark}
 <script src="oge-story-blocks.js"></script>
 <script src="video-links.js"></script>
 <script src="video-player.js"></script>
-<script src="lesson-homework.js?v=79"></script>
-<script src="works-cloud.js"></script>
+<script src="lesson-homework.js?v=stage2"></script>
+<script src="works-cloud.js?v=assignments"></script>
 <!-- группы учеников для «Для учеников» = «сортировки» кабинета (settings.studentCats) -->
 <script src="cabinet-cloud.js"></script>
+<script src="schedule-cloud.js?v=stage2"></script>
 <script src="mathh-demo-data.js"></script>
 <script src="teacher-settings.js"></script>
 <script>
@@ -1042,6 +1067,7 @@ function go(hash){ if (location.hash === hash) route(); else location.hash = has
 async function route(){
   renderAcct();
   if (!user){ lessonRoute++; homework = null; show('scrAuth'); return; }
+  if (user.app_metadata?.mathh_role === 'student' && !window.MathhDemo?.active){ location.replace('work.html?mine=1'); return; }
   const h = location.hash.replace(/^#\/?/, '');
   // ?build=1 — «Собрать вариант» поверх открытой работы (#/edit/<id>?build=1, #/new?build=1)
   const [path, qs] = h.split('?');
@@ -1074,6 +1100,12 @@ async function route(){
     return openBuild('cur');
   }
   if (what === 'new') return openEditor(null);
+  if (what === 'edit' && id && /(^|&)print=1(&|$)/.test(qs || '')){
+    await openEditor(id);
+    if(token !== lessonRoute || E.id !== id || $('scrEdit').hidden)return;
+    history.replaceState(null, '', editorHash());
+    return printWork();
+  }
   if (what === 'edit' && id) return openEditor(id);
   if (what === 'results' && id) return openResults(id);
   return openList();
@@ -1119,7 +1151,7 @@ async function openList(){
     el.className = 'wcard' + (w.closed ? ' closed' : '');
     el.dataset.id = w.id;
     const actionsId = 'work-actions-' + index;
-    el.innerHTML = '<div class="winfo"><div class="wk">' + esc(C.kindLabel(w.kind, w.settings)) + (w.closed ? '<span class="badge">приём закрыт</span>' : '') + ' · ' + esc(fmtDate(w.created_at)) + '</div>'
+    el.innerHTML = '<div class="winfo"><div class="wk">' + esc(w.settings?.personalAssignment ? 'Назначенная домашняя' : C.kindLabel(w.kind, w.settings)) + (w.closed ? '<span class="badge">приём закрыт</span>' : '') + ' · ' + esc(fmtDate(w.created_at)) + '</div>'
       + '<div class="wt">' + esc(w.title || 'Без названия') + '</div>'
       + (recipientNames.length ? '<div class="wm wrecipients">Кому: ' + esc(recipientNames.join(', ')) + '</div>' : '')
       + '<div class="wm">Заданий: ' + n + (nv ? ' · видео: ' + nv : '') + (vs.length > 1 ? ' · вариантов: ' + vs.length : '') + ' · ' + (w.settings && w.settings.feedback === 'end' ? 'результат в конце' : 'результат сразу')
@@ -1127,8 +1159,8 @@ async function openList(){
       + '<div class="wb"><button class="btn small" data-a="res">Результаты</button><button class="btn quiet small" data-a="edit">Изменить</button>'
       + '<button class="btn quiet small wmore" popovertarget="' + actionsId + '">Ещё<svg aria-hidden="true" width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="m4 6 4 4 4-4"/></svg></button>'
       + '<div class="wactions" popover id="' + actionsId + '" role="group" aria-label="Другие действия">'
-      + (v ? '<button data-a="copy">' + (vs.length > 1 ? 'Ссылки' : 'Ссылка') + '</button>' : '')
-      + (v && (v.blocks || []).some(isTask) ? '<button data-a="next" title="Копия работы: группы заданий — на следующие места банка, остальные задания те же">Следующая работа</button>' : '')
+      + (v && !w.settings?.personalAssignment ? '<button data-a="copy">' + (vs.length > 1 ? 'Ссылки' : 'Ссылка') + '</button>' : '')
+      + (v && !w.settings?.personalAssignment && (v.blocks || []).some(isTask) ? '<button data-a="next" title="Копия работы: группы заданий — на следующие места банка, остальные задания те же">Следующая работа</button>' : '')
       + '<button data-a="del">Удалить</button></div></div>';
     const more = el.querySelector('.wmore');
     const actions = el.querySelector('.wactions');
@@ -1218,10 +1250,109 @@ const workActionBars = ['Top', ''].map(suffix => {
   const get = name => $('wk' + name + suffix);
   const saveButton = get('Save'), link = get('Link');
   saveButton.addEventListener('click', save);
+  get('Assign').addEventListener('click', openAssignment);
   get('Print').addEventListener('click', printWork);
   get('Copy').addEventListener('click', () => copyText(link.value));
-  return { saveButton, status: get('Saved'), linkBox: get('LinkBox'), link, open: get('Open') };
+  return { saveButton, assign: get('Assign'), status: get('Saved'), linkBox: get('LinkBox'), link, open: get('Open') };
 });
+async function openAssignment(){
+  if (E.kind !== 'hw' || E.settings.personalAssignment){ toast('Выберите исходную домашнюю работу или черновик по уроку'); return; }
+  if (saving || homework?.busy) return;
+  if (!E.id && !homework){ toast('Сначала сохраните работу'); return; }
+  if (E.id && E.dirty){ toast('Сохраните изменения перед назначением'); return; }
+  const dialog = $('wkAssignment'), student = $('wkAssignStudent'), date = $('wkAssignDue');
+  if (dialog.open) return;
+  const owner = user.id, token = lessonRoute, editor = E.id, variant = curVar(), lesson = homework;
+  const status = $('wkAssignStatus'), preview = $('wkAssignPreview'), apply = $('wkAssignApply'), close = $('wkAssignClose');
+  const current = () => dialog.open && owner === user?.id && token === lessonRoute && editor === E.id && variant === curVar();
+  const guard = () => { if (!current()) throw new Error('Изменилась работа или аккаунт. Откройте назначение заново.'); };
+  let plan, inFlight = false, choices = [];
+  function clear(){
+    plan = null; preview.hidden = true; preview.textContent = ''; status.textContent = '';
+    apply.textContent = 'Предпросмотр';
+  }
+  clear(); date.value = ''; student.replaceChildren(new Option('Загрузка…',''));
+  for (const control of [student,date,close]) control.disabled = false;
+  apply.disabled = true;
+  close.onclick = () => dialog.close();
+  dialog.oncancel = e => { if (inFlight) e.preventDefault(); };
+  dialog.showModal();
+  student.onchange = date.oninput = clear;
+  const setBusy = value => {
+    inFlight = value;
+    for (const control of [apply,student,date,close]) control.disabled = value;
+  };
+  apply.onclick = async () => {
+    if (inFlight) return;
+    setBusy(true);
+    try {
+      guard();
+      if (plan){
+        let result;
+        try { result = await plan.apply(); }
+        catch (error){
+          if (!plan.started() || error.code !== 'network' && error.code !== 'other') throw error;
+          const state = await plan.reconcile();
+          if (!state.result) throw new Error(state.message);
+          result = state.result;
+        }
+        dialog.close(); toast(result.message, 7000); go('#/'); return;
+      }
+      const person = choices.find(x=>x.id===student.value);
+      if (!person) throw new Error('Выберите ученика с аккаунтом.');
+      const helpers = await import('./work-assignment.js');
+      const due = helpers.assignmentDeadline(date.value);
+      const data = await (editor ? savedSource() : draftSource());
+      guard();
+      plan = helpers.assignmentPlan({works:C,person,due,guard,...data,async check(){
+        const [account,fresh] = await Promise.all([C.currentUser(),CabinetCloud.getStudent(person.id)]);
+        guard();
+        if (account?.id !== owner || fresh?.updated_at !== person.updated_at || fresh.archived_at)
+          throw new Error('Изменилась карточка ученика. Откройте назначение заново.');
+        await data.check();
+      }});
+      preview.textContent = plan.summary; preview.hidden = false;
+      apply.textContent = 'Подтвердить назначение';
+    } catch (e){
+      clear(); status.textContent = e.message;
+    } finally { if (current()) setBusy(false); }
+  };
+  async function savedSource(){
+    const w=await C.getWork(editor), v=w?.work_variants?.find(x=>x.id===variant.id);
+    guard();
+    if (E.dirty) throw new Error('Сохраните изменения перед назначением.');
+    const {assignmentWorkSource}=await import('./work-assignment.js');
+    return {source:assignmentWorkSource(w,v),title:w.title,blocks:v.blocks,check(){
+      if (E.dirty) throw new Error('Изменилась работа. Подготовьте новый предпросмотр.');
+    }};
+  }
+  async function draftSource(){
+    await lesson.pending;
+    const saved=await HW.draft(lesson.key);
+    const e=saved?.editor;
+    const v=e?.variants?.find(x=>x.num===variant.num);
+    guard();
+    if (!saved?.creationId || saved.workId || saved.version!==lesson.version || !v || E.dirty ||
+      v.blocks.some(b=>needsLessonReplacement(b) || b._up || b._gen))
+      throw new Error('Сохраните заполненный черновик. Для заданий с незагруженными снимками сначала сохраните работу.');
+    const blocks=v.blocks.filter(b=>b.type!=='lesson-slot').map(cleanBlock);
+    const title=e.title.trim();
+    return {source:{type:'draft',id:saved.creationId,version:saved.version,title,settings:e.settings,blocks}, title, blocks,async check(){
+      const fresh=await HW.draft(lesson.key);
+      if (E.dirty || fresh?.version!==saved.version || fresh?.workId) throw new Error('Черновик изменился. Подготовьте новый предпросмотр.');
+    }};
+  }
+  try {
+    choices = (await CabinetCloud.listStudents()).filter(s => !s.archived_at && s.account_email && (!lesson?.env.studentId || s.id === lesson.env.studentId));
+    guard();
+    const labels = choices.map(s => choices.some(x=>x.id!==s.id && x.name===s.name) ? s.name+' · '+s.account_email : s.name);
+    student.replaceChildren(...(choices.length===1 ? [] : [new Option('Выберите ученика','')]),
+      ...choices.map((s,i)=>new Option(labels[i], s.id)));
+    apply.disabled = !choices.length;
+    if (!choices.length) status.textContent = 'В карточке ученика нужен привязанный аккаунт Mathh.';
+  } catch(e){ if (current()) status.textContent = e.message; }
+}
+
 function setSaveStatus(text){
   for (const bar of workActionBars) bar.status.textContent = text;
 }
@@ -1613,8 +1744,9 @@ function videoRow(b, i, list, isMaster){
 }
 function renderLink(){
   const v = curVar();
-  const url = v?.code ? C.linkFor(v.code) : '';
+  const url = v?.code && !E.settings.personalAssignment ? C.linkFor(v.code) : '';
   for (const bar of workActionBars){
+    bar.assign.hidden = E.kind !== 'hw' || !!E.settings.personalAssignment;
     bar.linkBox.hidden = !url;
     bar.link.value = url;
     if (url) bar.open.href = url;
@@ -2478,12 +2610,7 @@ function sameAnswer(a, info){
 }
 // блок работы из карточки: task — ответ в том же виде, что у снимка (проверка та же)
 function cardParts(card, tid, href){
-  const a = card.answer || {}, task = {};
-  ['kind', 'fields', 'n', 'correct'].forEach(k => { if (a[k] !== undefined) task[k] = JSON.parse(JSON.stringify(a[k])); });
-  const fipi = card.id.replace(/^fipi:/, '');
-  let tkey = null;
-  try { tkey = window.TaskKey ? TaskKey.fromTask(href || card.slug, { fipi }) : null; } catch (e) {}
-  return { type: 'card', card: card.id, slug: card.slug, tid, href, task, tkey };
+  return HW.cardParts(card, tid, href);
 }
 // место группы → блок-карточка: id, вариант-образец, режим, имя и группа остаются свои
 function applySeriesCard(b, card, at, tid, href){
@@ -4764,12 +4891,22 @@ async function restoreLessonNotes(id, workId){
 }
 async function openLesson(id, token){
   const owner = user.id;
-  const report = HW.lessons(owner).find(r => encodeURIComponent(HW.lessonId(r)) === id);
-  if (!report){ toast('Этот урок недоступен в данном браузере'); go('#/'); return; }
   const key = owner + ':' + id;
   const current = () => lessonRoute === token && user?.id === owner;
   show('scrLoading','form');
   try {
+    let report = HW.lessons(owner).find(r => encodeURIComponent(HW.lessonId(r)) === id);
+    if (!report){
+      const match = /^([^:]+):schedule-(.+)$/.exec(decodeURIComponent(id));
+      if (match){
+        const [,studentId,lessonId]=match;
+        const [student,slots]=await Promise.all([CabinetCloud.getStudent(studentId),ScheduleCloud.listForStudent(studentId)]);
+        if (student?.id===studentId && !student.archived_at)
+          report=HW.scheduledLesson(owner,student,slots.find(slot=>slot.id===lessonId));
+      }
+    }
+    if(!current())return;
+    if(!report){ toast('Этот урок недоступен в данном браузере'); go('#/'); return; }
     let stored = await HW.draft(key);
     if (!current()) return;
     if (stored?.workId){

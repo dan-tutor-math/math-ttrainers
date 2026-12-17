@@ -189,10 +189,12 @@
       const pending = await Promise.all(edits.map(async edit => {
         const table = edit.part ? 'lesson_students' : 'lessons';
         const from = reverse ? edit.after : edit.before, to = reverse ? edit.before : edit.after;
-        const keys = Object.keys(from);
+        const expected = reverse ? from : { ...from, ...edit.guards };
+        const keys = Object.keys(expected);
         const select = ['id', 'updated_at', ...keys].join(', ');
         const current = await run(db.from(table).select(select).eq('id', edit.id).maybeSingle());
-        if (!current || keys.some(key => JSON.stringify(current[key] ?? null) !== JSON.stringify(from[key] ?? null))) throw conflict();
+        if (!current || (!reverse && edit.expectedVersion != null && current.updated_at !== edit.expectedVersion) ||
+            keys.some(key => JSON.stringify(current[key] ?? null) !== JSON.stringify(expected[key] ?? null))) throw conflict();
         return { id: edit.id, from, to, table, version: current.updated_at };
       }));
       async function write(edit, fields, version){
@@ -387,7 +389,7 @@
     return serial(async () => {
       if (!list.length) return [];
       const c = need();
-      const rows = list.map(it => Object.assign(cleanLesson(it.f), { id: newId() }));
+      const rows = list.map(it => Object.assign(cleanLesson(it.f), { id: it.id || newId() }));
       const ls = await run(c.from('lessons').insert(rows).select(LESSON_COLS));
       const ppl = [];
       list.forEach((it, i) => (it.people || []).forEach((p, k) => ppl.push(cleanPerson(p, rows[i].id, k))));

@@ -8,9 +8,10 @@ const preference=value=>Math.max(0,choices.findIndex(([id])=>id===value));
 
 const personal=new Set([
   'new_board','worksheet','author_cards','exam_set','type_sheets','monomial_sheet',
-  'interactive_copy','board_fill_answers','board_from_pick','basket_add','deck_new','deck_slide','notes_new'
+  'interactive_copy','board_fill_answers','board_from_pick','basket_add','deck_new','deck_slide','deck_move','notes_new','notes_append'
 ]);
-const sensitive=new Set(['board_check_answers','work_new','student_new','lesson_new']);
+const sensitive=new Set(['board_check_answers','work_new','lesson_draft_new','student_new','lesson_new',
+  'lesson_move','lesson_cancel','lesson_repeat']);
 
 export function approvalLevel(session){
   const values=window.MathhThemeProfile?.aiApprovalPreferences?.(session?.user);

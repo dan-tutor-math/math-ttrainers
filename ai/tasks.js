@@ -486,7 +486,7 @@
     // прежнее требование точного количества остаётся в силе.
     const partialBank=source==='fipi' && !codes.length && Array.isArray(partial?.exclude);
     const previous=partialBank?partial.exclude:[];
-    const excluded=new Set(previous.map(card=>card.fipi));
+    const excluded=new Set([...previous.map(card=>card.fipi),...(partialBank?partial.excludeCodes||[]:[])]);
     const signature=card=>JSON.stringify([card.blocks,number===19?card.options.map(o=>o.text).sort():null]);
     const cards=[],seen=new Set(previous.map(signature)),used=new Set();
     async function add(row,code) {
@@ -564,8 +564,8 @@
       const cards=await similar(a.count||5,ctx.screen,ctx.cards);
       return {cards,preview:'Другие задания того же типа из банка. '+[...new Set(cards.map(c=>c.verification))].join(' ')};
     });
-  reg('task_replace','Заменить только одно задание последнего комплекта',/замен|поменяй|другой/i,{index:'номер с 1'},async({index},ctx)=>{
-    const cards=ctx.cards.slice(), i=int(index,cards.length)-1, old=cards[i];
+  async function replacePicked(index,items){
+    const cards=items.slice(), i=int(index,cards.length)-1, old=cards[i];
     if(old.roots) cards[i]=(await generate(1,{...old,exclude:cards}))[0];
     else if(old.generated){
       const row=(await catalogue()).find(r=>r.page===old.generated.page&&r.type===old.generated.type);
@@ -576,7 +576,10 @@
     else if(old.id.startsWith('oge13-')) cards[i]=(await fipi13(1,cards.map(c=>c.fipi),'',old.tags[0]))[0];
     else fail('Для этого материала нет проверяемой автоматической замены.');
     return {preview:'Изменено только задание №'+(i+1)+'. Остальные сохранены.',cards};
-  });
+  }
+  M.tasks.replacePicked=replacePicked;
+  reg('task_replace','Заменить только одно задание последнего комплекта',/замен|поменяй|другой/i,
+    {index:'номер с 1'},({index},ctx)=>replacePicked(index,ctx.cards));
   reg('task_homework','Создать задачи с четырьмя вариантами, сохранить в коллекцию и подготовить домашнюю работу',/домаш|домашк|коллекц|дз\b/i,
     {...genParams,title:'название',collection:'название коллекции'},async(a,ctx)=>{
       const row=(await catalogue()).find(r=>r.page===ctx.screen?.page&&r.type===ctx.screen?.type&&r.hasGen);

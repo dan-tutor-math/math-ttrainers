@@ -1,13 +1,14 @@
-import {execution} from './harness.js?v=80';
-import {rememberPick,renderPicks} from './selection.js?v=71';
+import {execution} from './harness.js?v=stage2';
+import {rememberPick,renderPicks} from './selection.js?v=stage2';
 import {historyLine,renderReceipt} from './home-progress.js?v=80';
-import {preflight,verifyOutcome} from './action-contracts.js?v=80';
+import {preflight,verifyOutcome} from './action-contracts.js?v=stage2';
 import {mountSkillEditor} from './skill-editor.js?v=68';
 import {locate} from './skills.js';
 import {startSkill} from './home-skill-run.js';
-import {startHarness} from './home-harness.js?v=80';
-import {platformAction,workspaceTools} from './home-actions.js?v=80';
-import {approvalLevel,canAutoApply,mountApproval} from './approvals.js';
+import {startHarness} from './home-harness.js?v=stage2';
+import {lessonPrepRequest,startLessonPrep} from './home-lesson-prep.js';
+import {platformAction,workspaceTools} from './home-actions.js?v=stage2';
+import {approvalLevel,canAutoApply,mountApproval} from './approvals.js?v=stage2';
 
 const node=(tag,text='',cls='')=>{
   const el=document.createElement(tag);
@@ -28,7 +29,7 @@ function boardReference(text){
   if(literal)return {name:normal(literal[1]),literal:true};
   const phrase=text.match(/(?:^|[^\p{L}])[Дд]оск[ауеи]\s+([^,!.?;«»"\n]+)/u)?.[1];
   if(!phrase)return null;
-  const [name]=phrase.split(/(?:^|\s+)(?:отправ|подбер|перенес|добав|размест|встав|постав|полож|вылож|подготов|дай|возьми|пожалуйста|из |по |и |чтобы |с |в |после )\S*/iu,1);
+  const [name]=phrase.split(/(?:^|\s+)(?:отправ|подбер|перенес|добав|размест|встав|постав|полож|вылож|подготов|дай|возьми|пожалуйста|из |для |по |и |чтобы |с |в |после )\S*/iu,1);
   return /^[\p{L}][\p{L}0-9 -]*$/u.test(name.trim())?{name:normal(name),literal:false}:null;
 }
 function nameForm(base,word){
@@ -236,7 +237,7 @@ export function mountWorkspace(form,signal,changed,{detached=false,boardWorkspac
       f.title='Редактор досок и презентаций Mathh';
       f.inert=true;
       f.setAttribute('aria-hidden','true');
-      f.src=new URL('../boards.html?agent_workspace=1&v=80',import.meta.url);
+      f.src=new URL('../boards.html?agent_workspace=1&v=stage2',import.meta.url);
       const closing=AbortSignal.any([signal,frameLife.signal,session.signal]);
       client=new Promise((resolve,reject)=>{
         const timer=setTimeout(()=>reject(Error('Редактор досок не загрузился. Повторите попытку.')),18000);
@@ -301,12 +302,12 @@ export function mountWorkspace(form,signal,changed,{detached=false,boardWorkspac
     if(state!==active)throw aborted();
     return select(matching(),life?.signal);
   }
-  function select(rows,stop){
+  function select(rows,stop,student=false){
     stop?.throwIfAborted();
     return new Promise((resolve,reject)=>{
       const select=node('select'),info=node('p','Загружаю список досок…');
       info.setAttribute('role','status');
-      select.setAttribute('aria-label','Доска или презентация');
+      select.setAttribute('aria-label',student?'Ученик':'Доска или презентация');
       select.disabled=true;
       const ordered=[];
       function update(rows,done){
@@ -315,8 +316,8 @@ export function mountWorkspace(form,signal,changed,{detached=false,boardWorkspac
         // Сохраняем выбор по id, а не по позиции в обновившемся списке.
         const id=select.value;
         ordered.splice(0,ordered.length,...rows);
-        select.replaceChildren(new Option('Выберите материал',''),...rows.map(r=>
-          new Option(r.name+' · '+(r.kind==='deck'?'Презентация · ':'')+r.label,r.id)));
+        select.replaceChildren(new Option(student?'Выберите ученика':'Выберите материал',''),...rows.map(r=>
+          new Option([r.name,r.kind==='deck'?'Презентация':'',r.label].filter(Boolean).join(' · '),r.id)));
         select.value=rows.some(r=>r.id===id)?id:'';
         accept.disabled=!select.value;
         select.disabled=!ordered.length;
@@ -342,7 +343,8 @@ export function mountWorkspace(form,signal,changed,{detached=false,boardWorkspac
       decision={finish,reject:cancelChoice};
       stop?.addEventListener('abort',cancelChoice,{once:true});
       dialog.oncancel=event=>{event.preventDefault();finish();};
-      const heading=node('h2','Куда направить агента?');
+      const heading=node('h2',student?'Уточните ученика':'Куда направить агента?');
+      dialog.setAttribute('aria-label',student?'Уточните ученика':'Выбор материала');
       const buttons=node('div','','home-agent-buttons');
       buttons.append(accept,dismiss);
       dialog.replaceChildren(heading,select,info,buttons);
@@ -557,7 +559,7 @@ export function mountWorkspace(form,signal,changed,{detached=false,boardWorkspac
       setTarget(r,state);
       return r;
     };
-    const env={session:executor,workspace,thread:current,choose,progress,edit:edits.get(call),
+    const env={session:executor,workspace,thread:current,choose,progress,request:text,edit:edits.get(call),
       async picked(){
         if(!picked.has(current.id) && current.pickedCount){
           const rows=await (await workspace()).picked(current.id);
@@ -601,8 +603,8 @@ export function mountWorkspace(form,signal,changed,{detached=false,boardWorkspac
         verifyOutcome(policy,prepared,false);
         state.pending=null;
         if(prepared.selection){
-          rememberPick(turn,prepared.selection,call.args.number,state.target);
-          state.bank=modeOf()==='agent' && call.args.source!=='generator'?turn.selection:null;
+          rememberPick(turn,prepared.selection,prepared.number??call.args.number,state.target);
+          state.bank=modeOf()==='agent' && call.args.kind==='task_pick' && call.args.source!=='generator'?turn.selection:null;
         }
         settle(prepared?.needsInput?'question':'done',prepared?.message);
         record(state,prepared,turn,output);
@@ -808,16 +810,53 @@ export function mountWorkspace(form,signal,changed,{detached=false,boardWorkspac
         throw Error('Диалог, аккаунт, режим или доска изменились. Начните заново.');
     };
     const question=turn.text||turn.question;
+    const lesson=!rules && lessonPrepRequest(question);
     const ref=boardReference(question);
     const editor=boardWorkspace && target?.kind==='board' && (!ref || ref.literal && boardTitleMatches(target.name,ref))?
       ()=>boardWorkspace(target):workspace;
-    const task=(rules?startSkill:startHarness)({session:scoped,sessionId,thread,turn,output,workspace:editor,target,rules,scopeCheck,
+    const task=(rules?startSkill:lesson?startLessonPrep:startHarness)({session:scoped,sessionId,thread,turn,output,workspace:editor,target,rules,scopeCheck,
+      async selectStudent(spec,stop){
+        scopeCheck();
+        await session.check();
+        const rows=await CabinetCloud.listStudents();
+        scopeCheck();
+        stop.throwIfAborted();
+        const expected=normal(spec.name).split(' ');
+        const candidates=rows.filter(row=>{
+          const name=normal(row.name);
+          if(row.archived_at)return false;
+          if(spec.literal)return name===normal(spec.name);
+          const words=name.split(' ');
+          return expected.length<=words.length && expected.every((word,i)=>nameForm(words[i],word));
+        });
+        if(!candidates.length)throw Error('Ученик «'+spec.name+'» не найден. Уточните имя в кабинете.');
+        if(candidates.length===1)return candidates[0];
+        if(state!==active || decision)throw Error('Откройте исходный диалог, чтобы выбрать ученика.');
+        return select(candidates.map(row=>({...row,label:[row.grade && row.grade+' класс',row.exam,
+          candidates.some(other=>other.id!==row.id && other.name===row.name && other.grade===row.grade && other.exam===row.exam)?
+            String(row.id).slice(-8):''].filter(Boolean).join(' · ')})),stop,true);
+      },
+      async selectBoard(stop){
+        scopeCheck();
+        const chosen=await resolve('board',null,true,state,{signal:stop},output);
+        scopeCheck();
+        target={...chosen};
+        setTarget(target,state);
+        return {target,editor:await workspace()};
+      },
       async bindTarget(w,signal){
         scopeCheck();
         if(/(?:другую|новую|иную|вторую|другой)\s+доск/iu.test(question) ||
           target && target.kind!=='board')
           throw Error('Название отличается от выбранной доски. Выберите нужную доску заново.');
-        if(!ref)return target;
+        if(!ref){
+          if(!lesson || target)return target;
+          const chosen=await resolve('board',null,false,state,{signal},output);
+          scopeCheck();
+          target={...chosen};
+          setTarget(target,state);
+          return target;
+        }
         const matching=title=>boardTitleMatches(title,ref);
         const conflict=Boolean(target && !matching(target.name));
         if(target && ref.literal && !conflict)return target;

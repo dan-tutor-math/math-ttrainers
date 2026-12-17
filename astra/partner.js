@@ -1,5 +1,5 @@
 // Qwen и MCP используют один клиент карточек. Внешний доступ включается отдельно.
-import {attach,lessonKey,liveLesson} from './board.js';
+import {attach,lessonKey,liveLesson} from './board.js?v=stage2';
 
 function summary(client,{sheet}){
   const pages=new Map();
@@ -23,7 +23,9 @@ export function setup(session,admit){
   let openPanel, loading, bound;
   const tools=new Map(), prefs=new Map();
   const allowed=new Set(['board_state','board_examples','board_place','board_text','board_formula',
-    'board_graph','board_image','board_fipi13','board_fill_answers','board_check_answers']);
+    'board_graph','board_image','board_fipi13','board_fill_answers','board_check_answers',
+    'board_select','board_edit','board_move','board_align','board_group','board_ungroup','board_replace',
+    'board_resize','board_table']);
   const teacher=()=>{
     try{session.guard();}catch{return false;}
     return !guestBoardSession && !window.__boardViewer;
@@ -71,7 +73,7 @@ export function setup(session,admit){
             css.onload=resolve;
             css.onerror=()=>reject(Error('Не загрузились стили карточек.'));
           }),
-          (async()=>{for(const name of ['cards','board','tasks'])await load(name);})()
+          (async()=>{for(const name of ['cards','board','tasks','board-actions'])await load(name);})()
         ]);
         if(!client.board || !client.tasks)throw Error('Не удалось подключить карточки Mathh.');
         return client;
@@ -118,7 +120,7 @@ export function setup(session,admit){
     session.signal.addEventListener('abort',()=>{
       if(window.MathhExternalHost===host)delete window.MathhExternalHost;
     },{once:true});
-    for(const name of ['board-actions','actions','external']){
+    for(const name of ['actions','external']){
       if(!available())throw Error('Условия подключения изменились.');
       await load(name);
     }

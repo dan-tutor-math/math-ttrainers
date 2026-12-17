@@ -11,15 +11,44 @@ const read=(scope,fields='',optional='')=>rule('read',scope,fields,optional,'sco
 const write=(scope,fields,optional,verify,timeout)=>rule('write',scope,fields,optional,verify,timeout);
 const board=(fields,optional,verify='editor')=>write('board',fields,[optional,'target'].filter(Boolean).join(' '),verify,200000);
 export const contracts=Object.freeze({
-  open_section:read('navigation','section'),board_find:read('board','','target'),deck_list:read('deck'),
+  open_section:read('navigation','section'),section_list:read('navigation'),
+  board_find:read('board','','target'),board_read:read('board','','target'),
+  deck_list:read('deck'),deck_read:read('deck','target','page'),
   task_find:read('catalog','query','count'),task_pick:rule('draft','catalog','number count','source','source-count-key',60000),
+  task_check:read('catalog','code value'),task_exact:read('catalog','code'),
+  task_similar:rule('draft','catalog','code count','source','source-count-key',60000),
+  math_equivalent:read('catalog','text value'),
+  math_linear_step:read('catalog','text value'),
   board_from_pick:board('','title','editor-cards'),basket_add:write('basket','','text','basket-ids'),
+  board_object:read('board','object','target'),board_space:read('board','','target page width height'),
+  board_select:board('ids','','editor'),board_move:board('','dx dy','editor'),board_resize:board('scale','','editor'),
+  board_edit:board('text','','editor'),board_align:board('edge','','editor'),
+  board_group:board('','','editor'),board_ungroup:board('','','editor'),board_replace:board('object','','editor'),
+  board_text:board('text','','editor'),board_graph:board('a b c','','editor'),board_formula:board('formula','','editor'),
+  board_table:board('matrix','','editor'),
+  board_undo:board('','','editor'),
   deck_new:write('deck','title','text','deck-id',60000),deck_slide:write('deck','','target title text','slide-count',60000),
-  work_list:read('work'),work_new:write('work','','title student items','recipient-link',200000),
-  notes_list:read('notes'),notes_new:write('notes','title text','','note-pages'),
+  deck_move:write('deck','target page position','','slide-order',60000),
+  deck_from_notes:write('deck','target title','','deck-id',120000),
+  deck_to_board:write('deck','target title','','board-id',120000),
+  work_list:read('work'),work_read:read('work','target'),work_new:write('work','','title student items','recipient-link',200000),
+  work_results:read('work','target'),work_print:read('work','target'),
+  work_mark_issued:write('work','target student','','work-journal',60000),
+  work_assign:write('work','target student day time','page','recipient-link',60000),
+  work_replace:write('work','target position code','page','recipient-link',120000),
+  notes_list:read('notes'),notes_read:read('notes','target','page'),notes_new:write('notes','title text','','note-pages'),
+  notes_append:write('notes','target text','','note-pages'),
   student_find:read('students','','student'),student_new:write('students','student','grade','student-id'),
-  lesson_list:read('schedule','','day'),lesson_new:write('schedule','student day time','minutes','student-slot'),
+  student_read:read('students','student'),group_list:read('students','','target'),
+  lesson_list:read('schedule','','day end'),lesson_new:write('schedule','student day time','minutes','student-slot'),
+  lesson_free:read('schedule','day time until','minutes'),
+  lesson_next:read('schedule','','student day'),lesson_templates:read('schedule'),
+  lesson_move:write('schedule','student day time end until','whole','student-slot',60000),
+  lesson_cancel:write('schedule','student day time','','student-slot',60000),
+  lesson_repeat:write('schedule','student day time repetitions','minutes','student-slot',60000),
   report_list:read('reports','student'),
+  student_progress:read('reports','student day end'),student_report_draft:read('reports','student day end'),
+  lesson_evidence:read('reports','student'),lesson_draft_new:write('work','','','lesson-draft'),
   new_board:board('name','','board-id'),worksheet:board('','blocks change board'),
   author_cards:board('items','format integerAnswers','reviewed-cards'),exam_set:board('exams',''),
   type_sheets:board('numbers','size'),monomial_sheet:board('title counts',''),interactive_copy:board('',''),
@@ -65,5 +94,5 @@ export function verifyOutcome(policy,result,applied){
   assert(typeof result?.message==='string' && result.message.trim(),'Результат действия не подтверждён.');
   if(applied)assert(policy.effect==='write','Неожиданная попытка записи.');
   if(applied && ['board-id','editor-cards'].includes(policy.verify))assert(result.target?.id,'Не подтверждён адрес доски.');
-  if(applied && ['recipient-link','student-id','note-pages'].includes(policy.verify))assert(result.href,'Не подтверждена ссылка на результат.');
+  if(applied && ['recipient-link','student-id','note-pages','lesson-draft'].includes(policy.verify))assert(result.href,'Не подтверждена ссылка на результат.');
 }

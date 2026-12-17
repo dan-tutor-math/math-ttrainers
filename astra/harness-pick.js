@@ -1,7 +1,8 @@
-import {choice,fail} from './harness.js?v=80';
+import {choice,fail} from './harness.js?v=stage2';
 
 // Отдельный сценарий сохраняет поручение от подбора до проверенной записи.
 export function bankRequest(text,plan=false){
+  if(/\b[A-F0-9]{6}\b/iu.test(text) && /того\s+же\s+типа|аналог|друг[а-яё]*\s+оригинал/iu.test(text))return false;
   return /фипп?и/iu.test(text) && (plan || /дос(?:к|о)/iu.test(text)) &&
     (/возьм|подбер|подбир|перенес|добав|размест|встав|собер|нужн|постав|полож|вылож|отбер|найд|заполн|сдела|выбер|подготов|дай/iu.test(text) ||
       /(?:^|[^\p{L}])отправь(?:те)?(?!\p{L})/iu.test(text) && /на\s+(?:(?:выбранную|эту|текущую)\s+)?доску/iu.test(text)) &&

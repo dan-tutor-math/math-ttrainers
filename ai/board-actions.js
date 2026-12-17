@@ -251,7 +251,7 @@
     const copies=await Promise.all(B.objects.map(o=>D.fetchCard(o.variantBlock)));
     const cards=copies.filter(c=>c&&c.kind!=='note'),card=copies[position],index=cards.indexOf(card)+1;
     if(!index || !taskType(card)) fail('Для этого объекта нет подтверждённого типа задания.');
-    const proposed=await M.tools.get('task_replace').prepare({index},{...ctx,cards});
+    const proposed=await M.tasks.replacePicked(index,cards);
     const next=await C.sourceCheck(proposed.cards[index-1]);
     if(taskType(next)!==taskType(card)||cards.some(c=>(next.fipi && next.fipi===c.fipi)||same(next.blocks,c.blocks)))
       fail('Нет свободного задания этого же типа. Изменений нет.');

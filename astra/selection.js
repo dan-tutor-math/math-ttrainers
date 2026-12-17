@@ -1,5 +1,5 @@
 import {node,tasks} from './home-progress.js?v=69';
-import {loadScript} from './home-actions.js?v=71';
+import {loadScript} from './home-actions.js?v=stage2';
 import {typeset} from './math.js';
 
 const links=new WeakMap(),live=new WeakMap(),stories=new WeakMap();
@@ -214,7 +214,7 @@ export function mountPicks(log,input,signal){
     const cards=version.ids.map(id=>selection.cards[id]);
     const cover=node('div','','pick-cover'),drawing=node('div','','pick-art');
     const source=cards.every(c=>c.code)?'ФИПИ':'Генератор';
-    cover.append(drawing,node('div','ОГЭ №'+selection.number+' · '+source+' · '+tasks(cards.length),'pick-source'),
+    cover.append(drawing,node('div',(selection.number?'ОГЭ №'+selection.number:'Подборка')+' · '+source+' · '+tasks(cards.length),'pick-source'),
       node('strong',version.title,'pick-title'));
     draw(drawing,version.title,selection.number,cards[0]);
     const bar=node('div','','pick-bar'),target=node('span',selection.board?'Доска «'+selection.board+'»':'Подборка');

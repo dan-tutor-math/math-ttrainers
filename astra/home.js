@@ -1,10 +1,11 @@
 // Экран главной использует то же проверенное подключение, что и агент доски.
-import {mountPicks} from './selection.js?v=71';
-import {bankRequest} from './harness-pick.js?v=80';
+import {mountPicks} from './selection.js?v=stage2';
+import {bankRequest} from './harness-pick.js?v=stage2';
+import {lessonPrepRequest} from './home-lesson-prep.js';
 import {messageQueue} from './queue.js';
 import {mathText,typeset} from './math.js';
 import {ask,numberedEdit} from './agent.js?v=80';
-import {mountWorkspace} from './home-workspace.js?v=80';
+import {mountWorkspace} from './home-workspace.js?v=stage2';
 
 import {nemoModel,nemoPicker,picture} from './nemotron.js?v=80';
 import {gigaModel} from './gigachat.js?v=67';
@@ -1127,13 +1128,14 @@ export function mountHome(owner,connect,cancelConnect,allowed,{detached=false,sm
         endAnswer(job,false);
         return;
       }
-      if(turn.agent && !file && (rules.length || bankRequest(text,turn.mode==='plan'))){
+      if(turn.agent && !file && (rules.length || lessonPrepRequest(text) || bankRequest(text,turn.mode==='plan'))){
         endAnswer(job,false);
         await workspace.harness(item,turn,answer.nextElementSibling,rules.length?rules:null);
         return;
       }
       // История локальной модели остаётся на устройстве при выборе облачной.
-      const history = item.turns.slice(0,-1).filter(t=>t.id===turn.id || !isCloud(t.id)&&!isCloud(turn.id)).map(t => ({
+      const history = item.turns.slice(0,-1).filter(t=>!lessonPrepRequest(t.question||'') &&
+        (t.id===turn.id || !isCloud(t.id)&&!isCloud(turn.id))).map(t => ({
         text:t.id===nemoModel && t.file?t.question.slice(t.question.indexOf('\n')+1):t.question,answer:t.answer,applied:!!t.outcome?.href,cancelled:t.stopped,error:t.error,
         agent:t.agent,question:t.clarified,call:t.action,batch:t.batch
       }));

@@ -1,6 +1,6 @@
 import {typeset} from './math.js';
-import {normalize,compose,title} from './equations.js';
-import {resolveBoard,screenBoardId,openTarget,lessonKey,plan} from './board.js';
+import {normalize,compose,title} from './equations.js?v=stage2';
+import {resolveBoard,screenBoardId,openTarget,lessonKey,plan} from './board.js?v=stage2';
 
 const ensure=(ok,message)=>{if(!ok)throw Error(message);};
 function revision(previous,args,text){

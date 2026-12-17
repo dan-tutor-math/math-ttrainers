@@ -1,7 +1,7 @@
 // Исполняем операции в штатном редакторе досок с его проверками доступа.
-import {attach,fingerprint,inspect as inspectSaved,lessonKey,liveLesson,openTarget,plan,privateBoard,screenBoardId} from './board.js?v=85';
+import {attach,fingerprint,inspect as inspectSaved,lessonKey,liveLesson,openTarget,plan,privateBoard,screenBoardId} from './board.js?v=stage2';
 import {activeSheet,currentSheet,placementLimits} from './placement.js?v=85';
-import {setup} from './partner.js';
+import {setup} from './partner.js?v=stage2';
 import {worksheet,preview} from './worksheet.js';
 
 const require = (ok,message) => {if(!ok)throw Error(message);};
@@ -53,6 +53,17 @@ window.MathhHomeBoard = Object.freeze({
       };});
     };
     const schedule=()=>window.BoardLessonSchedule?.refreshForPicker();
+    async function waitForMaterial(id,check){
+      const until=performance.now()+12000;
+      const from=screenBoardId();
+      while((screenBoardId()===from || screenBoardId()===id) &&
+        (screenBoardId()!==id || !viewReady) && performance.now()<until){
+        check();
+        await new Promise(resolve=>setTimeout(resolve,40));
+      }
+      check();
+      require(screenBoardId()===id && viewReady,'Редактор не открыл выбранный материал.');
+    }
     const open = async r => {
       guard();
       require(!pinned || r.id===pinned,'Доска сменилась. Выберите её заново.');
@@ -67,6 +78,7 @@ window.MathhHomeBoard = Object.freeze({
         await privateBoard(session,b);
         guard();
         if(screenBoardId()!==r.id)await openBoard(r.id);
+        await waitForMaterial(r.id,guard);
         require(viewReady && deckMayEdit(),'Презентация недоступна для редактирования.');
       }
       guard();
@@ -131,6 +143,7 @@ window.MathhHomeBoard = Object.freeze({
       guard();
       require(b===getCurrentBoard() && same(b,r),'Сменилась доска.');
       watch.verified=true;
+      watch.revision=b.rev;
       if(!r.cloud)return;
       // Синхронизация может закончиться позднее локальной записи. Читаем по ID
       // только добавленные объекты. Даже при неопределённом исходе запись не повторяем.
@@ -158,6 +171,18 @@ window.MathhHomeBoard = Object.freeze({
           if(deadline.aborted || !error.message?.startsWith('Сервер пока не подтвердил'))break;
         }
       }
+    }
+    async function verifyStoredPick(p,r,watch){
+      // Читаем запись по ID и после обычного ответа редактора, и при потере ответа.
+      const stored=await idbGet(IDB_BOARD_PREFIX+r.id);
+      guard();
+      const byId=new Map((stored?.objects||[]).map(o=>[o.id,o]));
+      for(const [id,digest] of [...watch.previous,...p.signatures]){
+        const o=byId.get(id);
+        require(o && await fingerprint(o)===digest,'Сохранённые объекты не подтверждены.');
+      }
+      guard();
+      watch.saved=true;
     }
     async function prepareBoard(thread,r,call,text,progress,check,watch) {
       const task=operation(check);
@@ -215,18 +240,7 @@ window.MathhHomeBoard = Object.freeze({
           ...(watch && {href:href(r),started:()=>watch.started,reconcile:()=>exclusive(async()=>{
             await open(r);
             await verifyPick(p,r,watch);
-            if(!watch.saved){
-              // Ответ сохранения мог потеряться уже после записи в IndexedDB.
-              const stored=await idbGet(IDB_BOARD_PREFIX+r.id);
-              guard();
-              const byId=new Map((stored?.objects||[]).map(o=>[o.id,o]));
-              for(const [id,digest] of [...watch.previous,...p.signatures]){
-                const o=byId.get(id);
-                require(o && await fingerprint(o)===digest,'Сохранённые объекты не подтверждены.');
-              }
-              guard();
-              watch.saved=true;
-            }
+            await verifyStoredPick(p,r,watch);
             return {result:{message:'Добавлено на доску «'+r.name+'».',target:r,href:href(r)}};
           })}),
           ...(p.picker && {picker:change=>p.picker(next=>change(wrap(next)),resume)}),
@@ -234,7 +248,11 @@ window.MathhHomeBoard = Object.freeze({
           try{
             const message=await resume(async()=>{
               if(!watch)return p.apply();
-              try{return await p.apply();}
+              try{
+                const message=await p.apply();
+                await verifyStoredPick(p,r,watch);
+                return message;
+              }
               finally{if(watch.started)await verifyPick(p,r,watch);}
             });
             if(watch)require(watch.verified && watch.saved,'Сохранение карточек не подтверждено.');
@@ -263,11 +281,13 @@ window.MathhHomeBoard = Object.freeze({
     async function deckAction(r,args,rows,check) {
       const task=operation(check);
       if(args.kind==='deck_new'){
-        const title=args.title;
+        const {title,source}=args;
         require(!list().some(b=>b.kind==='deck' && normal(b.name)===normal(title)),
           'Презентация с таким названием уже есть.');
-        return {summary:'Создать презентацию «'+title+'».',async apply(){
+        const summary='Создать презентацию «'+title+'»'+(source?' из конспекта «'+source.name+'» · слайдов: '+source.pages.length:'.');
+        return {summary,async apply(){
           await task.check();
+          await source?.verify();
           await ensureDeckModule();
           task.guard();
           require(!list().some(b=>b.kind==='deck' && normal(b.name)===normal(title)),
@@ -278,21 +298,158 @@ window.MathhHomeBoard = Object.freeze({
           deckCreate();
           const created=liveBoards().find(b=>!previous.has(b.id) && boardIsDeck(b));
           require(created,'Проверьте список презентаций перед повтором.');
-          const until=performance.now()+12000;
-          while(screenBoardId()!==created.id || !viewReady){
-            task.guard();
-            require(performance.now()<until,'Презентация уже создана. Проверьте её в списке.');
-            await new Promise(resolve=>setTimeout(resolve,50));
-          }
+          await waitForMaterial(created.id,task.guard);
           const field=document.getElementById('bdName');
           field.value=title;
           field.dispatchEvent(new Event('input',{bubbles:true}));
+          const expected=[];
+          if(source){
+            // Слайды получают собственные ID. Масштабируем штатным
+            // преобразованием доски, исходные страницы остаются в конспекте.
+            const copy=(page,rect)=>{
+              const k=Math.min(rect.w/source.width,rect.h/source.height);
+              const dx=rect.x+(rect.w-source.width*k)/2,dy=rect.y+(rect.h-source.height*k)/2;
+              return page.objects.map(object=>{
+                const item=structuredClone(object);
+                item.id=uid();
+                scaleBoardObject(item,k);
+                item.points=item.points.map(point=>({...point,x:point.x+dx,y:point.y+dy}));
+                expected.push([item.id,item.content]);
+                return item;
+              });
+            };
+            const [first,...rest]=source.pages;
+            commitObjects(copy(first,deckSlideRect(deckCur())));
+            for(const page of rest){
+              task.guard();
+              deckAddSlide(rect=>copy(page,rect));
+            }
+          }
           require(await idbSaveDB(),'Проверьте сохранение презентации в редакторе.');
+          if(source){
+            const stored=await idbGet(IDB_BOARD_PREFIX+created.id);
+            task.guard();
+            const objects=stored?.objects||[];
+            require(objects.find(object=>object.type==='deck')?.slides.length===source.pages.length &&
+              expected.every(([id,text])=>objects.some(object=>object.id===id && object.content===text)),
+              'Не удалось сверить слайды презентации.');
+          }
           const target=ref(created);
-          return {message:'Создана презентация «'+title+'».',target,href:href(target)};
+          return {message:'Создана презентация «'+title+'»'+(source?' · сверено слайдов: '+source.pages.length:'.'),
+            target,href:href(target)};
         }};
       }
       await open(r);
+      if(args.kind==='deck_to_board'){
+        const title=args.title;
+        const getSlides=()=>deckSlides().map(slide=>({id:slide.id,rect:deckSlideRect(slide),
+          objects:deckSlotObjects(slide).filter(object=>!object.bgOf)}));
+        const slides=getSlides();
+        require(slides.some(slide=>slide.objects.length) && slides.every(slide=>slide.objects.every(object=>
+          ['text','box','table'].includes(object.type) && object.points?.length)),
+          'Для переноса подтвердите текстовую презентацию без картинок и интерактивных объектов.');
+        const snapshot=structuredClone(slides);
+        const version=JSON.stringify(slides);
+        const columns=SHEET_COLS-Math.floor(SHEET_COLS/2);
+        require(snapshot.length<=columns*(SHEET_ROWS-Math.floor(SHEET_ROWS/2)),'Слайды не помещаются на полотне.');
+        require(!list().some(row=>row.kind==='board' && normal(row.name)===normal(title)),
+          'Доска с таким названием уже есть. Укажите новое название.');
+        let started=false,created,expected=[];
+        const reconcile=async()=>{
+          guard();
+          if(!created)return {message:'Проверьте список личных досок.'};
+          const saved=await idbGet(IDB_BOARD_PREFIX+created.id);
+          guard();
+          const actual=new Map((saved?.objects||[]).map(object=>[object.id,object]));
+          if(!expected.length || actual.size!==expected.length)
+            return {message:'Проверьте созданную доску.',href:href(created)};
+          for(const [id,digest] of expected){
+            if(!actual.has(id) || await fingerprint(actual.get(id))!==digest)
+              return {message:'Проверьте содержимое созданной доски.',href:href(created)};
+          }
+          guard();
+          return {result:{message:'Доска «'+title+'» · сверено объектов: '+expected.length+
+            ' · слайдов: '+snapshot.length+'.',href:href(created),target:created,section:'boards'}};
+        };
+        return {summary:'Скопировать «'+r.name+'» на новую доску «'+title+'» · слайдов: '+snapshot.length,
+          started:()=>started,reconcile,async apply(){
+            await task.check();
+            await privateBoard(session,getCurrentBoard());
+            task.guard();
+            require(same(getCurrentBoard(),r) && JSON.stringify(getSlides())===version,
+              'Презентация изменилась. Запросите новый предпросмотр.');
+            require(!list().some(row=>row.kind==='board' && normal(row.name)===normal(title)),
+              'Доска с таким названием уже есть. Укажите новое название.');
+            const context={turns:[],next:0,remember(){}};
+            const creation=await plan(task,context,{name:'new_board',args:{name:title}},()=>{});
+            task.guard();
+            started=true;
+            backToList();
+            try { await creation.apply(); }
+            catch(error){created=context.board;throw error;}
+            created=ref(getCurrentBoard());
+            const w=sheetWpx(),h=sheetHpx();
+            const objects=snapshot.flatMap(({rect,objects},i)=>{
+              const x=(Math.floor(SHEET_COLS/2)+i%columns)*w,y=(Math.floor(SHEET_ROWS/2)+Math.floor(i/columns))*h;
+              const scale=Math.min(w/rect.w,h/rect.h)*.9;
+              const dx=x+(w-scale*rect.w)/2,dy=y+(h-scale*rect.h)/2;
+              const groups=new Map();
+              return objects.map(object=>{
+                const item=structuredClone(object);
+                item.id=uid();
+                if(item.groupId){
+                  if(!groups.has(item.groupId))groups.set(item.groupId,uid());
+                  item.groupId=groups.get(item.groupId);
+                }
+                scaleBoardObject(item,scale,rect.x,rect.y);
+                item.points=item.points.map(point=>({...point,x:point.x-rect.x+dx,y:point.y-rect.y+dy}));
+                return item;
+              });
+            });
+            task.guard();
+            require(same(getCurrentBoard(),created),'Открылась другая доска. Проверьте созданный материал.');
+            commitObjects(objects);
+            for(const object of objects)expected.push([object.id,await fingerprint(object)]);
+            require(await idbSaveDB(),'Проверьте сохранение созданной доски.');
+            const state=await reconcile();
+            require(state.result,state.message);
+            return state.result;
+          }};
+      }
+      if(args.kind==='deck_move'){
+        const slideIds=deckSlides().map(slide=>slide.id);
+        const from=args.page-1,to=args.position-1;
+        require(Number.isInteger(from) && Number.isInteger(to) && slideIds[from] && slideIds[to],
+          'Выберите номера слайдов от 1 до '+slideIds.length+'.');
+        require(from!==to,'Слайд уже стоит на этой позиции.');
+        const stamp=JSON.stringify(slideIds),expected=slideIds.slice();
+        expected.splice(to,0,expected.splice(from,1)[0]);
+        let started=false;
+        const reconcile=async()=>{
+          guard();
+          const stored=await idbGet(IDB_BOARD_PREFIX+r.id);
+          guard();
+          const slides=stored?.objects?.find(o=>o.type==='deck')?.slides;
+          if(!slides || JSON.stringify(slides.map(s=>s.id))!==JSON.stringify(expected))
+            return {message:'Проверьте порядок слайдов.',href:href(r)};
+          return {result:{message:'Сверен порядок слайдов «'+r.name+'». Слайд '+args.page+
+            ' перемещён на позицию '+args.position+'.',href:href(r),target:r}};
+        };
+        return {summary:'Презентация «'+r.name+'» · слайд '+args.page+' → позиция '+args.position,
+          started:()=>started,reconcile,async apply(){
+            await task.check();
+            await privateBoard(session,getCurrentBoard());
+            task.guard();
+            require(same(getCurrentBoard(),r) && deckMayEdit() && JSON.stringify(deckSlides().map(s=>s.id))===stamp,
+              'Порядок слайдов изменился. Запросите новый предпросмотр.');
+            started=true;
+            deckMoveSlide(from,to>from?to+1:to);
+            require(await idbSaveDB(),'Проверьте сохранение презентации в редакторе.');
+            const state=await reconcile();
+            require(state.result,state.message);
+            return state.result;
+          }};
+      }
       const body=args.text || rows.map(row=>row.prompt).join('\n\n');
       require(body,'Добавьте текст слайда или сначала подберите задания.');
       const title=args.title||'Задания';
@@ -327,7 +484,137 @@ window.MathhHomeBoard = Object.freeze({
         return {message:'Слайд добавлен в «'+r.name+'».',href:href(r),target:r};
       }};
     }
+    const excerpts=items=>items.slice(0,20).map(o=>{
+      const text=String(o.content || o.title || o.name || o.tkey || '').trim().slice(0,240);
+      return o.id+' · '+o.type+(text?' · '+text:'');
+    }).join('\n');
+    async function bankCard(code,check){
+      const task=operation(check);
+      await task.check();
+      const {tasks,cards}=await session.cards();
+      const matches=await tasks.search({fipi:code});
+      task.guard();
+      require(matches.length===1,'Не удалось однозначно найти код ФИПИ.');
+      const [row]=matches;
+      const card=await cards.sourceCheck(await tasks.exact(row,code));
+      task.guard();
+      return {row,card,tasks,cards,task};
+    }
     return {refresh,schedule,list,unchanged,
+      objectAction:(thread,r,input,check)=>exclusive(async()=>{
+        await open(r);
+        const task=operation(check);
+        await task.check();
+        const client=await session.cards(),context=contextOf(thread,r);
+        const {kind,target,object,page,...args}=input;
+        const current=()=>same(getCurrentBoard(),r) && getBoardAccess()==='full';
+        let currentCheck=task.guard;
+        const {board}=client;
+        task.guard();
+        require(current() && !r.cloud,'Для этой операции откройте личную локальную доску.');
+        if(kind==='board_object' || kind==='board_space'){
+          const value=kind==='board_object'?
+            await board.proposal('board_state',{id:object}):
+            await board.proposal('board_space',{width:args.width,height:args.height,sheet:page});
+          task.guard();
+          const item=value.data?.objects?.[0];
+          return {message:item?[item.id,item.type,item.fipi,item.text].filter(Boolean).join(' · '):value.preview,
+            href:href(r),section:'boards'};
+        }
+        if(kind==='board_undo'){
+          const original=context.lastObjectEdit;
+          require(original?.plan.undo,'Нет подтверждённой правки этого диалога, которую можно отменить.');
+          return {summary:'Отменить предыдущую правку на доске «'+r.name+'»\n'+original.plan.preview,async apply(){
+            return exclusive(async()=>{
+              await open(r);
+              await task.check();
+              require(current() && context.lastObjectEdit===original,'Доска или последняя правка сменилась.');
+              original.use(task.guard);
+              const message=await original.plan.undo();
+              task.guard();
+              delete context.lastObjectEdit;
+              return {message,target:r,href:href(r),section:'boards'};
+            });
+          }};
+        }
+        const plan=await board.proposal(kind,object?{...args,id:object}:args,{guardWrite:()=>currentCheck()});
+        task.guard();
+        let started=false;
+        return {summary:plan.preview,target:r,href:href(r),started:()=>started,async apply(){
+          return exclusive(async()=>{
+            await open(r);
+            await task.check();
+            require(current(),'Доска сменилась. Запросите новый предпросмотр.');
+            started=true;
+            const message=await plan.apply();
+            task.guard();
+            require(plan.result()?.boardId===r.id,'Редактор не подтвердил правку.');
+            if(plan.undo)context.lastObjectEdit={plan,use:next=>{currentCheck=next;}};
+            return {message,target:r,href:href(r),section:'boards'};
+          });
+        }};
+      }),
+      readMaterial:(r,page,check)=>exclusive(async()=>{
+        await open(r);
+        const task=operation(check);
+        await task.check();
+        const b=getCurrentBoard();
+        require(same(b,r) && getBoardAccess()==='full','Материал недоступен.');
+        if(r.kind==='deck'){
+          const slides=deckSlides(),number=page??1;
+          require(Number.isInteger(number) && number>=1 && number<=slides.length,
+            'Укажите номер слайда от 1 до '+slides.length+'.');
+          const items=deckSlotObjects(slides[number-1]).filter(o=>!o.bgOf);
+          return {message:r.name+' · слайд '+number+' из '+slides.length+'\n'+(excerpts(items)||'Слайд пуст.'),href:href(r)};
+        }
+        const selected=getSelectedObjects();
+        const active=await activeSheet(session.user,r)||currentSheet();
+        task.guard();
+        require(same(getCurrentBoard(),r) && getBoardAccess()==='full','Доска сменилась.');
+        const {col,row}=active;
+        const width=sheetWpx(),height=sheetHpx();
+        const x=(col+Math.floor(SHEET_COLS/2))*width,y=(Math.floor(SHEET_ROWS/2)-row)*height;
+        const items=selected.length?selected:b.objects.filter(o=>{
+          const box=objectBBoxRef(o);
+          return box.minX<x+width && box.maxX>=x && box.minY<y+height && box.maxY>=y;
+        });
+        const label=selected.length?'выделение':'лист ('+col+', '+row+')';
+        return {message:r.name+' · '+label+' · объектов: '+items.length+'\n'+(excerpts(items)||'Здесь пока пусто.'),href:href(r)};
+      }),
+      checkTask:(code,value,check)=>exclusive(async()=>{
+        const {row,card,cards}=await bankCard(code,check);
+        require(card?.kind && card.kind!=='manual','Для этого условия нужна проверка преподавателем.');
+        const valid=cards.check(card,value);
+        return {message:'ФИПИ '+code+' · '+(valid?'ответ совпал с ключом.':'ответ отличается от ключа.')+
+          (card.verification?' '+card.verification+'.':''),href:row.href,section:'trainers'};
+      }),
+      readTask:(code,check)=>exclusive(async()=>{
+        const {row,card}=await bankCard(code,check);
+        const condition=card.blocks.map(block=>block.value).join('\n');
+        const options=card.options.map((option,i)=>(i+1)+'. '+option.text).join('\n');
+        const key=card.kind==='manual'?'Нужна проверка преподавателем.':'Ключ · '+[].concat(card.answer).join(', ');
+        return {message:[card.source,condition,options,key,card.verification].filter(Boolean).join('\n'),
+          href:row.href,section:'trainers'};
+      }),
+      exactTask:(code,check)=>exclusive(async()=>{
+        const {card}=await bankCard(code,check);
+        require(card.kind!=='manual','Эта карточка требует ручной проверки.');
+        return card;
+      }),
+      similarTasks:(code,count,source,check)=>exclusive(async()=>{
+        const {row,card,tasks,cards,task}=await bankCard(code,check);
+        const rows=source==='generator'?await tasks.generated(row,count,[card],false,card.blocks[0]?.value):
+          await tasks.similar(count,row,[card]);
+        const verified=[];
+        for(const candidate of rows){
+          const item=await cards.sourceCheck(candidate);
+          task.guard();
+          require(item.kind!=='manual' && item.answer!=null && item.id!==card.id,'Не подтверждён ключ аналога.');
+          verified.push(item);
+        }
+        require(verified.length===count && new Set(verified.map(c=>c.id)).size===count,'Не удалось подтвердить весь набор.');
+        return verified;
+      }),
       selection:r=>exclusive(async()=>{
         await open(r);
         await session.check();
@@ -374,7 +661,7 @@ window.MathhHomeBoard = Object.freeze({
             'Сверьте ключ. При повторном решении задачи «'+row.prompt+'» получился ответ «'+row.reviewedAnswer+'».');
           const shot=await client.board.renderCard(card,task.guard);
           require(shot.task && shot.src?.startsWith('data:image/'),'Не удалось подготовить задание с полем ответа.');
-          shots.push({task:shot.task,src:shot.src,css:shot.css,hot:shot.task.hot||shot.hot});
+          shots.push({task:shot.task,src:shot.src,css:shot.css,hot:shot.task.hot||shot.hot,tkey:shot.tkey});
         }
         return shots;
       },

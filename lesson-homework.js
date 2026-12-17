@@ -16,6 +16,16 @@
     return [...new Map(rows.filter(r => r.owner === owner && r.endedAt).map(r => [lessonId(r), r])).values()]
       .sort((a, b) => b.startedAt - a.startedAt);
   }
+  // Отчёт бывает в другом браузере. Для проведённого занятия с ID
+  // открываем тот же локальный черновик по карточке и участию в расписании.
+  function scheduledLesson(owner,person,slot){
+    if(!slot || slot.is_event || slot.my?.student_id!==person.id || slot.my.status!=='done')return null;
+    const start=new Date(slot.day+'T00:00:00'),startedAt=start.setMinutes(slot.start_min??0);
+    const endedAt=slot.start_min==null?start.setHours(23,59,59,999):startedAt+slot.dur_min*60000;
+    if(!(startedAt>0) || endedAt>Date.now())return null;
+    return {owner,studentId:String(person.id),studentName:person.name,reportId:'schedule-'+slot.id,
+      lessonId:slot.id,startedAt,endedAt,dateOnly:slot.start_min==null,status:slot.my.status};
+  }
 
   let dbPromise;
   function db(){
@@ -35,18 +45,31 @@
       r.onerror = () => reject(r.error);
     });
   }
-  async function writeDraft(key, version, value){
+  async function writeDraft(key, version, value, guard){
     const database = await db();
+    guard?.();
     return new Promise((resolve, reject) => {
       const tx = database.transaction('drafts', 'readwrite'), store = tx.objectStore('drafts');
+      let blocked;
       const get = store.get(key);
       get.onsuccess = () => {
+        try { guard?.(); } catch (error) { blocked = error; tx.abort(); return; }
         if ((get.result?.version || 0) !== version) { tx.abort(); return; }
         store.put({ version:version + 1, ...value }, key);
       };
       tx.oncomplete = () => resolve(version + 1);
-      tx.onabort = tx.onerror = () => reject(tx.error || new Error('Черновик изменён в другой вкладке. Откройте его снова.'));
+      tx.onabort = tx.onerror = () => reject(blocked || tx.error || new Error('Черновик изменён в другой вкладке. Откройте его снова.'));
     });
+  }
+
+  // Один формат блока используют штатный редактор и предварительный набор Harness.
+  function cardParts(card, tid, href){
+    const a = card.answer || {}, task = {};
+    for (const k of ['kind','fields','n','correct']) if (a[k] !== undefined) task[k] = structuredClone(a[k]);
+    const fipi = card.id.replace(/^fipi:/, '');
+    let tkey = null;
+    try { tkey = window.TaskKey ? TaskKey.fromTask(href || card.slug, { fipi }) : null; } catch {}
+    return { type:'card', card:card.id, slug:card.slug, tid, href, task, tkey };
   }
 
   async function history(report){
@@ -276,5 +299,5 @@
     if (failure) throw failure;
     return null;
   }
-  window.LessonHomework = { lessonId, lessons, draft, writeDraft, history, groups, pick, pickReplacement, signature };
+  window.LessonHomework = { lessonId, lessons, scheduledLesson, draft, writeDraft, history, groups, pick, pickReplacement, signature, cardParts };
 })();

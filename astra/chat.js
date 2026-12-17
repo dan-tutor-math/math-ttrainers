@@ -1,4 +1,4 @@
-import {mountPicks} from './selection.js?v=71';
+import {mountPicks} from './selection.js?v=stage2';
 import {messageQueue} from './queue.js';
 import {typeset} from './math.js';
 import {mountAppearance} from './appearance.js?v=80';
@@ -7,11 +7,12 @@ import {caption,pageInfo} from './page.js';
 import {assistantName,addConnectionMenu} from './menu.js?v=75';
 import {worksheet,preview} from './worksheet.js';
 import {ask,numberedEdit} from './agent.js?v=80';
-import {approvalLevel,canAutoApply,mountApproval} from './approvals.js';
-import {mountWorkspace} from './home-workspace.js?v=80';
+import {approvalLevel,canAutoApply,mountApproval} from './approvals.js?v=stage2';
+import {mountWorkspace} from './home-workspace.js?v=stage2';
 import {choose as nemotronVariant} from './nemotron.js?v=80';
-import {bankRequest} from './harness-pick.js?v=80';
-import {plan,inspect,attach,liveLesson,lessonKey,screenBoardId,privateBoard} from './board.js';
+import {bankRequest} from './harness-pick.js?v=stage2';
+import {lessonPrepRequest} from './home-lesson-prep.js';
+import {plan,inspect,attach,liveLesson,lessonKey,screenBoardId,privateBoard} from './board.js?v=stage2';
 
 const node=(tag,cls='',text='')=>{
   const el=document.createElement(tag);el.className=cls;el.textContent=text;return el;
@@ -176,7 +177,7 @@ export function mount(session) {
           queue.resume();
         }
       },{onMode:value=>{modeField.value=value;},async boardWorkspace(target){
-        await import('./home-board.js?v=80');
+        await import('./home-board.js?v=stage2');
         if(!boardEditor || boardEditor.id!==target.id){
           const api=await window.MathhHomeBoard.connect(session,session.signal,target.id);
           boardEditor={id:target.id,api};
@@ -560,7 +561,9 @@ export function mount(session) {
       started:new Date().toISOString(),requests:0,corrections:0,firstText:null,action:null};
     const box=message(turn),reply=box.querySelector('.mai-body');
     const write=s=>{turn.firstText??=elapsed();turn.answer=s;typeset(reply,s);end();};
-    const history=context.turns.slice(context.historyStart||0);
+    // Поручение по личному журналу исполняется в браузере. Его текст
+    // с именем ученика не должен попасть в следующий запрос модели.
+    const history=context.turns.slice(context.historyStart||0).filter(prior=>!lessonPrepRequest(prior.text||''));
     const currentLesson=lesson,from=screen;
     let expectedScreen=from;
     const check=()=>{
@@ -602,7 +605,7 @@ export function mount(session) {
           const board=getCurrentBoard();
           platform.setInitialTarget({id:board.id,name:board.name,cloud:board.cloudBoardId||null,kind:'board'});
         }
-        if(!choice && bankRequest(text,mode==='plan' || !!context.board)){
+        if(!choice && (lessonPrepRequest(text) || bankRequest(text,mode==='plan' || !!context.board))){
           dismiss();
           const output=bindOutput();
           const work=platform.harness(platformThread,turn,output,null,check);

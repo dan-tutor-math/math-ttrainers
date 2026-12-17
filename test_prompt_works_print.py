@@ -147,6 +147,11 @@ def run():
         tp.click("#wkPrint")
         tp.wait_for_selector("#wpDlg")
         check("P2 окно: «Задания», «Бланк ответов», «Ключ для учителя»", all(x in tp.inner_text("#wpDlg") for x in ["Задания", "Бланк ответов", "Ключ для учителя", "Скачать PDF", "Книжная", "Альбомная"]))
+        tp.click("#wpCancel")
+        tp.evaluate("id=>{ location.hash='#/edit/'+id+'?print=1'; }",W1)
+        tp.wait_for_selector("#wpDlg")
+        check("P2a ссылка открывает то же окно, печать ждёт нажатия",
+              tp.evaluate("id=>window.__printed===0 && location.hash==='#/edit/'+id",W1))
         tp.uncheck("#wpTasks"); tp.click("#wpGo")
         check("P3 ничего не отмечено — просьба отметить, печати нет", "Отметьте" in tp.inner_text("#wpNote") and tp.evaluate("() => window.__printed") == 0)
         tp.check("#wpTasks"); tp.check("#wpBlank"); tp.check("#wpKey"); tp.click("#wpGo")

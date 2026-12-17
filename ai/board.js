@@ -209,13 +209,15 @@
     return renderCard(c,()=>{guard?.();access(true);});
   }
   // Рисование общее, право размещения проверяет команда, открывшая черновик.
-  async function renderCard(c,guard) {
+  async function renderCard(c,guard,deferSnapshot) {
     guard();
     if(c.fipi){
       c=await C.sourceCheck(c,{bankOrder:true});
       const o=await bankObject(c,guard);
       guard();
-      await C.snapshot(o.variantBlock,c);remember(o.variantBlock,c);
+      if(deferSnapshot)deferSnapshot(o.variantBlock,c);
+      else await C.snapshot(o.variantBlock,c);
+      remember(o.variantBlock,c);
       return o;
     }
     const shot=await authorShot(c);
@@ -224,7 +226,9 @@
       card:shot.card,css:shot.css,variantBlock:id,addedAt:Date.now()};
     if(c.kind!=='note')o.task=shot.task;
     guard();
-    await C.snapshot(id,c); remember(id,c);
+    if(deferSnapshot)deferSnapshot(id,c);
+    else await C.snapshot(id,c);
+    remember(id,c);
     return o;
   }
   async function authorShot(c,width) {
@@ -503,7 +507,7 @@
     ids.forEach(id=>taskDrafts.delete(id));finish();
     return 'Добавление на доску отменено. Убрано объектов — '+ids.length+'.';
   }
-  const fingerprint=items=>JSON.stringify(items.map(o=>[o.id,o.type,o.variantBlock,o.content,o.points,o.w,o.h,o.rot,o.groupId,o.locked,o.color,o.fontSize,o.boxW,o.opacity,o.css?.quarterTurns]));
+  const fingerprint=items=>JSON.stringify(items.map(o=>[o.id,o.type,o.variantBlock,o.content,o.points,o.w,o.h,o.rot,o.groupId,o.locked,o.color,o.fontSize,o.boxW,o.opacity,o.css?.quarterTurns,o.cols,o.rows,o.cells]));
   function choose(name) {
     const matches=list().filter(b=>b.id===name || b.name.toLowerCase()===name.toLowerCase());
     if(matches.length!==1)fail(matches.length?'Есть несколько досок с таким названием. Укажите идентификатор.':'Доска не найдена.');
@@ -512,6 +516,18 @@
   function textObject(content,right) {
     const o={id:uid(),type:'text',fontSize:21,boxW:right?360:480,content,color:'--pencil'};
     measureTextObj(o); return o;
+  }
+  function tableObject(matrix){
+    const columns=Math.max(...matrix.map(row=>row.length));
+    const width=Math.min(220,Math.floor((sheetWpx()-48)/columns));
+    if(width<48)fail('Таблица не помещается на листе. Разбейте её на части.');
+    const table=bxNewTable(Array(columns).fill(width),Array(matrix.length).fill(44),'header');
+    table.cells.forEach((row,r)=>row.forEach((cell,c)=>{
+      cell.text.paras=bxTextOf(matrix[r][c]??'',cell.text.def).paras;
+    }));
+    table.h=bxTableLayout(table).size.h;
+    if(table.h>sheetHpx()-48)fail('Таблица не помещается на листе. Разбейте её на части.');
+    return table;
   }
   async function proposal(type,args,ctx={}) {
     access();
@@ -568,10 +584,10 @@
       return {data:{...spot,w,h,sheet:M.board.sheetAt(spot.x,spot.y)},preview:'Свободное место на доске «'+B.name+'» под '+w+' × '+h+' — x = '+Math.round(spot.x)+', y = '+Math.round(spot.y)+'.'};
     }
     access(true);
-    if (/^board_(edit|move|align|group|ungroup)$/.test(type))return editProposal(type,args);
+    if (/^board_(edit|move|align|group|ungroup|resize)$/.test(type))return editProposal(type,args);
     const right=args.position==='right'||(args.position==null&&/справа|правее/i.test(ctx.text||''));
     const cards=[];
-    let note=null,content=null;
+    let note=null,content=null,matrix=null;
     if(type==='board_add'||type==='board_place') {
       if(!Array.isArray(ctx.cards)||!ctx.cards.length)fail('Сначала подготовьте задания.');
       cards.push(...ctx.cards.map(C.validate));
@@ -587,6 +603,11 @@
       }
     }
     else if(type==='board_formula')note={type:'formula',value:text(args.formula,'формулу',1000)};
+    else if(type==='board_table'){
+      matrix=C.tableData(args.matrix);
+      if(!matrix.length || matrix.length>50 || matrix.some(row=>!row.length || row.length>20 || row.some(cell=>cell.length>500)))
+        fail('Укажите таблицу до 50 строк, 20 столбцов и 500 символов в ячейке.');
+    }
     else if(type==='board_graph')note={type:'graph',value:['a','b','c'].map(k=>numeric(args[k],-10000,10000))};
     else if(type==='board_image'){
       const src=ctx.attachments?.find(f=>/^image\/(?:png|jpeg|webp)$/.test(f.type));
@@ -596,7 +617,7 @@
     if (args.position && !['right','auto'].includes(args.position))fail('Выберите место на доске.');
     if (current()!==before)fail('Доска изменилась во время подбора. Обновите предпросмотр.');
     const sheet=args.sheet??(type==='board_place'?1:undefined);
-    const detail=content||(note?(note.name||note.value.toString()):cards.map((c,i)=>(i+1)+'. '+(c.fipi?c.source:c.title+' · '+c.source)+' · '+c.blocks.filter(b=>b.type==='text').map(b=>b.value).join(' ').slice(0,320)).join('\n'));
+    const detail=content||(matrix?matrix.map(row=>row.join(' | ')).join('\n'):note?(note.name||note.value.toString()):cards.map((c,i)=>(i+1)+'. '+(c.fipi?c.source:c.title+' · '+c.source)+' · '+c.blocks.filter(b=>b.type==='text').map(b=>b.value).join(' ').slice(0,320)).join('\n'));
     const payload=structuredClone(cards);
     let batch=null;
     return {affected:()=>batch?.ids,preview:(existing?'Доска «':'Создать доску «')+target+'». Добавить '+(right?'справа':sheet?'с листа №'+sheet+' по свободным местам':'на свободное место')+' —\n'+detail,
@@ -612,12 +633,13 @@
         else if(note) {
           const c=C.validate({kind:'manual',blocks:[note],answer:''});
           objects=[await one({...c,kind:'note'},ctx.guardWrite)];
-        } else objects=await prepare(payload,ctx.guardWrite);
+        } else if(!matrix)objects=await prepare(payload,ctx.guardWrite);
         if(current()!==before)fail('Доска изменилась во время подготовки карточек.');
         if(!targetId)await make(target,ctx.guardWrite);
         else if(targetId!==active()?.id) await open(targetId);
         if(type==='board_fipi13'&&payload.some(c=>B.objects.some(o=>o.tkey==='fipi:oge:'+c.fipi)))fail('Часть выбранных заданий уже есть на этой доске. Повторите подбор.');
         ctx.guardWrite?.();
+        if(matrix)objects=[tableObject(matrix)];
         const ids=place(objects,{position:right?'right':'auto',sheet});
         batch={id:B.id,ids,signature:fingerprint(objects)};
         return 'Доска «'+B.name+'» · '+B.id+'. Добавлено объектов — '+ids.length+'.';
@@ -643,6 +665,13 @@
       if (type==='board_group' && objects.length<2)fail('Выделите хотя бы два объекта.');
       const group=type==='board_group'?uid():null;desc=group?'Объединить в группу':'Разгруппировать';
       change=o=>{if(group)o.groupId=group;else delete o.groupId;};
+    } else if(type==='board_resize'){
+      const factor=numeric(args.scale,.25,4);
+      if(factor===1)fail('Укажите коэффициент, отличный от 1.');
+      const boxes=objects.map(objectBBox);
+      const x=Math.min(...boxes.map(box=>box.minX)),y=Math.min(...boxes.map(box=>box.minY));
+      desc='Изменить размер выделения · коэффициент '+factor;
+      change=o=>scaleBoardObject(o,factor,x,y);
     } else {
       const moves=objects.map(()=>({dx:0,dy:0}));
       if(type==='board_move') {
@@ -686,10 +715,12 @@
     ['fipi13','Добавить уникальные задания ОГЭ №13 из банка ФИПИ на доску',{count:'целое 1–20',sheet:'с какого листа, 1–100',board:'название, необязательно'}],
     ['text','Написать на доске алгоритм, пример, определение или решение',{text:'полный текст с примером',position:'right или auto',board:'название, необязательно'}],
     ['formula','Разместить формулу на доске',{formula:'LaTeX',board:'название, необязательно'}],
+    ['table','Добавить таблицу на доску',{matrix:'строки, каждая — массив ячеек'}],
     ['graph','Построить на доске график y=ax²+bx+c',{a:'число',b:'число',c:'число',board:'название, необязательно'}],
     ['image','Разместить приложенное изображение на доске',{board:'название, необязательно'}],
     ['edit','Изменить выделенную текстовую запись',{text:'новый текст'}],
     ['move','Переместить выделение на доске',{dx:'число',dy:'число'}],
+    ['resize','Изменить размер выделения',{scale:'от 0,25 до 4'}],
     ['align','Выровнять выделенные объекты',{edge:'left, right, top, bottom или center'}],
     ['group','Сгруппировать выделенные объекты',{}],['ungroup','Разгруппировать выделение',{}]
   ];

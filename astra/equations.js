@@ -26,6 +26,22 @@ function parseSide(text) {
   }
   return {a,b,x,n:tokens.length,key:tokens.map(t=>t.replace(/^\+/, '')).sort().join(',')};
 }
+// Для сравнения шагов нужны множества решений, включая тождество
+// и противоречие. Коэффициенты целые, сравнение корней — без округления.
+export function sameLinearStep(before,after){
+  const solution=value=>{
+    if(typeof value!=='string' || value.length>240 || /\d{7}/.test(value))return null;
+    const sides=value.replace(/[хХ]/g,'x').split('=').map(part=>
+      part.trim()==='0'?{a:0,b:0}:parseSide(part));
+    if(sides.length!==2 || !sides.every(Boolean))return null;
+    const [left,right]=sides;
+    return {a:BigInt(left.a-right.a),b:BigInt(right.b-left.b)};
+  };
+  const first=solution(before),second=solution(after);
+  if(!first || !second)return null;
+  if(!first.a || !second.a)return !first.a && !second.a && Boolean(first.b)===Boolean(second.b);
+  return first.b*second.a===second.b*first.a;
+}
 export function checkEquation(row,block){
   const sides=row.prompt.split('=').map(parseSide);
   if(sides.length!==2 || !sides.every(Boolean))return null;

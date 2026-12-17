@@ -1,6 +1,6 @@
 // Состояние поручения живёт только в сеансе. В историю попадает квитанция без объектов и полномочий.
 import {matches,requestModel} from './agent.js?v=80';
-import {operation,permit,verifyOutcome} from './action-contracts.js?v=80';
+import {operation,permit,verifyOutcome} from './action-contracts.js?v=stage2';
 
 export const limits=Object.freeze({calls:6,repairs:1,active:420000,transport:200000,steps:24,context:16384,input:65536,tokens:16000});
 const expired=()=>Error('Истекло время выполнения. Продолжение остановлено.');

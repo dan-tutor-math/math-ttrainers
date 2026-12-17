@@ -224,6 +224,7 @@ export async function plan(session,context,call,progress,worksheet) {
       'Изменились доска, занятие или исходная карточка. Запросите новый предпросмотр.');
   };
   let sections,set,preview;
+  const saveCardSnapshots=[];
   const start=session.sheet||currentSheet();
   const anchor=requestedSheet(call.text||session.prompt||'',start);
   const sheet={width:sheetWpx(),height:sheetHpx()};
@@ -260,7 +261,7 @@ export async function plan(session,context,call,progress,worksheet) {
   if (name==='worksheet' && worksheet) {
     await privateBoard(session,b);
     check();
-    const {materialize}=await import('./equations.js');
+    const {materialize}=await import('./equations.js?v=stage2');
     sections=await materialize(await session.cards(),worksheet,update,check);
   } else if (name==='picked_cards') {
     await privateBoard(session,b);
@@ -268,7 +269,9 @@ export async function plan(session,context,call,progress,worksheet) {
     const client=await session.cards(),items=[];
     for (const [i,card] of args.cards.entries()) {
       update('Открываю задание '+(i+1)+' из '+args.cards.length+'…');
-      const object=await client.board.renderCard(card,check);
+      const object=await client.board.renderCard(card,check,(id,value)=>{
+        saveCardSnapshots.push(()=>client.cards.snapshot(id,value));
+      });
       items.push({object,number:i+1,prompt:card.title,source:card.source,answer:card.answer});
     }
     sections=[{title:args.title,items}];
@@ -332,6 +335,8 @@ export async function plan(session,context,call,progress,worksheet) {
       }
       // Одна штатная операция в истории, без промежуточного состояния листов.
       // Отзыв разрешения возможен и во время асинхронной подготовки раскладки.
+      for(const save of saveCardSnapshots){check();await save();}
+      check();
       session.beforeCommit?.();
       commitObjects(objects);
       context.next=next;

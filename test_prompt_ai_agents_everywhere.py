@@ -404,7 +404,11 @@ def run(browser, endpoint):
           CabinetCloud.listStudents=async()=>[{id:'test-student', name:'Лена', dur_min:60}];
           window.savedSchedule=[];
           window.ScheduleCloud={listRange:async()=>savedSchedule,
-            addLesson:async (slot,people)=>savedSchedule.push({...slot,people})};
+            addLesson:async (slot,people)=>{
+              const row={...slot,people,id:crypto.randomUUID()};
+              savedSchedule.push(row);
+              return row;
+            }};
         }""")
         board.fill('#mai-prompt','Поставь урок для Лены на 13:00')
         board.press('#mai-prompt','Enter')

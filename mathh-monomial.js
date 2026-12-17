@@ -25,6 +25,8 @@
   function canonical(value) {
     if (typeof value !== 'string' || value.length > 256 || !value.trim()) return null;
     const source = value.trim()
+      .replace(/^(?:\$\$([\s\S]+)\$\$|\$([^$]+)\$|\\\(([\s\S]+)\\\)|\\\[([\s\S]+)\\\])$/, (_,a,b,c,d)=>a||b||c||d)
+      .replace(/\\(?:left|right)(?=\s*[()])/g, '')
       .replace(/[−–—]/g, '-').replace(/[·⋅×]/g, '*').replace(/[,]/g, '.')
       .replace(/х/g, 'x').replace(/у/g, 'y').replace(/а/g, 'a').replace(/с/g, 'c')
       .replace(/\\(?:cdot|times)\b/g, '*')
