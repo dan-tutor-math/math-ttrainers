@@ -205,6 +205,8 @@ def run(browser, endpoint):
     nemo=bool(os.environ.get('NEMOTRON'))
     cloud_model='Nemotron' if nemo else 'GigaChat 4'
     failed_probes = [] if nemo else [503]
+    cloud_requests=[]
+    fail_nemotron=[]
 
     def prepare(ctx):
         def html(route):
@@ -219,14 +221,19 @@ def run(browser, endpoint):
         for path in ('index.html','boards.html','cabinet.html',TRAINER):
             ctx.route(URL+path+'*',html)
         def cloud(route):
+            if route.request.method=='POST' and not route.request.url.endswith('/usage'):
+                data=route.request.post_data_json
+                cloud_requests.append((route.request.url,data.get('messages',[])))
+            if route.request.url.endswith('/nemotron/usage') and fail_nemotron:
+                fail_nemotron.pop()
+                return route.fulfill(status=503,headers={'Access-Control-Allow-Origin':URL[:-1]})
             if (route.request.method=='GET' or route.request.url.endswith('/usage')) and failed_probes:
                 status=failed_probes.pop(0)
                 return route.fulfill(status=status,headers={'Access-Control-Allow-Origin':URL[:-1]})
             route.continue_()
 
         ctx.route(endpoint,cloud)
-        if nemo:
-            ctx.route(endpoint.removesuffix('chat')+'nemotron**',cloud)
+        ctx.route(endpoint.removesuffix('chat')+'nemotron**',cloud)
         ctx.add_init_script(INIT)
 
     home, _, errors, starts = setup(browser,'index.html',prepare)
@@ -437,6 +444,99 @@ def run(browser, endpoint):
         open_popup(trainer,'Qwen4')
         verify_note(trainer,'Qwen в тренажёре','review',True)
         assert len(starts)==1,starts
+
+        # Подключения меняются в том же окне, в том числе при отказе одного сервера.
+        local_requests=[]
+        def mac(route):
+            action=urlsplit(route.request.url).path
+            if route.request.method!='POST':
+                return route.fallback()
+            if action=='/external':
+                local_requests.append(route.request.post_data_json['request']['kind'])
+                return route.fulfill(json={'access':'inactive'},headers={'Access-Control-Allow-Origin':URL[:-1]})
+            if action not in ('/pair','/check'):
+                return route.fallback()
+            response=route.fetch()
+            if not response.ok:
+                return route.fulfill(response=response)
+            route.fulfill(response=response,json={**response.json(),'partner':True})
+        ctx.route(f'http://127.0.0.1:{bridge.PORT}/**',mac)
+
+        picker=board.get_by_role('button',name='Сменить модель или подключение AI')
+        popup=board.get_by_role('menu',name='Подключение AI')
+        mode=board.get_by_role('combobox',name='Режим',exact=True)
+        prompt=board.locator('#mai-prompt')
+        state=board.locator('.mai-model-state')
+        expect(board.locator('#mai-new')).to_be_enabled()
+        board.click('#mai-new')
+        if nemo:
+            picker.click()
+            popup.locator('#mai-gigachat').click()
+        expect(state).to_contain_text('GigaChat 4')
+        mode.select_option('chat')
+        prompt.fill('Первое сообщение в GigaChat')
+        prompt.press('Enter')
+        expect(board.locator('.mai-assistant').last).to_contain_text('Ответ облачной модели')
+        expect(board.locator('#mai-new')).to_be_enabled()
+        prompt.fill('Черновик при переключении')
+        board.set_viewport_size(dict(width=320,height=660))
+        picker.press('Enter')
+        expect(popup).to_be_visible()
+        expect(popup.locator('#mai-gigachat')).to_have_attribute('aria-current','true')
+        expect(popup.get_by_role('menuitem',name='MCP')).to_be_enabled()
+        assert board.evaluate("""()=>{
+          const menu=document.querySelector('#mai-connections').getBoundingClientRect();
+          const frame=document.querySelector('#mai-panel').getBoundingClientRect();
+          return menu.width>0 && menu.height>0 && menu.left>=frame.left && menu.right<=frame.right && menu.top>=frame.top;
+        }""")
+        for theme,accent in [('dark','#cc5656'),('light','#176547')]:
+            colors=board.evaluate("""([theme,accent])=>{
+              const chat=document.querySelector('#mai-chat'),popup=document.querySelector('#mai-connections');
+              chat.dataset.theme=theme;
+              chat.style.setProperty('--mai-accent',accent);
+              const keys=['--mai-base','--mai-accent'];
+              return [chat,popup].map(el=>keys.map(key=>getComputedStyle(el).getPropertyValue(key).trim()));
+            }""",[theme,accent])
+            assert colors[0]==colors[1] and colors[1][1]==accent,colors
+        board.keyboard.press('Escape')
+        expect(picker).to_be_focused()
+        expect(popup).to_be_hidden()
+
+        fail_nemotron.append(True)
+        picker.click()
+        popup.locator('#mai-nemotron').click()
+        expect(popup.get_by_role('status')).to_be_visible()
+        expect(state).to_contain_text('GigaChat 4')
+        expect(prompt).to_have_value('Черновик при переключении')
+        expect(board.get_by_text('Первое сообщение в GigaChat',exact=True)).to_be_visible()
+        popup.locator('#mai-nemotron').click()
+        expect(state).to_contain_text('Nemotron')
+        expect(mode).to_have_value('chat')
+        expect(prompt).to_have_value('Черновик при переключении')
+        prompt.press('Enter')
+        expect(board.locator('.mai-assistant').last).to_contain_text('AI · Nemotron')
+        expect(board.locator('.mai-assistant').last).to_contain_text('Ответ облачной модели')
+        expect(board.locator('.mai-author').first).to_have_text('AI · GigaChat 4')
+        expect(board.locator('#mai-new')).to_be_enabled()
+        assert cloud_requests[-1][0].endswith('/v1/nemotron')
+        assert [m['content'] for m in cloud_requests[-1][1] if m['role']=='user']==['Черновик при переключении']
+
+        picker.tap()
+        popup.get_by_role('menuitem',name='MCP').tap()
+        expect(board.get_by_role('region',name='Внешний агент')).to_be_visible(timeout=20000)
+        expect(state).to_contain_text('Qwen4')
+        assert local_requests==['access'],local_requests
+        board.locator('#mx-close').click()
+        expect(board.get_by_text('Первое сообщение в GigaChat',exact=True)).to_be_visible()
+        prompt.fill('Проверка локального ответа')
+        prompt.press('Enter')
+        expect(board.locator('.mai-assistant').last).to_contain_text('Ответ Qwen')
+        expect(board.locator('#mai-new')).to_be_enabled()
+        picker.click()
+        popup.locator('#mai-gigachat').click()
+        expect(state).to_contain_text('GigaChat 4')
+        expect(board.get_by_text('Ответ Qwen',exact=True)).to_be_visible()
+        assert len(starts)==2,starts
         assert not errors,errors
         print(browser.browser_type.name,cloud_model,'— на главной, доске, в тренажёре, кабинете и отдельном окне; Qwen в тренажёре',flush=True)
     finally:

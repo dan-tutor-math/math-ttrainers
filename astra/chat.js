@@ -4,7 +4,7 @@ import {typeset} from './math.js';
 import {mountAppearance} from './appearance.js';
 import {floatingWindow} from './window.js';
 import {caption,pageInfo} from './page.js';
-import {assistantName,addConnectionMenu} from './menu.js?v=72';
+import {assistantName,addConnectionMenu} from './menu.js?v=75';
 import {worksheet,preview} from './worksheet.js';
 import {ask,numberedEdit} from './agent.js';
 import {approvalLevel,canAutoApply,mountApproval} from './approvals.js';
@@ -28,7 +28,7 @@ export function mount(session) {
   let style;
   if(!document.getElementById('mai-style')){
     style=node('link');
-    style.rel='stylesheet';style.href=new URL('./chat.css',import.meta.url);
+    style.rel='stylesheet';style.href=new URL('./chat.css?v=75',import.meta.url);
     document.head.append(style);
   }
   const screenId=()=>workspace?screenBoardId():null;
@@ -99,7 +99,13 @@ export function mount(session) {
           <button id="mai-send" class="mai-primary" aria-label="Отправить">↑</button>
         </div>
       </div>
-      <div id="mai-under"><span class="mai-model-state" role="status">Локально · Qwen4</span></div>
+      <div id="mai-under">
+        <button type="button" id="mai-connection-choice" aria-label="Сменить модель или подключение AI"
+          aria-haspopup="menu" aria-expanded="false" aria-controls="mai-connections" aria-describedby="mai-model-state" hidden>
+          <span class="mai-model-state" id="mai-model-state" role="status">Локально · Qwen4</span>
+          <svg viewBox="0 0 16 16" aria-hidden="true"><path d="m4 6 4 4 4-4"/></svg>
+        </button>
+      </div>
       </div>
       <section id="mai-effort-panel" aria-label="Модель и усилие" hidden>
         <div class="mai-effort-title"><strong>Усилие</strong><button type="button" id="mai-effort-reset" title="Вернуть исходное усилие" aria-label="Вернуть исходное усилие">↺</button></div>
@@ -111,6 +117,7 @@ export function mount(session) {
     </aside><button type="button" id="mai-bubble" aria-label="Развернуть чат с ИИ" title="Развернуть чат с ИИ" hidden>ИИ</button>`;
   const q=selector=>root.querySelector(selector);
   const feed=q('#mai-messages'),editor=q('#mai-prompt'),status=q('#mai-status'),panel=q('#mai-panel');
+  const connectionChoice=q('#mai-connection-choice');
   mountPicks(feed,editor,session.signal);
   const settings=q('.mai-settings');
   const connections=session.connections||addConnectionMenu(session,()=>toggle(true),liveLesson);
@@ -214,7 +221,10 @@ export function mount(session) {
   function toggle(value,minimized=false,focus=true) {
     view=value?'open':minimized?'minimized':'closed';
     bubble.hidden=!minimized;
-    if(!value)showEffort(false);
+    if(!value){
+      showEffort(false);
+      if(connectionChoice.getAttribute('aria-expanded')==='true')connections.close();
+    }
     panel.hidden=!value;
     layout();
     monitor();
@@ -278,6 +288,8 @@ export function mount(session) {
   const qwen4=session.info.model==='mlx-community/Qwen4-35B-A3B-4bit';
   const nemo=session.info.model==='nemotron';
   const model=nemo?'Nemotron':session.info.cloud?'GigaChat 4':qwen4?'Qwen4':session.info.model?.split('/').at(-1)||'Локальный ИИ';
+  if(connections.attach && session.connections)connections.attach(connectionChoice,panel,session.signal);
+  else connectionChoice.replaceWith(state);
   q('#mai-model-name').textContent=q('#mai-effort-model').textContent=qwen4?'Qwen4 35B':model;
   session.onMemory=info=>{
     Object.assign(session.info,info);
@@ -367,7 +379,7 @@ export function mount(session) {
     q('.mai-greeting')?.remove();
     const user=node('div','mai-user'),assistant=node('div','mai-assistant');
     user.append(typeset(node('div','mai-body'),turn.text));
-    assistant.append(node('div','mai-author',assistantName+' · '+model),typeset(node('div','mai-body'),turn.answer));
+    assistant.append(node('div','mai-author',assistantName+' · '+(turn.modelLabel||model)),typeset(node('div','mai-body'),turn.answer));
     if((turn.outcome || turn.batch) && hasPlatform){
       const output=node('div','mai-platform home-agent-result');
       platformAgent().renderOutcome(turn,output);
@@ -428,7 +440,7 @@ export function mount(session) {
     const draft=editor.value;
     const turns=context.turns.map(turn=>({
       question:turn.text,answer:turn.answer || '',
-      id:session.info.model,model:q('#mai-model-name').textContent,
+      id:turn.modelId||turn.model||session.info.model,model:turn.modelLabel||q('#mai-model-name').textContent,
       agent:turn.agent,error:turn.error,stopped:turn.cancelled,
       selection:turn.selection,outcome:turn.outcome||(turn.result?{message:turn.result}:undefined),batch:turn.batch
     }));
@@ -517,7 +529,8 @@ export function mount(session) {
     }
     const submittedApproval=item?.approval??approvalLevel(session);
     const start=performance.now(), elapsed=()=>Math.round(performance.now()-start);
-    const turn={text,agent,approval:submittedApproval,started:new Date().toISOString(),requests:0,corrections:0,firstText:null,action:null};
+    const turn={text,agent,modelId:session.info.model,modelLabel:model,approval:submittedApproval,
+      started:new Date().toISOString(),requests:0,corrections:0,firstText:null,action:null};
     const box=message(turn),reply=box.querySelector('.mai-body');
     const write=s=>{turn.firstText??=elapsed();turn.answer=s;typeset(reply,s);end();};
     const history=context.turns.slice(context.historyStart||0);
@@ -893,11 +906,17 @@ export function mount(session) {
     }
     end();
   }
-  session.snapshot=()=>{
-    if(lesson!==lessonKey() || liveLesson())return null;
+  session.snapshot=(switching=false)=>{
+    if(switching)syncScope();
+    if(lesson!==lessonKey() || liveLesson() && !switching)return null;
     snapshot();
     let dialog=context;
-    if(busy && context.turns.length){
+    if(switching){
+      // Переписку показываем целиком, но не отправляем её другому провайдеру.
+      dialog={...blank(),board:context.board,temporary:true,
+        turns:context.turns.map(turn=>({...turn,modelId:turn.modelId||turn.model||session.info.model,
+          modelLabel:turn.modelLabel||model})),historyStart:context.turns.length};
+    }else if(busy && context.turns.length){
       const turns=context.turns.slice();
       const last=turns.at(-1);
       turns[turns.length-1]={...last,error:last.error||'Страница сменилась до завершения операции. Проверьте результат перед повтором.'};
@@ -907,7 +926,7 @@ export function mount(session) {
       archive:[...local.values()].filter(row=>row.id!==context.dialogId)};
   };
   const saved=session.saved;
-  if(saved && !liveLesson()){
+  if(saved && (!liveLesson() || session.switching)){
     for(const row of saved.archive||[])local.set(row.id,row);
     const dialog=saved.dialog;
     if(Array.isArray(dialog?.turns)){

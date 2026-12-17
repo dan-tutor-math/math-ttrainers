@@ -37,7 +37,7 @@ function host(signal){
   };
 }
 
-export function addConnectionMenu(session,openChat,inLesson,openCloud) {
+export function addConnectionMenu(session,openChat,inLesson,openCloud,openMcp) {
   const menu=host(session.signal);
   const trigger=document.createElement('button');
   trigger.id='menuAI';
@@ -84,16 +84,21 @@ export function addConnectionMenu(session,openChat,inLesson,openCloud) {
   const error=panel.querySelector('p'),cancel=panel.querySelector('#mai-cancel-launch');
   const {signal}=session;
   const motion=window.MathhFlyout?.(panel,trigger);
-  const isOpen=()=>trigger.getAttribute('aria-expanded')==='true';
+  let anchor=trigger,chatTrigger,chatFrame;
+  const isOpen=()=>anchor.getAttribute('aria-expanded')==='true';
   const actions=()=>[mcp,local,cloud,nemo,cancel].filter(b=>!b.hidden && !b.disabled);
   let loading=false;
-  function connected(on,partner){
+  function connected(on,partner,model){
     session.openPartner=partner;
     const label=on?'Локальный AI':'Подключить AI на этом Mac';
     local.setAttribute('aria-label',label);
     local.querySelector('span').firstChild.textContent=label;
     local.querySelector('small').textContent=on?'Открыть чат с Qwen4':'Qwen4 · только это устройство';
     local.dataset.connected=on;
+    for(const [option,active] of [[local,on],[cloud,model==='gigachat-4'],[nemo,model==='nemotron']]){
+      if(active)option.setAttribute('aria-current','true');
+      else option.removeAttribute('aria-current');
+    }
   }
   connected(!!session.info,session.openPartner);
   function note(text,failed=false){
@@ -104,16 +109,25 @@ export function addConnectionMenu(session,openChat,inLesson,openCloud) {
   }
   function refresh(){
     const connected=document.getElementById('mx-open')?.dataset.connected==='true';
-    const reason=!session.openPartner?'Недоступно в этой вкладке':
-      inLesson()?'Недоступно на уроке':!document.documentElement.classList.contains('bd-workspace')?'Откройте личную доску':'';
-    mcp.hidden=!session.openPartner;
+    const canOpenMcp=session.openPartner || (anchor===chatTrigger && openMcp);
+    const reason=inLesson()?'Недоступно на уроке':!document.documentElement.classList.contains('bd-workspace')?'Откройте личную доску':'';
+    mcp.hidden=!canOpenMcp;
     mcp.disabled=!!reason || loading;
     nemo.disabled=cloud.disabled=loading;
     mcp.dataset.connected=connected;
-    mcp.querySelector('small').textContent=reason || (loading?'Открываю…':connected?'Подключено':'Внешний агент');
+    mcp.querySelector('small').textContent=reason || (connected?'Подключено':session.openPartner?'Внешний агент':'Внешний агент · через Mac');
   }
   function position(){
-    const r=trigger.getBoundingClientRect();
+    const r=anchor.getBoundingClientRect();
+    if(anchor===chatTrigger){
+      const frame=chatFrame.getBoundingClientRect();
+      panel.style.top='';
+      panel.style.right='';
+      panel.style.bottom=Math.round(frame.bottom-r.top+5)+'px';
+      panel.style.maxHeight=Math.max(0,Math.floor(r.top-frame.top-12))+'px';
+      return;
+    }
+    panel.style.bottom=panel.style.maxHeight='';
     const h=panel.offsetHeight;
     if(menu.toggle){
       const t=menu.toggle.getBoundingClientRect();
@@ -129,8 +143,8 @@ export function addConnectionMenu(session,openChat,inLesson,openCloud) {
   }
   function change(show,animate=true){
     if(show===isOpen())return;
-    trigger.setAttribute('aria-expanded',String(show));
-    item.setActive(show);
+    anchor.setAttribute('aria-expanded',String(show));
+    item.setActive(show && anchor===trigger);
     panel.inert=!show;
     if(show){
       if(!loading)error.hidden=true;
@@ -139,10 +153,27 @@ export function addConnectionMenu(session,openChat,inLesson,openCloud) {
       position();
     }
     const finish=()=>{panel.hidden=!isOpen();};
-    if(motion && !menu.toggle)motion(show,animate,finish);else finish();
+    if(anchor===trigger && motion && !menu.toggle)motion(show,animate,finish);else finish();
+    if(!show && anchor!==trigger){
+      panel.classList.remove('mai-chat-connections');
+      menu.el.append(panel);
+      anchor=trigger;
+    }
   }
   const close=()=>{change(false,false);menu.close();};
+  function activate(el){
+    if(anchor===el && isOpen()){change(false,false);return;}
+    change(false,false);
+    anchor=el;
+    if(el===chatTrigger){
+      chatFrame.append(panel);
+      panel.classList.add('mai-chat-connections');
+    }
+    change(true,false);
+    actions()[0]?.focus({preventScroll:true});
+  }
   trigger.onclick=e=>{
+    if(anchor!==trigger)change(false,false);
     change(!isOpen(),e.detail!==0);
     if(isOpen()&&!e.detail)actions()[0]?.focus({preventScroll:true});
   };
@@ -173,31 +204,39 @@ export function addConnectionMenu(session,openChat,inLesson,openCloud) {
   };
   mcp.onclick=async e=>{
     if(!e.isTrusted || mcp.disabled || loading)return;
-    loading=true;refresh();error.hidden=true;
+    const previous=chatTrigger;
+    const fromChat=anchor===previous;
+    loading=true;local.disabled=true;refresh();
+    cancel.hidden=!!session.openPartner || !session.cancel;
+    note(session.openPartner?'Открываю MCP…':'Подключаю MCP на Mac…');
     try{
       // Подготовка окна не выдаёт прав. Они по-прежнему подтверждаются в самом MCP.
-      const show=await session.openPartner();
-      if(isOpen() && !signal.aborted){show();close();}
+      const open=session.openPartner || openMcp;
+      const show=await open();
+      if(!signal.aborted && (isOpen() || fromChat && chatTrigger!==previous)){show();close();}
     }catch(err){
-      error.textContent=err.message;
-      error.hidden=false;
-      position();
-    }finally{loading=false;refresh();}
+      if(fromChat && chatTrigger && chatTrigger!==previous)activate(chatTrigger);
+      note(err.message,true);
+    }finally{cancel.hidden=true;loading=local.disabled=false;refresh();}
   };
   function outside(e){
-    if(isOpen()&&!trigger.contains(e.target)&&!panel.contains(e.target))change(false,false);
+    if(isOpen()&&!anchor.contains(e.target)&&!panel.contains(e.target))change(false,false);
   }
   document.addEventListener('pointerdown',outside,{signal,capture:true});
   menu.el.addEventListener('click',outside,{signal,capture:true});
   document.addEventListener('keydown',e=>{
     if(!isOpen()||e.key!=='Escape')return;
     e.preventDefault();e.stopPropagation();
-    change(false,false);trigger.focus({preventScroll:true});
+    const button=anchor;
+    change(false,false);button.focus({preventScroll:true});
   },{signal,capture:true});
   function navigate(e){
     if(!['ArrowDown','ArrowUp','Home','End'].includes(e.key))return;
     e.preventDefault();e.stopPropagation();
-    change(true,false);
+    if(!isOpen()){
+      if(e.currentTarget===chatTrigger){activate(chatTrigger);return;}
+      change(true,false);
+    }
     const list=actions(),i=list.indexOf(document.activeElement);
     if(!list.length)return;
     const next=e.key==='Home'?0:e.key==='End'?list.length-1:e.key==='ArrowDown'?i+1:(i<0?list.length-1:i-1);
@@ -206,7 +245,7 @@ export function addConnectionMenu(session,openChat,inLesson,openCloud) {
   trigger.onkeydown=panel.onkeydown=navigate;
   document.addEventListener('focusin',outside,{signal});
   const watch=new MutationObserver(()=>{
-    if(menu.opened?!menu.opened():!menu.el.classList.contains('is-open'))change(false,false);
+    if(anchor===trigger && (menu.opened?!menu.opened():!menu.el.classList.contains('is-open')))change(false,false);
     else if(isOpen())refresh();
   });
   for(const el of [menu.el,document.documentElement])watch.observe(el,{attributes:true,attributeFilter:['class']});
@@ -216,6 +255,18 @@ export function addConnectionMenu(session,openChat,inLesson,openCloud) {
   window.addEventListener('resize',()=>{if(isOpen())position();},{signal});
   return {
     panel,close,connected,note,
+    attach(button,frame,chatSignal){
+      chatTrigger=button;chatFrame=frame;
+      button.onclick=()=>activate(button);
+      button.onkeydown=navigate;
+      button.hidden=false;
+      size.observe(frame);
+      chatSignal.addEventListener('abort',()=>{
+        if(anchor===button)change(false,false);
+        size.unobserve(frame);
+        if(chatTrigger===button)chatTrigger=chatFrame=null;
+      },{once:true});
+    },
     hint(){menu.open();change(true,false);},
     remove(){watch.disconnect();size.disconnect();item.row.remove();panel.remove();menu.measure();menu.destroy?.();}
   };

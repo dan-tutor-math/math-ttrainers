@@ -1,7 +1,7 @@
 import {identify} from './model-profile.js';
 // Подключение только по нажатию преподавателя. Фоновая проверка порта
 // или запрос к Qwen при открытии обычной страницы не нужны.
-import {addConnectionMenu} from './menu.js?v=72';
+import {addConnectionMenu} from './menu.js?v=75';
 import {shareSheet} from './placement.js';
 import {boards} from './page.js';
 export {acceptMacInvite} from './nemotron.js?v=74';
@@ -64,7 +64,7 @@ export async function offer(ticket,small=false){
   if(!allowed()){forget();return;}
   const client=await accountClient();
   if(!client?.auth)return;
-  let user,menu,link,entry,partner,account,launch,life=0;
+  let user,menu,link,pendingLocal,entry,partner,account,launch,life=0;
   let gigaOwner=false;
   async function prepare(owner){
     const tab=hex(crypto.getRandomValues(new Uint8Array(32)));
@@ -115,7 +115,7 @@ export async function offer(ticket,small=false){
   }
   function cancelHome(){
     receiving?.abort();
-    if(link?.home && !link.drop)close();
+    if(pendingLocal?.home)cancelLocal();
   }
   function refreshHome(){
     if(!homePage)return;
@@ -172,28 +172,44 @@ export async function offer(ticket,small=false){
       return {...session,controller,workspace:boards,platform:session.info.authorCards};
     }catch(error){controller.abort();throw error;}
   }
+  function canSwitch(){
+    if(link?.working?.())throw Error('Завершите или отмените текущее поручение.');
+  }
+  function install(session,mount){
+    session.guard();
+    canSwitch();
+    if(link){
+      session.saved=link.snapshot?.(true);
+      session.switching=true;
+      close();
+    }
+    link=session;
+    if(pendingLocal===session)pendingLocal=null;
+    document.documentElement.setAttribute('data-mathh-astra-active','');
+    session.drop=mount(session);
+    menu.connected(!session.info.cloud,session.openPartner,session.info.model);
+  }
   async function openCloud(model){
     if(link?.info?.model===model && link.drop){link.show();return;}
-    if(link?.working?.())throw Error('Завершите или отмените текущее поручение.');
-    close();
+    canSwitch();
+    if(pendingLocal)throw Error('Подключение уже выполняется.');
+    const startedFor=group();
     const session=await makeCloudSession(false,model);
-    link=session;
     session.connections=menu;
-    session.close=()=>close();
+    session.close=close;
     try {
       const mount=await prepareChat(session);
-      document.documentElement.setAttribute('data-mathh-astra-active','');
-      session.drop=mount(session);
+      if(startedFor!==group())throw Error('Урок изменился. Выберите модель заново.');
+      install(session,mount);
       session.show();
-    }catch(error){if(link===session)close();throw error;}
+    }catch(error){
+      if(link===session)close();else release(session);
+      throw error;
+    }
   }
   function openLocal(){
     if(small && lesson())throw Error('Для этого подключения нужен личный чат вне урока.');
     if(!homePage || lesson()){
-      if(link?.info?.cloud){
-        if(link.working?.())throw Error('Завершите или отмените текущее поручение.');
-        close();
-      }
       return connect();
     }
     refreshHome();
@@ -201,13 +217,21 @@ export async function offer(ticket,small=false){
     link?.hide?.();
     home.open();
   }
+  function release(session,transfer=false){
+    session.controller.abort();
+    session.drop?.();
+    if(session.paired)session.post('close',transfer?{navigation:true}:{}).catch(()=>{});
+  }
+  function cancelLocal(){
+    const active=pendingLocal;
+    pendingLocal=null;
+    if(active)release(active);
+  }
   function close(transfer=false){
     const active=link;
     link=null;
     if(active){
-      active.controller.abort();
-      active.drop?.();
-      if(active.paired)active.post('close',!small && transfer===true?{navigation:true}:{}).catch(()=>{});
+      release(active,!small && transfer===true);
       partner=null;
       document.documentElement.removeAttribute('data-mathh-astra-active');
     }
@@ -220,6 +244,7 @@ export async function offer(ticket,small=false){
     remote?.close();
     remote=null;
     account=null;
+    cancelLocal();
     close(transfer);
     entry?.abort();entry=null;
     menu?.remove();menu=null;
@@ -244,7 +269,7 @@ export async function offer(ticket,small=false){
     account=owner;launch=prepared;
     if(!document.getElementById('mai-style')){
       const style=document.createElement('link');
-      style.id='mai-style';style.rel='stylesheet';style.href=new URL('./chat.css',import.meta.url);
+      style.id='mai-style';style.rel='stylesheet';style.href=new URL('./chat.css?v=75',import.meta.url);
       document.head.append(style);
     }
     if(homePage && !mountHome){
@@ -258,8 +283,12 @@ export async function offer(ticket,small=false){
       }catch{console.warn('Не удалось открыть модуль чата на главной.');}
       if(current!==life || !entry)return;
     }
-    menu=addConnectionMenu({signal:entry.signal,cancel:close},openLocal,lesson,
-      !homePage && cloudEndpoint()?openCloud:null);
+    menu=addConnectionMenu({signal:entry.signal,cancel:cancelLocal},openLocal,lesson,
+      !homePage && cloudEndpoint()?openCloud:null,boards && !small?async()=>{
+        const session=await openLocal();
+        if(!session.openPartner)throw Error('MCP недоступен в этом подключении.');
+        return session.openPartner();
+      }:null);
     const previous=saved();
     if(previous && (small || detached || previous.owner!==owner || lesson() || invited))forget();
     else if(previous?.handoff){
@@ -293,7 +322,7 @@ export async function offer(ticket,small=false){
       !window.MathhCatalog && script('subjects-catalog.js'),
       !window.MathhBg && script('bg-style.js')
     ]);
-    const {mount}=await import('./chat.js?v=72');
+    const {mount}=await import('./chat.js?v=75');
     await session.check();
     if(boards){
       const {setup}=await import('./partner.js');
@@ -306,8 +335,8 @@ export async function offer(ticket,small=false){
   }
   async function connect(continuation=null,home=false){
     if(!valid())throw Error('Проверьте вход преподавателя и режим урока.');
-    if(link && !link.drop)throw Error('Подключение уже выполняется.');
-    if(link?.drop){
+    if(pendingLocal)throw Error('Подключение уже выполняется.');
+    if(link?.drop && !link.info.cloud){
       const current=link;
       try{await current.verify();if(home)current.hide();else current.show();return current;}
       catch(err){
@@ -315,18 +344,19 @@ export async function offer(ticket,small=false){
         throw Error(err.name==='TypeError'?'Нет связи с Mac. Подключите AI ещё раз.':err.message);
       }
     }
+    canSwitch();
     const controller=new AbortController(),signal=controller.signal;
     // Переход в приложение должен быть синхронным с нажатием, в том числе в Safari.
     const {tab,proof}=launch;
     const who=user,owner=account,startedFor=group();
     const next=prepare(owner);
-    const session=link={controller,home,user:who,signal,workspace:boards,platform:true,close,post,guard,check,verify,connections:menu};
+    const session=pendingLocal={controller,home,user:who,signal,workspace:boards,platform:true,close,post,guard,check,verify,connections:menu};
     if(!small)session.openElsewhere=(snapshot,canOpen)=>import('./detached-ui.js').then(({detachDialog})=>{
       guard();
       if (canOpen()) detachDialog(session,owner,snapshot,canOpen,()=>valid() && !lesson());
     });
     function guard(){
-      if(link!==session || signal.aborted || user!==who || !valid() || (!session.drop && startedFor!==group()))
+      if((link!==session && pendingLocal!==session) || signal.aborted || user!==who || !valid() || (!session.drop && startedFor!==group()))
         throw Error('Подключение закрыто. Проверьте аккаунт и режим урока.');
     }
     async function check(){
@@ -422,15 +452,14 @@ export async function offer(ticket,small=false){
       if(previous?.owner===owner && !lesson())session.saved=previous.chat;
       if(session.saved?.dialog?.turns?.some(t=>t.applied && t.set))await import('./monomials.js');
       const mount=await prepareChat(session);
-      document.documentElement.setAttribute('data-mathh-astra-active','');
-      session.drop=mount(session);
-      menu.connected(true,session.openPartner);
+      install(session,mount);
       forget();
       if(home)session.hide();
       else if(!continuation || !session.saved)session.show();
       return session;
     }catch(e){
       if(link===session)close();
+      else if(pendingLocal===session)cancelLocal();
       if(e.name==='TypeError')throw Error('Не удалось связаться с Mac. Проверьте разрешение на доступ к локальной сети.');
       throw e;
     }finally{
@@ -465,7 +494,7 @@ export async function offer(ticket,small=false){
     hidden=true;ticket=null;invited=false;remove(transfer);
   });
   window.addEventListener('pageshow',e=>{if(e.persisted){hidden=false;syncAuth();}});
-  window.addEventListener('mathh:field-settings-mounted',()=>{if(menu && !link && document.querySelector('#trainerToolsItems') && !document.querySelector('#trainerToolsItems #menuAI')){remove();syncAuth();}});
+  window.addEventListener('mathh:field-settings-mounted',()=>{if(menu && !link && !pendingLocal && document.querySelector('#trainerToolsItems') && !document.querySelector('#trainerToolsItems #menuAI')){remove();syncAuth();}});
   window.addEventListener('focus',refresh);
   window.StudentMemory?.onChange?.(refresh);
   await syncAuth();

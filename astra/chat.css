@@ -1,5 +1,5 @@
 /* Меню входит в верхнюю панель Mathh. Оформление синхронно с окном чата. */
-:is(#mai-chat,#mai-connections) {
+:is(#mai-chat,#mai-connections:not(.mai-chat-connections)) {
   --mai-base: #fcfdff;
   --mai-fg: var(--pencil,#1d2735);
   --mai-accent: var(--mathh-accent-text,var(--ink-text,var(--ink,#185494)));
@@ -30,7 +30,7 @@
   -webkit-tap-highlight-color:transparent;
 }
 #mai-chat::backdrop {pointer-events:none;background:none;backdrop-filter:none}
-:is(html[data-theme=dark],body.dark) :is(#mai-chat:not([data-theme]),#mai-connections),
+:is(html[data-theme=dark],body.dark) :is(#mai-chat:not([data-theme]),#mai-connections:not(.mai-chat-connections)),
 #mai-chat[data-theme=dark] {
   --mai-base:#222737;
   --mai-err:#ffabb6;
@@ -329,7 +329,7 @@ body:has(.field-settings-trigger) #mai-tools {right:66px}
 #mai-connections button[hidden]+button {margin-top:0}
 #mai-connections button span {min-width:0}
 #mai-tools #mai-items {pointer-events:auto}
-#mai-connections:not([data-glass]) {background-color:var(--mai-reading)}
+#mai-connections:not([data-glass],.mai-chat-connections) {background-color:var(--mai-reading)}
 #mai-connections #mai-cancel-launch {justify-content:center;min-height:36px;color:var(--mai-accent)}
 body:has(.bp-head) #mai-tools {right:10px;top:8px}
 body:has(#mai-tools) .bp-head {padding-inline-end:58px}
@@ -454,6 +454,21 @@ body:has(#menuAI) .ex-head {margin-inline-end:52px}
 #mai-chat .mai-compose-tools #mai-send {margin-left:3px}
 #mai-chat #mai-under {display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;min-width:0;padding:0 4px}
 #mai-chat #mai-under .mai-model-state {white-space:normal;font-size:var(--mai-caption)}
+#mai-chat #mai-connection-choice {
+  justify-content:flex-start;gap:6px;min-height:28px;padding:3px 4px;
+  text-align:left;color:var(--mai-accent);
+}
+#mai-chat #mai-connection-choice:is(:hover,[aria-expanded=true]) {background:var(--mai-select)}
+#mai-chat #mai-connection-choice:focus-visible {outline:2px solid var(--mai-accent)}
+#mai-chat #mai-connection-choice svg {width:12px;height:12px}
+#mai-chat #mai-connections.mai-chat-connections {
+  position:absolute;z-index:4;inset-inline:8px auto;width:min(263px,calc(100% - 16px));
+  overscroll-behavior:contain;
+}
+#mai-chat #mai-connections button {
+  display:flex;justify-content:flex-start;min-height:44px;padding:8px 11px;text-align:left;
+}
+#mai-connections button[aria-current=true] {background:var(--mai-select)}
 #mai-chat #mai-effort-panel {
   position:absolute;z-index:3;inset:auto;width:min(270px,calc(100% - 24px));
   max-height:calc(100% - 12px);overflow:auto;padding:12px 14px;border:1px solid var(--mai-line);
