@@ -13,7 +13,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="theme-color" content="#0B0E1A">
 <script>(function(){try{var t=localStorage.getItem('theme');if(!t){t=window.matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';}document.documentElement.setAttribute('data-theme',t);}catch(e){}})();</script>
-<script src="mathh-accent.js?v=71"></script>
+<script src="mathh-accent.js?v=72"></script>
 <script src="mathh-theme-profile.js"></script>
 <script src="bg-style.js"></script>
 <script src="home-landscape.js?v=8"></script>
@@ -664,7 +664,7 @@ body .lg-side{
 <link rel="stylesheet" href="home-landscape.css?v=11">
 <link rel="stylesheet" href="katex-0.18.5.css" id="katexCss">
 <link rel="preload" href="katex-0.18.5.js" as="script">
-<link rel="stylesheet" href="astra/home.css?v=69">
+<link rel="stylesheet" href="astra/home.css?v=72">
 </head>
 <body>
 <div id="homeSceneBackdrop" aria-hidden="true"></div>
@@ -874,6 +874,10 @@ body .lg-side{
   <span></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M6 18 18 6"/></svg>
 </button>
 <textarea rows="2" maxlength="5000" id="question" aria-label="Запрос ИИ" placeholder="Задайте вопрос или опишите задачу…"></textarea>
+<div id="nemoBar" hidden>
+  <span id="nemoRoute"></span>
+  <button type="button" id="nemoQuota" aria-label="Расход и условия Nemotron" aria-controls="nemoInfo"><span id="nemoCount"></span><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><path d="M12 11v5m0-9v.4"/></svg></button>
+</div>
 <div class="controls">
 <button class="file-add" type="button" aria-label="Прикрепить файл" title="Прикрепить текстовый файл (.txt, .md)">
   <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v18M3 12h18"/></svg>
@@ -944,7 +948,7 @@ body .lg-side{
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13.5 2 3 14h8l-.5 8L21 10h-8z"/></svg>
       </button>
       <div>
-        <div id="effortValue"></div>
+        <div id="effortValue"></div><button id="nemoReopen" type="button" aria-controls="nemoPicker">Модели Nemotron</button>
         <label class="select-face">
           <span id="currentModel"></span>
           <svg viewBox="0 0 20 20" aria-hidden="true"><path d="m7 4 6 6-6 6"/></svg>
@@ -966,6 +970,7 @@ body .lg-side{
     <div id="modelList" role="radiogroup" aria-label="Модель">
       <label class="model-item"><input type="radio" name="chatModel" value="mlx-community/Qwen4-35B-A3B-4bit" aria-label="Qwen4 35B" checked><strong>Qwen4 35B</strong><small id="profileNote">Локальная модель на Mac</small></label>
       <label class="model-item" id="aiGigaOption" hidden><input type="radio" name="chatModel" value="gigachat-4" aria-label="GigaChat 4"><strong>GigaChat 4</strong><small>Cloud.ru · сообщения и новые вложения</small></label>
+      <label class="model-item" id="aiNemoOption" hidden><input type="radio" name="chatModel" value="nemotron" aria-label="Nemotron"><strong>Nemotron</strong><small>OpenRouter · только публичные материалы</small></label>
     </div>
     <label class="select-face effort-row">
       <strong>Усилие</strong>
@@ -974,6 +979,26 @@ body .lg-side{
       <select aria-label="Усилие рассуждений" id="aiEffort">
       </select>
     </label>
+  </div>
+  <div id="nemoPicker" popover="manual" role="group" aria-label="Модели и расход Nemotron">
+    <div class="nemo-title nemo-mobile"><button type="button" aria-label="К основному списку" id="nemoParent"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H4m7-7-7 7"/></svg></button>Nemotron</div>
+    <div class="nemo-title nemo-details"><button type="button" aria-label="Вернуться к выбору модели" id="nemoBack"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H4m7-7-7 7 7 7"/></svg></button>Лимит Nemotron</div>
+    <div role="radiogroup" aria-label="Выбор модели Nemotron">
+      <label class="model-item"><input type="radio" name="nemoVariant" value="auto" checked><strong>Авто</strong><small>По содержанию запроса</small></label>
+      <label class="model-item"><input type="radio" name="nemoVariant" value="ultra"><strong>3 Ultra</strong><small>Составление заданий</small></label>
+      <label class="model-item"><input type="radio" name="nemoVariant" value="vl"><strong>3.5 Super VL</strong><small>Изображения и чертежи</small></label>
+      <label class="model-item"><input type="radio" name="nemoVariant" value="lightning"><strong>3.5 Lightning</strong><small>Быстрые ответы на вопросы</small></label>
+    </div>
+    <div class="nemo-usage">
+      <span id="nemoMeter" role="progressbar" aria-label="Использовано за сегодня" aria-valuemin="0" aria-valuemax="50" hidden></span>
+      Запросы за сегодня<strong id="nemoUsed"></strong>
+      <button id="nemoAbout" type="button" aria-label="О лимите Nemotron" aria-controls="nemoInfo" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><path d="M12 11v5m0-9v.4"/></svg></button>
+    </div>
+    <div id="nemoInfo" hidden>
+      <p>У трёх моделей общий лимит Mathh в 50 запросов за сутки по UTC. Одно поручение может занять несколько запросов.</p>
+      <p>Круг учитывает отправки с запуска сервера за сегодня. У OpenRouter свои ограничения.</p>
+      <p>OpenRouter и провайдер могут сохранить диалог, контекст задания и вложения. Не передавайте личные данные учеников.</p>
+    </div>
   </div>
 </section>
 <template id="chatStyleTemplate">

@@ -4,11 +4,11 @@ import {typeset} from './math.js';
 import {mountAppearance} from './appearance.js';
 import {floatingWindow} from './window.js';
 import {caption,pageInfo} from './page.js';
-import {assistantName,addConnectionMenu} from './menu.js';
+import {assistantName,addConnectionMenu} from './menu.js?v=72';
 import {worksheet,preview} from './worksheet.js';
 import {ask,numberedEdit} from './agent.js';
 import {approvalLevel,canAutoApply,mountApproval} from './approvals.js';
-import {mountWorkspace} from './home-workspace.js?v=71';
+import {mountWorkspace} from './home-workspace.js?v=72';
 import {plan,inspect,attach,liveLesson,lessonKey,screenBoardId,privateBoard} from './board.js';
 
 const node=(tag,cls='',text='')=>{
@@ -276,7 +276,8 @@ export function mount(session) {
   let idleTimer,idleAt=Infinity,revision=0;
   const state=q('.mai-model-state');
   const qwen4=session.info.model==='mlx-community/Qwen4-35B-A3B-4bit';
-  const model=session.info.cloud?'GigaChat 4':qwen4?'Qwen4':session.info.model?.split('/').at(-1)||'Локальный ИИ';
+  const nemo=session.info.model==='nemotron';
+  const model=nemo?'Nemotron':session.info.cloud?'GigaChat 4':qwen4?'Qwen4':session.info.model?.split('/').at(-1)||'Локальный ИИ';
   q('#mai-model-name').textContent=q('#mai-effort-model').textContent=qwen4?'Qwen4 35B':model;
   session.onMemory=info=>{
     Object.assign(session.info,info);
@@ -286,7 +287,7 @@ export function mount(session) {
     idleAt=Infinity;
     state.dataset.error=String(info.memory==='error');
     state.textContent=({loaded:model+' · в памяти',sleep:model+' · спит',loading:'Загружаю '+model+'…',
-      error:model+' · нет связи'})[info.memory] || (info.ready?(session.info.cloud?'Cloud.ru · ':'Локально · ')+model:'Модель выключена');
+      error:model+' · нет связи'})[info.memory] || (info.ready?(nemo?'OpenRouter · ':session.info.cloud?'Cloud.ru · ':'Локально · ')+model:'Модель выключена');
     state.title=info.memory==='sleep'?'Модель загрузится при отправке сообщения.':
       info.memory==='loaded'?'Через 90 минут без сообщений модель освободит память Mac.':state.textContent;
     if(info.memory==='loaded' && info.idleLeft>0){
@@ -564,11 +565,11 @@ export function mount(session) {
         turn.requests++;
         const here=pageInfo(!session.info.cloud);
         if(session.info.cloud)delete here.name;
-        if(session.info.cloud)status.textContent='Жду GigaChat…';
+        if(session.info.cloud)status.textContent=nemo?'Жду Nemotron…':'Жду GigaChat…';
         result=await ask(session,request?.context||context,history,text,agent,write,
           agent?previous:null,here,request?.workspace,stage=>{
             check();
-            if(stage==='generating')status.textContent='Получаю ответ GigaChat…';
+            if(stage==='generating')status.textContent=nemo?'Получаю ответ Nemotron…':'Получаю ответ GigaChat…';
           });
       }
       check();

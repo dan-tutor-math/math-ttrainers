@@ -7,7 +7,7 @@ export function profile(info){
   const seen=observed.get(info)||{};
   const attachments=info.attachments;
   return {
-    id:info.model,execution:cloud?'cloud':'local',transport:cloud?'gigachat':'mac',
+    id:info.model,execution:cloud?'cloud':'local',transport:cloud?(info.provider||'gigachat'):'mac',
     protocol:'ndjson',declared:{
       // Старый мост без авторских карточек умеет выполнять базовые команды доски.
       tools:flag(info.tools)??(cloud || info.authorCards===true?flag(info.authorCards):null),

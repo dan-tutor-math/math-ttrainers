@@ -691,7 +691,9 @@ export function mountWorkspace(form,signal,changed,{detached=false}={}) {
     let modeAtStart=turn.mode;
     const owner=session.user;
     if(!rules)state.bank=null;
-    const task=(rules?startSkill:startHarness)({session,sessionId,thread,turn,output,workspace,target,rules,
+    // В параллельных диалогах каждый запуск сохраняет свой выбор модели до последнего шага.
+    const scoped=turn.variant?{...session,post:(action,args,stop)=>session.post(action,{...args,variant:turn.variant},stop)}:session;
+    const task=(rules?startSkill:startHarness)({session:scoped,sessionId,thread,turn,output,workspace,target,rules,
       scopeCheck(){
         if(state.version!==stamp || state.task!==task || live!==session || session.user!==owner ||
           !['agent','plan'].includes(modeAtStart) || state.mode!==modeAtStart || thread.mode!==modeAtStart ||

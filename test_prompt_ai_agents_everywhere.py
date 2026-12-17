@@ -1,5 +1,6 @@
-"""Одна политика действий для Qwen4 и облачного GigaChat во всех чатах."""
+"""Одна политика действий для Qwen4, GigaChat и Nemotron во всех чатах."""
 import http.server
+import os
 import json
 from pathlib import Path
 import subprocess
@@ -33,16 +34,22 @@ const fetcher=async(url,request)=>{
     assert.equal(request.headers.authorization,'Bearer fake-mathh-session-for-agent');
     return Response.json({id:'window-test',app_metadata:{is_owner:true}});
   }
-  assert.equal(url,'https://foundation-models.api.cloud.ru/v1/chat/completions');
+  const nemo=url==='https://openrouter.ai/api/v1/chat/completions';
+  if(nemo){
+    assert.equal(request.headers.Authorization,'Bearer test-nemo');
+    const body=JSON.parse(request.body);
+    assert(body.model.startsWith('nvidia/nemotron-') && body.model.endsWith(':free'));
+    assert.deepEqual(body.provider.max_price,{prompt:0,completion:0});
+  }else assert.equal(url,'https://foundation-models.api.cloud.ru/v1/chat/completions');
   const data=JSON.parse(request.body);
   const text=data.messages.at(-1).content;
   if(!data.tools){
-    return Response.json({choices:[{message:{content:'Ответ облачной модели'}}]});
+    return Response.json({choices:[{finish_reason:'stop',message:{content:'Ответ облачной модели'}}]});
   }
-  assert.equal(data.tool_choice,'auto');
+  assert.equal(data.tool_choice,nemo?'required':'auto');
   assert(data.tools.every(tool=>tool.type==='function' && tool.function.parameters.type==='object'));
   const tool=(name,args)=>({name,arguments:JSON.stringify(args)});
-  const invoke=(name,args)=>Response.json({choices:[{message:{content:null,
+  const invoke=(name,args)=>Response.json({choices:[{finish_reason:'tool_calls',message:{content:null,
     tool_calls:[{type:'function',function:tool(name,args)}]}}]});
   const note=title=>tool('clarify',{kind:'notes_new',title,text:'Пример и решение.'});
   const event=(delta,finish_reason=null)=>'data: '+JSON.stringify({choices:[{delta,finish_reason}]})+'\n\n';
@@ -57,7 +64,7 @@ const fetcher=async(url,request)=>{
     }));
   }
   if(text.startsWith('Два конспекта ') || text==='Карточка и конспект для двух действий'){
-    assert.equal(data.parallel_tool_calls,true);
+    if(!nemo)assert.equal(data.parallel_tool_calls,true);
     assert.equal(data.stream,true);
     const title=text.slice('Два конспекта '.length);
     const calls=text.startsWith('Два конспекта ')
@@ -96,7 +103,7 @@ const fetcher=async(url,request)=>{
   return invoke('clarify',{kind:'notes_new',title:text.slice('Сохрани конспект '.length),text:'Пример и решение.'});
 };
 const config={authUrl:'https://test.supabase.co/auth/v1/user',publicKey:'public-test',
-  providerKey:'provider-test',origins:['http://127.0.0.1:19813'],fetcher,
+  providerKey:'provider-test',openrouterKey:'test-nemo',origins:['http://127.0.0.1:19813'],fetcher,
   log:entry=>{
     assert.deepEqual(Object.keys(entry).sort(),['code','elapsedMs','event','firstOutputMs','id','phase','providerStatus']);
     if(entry.code==='timeout')assert(entry.elapsedMs>=100 && entry.firstOutputMs<entry.elapsedMs);
@@ -148,6 +155,22 @@ def check_gateway(endpoint, short_endpoint):
     headers={'Origin':URL[:-1],'Authorization':f'Bearer {FAKE_TOKEN}','Content-Type':'application/json'}
     template={'messages':[{'role':'system','content':'Тест инструментов Mathh.'},
                           {'role':'user','content':'Неизвестный ответ'}]}
+    nemo=endpoint.removesuffix('chat')+'nemotron'
+    for extra,meta,status in [
+        ({'variant':'paid'},headers,400),
+        ({'variant':'lightning','image':'data:image/jpeg;base64,/9j/2Q=='},headers,400),
+        ({'variant':'vl','image':'https://example.invalid/image'},headers,400),
+        ({'variant':'ultra'},{**headers,'Origin':'https://example.invalid'},403),
+        ({'variant':'vl'},{'Origin':URL[:-1]},401)
+    ]:
+        try:
+            urlopen(Request(nemo,headers=meta,data=json.dumps(dict(template,**extra)).encode()),timeout=5)
+        except HTTPError as error:
+            assert error.code==status,error.read()
+        else:
+            raise AssertionError('Шлюз принял недопустимый запрос Nemotron')
+    with urlopen(Request(nemo+'/usage',headers=headers,data=b'{}'),timeout=5) as meter:
+        assert json.load(meter)['used']==0
     for name,status in (('unsupported',400),('clarify',502)):
         tool={'name':name,'description':'Тест','parameters':{'type':'object','properties':{},'required':[]}}
         request=Request(endpoint,headers=headers,data=json.dumps(dict(template,tools=[tool])).encode())
@@ -179,7 +202,9 @@ def qwen(data):
 
 
 def run(browser, endpoint):
-    failed_probes = [503]
+    nemo=bool(os.environ.get('NEMOTRON'))
+    cloud_model='Nemotron' if nemo else 'GigaChat 4'
+    failed_probes = [] if nemo else [503]
 
     def prepare(ctx):
         def html(route):
@@ -194,12 +219,14 @@ def run(browser, endpoint):
         for path in ('index.html','boards.html','cabinet.html',TRAINER):
             ctx.route(URL+path+'*',html)
         def cloud(route):
-            if route.request.method=='GET' and failed_probes:
+            if (route.request.method=='GET' or route.request.url.endswith('/usage')) and failed_probes:
                 status=failed_probes.pop(0)
                 return route.fulfill(status=status,headers={'Access-Control-Allow-Origin':URL[:-1]})
             route.continue_()
 
         ctx.route(endpoint,cloud)
+        if nemo:
+            ctx.route(endpoint.removesuffix('chat')+'nemotron**',cloud)
         ctx.add_init_script(INIT)
 
     home, _, errors, starts = setup(browser,'index.html',prepare)
@@ -234,9 +261,9 @@ def run(browser, endpoint):
 
     def open_popup(page,model):
         menu(page)
-        page.click('#mai-gigachat' if model=='GigaChat 4' else '#mai-launch')
+        page.click('#mai-nemotron' if model=='Nemotron' else '#mai-gigachat' if model=='GigaChat 4' else '#mai-launch')
         expect(page.locator('.mai-model-state')).to_contain_text(model)
-        if model=='GigaChat 4':
+        if model==cloud_model:
             expect(page.locator('#mai-model-choice')).to_be_hidden()
         page.get_by_role('combobox',name='Режим',exact=True).select_option('agent')
         expect(page.get_by_role('combobox',name=LABEL)).to_be_visible()
@@ -247,7 +274,7 @@ def run(browser, endpoint):
         prompt.fill('Два конспекта '+title)
         prompt.press('Enter')
         status=page.locator('#mai-status' if embedded else '#dialogLog .answer .typing')
-        expect(status).to_have_text('Получаю ответ GigaChat…')
+        expect(status).to_contain_text('Получаю ответ Nemotron' if nemo else 'Получаю ответ GigaChat…')
         parent=page.locator('.mai-platform' if embedded else '.home-agent-result').last
         if stop_second:
             approve=parent.get_by_role('button',name='Подтвердить',exact=True)
@@ -273,7 +300,7 @@ def run(browser, endpoint):
         home.click('#aiModel')
         options=home.get_by_role('combobox',name='Модель',exact=True)
         options.press('Space')
-        home.get_by_role('listbox').get_by_role('option',name='GigaChat 4',exact=True).click()
+        home.get_by_role('listbox').get_by_role('option',name=cloud_model,exact=True).click()
         home.keyboard.press('Escape')
         expect(home.get_by_role('combobox',name='Режим работы ИИ')).to_have_value('agent')
         for mode in ('ask','review','full'):
@@ -310,7 +337,7 @@ def run(browser, endpoint):
         home.wait_for_url('**/boards.html*')
         expect(home.locator('#menuAI')).to_have_count(1)
         home.wait_for_function("getCurrentBoard()?.id==='giga-board' && getCurrentBoard().objects.length>0")
-        failed_probes.append(503)
+        if not nemo:failed_probes.append(503)
         home.go_back()
         expect(home.locator('#dialogTitle')).to_have_text(chat_title)
         expect(chat_mode).to_be_visible()
@@ -328,12 +355,12 @@ def run(browser, endpoint):
         original_chat.click()
         expect(chat_mode).to_have_value('agent')
         chat_mode.select_option('chat')
-        failed_probes[:]=[503,503]
+        failed_probes[:]=[503] if nemo else [503,503]
         home.reload()
         home.click('#returnAI')
         home.click('#resumeChat')
         expect(home.locator('#homeConnect')).to_be_visible()
-        expect(home.locator('#homeConnect')).to_contain_text('Не удалось проверить возможности GigaChat')
+        expect(home.locator('#homeConnect')).to_contain_text('Нет связи с Nemotron' if nemo else 'Не удалось проверить возможности GigaChat')
         field.fill('Запрос дождётся подключения')
         expect(home.locator('#aiForm .send')).to_be_disabled()
         home.get_by_role('button',name='Повторить',exact=True).click()
@@ -346,9 +373,9 @@ def run(browser, endpoint):
         original_chat.click()
         expect(chat_mode).to_have_value('agent')
         assert not starts
-        print(browser.browser_type.name,'— возврат с доски, два режима в истории и восстановление связи с GigaChat',flush=True)
+        print(browser.browser_type.name,'— возврат с доски, два режима в истории и восстановление связи с облаком',flush=True)
 
-        open_popup(board,'GigaChat 4')
+        open_popup(board,cloud_model)
         for mode in ('ask','review','full'):
             verify_note(board,'Доска '+mode,mode,True)
         batch(board,'Последовательность на доске',embedded=True)
@@ -388,14 +415,14 @@ def run(browser, endpoint):
         with ctx.expect_page() as target_page:
             board.get_by_role('button',name='В отдельном окне',exact=True).click()
         detached=track(target_page.value)
-        expect(detached.locator('#aiModel')).to_contain_text('GigaChat 4',timeout=20000)
+        expect(detached.locator('#aiModel')).to_contain_text(cloud_model,timeout=20000)
         for mode in ('ask','review','full'):
             verify_note(detached,'Отдельное окно '+mode,mode)
         assert detached.locator('.home-agent-result').last.get_by_role('link').is_visible()
 
         trainer=track(ctx.new_page())
         trainer.goto(URL+TRAINER)
-        open_popup(trainer,'GigaChat 4')
+        open_popup(trainer,cloud_model)
         for mode in ('ask','review','full'):
             verify_note(trainer,'Тренажёр '+mode,mode,True)
         trainer.fill('#mai-prompt','Добавь карточку на доску Личная доска')
@@ -403,7 +430,7 @@ def run(browser, endpoint):
         expect(trainer.locator('.mai-platform').last).to_contain_text('Добавлено на доску «Личная доска»',timeout=25000)
         cabinet=track(ctx.new_page())
         cabinet.goto(URL+'cabinet.html#/schedule')
-        open_popup(cabinet,'GigaChat 4')
+        open_popup(cabinet,cloud_model)
         verify_note(cabinet,'Кабинет','review',True)
         assert not starts,starts
         trainer.get_by_role('button',name='Закрыть окно',exact=True).click()
@@ -411,19 +438,20 @@ def run(browser, endpoint):
         verify_note(trainer,'Qwen в тренажёре','review',True)
         assert len(starts)==1,starts
         assert not errors,errors
-        print(browser.browser_type.name,'— GigaChat на главной, доске, в тренажёре, кабинете и отдельном окне; Qwen в тренажёре',flush=True)
+        print(browser.browser_type.name,cloud_model,'— на главной, доске, в тренажёре, кабинете и отдельном окне; Qwen в тренажёре',flush=True)
     finally:
         ctx.close()
 
 
-if __name__=='__main__':
+def check_engine(engine):
+    # У браузеров разные тестовые сутки и независимый счётчик запросов.
     with subprocess.Popen(['node','--input-type=module','-e',FAKE_PROVIDER],
                           cwd=ROOT,stdout=subprocess.PIPE,text=True) as gateway:
         try:
             port,short_port=map(int,gateway.stdout.readline().split())
             endpoint=f'http://127.0.0.1:{port}/v1/chat'
             check_gateway(endpoint,f'http://127.0.0.1:{short_port}/v1/chat')
-            with tempfile.TemporaryDirectory() as tmp, http.server.ThreadingHTTPServer(('127.0.0.1',0),bridge.Handler) as server,sync_playwright() as pw:
+            with tempfile.TemporaryDirectory() as tmp, http.server.ThreadingHTTPServer(('127.0.0.1',0),bridge.Handler) as server:
                 bridge.PORT=server.server_port
                 bridge.ORIGIN=bridge.SITE=URL[:-1]
                 bridge.HOME=Path(tmp)
@@ -432,10 +460,14 @@ if __name__=='__main__':
                 bridge.generate=qwen
                 threading.Thread(target=server.serve_forever,daemon=True).start()
                 try:
-                    for engine in (pw.chromium,pw.webkit):
-                        with engine.launch() as browser:
-                            run(browser,endpoint)
+                    with engine.launch() as browser:
+                        run(browser,endpoint)
                 finally:
                     server.shutdown()
         finally:
             gateway.terminate()
+
+if __name__=='__main__':
+    with sync_playwright() as pw:
+        for engine in (pw.chromium,pw.webkit):
+            check_engine(engine)

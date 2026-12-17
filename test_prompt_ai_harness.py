@@ -88,7 +88,7 @@ def adapters(provider):
             name,args = provider.choose(json.loads(self.rfile.read(int(self.headers['content-length']))))
             payload = dict(content=None,tool_calls=[dict(type='function',function=dict(
                 name=name, arguments=json.dumps(args,ensure_ascii=False)))]) if name else dict(content=args)
-            body = json.dumps(dict(choices=[dict(message=payload)])).encode()
+            body = json.dumps(dict(choices=[dict(message=payload,finish_reason="tool_calls" if name else "stop")])).encode()
             self.send_response(200)
             self.send_header('Content-type','application/json')
             self.send_header('Content-length',str(len(body)))
@@ -122,6 +122,7 @@ def connect(browser, endpoint, cloud,configure=None):
             r.fulfill(content_type='text/html',body=content)
         ctx.route(URL+'index.html*',index)
         ctx.route(endpoint,lambda r:r.continue_())
+        ctx.route(endpoint.removesuffix('chat')+'nemotron**',lambda r:r.continue_())
         ctx.add_init_script(INIT.replace('value.app_metadata.is_owner=true;',
             "value.app_metadata.is_owner=true;if(location.search.includes('secondProfile'))value.id='another-teacher';"))
     def routes(ctx):
@@ -138,7 +139,7 @@ def connect(browser, endpoint, cloud,configure=None):
     if cloud:
         p.click('#aiModel')
         p.get_by_role('combobox',name='Модель',exact=True).press('Space')
-        p.get_by_role('listbox').get_by_role('option',name='GigaChat 4',exact=True).click()
+        p.get_by_role('listbox').get_by_role('option',name='Nemotron' if os.environ.get('NEMOTRON') else 'GigaChat 4',exact=True).click()
         p.keyboard.press('Escape')
     expect(p.get_by_role('combobox',name='Режим работы ИИ')).to_have_value('agent',timeout=20000)
     return p,errors
@@ -308,7 +309,7 @@ def core(browser,cloud,endpoint,provider):
         p.click('#resumeChat')
         expect(p.locator('.home-agent-result button')).to_have_count(0)
         assert not errors,errors
-        print(browser.browser_type.name,'GigaChat' if cloud else 'Qwen','— ядро, каталог, права, границы контекста и сверка пройдены')
+        print(browser.browser_type.name,('Nemotron' if os.environ.get('NEMOTRON') else 'GigaChat') if cloud else 'Qwen','— ядро, каталог, права, границы контекста и сверка пройдены')
     finally:
         provider.failure=None
         p.context.close()
@@ -316,11 +317,11 @@ def core(browser,cloud,endpoint,provider):
 
 def run(test=core):
     provider=Provider()
-    with adapters(provider) as endpoint, sync_playwright() as pw:
+    with sync_playwright() as pw:
         for engine in (pw.chromium,pw.webkit):
             if os.environ.get('BROWSER',engine.name)!=engine.name:
                 continue
-            with engine.launch() as browser:
+            with adapters(provider) as endpoint,engine.launch() as browser:
                 for cloud in (False,True):
                     if os.environ.get('MODEL',str(int(cloud)))==str(int(cloud)):
                         test(browser,cloud,endpoint,provider)

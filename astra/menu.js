@@ -69,18 +69,23 @@ export function addConnectionMenu(session,openChat,inLesson,openCloud) {
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 18h11a4 4 0 0 0 0-8h-.4A6 6 0 0 0 6 11a3.5 3.5 0 0 0 1 7Z"/></svg>
       <span>GigaChat 4<small>Cloud.ru</small></span>
     </button>
+    <button type="button" role="menuitem" id="mai-nemotron" hidden>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 18h11a4 4 0 0 0 0-8h-.4A6 6 0 0 0 6 11a3.5 3.5 0 0 0 1 7Z"/></svg>
+      <span>Nemotron<small>OpenRouter · без данных учеников</small></span>
+    </button>
     <p role="status" hidden></p>
     <button type="button" role="menuitem" id="mai-cancel-launch" hidden>Отменить подключение</button>`;
   if(menu.toggle)panel.classList.add('mai-anchored');
   menu.el.append(panel);
   const local=panel.querySelector('#mai-launch'),mcp=panel.querySelector('#mai-partner');
   const cloud=panel.querySelector('#mai-gigachat');
-  cloud.hidden=!openCloud;
+  const nemo=panel.querySelector('#mai-nemotron');
+  nemo.hidden=cloud.hidden=!openCloud;
   const error=panel.querySelector('p'),cancel=panel.querySelector('#mai-cancel-launch');
   const {signal}=session;
   const motion=window.MathhFlyout?.(panel,trigger);
   const isOpen=()=>trigger.getAttribute('aria-expanded')==='true';
-  const actions=()=>[mcp,local,cloud,cancel].filter(b=>!b.hidden && !b.disabled);
+  const actions=()=>[mcp,local,cloud,nemo,cancel].filter(b=>!b.hidden && !b.disabled);
   let loading=false;
   function connected(on,partner){
     session.openPartner=partner;
@@ -103,7 +108,7 @@ export function addConnectionMenu(session,openChat,inLesson,openCloud) {
       inLesson()?'Недоступно на уроке':!document.documentElement.classList.contains('bd-workspace')?'Откройте личную доску':'';
     mcp.hidden=!session.openPartner;
     mcp.disabled=!!reason || loading;
-    cloud.disabled=loading;
+    nemo.disabled=cloud.disabled=loading;
     mcp.dataset.connected=connected;
     mcp.querySelector('small').textContent=reason || (loading?'Открываю…':connected?'Подключено':'Внешний агент');
   }
@@ -151,12 +156,13 @@ export function addConnectionMenu(session,openChat,inLesson,openCloud) {
     catch(err){note(err.message,true);}
     finally{cancel.hidden=true;loading=local.disabled=false;refresh();}
   };
-  if(openCloud)cloud.onclick=async e=>{
+  if(openCloud)nemo.onclick=cloud.onclick=async e=>{
     if(!e.isTrusted || loading)return;
     loading=local.disabled=true;
     refresh();
-    note('Подключаю GigaChat…');
-    try{await openCloud();close();}
+    const nemotron=e.currentTarget===nemo;
+    note(nemotron?'Подключаю Nemotron…':'Подключаю GigaChat…');
+    try{await openCloud(nemotron?'nemotron':'gigachat-4');close();}
     catch(error){note(error.message,true);}
     finally{loading=local.disabled=false;refresh();}
   };

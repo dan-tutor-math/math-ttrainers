@@ -1,9 +1,10 @@
 import {identify} from './model-profile.js';
 // Подключение только по нажатию преподавателя. Фоновая проверка порта
 // или запрос к Qwen при открытии обычной страницы не нужны.
-import {addConnectionMenu} from './menu.js';
+import {addConnectionMenu} from './menu.js?v=72';
 import {shareSheet} from './placement.js';
 import {boards} from './page.js';
+import {nemoModel,openNemoSession} from './nemotron.js?v=72';
 import {gigaEndpoint,openGigaSession} from './gigachat.js?v=67';
 const hex=bytes=>Array.from(new Uint8Array(bytes),x=>x.toString(16).padStart(2,'0')).join('');
 const hash=async s=>hex(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s)));
@@ -128,11 +129,11 @@ export async function offer(ticket,small=false){
     const token=entry;
     home=mountHome(account,connectHome,cancelHome,()=>entry===token && valid() && !lesson(),
       {detached,small,hasInvite:!!invite?.secret,cloudAvailable:!!cloudEndpoint(),
-        connectCloud:()=>makeCloudSession(true)});
+        connectCloud:(model,quota)=>makeCloudSession(true,model,quota)});
     if (detached) home.open();
   }
   const cloudEndpoint=()=>gigaOwner && !small?gigaEndpoint():null;
-  async function makeCloudSession(homeContext=false){
+  async function makeCloudSession(homeContext=false,model,quota){
     const endpoint=cloudEndpoint(),token=entry,who=user,owner=account;
     if(!endpoint || !token)throw Error('GigaChat недоступен для этого аккаунта.');
     const controller=new AbortController();
@@ -164,16 +165,17 @@ export async function offer(ticket,small=false){
     });
     try {
       await check();
-      const session=await openGigaSession({endpoint,user:who,key:await hash('astra-board-v1:'+who),
+      const openSession=model===nemoModel?openNemoSession:openGigaSession;
+      const session=await openSession({endpoint,quota,user:who,key:await hash('astra-board-v1:'+who),
         signal,accessToken,guard,check,close:()=>controller.abort(),detach});
       return {...session,controller,workspace:boards,platform:session.info.authorCards};
     }catch(error){controller.abort();throw error;}
   }
-  async function openCloud(){
-    if(link?.info?.cloud && link.drop){link.show();return;}
+  async function openCloud(model){
+    if(link?.info?.model===model && link.drop){link.show();return;}
     if(link?.working?.())throw Error('Завершите или отмените текущее поручение.');
     close();
-    const session=await makeCloudSession();
+    const session=await makeCloudSession(false,model);
     link=session;
     session.connections=menu;
     session.close=()=>close();
@@ -246,7 +248,7 @@ export async function offer(ticket,small=false){
     }
     if(homePage && !mountHome){
       try{
-        ({mountHome}=await import('./home.js?v=71'));
+        ({mountHome}=await import('./home.js?v=72'));
         if (detached) {
           const links=await import('./detached-link.js');
           joinInvite=links.joinInvite;
@@ -290,7 +292,7 @@ export async function offer(ticket,small=false){
       !window.MathhCatalog && script('subjects-catalog.js'),
       !window.MathhBg && script('bg-style.js')
     ]);
-    const {mount}=await import('./chat.js?v=71');
+    const {mount}=await import('./chat.js?v=72');
     await session.check();
     if(boards){
       const {setup}=await import('./partner.js');
