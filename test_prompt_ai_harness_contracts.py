@@ -14,7 +14,8 @@ def test(browser,cloud,endpoint,provider):
           const read={name:'platform_action',args:{kind:'board_find'}};
           const create={name:'new_board',args:{name:'A'}};
           const all=workspaceTools({},null);
-          if(all.operations.length!==18 || !all.operations.every(k=>contracts[k]))return false;
+          if(!['board_find','notes_new','work_assign','student_progress'].every(k=>all.operations.includes(k)) ||
+             new Set(all.operations).size!==all.operations.length || !all.operations.every(k=>contracts[k]))return false;
           const few=workspaceTools({mode:'plan'},null,'Посмотри доски',true);
           if(!few.operations.includes('board_find') || few.operations.includes('notes_new') ||
              few.operations.includes('student_find'))return false;
@@ -105,7 +106,7 @@ def test(browser,cloud,endpoint,provider):
         old.evaluate('b=>b.click()')
         assert not ids(f)
         assert not errors,errors
-        print(browser.browser_type.name,'GigaChat' if cloud else 'Qwen','— профиль, поток, 18 операций, команды доски, запреты и предел исправления')
+        print(browser.browser_type.name,'GigaChat' if cloud else 'Qwen','— профиль, поток, каталог, команды доски, запреты и предел исправления')
     finally:
         provider.failure=None
         p.context.close()

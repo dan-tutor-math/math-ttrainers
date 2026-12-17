@@ -244,7 +244,11 @@ def run(browser):
           CabinetCloud.listStudents=async()=>[{id:'test-student', name:'Лена', dur_min:60}];
           window.savedSchedule=[];
           window.ScheduleCloud={listRange:async()=>savedSchedule,
-            addLesson:async (slot,people)=>savedSchedule.push({...slot,people})};
+            addLesson:async (slot,people)=>{
+              const row={...slot,people,id:crypto.randomUUID()};
+              savedSchedule.push(row);
+              return row;
+            }};
         }""")
         send(home, 'Поставь занятие для Лены 12:00')
         expect(result.get_by_role('button', name='Подтвердить')).to_be_visible()

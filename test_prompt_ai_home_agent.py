@@ -11,6 +11,7 @@ from test_prompt_ai_window import bridge, setup, settle, URL
 
 EXAMPLE = 'В коробке 4 ряда по 6 карандашей. Сколько карандашей в коробке?'
 CARD = {'prompt': EXAMPLE, 'answer': '24'}
+DRAFT_ONLY = 'Оставь только черновик, не создавай ссылку и ничего не выдавай'
 
 
 def model(data):
@@ -19,6 +20,7 @@ def model(data):
     reads = {
         'Покажи разделы': {'kind':'section_list'},
         'Покажи карточку ученика Лена': {'kind':'student_read','student':'Лена'},
+        'Создай карточку ученика «Тестовый Макар»': {'kind':'student_new','student':'Тестовый Макар','grade':8},
         'Покажи группу «Пара»': {'kind':'group_list','target':'Пара'},
         'Прочитай доску «Геометрия»': {'kind':'board_read','target':'Геометрия'},
         'Прочитай слайд 2 в «Первый урок»': {'kind':'deck_read','target':'Первый урок','page':2},
@@ -93,7 +95,7 @@ def model(data):
         yield call_event('clarify', {'kind':'deck_slide','target':'Первый урок','title':'Практика'})
     elif 'конспект' in text:
         yield call_event('clarify', {'kind':'notes_new','title':'Мой конспект','text':EXAMPLE})
-    elif 'домашнюю' in text:
+    elif 'домашнюю' in text or text == DRAFT_ONLY:
         yield call_event('clarify', {'kind':'work_new','title':'Задание к уроку','items':[CARD],'student':'Лена'})
     elif 'тренажёр' in text:
         yield call_event('clarify', {'kind':'task_find','query':'ОГЭ 9','count':3})
@@ -234,7 +236,13 @@ def exercise(browser):
             linkFor:code=>location.origin+'/work.html?c='+code
           };
           const student={id:'student-test',name:'Лена',dur_min:60,updated_at:'student-stamp',account_email:'temporary@example.invalid'};
-          CabinetCloud.listStudents=async()=>[student];
+          window.savedStudents=[student];
+          CabinetCloud.listStudents=async()=>savedStudents;
+          CabinetCloud.addStudent=async input=>{
+            const row={...input,id:'new-student'};
+            savedStudents.push(row);
+            return row;
+          };
           window.savedSchedule=[];
           window.issuedRows=[];
           StudentMemory.queue=()=>[];
@@ -266,6 +274,18 @@ def exercise(browser):
               }
             }};
         }""")
+        for request in [DRAFT_ONLY, 'Подготовь домашнюю работу без ссылки']:
+            send(request)
+            expect(page.locator('.reply').last).to_contain_text('Для черновика домашней укажите урок.')
+            expect(result.get_by_role('button',name='Подтвердить',exact=True)).to_have_count(0)
+            assert page.evaluate('savedWorks.length === 0 && assignedWorks.length === 0')
+
+        send('Создай карточку ученика «Тестовый Макар»')
+        confirm('Создана карточка «Тестовый Макар»')
+        send('Создай карточку ученика «Тестовый Макар»')
+        confirm('Ученик с таким именем уже есть в кабинете.')
+        assert page.evaluate("savedStudents.filter(s=>s.id==='new-student' && s.grade==='8').length") == 1
+
         send('Собери домашнюю работу')
         expect(result).to_contain_text('Задание к уроку')
         assert page.evaluate('savedWorks.length') == 0

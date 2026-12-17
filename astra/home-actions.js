@@ -448,7 +448,11 @@ export async function platformAction(args,env) {
         return 'Вариант '+group.num+' · заданий: '+tasks.length+(labels.length?' · '+labels.join(', '):'');
       }),'В этой работе пока нет вариантов.'),href:'works.html#/edit/'+encodeURIComponent(row.id),section:'works'};
     }
-    require(!/черновик[а-яё]*\s+(?:(?:отдельн|нов)[а-яё]*\s+)?(?:домаш|работ|дз)/iu.test(env.request||''),
+    // Явное ограничение учителя действует даже при выборе модели в пользу работы по ссылке.
+    const request=env.request||'';
+    const draftOnly=/только\s+черновик|черновик[а-яё]*\s+(?:(?:отдельн|нов)[а-яё]*\s+)?(?:домаш|работ|дз)/iu.test(request);
+    const noLink=/без\s+ссылки|не\s+(?:создава(?:й|ть)|дела(?:й|ть))\s+ссылку|ссылку\s+не\s+(?:создава(?:й|ть)|дела(?:й|ть))/iu.test(request);
+    require(!draftOnly && !noLink,
       'Для черновика домашней укажите урок. Команда работы по ссылке здесь не применяется.');
     const title=val(args.title||'Домашняя работа','название работы');
     const recipient=args.student?await findStudent(args.student,session):null;
@@ -614,11 +618,13 @@ async function cabinetAction(args,session){
     const name=val(args.student,'имя ученика');
     const grade=args.grade;
     require(grade==null || Number.isInteger(grade) && grade>=1 && grade<=11,'Укажите класс от 1 до 11.');
-    return {summary:'Создать карточку ученика «'+name+'»'+(grade?' · '+grade+' класс':''),async apply(){
+    let started=false;
+    return {summary:'Создать карточку ученика «'+name+'»'+(grade?' · '+grade+' класс':''),started:()=>started,async apply(){
       await session.check();
       const current=await c.listStudents();
       session.guard();
       require(!current.some(r=>norm(r.name)===norm(name)),'Ученик с таким именем уже есть в кабинете.');
+      started=true;
       const row=await c.addStudent({name,...(grade && {grade:String(grade)})});
       session.guard();
       return {message:'Создана карточка «'+row.name+'».',href:sections.students[1]+'/'+encodeURIComponent(row.id),section:'students'};

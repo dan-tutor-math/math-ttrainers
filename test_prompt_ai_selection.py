@@ -115,6 +115,11 @@ def popup(browser,cloud,endpoint,provider):
     from test_prompt_ai_agents_everywhere import INIT
     choose=provider.choose
     def answer(data):
+        # На доске после подбора Harness запрашивает следующий шаг по тому же тексту.
+        for tool in data.get('tools', []):
+            kinds = tool['function']['parameters'].get('properties', {}).get('kind', {}).get('enum', [])
+            if 'board_from_pick' in kinds and 'task_pick' not in kinds:
+                return 'clarify', {'kind':'board_from_pick'}
         if data['messages'][-1]['content']=='Подбери одно задание ФИПИ по ОГЭ №19':
             return 'clarify',dict(kind='task_pick',source='fipi',number=19,count=1)
         if data['messages'][-1]['content']=='Подбери три задания ФИПИ по ОГЭ №9':
@@ -142,10 +147,14 @@ def popup(browser,cloud,endpoint,provider):
             action(sheet,'Показать ответы').click()
             expect(sheet.locator('.pick-key').first).to_be_visible()
             shot(p,'float'+path)
+            previous = sheet.locator('code').all_text_contents()
             action(sheet,'Заменить задание 2').click()
             expect(p.locator('.pick-jump')).to_have_count(2,timeout=20000)
-            p.locator('.pick-jump').last.click()
-            assert sheet.locator('code').nth(1).inner_text()!='D6F84B'
+            if path != 'boards.html':
+                p.locator('.pick-jump').last.click()
+            expect(sheet.locator('code').nth(1)).not_to_have_text(previous[1])
+            current = sheet.locator('code').all_text_contents()
+            assert current[0] == previous[0] and current[2] == previous[2]
             p.click('#mai-opts')
             expect(sheet).to_be_hidden()
             p.click('#mai-pref-back')
