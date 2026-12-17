@@ -4,7 +4,7 @@ import {permit,preflight,verifyOutcome} from './action-contracts.js';
 import {mountSkillEditor} from './skill-editor.js?v=68';
 import {locate} from './skills.js';
 import {startSkill} from './home-skill-run.js';
-import {startHarness} from './home-harness.js?v=71';
+import {startHarness} from './home-harness.js?v=77';
 import {platformAction,workspaceTools} from './home-actions.js?v=71';
 import {approvalLevel,canAutoApply,mountApproval} from './approvals.js';
 
@@ -22,6 +22,31 @@ const button=(text,fn,primary=false)=>{
 };
 const normal=value=>String(value||'').trim().replace(/^[«"]|[»"]$/g,'').trim()
   .replace(/\s+/g,' ').toLocaleLowerCase('ru').replace(/ё/g,'е');
+function boardReference(text){
+  const literal=text.match(/(?:^|[^\p{L}])доск[ауеи]\s+[«"]([^»"]+)[»"]/iu);
+  if(literal)return {name:normal(literal[1]),literal:true};
+  const phrase=text.match(/(?:^|[^\p{L}])[Дд]оск[ауеи]\s+([^,!.?;«»"\n]+)/u)?.[1];
+  if(!phrase)return null;
+  const [name]=phrase.split(/(?:^|\s+)(?:отправ|подбер|перенес|добав|размест|встав|постав|полож|вылож|подготов|дай|возьми|пожалуйста|из |по |и |чтобы |с |в |после )\S*/iu,1);
+  return /^[\p{L}][\p{L}0-9 -]*$/u.test(name.trim())?{name:normal(name),literal:false}:null;
+}
+function nameForm(base,word){
+  if(base===word)return true;
+  if(!/^[а-я]+$/u.test(base))return false;
+  const endings={а:['ы','и','е','у','ой'],я:['и','е','ю','ей'],й:['я','ю','ем','е'],ь:['я','ю','ем','е','и']};
+  const forms=endings[base.at(-1)];
+  if(forms)return forms.some(suffix=>word===base.slice(0,-1)+suffix);
+  return /[бвгджзклмнпрстфхцчшщ]$/u.test(base) && ['а','у','ом','е'].some(suffix=>word===base+suffix);
+}
+function boardTitleMatches(title,reference){
+  const name=normal(title);
+  if(name===reference.name)return true;
+  if(reference.literal)return false;
+  // Неполное имя даёт список кандидатов. В кавычках учитываем точное название.
+  const [given,surname,extra]=name.split(' ');
+  const [first,last,other]=reference.name.split(' ');
+  return !extra && !other && nameForm(given,first) && (!last || surname && nameForm(surname,last));
+}
 const aborted=()=>new DOMException('Черновик закрыт.','AbortError');
 const safeHref=value=>{
   if(typeof value!=='string')return null;
@@ -210,7 +235,7 @@ export function mountWorkspace(form,signal,changed,{detached=false}={}) {
       f.title='Редактор досок и презентаций Mathh';
       f.inert=true;
       f.setAttribute('aria-hidden','true');
-      f.src=new URL('../boards.html?agent_workspace=1&v=67',import.meta.url);
+      f.src=new URL('../boards.html?agent_workspace=1&v=77',import.meta.url);
       const closing=AbortSignal.any([signal,frameLife.signal,session.signal]);
       client=new Promise((resolve,reject)=>{
         const timer=setTimeout(()=>reject(Error('Редактор досок не загрузился. Повторите попытку.')),18000);
@@ -233,20 +258,21 @@ export function mountWorkspace(form,signal,changed,{detached=false}={}) {
     }
     return client;
   }
-  async function resolve(kind,name,forceChoice=false,state=active,life,output) {
+  async function resolve(kind,name,forceChoice=false,state=active,life,output,matchName) {
     const w=await workspace();
     life?.signal.throwIfAborted();
     const {target}=state;
-    const matching=()=>w.list().filter(r=>(!kind || r.kind===kind) && (!name || normal(r.name)===normal(name)));
-    if(!name && !forceChoice && target){
-      const selected=matching().find(r=>same(r,target));
-      if(selected)return selected;
+    const matching=()=>w.list().filter(r=>(!kind || r.kind===kind) && (!name || (matchName?matchName(r.name):normal(r.name)===normal(name))));
+    if(!forceChoice && target && (!name || matchName?.(target.name))){
+      const current=matching();
+      const selected=current.find(r=>same(r,target));
+      if(selected && (!name || current.length===1))return selected;
     }
     await w.refresh;
     life?.signal.throwIfAborted();
     const matches=matching();
     if(name && !matches.length)throw Error('Материал «'+name+'» не найден среди доступных личных досок и презентаций.');
-    if(name && matches.length===1)return matches[0];
+    if(name && matches.length===1 && !forceChoice)return matches[0];
     if(!forceChoice && !name && kind && target) {
       const current=matches.find(r=>same(r,target) || target.cloud && r.cloud===target.cloud);
       if (current) return current;
@@ -272,9 +298,10 @@ export function mountWorkspace(form,signal,changed,{detached=false}={}) {
       }
     }
     if(state!==active)throw aborted();
-    return select(matching());
+    return select(matching(),life?.signal);
   }
-  function select(rows){
+  function select(rows,stop){
+    stop?.throwIfAborted();
     return new Promise((resolve,reject)=>{
       const select=node('select'),info=node('p','Загружаю список досок…');
       info.setAttribute('role','status');
@@ -304,12 +331,15 @@ export function mountWorkspace(form,signal,changed,{detached=false}={}) {
       function finish(result){
         if(decision?.finish!==finish)return;
         decision=null;
+        stop?.removeEventListener('abort',cancelChoice);
         dialog.close();
         dialog.replaceChildren();
         if(!form)dialog.remove();
         if(result)resolve(result);else reject(aborted());
       }
-      decision={finish,reject:()=>finish()};
+      const cancelChoice=()=>finish();
+      decision={finish,reject:cancelChoice};
+      stop?.addEventListener('abort',cancelChoice,{once:true});
       dialog.oncancel=event=>{event.preventDefault();finish();};
       const heading=node('h2','Куда направить агента?');
       const buttons=node('div','','home-agent-buttons');
@@ -488,8 +518,11 @@ export function mountWorkspace(form,signal,changed,{detached=false}={}) {
     const progress=message=>{check();progressNode.textContent=message;};
     const choose=async(kind,name)=>{
       const named=name && normal(text).includes(normal(name))?name:null;
+      const ref=kind==='board' && boardReference(text);
+      const useReference=ref && (!name || normal(name)===ref.name || boardTitleMatches(name,ref));
       stopClock();
-      const r=await resolve(kind,named,Boolean(name && !named),state,life,output);
+      const r=await resolve(kind,useReference?ref.name:named,Boolean(name && !named && !useReference),state,life,output,
+        useReference?title=>boardTitleMatches(title,ref):null);
       startClock();
       check();
       setTarget(r,state);
@@ -687,18 +720,35 @@ export function mountWorkspace(form,signal,changed,{detached=false}={}) {
 
   function harness(thread,turn,output,rules){
     const state=scope(thread),session=live,stamp=state.version;
-    const target=state.target && {...state.target};
+    let target=state.target && {...state.target};
     let modeAtStart=turn.mode;
     const owner=session.user;
     if(!rules)state.bank=null;
     // В параллельных диалогах каждый запуск сохраняет свой выбор модели до последнего шага.
     const scoped=turn.variant?{...session,post:(action,args,stop)=>session.post(action,{...args,variant:turn.variant},stop)}:session;
-    const task=(rules?startSkill:startHarness)({session:scoped,sessionId,thread,turn,output,workspace,target,rules,
-      scopeCheck(){
-        if(state.version!==stamp || state.task!==task || live!==session || session.user!==owner ||
-          !['agent','plan'].includes(modeAtStart) || state.mode!==modeAtStart || thread.mode!==modeAtStart ||
-          !same(state.target,target) || state.target?.kind!==target?.kind)
-          throw Error('Диалог, аккаунт, режим или доска изменились. Начните заново.');
+    const scopeCheck=()=>{
+      if(state.version!==stamp || state.task!==task || live!==session || session.user!==owner ||
+        !['agent','plan'].includes(modeAtStart) || state.mode!==modeAtStart || thread.mode!==modeAtStart ||
+        !same(state.target,target) || state.target?.kind!==target?.kind)
+        throw Error('Диалог, аккаунт, режим или доска изменились. Начните заново.');
+    };
+    const task=(rules?startSkill:startHarness)({session:scoped,sessionId,thread,turn,output,workspace,target,rules,scopeCheck,
+      async bindTarget(w,signal){
+        scopeCheck();
+        const ref=boardReference(turn.question);
+        if(/(?:другую|новую|иную|вторую|другой)\s+доск/iu.test(turn.question) ||
+          target && target.kind!=='board')
+          throw Error('Название отличается от выбранной доски. Выберите нужную доску заново.');
+        if(!ref)return target;
+        const matching=title=>boardTitleMatches(title,ref);
+        const conflict=Boolean(target && !matching(target.name));
+        if(target && ref.literal && !conflict)return target;
+        // При явном конфликте смена закреплённой цели требует выбора преподавателя.
+        const chosen=await resolve('board',ref.name,conflict,state,{signal},output,matching);
+        scopeCheck();
+        target={...chosen};
+        setTarget(target,state);
+        return target;
       },
       transfer(){
         if(state!==active || state.task!==task || modeAtStart!=='plan' || mode.value!=='plan')

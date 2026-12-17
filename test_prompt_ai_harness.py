@@ -315,6 +315,70 @@ def core(browser,cloud,endpoint,provider):
         p.context.close()
 
 
+def named_linear_board(browser,cloud,endpoint,provider):
+    p,errors=connect(browser,endpoint,cloud)
+    request='На доску Максима отправь 10 линейных уравнений из банка ФИПИ ОГЭ'
+    try:
+        # Есть две доски. Точное имя с другим адресатом не должно менять закреплённую.
+        create(p,'Лена')
+        f=create(p,'Максим')
+        key=f.evaluate('getCurrentBoard().id')
+        approval(p,'ask')
+        provider.requests.clear()
+        result=send(p,request.replace('Максима','«Лена»'))
+        dialog=p.get_by_role('dialog',name='Выбор материала')
+        expect(dialog).to_be_visible()
+        expect(dialog.locator('option')).to_have_count(2)
+        assert f.evaluate('getCurrentBoard().id')==key and not ids(f)
+        action(dialog,'Отмена').click()
+        wait(result,'Поручение остановлено')
+        for _ in range(2):
+            result=send(p,request)
+            wait(result,'Подтвердить')
+            assert len(set(codes(result)))==10 and not ids(f)
+            action(result,'Отменить').click()
+        p.locator('#startChat:visible,#freshChat:visible').first.click()
+        expect(p.get_by_role('button',name='Выбрать доску',exact=True)).to_be_visible()
+        approval(p,'full')
+        result=send(p,request)
+        wait(result,'Добавлено 10 заданий')
+        assert f.evaluate('getCurrentBoard().id')==key
+        saved=f.evaluate("""async()=>Promise.all(getCurrentBoard().objects.filter(o=>o.task).map(
+          async o=>{const c=await MAI.board.fetchCard(o.variantBlock);return [c.id,c.source,c.catalogue.type];}))""")
+        assert len({row[0] for row in saved})==len(saved)==10,saved
+        assert all(row[0].startswith('oge9-') and row[1].startswith('ФИПИ ') and
+                   row[2] in {f'p{i}' for i in range(1,9)} for row in saved),saved
+        approval(p,'ask')
+        create(p,'Максим Иванов')
+        other=f.evaluate('getCurrentBoard().id')
+        provider.requests.clear()
+        before=p.locator('.home-agent-result').count()
+        result=send(p,request)
+        expect(dialog).to_be_visible()
+        expect(dialog.locator('option')).to_have_count(3)
+        assert not ids(f) and not provider.requests
+        dialog.locator('select').select_option(value=key)
+        action(dialog,'Выбрать').click()
+        wait(result,'Подтвердить')
+        expect(p.locator('.home-agent-result')).to_have_count(before+1)
+        assert f.evaluate('getCurrentBoard().id')==key and len(ids(f))==10
+        action(result,'Отменить').click()
+        # Полное имя в родительном падеже выделяет одну доску из двух.
+        result=send(p,request.replace('Максима','Максима Иванова'))
+        expect(dialog).to_be_visible()
+        expect(dialog.locator('option')).to_have_count(2)
+        dialog.locator('select').select_option(value=other)
+        action(dialog,'Выбрать').click()
+        wait(result,'Подтвердить')
+        assert f.evaluate('getCurrentBoard().id')==other and not ids(f)
+        action(result,'Отменить').click()
+        assert not provider.requests and not errors,(provider.requests,errors)
+        print(browser.browser_type.name,('Nemotron' if os.environ.get('NEMOTRON') else 'GigaChat') if cloud else 'Qwen',
+              '— «Максима», повтор с выбранной доской, тёзки, склонение фамилии и 10 линейных уравнений ФИПИ.')
+    finally:
+        p.context.close()
+
+
 def run(test=core):
     provider=Provider()
     with sync_playwright() as pw:
@@ -328,4 +392,4 @@ def run(test=core):
 
 
 if __name__=='__main__':
-    run()
+    run(named_linear_board if os.environ.get('NAMED_BOARD') else core)

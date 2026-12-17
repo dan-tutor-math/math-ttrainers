@@ -11,7 +11,7 @@
   addEventListener('DOMContentLoaded', async () => {
     await window.boardsBootReady;
     if (window.MathhDemo?.active) return;
-    const {offer} = await import('./astra/connect.js?v=75');
+    const {offer} = await import('./astra/connect.js?v=77');
     offer(match?.[1]);
   }, {once:true});
 })();
@@ -22,7 +22,7 @@
 <style>
 html[data-mathh-demo] :is(#blSnapshots,#blRebuild,#blImportBoard,#blPanelLink,#bdTrainersLinkBtn){display:none!important;}
 </style>
-<script src="mathh-accent.js?v=75"></script>
+<script src="mathh-accent.js?v=77"></script>
 <script src="mathh-linked-theme.js"></script>
 <script>
 // В классическом кабинете ссылка «Доски» открывает список до чтения его из IndexedDB.
@@ -2341,7 +2341,7 @@ window.__boardViewer = /[?&]s=[^&#]/.test(location.search);</script>
   if (parent !== self && new URLSearchParams(location.search).has('agent_workspace')) {
     try {
       if (parent === top && parent.location.origin === location.origin)
-        await import('./astra/home-board.js?v=67');
+        await import('./astra/home-board.js?v=77');
     } catch (error) {
       console.warn('Не загрузилась рабочая область агента Mathh.', error.message);
     }
@@ -2353,7 +2353,7 @@ window.__boardViewer = /[?&]s=[^&#]/.test(location.search);</script>
 <script src="board-task-paper.js"></script>
 <script src="boards-core.js"></script>
 <!-- Сигнал обновления по номеру выпуска из updates.json. -->
-<script src="update-check.js"></script>
+<script src="update-check.js?v=77"></script>
 <!-- Промпт №17: готовые фигуры — плоские (поля fig у poly/circle), меню и
      панель; тела и 3D-конструктор догружаются из него же по требованию -->
 <script src="board-figures.js"></script>

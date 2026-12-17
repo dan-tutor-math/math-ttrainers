@@ -1,9 +1,10 @@
 import {choice,fail} from './harness.js?v=69';
 
-// Маршрутизация ограничивает каталог. Условия и следующее действие извлекает модель.
+// Отдельный сценарий сохраняет поручение от подбора до проверенной записи.
 export function bankRequest(text,plan=false){
   return /фипп?и/iu.test(text) && (plan || /дос(?:к|о)/iu.test(text)) &&
-    /возьм|подбер|подбир|перенес|добав|размест|встав|собер|нужн|постав|полож|вылож|отбер|найд|заполн|сдела|выбер|подготов|дай/iu.test(text) &&
+    (/возьм|подбер|подбир|перенес|добав|размест|встав|собер|нужн|постав|полож|вылож|отбер|найд|заполн|сдела|выбер|подготов|дай/iu.test(text) ||
+      /(?:^|[^\p{L}])отправь(?:те)?(?!\p{L})/iu.test(text) && /на\s+(?:(?:выбранную|эту|текущую)\s+)?доску/iu.test(text)) &&
     !/авторск|генератор|аналог|создай (?:новую )?доску/iu.test(text);
 }
 
@@ -17,15 +18,16 @@ export function quantity(text){
 }
 const countField={type:'integer',minimum:1,maximum:20};
 const validCount=n=>Number.isSafeInteger(n) && n>=1 && n<=20;
+// Линейная группа ОГЭ №9 в каталоге тренажёра.
+const linearTypes=['p1','p2','p3','p4','p5','p6','p7','p8'];
 const originals='Только подлинники ФИПИ по математике ОГЭ, без повторов. Без отправки.';
 const lookup=choice(['task_pick','question'],'task_pick — прочитать каталог. Обязательны source=fipi, number (номер ОГЭ), count (сколько). Если не указаны, выбери question.',
   {source:{type:'string',enum:['fipi']},number:{type:'integer'},count:countField});
 const preview=choice(['board_from_pick','question'],'board_from_pick — подготовить выбранный набор к размещению. При неясности question.');
 const summaryRow=card=>card.blocks.map(block=>block.value||'').join(' ').slice(0,320);
-export function picking(engine,target){
+export function picking(engine){
   const {run,guard,decide,event}=engine;
   const selection=run.set={id:crypto.randomUUID(),cards:[],duplicates:0,refilled:false};
-  run.target={...target};
   run.constraints={source:'fipi',unique:true,send:false};
   const summary=reason=>({
     set:selection.id,number:run.number,requested:run.count,unique:selection.cards.length,
@@ -38,14 +40,15 @@ export function picking(engine,target){
     fail(row?.id==='oge'+run.number+'-'+row.fipi && /^[A-F0-9]{6}$/i.test(row.fipi) &&
       /^ФИПИ\s/u.test(row.source) && row.blocks?.length &&
       (!row.catalogue || row.catalogue.page==='oge'+run.number) &&
-      row.kind!=='manual' && row.answer!=null,'Не подтверждены номер, источник или ключ задания.');
+      (!run.types || run.types.includes(row.catalogue?.type)) &&
+      row.kind!=='manual' && row.answer!=null,'Не подтверждены номер, тип, источник или ключ задания.');
   }
   let full;
   async function replace(w,index){
     const cards=selection.cards;
     fail(Number.isInteger(index) && cards[index] && !run.watch.started,'Подборка изменилась.');
     const exclude=full||cards;
-    const rows=await w.catalog('',1,run.number,'fipi',{exclude:structuredClone(exclude)});
+    const rows=await w.catalog('',1,run.number,'fipi',{exclude:structuredClone(exclude),types:run.types});
     guard();
     if(!rows?.length)return false;
     fail(rows.length===1,'Каталог вернул неверное количество.');
@@ -73,7 +76,7 @@ export function picking(engine,target){
     }
     const needed=run.count-cards.length;
     let rows;
-    try{rows=await w.catalog('',needed,run.number,'fipi',{exclude:structuredClone(cards)});}
+    try{rows=await w.catalog('',needed,run.number,'fipi',{exclude:structuredClone(cards),types:run.types});}
     catch{throw Error('Поиск в каталоге не завершён. Количество доступных заданий неизвестно.');}
     guard();
     fail(Array.isArray(rows) && rows.length<=needed,'Каталог вернул неверное количество.');
@@ -91,30 +94,42 @@ export function picking(engine,target){
     event(more?'refill':'catalog','ok',cards.length===run.count?'complete':'short');
   }
   async function start(w){
+    const {target}=run;
     const requested=quantity(run.request);
     const numbers=[...run.request.matchAll(/(?:№|номер[ауе]?|огэ)\s*#?\s*(\d+)/giu)];
-    const number=numbers[0]?.[1];
+    const linear=/линейн[а-яё]*\s+уравнен/iu.test(run.request) && /огэ/iu.test(run.request);
+    if(linear){
+      fail(!/квадратн|систем[а-яё]*\s+(?:линейн|уравнен)|(?:не|кроме)\s+линейн/iu.test(run.request) &&
+        numbers.every(match=>Number(match[1])===9),'Уточните тип заданий: линейные уравнения находятся в ОГЭ №9.');
+    }
+    const number=linear?'9':numbers[0]?.[1];
     fail(target?.kind==='board','Сначала выберите личную доску.');
-    const named=run.request.match(/доск[уе]\s+[«"]([^»"]+)[»"]/iu)?.[1] ||
-      run.request.match(/доск[уе]\s+([А-ЯЁ][а-яёА-ЯЁ0-9 -]*)(?:[.!?,]|$)/u)?.[1]?.trim();
-    fail((!named || named===target.name) && !/(?:другую|новую|иную|вторую|другой)\s+доск/iu.test(run.request),'Название отличается от выбранной доски. Выберите нужную доску заново.');
-    fail(!/не\s+(?:перенос|добав|размещ|встав|запис)|егэ|не\s+на\s+дос/iu.test(run.request),'Уточните действие с доской.');
+    const instruction=run.request.replace(/ничего\s+ученикам\s+не\s+отправляй[.!]?/giu,'');
+    fail(!/не\s+(?:перенос|добав|размещ|встав|запис|отправ)|егэ|не\s+на\s+дос/iu.test(instruction),
+      'Уточните действие с доской.');
     if(!run.watch)run.watch=await w.inspect(target);
     guard();
-    if(new Set(numbers.map(m=>m[1])).size!==1 || !validCount(requested)){
-      run.missing=number && numbers.length===1 && requested===null?'count':!number && validCount(requested)?'number':'both';
+    if(!number || !validCount(requested) || !linear && new Set(numbers.map(m=>m[1])).size!==1){
+      run.missing=number && (linear || numbers.length===1) && requested===null?'count':!number && validCount(requested)?'number':'both';
       return false;
     }
     run.missing=null;
-    guard();
-    const args=await decide('plan',lookup,{constraints:originals,selected:true},run.request,a=>
-      a.kind==='question' || (a.source==='fipi' && validCount(a.count) && a.count===requested &&
-        [6,7,8,9,10,12,13,14,19].includes(a.number) && a.number===Number(number)) ||
-        'Сверьте с просьбой количество, источник и номер ОГЭ.');
-    fail(args.kind==='task_pick','Уточните номер ОГЭ и количество заданий в новом поручении.');
-    run.number=args.number;
-    run.count=run.originalCount=args.count;
-    Object.assign(run.constraints,{number:args.number,count:args.count});
+    if(linear){
+      run.types=linearTypes;
+      run.number=9;
+      run.count=requested;
+      event('plan','ok','task_pick');
+    }else{
+      const args=await decide('plan',lookup,{constraints:originals,selected:true},run.request,a=>
+        a.kind==='question' || (a.source==='fipi' && validCount(a.count) && a.count===requested &&
+          [6,7,8,9,10,12,13,14,19].includes(a.number) && a.number===Number(number)) ||
+          'Сверьте с просьбой количество, источник и номер ОГЭ.');
+      fail(args.kind==='task_pick','Уточните номер ОГЭ и количество заданий в новом поручении.');
+      run.number=args.number;
+      run.count=args.count;
+    }
+    run.originalCount=run.count;
+    Object.assign(run.constraints,{number:run.number,count:run.count});
     return true;
   }
   function supplement(text){
@@ -130,6 +145,7 @@ export function picking(engine,target){
   async function next(){
     const full=selection.cards.length===run.count;
     const more=!selection.refilled && selection.cards.length>0;
+    if(run.types)return full?'preview':more?'refill':'question';
     const kinds=more?['task_more','question']:['question'];
     const tool=full?preview:choice(kinds,'При недоборе task_more — один добор с исключением повторов, question — уточнить количество у преподавателя.');
     const action=await decide('next',tool,summary(full?'complete':more?'short':'exhausted'),run.request);
@@ -162,7 +178,7 @@ export function picking(engine,target){
     fail(rows.length===run.count && validCount(run.count),'Количество заданий не подтверждено.');
     run.watch.ids=rows.map(c=>c.id);
     const call={name:'picked_cards',args:{cards:rows,title:'ФИПИ · ОГЭ №'+run.number}};
-    const prepared=await w.prepareBoard(run.id,target,call,'',progress,guard,run.watch);
+    const prepared=await w.prepareBoard(run.id,run.target,call,'',progress,guard,run.watch);
     guard();
     event('preview','ok');
     return prepared;

@@ -234,7 +234,7 @@ window.MathhHomeBoard = Object.freeze({
       await session.check();
       const {tasks}=await session.cards();
       if(number){
-        const cards=await tasks.pick({number,count,source},partial);
+        const cards=await tasks.pick({number,count,source,types:partial?.types??[]},partial);
         guard();
         return cards;
       }

@@ -1,12 +1,12 @@
 import {rememberPick,renderPicks} from './selection.js?v=71';
 import {permit} from './action-contracts.js';
 import {execution,fail} from './harness.js?v=71';
-import {picking} from './harness-pick.js?v=71';
+import {picking} from './harness-pick.js?v=77';
 import {approvalLevel,canAutoApply} from './approvals.js';
 import {node,historyLine,planView,tasks} from './home-progress.js?v=69';
 const applyPick={name:'platform_action',args:{kind:'board_from_pick'}};
 
-export function startHarness({session,sessionId,thread,turn,output,workspace,scopeCheck,target,lock,finish,transfer}){
+export function startHarness({session,sessionId,thread,turn,output,workspace,scopeCheck,target,bindTarget,lock,finish,transfer}){
   let w,closed=false,running=false,revision=0,prepared;
   let planning=turn.mode==='plan';
   const engine=execution({session,sessionId,thread,request:turn.question,effort:turn.effort,check(){
@@ -16,7 +16,8 @@ export function startHarness({session,sessionId,thread,turn,output,workspace,sco
     if(run.watch && !run.watch.started)w.unchanged(target,run.watch.stamp);
   }});
   const {run,guard,event}=engine;
-  const pick=picking(engine,target);
+  run.target={...target};
+  const pick=picking(engine);
   const pane=node('div','','home-agent-preview');
   let line,questionText='';
   const body=node('div','','run-plan'),actions=node('div','','home-agent-buttons');
@@ -233,6 +234,9 @@ export function startHarness({session,sessionId,thread,turn,output,workspace,sco
       working(labels[cursor]);
       switch(cursor){
         case 'plan':
+          target=await bindTarget(w,engine.signal);
+          run.target={...target};
+          guard();
           if(!await pick.start(w)){
             if(run.missing==='both')return end('question','Укажите один номер ОГЭ и количество от 1 до 20 в новом поручении.');
             cursor='missing';

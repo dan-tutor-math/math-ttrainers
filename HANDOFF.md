@@ -8470,6 +8470,8 @@ Safari, с видеозвонками в нём бывают сюрпризы. �
 
 ## 11. Что делалось в промптах 19–80
 
+- 17.12.2026 — Codex, `codex/gigachat-board-fipi`, выпуск 77. Агент на главной для Qwen, GigaChat и Nemotron выполняет «отправь линейные уравнения из ФИПИ ОГЭ на доску» общим путём. Выбор опирается на ID личной доски, склонение и совпадение имён проверяются по локальному списку. При конфликте Mathh предлагает выбрать адресата и продолжает поручение. Сценарий проверяет test_prompt_ai_harness.py с NAMED_BOARD=1.
+
 - 17.12.2026 — Codex, `codex/nemotron-agent`, выпуск 74. Основной маршрут Nemotron на сайте — Cloudflare Worker mathh-agent-free с общим для всех экземпляров лимитом OpenRouter в Durable Object. Общий код astra-gateway/server.mjs, воркер и wrangler.jsonc рядом. Ключ только в секрете OPENROUTER_API_KEY. GigaChat остаётся на Cloud.ru, локальное приглашение отдельно. Изменения шлюза требуют деплоя сервера независимо от Pages. Проверка test_prompt_ai_worker.py с локальным Wrangler.
 
 - 17.12.2026 — Codex, `codex/nemotron-agent`, выпуск 73. После двух HTTP 403 у OpenRouter с Cloud.ru добавлено подключение из Chrome по приглашению локального процесса на 127.0.0.1:19954. Запуск в output/Mathh Harness/Nemotron/Агент 72/Запустить Nemotron.command. Пропуск привязан к вкладке и аккаунту. Без приглашения используется прежний сервер. WebKit в тесте блокирует локальный HTTP. Проверка test_prompt_ai_nemotron.py.

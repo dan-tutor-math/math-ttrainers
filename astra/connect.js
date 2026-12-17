@@ -274,7 +274,7 @@ export async function offer(ticket,small=false){
     }
     if(homePage && !mountHome){
       try{
-        ({mountHome}=await import('./home.js?v=74'));
+        ({mountHome}=await import('./home.js?v=77'));
         if (detached) {
           const links=await import('./detached-link.js');
           joinInvite=links.joinInvite;
