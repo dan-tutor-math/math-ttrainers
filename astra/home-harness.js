@@ -1,6 +1,7 @@
+import {rememberPick,renderPicks} from './selection.js?v=71';
 import {permit} from './action-contracts.js';
-import {execution,fail} from './harness.js?v=69';
-import {picking} from './harness-pick.js?v=69';
+import {execution,fail} from './harness.js?v=71';
+import {picking} from './harness-pick.js?v=71';
 import {approvalLevel,canAutoApply} from './approvals.js';
 import {node,historyLine,planView,tasks} from './home-progress.js?v=69';
 const applyPick={name:'platform_action',args:{kind:'board_from_pick'}};
@@ -17,17 +18,32 @@ export function startHarness({session,sessionId,thread,turn,output,workspace,sco
   const {run,guard,event}=engine;
   const pick=picking(engine,target);
   const pane=node('div','','home-agent-preview');
-  let line;
+  let line,questionText='';
   const body=node('div','','run-plan'),actions=node('div','','home-agent-buttons');
   pane.append(body,actions);
   output.replaceChildren(pane);
   function show(message,note='',state='current'){
+    // WebKit успевает ограничить прокрутку по временной высоте пустого плана.
+    const log=output.closest('#dialogLog');
+    if(log && line?.closest('details').open && log.scrollHeight-log.scrollTop-log.clientHeight>28){
+      const offset=log.scrollTop;
+      queueMicrotask(()=>{if(log.contains(output))log.scrollTop=offset;});
+    }
     revision++;
     turn.trace=engine.trace();
     line=historyLine(output,turn.trace,message);
     planView(body,{run,cursor,planning,prepared,state,note,rows:pick.detail()});
     if(actions.contains(document.activeElement))line.parentElement.focus({preventScroll:true});
     actions.replaceChildren();
+    if(cursor==='review' && prepared && state==='wait' && !run.watch.started){
+      rememberPick(turn,run.set.cards,run.number,target,questionText);
+      questionText='';
+    }
+    const change=revision;
+    renderPicks(output,turn,{actions,...(cursor==='review' && state==='wait' && {
+      replace:index=>{if(revision===change)answer('Замени задание '+(index+1));},
+      suggest:text=>{if(revision===change)answer(text);},available:pick.available()
+    })});
     // В истории остаётся контрольная точка без вопроса с устаревшими кнопками.
     turn.outcome={message:[target && 'Доска «'+target.name+'»',run.count && pick.label(),
       run.watch?.started?receipt():'Сеанс завершён. На доску ничего не записано.'].filter(Boolean).join(' · ')};
@@ -42,6 +58,7 @@ export function startHarness({session,sessionId,thread,turn,output,workspace,sco
   function end(status,message,href){
     if(closed)return;
     closed=true;
+    if(turn.selection && status!=='done')turn.selection.cancelled=true;
     const watch=run.watch;
     if(watch?.started){
       // В журнал попадает только число ID после сверки, без названия доски и содержимого.
@@ -188,7 +205,7 @@ export function startHarness({session,sessionId,thread,turn,output,workspace,sco
     event('review','wait',planning?'plan':'agent');
     if(planning){
       const auto=canAutoApply(session,turn.approval,applyPick);
-      show('Подобрано '+tasks(run.count),auto?
+      show('Ход работы',auto?
         'Передать набор агенту? Он добавит задания без дополнительного подтверждения.':
         'Передать агенту? Запись только после подтверждения.','wait');
       button('Передать агенту',handoff,true);
@@ -276,6 +293,40 @@ export function startHarness({session,sessionId,thread,turn,output,workspace,sco
       perform(advance);
       return true;
     }
+    if(cursor==='review' && !paused && prepared && !run.watch.started){
+      const command=text.trim().toLowerCase().replace(/[.!]$/u,'');
+      const replace=command.match(/^(?:замени|заменить|обнови|обновить) (?:задание )?(?:№\s*)?(\d+|первое|второе|третье|четвёртое|пятое)(?: задание)?$/u);
+      const restore=pick.available()>run.count && ['верни','вернуть'].some(word=>command===word+' '+tasks(pick.available()));
+      const discuss=/^(разбери|разобрать|объясни|поясни|почему|как |како|зачем|подскажи|расскажи|реши |что )/iu.test(command) ||
+        output.closest('.pick-space.pick-open') && !/остав|сократ|уменьш|фипи|доск/iu.test(command);
+      if(replace || restore || discuss){
+        perform(async()=>{
+          if(discuss && !replace && !restore){
+            const index=['первое','второе','третье','четвёртое','пятое'].indexOf(command.split(' ')[1]);
+            const solution=/^раз(бери|обрать) /u.test(command) && run.set.cards[index]?.solution;
+            const details=pick.detail();
+            const prompts=run.set.cards.map((row,i)=>[details[i].text,...(row.options||[]).map(o=>o.text)].join('\n'));
+            const reply=solution || await engine.discuss(text,prompts);
+            guard();
+            rememberPick(turn,run.set.cards,run.number,target,text);
+            turn.selection.versions.at(-1).answer=reply;
+            if(paused)return checkpoint();
+            return review();
+          }
+          if(replace){
+            const i=Number(replace[1]) || ['','первое','второе','третье','четвёртое','пятое'].indexOf(replace[1]);
+            if(!run.set.cards[i-1] || !await pick.replace(w,i-1))
+              return checkpoint('Другого задания не нашлось. Состав сохранён.');
+          }else pick.restore();
+          guard();
+          prepared=null;
+          cursor='preview';
+          questionText=text;
+          await advance();
+        });
+        return true;
+      }
+    }
     if(!paused && cursor!=='question' && !(cursor==='review' && /остав|сократ|уменьш/iu.test(text)))return false;
     if(!run.set.cards.length || run.watch.started){
       checkpoint('Это действие уже нельзя исправить. Продолжите или отмените поручение.');
@@ -288,7 +339,7 @@ export function startHarness({session,sessionId,thread,turn,output,workspace,sco
       guard();
       if(next==='cancel')return cancel();
       if(next==='unsupported')return checkpoint('Здесь можно оставить первые задания. Для других условий начните новое поручение.');
-      if(next==='preview')prepared=null;
+      if(next==='preview'){prepared=null;questionText=text;}
       cursor=next;
       if(hold || paused)return checkpoint();
       await advance();

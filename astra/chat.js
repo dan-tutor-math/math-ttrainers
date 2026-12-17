@@ -1,3 +1,4 @@
+import {mountPicks} from './selection.js?v=71';
 import {messageQueue} from './queue.js';
 import {typeset} from './math.js';
 import {mountAppearance} from './appearance.js';
@@ -7,7 +8,7 @@ import {assistantName,addConnectionMenu} from './menu.js';
 import {worksheet,preview} from './worksheet.js';
 import {ask,numberedEdit} from './agent.js';
 import {approvalLevel,canAutoApply,mountApproval} from './approvals.js';
-import {mountWorkspace} from './home-workspace.js';
+import {mountWorkspace} from './home-workspace.js?v=71';
 import {plan,inspect,attach,liveLesson,lessonKey,screenBoardId,privateBoard} from './board.js';
 
 const node=(tag,cls='',text='')=>{
@@ -110,6 +111,7 @@ export function mount(session) {
     </aside><button type="button" id="mai-bubble" aria-label="Развернуть чат с ИИ" title="Развернуть чат с ИИ" hidden>ИИ</button>`;
   const q=selector=>root.querySelector(selector);
   const feed=q('#mai-messages'),editor=q('#mai-prompt'),status=q('#mai-status'),panel=q('#mai-panel');
+  mountPicks(feed,editor,session.signal);
   const settings=q('.mai-settings');
   const connections=session.connections||addConnectionMenu(session,()=>toggle(true),liveLesson);
   const bubble=q('#mai-bubble'),layout=floatingWindow(root,session);
@@ -427,7 +429,7 @@ export function mount(session) {
       question:turn.text,answer:turn.answer || '',
       id:session.info.model,model:q('#mai-model-name').textContent,
       agent:turn.agent,error:turn.error,stopped:turn.cancelled,
-      outcome:turn.outcome||(turn.result?{message:turn.result}:undefined),batch:turn.batch
+      selection:turn.selection,outcome:turn.outcome||(turn.result?{message:turn.result}:undefined),batch:turn.batch
     }));
     const current=screenId();
     session.openElsewhere(async ()=>{
@@ -550,7 +552,7 @@ export function mount(session) {
         check();
       }
       const previous=workspace?context.intent:request?.active;
-      const edit=agent && numberedEdit(previous,text);
+      const edit=agent && (usePlatform && !pending && platform.editPick(platformThread,text) || numberedEdit(previous,text));
       let result;
       if(edit){
         result=edit;

@@ -1,0 +1,134 @@
+/* Обе колонки лежат на одном стекле. Ширину определяет окно чата с учётом боковой панели. */
+#aiStart #aiThread {container:pick / inline-size}
+:is(#aiThread,#mai-panel) {
+  --pick-accent:var(--mai-accent,var(--mathh-accent-text,var(--ink)));
+  --pick-btn:var(--mai-btn,var(--lesson-action-bg,var(--ink)));
+  --pick-fg:var(--mai-fg,var(--pencil));
+  --pick-base:var(--mai-reading,var(--cab-window,var(--card)));
+  --pick-line:color-mix(in srgb,var(--pick-fg) 14%,transparent);
+  --pick-muted:color-mix(in srgb,var(--pick-fg) 76%,var(--pick-base));
+  --pick-soft:color-mix(in srgb,var(--pick-btn) 17%,var(--pick-base));
+}
+:is(#aiThread,#mai-panel) :is(.pick-tabs,.pick-sheet,.pick-key)[hidden] {display:none!important}
+#aiThread .thread-head:has(.pick-tabs:not([hidden])) {position:relative;min-height:58px}
+#aiThread .thread-head:has(.pick-tabs:not([hidden])) #dialogTitle {display:none}
+#aiThread .thread-head:has(.pick-tabs:not([hidden])) #leaveChat {margin-inline-start:auto}
+#aiThread .pick-tabs {position:absolute;left:50%;top:50%;transform:translate(-50%,-50%)}
+#mai-panel .pick-tabs {align-self:center;margin:6px auto 2px}
+:is(#aiThread,#mai-panel) .pick-tabs {
+  flex:none;display:flex;align-items:center;gap:3px;padding:3px;border-radius:16px;
+  background:color-mix(in srgb,currentColor 10%,transparent)
+}
+:is(#aiThread,#mai-panel) .pick-tabs button {padding:0 13px;min-height:34px;font:580 14px var(--font-ui);color:inherit;border-radius:13px;white-space:nowrap}
+:is(#aiThread,#mai-panel) .pick-tabs button[aria-pressed=true] {color:white;background:var(--catalog-selected,var(--pick-btn));text-shadow:none}
+#mai-panel .pick-tabs button[aria-pressed=true] {background:var(--pick-btn)}
+.pick-tabs span {border-radius:6px;padding:1px 5px;font:600 12px var(--font-ui);background:color-mix(in srgb,currentColor 16%,transparent)}
+#mai-chat #mai-panel:has(:is(.mai-settings,#mai-archive):not([hidden])) :is(.pick-tabs,.pick-space) {display:none}
+.pick-space {flex:1;display:flex;min-width:0;min-height:0;width:100%}
+.pick-conversation {min-width:0;min-height:0;flex:1;display:flex;flex-direction:column}
+.pick-space :is(#dialogLog,#mai-messages) {min-width:0}
+.pick-suggestions {display:flex;flex:none;gap:6px;overflow:auto;scrollbar-width:thin;padding:5px 16px 12px}
+.pick-suggestions:empty {display:none}
+:is(#aiThread,#mai-panel) .pick-suggestions .pick-chip {
+  flex:none;font:550 13px var(--font-ui);padding:5px 10px;min-height:32px;white-space:nowrap;
+  border:1px solid var(--pick-line);background:var(--pick-soft);color:var(--pick-accent);border-radius:18px;text-shadow:none
+}
+.pick-open .pick-story+.home-agent-result .run-note {display:none}
+#dialogLog .pick-story .author {margin:2px 0 0}
+.pick-text summary {cursor:pointer;font-size:14px}
+#aiThread:has(.pick-chip) #lastMessage {bottom:58px}
+.pick-space.pick-open .pick-conversation,#aiThread:has(.pick-open) #lastMessage {display:none}
+#aiThread .pick-space.pick-open #dialogLog {padding:20px;--chat-padding:20px}
+.pick-story {display:grid;grid-template-columns:minmax(0,1fr);justify-items:start;gap:11px;white-space:pre-wrap}
+:is(#aiThread,#mai-panel) .pick-story .question {justify-self:end;margin:5px 0 2px;max-width:90%}
+.pick-author {font:650 15px var(--font-ui)}
+.pick-story+.home-agent-result .run-history {margin-top:11px;font-size:14px}
+.pick-story+.home-agent-result .home-agent-preview .run-set {display:none}
+.pick-story+.home-agent-result .home-agent-preview .run-plan {gap:6px;font-size:14px}
+.pick-story+.home-agent-result .run-history:not([open])~.home-agent-preview .run-plan>:not(.run-note) {display:none}
+.pick-open .pick-story+.home-agent-result .home-agent-buttons {display:none}
+:is(#aiThread,#mai-panel) button.pick-jump {
+  max-width:100%;border-radius:12px;padding:9px 13px;font:550 14px/1.35 var(--font-ui);text-align:left;
+  color:var(--pick-accent);background:var(--pick-soft);border:1px solid var(--pick-line);text-shadow:none
+}
+:is(#aiThread,#mai-panel) :is(.pick-sheet,.pick-jump) svg:not([data-school-art]){
+  width:18px;height:18px;flex:none;stroke:currentColor;fill:none;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round
+}
+.pick-sheet {
+  flex:1;min-width:0;min-height:0;display:flex;flex-direction:column;margin:9px;overflow:hidden;
+  color:var(--pick-fg);background:var(--pick-base);border-radius:19px;text-shadow:none;
+  font:500 15px/1.45 var(--font-ui);text-align:start;container:sheet / inline-size
+}
+.pick-cover {position:relative;isolation:isolate;overflow:hidden;padding:18px;flex:none;background:var(--pick-soft)}
+.pick-art {
+  position:absolute;z-index:-1;inset:0 0 0 53%;color:var(--pick-accent);
+  mask-image:linear-gradient(to right,transparent,#000 45%);
+  background-image:linear-gradient(to right,var(--pick-line) 1px,transparent 1px),linear-gradient(to bottom,var(--pick-line) 1px,transparent 1px);
+  background-size:18px 18px;background-position:var(--origin,center)
+}
+:is(#aiStart,#mai-panel) .pick-art svg[data-school-art] {width:100%;height:100%;display:block}
+.pick-source {color:var(--pick-accent);font:600 14px/1.4 var(--font-ui)}
+.pick-title {display:block;max-width:72%;font:700 23px/1.18 var(--font-ui);letter-spacing:-.04em;margin-top:5px;overflow-wrap:anywhere}
+.pick-bar,.pick-actions {display:flex;align-items:center;gap:6px;padding:5px 12px;border-top:1px solid var(--pick-line);color:var(--pick-muted);flex:none;font-size:14px}
+.pick-bar>span {display:flex;gap:8px;align-items:center;min-width:0;overflow-wrap:anywhere;line-height:1.2}
+:is(#aiThread,#mai-panel) .pick-sheet button {font:560 14px/1.25 var(--font-ui);padding:7px 10px;min-height:34px;gap:7px;border-radius:11px;color:inherit;background:transparent}
+:is(#aiThread,#mai-panel) .pick-sheet .pick-answers {margin-left:auto;color:var(--pick-accent);flex:none}
+.pick-list {
+  flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;margin:0;padding:13px;
+  list-style:none;border-top:1px solid var(--pick-line);
+  background:radial-gradient(var(--pick-line) .85px,transparent 1px) 0 0/15px 15px,color-mix(in srgb,var(--pick-base) 94%,var(--pick-fg))
+}
+.pick-card {
+  display:flex;align-items:flex-start;gap:11px;padding:15px 14px;border:1px solid var(--pick-line);border-radius:17px;
+  background:var(--pick-base);overflow-wrap:anywhere
+}
+.pick-card+.pick-card {margin-top:10px}
+.pick-index {display:grid;place-items:center;flex:none;width:34px;height:34px;border-radius:10px;color:var(--pick-accent);background:var(--pick-soft);font-weight:650}
+.pick-body {flex:1;min-width:0;overflow:auto}
+.pick-lead {color:var(--pick-muted)}
+.pick-math {font-size:19px;line-height:1.55;margin-top:6px}
+.pick-side {display:grid;justify-items:end;gap:8px;color:var(--pick-muted)}
+.pick-side code {font:500 13px var(--font-ui);letter-spacing:.04em}
+:is(#aiThread,#mai-panel) .pick-sheet button.pick-refresh {padding:6px}
+.pick-key {white-space:pre-line;margin-top:10px}
+.pick-key>strong,.pick-key summary {color:var(--pick-accent)}
+.pick-key summary {cursor:pointer;padding:5px 0}
+.pick-actions {padding:10px 14px;flex-wrap:wrap;max-height:37%;overflow:auto}
+.pick-actions small {width:100%;font-size:13px}
+:is(#aiThread,#mai-panel) .pick-actions button {min-height:40px}
+:is(#aiThread,#mai-panel) .pick-actions button:first-of-type:not(.primary) {border:1px solid var(--pick-line);color:var(--pick-fg)}
+:is(#aiThread,#mai-panel) .pick-actions button.primary {background:var(--pick-btn);color:white;order:2;margin-left:auto}
+:is(#aiThread,#mai-panel) :is(.pick-sheet,.pick-tabs,.pick-story) button:hover {filter:brightness(1.09);box-shadow:inset 0 0 0 1px currentColor}
+:is(#aiThread,#mai-panel) :is(.pick-sheet,.pick-tabs,.pick-story) button:focus-visible {outline:2px solid var(--pick-accent);outline-offset:-2px}
+@container (min-width:940px){
+  :is(#aiThread,#mai-panel) .pick-space.pick-open .pick-conversation {display:flex;flex:0 0 41%;box-sizing:border-box}
+  #aiThread .pick-space.pick-open #dialogLog .question {max-width:91%}
+}
+@container pick (max-width:630px){
+  #aiThread .thread-head:has(.pick-tabs:not([hidden])) #freshChat span {display:none}
+  #aiThread .thread-head:has(.pick-tabs:not([hidden])) #leaveChat {font-size:0;gap:0}
+}
+@container pick (max-width:405px){
+  #aiThread .thread-head:has(.pick-tabs:not([hidden])) {display:flex;flex-wrap:wrap;gap:0;padding:2px 6px 6px}
+  #aiThread .thread-head:has(.pick-tabs:not([hidden])) #freshChat span {display:inline}
+  #aiThread .thread-head:has(.pick-tabs:not([hidden])) #leaveChat {font-size:13px;gap:4px}
+  #aiThread .thread-head .pick-tabs {position:static;transform:none;margin:auto}
+  #aiThread .thread-head:has(.pick-tabs:not([hidden]))::before {content:"";order:1;width:100%}
+  #aiThread .thread-head .pick-tabs {order:2}
+}
+@container sheet (max-width:470px){
+  .pick-cover {padding:10px 12px}
+  .pick-source,.pick-side code {font-size:12px}
+  .pick-title {font-size:18px}
+  .pick-art {opacity:.55}
+  .pick-bar,.pick-actions {padding:5px 7px;font-size:12px;gap:3px}
+  .pick-list {padding:7px}
+  .pick-card {padding:10px;gap:7px;display:grid;grid-template-columns:26px minmax(0,1fr) auto}
+  .pick-index {width:26px;height:26px}
+  .pick-body {grid-column:1/-1;grid-row:2;font-size:14px}
+  .pick-side {grid-column:2/-1;display:flex;justify-content:end;align-items:center}
+  .pick-math {font-size:16px}
+  :is(#aiThread,#mai-panel) .pick-sheet button {font-size:12px;padding:5px;gap:4px}
+  :is(#aiThread,#mai-panel) .pick-actions button {min-height:34px}
+  :is(#aiThread,#mai-panel) .pick-actions button.primary {flex:1 0 auto}
+}

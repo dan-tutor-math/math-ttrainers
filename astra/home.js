@@ -1,9 +1,10 @@
 // Экран главной использует то же проверенное подключение, что и агент доски.
-import {bankRequest} from './harness-pick.js?v=69';
+import {mountPicks} from './selection.js?v=71';
+import {bankRequest} from './harness-pick.js?v=71';
 import {messageQueue} from './queue.js';
 import {mathText,typeset} from './math.js';
 import {ask,numberedEdit} from './agent.js?v=67';
-import {mountWorkspace} from './home-workspace.js?v=69';
+import {mountWorkspace} from './home-workspace.js?v=71';
 
 import {gigaModel} from './gigachat.js?v=67';
 
@@ -414,6 +415,7 @@ export function mountHome(owner,connect,cancelConnect,allowed,{detached=false,sm
 
   const thread = byId('aiThread');
   const log = byId('dialogLog');
+  mountPicks(log,input,signal);
   const resume = byId('resumeChat');
   const latest = byId('lastMessage');
   const initialHint = input.placeholder;
@@ -1117,7 +1119,7 @@ export function mountHome(owner,connect,cancelConnect,allowed,{detached=false,sm
           return response;
         }
       };
-      const edit = turn.agent && turn.mode==='agent' && numberedEdit(request.active,text);
+      const edit = turn.agent && turn.mode==='agent' && (workspace.editPick(item,text) || numberedEdit(request.active,text));
       const result = edit || await ask(session,request.context||{},history,text,turn.agent,value => {
         guard();
         turn.answer = value;

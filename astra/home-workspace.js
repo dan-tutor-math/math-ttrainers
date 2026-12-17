@@ -1,10 +1,11 @@
+import {rememberPick,renderPicks} from './selection.js?v=71';
 import {renderReceipt} from './home-progress.js?v=69';
 import {permit,preflight,verifyOutcome} from './action-contracts.js';
 import {mountSkillEditor} from './skill-editor.js?v=68';
 import {locate} from './skills.js';
 import {startSkill} from './home-skill-run.js';
-import {startHarness} from './home-harness.js?v=69';
-import {platformAction,workspaceTools} from './home-actions.js?v=67';
+import {startHarness} from './home-harness.js?v=71';
+import {platformAction,workspaceTools} from './home-actions.js?v=71';
 import {approvalLevel,canAutoApply,mountApproval} from './approvals.js';
 
 const node=(tag,text='',cls='')=>{
@@ -83,6 +84,22 @@ export function mountWorkspace(form,signal,changed,{detached=false}={}) {
   if(form)document.body.append(editor);
 
   const picked=new Map();
+  // Правки из интерфейса относятся только к последнему проверенному набору
+  // этого диалога. Команда модели не может подложить свой индекс или карточки.
+  const edits=new WeakMap();
+  function editPick(thread,text){
+    const state=scope(thread);
+    const rows=picked.get(thread.id);
+    if(!rows || !state.bank || state.pending || state.busy || state.batch)return;
+    const change=text.trim().toLowerCase().match(/^(замени задание|оставь первые) (\d+|одно|два|три|четыре|пять)[.!]?$/u);
+    if(!change)return;
+    const n=Number(change[2]) || ['','одно','два','три','четыре','пять'].indexOf(change[2]);
+    if(n<1 || n>rows.length)return;
+    const replace=change[1]==='замени задание';
+    const call={name:'platform_action',args:{kind:'task_pick',source:'fipi',number:state.bank.number,count:replace?rows.length:n}};
+    edits.set(call,{rows,index:replace?n-1:null});
+    return {call};
+  }
   let live=null,client=null,frame=null,frameLife=null,decision=null;
   let streaming=false,modeRevision=0,manual=false;
   // Один комплект кнопок на экране. Черновики и их права на запись
@@ -387,19 +404,28 @@ export function mountWorkspace(form,signal,changed,{detached=false}={}) {
       section:outcome.section,links:outcome.links?.map(l=>({...l,href:safeHref(l.href)})).filter(l=>l.href)};
     if(turn.trace && output.querySelector('.run-history'))output.querySelector('.home-agent-preview')?.remove();
     else output.replaceChildren();
-    renderOutcome(turn,output);
+    renderOutcome(turn,output,state.bank && state.bank===turn.selection);
     changed(thread);
   }
-  function renderOutcome(turn,output){
+  function renderOutcome(turn,output,editable=false){
     if(turn.batch){
-      for (const outcome of turn.batch.outcomes) renderOutcome({outcome},output);
+      for(const outcome of turn.batch.outcomes){
+        const part=node('div');
+        output.append(part);
+        renderOutcome({outcome,selection:outcome.selection},part);
+      }
       if(turn.batch.status)output.append(node('p',turn.batch.status));
       return;
     }
     const value=turn.outcome;
     if(!value)return;
+    renderPicks(output,turn,editable?{bank:true}:null);
     if(turn.trace?.actions!=null && Array.isArray(turn.trace.log)){
       if(renderReceipt(output,turn.trace,value,safeHref(value.href),detached))return;
+    }else if(turn.selection && value.message){
+      const text=node('details','','pick-text');
+      text.append(node('summary','Условия текстом'),node('p',value.message));
+      output.append(text);
     }else if(value.message)output.append(node('p',value.message));
     const links=(value.links||[]).slice();
     if(value.href)links.unshift({href:value.href,label:value.linkLabel||'Открыть в Mathh'});
@@ -469,7 +495,7 @@ export function mountWorkspace(form,signal,changed,{detached=false}={}) {
       setTarget(r,state);
       return r;
     };
-    const env={session:executor,workspace,thread:current,choose,progress,
+    const env={session:executor,workspace,thread:current,choose,progress,edit:edits.get(call),
       async picked(){
         if(!picked.has(current.id) && current.pickedCount){
           const rows=await (await workspace()).picked(current.id);
@@ -510,6 +536,10 @@ export function mountWorkspace(form,signal,changed,{detached=false}={}) {
       if(!prepared?.apply && !prepared?.prepare){
         verifyOutcome(policy,prepared,false);
         state.pending=null;
+        if(prepared.selection){
+          rememberPick(turn,prepared.selection,call.args.number,state.target);
+          state.bank=modeOf()==='agent' && call.args.source!=='generator'?turn.selection:null;
+        }
         record(state,prepared,turn,output);
         settled(prepared?.needsInput?'question':'done',prepared?.message);
         return;
@@ -642,7 +672,7 @@ export function mountWorkspace(form,signal,changed,{detached=false}={}) {
           return;
         }
         batch.completed++;
-        if(step.outcome)batch.outcomes.push(step.outcome);
+        if(step.outcome)batch.outcomes.push({...step.outcome,selection:step.selection});
         if(step.applied)turn.applied=true;
       }
       summary.textContent=batch.status=`Выполнено ${total} из ${total}.`;
@@ -660,6 +690,7 @@ export function mountWorkspace(form,signal,changed,{detached=false}={}) {
     const target=state.target && {...state.target};
     let modeAtStart=turn.mode;
     const owner=session.user;
+    if(!rules)state.bank=null;
     const task=(rules?startSkill:startHarness)({session,sessionId,thread,turn,output,workspace,target,rules,
       scopeCheck(){
         if(state.version!==stamp || state.task!==task || live!==session || session.user!==owner ||
@@ -688,7 +719,7 @@ export function mountWorkspace(form,signal,changed,{detached=false}={}) {
     return task.start();
   }
 
-  return {cancel,blocked,dispatch,dispatchBatch,renderOutcome,harness,answer:text=>active.task?.answer(text),
+  return {cancel,blocked,editPick,dispatch,dispatchBatch,renderOutcome,harness,answer:text=>active.task?.answer(text),
     skills:(text,id)=>locate(live,text,id),
     chosen:()=>chosenRule,
     draft(text){

@@ -120,6 +120,7 @@ def exercise(browser):
         assert frame().evaluate('getCurrentBoard().objects.filter(o=>o.type==="image").length') == 1
         send('Подбери из ФИПИ одно задание ОГЭ №9')
         expect(result).to_contain_text('Подобрано заданий · 1',timeout=20000)
+        result.locator('.pick-text summary').click()
         bank_prompt=result.locator('p').inner_text().split('1. ',1)[1]
         send('Перенеси подбор на доску Геометрия')
         confirm('Добавлено на доску «Геометрия»')

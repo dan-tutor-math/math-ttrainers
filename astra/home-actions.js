@@ -82,7 +82,7 @@ async function findStudent(name,session){
 }
 
 const loading=new Map();
-async function loadScript(name,api){
+export async function loadScript(name,api){
   if(window[api])return window[api];
   if(!loading.has(api)){
     loading.set(api,new Promise((resolve,reject)=>{
@@ -139,7 +139,18 @@ export async function platformAction(args,env) {
     const count=args.count??5;
     require(Number.isInteger(count) && count>=1 && count<=20,'Укажите от 1 до 20 заданий.');
     require(!isPick || Number.isInteger(args.number),'Укажите номер задания ОГЭ по математике.');
-    const result=await w.catalog(isPick?'':val(args.query,'тему или номер'),count,isPick?args.number:0,args.source||'fipi');
+    let result;
+    if(isPick && env.edit){
+      const {rows,index}=env.edit;
+      require(await env.picked()===rows,'Подборка изменилась.');
+      result=rows.slice(0,count);
+      if(index!==null){
+        const [other]=await w.catalog('',1,args.number,'fipi',{exclude:structuredClone(rows)});
+        require(other && !rows.some(r=>r.id===other.id || JSON.stringify(r.blocks)===JSON.stringify(other.blocks)),
+          'Другого задания не нашлось. Состав сохранён.');
+        result[index]=other;
+      }
+    }else result=await w.catalog(isPick?'':val(args.query,'тему или номер'),count,isPick?args.number:0,args.source||'fipi');
     session.guard();
     if(isPick){
       require(result.length===count && new Set(result.map(r=>r.id)).size===count &&
@@ -147,7 +158,7 @@ export async function platformAction(args,env) {
           r.id==='oge'+args.number+'-'+r.fipi && /^ФИПИ\s/u.test(r.source))),
         'Состав подбора не подтверждён. Уточните источник, номер и количество.');
       await env.setPicked(structuredClone(result));
-      return {message:'Подобрано заданий · '+result.length+'\n'+result.map((r,i)=>(i+1)+'. '+titleOf(r)).join('\n'),
+      return {selection:result,message:'Подобрано заданий · '+result.length+'\n'+result.map((r,i)=>(i+1)+'. '+titleOf(r)).join('\n'),
         section:'trainers'};
     }
     return {message:lines(result.map(r=>r.title+' · '+r.name),'Подходящих тренажёров не нашлось.'),

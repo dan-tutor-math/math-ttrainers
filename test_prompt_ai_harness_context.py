@@ -29,8 +29,8 @@ async function catalogue(stage,text){
 def expand(ctx):
     path='astra/harness.js'
     src=(ROOT/path).read_text()
-    assert src.count('},[tool],messages')==1
-    src=FULL+src.replace('},[tool],messages','},await catalogue(tool,text),messages')
+    assert src.count('queryModel([tool],messages')==1
+    src=FULL+src.replace('queryModel([tool],messages','queryModel(await catalogue(tool,text),messages')
     ctx.route(URL+path+'*',lambda r:r.fulfill(content_type='application/javascript',body=src))
 
 

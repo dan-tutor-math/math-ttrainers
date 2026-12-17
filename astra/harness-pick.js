@@ -34,6 +34,37 @@ export function picking(engine,target){
   const label=()=> 'ФИПИ · ОГЭ №'+run.number+' · '+selection.cards.length+' из '+run.count;
   const detail=()=>selection.cards.map(card=>({code:card.fipi,text:summaryRow(card)}));
 
+  function validate(row){
+    fail(row?.id==='oge'+run.number+'-'+row.fipi && /^[A-F0-9]{6}$/i.test(row.fipi) &&
+      /^ФИПИ\s/u.test(row.source) && row.blocks?.length &&
+      (!row.catalogue || row.catalogue.page==='oge'+run.number) &&
+      row.kind!=='manual' && row.answer!=null,'Не подтверждены номер, источник или ключ задания.');
+  }
+  let full;
+  async function replace(w,index){
+    const cards=selection.cards;
+    fail(Number.isInteger(index) && cards[index] && !run.watch.started,'Подборка изменилась.');
+    const exclude=full||cards;
+    const rows=await w.catalog('',1,run.number,'fipi',{exclude:structuredClone(exclude)});
+    guard();
+    if(!rows?.length)return false;
+    fail(rows.length===1,'Каталог вернул неверное количество.');
+    const row=rows[0];
+    validate(row);
+    if(exclude.some(c=>c.id===row.id || JSON.stringify(c.blocks)===JSON.stringify(row.blocks)))return false;
+    cards[index]=structuredClone(row);
+    if(full)full[index]=cards[index];
+    event('catalog','ok','replace');
+    return true;
+  }
+  function restore(){
+    if(!full || full.length<=selection.cards.length)return false;
+    const previous=run.count;
+    selection.cards=full.slice();
+    run.count=full.length;
+    event('adjust','ok',previous+' → '+run.count);
+    return true;
+  }
   async function read(w,more){
     const cards=selection.cards;
     if(more){
@@ -48,10 +79,7 @@ export function picking(engine,target){
     fail(Array.isArray(rows) && rows.length<=needed,'Каталог вернул неверное количество.');
     const seen=new Set(cards.map(row=>JSON.stringify(row.blocks)));
     for(const row of rows){
-      fail(row?.id==='oge'+run.number+'-'+row.fipi && /^[A-F0-9]{6}$/i.test(row.fipi) &&
-        /^ФИПИ\s/u.test(row.source) && row.blocks?.length &&
-        (!row.catalogue || row.catalogue.page==='oge'+run.number) &&
-        row.kind!=='manual' && row.answer!=null,'Не подтверждены номер, источник или ключ задания.');
+      validate(row);
       const key=JSON.stringify(row.blocks);
       if(seen.has(key) || cards.some(c=>c.id===row.id || c.fipi===row.fipi)){
         selection.duplicates++;
@@ -124,6 +152,7 @@ export function picking(engine,target){
     fail(validCount(count) && count<=selection.cards.length,'Уточните количество.');
     const change=run.count+' → '+count;
     run.count=count;
+    full??=selection.cards.slice();
     selection.cards=selection.cards.slice(0,run.count);
     event('adjust','ok',change);
     return 'preview';
@@ -138,5 +167,5 @@ export function picking(engine,target){
     event('preview','ok');
     return prepared;
   }
-  return {start,supplement,read,next,refine,take,prepare,label,detail};
+  return {replace,restore,available:()=>full?.length,start,supplement,read,next,refine,take,prepare,label,detail};
 }
