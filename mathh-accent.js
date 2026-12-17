@@ -396,11 +396,18 @@ if (self === top && isSecureContext && !/\/(?:boards|work|stage|lesson|font-chec
   const localInvite = /\/(?:index\.html)?$/.test(location.pathname) && !location.search &&
     /^#qwen35=([a-zA-Z0-9_-]{43})$/.exec(location.hash);
   if (localInvite) history.replaceState(history.state, '', location.pathname);
+  // Убираем временный пропуск ещё до старта кабинета и загрузки остальных скриптов.
+  const macInvite = location.origin === 'https://dan-tutor-math.github.io' &&
+    location.pathname === '/math-ttrainers/index.html' && /^#nemo-mac=([a-f0-9]{64}|off)$/.exec(location.hash);
+  if (macInvite) history.replaceState(history.state, '', location.pathname + location.search);
   window.addEventListener('load', () => {
     if (window.MathhDemo?.active || window.__boardViewer || window.name === 'tsStageFrame' ||
         /[?&](?:s|card|embed|bdgen|guest|viewer|demo)=/.test(location.search)) return;
     // Главная публикует меню моделей вместе с модулем подключения.
-    const module = './astra/connect.js?v=72';
-    import(module).then(m => localInvite ? m.offer(localInvite[1], true) : m.offer()).catch(() => {});
+    const module = './astra/connect.js?v=73';
+    import(module).then(m => {
+      if (macInvite) m.acceptMacInvite(macInvite[1]);
+      return localInvite ? m.offer(localInvite[1], true) : m.offer();
+    }).catch(() => {});
   }, {once:true});
 }

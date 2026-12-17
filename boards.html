@@ -11,7 +11,7 @@
   addEventListener('DOMContentLoaded', async () => {
     await window.boardsBootReady;
     if (window.MathhDemo?.active) return;
-    const {offer} = await import('./astra/connect.js?v=72');
+    const {offer} = await import('./astra/connect.js?v=73');
     offer(match?.[1]);
   }, {once:true});
 })();
@@ -22,7 +22,7 @@
 <style>
 html[data-mathh-demo] :is(#blSnapshots,#blRebuild,#blImportBoard,#blPanelLink,#bdTrainersLinkBtn){display:none!important;}
 </style>
-<script src="mathh-accent.js?v=72"></script>
+<script src="mathh-accent.js?v=73"></script>
 <script src="mathh-linked-theme.js"></script>
 <script>
 // В классическом кабинете ссылка «Доски» открывает список до чтения его из IndexedDB.

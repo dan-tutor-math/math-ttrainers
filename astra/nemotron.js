@@ -36,19 +36,41 @@ export async function picture(file){
   }finally{img?.close();}
 }
 
-// Единственный разрешённый адрес наследуем от шлюза Mathh. Ключ модели остаётся на сервере.
+// Только владелец, открывший приглашение на этом Mac. Вкладка хранит временный
+// пропуск процесса отдельно от ключей OpenRouter и входа на сайт.
+let invitation=null;
+export function acceptMacInvite(value){
+  if(/^(?:[a-f0-9]{64}|off)$/.test(value))invitation=value;
+}
+function localPass(key){
+  const slot='mathh:nemo-mac:'+key;
+  try{
+    if(invitation==='off')sessionStorage.removeItem(slot);
+    else if(invitation)sessionStorage.setItem(slot,invitation);
+    const pass=sessionStorage.getItem(slot);
+    invitation=null;
+    return /^[a-f0-9]{64}$/.test(pass||'')?pass:null;
+  }catch{return invitation==='off'?null:invitation;}
+}
+
 export async function openNemoSession({endpoint,user,key,signal,guard,accessToken,check,close,quota,detach}){
-  const url=new URL('/v1/nemotron',endpoint);
-  const info=identify({model:nemoModel,provider:'openrouter',ready:true,cloud:true,journal:false,
+  const pass=localPass(key);
+  const url=new URL('/v1/nemotron',pass?'http://127.0.0.1:19954':endpoint);
+  const info=identify({model:nemoModel,provider:'openrouter',viaMac:!!pass,ready:true,cloud:true,journal:false,
     tools:true,authorCards:true,answerFields:true,stream:true,multiple:true,attachments:{image:['vl']}});
   async function send(usage,body,stop){
     guard();
-    const token=await accessToken();
+    // Никогда не передаём токен Supabase локальному процессу.
+    const token=pass || await accessToken();
     guard();
     const response=await fetch(usage?url.href+'/usage':url,{method:'POST',redirect:'error',credentials:'omit',
       headers:{Authorization:'Bearer '+token,'Content-Type':'application/json',Accept:'application/x-ndjson'},
-      body:JSON.stringify(body),signal:stop?AbortSignal.any([signal,stop]):signal});
+      body:JSON.stringify(body),signal:stop?AbortSignal.any([signal,stop]):signal}).catch(error=>{
+        if(pass && error.name==='TypeError')throw Error('Нет связи с Nemotron на Mac. Проверьте запуск и разрешение локальной сети.');
+        throw error;
+      });
     guard();
+    if(pass && response.status===401)throw Error('Откройте новое приглашение Nemotron на Mac.');
     if(!response.ok){
       const detail=await response.json().catch(()=>null);
       throw Error(detail?.error || 'Нет связи с Nemotron. Повторите подключение.');
@@ -90,7 +112,7 @@ export function nemoPicker({model,file,input,settings,signal,save,owner}){
   const radios=[...panel.querySelectorAll('input')];
   const add=el('aiForm').querySelector('.file-add');
   const title=add.title,accept=file.accept;
-  let mode='auto',usage,refresh;
+  let mode='auto',usage,refresh,viaMac=false;
   const active=()=>model.value===nemoModel;
   const route=()=>choose(input.value,file.files[0],mode);
   const key='mathh:nemotron:'+owner;
@@ -168,7 +190,7 @@ export function nemoPicker({model,file,input,settings,signal,save,owner}){
     }
     el('nemoRoute').textContent=usage?.used===50?'Лимит на сегодня исчерпан':
       input.value.trim()||image?'Nemotron '+names[route()]:
-      'OpenRouter · без данных учеников';
+      viaMac?'Mac → OpenRouter · без данных учеников':'OpenRouter · без данных учеников';
     show();
   }
   function quota(data){
@@ -221,6 +243,7 @@ export function nemoPicker({model,file,input,settings,signal,save,owner}){
     mode:()=>names[mode],name:()=> 'Nemotron '+names[route()],
     attachment(){if(active()&&imageFile(file.files[0])&&mode!=='vl')mode='auto';save();},
     bind(session){
+      viaMac=session?.info?.viaMac===true;
       refresh=session?.refresh?()=>session.refresh().catch(()=>{}):null;
       if(!refresh)usage=null;
       draw();

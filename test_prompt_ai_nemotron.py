@@ -179,8 +179,66 @@ def run(browser):
         p.context.close()
 
 
+def check_mac(browser):
+    """Проверяем раздельные пропуска Mac и сайта и возврат к облаку."""
+    site='https://dan-tutor-math.github.io/math-ttrainers/'
+    mac='http://127.0.0.1:19954'
+    cloud='https://mathh-gigachat-pilot.containerapps.ru'
+    token='a'*64
+    calls=[]
+    with browser.new_context() as ctx:
+        if browser.browser_type.name=='chromium':
+            ctx.grant_permissions(['local-network-access'],origin='https://dan-tutor-math.github.io')
+        def route(r):
+            url=r.request.url
+            if url.startswith(site):
+                if url.split('?')[0].endswith('index.html'):
+                    return r.fulfill(content_type='text/html',body='<html lang="ru"><script src="mathh-accent.js?v=73"></script><body>Mathh</body></html>')
+                if 'mathh-accent.js' in r.request.url:
+                    return r.fulfill(path=Path.cwd()/'mathh-accent.js',content_type='application/javascript')
+                if 'connect.js' in r.request.url:
+                    return r.fulfill(content_type='application/javascript',body="export {acceptMacInvite} from './nemotron.js?v=73'; export function offer(){window.offered=true}")
+                if url.split('?')[0].endswith(('nemotron.js','model-profile.js')):
+                    return r.fulfill(path=ROOT/'astra'/url.split('?')[0].split('/')[-1],content_type='application/javascript')
+            if url.startswith((mac+'/v1/nemotron',cloud+'/v1/nemotron')):
+                headers={'Access-Control-Allow-Origin':site.split('/math-')[0],
+                   'Access-Control-Allow-Methods':'POST','Access-Control-Allow-Headers':'Content-Type, Authorization',
+                   'Access-Control-Allow-Private-Network':'true'}
+                if r.request.method=='OPTIONS':
+                    return r.fulfill(status=204,headers=headers)
+                calls.append((url,r.request.headers.get('authorization')))
+                if url.endswith('/usage'):
+                    return r.fulfill(json=dict(used=0,limit=50,day='2026-12-17'),headers=headers)
+                return r.fulfill(content_type='application/x-ndjson',body='{}\n',headers=headers)
+            r.abort()
+        ctx.route('**/*',route)
+        p=ctx.new_page()
+        for suffix,key,local in [('#nemo-mac='+token,'owner',True),('','owner',True),('','other',False),('#nemo-mac=off','owner',False)]:
+            p.goto(site+'index.html?step='+str(len(calls))+suffix)
+            try:
+                p.wait_for_function('window.offered===true',timeout=4500)
+                result=p.evaluate("""async key=>{
+                  const {openNemoSession}=await import('./astra/nemotron.js?v=73');
+                  const session=await openNemoSession({endpoint:new URL('https://mathh-gigachat-pilot.containerapps.ru/v1/chat'),
+                    user:'test',key,signal:new AbortController().signal,guard(){},accessToken:async()=>'website-only'});
+                  await session.post('stream',{messages:[{role:'user',content:'Пример'}]});
+                  return [session.info.viaMac,location.hash];
+                }""",key)
+            except Exception as e:
+                if browser.browser_type.name!='webkit' or 'Нет связи с Nemotron на Mac' not in str(e):
+                    raise
+                # WebKit блокирует переход с HTTPS на локальный HTTP до обращения к серверу.
+                assert local and not calls
+                print('WebKit заблокировал HTTP. Проверяем, что запрос не ушёл в облако.',flush=True)
+                continue
+            assert result==[local,'']
+            assert calls[-2:]==[((mac if local else cloud)+'/v1/nemotron'+path,'Bearer '+(token if local else 'website-only')) for path in ['/usage','']],calls
+        print(browser.browser_type.name,'Mac и сайт разделены',flush=True)
+
+
 if __name__=='__main__':
     with sync_playwright() as pw:
         for engine in (pw.chromium,pw.webkit):
             with engine.launch() as browser:
+                check_mac(browser)
                 run(browser)

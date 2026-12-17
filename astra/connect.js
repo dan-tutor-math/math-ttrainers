@@ -4,7 +4,8 @@ import {identify} from './model-profile.js';
 import {addConnectionMenu} from './menu.js?v=72';
 import {shareSheet} from './placement.js';
 import {boards} from './page.js';
-import {nemoModel,openNemoSession} from './nemotron.js?v=72';
+export {acceptMacInvite} from './nemotron.js?v=73';
+import {nemoModel,openNemoSession} from './nemotron.js?v=73';
 import {gigaEndpoint,openGigaSession} from './gigachat.js?v=67';
 const hex=bytes=>Array.from(new Uint8Array(bytes),x=>x.toString(16).padStart(2,'0')).join('');
 const hash=async s=>hex(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s)));
@@ -248,7 +249,7 @@ export async function offer(ticket,small=false){
     }
     if(homePage && !mountHome){
       try{
-        ({mountHome}=await import('./home.js?v=72'));
+        ({mountHome}=await import('./home.js?v=73'));
         if (detached) {
           const links=await import('./detached-link.js');
           joinInvite=links.joinInvite;

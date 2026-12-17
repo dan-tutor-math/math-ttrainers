@@ -6,7 +6,7 @@ import {mathText,typeset} from './math.js';
 import {ask,numberedEdit} from './agent.js?v=67';
 import {mountWorkspace} from './home-workspace.js?v=72';
 
-import {nemoModel,nemoPicker,picture} from './nemotron.js?v=72';
+import {nemoModel,nemoPicker,picture} from './nemotron.js?v=73';
 import {gigaModel} from './gigachat.js?v=67';
 
 let returningToHome=performance.getEntriesByType('navigation')[0]?.type==='back_forward';
