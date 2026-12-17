@@ -126,15 +126,167 @@ const BoardTaskPaper = (() => {
     }
   }
 
-  function themed(im,obj,mode,accent,vars){
+  function recolor(data, palette, mask, keepOriginal){
+    const map = converter(palette.source);
+    const optionMap = mask && converter(new Map(palette.source).set(palette.original,palette.option));
+    for (let i = 0; i < data.length; i += 4){
+      if (!data[i+3]) continue;
+      const inOption = mask && mask[i+3] >= 128;
+      if (!inOption && keepOriginal) continue;
+      const v = (inOption ? optionMap : map)(data[i],data[i+1],data[i+2]);
+      data[i] = v >> 16;
+      data[i+1] = (v >> 8) & 255;
+      data[i+2] = v & 255;
+    }
+  }
+
+  function restoreScans(c, original, rects, sx, sy){
+    for (const [l,t,r,b] of rects){
+      const x=Math.floor(l*sx), y=Math.floor(t*sy), w=Math.ceil(r*sx)-x, h=Math.ceil(b*sy)-y;
+      if (w>0 && h>0) c.drawImage(original,x,y,w,h,x,y,w,h);
+    }
+  }
+
+  // Тот же алгоритм загружается в Worker. DOM нужен только для выбора
+  // палитры, а чтение, перекраска и запись пикселей остаются в Worker.
+  if (typeof document === 'undefined'){
+    self.onmessage = ({data: {bitmap, palette, rects, width, height}}) => {
+      try {
+        const canvas = new OffscreenCanvas(bitmap.width, bitmap.height);
+        const c = canvas.getContext('2d', {willReadFrequently:true});
+        c.drawImage(bitmap, 0, 0);
+        const sx = canvas.width / width, sy = canvas.height / height;
+        for (const [l,t,r,b] of rects){
+          const x = Math.floor(l*sx), y = Math.floor(t*sy);
+          c.clearRect(x, y, Math.ceil(r*sx)-x, Math.ceil(b*sy)-y);
+        }
+        const pixels = c.getImageData(0, 0, canvas.width, canvas.height);
+        recolor(pixels.data, palette, null, false);
+        c.putImageData(pixels, 0, 0);
+        restoreScans(c, bitmap, rects, sx, sy);
+        const image = canvas.transferToImageBitmap();
+        self.postMessage(image, [image]);
+      } catch (_) { self.postMessage(null); }
+      finally { bitmap.close(); }
+    };
+    return;
+  }
+
+  const workerUrl = document.currentScript?.src;
+  let worker = null, workerFailed = false, running = null, pumpTimer = null, workerTimer = null;
+  const waiting = [], pending = new WeakMap();
+  function canPrepare(){
+    return !workerFailed && !!workerUrl && typeof Worker === 'function' &&
+      typeof createImageBitmap === 'function' && typeof OffscreenCanvas !== 'undefined' &&
+      typeof OffscreenCanvas.prototype.transferToImageBitmap === 'function';
+  }
+  function forget(job){
+    if (pending.get(job.css) === job) pending.delete(job.css);
+  }
+  function pumpSoon(){
+    if (running || pumpTimer !== null || !waiting.length) return;
+    pumpTimer = setTimeout(pump, 0);
+  }
+  function finishJob(image, job = running){
+    if (!job || job !== running){ image?.close(); return; }
+    running = null;
+    clearTimeout(workerTimer); workerTimer = null;
+    const publish = () => {
+      const current = pending.get(job.css) === job && job.valid();
+      forget(job);
+      if (!current){ image?.close(); return false; }
+      const prev = cache.get(job.css);
+      if (prev?.im === job.im && prev.key === job.key && prev.image){
+        image?.close(); return false;
+      }
+      if (!image && prev?.im === job.im && prev.key === job.key) return false;
+      prev?.image?.close?.();
+      cache.set(job.css, { im:job.im, key:job.key, image, preserve:job.css.paperRects || [] });
+      return !!image;
+    };
+    if (image && job.painted) job.ready(job.obj, publish, () => { forget(job); image.close(); });
+    else if (workerFailed && job.painted && job.valid()){
+      forget(job);
+      job.ready(job.obj, job.valid, () => {});
+    } else publish();
+    pumpSoon();
+  }
+  function disableWorker(){
+    workerFailed = true;
+    worker?.terminate();
+    worker = null;
+    for (const job of waiting.splice(0)){
+      forget(job);
+      if (job.painted && job.valid()) job.ready(job.obj, job.valid, () => {});
+    }
+    finishJob(null);
+  }
+  async function pump(){
+    pumpTimer = null;
+    const job = waiting.shift();
+    if (!job) return;
+    if (pending.get(job.css) !== job || !job.valid()){ forget(job); pumpSoon(); return; }
+    running = job;
+    try {
+      if (!worker){
+        worker = new Worker(workerUrl);
+        worker.onmessage = ({data}) => finishJob(data);
+        worker.onerror = disableWorker;
+      }
+    } catch (_) {
+      disableWorker();
+      return;
+    }
+    try {
+      if (!job.im.complete) await job.im.decode();
+      if (running !== job || !job.valid() || pending.get(job.css) !== job){ finishJob(null, job); return; }
+      const palette = paperColors(job.obj, job.mode, job.accent, job.vars);
+      const {paperRects:rects = [], w:width, h:height} = job.css;
+      const bitmap = await createImageBitmap(job.im);
+      if (running !== job || !job.valid() || pending.get(job.css) !== job){ bitmap.close(); finishJob(null, job); return; }
+      try {
+        worker.postMessage({bitmap,palette,rects,width,height},[bitmap]);
+        workerTimer = setTimeout(disableWorker, 5000);
+      } catch (_) { bitmap.close(); finishJob(null, job); }
+    } catch (_) { finishJob(null, job); }
+  }
+  function queuePaper(job){
+    const old = pending.get(job.css);
+    if (old?.im === job.im && old.key === job.key && old.valid()){
+      if (job.painted){
+        old.painted = true;
+        const i = waiting.indexOf(old);
+        if (i > 0) waiting.unshift(waiting.splice(i,1)[0]);
+      }
+      return;
+    }
+    for (let i = waiting.length - 1; i >= 0; i--){
+      const item = waiting[i];
+      if (item === old || !item.valid()) forget(waiting.splice(i,1)[0]);
+    }
+    if (waiting.length >= 12){
+      if (!job.painted) return;
+      forget(waiting.pop());
+    }
+    pending.set(job.css,job);
+    if (job.painted) waiting.unshift(job);
+    else waiting.push(job);
+    pumpSoon();
+  }
+
+  function themed(im,obj,mode,accent,vars,makeJob,painted = true){
     const css = obj.css;
     const native = css.colors?.mode === mode && css.colors.accent === accent;
-    if (native) { cache.delete(im); return im; }
+    if (native) return im;
     const key = mode + '/' + accent;
     const oldChoices = !css.colors && obj.task?.kind === 'choice' && css.paperVersion === 2;
     if (!oldChoices && !css.colors) return null;
-    const prev = cache.get(im);
-    if (prev?.css === css && prev.key === key) return prev.image;
+    const prev = cache.get(css);
+    if (prev?.im === im && prev.key === key && (prev.image || (makeJob && canPrepare()))) return prev.image;
+    if (makeJob && canPrepare() && css.colors){
+      queuePaper({im,obj,css,key,mode,accent,vars, ...makeJob(obj, mode, accent, painted)});
+      return null;
+    }
     const palette = paperColors(obj,mode,accent,vars);
     const canvas = document.createElement('canvas');
     canvas.width = im.naturalWidth; canvas.height = im.naturalHeight;
@@ -156,29 +308,17 @@ const BoardTaskPaper = (() => {
     const mask = oldChoices ? optionMask(obj.task.hot.opts, canvas.width, canvas.height, sx) : null;
     const pixels = c.getImageData(0,0,canvas.width,canvas.height), data=pixels.data;
     if (oldChoices) readLegacyColors(obj, canvas, data, palette, vars);
-    const map = converter(palette.source);
-    const optionMap = mask && converter(new Map(palette.source).set(palette.original,palette.option));
-    for (let i = 0; i < data.length; i += 4){
-      if (!data[i+3]) continue;
-      const inOption = mask && mask[i+3] >= 128;
-      if (!inOption && palette.sameMode && palette.sameAccent && !css.colors) continue;
-      const v = (inOption ? optionMap : map)(data[i],data[i+1],data[i+2]);
-      data[i] = v >> 16;
-      data[i+1] = (v >> 8) & 255;
-      data[i+2] = v & 255;
-    }
+    recolor(data, palette, mask, palette.sameMode && palette.sameAccent && !css.colors);
     c.putImageData(pixels,0,0);
-    for (const [l,t,r,b] of preserve){
-      const x=Math.floor(l*sx), y=Math.floor(t*sy), w=Math.ceil(r*sx)-x, h=Math.ceil(b*sy)-y;
-      if (w>0 && h>0) c.drawImage(im,x,y,w,h,x,y,w,h);
-    }
-    cache.set(im,{css,key,image:canvas,preserve});
+    restoreScans(c, im, preserve, sx, sy);
+    prev?.image?.close?.();
+    cache.set(css,{im,key,image:canvas,preserve});
     return canvas;
   }
   function draw(ctx, original, surface, obj, x, y, w, h){
     ctx.drawImage(surface || original, x,y,w,h);
     if (!surface || surface === original) return;
-    const saved = cache.get(original);
+    const saved = cache.get(obj.css);
     if (!saved?.preserve.length) return;
     // Масштабируем скан из исходного PNG ровно один раз, тем же способом,
     // что и до смены темы. У промежуточного canvas браузер иначе сглаживает края.
@@ -188,5 +328,5 @@ const BoardTaskPaper = (() => {
       ctx.rect(x+l*w/obj.css.w, y+t*h/obj.css.h, (r-l)*w/obj.css.w, (b-t)*h/obj.css.h);
     ctx.clip(); ctx.drawImage(original,x,y,w,h); ctx.restore();
   }
-  return {themed, draw};
+  return {themed, draw, canPrepare};
 })();

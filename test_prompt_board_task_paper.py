@@ -179,6 +179,104 @@ def open_saved(ctx, objects):
     return saved
 
 
+def check_pan_paper(browser, modern):
+    viewport = {"width": 2560, "height": 1440}
+    samples = copy.deepcopy(modern[:3])
+    for obj, y in zip(samples, (1620, 2160, 9000), strict=True):
+        obj["points"] = [{"x": 180, "y": y}]
+    with browser.new_context(viewport=viewport, device_scale_factor=2, color_scheme="dark") as ctx:
+        ctx.route("**/supabase-config.js", lambda route: route.fulfill(
+            body="window.SUPABASE_CONFIG = {};", content_type="application/javascript"))
+        ctx.add_init_script("""(() => {
+            window.transferredPapers = 0;
+            window.screenPaperReads = 0;
+            const NativeWorker = Worker;
+            window.Worker = class extends NativeWorker {
+                constructor(url, ...args){
+                    super(url, ...args);
+                    if (String(url).includes('board-task-paper.js'))
+                        this.addEventListener('message', e => {
+                            if (e.data instanceof ImageBitmap) window.transferredPapers++;
+                        });
+                }
+            };
+            const read = CanvasRenderingContext2D.prototype.getImageData;
+            CanvasRenderingContext2D.prototype.getImageData = function(x, y, w, h, ...args){
+                if (w > 16 && h > 16) window.screenPaperReads++;
+                return read.call(this, x, y, w, h, ...args);
+            };
+        })()""")
+        page = open_saved(ctx, samples)
+        cards.set_board_theme(page, accent="soc", mode="dark")
+        # Карточку уже подготовили, хотя HTML-поля ещё вне окна.
+        page.wait_for_function("() => transferredPapers >= 1")
+        assert page.evaluate("() => taskEls.size === 0")
+        assert page.evaluate("() => !__imgCacheHas(B.objects[2].src)"), "Подгрузилась далёкая карточка"
+
+        during = page.evaluate("""() => new Promise(resolve => {
+            let frame = 0;
+            const step = () => {
+                if (frame++ === 36){ resolve([cam.y, screenPaperReads]); return; }
+                boardWheel({deltaX:0, deltaY:23, preventDefault(){}});
+                requestAnimationFrame(step);
+            };
+            requestAnimationFrame(step);
+        })""")
+        assert during[0] > 750 and during[1] == 0, during
+        page.wait_for_function("() => transferredPapers >= 2 && !bc.pan && !readyTaskPapers.size")
+        assert page.evaluate("() => screenPaperReads === 0 && taskEls.size === 2")
+
+        # Эталон — прежняя синхронная перекраска, которую использует экспорт.
+        parity = page.evaluate("""() => {
+            const o = B.objects[0], im = getImg(o.src);
+            const mode = boardTaskMode(), accent = MathhAccent.taskAccent()?.color || '';
+            const actual = BoardTaskPaper.themed(im, o, mode, accent, taskVar);
+            if (!(actual instanceof ImageBitmap)) return null;
+            const copy = {...o, css:{...o.css}};
+            const expected = BoardTaskPaper.themed(im, copy, mode, accent, taskVar);
+            function pixels(surface, obj){
+                const c = document.createElement('canvas');
+                c.width = im.naturalWidth; c.height = im.naturalHeight;
+                const g = c.getContext('2d');
+                BoardTaskPaper.draw(g, im, surface, obj, 0, 0, c.width, c.height);
+                return g.getImageData(0, 0, c.width, c.height).data;
+            }
+            const a = pixels(actual, o), b = pixels(expected, copy);
+            let different = 0;
+            for (let i=0; i<a.length; i++) if (Math.abs(a[i]-b[i])>2) different++;
+            return different;
+        }""")
+        assert parity == 0, parity
+
+
+def check_stalled_paper_worker(browser, modern):
+    obj = copy.deepcopy(modern[0])
+    obj["points"] = [{"x": 180, "y": 120}]
+    with browser.new_context(viewport={"width":1400, "height":900}, color_scheme="dark") as ctx:
+        ctx.route("**/supabase-config.js", lambda route: route.fulfill(
+            body="window.SUPABASE_CONFIG = {};", content_type="application/javascript"))
+        ctx.add_init_script("""(() => {
+            window.workerPosts = 0;
+            window.screenPaperReads = 0;
+            window.Worker = class {
+                postMessage(){ window.workerPosts++; }
+                terminate(){}
+            };
+            const read = CanvasRenderingContext2D.prototype.getImageData;
+            CanvasRenderingContext2D.prototype.getImageData = function(x, y, w, h, ...args){
+                if (w > 16 && h > 16) window.screenPaperReads++;
+                return read.call(this, x, y, w, h, ...args);
+            };
+        })()""")
+        page = open_saved(ctx, [obj])
+        # Итог работы прежней палитры уже не подходит, пока Worker молчит.
+        cards.set_board_theme(page, accent="soc", mode="dark")
+        page.wait_for_function(
+            "() => workerPosts > 0 && !BoardTaskPaper.canPrepare() && screenPaperReads > 0",
+            timeout=12000)
+        assert page.evaluate("() => taskEls.size === 1 && !readyTaskPapers.size")
+
+
 def run():
     board.T.PORT = 19273
     board.T.BASE = f"http://127.0.0.1:{board.T.PORT}"
@@ -190,6 +288,9 @@ def run():
                 cards.set_board_theme(page, accent="math")
                 examples = capture_examples(page)
                 objects = page.evaluate("getCurrentBoard().objects")
+                check_pan_paper(browser, objects)
+                if engine == "chromium":
+                    check_stalled_paper_worker(browser, objects)
                 for (tid, ident, probe), obj in zip(examples, objects, strict=True):
                     assert obj["id"] == ident
                     check_paper(page, tid, obj, probe, engine, "new")

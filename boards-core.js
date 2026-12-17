@@ -4142,6 +4142,7 @@ function scheduleRedraw(){
     rememberViewIfMoved();   // «Вставка и вид доски»: любой сдвиг камеры, чем бы он ни был
     syncTextEditorToCam();
     syncTaskOverlays();   // Промпт №66
+    boardPaperWarmup();
     syncPlaceGhost();     // призрак ручного размещения едет вместе с камерой
   });
 }
@@ -5013,18 +5014,23 @@ function setImgSrc(im, src){
   if (/^https?:/.test(u)) im.crossOrigin = 'anonymous';
   im.src = u;
 }
-function getImg(src){
-  if (!imgCache[src]){
-    const im = new Image();
-    // картинка догрузилась — перерисовать и холст справочной панели: её
-    // картинки тоже идут через этот кэш, а без этого панель оставалась
-    // пустой до первого движения в ней (ученик на демонстрации, у которого
-    // картинка приходит позже панели, так её и не видел)
-    im.onload = () => { boardCacheReset('картинка декодирована'); scheduleRedraw(); rfScheduleRedraw(); };
-    setImgSrc(im, src);
+function boardImageLoaded(){
+  boardCacheReset('картинка декодирована');
+  scheduleRedraw();
+  rfScheduleRedraw(); // справочная панель тоже использует этот кеш
+}
+function getImg(src, preload = false){
+  let im = imgCache[src];
+  if (!im){
+    im = new Image();
+    if (!preload) im.onload = boardImageLoaded;
     imgCache[src] = im;
+    setImgSrc(im, src);
+  } else if (!preload && !im.complete && !im.onload) {
+    // Картинку впервые показали до завершения фонового декодирования.
+    im.onload = boardImageLoaded;
   }
-  return imgCache[src];
+  return im;
 }
 const legacyTaskPapers = new WeakMap();
 function updateLegacyTaskPaper(obj){
@@ -5041,6 +5047,83 @@ function updateLegacyTaskPaper(obj){
     legacyTaskPapers.set(css, cached);
   }
   obj.css = cached.css;
+}
+
+// Для видимых карточек публикуем готовые цвета после жеста и одним кадром.
+const readyTaskPapers = new Map();
+let readyTaskPaperTimer = null, paperWarmView = null, paperWarmTimer = null;
+function boardPaperReady(obj, publish, discard){
+  readyTaskPapers.get(obj)?.discard();
+  readyTaskPapers.set(obj, {publish, discard});
+  if (readyTaskPapers.size > 12){
+    const first = readyTaskPapers.keys().next().value;
+    readyTaskPapers.get(first).discard();
+    readyTaskPapers.delete(first);
+  }
+  if (readyTaskPaperTimer === null) readyTaskPaperTimer = setTimeout(boardPaperFlush, 45);
+}
+function boardPaperFlush(){
+  if (boardActive && (dragMode || penStroke || shapeDrag || taskFollowFrame || camFlyRaf ||
+      performance.now() < Math.max(bcWheelPanUntil, bcZoomGestureUntil))){
+    readyTaskPaperTimer = setTimeout(boardPaperFlush, 45);
+    return;
+  }
+  readyTaskPaperTimer = null;
+  const changed = [];
+  readyTaskPapers.forEach((result, obj) => { if (result.publish()) changed.push(obj); });
+  readyTaskPapers.clear();
+  if (!changed.length) return;
+  if (bc.pan || bc.stale || !bcUsable() || !bcRepaintAround(changed)) boardCacheReset('готова палитра задания');
+  requestFrame();
+}
+function boardPaperJob(obj, mode, accent, painted){
+  const board = B, {css, src} = obj;
+  function valid(){
+    if (board !== B || !boardActive || obj.css !== css || obj.src !== src ||
+        mode !== boardTaskMode() || accent !== (window.MathhAccent?.taskAccent()?.color || '')) return false;
+    const pad = 800 / cam.zoom, p = obj.points[0];
+    return p.x + obj.w >= cam.x - pad && p.y + obj.h >= cam.y - pad &&
+      p.x <= cam.x + cssW / cam.zoom + pad && p.y <= cam.y + cssH / cam.zoom + pad &&
+      B.objects?.includes(obj);
+  }
+  return { painted, valid, ready:boardPaperReady };
+}
+function taskHasPaper(obj){
+  const css = obj.css;
+  return !!((obj.task?.hot || obj.sol?.hot) && css?.bg && css.w > 0 && css.h > 0 &&
+    Array.isArray(css.paperRects) && (css.paperVersion >= 2 || !css.paperRects.length) &&
+    css.paperRects.every(r => Array.isArray(r) && r.length === 4 && r.every(Number.isFinite)));
+}
+function boardPaperWarmup(){
+  if (typeof BoardTaskPaper === 'undefined' || !BoardTaskPaper.canPrepare() || !bcUsable()) return;
+  const mode = boardTaskMode(), accent = window.MathhAccent?.taskAccent()?.color || '';
+  if (paperWarmView?.board === B && paperWarmView.mode === mode && paperWarmView.accent === accent &&
+      paperWarmView.zoom === cam.zoom && paperWarmView.w === cssW && paperWarmView.h === cssH &&
+      paperWarmView.count === B.objects.length &&
+      Math.max(Math.abs(cam.x - paperWarmView.x), Math.abs(cam.y - paperWarmView.y)) * cam.zoom < 120) return;
+  paperWarmView = {board:B, mode, accent, x:cam.x, y:cam.y, zoom:cam.zoom, w:cssW, h:cssH, count:B.objects.length};
+  if (paperWarmTimer !== null) return;
+  // Один проход после кадра и только рядом с камерой, даже на большой доске.
+  paperWarmTimer = setTimeout(() => {
+    paperWarmTimer = null;
+    const view = paperWarmView;
+    if (view.board !== B || !boardActive || view.mode !== boardTaskMode() ||
+        view.accent !== (window.MathhAccent?.taskAccent()?.color || '')) return;
+    const pad = 380 / cam.zoom, x = cam.x + cssW / cam.zoom, y = cam.y + cssH / cam.zoom;
+    const distance = o => {
+      const p = o.points[0];
+      return Math.max(0, cam.x - p.x - o.w, p.x - x, cam.y - p.y - o.h, p.y - y);
+    };
+    const candidates = B.objects.filter(o => o.type === 'image' && o.src && o.points?.[0] && o.css?.colors && distance(o) <= pad &&
+        (o.css.colors.mode !== view.mode || o.css.colors.accent !== view.accent) && taskHasPaper(o));
+    candidates.sort((a,b) => distance(a) - distance(b));
+    let remaining = 8;
+    for (const o of candidates){
+      const im = getImg(o.src, true);
+      const ready = BoardTaskPaper.themed(im, o, view.mode, view.accent, taskVar, boardPaperJob, false);
+      if (!ready && --remaining === 0) break;
+    }
+  }, 24);
 }
 
 // Разность с исходным цветом бумаги даёт яркость напечатанного текста.
@@ -5089,10 +5172,13 @@ function renderImageObject(c, obj, camv){
     const isTaskCard = obj.task?.hot || obj.sol?.hot;
     const frameColor = isTaskCard && (taskVar('--mathh-accent-grid') || taskVar('--bg'));
     const css = obj.css;
-    const hasPaper = isTaskCard && css?.bg && css.w > 0 && css.h > 0 && Array.isArray(css.paperRects) &&
-      (css.paperVersion >= 2 || !css.paperRects.length) &&
-      css.paperRects.every(r => Array.isArray(r) && r.length === 4 && r.every(Number.isFinite));
-    const native = hasPaper && typeof BoardTaskPaper !== 'undefined' && BoardTaskPaper.themed(im, obj, boardTaskMode(), window.MathhAccent?.taskAccent()?.color || '', taskVar);
+    const hasPaper = isTaskCard && taskHasPaper(obj);
+    let native = null;
+    if (hasPaper && typeof BoardTaskPaper !== 'undefined'){
+      const mode = boardTaskMode(), accent = window.MathhAccent?.taskAccent()?.color || '';
+      const makeJob = activeCam === cam && boardActive && bcUsable() ? boardPaperJob : null;
+      native = BoardTaskPaper.themed(im, obj, mode, accent, taskVar, makeJob);
+    }
     function drawPicture(x, y){
       // В личной копии на Mac векторное условие масштабируется вместе с холстом.
       if (obj.variantBlock?.startsWith?.('mc-') && window.MAI?.board?.paint?.(c, obj, x, y, w, h)) return;
