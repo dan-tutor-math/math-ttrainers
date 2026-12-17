@@ -13,13 +13,15 @@
      перебор), здесь только что в данных нет пустых и дублирующихся ответов;
   4. список и задание: разделы, карточки групп, подпись источника, чертёж в разборе,
      верный ответ засчитан, критерии №22;
-  5. снимок сессии; раздельный файл (на №20 файл №22 не грузится); телефон 375 px.
+  5. снимок сессии; раздельный файл (на №20 файл №22 не грузится); телефон 375 px;
+  6. KaTeX в каждом задании и непрерывность скобки в PNG, добавленном на доску.
 
 Совместный режим здесь без сети: живьём его нужно перепроверять на сайте.
 
-Запуск: python3 test_prompt_fipi21.py (сервер поднимается сам).
+Запуск: python3 test_prompt_fipi22.py (сервер поднимается сам).
 """
 import contextlib
+from collections import Counter
 import http.client
 import json
 import os
@@ -29,12 +31,15 @@ import sys
 import time
 
 from playwright.sync_api import sync_playwright
+import test_prompt68_board_task_layout as board
+from test_prompt70_board_task_card import png_of
 
-PORT = 9153
+PORT = int(os.environ.get("FIPI22_TEST_PORT", "9153"))
 BASE = f"http://127.0.0.1:{PORT}"
 HERE = os.path.dirname(os.path.abspath(__file__))
 TOTAL = 157
 SRC_RE = re.compile(r"Источник: открытый банк заданий ФИПИ, задание ([0-9A-F]{6})")
+OBSERVER_NOTICE = "ResizeObserver loop completed with undelivered notifications."
 
 
 @contextlib.contextmanager
@@ -64,6 +69,11 @@ results = []
 def check(name, ok, extra=""):
     results.append((name, ok))
     print(f"[{'OK' if ok else 'FAIL'}] {name}" + (f": {extra}" if extra and not ok else ""))
+
+
+def js_errors(errors):
+    # WebKit выдаёт это уведомление при смене высоты и на исходной странице.
+    return [error for error in errors if error != OBSERVER_NOTICE]
 
 
 def load_fipi():
@@ -107,11 +117,10 @@ def test_data(F):
     check("данные: критерии №22 (2, 1, 0)", [c[0] for c in t["criteria"]] == [2, 1, 0] and 'График построен верно' in t["criteria"][0][1])
     check("данные: ответов «наибольшее число» 10, у всех 4",
           sum(p["fields"][0]["type"] == "num" for p in protos) == 10 and all(p["fields"][0]["value"] == "4" for p in protos if p["fields"][0]["type"] == "num"))
-    ans = [(p["group"], p["fields"][0]["value"], p["text"]) for p in protos]
     check("данные: условие и ответ не пустые, «Постройте график» в каждом условии", all("Постройте график" in p["text"] for p in protos))
 
 
-def test_answers(browser, F):
+def test_answers(browser):
     ctx, page, errors = new_page(browser, f"{BASE}/oge_part2.html?n=22")
     res = page.evaluate("""() => protos(22).filter(p => p.fipi).map(p => {
         const f = p.fields[0], st = { yn: {} }, v = String(f.value);
@@ -120,11 +129,101 @@ def test_answers(browser, F):
     })""")
     good = [r for r in res if r[1:] == [True, False]]
     check(f"ответы: все {TOTAL} — эталон принимается, испорченный нет", len(good) == TOTAL, str([r for r in res if r[1:] != [True, False]][:3]))
+    demo = page.evaluate("""() => {
+        const f = protos(22).find(p => p.id === '22.0').fields[0];
+        return checkField(f, 'm=0; 1<m<4', {yn:{}}) && !checkField(f, 'm=0; 1≤m<4', {yn:{}});
+    }""")
+    check("демоверсия: учитывается открытая граница промежутка", demo)
     # запись через промежутки: «m = 3; 3,5» ↔ «3; 3,5»
     pr = page.evaluate("""() => { const p = protos(22).find(p => p.fipi === 'C69602'); const f = p.fields[0];
         return [f.value, checkField(f, '3; 3,5', {yn:{}}), checkField(f, 'm=3,5; m=3', {yn:{}}), checkField(f, '3', {yn:{}})]; }""")
     check("ответы: «3; 3,5» и «m=3,5; m=3» принимаются, «3» — нет", pr[1] is True and pr[2] is True and pr[3] is False, str(pr))
-    check("ответы: без ошибок JS", not errors, str(errors[:1]))
+    check("ответы: без ошибок JS", not js_errors(errors), str(errors[:1]))
+    ctx.close()
+
+
+def test_formulas(browser):
+    ctx, page, errors = new_page(browser, f"{BASE}/oge_part2.html?n=22", width=375)
+    stats = page.evaluate(r"""() => {
+        const bad = [], cases = [];
+        for (const p of protos(22)) {
+            const node = document.createElement('div');
+            node.innerHTML = rich([p.text, p.answerTex, ...p.steps].join(' '));
+            if (node.querySelector('.katex-error')) bad.push(p.id);
+            if (!p.text.includes('\\begin{cases}')) continue;
+            const formula = document.createElement('div');
+            formula.innerHTML = rich(p.text);
+            const rows = formula.querySelectorAll('.katex-mathml mtable mtr');
+            cases.push([
+                p.id, rows.length,
+                formula.querySelectorAll('.katex-html .mtable').length === 1 &&
+                    [...rows].every(row => row.children.length === 2 &&
+                        row.children[1].textContent.includes('при'))
+            ]);
+        }
+        return {bad, cases};
+    }""")
+    bank_cases = [case for case in stats["cases"] if ".fipi." in case[0]]
+    check("KaTeX: условия, ответы и разборы без ошибок",
+          not stats["bad"] and not js_errors(errors), str((stats["bad"], js_errors(errors))))
+    check("кусочные функции: одна скобка и своё условие у каждой строки",
+          all(valid for _, _, valid in stats["cases"]) and
+          Counter(count for _, count, _ in bank_cases) == {2: 30, 3: 10}, str(stats["cases"]))
+    clipped = page.evaluate("""async ids => {
+        const clipped = [];
+        for (const id of ids) {
+            await __examNav.open(22, id);
+            const display = document.querySelector('#egeQuestion .katex-display');
+            const math = display.querySelector('.katex-html');
+            if (math.scrollWidth > display.clientWidth + 1 ||
+                document.documentElement.scrollWidth > innerWidth) clipped.push(id);
+        }
+        return clipped;
+    }""", [case[0] for case in stats["cases"]])
+    check("телефон 375: все кусочные формулы помещаются в карточку", not clipped, str(clipped))
+    ctx.close()
+
+
+def test_board_brace(browser):
+    ctx = browser.new_context()
+    board.BASE = BASE
+    page, errors = board.open_board(ctx)
+    board.open_panel(page)
+    board.open_trainer(page, "oge22", "oge_part2.html?n=22")
+    page.evaluate("""() => {
+        const measure = taskPaperRegions;
+        taskPaperRegions = root => {
+            const origin = root.getBoundingClientRect();
+            window.braceSegments = Array.from(root.querySelectorAll('.katex .delimsizing.mult svg'), svg => {
+                const b = svg.getBoundingClientRect();
+                return {x:b.left + b.width / 2 - origin.left, y:b.top - origin.top, h:b.height};
+            });
+            return measure(root);
+        };
+    }""")
+    for mode, code in (("light", "C1600B"), ("dark", "7493BA")):
+        page.evaluate("""async ([mode, code]) => {
+            const frame = document.getElementById('bdTrainersIframe');
+            frame.contentDocument.documentElement.dataset.theme = mode;
+            await frame.contentWindow.__examNav.open(22, '22.fipi.' + code);
+        }""", [mode, code])
+        board.add_to_board(page)
+        task = board.obj(page)
+        png = png_of(page, task["id"]).convert("L")
+        # Проверяем соединения со шрифтовыми частями, включая строки по краям SVG.
+        scale = png.width / task["css"]["w"]
+        pad = task["css"]["pad"]
+        segments = page.evaluate("window.braceSegments")
+        gaps = []
+        for seg in segments:
+            x = round((pad + seg["x"]) * scale)
+            for y in range(round((pad + seg["y"] - .5) * scale), round((pad + seg["y"] + seg["h"] + .5) * scale)):
+                pixels = [png.getpixel((col, y)) for col in range(x - 1, x + 2)]
+                if (max(pixels) < 125 if mode == "dark" else min(pixels) > 125):
+                    gaps.append(y)
+        check(f"доска, {code}, {mode}: скобка целая и поле ответа живое",
+              len(segments) == 2 and not gaps and bool(task["task"]["hot"]["fields"]) and not js_errors(errors),
+              str((segments, gaps, js_errors(errors))))
     ctx.close()
 
 
@@ -140,9 +239,9 @@ def test_picker_and_task(browser, F):
     page.click('.mode-card[data-gid="par_lin"]')
     page.wait_for_timeout(400)
     head = page.inner_text('#taskTitle')
-    # задача 54: как в обществознании — счётчик в шапке, название вида в подзаголовке
-    check("задание: шапка «задание 1 из N», вид — в подзаголовке",
-          head == f"задание 1 из {len(items)}" and g['title'] in page.inner_text('#pageSub'), head)
+    count = page.inner_text('#refreshBtn + .tn-pager .tn-count')
+    check("задание: название вида и счётчик «1 из N» в шапке",
+          head == g['title'] and count == f"1 из {len(items)}", repr((head, count)))
     m = SRC_RE.search(page.inner_text('#egeQuestion'))
     check("задание: подпись источника", m and m.group(1) == items[0]["fipi"])
     page.fill('#answerArea input.answer-input', items[0]["fields"][0]["value"])
@@ -156,14 +255,14 @@ def test_picker_and_task(browser, F):
     check("разбор: критерии №22", 'График построен верно' in crit, repr(crit[:200]))
     st = page.evaluate("tsGetState()")
     pid = page.evaluate("S.pid")
-    check("без ошибок JS", not errors, str(errors[:1]))
+    check("без ошибок JS", not js_errors(errors), str(errors[:1]))
     ctx.close()
     ctx, page, errors = new_page(browser, f"{BASE}/oge_part2.html?n=22")
     page.evaluate("(s) => tsApplyState(s)", st)
     page.wait_for_timeout(500)
     check("сессия: у ученика то же задание ФИПИ с подписью",
           page.evaluate("S.pid") == pid and SRC_RE.search(page.inner_text('#egeQuestion')))
-    check("сессия: без ошибок JS", not errors, str(errors[:1]))
+    check("сессия: без ошибок JS", not js_errors(errors), str(errors[:1]))
     ctx.close()
 
 
@@ -199,11 +298,13 @@ def main():
     F = load_fipi()
     test_data(F)
     with local_server(), sync_playwright() as pw:
-        browser = pw.chromium.launch()
-        test_answers(browser, F)
+        browser = getattr(pw, os.environ.get("PLAYWRIGHT_ENGINE", "chromium")).launch()
+        test_answers(browser)
         test_picker_and_task(browser, F)
         test_lazy(browser, F)
         test_phone(browser)
+        test_formulas(browser)
+        test_board_brace(browser)
         browser.close()
     failed = [n for n, ok in results if not ok]
     print(f"\n{len(results) - len(failed)}/{len(results)} проверок прошло")

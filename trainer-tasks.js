@@ -652,21 +652,31 @@ async function captureTrainerNode(el, task, opts){
         // принимает только обычный rgb, в том числе после замера второй палитры.
         flattenModernColors(c);
       }
-      // html2canvas сериализует SVG вместе с отступами страницы и обрезает
-      // часть схемы. Сохраняем геометрию в SVG, а поля — в координатах клона.
+      // html2canvas обрезает схемы и теряет SVG-перемычки составных
+      // скобок KaTeX. Рисуем эти SVG отдельно в их координатах в клоне.
       const bounds = c.getBoundingClientRect();
-      c.querySelectorAll('svg.geom-figure').forEach(svg => {
+      c.querySelectorAll('svg.geom-figure, .katex .delimsizing.mult svg').forEach(svg => {
         const {left, top, width, height} = svg.getBoundingClientRect();
         if (!width || !height) return;
-        const {color, font} = cloneDoc.defaultView.getComputedStyle(svg);
+        const {color, font, visibility} = cloneDoc.defaultView.getComputedStyle(svg);
+        if (visibility !== 'visible') return;
         const drawing = svg.cloneNode(true);
         drawing.removeAttribute('style');
         drawing.querySelectorAll('[style]').forEach(node => node.removeAttribute('style'));
         drawing.style.color = color;
         drawing.style.font = font;
+        const delimiter = svg.closest('.delimsizing.mult');
+        if (delimiter){
+          // Отдельное изображение не наследует em и заливку со страницы.
+          drawing.setAttribute('width', width);
+          drawing.setAttribute('height', height);
+          drawing.style.fill = color;
+        }
         const img = new Image();
         img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(new XMLSerializer().serializeToString(drawing));
-        drawings.push({img, x:left-bounds.left, y:top-bounds.top, width, height});
+        // Перемычка должна заходить на глифы после округления координат на холсте.
+        const overlap = delimiter ? 1 : 0;
+        drawings.push({img, x:left-bounds.left, y:top-bounds.top-overlap, width, height:height+overlap*2});
         svg.style.visibility = 'hidden';
       });
     },
