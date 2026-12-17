@@ -171,7 +171,9 @@
       }
       return { slug, source:source.length ? source : siblings.filter(g => g.proto.id === item.proto), siblings };
     }
-    return { groupFor, groupsForNumber };
+    // В закешированных редакторах прежних выпусков встречаются оба способа
+    // подключения каталога: вызов функции и распаковка её свойств.
+    return Object.assign(groupFor, { groupFor, groupsForNumber });
   }
 
   function signature(block){

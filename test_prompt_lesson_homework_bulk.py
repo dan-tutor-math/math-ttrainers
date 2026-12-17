@@ -183,11 +183,14 @@ def check_browser(engine):
     # из реестра типов, в том числе у ромба из №16 и частей сюжета.
     assert page.evaluate("""async () => {
       const index = await (await fetch('catalog-index.json')).json();
-      const { groupsForNumber } = LessonHomework.groups(index);
+      const groups = LessonHomework.groups(index);
+      const { groupFor, groupsForNumber } = {...groups};
+      const source = {key:'gen:oge1_5:tire1_t2'};
       const geometry = await groupsForNumber({key:'gen:oge15_18:q_rh_r_tg'});
-      const story = await groupsForNumber({key:'gen:oge1_5:tire1_t2'});
+      const story = await groupsForNumber(source);
       const orphan = await groupsForNumber({key:'fipi:ege:AAAAAA', page:'ege2'});
-      return geometry.siblings.some(g => g.proto.id === 'c_tri_dist') &&
+      return groups(source)?.proto.id === 'tire1_t2' && groupFor(source) === groups(source) &&
+        geometry.siblings.some(g => g.proto.id === 'c_tri_dist') &&
         !geometry.siblings.some(g => g.proto.id === 't_hyp' || g.proto.id === 'q_rh_tg') &&
         story.siblings.length > 1 && story.siblings.every(g => g.proto.id.endsWith('_t2')) &&
         orphan.siblings.length > 1 && orphan.siblings.every(g => g.n === 2);

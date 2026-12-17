@@ -165,7 +165,7 @@ def check_browser(engine):
         source = route.fetch().text()
         route.fulfill(content_type="text/javascript", body=source +
                       "\nLessonHomework.writeDraft = async () => { throw Error('Ошибка записи'); };")
-    page.route("**/lesson-homework.js", fail_write, times=1)
+    page.route("**/lesson-homework.js*", fail_write, times=1)
     page.reload()
     expect(page.locator("#wkTitle")).to_have_value("Моя домашняя", timeout=45000)
     assert [b["type"] for b in blocks()].count("lesson-slot") == 3
