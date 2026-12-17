@@ -3186,9 +3186,14 @@ function readLocalViews(){
     return (m && typeof m === 'object') ? m : {};
   } catch (e) { return {}; }
 }
+function savedBoardView(board){
+  return newerView(newerView(null, board.view), readLocalViews()[board.id]);
+}
 function writeLocalView(id, v){
   try {
     const m = readLocalViews();
+    // У старой вкладки могла остаться отложенная запись с более ранним временем.
+    if (newerView(m[id], v) !== v) return;
     m[id] = { x: v.x, y: v.y, zoom: v.zoom, cx: v.cx, cy: v.cy, at: v.at };
     const ids = Object.keys(m);
     if (ids.length > VIEW_LS_MAX){
@@ -3215,25 +3220,37 @@ function writeLocalView(id, v){
 let shownViewAt = 0;              // время вида, который сейчас на экране этой вкладки
 let pendingView = null;           // { id, v } — запомнено, но ещё ждёт паузы перед записью
 let boardViewWrite = Promise.resolve();
-async function readAccountBoardView(id){
+function accountBoardViewKey(board){
+  // Локальная карточка одной облачной доски получает свой id в каждом браузере.
+  return board.cloudBoardId ? 'cloud:' + board.cloudBoardId : board.id;
+}
+async function readAccountBoardView(board){
   const owner = window.CURRENT_USER?.id;
   if (!owner || window.__boardViewer || !window.CabinetCloud) return null;
+  const key = accountBoardViewKey(board);
+  const wait = savedBoardView(board) ? 120 : 2500;
   let timeout;
   try {
-    // При недоступной сети доска остаётся доступна по локальному сохранению.
+    // При повторном открытии даём быстрому ответу шанс уточнить локальный вид.
     const settings = await Promise.race([
       window.CabinetCloud.getSettings(owner),
-      new Promise(resolve => { timeout = setTimeout(resolve, 2500); }),
+      new Promise(resolve => { timeout = setTimeout(resolve, wait); }),
     ]);
-    if (window.CURRENT_USER?.id === owner) return settings?.boardViews?.[id] || null;
-    return null;
+    if (window.CURRENT_USER?.id !== owner) return null;
+    const views = settings?.boardViews;
+    const view = newerView(newerView(null, views?.[key]), views?.[board.id]);
+    // Сохраняем старую позицию под общим ключом при первом открытии этой карточки.
+    if (view && key !== board.id && view === views?.[board.id]){
+      writeAccountBoardView(board.id, key, view, owner);
+    }
+    return view;
   } catch (e) {
     return null;
   } finally {
     clearTimeout(timeout);
   }
 }
-function writeAccountBoardView(id, view, owner){
+function writeAccountBoardView(id, key, view, owner){
   if (!owner || window.__boardViewer || !window.CabinetCloud) return;
   // Пишем личную настройку отдельно от объектов доски. При одновременной
   // работе двух браузеров побеждает время движения, включая повтор запроса.
@@ -3241,9 +3258,9 @@ function writeAccountBoardView(id, view, owner){
     if (window.CURRENT_USER?.id !== owner) return;
     return window.CabinetCloud.changeSettings(owner, settings => {
       const views = { ...settings.boardViews };
-      const restore = newerView(views[id], view);
-      if (restore !== view) return settings;
-      views[id] = view;
+      const restore = newerView(newerView(views[key], views[id]), view);
+      if (restore === views[key]) return settings;
+      views[key] = restore;
       Object.keys(views).sort((a, b) => (views[b]?.at || 0) - (views[a]?.at || 0))
         .slice(VIEW_LS_MAX).forEach(key => { delete views[key]; });
       return { ...settings, boardViews: views };
@@ -3258,7 +3275,7 @@ function flushPendingView(){
   clearTimeout(viewSaveTimer); viewSaveTimer = null;
   if (!pendingView) return;
   writeLocalView(pendingView.id, pendingView.v);
-  writeAccountBoardView(pendingView.id, pendingView.v, pendingView.owner);
+  writeAccountBoardView(pendingView.id, pendingView.accountKey, pendingView.v, pendingView.owner);
   pendingView = null;
 }
 // now = true — при уходе с доски и закрытии вкладки: localStorage пишем
@@ -3270,7 +3287,10 @@ function rememberView(now){
     B.view = viewOf();
     lastViewCam = { x: cam.x, y: cam.y, zoom: cam.zoom };
     shownViewAt = B.view.at;
-    pendingView = { id: B.id, v: B.view, owner: boardIsDeck(B) ? null : window.CURRENT_USER?.id };
+    pendingView = {
+      id: B.id, accountKey: accountBoardViewKey(B), v: B.view,
+      owner: boardIsDeck(B) ? null : window.CURRENT_USER?.id,
+    };
   }
   // камера стоит там же, где её запомнили, и записывать нечего — молчим:
   // иначе давно открытая вкладка проштамповала бы свой старый вид как свежий
@@ -3310,7 +3330,7 @@ function adoptFresherView(visibleToo){
   // здесь камеру двигали после запоминания — своё движение свежее любого
   // чужого, его запишет rememberView
   if (pendingView || camMovedSinceRemembered()) return;
-  const v = newerView(B.view, readLocalViews()[B.id]);
+  const v = savedBoardView(B);
   if (!v || !((v.at || 0) > shownViewAt)) return;
   placeCamAtView(v);
   clampCam();
@@ -3801,7 +3821,7 @@ function openBoard(id){
     if (!boardActive && /board=/.test(location.hash)) location.hash = '';
   });
   // Вид аккаунта и локальные объекты можно запросить одновременно.
-  const accountViewRequest = boardIsDeck(b) ? null : readAccountBoardView(id);
+  const accountViewRequest = boardIsDeck(b) ? null : readAccountBoardView(b);
   return Promise.all([ensureBoardLoaded(b), accountViewRequest]).then(([, accountView]) => {
     if (request !== boardOpenRequest) return;
     const show = () => openBoardReady(b, id, accountView, request);
@@ -3915,7 +3935,7 @@ function openBoardReady(b, id, accountView, request){
     // запись не выкинула доску в пустоту (тогда просто открываем как раньше)
     // «Вставка и вид доски»: свежий из двух — индекса и localStorage (туда вид пишется
     // и при закрытии вкладки крестиком, см. rememberView)
-    const v = newerView(newerView(B.view, readLocalViews()[B.id]), accountView);
+    const v = newerView(savedBoardView(B), accountView);
     // «Вид и вкладки»: время вида на экране — по нему вкладка потом решает,
     // свежее ли вид, запомненный в соседней (adoptFresherView)
     shownViewAt = v ? (v.at || 0) : 0;
@@ -3923,6 +3943,7 @@ function openBoardReady(b, id, accountView, request){
       // точка, бывшая в середине окна, снова в середине окна
       placeCamAtView(v);
       B.view = v;
+      if (v === accountView) writeLocalView(id, v);
     } else {
       cam.zoom = 1;
       // центрируем ровно на середину ОДНОГО конкретного центрального листа, а не
@@ -14162,9 +14183,19 @@ window.boardsAppBoot = function(){
       } else {
         try { sessionStorage.setItem(AUTO_OPEN_GUARD_KEY, m[1]); } catch(e){}
         openBoard(hb.id);
-        // крах (если это он) обычно случается в первые пару секунд — если
-        // вкладка их пережила, считаем открытие благополучным и снимаем метку
-        setTimeout(() => { try { sessionStorage.removeItem(AUTO_OPEN_GUARD_KEY); } catch(e){} }, 4000);
+        // Обычное обновление страницы тоже может случиться в эти четыре
+        // секунды. При штатном уходе снимаем метку, при крахе она останется.
+        const clearAttempt = () => {
+          clearTimeout(timer);
+          window.removeEventListener('pagehide', clearAttempt);
+          try {
+            if (sessionStorage.getItem(AUTO_OPEN_GUARD_KEY) === m[1]){
+              sessionStorage.removeItem(AUTO_OPEN_GUARD_KEY);
+            }
+          } catch(e){}
+        };
+        const timer = setTimeout(clearAttempt, 4000);
+        window.addEventListener('pagehide', clearAttempt);
       }
     }
   });
