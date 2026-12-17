@@ -59,7 +59,12 @@
     var p = byId(effective());
     var img = BLOBS, size = 'var(--bgp-blob-size,auto),var(--bgp-blob-size,auto)';
     var rep = 'var(--bgp-blob-repeat,repeat),var(--bgp-blob-repeat,repeat)';
-    if (p && p.img) { img += ',' + p.img; size += ',' + p.size; rep += ',repeat,repeat'; }
+    if (p && p.img) {
+      // Превью в настройках по-прежнему рисуется своим цветом штриха.
+      img += ',' + p.img.replaceAll(L, 'var(--bgp-render-line,' + L + ')');
+      size += ',' + p.size;
+      rep += ',repeat,repeat';
+    }
     root.setAttribute('data-bg', p ? p.id : 'none');
     style.textContent =
       ':root{--bgp-line:#DCE4F0}' +

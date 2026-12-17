@@ -415,6 +415,84 @@ def check_accent(home, panel):
     expect(reset).to_be_disabled()
 
 
+def check_home_pattern_contrast(home, panel):
+    contrast = panel.get_by_role("radiogroup", name="Контраст узора")
+    background = panel.get_by_role("radiogroup", name="Фон страницы")
+    low, medium, high = [contrast.get_by_role("radio", name=title) for title in
+                         ("Низкий", "Средний", "Выраженный")]
+    expect(low).to_be_checked()
+    assert background.evaluate("el => el.nextElementSibling.querySelector('[role=radiogroup]').id") == "fieldHomePatternContrast"
+
+    def body_background():
+        return home.evaluate("""() => {
+            const css = getComputedStyle(document.body);
+            return [css.backgroundColor, css.backgroundImage, css.backgroundSize];
+        }""")
+
+    def line_brightness():
+        return home.evaluate("""() => {
+            const sample = document.createElement('span');
+            sample.style.color = 'var(--bgp-render-line, var(--bgp-line))';
+            document.body.append(sample);
+            const ctx = document.createElement('canvas').getContext('2d');
+            ctx.fillStyle = getComputedStyle(sample).color;
+            ctx.fillRect(0, 0, 1, 1);
+            sample.remove();
+            const [r, g, b] = ctx.getImageData(0, 0, 1, 1).data;
+            return .2126 * r + .7152 * g + .0722 * b;
+        }""")
+
+    for pattern in ("Клетка", "Крупная клетка", "Точки", "Линейка"):
+        background.get_by_role("radio", name=pattern, exact=True).check()
+        low.check()
+        original_color, original_image, original_size = body_background()
+        original_brightness = line_brightness()
+        medium.check()
+        medium_color, medium_image, medium_size = body_background()
+        medium_brightness = line_brightness()
+        high.check()
+        high_color, high_image, high_size = body_background()
+        assert original_brightness < medium_brightness < line_brightness(), pattern
+        assert original_color == medium_color == high_color, pattern
+        assert original_size == medium_size == high_size, pattern
+        assert len({original_image, medium_image, high_image}) == 3, pattern
+        low.check()
+        assert body_background() == [original_color, original_image, original_size], pattern
+
+    background.get_by_role("radio", name="Чистый", exact=True).check()
+    plain = body_background()
+    medium.check()
+    high.check()
+    assert body_background() == plain
+    background.get_by_role("radio", name="Крупная клетка", exact=True).check()
+    accent = panel.get_by_role("radiogroup", name="Цвет оформления")
+    accent.get_by_role("radio", name="Физика").check()
+    physics = body_background()
+    custom = panel.get_by_label("Выбрать свой оттенок")
+    custom.fill("#8654a2")
+    expect(high).to_be_checked()
+    assert body_background()[1] != physics[1]
+
+    panel.get_by_text("Настройки тёмной темы", exact=True).click()
+    for base in ("Графит", "Чёрный", "В тон"):
+        panel.get_by_role("radio", name=base, exact=True).check()
+        high_background = body_background()
+        low.check()
+        assert body_background()[1] != high_background[1]
+        high.check()
+    panel.get_by_text("Настройки тёмной темы", exact=True).click()
+
+    theme = panel.get_by_role("radiogroup", name="Тема")
+    theme.get_by_role("radio", name="Светлая").check()
+    expect(contrast).to_be_hidden()
+    assert home.evaluate("getComputedStyle(document.body).getPropertyValue('--bgp-render-line')") == ""
+    theme.get_by_role("radio", name="Тёмная").check()
+    expect(high).to_be_checked()
+    high.focus()
+    home.keyboard.press("ArrowLeft")
+    expect(medium).to_be_checked()
+
+
 def check_home(context):
     home = context.new_page()
     home.goto(f"{BASE}/index.html")
@@ -434,23 +512,27 @@ def check_home(context):
     expect(theme.locator("..").locator(".field-choice-name")).to_have_text("Тёмная")
 
     check_accent(home, panel)
+    check_home_pattern_contrast(home, panel)
 
     background = panel.get_by_role("radiogroup", name="Фон страницы")
     for title, effective in [("Чистый", "none"), ("Клетка", "grid"), ("Крупная клетка", "big"),
                              ("Точки", "dots"), ("Линейка", "lines"), ("По предмету", "big")]:
         background.get_by_role("radio", name=title, exact=True).check()
         expect(home.locator("html")).to_have_attribute("data-bg", effective)
-        expect(background.locator("..").locator(".field-choice-name")).to_have_text(title)
+        expect(background.locator("..").locator(":scope > .field-icon-heading .field-choice-name")).to_have_text(title)
     background.get_by_role("radio", name="Точки").check()
     panel.get_by_role("radio", name="Максимум").check()
     home.reload()
     open_menu_settings(home)
-    for title in ("Тёмная", "Точки", "Максимум"):
+    for title in ("Тёмная", "Точки", "Максимум", "Средний"):
         expect(panel.get_by_role("radio", name=title)).to_be_checked()
 
     peer = context.new_page()
     peer.goto(f"{BASE}/index.html")
     open_menu_settings(peer)
+    expect(peer.get_by_role("radio", name="Средний")).to_be_checked()
+    peer.get_by_role("radio", name="Выраженный").check()
+    expect(panel.get_by_role("radio", name="Выраженный")).to_be_checked()
     for title in ("Как в системе", "Линейка", "Обычные"):
         peer.get_by_role("radio", name=title, exact=True).check()
     for title in ("Тёмная", "Точки", "Обычные"):

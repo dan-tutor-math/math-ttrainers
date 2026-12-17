@@ -509,6 +509,17 @@ html:not(.bd-workspace) #bdSettingsScroll > :not(.field-setting-global),
 }
 .field-pattern[data-pattern="big"] { background-size: 12px 12px; }
 .field-pattern[data-pattern="lines"] { background-size: 7px 7px; }
+:root:not([data-theme="dark"]) .field-settings-pattern-contrast,
+.field-settings-pattern-contrast > .field-icon-heading { display: none; }
+.field-settings-pattern-contrast { margin-top: 6px; }
+.field-settings-pattern-contrast .field-icon-face {
+  box-sizing: border-box;
+  min-height: 44px;
+  height: auto;
+  padding: 4px 2px;
+  text-align: center;
+  font: 600 12px/1.2 var(--font-ui, system-ui);
+}
 @media (max-width: 356px) {
   .field-settings-icons:has(.field-settings-accent) { padding: 14px; gap: 12px; }
   .field-settings-icons #fieldBackground {

@@ -564,11 +564,23 @@
 
     if (window.MathhThemeProfile) editProfile = mountThemeProfile(theme.row, syncChoices);
     const syncDark = editProfile && mountDarkSettings(theme.row, editProfile);
+    const profile = window.MathhThemeProfile;
+    let patternContrast;
+    if (background && editProfile && root.hasAttribute('data-home-photo-glass') &&
+        window.MathhAppearance?.darkSettings?.({homePatternContrast:'low'})?.homePatternContrast === 'low') {
+      patternContrast = makeIconGroup('Контраст узора', 'fieldHomePatternContrast', [
+        {id:'low', title:'Низкий'}, {id:'medium', title:'Средний'}, {id:'high', title:'Выраженный'}
+      ], value => editProfile.save(() => profile.writeDark('homePatternContrast', value)),
+      option => document.createTextNode(option.title));
+      patternContrast.row.classList.add('field-settings-pattern-contrast');
+      background.row.append(patternContrast.row);
+    }
     const syncAccent = (accentChoices || editProfile) && window.MathhCatalog && mountAccent(theme.row, editProfile);
     function syncChoices() {
       editProfile?.refresh();
       syncTheme();
       syncBackground();
+      patternContrast?.setValue(profile.dark()?.homePatternContrast || 'low');
       if (syncAccent) syncAccent();
       syncDark?.();
     }

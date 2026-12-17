@@ -179,13 +179,16 @@
     return {
       slides: value?.slides === 'light' ? 'light' : 'theme',
       base: ['black', 'graphite'].includes(value?.base) ? value.base : 'tone',
-      contrast: ['soft', 'high'].includes(value?.contrast) ? value.contrast : 'normal'
+      contrast: ['soft', 'high'].includes(value?.contrast) ? value.contrast : 'normal',
+      ...(['low', 'medium', 'high'].includes(value?.homePatternContrast) &&
+        {homePatternContrast:value.homePatternContrast})
     };
   }
   let dark = darkSettings();
   function setDark(value) {
     const next = darkSettings(value);
-    if (dark.base === next.base && dark.contrast === next.contrast && dark.slides === next.slides) return;
+    if (dark.base === next.base && dark.contrast === next.contrast && dark.slides === next.slides &&
+        dark.homePatternContrast === next.homePatternContrast) return;
     dark = next;
     if (dark.slides === 'light') root.dataset.darkSlides = 'light';
     else delete root.dataset.darkSlides;
@@ -240,6 +243,13 @@
     const surfaces = Object.entries(darkValues(dark, selected));
     if (surfaces.length) style.textContent += 'html:root[data-theme="dark"]{' +
       surfaces.map(([k,v]) => k+':'+v+'!important').join(';') + '}';
+    const patternStrength = {medium:11, high:18}[dark.homePatternContrast];
+    if (patternStrength) {
+      // Подмешиваем светлый оттенок палитры только к разметке страницы.
+      style.textContent += 'html[data-home-photo-glass][data-theme="dark"] body{' +
+        '--bgp-render-line:color-mix(in srgb,color-mix(in srgb,var(--ink) 38%,var(--pencil)) ' +
+        patternStrength + '%,var(--bgp-line))}';
+    }
     const card = board && taskAccent();
     if (card) style.textContent += '#bdTaskLayer{' + variables(card, false) +
       '}#bdTaskLayer[data-theme="dark"]{' + variables(card, true) + '}';
