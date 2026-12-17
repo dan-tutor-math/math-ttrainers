@@ -170,7 +170,8 @@ def run(browser):
             home_mode.select_option('agent')
             expect(field).to_have_value('ask')
             home.set_viewport_size(dict(width=320, height=800))
-            check_row(home,compact_controls=3)
+            check_row(home,compact_controls=4)
+            expect(home.get_by_role('button',name='Навыки',exact=True)).to_be_in_viewport()
             validate_select(home,field)
             material.tap()
             expect(chooser).to_be_visible()
@@ -236,7 +237,7 @@ def run(browser):
         expect(result).to_contain_text('Создана личная доска «Алгебра»',timeout=20000)
         home.set_viewport_size(dict(width=320, height=800))
         expect(home.get_by_role('button',name='Показать редактор')).to_be_visible()
-        check_row(home,compact_controls=4)
+        check_row(home,compact_controls=5)
         home.set_viewport_size(dict(width=390, height=844))
 
         home.evaluate("""() => {
@@ -291,10 +292,13 @@ def run(browser):
         board = home.context.new_page()
         board.on('pageerror', lambda error: errors.append(str(error)))
         board.goto(URL+'boards.html')
+        # Индекс из соседнего чата загружается асинхронно и может сменить временную базу редактора.
         board.evaluate("""async b=>{
+          await window.boardsBootReady;
           if (!boardByRef(b.id)) DB.boards.push(b);
           await openBoard(b.id);
           await idbSaveDB();
+          if(getCurrentBoard()?.id!==b.id)throw Error('Не открыта учебная доска теста');
         }""", dict(LITE, id='approval-board', name='Личная доска', objects=[], imageLib=[]))
         menu(board)
         board.click('#mai-launch')

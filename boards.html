@@ -2341,7 +2341,7 @@ window.__boardViewer = /[?&]s=[^&#]/.test(location.search);</script>
   if (parent !== self && new URLSearchParams(location.search).has('agent_workspace')) {
     try {
       if (parent === top && parent.location.origin === location.origin)
-        await import('./astra/home-board.js');
+        await import('./astra/home-board.js?v=66');
     } catch (error) {
       console.warn('Не загрузилась рабочая область агента Mathh.', error.message);
     }

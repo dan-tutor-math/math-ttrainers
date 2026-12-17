@@ -595,7 +595,7 @@ html[data-home-landscape] :is(#chatActions,.home-history-dialog){
 #aiStart .home-workspace label.home-toolbar-control {display:inline-flex;flex:none}
 #aiStart .home-workspace .home-toolbar-label {display:block;overflow:hidden;text-overflow:ellipsis}
 #aiStart .home-workspace :is(button,select) {padding:3px 6px!important;font-size:13px;text-shadow:inherit}
-@container ai-workspace (max-width:325px) {
+@container ai-workspace (max-width:462px) {
   #aiStart .home-workspace .home-toolbar-control {
     display:grid;place-items:center;flex:0 1 34px;min-width:24px;height:36px;
     color:var(--ai-controls-ink,var(--mathh-accent-text,var(--ink)));border-radius:8px;
@@ -667,3 +667,50 @@ body[data-ai-detached] #aiScreen.in-chat #homeConnect:not([hidden]) {display:blo
   background:var(--lesson-action-bg,var(--ink));color:white;border-color:transparent
 }
 #aiThread .home-agent-buttons button.primary:hover{filter:brightness(1.08)}
+
+/* Редактор использует фон, прозрачность и матовость окна истории открытого чата. */
+dialog.skill-library {
+  width:min(620px,calc(100% - 24px));padding:22px;overscroll-behavior:contain;
+  -webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);
+  max-height:calc(100dvh - 26px);overflow-wrap:anywhere;line-height:1.45;
+}
+.skill-library header {display:flex;align-items:center;justify-content:space-between;gap:12px}
+.skill-library header h2,.skill-library p {margin:0}
+.skill-library .skill-note {opacity:.8;font-size:13px}
+.skill-content {margin-top:16px;display:grid;grid-template-columns:minmax(0,1fr);gap:12px}
+.skill-library .skill-pair:not([hidden]) {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;align-items:end}
+.skill-library label {display:grid;gap:5px;font-size:14px;min-width:0}
+.skill-library label:has(input[type=checkbox]) {display:flex;align-items:center;gap:8px;align-self:center}
+.skill-library input[type=checkbox] {order:-1;flex:none;width:17px;height:17px;accent-color:var(--ink)}
+.skill-library :is(input:not([type=checkbox]),textarea,select,button) {
+  border-radius:11px;border:1px solid color-mix(in srgb,currentColor 22%,transparent);
+  color:inherit;background:color-mix(in srgb,var(--cab-window,var(--card)) 22%,transparent);
+  font:inherit;padding:9px 11px;min-height:38px;box-sizing:border-box;
+}
+.skill-library :is(input:not([type=checkbox]),textarea,select) {width:100%;font-size:16px}
+.skill-library textarea {resize:vertical;min-height:78px}
+.skill-library :focus-visible {outline:2px solid var(--history-accent);outline-offset:2px}
+.skill-library summary {color:var(--history-accent);cursor:pointer}
+.skill-library header button {border-color:transparent;background:transparent;color:var(--history-accent)}
+.skill-library .home-agent-buttons {justify-content:start;margin:0}
+.skill-library .home-agent-buttons button {font-size:14px;padding:8px 10px}
+.skill-library button.primary {background:var(--lesson-action-bg,var(--ink));color:white;border-color:transparent;text-shadow:none}
+@media (prefers-reduced-transparency:reduce){
+  html dialog.skill-library,.skill-library::backdrop {background:var(--card);backdrop-filter:none}
+}
+.skill-library button:disabled {opacity:.5;cursor:default}
+.skill-library button:not(:disabled):hover {border-color:var(--history-accent)}
+.skill-library :is(.skill-item,.skill-plan,.skill-diff:not(:empty),.skill-trial:not(:empty)){
+  padding-top:12px;border-top:1px solid color-mix(in srgb,currentColor 18%,transparent);
+  display:grid;gap:5px;font-size:14px;white-space:pre-wrap
+}
+.skill-library :is(.skill-question,.skill-message,.skill-diff>strong,.skill-trial>strong) {color:var(--history-accent)}
+.skill-library .skill-message:not(:empty),.skill-library .skill-item .home-agent-buttons {margin-top:10px}
+.skill-library :is(.skill-diff,.skill-trial,.skill-message):empty {display:none}
+[data-theme=dark] .skill-library {color-scheme:dark}
+[data-theme=light] .skill-library {color-scheme:light}
+@media (max-width:540px){
+  dialog.skill-library {padding:16px}
+  .skill-library .skill-pair:not([hidden]) {grid-template-columns:minmax(0,1fr);gap:8px}
+  .skill-library .home-agent-buttons button {flex:1 1 auto;min-height:42px}
+}

@@ -1,8 +1,9 @@
 // Экран главной использует то же проверенное подключение, что и агент доски.
+import {bankRequest} from './harness-pick.js';
 import {messageQueue} from './queue.js';
 import {mathText,typeset} from './math.js';
-import {ask,numberedEdit} from './agent.js';
-import {mountWorkspace} from './home-workspace.js?v=65';
+import {ask,numberedEdit} from './agent.js?v=66';
+import {mountWorkspace} from './home-workspace.js?v=66';
 
 import {gigaModel} from './gigachat.js?v=65';
 
@@ -1076,6 +1077,17 @@ export function mountHome(owner,connect,cancelConnect,allowed,{detached=false,cl
         guard();
       }
       if (text.length > 5000) throw Error('Сократите запрос вместе с вложением до 5 000 символов.');
+      const rules=turn.agent && !file ? workspace.skills(text,turn.skillId) : [];
+      if(!rules.length && (turn.skillId || turn.agent && !file && /^\/[\p{L}0-9_-]+(?:\s|$)/u.test(text))){
+        turn.answer='Нет включённого навыка с такой командой. Откройте «Навыки» и проверьте версию.';
+        endAnswer(job,false);
+        return;
+      }
+      if(turn.agent && !file && (rules.length || bankRequest(text))){
+        endAnswer(job,false);
+        await workspace.harness(item,turn,answer.nextElementSibling,rules.length?rules:null);
+        return;
+      }
       // История локальной модели остаётся на устройстве при выборе облачной.
       const history = item.turns.slice(0,-1).filter(t=>(t.id===gigaModel)===(turn.id===gigaModel)).map(t => ({
         text:t.question,answer:t.answer,applied:!!t.outcome?.href,cancelled:t.stopped,error:t.error,
@@ -1130,9 +1142,15 @@ export function mountHome(owner,connect,cancelConnect,allowed,{detached=false,cl
     const question = input.value.trim();
     if (!question || !service || !allowed() || visibleChat() && chatState(selected)==='deleted') return;
     const file = fileInput.files[0];
+    if(!file && (workspace.draft(question) || workspace.answer(question))){
+      input.value='';
+      syncSend();
+      fitInput();
+      return;
+    }
     const turn = {question:(file ? file.name+'\n' : '')+question,file:!!file,
       id:model.value,model:label(model),effort:effort.value,agent:workspace.active(),
-      approval:workspace.approval(),answer:''};
+      approval:workspace.approval(),skillId:workspace.chosen()||undefined,answer:''};
     if(activeJob() || workspace.blocked() || queue.length){
       if(!visibleChat())return;
       queue.push({turn,file,text:turn.question,thread:selected,service});
@@ -1171,7 +1189,7 @@ export function mountHome(owner,connect,cancelConnect,allowed,{detached=false,cl
     queue.clear();
     for(const job of jobs.values())endAnswer(job,true);
   }
-  window.addEventListener('pagehide',()=>{keepChat();stopAll();}, {signal});
+  window.addEventListener('pagehide',()=>{keepChat();stopAll();workspace.stopRuns();}, {signal});
   function parkChat() {
     keepChat();
     const item=visibleChat();

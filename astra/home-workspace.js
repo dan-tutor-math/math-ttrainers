@@ -1,3 +1,7 @@
+import {mountSkillEditor} from './skill-editor.js';
+import {locate} from './skills.js';
+import {startSkill} from './home-skill-run.js';
+import {startHarness} from './home-harness.js';
 import {platformAction,workspaceTools} from './home-actions.js';
 import {approvalLevel,canAutoApply,mountApproval} from './approvals.js';
 
@@ -54,7 +58,9 @@ export function mountWorkspace(form,signal,changed,{detached=false}={}) {
   const approval=node('select');
   approval.id='home-approval';
   const approvalControl=field(approval,'works');
+  const library=action('Навыки','book',()=>{try{skills.open();}catch(error){showProblem(error);}});
   toolbar.append(field(mode,'effects'),approvalControl,material,open);
+  if(form)toolbar.append(library);
   if(form){
     form.querySelector('.file-add').after(toolbar);
     form.append(status);
@@ -79,6 +85,7 @@ export function mountWorkspace(form,signal,changed,{detached=false}={}) {
   // Один комплект кнопок на экране. Черновики и их права на запись
   // принадлежат конкретному диалогу, даже когда его нет в DOM.
   const scopes=new Map();
+  let sessionId;
   const defaultMode=()=>window.MathhThemeProfile?.aiWindow()?.chatMode==='chat'?'chat':'agent';
   function threadMode(thread){
     if(thread?.mode==='chat' || thread?.mode==='agent')return thread.mode;
@@ -90,12 +97,31 @@ export function mountWorkspace(form,signal,changed,{detached=false}={}) {
       busy:false,pending:null,version:0,mode:threadMode(thread)});
     return scopes.get(thread);
   }
-  let active=scope(null);
+  let active=scope(null),chosenRule=null;
+  const skills=form && mountSkillEditor({session:()=>live,signal,
+    async read(){
+      const target=active.target;
+      if(target?.kind!=='board')throw Error('Для пробы выберите доску и выделите объекты в редакторе.');
+      const items=await (await workspace()).selection(target);
+      if(!same(target,active.target))throw aborted();
+      return items;
+    },
+    launch(rule){
+      const input=form.querySelector('#question');
+      if(input.value.trim() || form.querySelector('#chatFile').files.length)
+        throw Error('Сохраните или отправьте текст в чате перед запуском.');
+      chosenRule=rule.id;
+      input.value=rule.command;
+      input.dispatchEvent(new Event('input'));
+      try{form.requestSubmit();}finally{chosenRule=null;}
+    }
+  });
   mode.value=active.mode;
   const render=()=>{
     const {target,busy,batch}=active;
     toolbar.hidden=live?.info.authorCards!==true;
-    material.hidden=approvalControl.hidden=mode.value==='chat';
+    library.hidden=material.hidden=approvalControl.hidden=mode.value==='chat';
+    library.disabled=busy || batch || streaming || !!active.pending;
     const name=target?.name||'Выбрать доску';
     material.querySelector('.home-toolbar-label').textContent=name;
     material.setAttribute('aria-label',name);
@@ -161,7 +187,7 @@ export function mountWorkspace(form,signal,changed,{detached=false}={}) {
       f.title='Редактор досок и презентаций Mathh';
       f.inert=true;
       f.setAttribute('aria-hidden','true');
-      f.src=new URL('../boards.html?agent_workspace=1',import.meta.url);
+      f.src=new URL('../boards.html?agent_workspace=1&v=66',import.meta.url);
       const closing=AbortSignal.any([signal,frameLife.signal,session.signal]);
       client=new Promise((resolve,reject)=>{
         const timer=setTimeout(()=>reject(Error('Редактор досок не загрузился. Повторите попытку.')),18000);
@@ -578,7 +604,39 @@ export function mountWorkspace(form,signal,changed,{detached=false}={}) {
     }
   }
 
-  return {cancel,blocked,dispatch,dispatchBatch,renderOutcome,approval:()=>approvalLevel(live),
+  function harness(thread,turn,output,rules){
+    const state=scope(thread),session=live,stamp=state.version;
+    const target=state.target && {...state.target};
+    const task=(rules?startSkill:startHarness)({session,sessionId,thread,turn,output,workspace,target,rules,
+      scopeCheck(){
+        if(state.version!==stamp || state.task!==task || live!==session || state.mode!=='agent' ||
+          !same(state.target,target) || thread.mode!=='agent')throw aborted();
+      },
+      lock:value=>{if(state.task===task)lock(value,state);},
+      finish(result){
+        if(state.task!==task)return;
+        state.task=state.pending=null;
+        record(state,result,turn,output);
+        lock(false,state);
+      }
+    });
+    state.task=task;
+    state.pending=task.cancel;
+    return task.start();
+  }
+
+  return {cancel,blocked,dispatch,dispatchBatch,renderOutcome,harness,answer:text=>active.task?.answer(text),
+    skills:(text,id)=>locate(live,text,id),
+    chosen:()=>chosenRule,
+    draft(text){
+      if(!skills || library.disabled || library.hidden)return false;
+      const match=text.match(/^(?:создай|сохрани|запиши|запомни|добавь)\s+(?:(?:новый|мой|как|личный|черновик)\s+)?навык(?:а)?(?:\s*[:—-]\s*|\s+|$)([\s\S]*)$/iu);
+      if(!match)return false;
+      skills.open(match[1]);
+      return true;
+    },
+    approval:()=>approvalLevel(live),
+    stopRuns(){for(const state of scopes.values())if(state.task)cancel(state);},
     picking:()=>manual,
     status(item){
       const state=scopes.get(item);
@@ -590,8 +648,10 @@ export function mountWorkspace(form,signal,changed,{detached=false}={}) {
     setStreaming(value){streaming=value;render();},
     setSession(session){
       if(live===session)return;
+      skills?.close();
       cancelAll();
       live=session;
+      sessionId=crypto.randomUUID();
       showApproval();
       if(!active.thread)active.mode=mode.value=defaultMode();
       render();

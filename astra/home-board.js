@@ -1,5 +1,5 @@
 // Исполняем операции в штатном редакторе досок с его проверками доступа.
-import {attach,lessonKey,liveLesson,openTarget,plan,privateBoard,screenBoardId} from './board.js';
+import {attach,fingerprint,lessonKey,liveLesson,openTarget,plan,privateBoard,screenBoardId} from './board.js?v=66';
 import {activeSheet,currentSheet} from './placement.js';
 import {setup} from './partner.js';
 import {worksheet,preview} from './worksheet.js';
@@ -92,7 +92,43 @@ window.MathhHomeBoard = Object.freeze({
         async check(){this.guard();await session.check();this.guard();}
       };
     }
-    async function prepareBoard(thread,r,call,text,progress,check) {
+    const revision=b=>({rev:b.rev,lesson:lessonKey(),layout:JSON.stringify([
+      b.pageOrder,sheetWpx(),sheetHpx(),b.objects.map(o=>o.id)])});
+    function unchanged(r,stamp){
+      guard();
+      const b=liveBoards().find(b=>same(b,r) && eligible(b));
+      // При переключении диалога редактор выгружает тяжёлые поля. Полную сверку
+      // повторяем после штатного открытия и непосредственно перед вставкой.
+      require(b && b.rev===stamp.rev && lessonKey()===stamp.lesson &&
+        (screenBoardId()!==r.id || Array.isArray(b.objects) && revision(b).layout===stamp.layout),
+        'Доска или урок изменились. Подберите задания заново.');
+    }
+    // Сверяем запись в той же очереди редактора, в том числе при потере ответа.
+    async function verifyPick(p,r,watch){
+      guard();
+      const b=getCurrentBoard();
+      require(same(b,r) && getBoardAccess()==='full','Проверьте доступ к доске.');
+      const byId=new Map(b.objects.map(o=>[o.id,o]));
+      const expected=p.pages.flatMap(page=>page.items);
+      const old=new Set(watch.before);
+      const added=b.objects.filter(o=>!old.has(o.id) && o.task);
+      require(byId.size===b.objects.length && watch.before.every(id=>byId.has(id)) &&
+        p.signatures.every(([id])=>!old.has(id) && byId.has(id)) &&
+        added.length===watch.ids.length && expected.length===added.length,'Состав доски не подтверждён.');
+      for(const [id,digest] of p.signatures){
+        require(await fingerprint(byId.get(id))===digest,'Изменилось содержимое добавленного объекта.');
+      }
+      const client=await session.cards();
+      for(const [index,item] of expected.entries()){
+        const object=byId.get(item.id);
+        const card=object?.task && await client.board.fetchCard(object.variantBlock);
+        require(card && card.id===watch.ids[index],'Не удалось подтвердить код карточки.');
+      }
+      guard();
+      require(b===getCurrentBoard() && same(b,r),'Сменилась доска.');
+      watch.verified=true;
+    }
+    async function prepareBoard(thread,r,call,text,progress,check,watch) {
       const task=operation(check);
       if(call.name==='new_board'){
         await task.check();
@@ -112,6 +148,14 @@ window.MathhHomeBoard = Object.freeze({
       task.guard();
       const context=contextOf(thread,r);
       task.sheet=await activeSheet(session.user,r)||currentSheet();
+      if(watch){
+        task.beforeCommit=()=>{
+          task.guard();
+          unchanged(r,watch.stamp);
+          watch.started=true;
+        };
+        task.onSaved=()=>{watch.saved=true;};
+      }
       task.prompt=text;
       task.guard();
       let prepared,detail;
@@ -137,7 +181,11 @@ window.MathhHomeBoard = Object.freeze({
           ...(p.picker && {picker:change=>p.picker(next=>change(wrap(next)),resume)}),
           async apply(){
           try{
-            const message=await resume(()=>p.apply());
+            const message=await resume(async()=>{
+              if(!watch)return p.apply();
+              try{return await p.apply();}
+              finally{if(watch.started)await verifyPick(p,r,watch);}
+            });
             delete context.intent;
             return {message,target:r,href:href(r)};
           }catch(error){
@@ -148,11 +196,11 @@ window.MathhHomeBoard = Object.freeze({
       }
       return wrap(prepared);
     }
-    async function catalog(query,count,number,source){
+    async function catalog(query,count,number,source,partial){
       await session.check();
       const {tasks}=await session.cards();
       if(number){
-        const cards=await tasks.pick({number,count,source});
+        const cards=await tasks.pick({number,count,source},partial);
         guard();
         return cards;
       }
@@ -227,7 +275,20 @@ window.MathhHomeBoard = Object.freeze({
         return {message:'Слайд добавлен в «'+r.name+'».',href:href(r),target:r};
       }};
     }
-    return {refresh,schedule,list,
+    return {refresh,schedule,list,unchanged,
+      selection:r=>exclusive(async()=>{
+        await open(r);
+        await session.check();
+        require(same(getCurrentBoard(),r) && getBoardAccess()==='full','Проверьте выбранную доску.');
+        return getSelectedObjects().map(o=>({
+          title:String(o.title || o.name || o.content || o.variantSource?.slug || o.tkey || '').slice(0,200)
+        }));
+      }),
+      inspect:r=>exclusive(async()=>{
+        await open(r);
+        const b=getCurrentBoard();
+        return {stamp:revision(b),before:b.objects.map(o=>o.id)};
+      }),
       open:(r,hold)=>exclusive(async()=>{await open(r);await hold?.();}),
       catalog:(...args)=>exclusive(()=>catalog(...args)),
       prepareBoard:(...args)=>exclusive(()=>prepareBoard(...args)),

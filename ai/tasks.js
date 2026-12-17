@@ -30,6 +30,9 @@
       const timeout=setTimeout(()=>reject(Error('Тренажёр не загрузился. Повторите поиск.')),12000);
       el.onload=()=>{
         clearTimeout(timeout);
+        // inert у iframe не блокирует отложенный focus() из самого тренажёра.
+        // Когда учитель отвечает на уточнение, ввод должен остаться в чате.
+        if(el.contentDocument?.documentElement)el.contentDocument.documentElement.inert=true;
         // В служебном кадре смена примера сразу меняет высоту. Анимация панели
         // в этот момент запускает повторный цикл ResizeObserver в WebKit.
         if(el.contentDocument?.head&&typeof el.contentWindow.setupAutoHeightAnimation==='function'){
@@ -462,7 +465,7 @@
     return 'Корни '+display(x)+' и '+display(y)+'. '+(screen.type==='p13'?'Меньший '+display(x):'Больший '+display(y))+'.';
   }
   // Один и тот же подбор для чата и отдельного процесса. Сам подбор ничего не записывает.
-  async function pick({number,count,source='fipi',different_types=false,types=[],codes=[]}) {
+  async function pick({number,count,source='fipi',different_types=false,types=[],codes=[]},partial=null) {
     if(!M.teacher())fail('Доступно только преподавателю.');
     if(![6,7,8,9,10,12,13,14,19].includes(number)||!['fipi','generator'].includes(source))
       fail('Уточните номер ОГЭ по математике и источник заданий.');
@@ -479,7 +482,13 @@
     if(!available.length||types.length&&available.length!==group.length)
       fail('В выбранном источнике нет заданий для указанных типов.');
     if(different_types&&count>available.length)fail('В источнике доступно разных типов · '+available.length+'.');
-    const cards=[],seen=new Set(),used=new Set();
+    // Только внутренний читатель каталога может запросить остаток. Для обычной команды
+    // прежнее требование точного количества остаётся в силе.
+    const partialBank=source==='fipi' && !codes.length && Array.isArray(partial?.exclude);
+    const previous=partialBank?partial.exclude:[];
+    const excluded=new Set(previous.map(card=>card.fipi));
+    const signature=card=>JSON.stringify([card.blocks,number===19?card.options.map(o=>o.text).sort():null]);
+    const cards=[],seen=new Set(previous.map(signature)),used=new Set();
     async function add(row,code) {
       if(!row)fail('Код отсутствует в выбранном номере или типе ФИПИ.');
       if(different_types&&used.has(row.type))fail('Среди выбранных кодов повторяется тип '+row.type+'.');
@@ -487,7 +496,7 @@
       const card=await M.cards.sourceCheck(original);
       if(!M.teacher())fail('Изменились права преподавателя.');
       if(card.kind==='manual')throw new IncompleteCard('Задание требует рисунка или ручной проверки. Выберите другой тип или источник.');
-      const key=JSON.stringify([card.blocks,number===19?card.options.map(o=>o.text).sort():null]);
+      const key=signature(card);
       if(seen.has(key)||cards.some(c=>c.id===card.id||code&&c.fipi===code))return false;
       seen.add(key);used.add(row.type);cards.push(card);return true;
     }
@@ -501,7 +510,7 @@
       for(let pos=0;pos<max&&cards.length<count;pos++) {
         for(const row of available) {
           if(skipped.has(row.type)||different_types&&used.has(row.type))continue;
-          if(source==='fipi'&&!row.fipi[pos])continue;
+          if(source==='fipi'&&(!row.fipi[pos]||excluded.has(row.fipi[pos])))continue;
           try { await add(row,source==='fipi'?row.fipi[pos]:null); }
           catch(error) {
             // Нельзя молча заменить явно выбранный тип или скрыть ошибку ключа.
@@ -512,7 +521,7 @@
         }
       }
     }
-    if(cards.length!==count)fail('Доступно уникальных заданий · '+cards.length+'. Уменьшите количество.');
+    if(!partialBank && cards.length!==count)fail('Доступно уникальных заданий · '+cards.length+'. Уменьшите количество.');
     return cards;
   }
   M.tasks={pick,bankFields,rootsOf,generated,generate,fipi13,verify,search,exact,similar,frame,catalogue,captureBank};

@@ -325,12 +325,15 @@ export async function plan(session,context,call,progress,worksheet) {
         throw conflict;
       }
       // Одна штатная операция в истории, без промежуточного состояния листов.
+      // Отзыв разрешения возможен и во время асинхронной подготовки раскладки.
+      session.beforeCommit?.();
       commitObjects(objects);
       context.next=next;
       if (set) {context.set=set;context.image={id:pages[0].items[0].id,col:pages[0].col,row:pages[0].row};}
       if (name==='interactive_copy') context.image.copied=true;
       context.remember();
       const result=await saved(context,objects);
+      session.onSaved?.();
       return 'Добавлено на доску «'+b.name+'».\n'+map+'\n'+result;
     }};
     if(name!=='interactive_copy'){
@@ -361,7 +364,7 @@ function ordered(x){
   if (Array.isArray(x)) return x.map(ordered);
   return x && typeof x==='object'?Object.fromEntries(Object.keys(x).sort().map(k=>[k,ordered(x[k])])):x;
 }
-async function fingerprint(o) {
+export async function fingerprint(o) {
   const {type,content,points,w,h,fontSize,task,tkey,variantSource,gen}=o;
   let picture=null;
   if (type==='image') {
