@@ -10333,28 +10333,29 @@ function reflowTaskWidth(id, worldW, side, requestedH){
     const obj = taskObjById(id);
     if (!taskCanReflow(obj)) throw new Error('нет вёрстки задания');
     const g = obj.gen, boardAtStart = B;
+    const task = obj.task?.hot ? obj.task : null;
     const s = obj.w / obj.css.w;
     const cw = taskCwFor(obj.css, s, worldW);
     const beforeSrc=obj.src, beforeW=obj.w, beforeH=obj.h;
     let source=obj.variantSource, minH=obj.variantMinH || 0, shot;
     if ((obj.css.boardTemplate || window.BoardVariantCard?.isOgeStory?.(source)) && /^fipi:/.test(source?.id || '')){
       if (requestedH!=null) minH=Math.round(requestedH/s);
-      shot=await reflowBankTask(source,obj.task,cw,!!obj.sol,minH,obj.variantNumber);
+      shot=await reflowBankTask(source,task,cw,!!obj.sol,minH,obj.variantNumber);
     } else if (variantCanReflow(obj)){
       if (!source) source=await BoardVariantCard.findOld(obj.tkey);
       if (!source) throw Error('Исходное условие не найдено в банке');
       const group=B.objects.filter(o=>variantGroup(o)===variantGroup(obj));
       const number=obj.variantNumber || group.indexOf(obj)+1;
       if (requestedH!=null) minH=Math.round(requestedH/s);
-      shot=await BoardVariantCard.shot(source,obj.task,number,cw,minH);
+      shot=await BoardVariantCard.shot(source,task,number,cw,minH);
     } else if (isAstraProduct(obj)) {
       if(!window.AstraMonomials)await import('./astra/monomials.js');
       shot=await AstraMonomials.reflow(obj,cw);
     } else if (window.MAI?.board?.canReflow?.(obj)) {
       shot=await window.MAI.board.reflow(obj,cw);
-    } else shot=await shotTaskAtWidth(g,obj.task,!!obj.sol,cw,obj.css.boardTemplate);
+    } else shot=await shotTaskAtWidth(g,task,!!obj.sol,cw,obj.css.boardTemplate);
     // живые поля обязаны найтись и на перестроенном — иначе лучше оставить как было
-    if (obj.task && !shot.hot) throw new Error('на перестроенном задании не нашлось поле ответа');
+    if (task && !shot.hot) throw new Error('на перестроенном задании не нашлось поле ответа');
     // картинку грузим в кэш доски заранее: иначе на кадр-другой вместо
     // задания мелькнула бы заглушка «Загрузка…»
     const im = getImg(shot.dataUrl);
@@ -10375,7 +10376,7 @@ function reflowTaskWidth(id, worldW, side, requestedH){
     o.w = nw; o.h = nh;
     if (shot.card && shot.card.r > 0) o.card = shot.card;
     o.css = Object.assign({}, shot.css, { cw });
-    if (o.task) o.task.hot = shot.hot;
+    if (task) o.task.hot = shot.hot;
     if (o.sol && shot.solHot) o.sol.hot = shot.solHot;
     touchTaskImage(o);
     saveDB(); scheduleRedraw(); updateContextMenu();
@@ -10451,14 +10452,22 @@ function taskLayer(){
       background:var(--ink);color:#fff;font-weight:700;font-family:inherit;cursor:pointer;white-space:nowrap;overflow:hidden;}
     .bd-task-btn:disabled{cursor:default;}
     .bd-task .mc-split {position:absolute;display:flex;overflow:hidden}
-    .bd-task .mc-split .bd-task-btn {position:static;flex:1;min-width:0;height:100%;border-radius:0!important}
+    .bd-task .mc-split .bd-task-btn {position:static;flex:1;min-width:0;height:100%;border-radius:0!important;container-type:inline-size}
+    .bd-task .mc-split .bd-task-btn span {font-size:min(1em,16cqw);}
     .bd-task .mc-confirm {box-sizing:border-box;pointer-events:auto;display:grid;place-items:center;
       padding:0;margin:0;height:100%;flex:none;cursor:pointer;background:var(--ink);color:#fff;
       border:none;border-left:1px solid rgba(255,255,255,.48);border-radius:0}
+    .bd-task[data-source-colors] .mc-split .mc-confirm{
+      background:var(--task-check-bg,var(--ink));color:var(--task-check-fg,#fff);}
     .bd-task .mc-confirm svg {width:49%;height:49%}
     .bd-task .mc-confirm:enabled:hover,.bd-task .mc-split .bd-task-btn:enabled:hover {filter:brightness(1.13)}
     .bd-task .mc-split button:focus-visible {outline:2px solid currentColor;outline-offset:-4px}
     .bd-task .mc-confirm:disabled {cursor:default}
+    .bd-task .bd-task-proof-credit{position:absolute;top:8px;right:44px;width:36px;height:36px;
+      border:0;border-radius:10px;}
+    .bd-task-proof-status{position:absolute;top:8px;right:44px;padding:8px 11px;border-radius:10px;
+      background:var(--card);color:var(--ok);font:600 13px/1.3 var(--font-ui,system-ui);}
+    .bd-task .bd-task-proof-credit[hidden]{display:none}
     .bd-task-opt{position:absolute;box-sizing:border-box;pointer-events:auto;margin:0;padding:0;cursor:pointer;
       background:transparent;border:2.5px solid transparent;border-radius:.45em;}
     .bd-task-opt:hover{background:var(--hover-1);}
@@ -10479,6 +10488,8 @@ function taskLayer(){
     .bd-task-more:hover,.bd-task-more.on{opacity:1;background:var(--ink);color:#fff;}
     .bd-task.more-in .bd-task-more{left:auto;right:8px;top:8px;}
     .bd-task.more-in .bd-task-dirs{left:auto;right:8px;top:42px;}
+    .bd-task.more-in.credit-near-top .bd-task-more{top:-13px;}
+    .bd-task.more-in.credit-near-top .bd-task-dirs{top:auto;bottom:calc(100% + 17px);}
     .bd-task-more.busy{opacity:1;cursor:progress;animation:bdTaskBusy 1s linear infinite;}
     @keyframes bdTaskBusy{to{transform:rotate(360deg);}}
     .bd-task-dirs{position:absolute;left:calc(100% + 8px);top:52px;display:none;grid-template-columns:repeat(3,30px);
@@ -10664,26 +10675,33 @@ function syncVariantStory(rec, obj, sw, sh, contentBottom){
   panel.style.transform = 'scale(' + scale + ')';
 }
 
+function taskCreditButton(label){
+  const button=document.createElement('button');
+  button.className='mc-confirm';button.type='button';
+  button.title=label;
+  button.setAttribute('aria-label',button.title);
+  button.setAttribute('data-ts-nomirror','');
+  button.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12.5 9.5 18 20 6" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  return button;
+}
+
 function mountAuthorCheck(rec,obj,canConfirm,access,answers){
   if(!rec.check || !canConfirm(obj))return;
   const {hot}=obj.task, box=hot.check, wrap=document.createElement('div');
   wrap.className='mc-split';
-  // Галочка занимает свободное место справа. На узком старом снимке
-  // её сектор уменьшается, чтобы оставить надписи как можно больше места.
+  // Доступная ширина справа позволяет сохранить исходное место надписи.
   const square=box.h*hot.h/hot.w;
   const room=Math.max(0,1-box.x-box.w-10/hot.w);
-  const confirmWidth=Math.min(square,Math.max(room,28/hot.w));
+  const confirmWidth=Math.min(square,Math.max(room,28/hot.w),box.w/2);
   const width=box.w+Math.min(room,confirmWidth);
   taskPlace(wrap,{...box,w:width});
   const r=hot.style?.btnRadius??10;
   wrap.style.borderRadius=(100*r/(hot.w*width))+'% / '+(100*r/(hot.h*box.h))+'%';
-  const button=document.createElement('button');
-  button.className='mc-confirm';button.type='button';
+  const button=taskCreditButton('Подставить верный ответ и зачесть');
   button.style.width=(100*confirmWidth/width)+'%';
-  button.title='Подставить верный ответ и зачесть';
-  button.setAttribute('aria-label',button.title);
-  button.setAttribute('data-ts-nomirror','');
-  button.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12.5 9.5 18 20 6" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  const label=document.createElement('span');
+  label.textContent=rec.check.textContent;
+  rec.check.replaceChildren(label);
   rec.check.replaceWith(wrap);
   for(const name of ['left','top','width','height'])rec.check.style.removeProperty(name);
   wrap.append(rec.check,button);rec.confirm=button;
@@ -10720,14 +10738,45 @@ function isAstraProduct(o){
   return o?.task?.kind==='fields' && o.task.fields?.length===1 && o.task.fields[0].type==='monomial' &&
     o.task.fields[0].id==='ans' && !o.variantBlock && !!o.task.hot?.check;
 }
+function isOgePart2Task(o){
+  if (!o) return false;
+  const {gen,variantSource,tkey}=o;
+  return /^oge2[0-5]$/.test(gen?.tid || '') ||
+    (gen?.n >= 20 && gen.n <= 25 && TaskKey.canonPage(gen.href) === 'oge_part2') ||
+    variantSource?.slug === 'oge_part2' || variantSource?.tid === 'oge_part2' ||
+    /^gen:oge_part2:/.test(tkey || '');
+}
 function teacherMayMark(o){
-  return isAstraProduct(o) && window===top && !window.__boardViewer && boardAccess==='full' &&
+  return !!o && window===top && !window.__boardViewer && boardAccess==='full' && mayTouch(o) &&
     !guestBoardSession && !window.boardsStorageLocked?.() && !window.StudentMemory?.isFollower?.() &&
     !document.documentElement.matches('.ts-follower,.bd-viewer') &&
     ['teacher','owner'].includes(window.mathhRole?.()) && window.CURRENT_USER?.id &&
     (!B.cloudBoardId || B.cloudRole==='owner') && taskMayAnswer();
 }
-function buildTaskOverlay(obj){
+function canCreditTask(o){
+  return teacherMayMark(o) && (isAstraProduct(o) ||
+    (isOgePart2Task(o) && (!o.task?.hot || (o.task.kind === 'fields' &&
+      o.task.hot.check && o.task.fields.length && o.task.fields.every(f => String(f.value ?? '').trim())))));
+}
+function mountProofCredit(rec,obj,canCredit){
+  const status=document.createElement('span');
+  status.className='bd-task-proof-status';
+  status.setAttribute('role','status');
+  status.textContent='Решение зачтено';
+  rec.proofStatus=status;
+  rec.root.append(status);
+  if (!canCredit) return;
+  const button=taskCreditButton('Зачесть решение');
+  button.classList.add('bd-task-proof-credit');
+  rec.root.append(button);
+  rec.confirm=button;
+  button.onclick=e=>{
+    const o=taskObjById(obj.id);
+    if (!e.isTrusted || o!==obj || taskEls.get(o.id)!==rec || !canCreditTask(o) || o.task?.hot || o.task?.st?.res==='ok') return;
+    commitTaskState(o,{res:'ok',tries:1});
+  };
+}
+function buildTaskOverlay(obj,canCredit=canCreditTask(obj)){
   const root = document.createElement('div');
   root.className = 'bd-task';
   root.dataset.id = obj.id;
@@ -10746,6 +10795,7 @@ function buildTaskOverlay(obj){
     msg.className = 'bd-task-msg';
     root.appendChild(msg);
     rec.msg = msg;
+    if (isOgePart2Task(obj)) mountProofCredit(rec,obj,canCredit);
     taskLayer().appendChild(root);
     return rec;
   }
@@ -10833,10 +10883,11 @@ function buildTaskOverlay(obj){
   msg.className = 'bd-task-msg';
   root.appendChild(msg);
   rec.msg = msg;
-  if(teacherMayMark(obj)){
-    mountAuthorCheck(rec,obj,teacherMayMark,()=>{});
+  if(canCredit){
+    const answers=isAstraProduct(obj) ? undefined : obj.task.fields.map(f=>f.value);
+    mountAuthorCheck(rec,obj,canCreditTask,()=>{},answers);
     rec.localRefresh=(record,o)=>{
-      if(record.confirm)record.confirm.disabled=!teacherMayMark(o)||o.task.st?.res==='ok';
+      if(record.confirm)record.confirm.disabled=!canCreditTask(o)||o.task.st?.res==='ok';
     };
   }
   if (!window.__boardViewer && obj.variantBlock?.startsWith?.('mc-')) window.MAI?.board?.mount?.(rec, obj);
@@ -11065,8 +11116,10 @@ function taskFlash(id, text){
 function commitTaskState(obj, st){
   const rec = taskEls.get(obj.id);
   if (rec) rec.msg.classList.remove('show');
-  const prev = obj.task.st || null;
+  const prev = obj.task?.st || null;
   pushUndo();
+  // Для доказательства нужен только результат проверки, без полей ответа.
+  obj.task ??= { kind:'manual' };
   obj.task.st = st;
   saveDB();
   scheduleRedraw();
@@ -11507,7 +11560,8 @@ function syncTaskOverlays(){
       const story = o.variantSource?.story;
       const storyOpen = openedVariantStory?.board === B && openedVariantStory.obj === o;
       const picking = window.BoardMemory?.canPickTask?.(o);
-      if (!live && !o.gen && !hasSol && !mem && !story && !picking) continue;
+      const proof = !live && isOgePart2Task(o);
+      if (!live && !o.gen && !hasSol && !mem && !story && !picking && !proof) continue;
       const x = o.points[0].x, y = o.points[0].y;
       if (!storyOpen && !o.theoryOpen && (x + o.w < vx0 || x > vx1 || y + o.h < vy0 || y > vy1)) continue;
       // №117: задание за рамкой слайда обрезано на холсте — поля без него не нужны
@@ -11516,10 +11570,17 @@ function syncTaskOverlays(){
       let rec = taskEls.get(o.id);
       // форма живого слоя: у задания могли смениться места полей (новая
       // ширина, её отмена, правка собеседника) — тогда слой собираем заново
+      const credit=canCreditTask(o);
       const shape = (live ? 'L' + JSON.stringify(o.task.hot) : '') + (o.gen ? 'G' : '') +
-        (hasSol ? 'S' + JSON.stringify(o.sol.hot) + o.sol.src.length : '') + (story ? 'T' + story.id : '');
+        (hasSol ? 'S' + JSON.stringify(o.sol.hot) + o.sol.src.length : '') + (story ? 'T' + story.id : '') +
+        (proof ? 'P' : '') + (credit ? 'C' : '');
       if (rec && rec.shape !== shape){ rec.root.remove(); taskEls.delete(o.id); rec = null; }
-      if (!rec){ rec = buildTaskOverlay(o); rec.shape = shape; taskEls.set(o.id, rec); if (o.theoryOpen && !openedVariantStory) rec.story?.setOpen(true,false); }
+      if (!rec){ rec = buildTaskOverlay(o,credit); rec.shape = shape; taskEls.set(o.id, rec); if (o.theoryOpen && !openedVariantStory) rec.story?.setOpen(true,false); }
+      if (rec.proofStatus){
+        const marked=o.task?.st?.res==='ok';
+        rec.proofStatus.hidden=!marked;
+        if (rec.confirm) rec.confirm.hidden=marked;
+      }
       const sig = live ? JSON.stringify(o.task.st || null) : '';
       if (live && rec.sig !== sig){
         // итог проверки сменился (своя проверка, отмена, ответ собеседника) —
@@ -11570,6 +11631,7 @@ function syncTaskOverlays(){
       // При повороте вместе с ним вращается только этот слой, меню остаётся прямым.
       const turns = o.css?.quarterTurns || 0;
       const fw = turns % 2 ? sh : sw, fh = turns % 2 ? sw : sh;
+      root.classList.toggle('credit-near-top', !!(credit && live && !turns && o.task.hot.check?.y * fh < 36));
       rec.face.style.width = fw + 'px'; rec.face.style.height = fh + 'px';
       rec.face.style.transform = turns ? 'translate(-50%,-50%) rotate(' + (turns * 90) + 'deg)' : '';
       const contentBottom = hasSol ? syncSolutionToggle(rec, o, fw, fh, sh) : sh;
