@@ -109,14 +109,31 @@ export function execution({session,thread,request,check,sessionId,effort}){
   return {run,signal,guard,active,decide,event,step,trace,stop:()=>life.abort()};
 }
 
-const steps={plan:'запрос разобран',catalog:'каталог проверен',refill:'добор выполнен',
-  clarify:'ответ получен',adjust:'количество изменено',preview:'карточки сверены',
-  handoff:'набор передан агенту',verified:'вставка проверена'};
+// Только известные события исполнителя. Тексты модели и произвольные причины в журнал не выводим.
+const steps={plan:'Запрос разобран',catalog:'Каталог проверен',refill:'Выполнен дополнительный поиск',
+  clarify:'Уточнение получено',adjust:'Количество изменено',preview:'Карточки сверены',
+  handoff:'Набор передан агенту',verified:'Запись проверена',apply:'Начато размещение',
+  paused:'Пауза',resume:'Работа продолжена',confirm:'Размещение подтверждено',done:'Готово',
+  cancelled:'Поручение остановлено',access:'Изменились разрешения',failed:'Ошибка',
+  uncertain:'Нужна сверка',question:'Нужно уточнение'};
+const choices={board_from_pick:'Набор готов к размещению',task_more:'Нужны дополнительные задания',question:'Нужно уточнение'};
 export function progress(trace){
-  const done=[...new Set(trace.log.filter(e=>e.status==='ok').map(e=>steps[e.step]).filter(Boolean))];
-  const budget='Шаги '+trace.actions+'/'+limits.steps+' · обращения '+trace.calls+'/'+limits.calls+
-    ' · исправления '+trace.repairs+' · осталось '+Math.max(0,Math.ceil((limits.active-trace.ms)/1000))+' с';
-  const usage='Вход '+trace.bytes+' байт · '+(trace.tokens==null?'токены неизвестны':'токены '+trace.tokens+'/'+limits.tokens)+
-    ' · стоимость неизвестна';
-  return [done.length && 'Выполнено · '+done.join(', '),budget,usage].filter(Boolean).join('\n');
+  const events=trace.log.map(e=>{
+    if(e.status==='invalid')return 'Параметры отклонены';
+    if(e.step==='next')return Object.hasOwn(choices,e.reason)?choices[e.reason]:null;
+    if(e.step==='review')return e.reason==='plan'?'Ожидание передачи агенту':'Ожидание подтверждения';
+    if(e.step==='adjust' && /^\d+ → \d+$/u.test(e.reason))return 'Количество изменено · '+e.reason;
+    return Object.hasOwn(steps,e.step)?steps[e.step]:null;
+  }).filter(Boolean);
+  const known=n=>Number.isFinite(n) && n>=0;
+  const metrics=[
+    known(trace.actions) && 'Шаги '+trace.actions+' из '+limits.steps,
+    known(trace.calls) && 'Обращения к модели · '+trace.calls+' из '+limits.calls,
+    known(trace.repairs) && 'Исправления · '+trace.repairs,
+    known(trace.ms) && 'Остаток времени · '+Math.max(0,Math.ceil((limits.active-trace.ms)/1000))+' с',
+    known(trace.bytes) && 'Вход · '+trace.bytes.toLocaleString('ru-RU')+' байт',
+    known(trace.tokens)?'Токены · '+trace.tokens+' из '+limits.tokens:'Токены неизвестны',
+    known(trace.cost) && trace.currency?'Стоимость · '+trace.cost+' '+trace.currency:'Стоимость неизвестна'
+  ].filter(Boolean);
+  return {events,metrics};
 }

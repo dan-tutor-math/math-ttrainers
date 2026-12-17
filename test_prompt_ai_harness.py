@@ -134,6 +134,7 @@ def connect(browser, endpoint, cloud,configure=None):
     p,events,errors,_ = setup(browser,'index.html',routes)
     p.set_default_timeout(16000)
     p.click('#returnAI')
+    p.wait_for_selector('#aiScreen:not([inert])')
     if cloud:
         p.click('#aiModel')
         p.get_by_role('combobox',name='Модель',exact=True).press('Space')
@@ -180,7 +181,7 @@ def ids(f):
 
 
 def codes(result):
-    return ['oge9-'+code for code in re.findall(r'\d+\. ([0-9A-F]{6}) ·',result.inner_text())]
+    return ['oge9-'+code for code in result.locator('.run-set code').all_text_contents()]
 
 
 def approval(p,mode):
@@ -294,7 +295,10 @@ def core(browser,cloud,endpoint,provider):
         action(result,'Подтвердить').click()
         wait(result,'не подтверждено')
         assert f.evaluate('attempts')==1 and len(ids(f))==20,(f.evaluate('attempts'),len(ids(f)),result.inner_text())
-        assert 'Состав проверен' in result.inner_text()
+        expect(result.locator('.run-checks')).to_contain_text('Состав проверен')
+        expect(result.locator('.run-title')).to_contain_text('Добавлено 4 задания')
+        expect(result.locator('.run-warning')).to_contain_text('Не повторяйте')
+        expect(result.locator('a,button')).to_have_count(0)
         f.evaluate('commitObjects=originalCommit;void 0')
         before=len(provider.requests)
         wait(send(p,OTHER.replace('выбранной','другой')),'отличается')

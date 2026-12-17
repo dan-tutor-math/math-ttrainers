@@ -46,7 +46,8 @@ def paused(browser,cloud,endpoint,provider):
         assert ids(f)==before[:3] and f.evaluate('writes')==1
         action(result,'Продолжить').evaluate('b=>{b.click();b.click()}')
         expect(result.locator('button')).to_have_count(0)
-        wait(result,'Состав проверен · 3')
+        wait(result,'Добавлено 3 задания')
+        expect(result.locator('.run-checks')).to_contain_text('Состав проверен')
         assert ids(f)==before[:3] and f.evaluate('writes')==1
         f.evaluate('commitObjects=originalCommit;void 0')
         result=send(p,OTHER)

@@ -1,9 +1,9 @@
-import {progress as describeRun} from './harness.js?v=67';
+import {renderReceipt} from './home-progress.js?v=69';
 import {permit,preflight,verifyOutcome} from './action-contracts.js';
 import {mountSkillEditor} from './skill-editor.js?v=68';
 import {locate} from './skills.js';
 import {startSkill} from './home-skill-run.js';
-import {startHarness} from './home-harness.js?v=67';
+import {startHarness} from './home-harness.js?v=69';
 import {platformAction,workspaceTools} from './home-actions.js?v=67';
 import {approvalLevel,canAutoApply,mountApproval} from './approvals.js';
 
@@ -385,7 +385,8 @@ export function mountWorkspace(form,signal,changed,{detached=false}={}) {
     if(outcome.section && thread)thread.section=outcome.section;
     turn.outcome={message:outcome.message||'',href:safeHref(outcome.href),linkLabel:outcome.linkLabel,
       section:outcome.section,links:outcome.links?.map(l=>({...l,href:safeHref(l.href)})).filter(l=>l.href)};
-    output.replaceChildren();
+    if(turn.trace && output.querySelector('.run-history'))output.querySelector('.home-agent-preview')?.remove();
+    else output.replaceChildren();
     renderOutcome(turn,output);
     changed(thread);
   }
@@ -397,9 +398,9 @@ export function mountWorkspace(form,signal,changed,{detached=false}={}) {
     }
     const value=turn.outcome;
     if(!value)return;
-    if(value.message)output.append(node('p',value.message));
-    if(turn.trace?.actions!=null && Array.isArray(turn.trace.log))
-      output.append(node('p',describeRun(turn.trace),'home-agent-progress'));
+    if(turn.trace?.actions!=null && Array.isArray(turn.trace.log)){
+      if(renderReceipt(output,turn.trace,value,safeHref(value.href),detached))return;
+    }else if(value.message)output.append(node('p',value.message));
     const links=(value.links||[]).slice();
     if(value.href)links.unshift({href:value.href,label:value.linkLabel||'Открыть в Mathh'});
     const basket=document.getElementById('basketToggle');

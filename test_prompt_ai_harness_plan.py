@@ -67,7 +67,8 @@ def test(browser,cloud,endpoint,provider):
             assert not ids(f) and codes(out)==before[:3]
             expect(mode).to_have_value('agent')
             action(out,'Подтвердить').evaluate('b=>{b.click();b.click()}')
-            wait(out,'Состав проверен · 3')
+            wait(out,'Добавлено 3 задания')
+            expect(out.locator('.run-checks')).to_contain_text('Состав проверен')
             assert ids(f)==before[:3]
         p.set_viewport_size(dict(width=1220,height=840))
         mode.select_option('plan')

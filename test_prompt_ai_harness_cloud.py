@@ -42,7 +42,8 @@ def verify(browser,cloud,endpoint,provider):
             wait(result,'Подтвердить')
             assert len(ids(f))==5*(i-1)
             action(result,'Подтвердить').evaluate('b=>{b.click();b.click()}')
-            wait(result,'Состав проверен · 5')
+            wait(result,'Добавлено 5 заданий')
+            expect(result.locator('.run-checks')).to_contain_text('Состав проверен')
             if i==1:expect(result).to_contain_text('В облаке проверено объектов · 6')
             else:expect(result).to_contain_text('Сохранение в облаке не подтверждено')
             assert len(ids(f))==5*i

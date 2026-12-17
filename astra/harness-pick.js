@@ -1,4 +1,4 @@
-import {choice,fail} from './harness.js?v=67';
+import {choice,fail} from './harness.js?v=69';
 
 // Маршрутизация ограничивает каталог. Условия и следующее действие извлекает модель.
 export function bankRequest(text,plan=false){
@@ -32,7 +32,7 @@ export function picking(engine,target){
     duplicates:selection.duplicates,source:'fipi',reason
   });
   const label=()=> 'ФИПИ · ОГЭ №'+run.number+' · '+selection.cards.length+' из '+run.count;
-  const detail=()=>selection.cards.map((card,i)=>(i+1)+'. '+card.fipi+' · '+summaryRow(card)).join('\n');
+  const detail=()=>selection.cards.map(card=>({code:card.fipi,text:summaryRow(card)}));
 
   async function read(w,more){
     const cards=selection.cards;
@@ -122,10 +122,10 @@ export function picking(engine,target){
   }
   function take(count){
     fail(validCount(count) && count<=selection.cards.length,'Уточните количество.');
-    run.diff='Количество заданий · '+run.count+' → '+count;
+    const change=run.count+' → '+count;
     run.count=count;
     selection.cards=selection.cards.slice(0,run.count);
-    event('adjust','ok','count');
+    event('adjust','ok',change);
     return 'preview';
   }
   async function prepare(w,progress){

@@ -1,14 +1,8 @@
 import {permit} from './action-contracts.js';
-import {execution,fail,progress} from './harness.js?v=67';
-import {picking} from './harness-pick.js?v=67';
+import {execution,fail} from './harness.js?v=69';
+import {picking} from './harness-pick.js?v=69';
 import {approvalLevel,canAutoApply} from './approvals.js';
-
-const node=(tag,text='',cls='')=>{
-  const result=document.createElement(tag);
-  result.textContent=text;
-  result.className=cls;
-  return result;
-};
+import {node,historyLine,planView,tasks} from './home-progress.js?v=69';
 const applyPick={name:'platform_action',args:{kind:'board_from_pick'}};
 
 export function startHarness({session,sessionId,thread,turn,output,workspace,scopeCheck,target,lock,finish,transfer}){
@@ -23,23 +17,20 @@ export function startHarness({session,sessionId,thread,turn,output,workspace,sco
   const {run,guard,event}=engine;
   const pick=picking(engine,target);
   const pane=node('div','','home-agent-preview');
-  const line=node('p'),body=node('p'),actions=node('div','','home-agent-buttons');
-  line.setAttribute('role','status');
-  const meter=node('p','','home-agent-progress');
-  pane.append(line,body,actions,meter);
+  let line;
+  const body=node('div','','run-plan'),actions=node('div','','home-agent-buttons');
+  pane.append(body,actions);
   output.replaceChildren(pane);
-  function show(message,detail=''){
+  function show(message,note='',state='current'){
     revision++;
     turn.trace=engine.trace();
-    const pending=run.watch?.verified?'показать итог':run.watch?.started?'сверить результат':
-      planning?'проверить план и решить, передавать ли набор агенту':
-      cursor==='review'?'подтвердить размещение и сверить результат':'проверить набор, разместить и сверить';
-    meter.textContent='Осталось · '+pending+'\n'+progress(turn.trace);
-    line.textContent=message;
-    body.textContent=detail;
+    line=historyLine(output,turn.trace,message);
+    planView(body,{run,cursor,planning,prepared,state,note,rows:pick.detail()});
+    if(actions.contains(document.activeElement))line.parentElement.focus({preventScroll:true});
     actions.replaceChildren();
-    // После перезагрузки видна последняя контрольная точка без живого подтверждения.
-    turn.outcome={message:message+'\nСеанс завершён. Автоматического продолжения нет.'};
+    // В истории остаётся контрольная точка без вопроса с устаревшими кнопками.
+    turn.outcome={message:[target && 'Доска «'+target.name+'»',run.count && pick.label(),
+      run.watch?.started?receipt():'Сеанс завершён. На доску ничего не записано.'].filter(Boolean).join(' · ')};
   }
   function button(label,fn,primary=false){
     const stamp=revision;
@@ -51,6 +42,12 @@ export function startHarness({session,sessionId,thread,turn,output,workspace,sco
   function end(status,message,href){
     if(closed)return;
     closed=true;
+    const watch=run.watch;
+    if(watch?.started){
+      // В журнал попадает только число ID после сверки, без названия доски и содержимого.
+      event('receipt',watch.verified?'ok':'stop',watch.verified?String(watch.ids.length):'unknown');
+      message=['Доска «'+target.name+'»',message].filter(Boolean).join('. ');
+    }
     event(status,status==='done'?'ok':'stop',status==='failed'?cursor:status);
     engine.stop();
     window.removeEventListener('mathh:theme-profile',permissions);
@@ -74,14 +71,14 @@ export function startHarness({session,sessionId,thread,turn,output,workspace,sco
     if(running && run.watch?.started){
       stopAfter=true;
       show('Проверяю начатую запись перед остановкой…');
-    }else end('cancelled','Отменено. '+receipt());
+    }else end('cancelled',run.watch?.started?'':'На доску ничего не записано.',result?.href);
   }
   function permissions(){
     if(approvalLevel(session)>=turn.approval)return;
     if(running && run.watch?.started){
       stopAfter=true;
       show('Изменились разрешения. Проверяю начатую запись…');
-    }else end('access','Изменились разрешения. '+receipt());
+    }else end('access',run.watch?.started?'':'На доску ничего не записано.');
   }
   window.addEventListener('mathh:theme-profile',permissions);
   function pause(){
@@ -92,6 +89,7 @@ export function startHarness({session,sessionId,thread,turn,output,workspace,sco
   function resume(){
     if(!paused || running)return;
     paused=false;
+    event('resume','ok');
     perform(advance);
   }
   function checkpoint(note=''){
@@ -99,10 +97,11 @@ export function startHarness({session,sessionId,thread,turn,output,workspace,sco
     if(cursor==='apply')cursor='review';
     event('paused','wait',cursor);
     const remaining={plan:'разобрать запрос',catalog:'прочитать каталог',next:'выбрать следующий шаг',
-      refill:'проверить остаток',question:'уточнить количество',preview:'подготовить предпросмотр',review:'подтвердить размещение'};
-    show(['Пауза · '+(remaining[cursor]||labels[cursor]),note,run.diff,target && 'Доска «'+target.name+'»',run.count && pick.label(),
-      receipt(),run.set.cards.length && !run.watch?.started?'Исправьте количество в чате или продолжите.':'',
-      'Продолжить можно до перезагрузки.'].filter(Boolean).join('\n'),pick.detail());
+      refill:'проверить остаток',question:'уточнить количество',preview:'подготовить предпросмотр',review:'перед записью'};
+    const hint=run.watch?.started?receipt():run.set.cards.length?
+      'Измените количество в чате или продолжите до перезагрузки.':'Продолжить можно до перезагрузки.';
+    show('Пауза · '+(planning && cursor==='review'?'передать агенту':remaining[cursor]||labels[cursor]),
+      [note,hint].filter(Boolean).join(' '),'paused');
     button('Продолжить',resume,true);
     button('Отменить',cancel);
   }
@@ -115,6 +114,18 @@ export function startHarness({session,sessionId,thread,turn,output,workspace,sco
     if(closed || running)return;
     running=true;
     lock(true);
+    // Во время долгого ответа меняются счётчики. Подписка нужна только до остановки шага.
+    let checking=false;
+    const refresh=setInterval(()=>{
+      if(closed || !line)return;
+      if(line.closest('details').open)historyLine(output,engine.trace(),line.textContent);
+      if(cursor==='apply' && run.watch?.saved && !paused && !stopAfter){
+        const status=run.watch.verified && target.cloud?'Проверяю сохранение в облаке…':'Сверяю состав доски…';
+        if(line.textContent!==status)line.textContent=status;
+        if(!checking)planView(body,{run,cursor,planning,prepared,state:'current',rows:pick.detail()});
+        checking=true;
+      }
+    },500);
     try{
       await engine.active(async()=>{
         working('Проверяю доступ…');
@@ -131,10 +142,11 @@ export function startHarness({session,sessionId,thread,turn,output,workspace,sco
         if(run.watch?.started && !run.watch.verified && prepared?.reconcile){
           try{await prepared.reconcile();}catch{/* Частичное состояние не выдаём за успешную вставку. */}
         }
-        end(run.watch?.started?'uncertain':'failed',reason+' '+receipt()+
-          (run.watch?.started?' Не повторяйте добавление до сверки.':''));
+        if(run.watch?.started)end('uncertain',reason,result?.href);
+        else end('failed',reason+' На доску ничего не записано.');
       }
     }finally{
+      clearInterval(refresh);
       running=false;
       lock(false);
     }
@@ -142,8 +154,9 @@ export function startHarness({session,sessionId,thread,turn,output,workspace,sco
   function question(){
     run.status='question';
     const n=run.set.cards.length;
-    show(pick.label()+'\n'+(n?'Добавить найденные задания или изменить количество? Напишите в чат.':
-      'Подходящих заданий не нашлось. Отмените подбор и уточните условия.'),pick.detail());
+    show('Найдено '+n+' из '+run.count,n?
+      'Использовать найденные задания? Количество можно изменить в чате.':
+      'Подходящих заданий не нашлось. Отмените подбор и уточните условия.','wait');
     if(n)button('Использовать найденные · '+n,()=>perform(async()=>{
       cursor=pick.take(n);
       await advance();
@@ -172,18 +185,20 @@ export function startHarness({session,sessionId,thread,turn,output,workspace,sco
     });
   }
   function review(){
-    run.status='review';
+    event('review','wait',planning?'plan':'agent');
     if(planning){
-      show(['План · доска «'+target.name+'»',run.diff,pick.label(),prepared.summary,
-        'Карточки пока не добавлены. Можно изменить количество в чате или передать набор агенту.'].filter(Boolean).join('\n'),pick.detail());
+      const auto=canAutoApply(session,turn.approval,applyPick);
+      show('Подобрано '+tasks(run.count),auto?
+        'Передать набор агенту? Он добавит задания без дополнительного подтверждения.':
+        'Передать агенту? Запись только после подтверждения.','wait');
       button('Передать агенту',handoff,true);
       button('Пауза',pause);
       button('Отменить',cancel);
       return;
     }
-    show([run.diff,'Доска «'+target.name+'»',pick.label(),prepared.summary,
-      'После подтверждения проверю состав доски и сохранение.'].filter(Boolean).join('\n'),pick.detail());
+    show('Жду подтверждения','Добавить '+tasks(run.count)+' на доску и проверить сохранение?','wait');
     button('Подтвердить',()=>{
+      event('confirm','ok');
       cursor='apply';
       perform(advance);
     },true);
@@ -194,7 +209,7 @@ export function startHarness({session,sessionId,thread,turn,output,workspace,sco
   // он может перейти исключительно к сверке и показу квитанции.
   async function advance(){
     while(!closed){
-      if(stopAfter)return end('cancelled','Остановлено. '+receipt(),result?.href);
+      if(stopAfter)return end('cancelled','',result?.href);
       guard();
       if(paused)return checkpoint();
       engine.step();
@@ -209,7 +224,7 @@ export function startHarness({session,sessionId,thread,turn,output,workspace,sco
           cursor='catalog';
           break;
         case 'missing':
-          show(run.missing==='count'?'Сколько заданий подобрать? Укажите количество от 1 до 20.':'Укажите номер задания ОГЭ.');
+          show(run.missing==='count'?'Сколько заданий подобрать? Укажите количество от 1 до 20.':'Укажите номер задания ОГЭ.','','wait');
           button('Отменить',cancel);
           return;
         case 'catalog':
@@ -233,7 +248,8 @@ export function startHarness({session,sessionId,thread,turn,output,workspace,sco
           permit(applyPick,planning?'plan':'agent',session);
           fail(prepared && !run.watch.started,'Предпросмотр устарел.');
           event('apply','start');
-          turn.outcome={message:'Начата запись. Проверьте доску перед повтором. Подтверждение недействительно.'};
+          turn.trace=engine.trace();
+          turn.outcome={message:'Начата запись на доску «'+target.name+'». Проверьте доску перед повтором. Подтверждение недействительно.'};
           lock(true);
           result=await prepared.apply();
           guard();
@@ -242,7 +258,7 @@ export function startHarness({session,sessionId,thread,turn,output,workspace,sco
           event('verified','ok');
           cursor='receipt';
           break;
-        case 'receipt':return end('done','Доска «'+target.name+'». '+pick.label()+'. '+receipt()+'\n'+prepared.summary,result.href);
+        case 'receipt':return end('done','',result.href);
         default:throw Error('Неизвестный шаг поручения.');
       }
     }

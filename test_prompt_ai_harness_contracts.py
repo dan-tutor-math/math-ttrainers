@@ -39,7 +39,7 @@ def test(browser,cloud,endpoint,provider):
           await send([op,{...done,usage:{prompt_tokens:2,completion_tokens:3}}]);
           if(!info.capabilities.verified.tools || !info.capabilities.verified.usage ||
             usageOf({prompt_tokens:1,completion_tokens:2,total_tokens:10})!==null)return false;
-          const {execution,choice,limits,progress}=await import('./astra/harness.js?v=67');
+          const {execution,choice,limits,progress}=await import('./astra/harness.js?v=69');
           const fake={...session,signal:new AbortController().signal,post:async()=>new Response(
             [op,{...done,usage:{prompt_tokens:limits.tokens,completion_tokens:1}}].map(e=>JSON.stringify(e)+'\n').join(''))};
           const createRun=()=>execution({session:fake,request:'Метка урока',thread:{id:'personal'},check(){}});
@@ -48,7 +48,9 @@ def test(browser,cloud,endpoint,provider):
           if(budget.run.tokens!==limits.tokens+1 || budget.run.calls!==1)return false;
           const limit=createRun();
           await reject(()=>limit.active(()=>limit.decide('plan',choice(['board_find'],'чтение'),{},'я'.repeat(limits.context))));
-          if(limit.run.calls || !progress(limit.trace()).includes('токены неизвестны'))return false;
+          if(limit.run.calls || !progress(limit.trace()).metrics.includes('Токены неизвестны'))return false;
+          const partial=progress({log:[],tokens:27,cost:0.2,currency:'₽'}).metrics;
+          if(partial.length!==2 || !partial[0].includes('27') || !partial[1].includes('0.2 ₽'))return false;
           for(let i=0;i<limits.steps;i++)limit.step();
           await reject(()=>limit.step());
           if(JSON.stringify(limit.trace()).match(/Метка урока|personal|текст/))return false;
@@ -66,8 +68,8 @@ def test(browser,cloud,endpoint,provider):
         wait(result,'Дважды')
         assert len(provider.requests)==2 and not ids(f)
         provider.failure=None
-        expect(result).to_contain_text('токены неизвестны')
-        expect(result).to_contain_text('стоимость неизвестна')
+        expect(result).to_contain_text('Токены неизвестны')
+        expect(result).to_contain_text('Стоимость неизвестна')
         if not cloud:
             # Мост закрыл поток после вызова, но до завершающей записи. Вызывать инструмент нельзя.
             original=bridge.generate
@@ -85,7 +87,7 @@ def test(browser,cloud,endpoint,provider):
             finally:bridge.generate=original
         result=send(p,REQUEST)
         wait(result,'Подтвердить')
-        expect(result).to_contain_text('Выполнено')
+        expect(result.locator('.run-log ol')).to_contain_text('Карточки сверены')
         # Штатный запрет непосредственно до записи, затем повтор старой кнопки.
         f.evaluate('window.restoreWarn=saveFailedWarned; saveFailedWarned=true')
         old=action(result,'Подтвердить').element_handle()
