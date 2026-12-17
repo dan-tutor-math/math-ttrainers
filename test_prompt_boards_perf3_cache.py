@@ -29,6 +29,8 @@ render() той же камерой в отдельный холст. Отлич
   18. смена доски;
   19. изменение размера окна;
   20. devicePixelRatio 2 — открытие, штрих, прокрутка, зум.
+  21. панорамирование с картинками на большом экране без запаса кеша —
+      правая кнопка, «Рука» и колесо, совпадение кадра на границах плиток.
 Плюс: выгрузка в PDF даёт те же страницы, что исходная версия файлов
 (если рядом есть копия исходников — переменная окружения BOARDS_ORIG_DIR;
 без неё сверка PDF пропускается с пометкой).
@@ -171,6 +173,10 @@ def stats(page):
 def open_page(browser, dpr=1, size=(1200, 800), with_img=True):
     ctx = browser.new_context(viewport={"width": size[0], "height": size[1]}, device_scale_factor=dpr)
     ctx.route("https://**/*", lambda route: route.abort())
+    # Локальная доска не требует Realtime. WebKit иначе получает ошибку
+    # заблокированного запроса broadcast посреди замера.
+    ctx.route("**/supabase-config.js", lambda route: route.fulfill(
+        body="window.SUPABASE_CONFIG = {};", content_type="application/javascript"))
     page = ctx.new_page()
     errors = []
     page.on("pageerror", lambda e: errors.append(str(e)))
@@ -229,6 +235,54 @@ def pdf_pages(base_url, browser):
     imgs = page.evaluate("() => window.__pdfImgs")
     ctx.close()
     return imgs
+
+
+def check_pan_with_images(browser):
+    page, errors = open_page(browser, dpr=2, size=(2560, 1440))
+    page.evaluate("""() => {
+        const sample = B.objects.find(o => o.id === 'IM');
+        B.objects = B.objects.filter(o => o.type !== 'pen');
+        for (let i = 0; i < 12; i++)
+            B.objects.push({ ...sample, id: 'pan-image-' + i, locked: true,
+                w: 480, h: 380, points: [{ x: (i % 4) * 610, y: 1080 + Math.floor(i / 4) * 420 }] });
+        cam.x = 0; cam.y = 0;
+        scheduleRedraw();
+    }""")
+    page.wait_for_timeout(200)
+    check("21. на большом экране запаса нет", page.evaluate("bc.mx === 0 && bc.my === 0"))
+    pick(page, "hand")
+    for button in ("right", "left"):
+        before = stats(page)["full"]
+        page.mouse.move(2300, 940)
+        page.mouse.down(button=button)
+        page.mouse.move(2010, 600, steps=14)
+        mid = page.evaluate("() => ({ mode: dragMode, full: bc.full, x: cam.x, y: cam.y })")
+        check(f"21. {button}: диагональный жест идёт без полной перерисовки",
+              mid["mode"] == "pan" and mid["full"] == before and mid["x"] > 0 and mid["y"] > 0, str(mid))
+        cmp(page, f"21. {button}: видимые полосы и наложение слоёв в движении")
+        page.wait_for_timeout(180)
+        check(f"21. {button}: пауза с зажатой кнопкой сохраняет кеш", stats(page)["full"] == before)
+        page.mouse.move(2160, 730, steps=8)
+        page.mouse.up(button=button)
+        cmp(page, f"21. {button}: смена направления и остановка", settle=250)
+
+    before = stats(page)["full"]
+    page.mouse.move(2300, 940)
+    page.mouse.wheel(-170, -130)
+    page.wait_for_function("() => !!bc.pan")
+    check("21. колесо: нет полной перерисовки пока камера движется", stats(page)["full"] == before)
+    cmp(page, "21. колесо после остановки", settle=250)
+
+    pick(page, "pen")
+    before = stats(page)
+    coords = page.evaluate("() => [[cam.x + 450, cam.y + 410], [cam.x + 550, cam.y + 510]]")
+    stroke(page, coords)
+    after = stats(page)
+    check("21. после прокрутки перо дополняет готовый кеш",
+          after["full"] == before["full"] and after["appended"] == before["appended"] + 1, str(after))
+    cmp(page, "21. штрих сразу после панорамирования")
+    check("21. нет ошибок JavaScript", not errors, str(errors[:3]))
+    page.context.close()
 
 
 def run():
@@ -407,6 +461,8 @@ def run():
         cmp(page, "20. dpr 2: зум", settle=400)
         check("ошибок JavaScript нет (dpr 2)", not errors, str(errors[:3]))
         page.context.close()
+
+        check_pan_with_images(browser)
 
         # выгрузка в PDF — как у исходной версии
         orig = os.environ.get("BOARDS_ORIG_DIR")

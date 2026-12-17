@@ -4289,8 +4289,9 @@ function sceneHitCandidates(pt, tol){
    живые задания — свои HTML-элементы, как и были. Новых слоёв в странице нет.
 
    Кеш шире экрана: запас bc.mx/bc.my CSS-пикселей с каждой стороны
-   (около полэкрана). При прокрутке кеш просто сдвигается; заново он
-   рисуется, когда выехали за запас. Сдвиг на нецелое число пикселей
+   (около полэкрана). При прокрутке кеш сдвигается; за его границей
+   открывшаяся область дорисовывается небольшими плитками. После жеста
+   снова используется один холст. Сдвиг на нецелое число пикселей
    копируется со сдвигом до ближайшего пикселя устройства (на глаз не
    отличить), а через 130 мс тишины кеш рисуется точно (bc.stale).
    При зуме кеш растягивается как картинка, чётко — через 130 мс без
@@ -4341,11 +4342,11 @@ const BC_SETTLE_MS = 130;
 // до какого времени идёт жест зума колесом/щипком (ставит обработчик wheel).
 // Разовая смена масштаба — кнопки, бегунок, ввод процентов, восстановление
 // вида — рисуется сразу чётко: растягивать там нечего, следующего события нет
-let bcZoomGestureUntil = 0;
+let bcZoomGestureUntil = 0, bcWheelPanUntil = 0;
 const renderOrig = render;
 const bc = { cv: null, ctx: null, Wd: 0, Hd: 0, W: 0, H: 0, mx: 0, my: 0, dpr: 0, cam: null,
              key: '', list: null, liveFrom: 0, hidden: new Set(), dirty: true, stale: false,
-             settleTimer: null, resets: 0, why: '', full: 0, partial: 0, appended: 0 };
+             settleTimer: null, pan: null, resets: 0, why: '', full: 0, partial: 0, appended: 0 };
 // единственная точка сброса кеша — см. список мест в комментарии выше
 function boardCacheReset(why){
   bc.dirty = true; bc.why = why || ''; bc.resets++;
@@ -4355,6 +4356,7 @@ function bcUsable(){
     && !!B && B.kind !== 'deck' && Array.isArray(B.objects) && cssW > 0 && cssH > 0;
 }
 function bcDrop(){
+  bc.pan = null;
   bc.cv = null; bc.ctx = null; bc.cam = null; bc.list = null; bc.key = ''; bc.hidden.clear(); bc.dirty = true;
 }
 function bcIntegral(v){ return Math.abs(v - Math.round(v)) < 1e-6; }
@@ -4405,6 +4407,8 @@ function bcListMatches(liveFrom){
 }
 // нарисовать кеш заново целиком при текущей камере
 function bcRenderFull(liveFrom){
+  clearTimeout(bc.settleTimer); bc.settleTimer = null;
+  bc.pan = null;
   bcEnsureCanvas();
   const z = cam.zoom;
   const keepX = cam.x, keepY = cam.y;
@@ -4465,6 +4469,7 @@ function bcRepaintAround(objs){
 }
 // ластик задел объекты: вырезать их из кеша (до отпускания доска не меняется)
 function boardCacheHide(objs){
+  if (bc.pan) boardCacheReset('ластик после прокрутки');
   objs.forEach(o => bc.hidden.add(o));
   if (!bc.dirty && !bcRepaintAround(objs)) boardCacheReset('ластик: область вне мира');
 }
@@ -4473,7 +4478,7 @@ function boardCacheHide(objs){
 // added — объекты, появившиеся в доске этой правкой. Можно, если доска без
 // добавленного — это ровно кеш без вырезанного ластиком
 function boardCacheCommitted(added){
-  if (bc.dirty || !bc.list || !bc.cam || bc.liveFrom < bc.list.length) { boardCacheReset('правка: кеш не готов'); return; }
+  if (bc.pan || bc.dirty || !bc.list || !bc.cam || bc.liveFrom < bc.list.length) { boardCacheReset('правка: кеш не готов'); return; }
   const addSet = new Set(added);
   const A = B.objects;
   let i = 0, j = 0;
@@ -4506,7 +4511,69 @@ function bcCovers(){
 }
 function bcScheduleSettle(){
   clearTimeout(bc.settleTimer);
-  bc.settleTimer = setTimeout(() => { bc.settleTimer = null; bc.stale = true; requestFrame(); }, BC_SETTLE_MS);
+  bc.settleTimer = setTimeout(() => {
+    bc.settleTimer = null;
+    // Пауза с зажатой кнопкой ещё не конец жеста: точный кеш соберётся при отпускании.
+    if (bc.pan && dragMode === 'pan') return;
+    bc.stale = true; requestFrame();
+  }, BC_SETTLE_MS);
+}
+// Общая точка отсчёта с основным холстом. Целый сдвиг и в CSS-пикселях,
+// и в пикселях устройства сохраняет положение сетки и краёв картинок.
+function bcStartPan(){
+  let unit = 1;
+  while (unit <= 32 && !bcIntegral(unit * bc.dpr)) unit++;
+  if (unit > 32) return false;
+  const step = Math.max(unit, Math.floor(512 / (unit * bc.dpr)) * unit);
+  const gutter = Math.ceil(32 / unit) * unit;
+  bc.pan = { step, gutter, px: Math.round(step * bc.dpr), edge: Math.round(gutter * bc.dpr), tiles: new Map() };
+  return true;
+}
+function bcPanTile(col, row){
+  const p = bc.pan, key = col + ':' + row;
+  let tile = p.tiles.get(key);
+  if (tile) return tile;
+  tile = document.createElement('canvas');
+  tile.width = tile.height = p.px + 2 * p.edge;
+  const size = p.step + 2 * p.gutter, z = bc.cam.zoom;
+  const keepX = cam.x, keepY = cam.y;
+  cam.x = bc.cam.x + (col * p.step - p.gutter) / z;
+  cam.y = bc.cam.y + (row * p.step - p.gutter) / z;
+  try {
+    renderBase(tile.getContext('2d'), size, size, cam, true, bc.dpr, { list: bc.list, skip: bc.hidden });
+  } finally { cam.x = keepX; cam.y = keepY; activeCam = cam; }
+  p.tiles.set(key, tile);
+  return tile;
+}
+function bcDrawPanArea(sx, sy, x0, y0, x1, y1){
+  if (x1 <= x0 || y1 <= y0) return;
+  const p = bc.pan, step = p.px;
+  for (let row = Math.floor(y0 / step); row * step < y1; row++){
+    for (let col = Math.floor(x0 / step); col * step < x1; col++){
+      const tx = col * step, ty = row * step;
+      const x = Math.max(tx, x0), y = Math.max(ty, y0);
+      const w = Math.min(tx + step, x1) - x, h = Math.min(ty + step, y1) - y;
+      ctx.drawImage(bcPanTile(col, row), p.edge + x - tx, p.edge + y - ty, w, h, x - sx, y - sy, w, h);
+    }
+  }
+}
+function bcDrawPan(sx, sy, w, h){
+  const ex = sx + w, ey = sy + h;
+  const x0 = Math.max(sx, 0), y0 = Math.max(sy, 0), x1 = Math.min(ex, bc.Wd), y1 = Math.min(ey, bc.Hd);
+  if (x0 >= x1 || y0 >= y1) bcDrawPanArea(sx, sy, sx, sy, ex, ey);
+  else {
+    ctx.drawImage(bc.cv, x0, y0, x1 - x0, y1 - y0, x0 - sx, y0 - sy, x1 - x0, y1 - y0);
+    bcDrawPanArea(sx, sy, sx, sy, ex, y0);
+    bcDrawPanArea(sx, sy, sx, y1, ex, ey);
+    bcDrawPanArea(sx, sy, sx, y0, x0, y1);
+    bcDrawPanArea(sx, sy, x1, y0, ex, y1);
+  }
+  // Дальняя прокрутка не накапливает холсты по всему полотну.
+  const { px, tiles } = bc.pan;
+  tiles.forEach((tile, key) => {
+    const [col, row] = key.split(':').map(Number);
+    if ((col + 2) * px < sx || (row + 2) * px < sy || (col - 1) * px > ex || (row - 1) * px > ey) tiles.delete(key);
+  });
 }
 function renderScreen(){
   if (!bcUsable()){
@@ -4529,8 +4596,10 @@ function renderScreen(){
     if (performance.now() < bcZoomGestureUntil && bcCovers()) exact = false; else bcRenderFull(liveFrom);
   } else {
     const ox = (cam.x - bc.cam.x) * z, oy = (cam.y - bc.cam.y) * z;
-    if (ox < -1e-6 || oy < -1e-6 || ox > 2 * bc.mx + 1e-6 || oy > 2 * bc.my + 1e-6) bcRenderFull(liveFrom);
-    else if (!bcIntegral(ox) || !bcIntegral(oy) || !bcIntegral(ox * dpr) || !bcIntegral(oy * dpr)) exact = false;
+    if (ox < -1e-6 || oy < -1e-6 || ox > 2 * bc.mx + 1e-6 || oy > 2 * bc.my + 1e-6){
+      if (bc.pan || ((dragMode === 'pan' || performance.now() < bcWheelPanUntil) && bcStartPan())) exact = false;
+      else bcRenderFull(liveFrom);
+    } else if (!bcIntegral(ox) || !bcIntegral(oy) || !bcIntegral(ox * dpr) || !bcIntegral(oy * dpr)) exact = false;
   }
   // копируем только ту часть кеша, что видна на экране: кеш в несколько раз
   // больше экрана, и растягивать при зуме его целиком — лишняя работа
@@ -4539,8 +4608,11 @@ function renderScreen(){
   const cw = canvas.width, ch = canvas.height;
   if (bc.cam.zoom === z){
     const sx = Math.round((cam.x - bc.cam.x) * z * dpr), sy = Math.round((cam.y - bc.cam.y) * z * dpr);
-    const w = Math.min(cw, bc.Wd - sx), h = Math.min(ch, bc.Hd - sy);
-    if (w > 0 && h > 0) ctx.drawImage(bc.cv, sx, sy, w, h, 0, 0, w, h);
+    if (bc.pan) bcDrawPan(sx, sy, cw, ch);
+    else {
+      const w = Math.min(cw, bc.Wd - sx), h = Math.min(ch, bc.Hd - sy);
+      if (w > 0 && h > 0) ctx.drawImage(bc.cv, sx, sy, w, h, 0, 0, w, h);
+    }
   } else {
     const k = bc.cam.zoom / z;   // пикселей кеша на пиксель экрана
     const sx = (cam.x - bc.cam.x) * bc.cam.zoom * dpr, sy = (cam.y - bc.cam.y) * bc.cam.zoom * dpr;
@@ -6935,7 +7007,7 @@ canvas.addEventListener('pointerdown', (e) => {
     }
 
     // мимо всех объектов — панорамирование, как и раньше
-    scheduleRedraw();   // клик мог снять выделение/взвод — кадр как после правки
+    requestFrame();   // выделение снимается только в живом слое
     dragMode='pan'; panStart={x:e.clientX,y:e.clientY}; camStart={x:cam.x,y:cam.y}; canvas.style.cursor='grabbing'; return;
   }
 
@@ -7176,7 +7248,10 @@ function finishBoardGesture(e){
     if (obj?.type === 'table' && B.kind !== 'deck') bxRememberTable(obj);
   }
   if (dragMode === 'move' || dragMode === 'handle' || dragMode === 'multimove'){ saveDB(); }
-  if (dragMode === 'pan') updateCursor(); // вернуть «раскрытую руку» или курсор текущего инструмента
+  if (dragMode === 'pan'){
+    updateCursor(); // вернуть «раскрытую руку» или курсор текущего инструмента
+    if (bc.pan) bcScheduleSettle();
+  }
   // щелчок (без протяжки) по объекту в «Выделении» — выделить его, а не
   // обводить: рамка нулевого размера взяла бы всех, чья рамка-bbox тут лежит
   if ((dragMode === 'marquee' || dragMode === 'lasso') && selectClickHit){
@@ -7238,7 +7313,10 @@ canvas.addEventListener('pointercancel', e => {
   if (finishedContactId === e.pointerId) finishedContactId = null;
   if (typeof bxEndTablePreviewDrag === 'function' && bxEndTablePreviewDrag(e)) return;
   if (shapeDrag){ shapeDrag = null; scheduleRedraw(); }
-  if (dragMode==='pan') updateCursor();
+  if (dragMode === 'pan'){
+    updateCursor();
+    if (bc.pan) bcScheduleSettle();
+  }
   if (dragMode==='marquee'){ marqueeStart=null; marqueeCur=null; }
   if (dragMode==='lasso'){ lassoPts=null; lassoBase=null; scheduleRedraw(); }
   // прерванный жест ластика ничего не стирает (шаг 1 «„скорость досок“»)
@@ -7380,6 +7458,7 @@ function boardWheel(e){
   }
   endWheelPinch();
   if (B.kind === 'deck' && typeof deckWheel === 'function' && deckWheel(e)) return;
+  bcWheelPanUntil = performance.now() + BC_SETTLE_MS;
   cam.x += e.deltaX/cam.zoom; cam.y += e.deltaY/cam.zoom;
   clampCam(); requestFrame(); rememberView();
 }
