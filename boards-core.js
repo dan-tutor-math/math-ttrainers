@@ -2679,6 +2679,9 @@ function blRenderSelBar(){
   // «открыть папку во вкладке» смысла не имеет
   document.getElementById('blSelMove').disabled = !nb;
   document.getElementById('blSelTabs').disabled = !nb;
+  const convert = document.getElementById('blSelToDeck');
+  convert.hidden = trash || fromServerView();
+  convert.disabled = !nb || !!nf;
   document.getElementById('blSelDelete').disabled = !(nb || nf);
 }
 
@@ -3011,7 +3014,8 @@ document.getElementById('blSearch').addEventListener('input', (e) => {
   searchQuery = e.target.value.trim();
   renderList();
 });
-document.getElementById('blCreateBoard').addEventListener('click', () => {
+function createBoard(layout = null){
+  if (boardsStorageLocked) return;
   if (guestBoardSession && DB.boards.filter(b => !guestBoardSession.examples.has(b.id) && !boardIsDeck(b)).length >= 2){
     alert('В демо можно создать до двух своих досок.');
     return;
@@ -3021,11 +3025,18 @@ document.getElementById('blCreateBoard').addEventListener('click', () => {
     folderId: curRealFolderId(),
     createdAt: nowTs(), updatedAt: nowTs(), lastOpenedAt: null,
     cellSize: 24, sheetCols: 76, sheetRows: 54, sheetCount: 1, pageOrder: 'h',
-    objects: [], recentColors: PALETTE.map(p => p.tok), colorUsage: {},
+    objects: layout ? [layout] : [], recentColors: PALETTE.map(p => p.tok), colorUsage: {},
   };
+  if (layout){
+    b.sheetCols = layout.cols; b.sheetRows = layout.rows; b.pageOrder = 'v';
+  }
   DB.boards.push(b); saveDB();
   openBoard(b.id);
-});
+  return b;
+}
+document.getElementById('blCreateBoard').addEventListener('click', () => createBoard());
+bindVerticalControls();
+bindBoardConversion();
 // №96: «Создать презентацию» — сначала подгружаем модуль презентаций
 document.getElementById('blCreateDeck')?.addEventListener('click', () => {
   ensureDeckModule().then(() => deckCreate(), deckLoadFailed);
@@ -3383,7 +3394,7 @@ function mayDraw(){ return boardAccess !== 'view'; }
 function mayTouch(obj){
   // Промпт №87: картинка-подложка слайда меняется только окном «Слайд» —
   // её не выделить рамкой, не стереть и не сдвинуть вместе с остальным
-  if (obj && obj.bgOf) return false;
+  if (obj && (obj.bgOf || obj.type === VERTICAL_LAYOUT)) return false;
   // Промпт №88: в «Уроке» заготовку слайда не трогает никто — ни ластик,
   // ни выделение, ни перетаскивание; меняют её только в «Конструкторе»
   if (obj && obj.lay === 'base' && typeof deckLessonMode === 'function' && deckLessonMode()) return false;
@@ -3426,6 +3437,7 @@ function clampCam(){
   }
   // Промпт №84: у презентации камера упирается в текущий слайд, а не в полотно
   if (B.kind === 'deck' && typeof deckClampCam === 'function'){ deckClampCam(); return; }
+  if (verticalLayout()){ verticalAdoptPaper(); verticalClampCamera(); return; }
   const tw = totalW(), th = totalH();
   const viewW = cssW / cam.zoom, viewH = cssH / cam.zoom;
   if (viewW >= tw + PAN_MARGIN*2) cam.x = (tw - viewW) / 2;
@@ -3773,6 +3785,7 @@ function doUndo(){
   }
   selectedId = null; multiSelectIds = []; clearEditLock();
   updateContextMenu();
+  if (verticalLayout()){ verticalAdoptPaper(); clampCam(); updateSettingsUI(); updatePageOrderUI(); }
   scheduleRedraw(); saveDB();
 }
 function doRedo(){
@@ -3798,6 +3811,7 @@ function doRedo(){
   }
   selectedId = null; multiSelectIds = []; clearEditLock();
   updateContextMenu();
+  if (verticalLayout()){ verticalAdoptPaper(); clampCam(); updateSettingsUI(); updatePageOrderUI(); }
   scheduleRedraw(); saveDB();
 }
 
@@ -3862,6 +3876,9 @@ function openBoardReady(b, id, accountView, request){
   }
   delete B.sheetW; delete B.sheetH;
   B.pageOrder = B.pageOrder || 'h';
+  verticalGapPreview = null;
+  verticalAdoptPaper();
+  document.getElementById('vbWidthNote').textContent = '';
   B.imageLib = B.imageLib || [];
   if (B.gridColor === undefined) B.gridColor = null; // null = цвет по теме (авто)
   if (B.showPageNumbers === undefined) B.showPageNumbers = false;
@@ -3944,6 +3961,11 @@ function openBoardReady(b, id, accountView, request){
       placeCamAtView(v);
       B.view = v;
       if (v === accountView) writeLocalView(id, v);
+    } else if (verticalLayout()){
+      const { left, right } = verticalEdges();
+      cam.zoom = Math.max(verticalZoomMin(), Math.min(1, (cssW - 24) / (right - left)));
+      cam.x = (left + right - cssW / cam.zoom) / 2;
+      cam.y = (sheetHpx() - cssH / cam.zoom) / 2;
     } else {
       cam.zoom = 1;
       // центрируем ровно на середину ОДНОГО конкретного центрального листа, а не
@@ -4086,7 +4108,7 @@ function eventWorld(e){
 }
 function setZoom(z, wx, wy, sx, sy){
   if (guidedView) return;
-  z = clamp(z, ZOOM_MIN, ZOOM_MAX);
+  z = clamp(z, verticalZoomMin(), ZOOM_MAX);
   cam.zoom = z;
   cam.x = wx - sx / z;
   cam.y = wy - sy / z;
@@ -4418,6 +4440,7 @@ function bcKey(liveFrom){
   if (taskWidthPreview.size) taskWidthPreview.forEach((v, id) => { twp += id + JSON.stringify(v); });
   return [B.id, document.documentElement.getAttribute('data-theme') || '', dpr, cssW, cssH, editing, bx, twp,
     B.gridColor || '', boardGridPattern(B), B.cellSize, B.sheetCols, B.sheetRows, B.showPageNumbers ? 1 : 0,
+    verticalLayout() ? JSON.stringify([verticalLayout().first, verticalLayout().last, verticalGap(verticalLayout())]) : '',
     liveFrom < B.objects.length ? 'L' + liveFrom : ''].join('|');
 }
 // в кеше ровно те объекты, что сейчас в B.objects (до liveFrom), — по ссылкам
@@ -4841,21 +4864,23 @@ function drawBoardDots(c, color, cell, origin, w, h){
 function boardPaperColor(){
   return themeVar('--board-sheet') || themeVar('--paper') || '#fff';
 }
-function drawSheetsAndGrid(c, camv, w, h, region){
+function drawSheetsAndGrid(c, camv, w, h, region, mainBoard, showGap){
   const gridColor = B.gridColor ? resolveColor(B.gridColor) : themeVar('--board-grid') || themeVar('--grid');
   const paperColor = boardPaperColor();
-  const tw = totalW(), th = totalH();
-
-  const p0 = worldToScreen({ x: 0, y: 0 });
-  const p1 = worldToScreen({ x: tw, y: th });
+  const layout = mainBoard ? verticalLayout() : null;
+  const edges = layout ? verticalEdges() : { left: 0, right: totalW() };
+  const top = layout ? camv.y - 32 / camv.zoom : 0;
+  const bottom = layout ? camv.y + (h + 32) / camv.zoom : totalH();
+  const p0 = worldToScreen({ x: edges.left, y: top });
+  const p1 = worldToScreen({ x: edges.right, y: bottom });
   c.save();
   c.shadowColor = 'rgba(20,30,60,.16)'; c.shadowBlur = 26;
   c.fillStyle = paperColor;
   c.fillRect(p0.x, p0.y, p1.x - p0.x, p1.y - p0.y);
   c.restore();
 
-  let worldLeft = Math.max(0, camv.x), worldTop = Math.max(0, camv.y);
-  let worldRight = Math.min(tw, camv.x + w / camv.zoom), worldBottom = Math.min(th, camv.y + h / camv.zoom);
+  let worldLeft = Math.max(edges.left, camv.x), worldTop = Math.max(top, camv.y);
+  let worldRight = Math.min(edges.right, camv.x + w / camv.zoom), worldBottom = Math.min(bottom, camv.y + h / camv.zoom);
   if (region){
     // с запасом в лист: подписи листов начинаются в углу листа
     worldLeft = Math.max(worldLeft, Math.floor(region.x0 / sheetWpx()) * sheetWpx());
@@ -4874,7 +4899,7 @@ function drawSheetsAndGrid(c, camv, w, h, region){
   c.lineWidth = 1;
   c.globalAlpha = 0.55;
   if (cell > 4 && pattern === 'dots'){
-    drawBoardDots(c, gridColor, cell, p0, w, h);
+    drawBoardDots(c, gridColor, cell, layout ? worldToScreen({ x: 0, y: 0 }) : p0, w, h);
   } else if (cell > 4 && pattern !== 'none'){
     if (pattern !== 'lines'){
       const xStart = Math.floor(worldLeft / step) * step;
@@ -4905,12 +4930,27 @@ function drawSheetsAndGrid(c, camv, w, h, region){
     c.beginPath(); c.moveTo(p0.x, Math.round(sy)+0.5); c.lineTo(p1.x, Math.round(sy)+0.5); c.stroke();
   }
 
+  if (layout && showGap && verticalGap(layout)){
+    // Отступ относится к бумаге. Штрихи и рамки продолжают проходить через стык.
+    const gap = verticalGap(layout) * camv.zoom;
+    c.globalAlpha = 1; c.fillStyle = themeVar('--bg');
+    for (let x = colStart; x <= worldRight + gap / camv.zoom; x += sw){
+      if (x <= edges.left || x >= edges.right) continue;
+      const sx = worldToScreen({ x, y: 0 }).x;
+      c.fillRect(sx - gap / 2, p0.y, gap, p1.y - p0.y);
+    }
+    for (let y = rowStart; y <= worldBottom + gap / camv.zoom; y += sh){
+      const sy = worldToScreen({ x: 0, y }).y;
+      c.fillRect(p0.x, sy - gap / 2, p1.x - p0.x, gap);
+    }
+  }
+
   if (B.showPageNumbers){
     // координаты листов считаем от среднего листа полотна (200×200,
     // индексы 0..199) — та же точка, что openBoard() открывает по
     // умолчанию, поэтому "средняя (стартовая) страница" всегда 0,0
-    const midCol = Math.floor(SHEET_COLS/2), midRow = Math.floor(SHEET_ROWS/2);
-    const colFrom = Math.floor(worldLeft / sw), colTo = Math.floor(worldRight / sw);
+    const midCol = layout ? 0 : Math.floor(SHEET_COLS/2), midRow = layout ? 0 : Math.floor(SHEET_ROWS/2);
+    const colFrom = Math.floor(worldLeft / sw), colTo = Math.min(Math.ceil(edges.right / sw) - 1, Math.floor(worldRight / sw));
     const rowFrom = Math.floor(worldTop / sh), rowTo = Math.floor(worldBottom / sh);
     c.save();
     c.setLineDash([]);
@@ -5246,7 +5286,7 @@ function renderImageObject(c, obj, camv){
 }
 
 function renderObject(c, obj, camv, opts){
-  if (obj.type === 'deck') return;   // служебный список слайдов презентации (промпт №84)
+  if (!isBoardContent(obj)) return;   // служебный список слайдов презентации (промпт №84)
   if (obj.type === 'image'){ renderImageObject(c, obj, camv); return; }
   // Промпт №97: блок и таблица «как в презентации» (board-boxes.js)
   if (obj.type === 'box' || obj.type === 'table'){ if (typeof bxRender === 'function') bxRender(c, obj, camv); return; }
@@ -5702,6 +5742,7 @@ function render(c, w, h, camv, isScreen, renderDpr){
 // false — рисовать нечего (листают презентацию)
 function renderBase(c, w, h, camv, isScreen, renderDpr, opts){
   activeCam = camv;
+  verticalAdoptPaper();
   // дорисовка новых объектов поверх готового кеша — без фона и сетки
   const noBg = !!(opts && opts.noBg);
   c.save();
@@ -5725,7 +5766,12 @@ function renderBase(c, w, h, camv, isScreen, renderDpr, opts){
   const isDeck = B.kind === 'deck' && typeof deckDrawBackground === 'function';
   if (noBg){ /* фон и сетка уже в кеше */ }
   else if (isDeck) deckDrawBackground(c, camv, w, h, isScreen);
-  else drawSheetsAndGrid(c, camv, w, h, opts && opts.region);
+  else drawSheetsAndGrid(c, camv, w, h, opts && opts.region, true, isScreen);
+  if (!isDeck && verticalLayout()){
+    const { left, right } = verticalEdges();
+    const x = worldToScreen({ x: left, y: 0 }).x;
+    c.beginPath(); c.rect(x, 0, (right - left) * camv.zoom, h); c.clip();
+  }
   const deckClip = isDeck && deckClipSlide(c, camv);
   // раньше рисовали ВСЕ объекты доски на каждый кадр, даже те, что на других
   // страницах далеко за пределами экрана — при доске из десятков рисунков
@@ -6048,6 +6094,7 @@ function commitObject(obj){
   commitObjects([obj]);
 }
 function commitObjects(objects){
+  verticalMoveObjects(objects, true);
   pushUndo({ ids: [] });   // только добавляет (шаг 4: запись по операциям)
   B.objects.push(...objects);
   objects.forEach(obj => bumpColorUsage(obj.color));
@@ -6988,6 +7035,10 @@ canvas.addEventListener('pointerdown', (e) => {
   if (e.isPrimary){ boardContact = e; finishedContactId = null; }
   canvas.setPointerCapture(e.pointerId);
   const pt = eventWorld(e);
+  if (verticalLayout() && e.button === 0 && !e.altKey && tool !== 'hand' && mayDraw()){
+    const { left, right } = verticalEdges();
+    if (pt.x < left || pt.x > right) return;
+  }
 
   if (e.button === 2 || e.button === 1 || (e.button===0 && e.altKey)){ e.preventDefault(); dragMode='pan'; panStart={x:e.clientX,y:e.clientY}; camStart={x:cam.x,y:cam.y}; canvas.style.cursor='grabbing'; return; }
 
@@ -7227,7 +7278,8 @@ canvas.addEventListener('pointerdown', (e) => {
 canvas.addEventListener('pointermove', (e) => {
   if (!boardActive || finishedContactId === e.pointerId) return;
   if (boardContact?.pointerId === e.pointerId) boardContact = e;
-  const pt = eventWorld(e);
+  const pt = (shapeDrag || draft || curvePts || circleState || polyState)
+    ? verticalDrawingPoint(eventWorld(e)) : eventWorld(e);
 
   if (dragMode === 'pan'){
     const dx = (e.clientX-panStart.x)/cam.zoom, dy=(e.clientY-panStart.y)/cam.zoom;
@@ -7264,6 +7316,7 @@ canvas.addEventListener('pointermove', (e) => {
         if (orig.ctrl) obj.ctrl = {x:orig.ctrl.x+dx, y:orig.ctrl.y+dy};
       }
     });
+    if (verticalLayout()) verticalMoveObjects(B.objects.filter(o => dragGroupIds.includes(o.id)), false);
     // перетаскиваемое рисует живой слой (bcLiveFrom) — кеш под ним цел
     sceneMarkDirty(); requestFrame(); return;
   }
@@ -7273,6 +7326,7 @@ canvas.addEventListener('pointermove', (e) => {
     if (obj){
       obj.points = dragOrig.points.map(p=>({x:p.x+dx,y:p.y+dy}));
       if (dragOrig.ctrl) obj.ctrl = {x:dragOrig.ctrl.x+dx, y:dragOrig.ctrl.y+dy};
+      verticalMoveObjects([obj], false);
       sceneMarkDirty(); requestFrame();
     }
     return;
@@ -7286,7 +7340,7 @@ canvas.addEventListener('pointermove', (e) => {
     const evs = e.getCoalescedEvents ? e.getCoalescedEvents() : [e];
     evs.forEach(ev => {
       const r = canvas.getBoundingClientRect();
-      appendPenPoint(penStroke, screenToWorld(ev.clientX-r.left, ev.clientY-r.top));
+      appendPenPoint(penStroke, verticalDrawingPoint(screenToWorld(ev.clientX-r.left, ev.clientY-r.top)));
     });
     // живой штрих — на живом слое поверх кеша; доска не менялась
     requestFrame(); return;
@@ -7320,7 +7374,7 @@ function finishBoardGesture(e){
   // появлялось бы меню выделения, а нужно уметь тут же, без лишних
   // кликов, зажимать и вести следующую прямую
   if (tool === 'line' && draft && draft.type === 'line' && draft.pts.length === 1){
-    const endPt = maybeSnap(eventWorld(e));
+    const endPt = maybeSnap(verticalDrawingPoint(eventWorld(e)));
     const obj = newBase('line');
     obj.points = [draft.pts[0], endPt];
     draft = null;
@@ -7330,7 +7384,7 @@ function finishBoardGesture(e){
   // Прямоугольники и плоскости рисуем подряд, правка — через «Выделение».
   if (shapeDrag){
     const sd = shapeDrag;
-    sd.b = maybeSnap(eventWorld(e));
+    sd.b = maybeSnap(verticalDrawingPoint(eventWorld(e)));
     shapeDrag = null;
     if (sd.type === 'plane'){
       const axes = drawnPlaneObjects(sd, cam.zoom);
@@ -7354,7 +7408,13 @@ function finishBoardGesture(e){
     const obj = B.objects.find(o => o.id === dragObjId);
     if (obj?.type === 'table' && B.kind !== 'deck') bxRememberTable(obj);
   }
-  if (dragMode === 'move' || dragMode === 'handle' || dragMode === 'multimove'){ saveDB(); }
+  if (dragMode === 'move' || dragMode === 'handle' || dragMode === 'multimove'){
+    if (dragMode === 'handle' && verticalLayout()){
+      const obj = B.objects.find(o => o.id === dragObjId);
+      if (obj) verticalMoveObjects([obj], true);
+    }
+    saveDB();
+  }
   if (dragMode === 'pan'){
     updateCursor(); // вернуть «раскрытую руку» или курсор текущего инструмента
     if (bc.pan) bcScheduleSettle();
@@ -7530,6 +7590,7 @@ function applyBoardPinch(pinch, e, factor){
       pinch.undoStarted = true;
     }
     scaleBoardObject(obj, factor, (b.minX + b.maxX) / 2, (b.minY + b.maxY) / 2);
+    verticalMoveObjects([obj], true);
     noteTaskScale(obj);
     saveDB(); scheduleRedraw();
     return;
@@ -8641,7 +8702,13 @@ function taskFrame(){ return typeof deckTaskFrame === 'function' ? deckTaskFrame
 // и задание ложилось над ним, а его середина попадала в слот предыдущего слайда
 function taskViewRect(){
   const fr = taskFrame();
-  if (!fr) return visibleBoardRect();
+  if (!fr){
+    const view = visibleBoardRect();
+    if (!verticalLayout()) return view;
+    const edge = verticalEdges();
+    const left = Math.max(view.x, edge.left), right = Math.min(view.x + view.w, edge.right);
+    return right > left ? { ...view, x: left, w: right - left } : { ...view, x: edge.left, w: edge.right - edge.left };
+  }
   const a = deckArea();
   const x0 = Math.max(fr.x, cam.x + a.x / cam.zoom), y0 = Math.max(fr.y, cam.y + a.y / cam.zoom);
   const x1 = Math.min(fr.x + fr.w, cam.x + (a.x + a.w) / cam.zoom), y1 = Math.min(fr.y + fr.h, cam.y + (a.y + a.h) / cam.zoom);
@@ -8661,8 +8728,10 @@ function findFreeSpotInView(w, h){
   // (только в пределах самой доски: за её краем камера упирается в
   // clampCam, и задание, положенное туда, так и осталось бы под верхней
   // панелью — поймано на проверке промпта №70)
-  const ax0 = Math.max(v.x - v.w, 0), ay0 = Math.max(v.y - v.h, 0);
-  const ax1 = Math.min(v.x + 2 * v.w, totalW()), ay1 = Math.min(v.y + 2 * v.h, totalH());
+  const strip = verticalLayout();
+  const edge = strip ? verticalEdges() : { left: 0, right: totalW() };
+  const ax0 = Math.max(v.x - v.w, edge.left), ay0 = strip ? v.y - v.h : Math.max(v.y - v.h, 0);
+  const ax1 = Math.min(v.x + 2 * v.w, edge.right), ay1 = strip ? v.y + 2 * v.h : Math.min(v.y + 2 * v.h, totalH());
   const around = { x: ax0, y: ay0, w: Math.max(0, ax1 - ax0), h: Math.max(0, ay1 - ay0) };
   const near = nearestFreeSpot(around, w, h, obs, cx, cy);
   if (near) return near;
@@ -9066,8 +9135,9 @@ async function insertTaskImage(dataUrl, task, gen, beside, shot, cw, place){
   }
   // №117: откуда бы ни пришло место (стопка, «ещё такое же», призрак), в
   // презентации задание целиком на слайде, иначе deckClipSlide его обрежет
-  if (taskFrame()){
-    const q = deckFitTaskRect({ x: pt.x, y: pt.y, w: sz.w, h: sz.h }, gap);
+  if (taskFrame() || verticalLayout()){
+    const rect = { x: pt.x, y: pt.y, w: sz.w, h: sz.h };
+    const q = taskFrame() ? deckFitTaskRect(rect, gap) : verticalFitTaskRect(rect);
     pt = { x: q.x, y: q.y }; sz.w = q.w; sz.h = q.h;
     if (stack && stack.i === 0){ stack.x0 = pt.x; stack.y0 = pt.y; }
   }
@@ -9307,16 +9377,19 @@ function variantGroup(o){
 function layoutVariantCards(cards, direction, obstacles, anchor){
   const down = direction !== 'right', sw=sheetWpx(), sh=sheetHpx();
   const gap=Math.min(24,sw/12,sh/12), positions=[];
-  let col=clamp(Math.floor(anchor.x/sw),0,SHEET_COLS-1), row=clamp(Math.floor(anchor.y/sh),0,SHEET_ROWS-1);
+  const { first, last, top, bottom } = boardSheetLimits();
+  const size = (last - first + 1) * (bottom - top + 1);
+  let col=clamp(Math.floor(anchor.x/sw),first,last), row=clamp(Math.floor(anchor.y/sh),top,bottom);
   const crossLimit = (down ? sw : sh)-gap-Math.max(...cards.map(o=>down ? o.w : o.h));
   const cross = Math.max(gap,Math.min(down ? anchor.x-col*sw : anchor.y-row*sh,crossLimit));
   let x=col*sw+(down ? cross : Math.max(gap,anchor.x-col*sw));
   let y=row*sh+(down ? Math.max(gap,anchor.y-row*sh) : cross);
   let steps=0;
   function advance(){
-    if (++steps>=SHEET_COLS*SHEET_ROWS) throw Error('Не хватает места для варианта');
-    if (down){ if (++row===SHEET_ROWS){row=0;col=(col+1)%SHEET_COLS;} }
-    else if (++col===SHEET_COLS){col=0;row=(row+1)%SHEET_ROWS;}
+    if (++steps>=size) throw Error('Не хватает места для варианта');
+    if (down){
+      if (++row > bottom){ row=top; col=col===last ? first : col+1; }
+    } else if (++col > last){ col=first; row=row===bottom ? top : row+1; }
     x=col*sw+(down ? cross : gap); y=row*sh+(down ? gap : cross);
   }
   for (const card of cards){
@@ -9338,7 +9411,7 @@ function layoutVariantCards(cards, direction, obstacles, anchor){
 }
 function layoutCompactVariant(cards, obstacles, anchor){
   const sw = sheetWpx(), sh = sheetHpx(), gap = Math.min(24,sw/12,sh/12);
-  if (sw < sh) return layoutVariantCards(cards, 'down', obstacles, anchor);
+  if (verticalLayout() || sw < sh) return layoutVariantCards(cards, 'down', obstacles, anchor);
   const positions = [];
   let col = clamp(Math.floor(anchor.x/sw),0,SHEET_COLS-1), row = clamp(Math.floor(anchor.y/sh),0,SHEET_ROWS-1);
   let x = Math.max(col*sw+gap,anchor.x), y = Math.max(row*sh+gap,anchor.y);
@@ -9372,15 +9445,18 @@ function layoutCompactVariant(cards, obstacles, anchor){
 // Для печати нужен целиком свободный лист, по одному на каждую страницу PDF.
 function layoutVariantPages(pages,direction,boxes,anchor){
   const sw=sheetWpx(), sh=sheetHpx(), gap=Math.min(24,sw/12,sh/12);
-  const col=clamp(Math.floor(anchor.x/sw),0,SHEET_COLS-1), row=clamp(Math.floor(anchor.y/sh),0,SHEET_ROWS-1);
+  const limits = boardSheetLimits();
+  const cols = limits.last - limits.first + 1, rows = limits.bottom - limits.top + 1;
+  const col = clamp(Math.floor(anchor.x/sw),limits.first,limits.last) - limits.first;
+  const row = clamp(Math.floor(anchor.y/sh),limits.top,limits.bottom) - limits.top;
   const vertical=direction==='down';
-  const size = SHEET_COLS*SHEET_ROWS;
-  let index = vertical ? col*SHEET_ROWS+row : row*SHEET_COLS+col, visited = 0;
+  const size = cols*rows;
+  let index = vertical ? col*rows+row : row*cols+col, visited = 0;
   function nextSheet(){
     while (visited++ < size){
       const n = index++ % size;
-      const c = vertical ? Math.floor(n/SHEET_ROWS) : n%SHEET_COLS;
-      const r = vertical ? n%SHEET_ROWS : Math.floor(n/SHEET_COLS);
+      const c = (vertical ? Math.floor(n/rows) : n%cols) + limits.first;
+      const r = (vertical ? n%rows : Math.floor(n/cols)) + limits.top;
       const x = c*sw, y = r*sh;
       if (!boxes.some(b => b.maxX >= x && b.minX < x+sw && b.maxY >= y && b.minY < y+sh)) return {x,y};
     }
@@ -9398,7 +9474,7 @@ function rearrangeVariant(selected,direction){
   if (cards.some(o=>!mayTouch(o))) return;
   if (cards.every(o=>o.variantNumber)) cards.sort((a,b)=>a.variantNumber-b.variantNumber);
   else cards.sort((a,b)=>a.addedAt-b.addedAt);
-  const boxes=B.objects.filter(o=>variantGroup(o)!==group).map(objectBBox);
+  const boxes=B.objects.filter(o=>isBoardContent(o) && variantGroup(o)!==group).map(objectBBox);
   const layout=selected.css ? layoutVariantCards : layoutVariantPages;
   const positions=layout(cards,direction,boxes,cards[0].points[0]);
   pushUndo({ids:cards.map(o=>o.id)});
@@ -9449,9 +9525,10 @@ async function insertBoardVariant(p){
   const objects=decoded.filter(o=>!o.variantBlock || !present.has(o.variantBlock));
   if (!objects.length) return;
   const sw = sheetWpx(), sh = sheetHpx(), vertical = B.pageOrder === 'v';
-  const boxes = B.objects.map(objectBBox);
+  const boxes = B.objects.filter(isBoardContent).map(objectBBox);
   const center = viewportCenterWorld();
-  const col = clamp(Math.floor(center.x/sw),0,SHEET_COLS-1), row = clamp(Math.floor(center.y/sh),0,SHEET_ROWS-1);
+  const limits = boardSheetLimits();
+  const col = clamp(Math.floor(center.x/sw),limits.first,limits.last), row = clamp(Math.floor(center.y/sh),limits.top,limits.bottom);
   const gap = Math.min(24,sw/12,sh/12), innerW = sw-2*gap, innerH = sh-2*gap;
   for (const o of objects){
     const ratio=o.natH/o.natW;
@@ -12478,6 +12555,7 @@ function updateSettingsUI(){
   document.getElementById('fmtLandscape').classList.toggle('active', landscape);
   document.getElementById('fmtPortrait').classList.toggle('active', !landscape);
   renderGridSwatches();
+  verticalUpdateControls();
 }
 /* ── цвет клетки: по умолчанию (null) — общий цвет сетки текущей темы;
    иначе — свой цвет, сохранённый прямо в доске ── */
@@ -12521,19 +12599,35 @@ document.getElementById('bdPageNumbersToggle').addEventListener('change', (e) =>
   B.showPageNumbers = e.target.checked;
   saveDB(); scheduleRedraw();
 });
-document.getElementById('cellMinus').addEventListener('click', () => { B.cellSize=clamp(B.cellSize-4,12,64); updateSettingsUI(); saveDB(); scheduleRedraw(); });
-document.getElementById('cellPlus').addEventListener('click', () => { B.cellSize=clamp(B.cellSize+4,12,64); updateSettingsUI(); saveDB(); scheduleRedraw(); });
+function changeBoardCell(delta){
+  const cell = clamp(B.cellSize + delta, 12, 64);
+  if (verticalLayout()) return verticalChangePaper({ cell });
+  B.cellSize = cell; updateSettingsUI(); saveDB(); scheduleRedraw();
+}
+document.getElementById('cellMinus').addEventListener('click', () => changeBoardCell(-4));
+document.getElementById('cellPlus').addEventListener('click', () => changeBoardCell(4));
 // формат листа храним в клетках — свап местами cols/rows сохраняет точное выравнивание по сетке
-document.getElementById('fmtLandscape').addEventListener('click', () => { const s=Math.max(B.sheetCols,B.sheetRows); B.sheetCols=s; B.sheetRows=Math.round(s*54/76); updateSettingsUI(); saveDB(); scheduleRedraw(); });
-document.getElementById('fmtPortrait').addEventListener('click', () => { const s=Math.max(B.sheetCols,B.sheetRows); B.sheetRows=s; B.sheetCols=Math.round(s*54/76); updateSettingsUI(); saveDB(); scheduleRedraw(); });
+function changeBoardOrientation(portrait){
+  const long = Math.max(B.sheetCols, B.sheetRows), short = Math.round(long * 54 / 76);
+  const cols = portrait ? short : long, rows = portrait ? long : short;
+  if (verticalLayout()) return verticalChangePaper({ cols, rows });
+  B.sheetCols = cols; B.sheetRows = rows; updateSettingsUI(); saveDB(); scheduleRedraw();
+}
+document.getElementById('fmtLandscape').addEventListener('click', () => changeBoardOrientation(false));
+document.getElementById('fmtPortrait').addEventListener('click', () => changeBoardOrientation(true));
 // порядок страниц теперь настраивается прямо в окне «Сохранение конспекта» —
 // туда же он и относится по смыслу (влияет только на очерёдность страниц в PDF)
 function updatePageOrderUI(){
   const pgH = document.getElementById('pageOrderH'), pgV = document.getElementById('pageOrderV');
   if (pgH && pgV){ pgH.classList.toggle('active', B.pageOrder!=='v'); pgV.classList.toggle('active', B.pageOrder==='v'); }
 }
-document.getElementById('pageOrderH')?.addEventListener('click', () => { B.pageOrder='h'; updatePageOrderUI(); saveDB(); refreshPdfPagesOrder(); });
-document.getElementById('pageOrderV')?.addEventListener('click', () => { B.pageOrder='v'; updatePageOrderUI(); saveDB(); refreshPdfPagesOrder(); });
+function changePageOrder(order){
+  if (verticalLayout()) verticalApply({ order });
+  else { B.pageOrder = order; saveDB(); }
+  updatePageOrderUI(); refreshPdfPagesOrder();
+}
+document.getElementById('pageOrderH')?.addEventListener('click', () => changePageOrder('h'));
+document.getElementById('pageOrderV')?.addEventListener('click', () => changePageOrder('v'));
 
 /* ── левая колонка: зум / масштаб / полноэкранный режим / экспорт ── */
 // mousedown preventDefault здесь — чтобы клик по кнопкам зума не «крал»
@@ -12818,8 +12912,9 @@ function findContentSheets(){
   // «всего нарисованного» растягивалась на ~100 млн листов: в PDF лишний
   // пустой лист, а перебор ниже идёт по всем объектам для каждого листа —
   // на сотне штрихов это минуты, вкладка висит (промпт №88а)
-  const boxes = B.objects.filter(o => o.type !== 'deck').map(objectBBox);
+  const boxes = B.objects.filter(isBoardContent).map(objectBBox);
   if (!boxes.length) return [];
+  if (verticalLayout()) return verticalContentSheets(boxes);
   const sw = sheetWpx(), sh = sheetHpx();
   let minX=Infinity,minY=Infinity,maxX=-Infinity,maxY=-Infinity;
   boxes.forEach(b => { minX=Math.min(minX,b.minX); minY=Math.min(minY,b.minY); maxX=Math.max(maxX,b.maxX); maxY=Math.max(maxY,b.maxY); });
@@ -13345,6 +13440,9 @@ document.getElementById('imgModalInsert').addEventListener('click', async () => 
     w = Math.max(cs, Math.round(w / cs) * cs);
     h = Math.max(cs, Math.round(h / cs) * cs);
   }
+  const currentImage = pendingImage;
+  const fitChoice = verticalWideChoice(w);
+  if (fitChoice && (!await fitChoice || pendingImage !== currentImage)) return;
   const obj = {
     id: uid(), type: 'image', src: pendingImage.src,
     points: [pt], w, h, natW: pendingImage.natW, natH: pendingImage.natH,
@@ -13353,6 +13451,7 @@ document.getElementById('imgModalInsert').addEventListener('click', async () => 
   // запоминаем только при вставке: открыл окно, пощёлкал и закрыл — это
   // не выбор, следующую картинку не трогаем
   saveImgInsertOpts(obj.locked, document.getElementById('imgOptSnap').checked);
+  verticalMoveObjects([obj], true);
   pushUndo();
   B.objects.push(obj);
   if (document.getElementById('imgOptLib').checked){
@@ -13397,6 +13496,7 @@ async function rotateSelectedImage(dir){
   obj.natW = res.w; obj.natH = res.h;
   obj.w = nw; obj.h = nh;
   obj.points = [{ x: cx - nw / 2, y: cy - nh / 2 }];
+  verticalMoveObjects([obj], true);
   saveDB(); scheduleRedraw(); updateContextMenu();
 }
 
@@ -14022,10 +14122,9 @@ function switchToHandTool(){
   const handBtn = document.querySelector('.bd-tool[data-tool="hand"]');
   if (handBtn) handBtn.click();
 }
-function pasteClipboard(clientPt){
+async function pasteClipboard(clientPt){
   if (!mayDraw()) return;                             // Промпт №41
   if (!clipboardObjs || !clipboardObjs.length || !B) return;
-  pushUndo();
   // Промпт №69: копия ложится туда, где сейчас пользователь: в точку
   // курсора (Ctrl+V) или клика (пункт меню), а если курсор не над доской —
   // в центр видимой области. Раньше при выделении (а после «Скопировать»
@@ -14045,6 +14144,7 @@ function pasteClipboard(clientPt){
   if (Math.abs(dx) < 1 && Math.abs(dy) < 1){ const off=(B.cellSize||20)/2; dx+=off; dy+=off; }
   const newIds = [];
   const addedTasks = [];
+  const pasted = [];
   // В старом буфере нет ID исходной доски. Для него безопаснее начать с пустого ответа.
   const freshCopy = !clipboardCut && (clipboardBoardId === null || clipboardBoardId !== B.id);
   clipboardObjs.forEach(src => {
@@ -14064,14 +14164,19 @@ function pasteClipboard(clientPt){
       obj.addedAt = Date.now();
       addedTasks.push(obj);
     }
-    B.objects.push(obj);
+    pasted.push(obj);
     newIds.push(obj.id);
   });
+  const fitChoice = verticalWideChoice(cMaxX - cMinX);
+  if (fitChoice && !await fitChoice) return;
+  verticalMoveObjects(pasted, true);
+  pushUndo();
+  B.objects.push(...pasted);
   // «Вставка и вид доски»: среди вставленного есть картинка — включаем «руку», как
   // после окна вставки (промпт №44). Картинку с другой доски почти всегда
   // сразу двигают по месту, а прежний инструмент (ручка, прямая…) первым же
   // касанием начинал рисовать поверх неё
-  const hasImage = clipboardObjs.some(o => o.type === 'image');
+  const hasImage = pasted.some(o => o.type === 'image');
   if (hasImage) switchToHandTool();
   if (newIds.length === 1){ selectedId = newIds[0]; multiSelectIds = []; }
   else { selectedId = null; multiSelectIds = newIds; }
@@ -14165,7 +14270,19 @@ window.getCurrentBoard = function(){ return B; };
 window.__applyDrop = function(st, t){ return applyDrop(st, t); };   // для проверок: перенос в папку без мыши
 window.__blSelection = function(){ return [...blSel]; };   // для проверок: что сейчас выделено в списке
 window.__purgeExpiredTrash = function(){ return purgeExpiredTrash(); };   // для проверок: уборка корзины без ожидания часа
-window.boardsRedraw = function(){ boardCacheReset('облако'); scheduleRedraw(); updateContextMenu(); };
+window.boardsRedraw = function(){
+  if (boardActive && !window.__boardViewer && verticalLayout()){
+    verticalAdoptPaper();
+    const { left, right } = verticalEdges(), center = viewportCenterWorld();
+    if (!guidedView && center.x > right && Math.abs(center.y / sheetHpx() - SHEET_ROWS / 2) < 1){
+      // При первом открытии с другого устройства геометрия может доехать
+      // позже списка. Первоначальный вид обычной доски здесь неприменим.
+      verticalFit(true, 0);
+    } else clampCam();
+    verticalUpdateControls();
+  }
+  boardCacheReset('облако'); scheduleRedraw(); updateContextMenu();
+};
 window.boardsClearSelection = function(){ selectedId = null; multiSelectIds = []; clearEditLock(); };
 // Промпт №10 (новый список): записать на диск содержимое общей доски, которое
 // пришло из базы или от собеседника. Это не правка — rev и updatedAt не

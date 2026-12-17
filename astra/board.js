@@ -1,7 +1,10 @@
-import {activeSheet,currentSheet,nearby,placementPicker,requestedSheet} from './placement.js';
+import {activeSheet,currentSheet,nearby,placementLimits,placementPicker,requestedSheet,sheetTile} from './placement.js?v=85';
 const ensure=(test,text)=>{if (!test) throw Error(text);};
 const labelOf=p=>'('+p.col+', '+p.row+')';
-const at=(col,row)=>({col,row,x:(Math.floor(SHEET_COLS/2)+col)*sheetWpx(),y:(Math.floor(SHEET_ROWS/2)-row)*sheetHpx()});
+const at=(col,row)=>{
+  const tile = sheetTile(col, row);
+  return { col, row, x: tile.col * sheetWpx(), y: tile.row * sheetHpx() };
+};
 // Камера задаёт только начальный лист. Поиск места и вставка её не перемещают.
 export function lessonKey() {
   const ts=window.TrainerSession;
@@ -28,7 +31,7 @@ function requireBoard(context) {
   return b;
 }
 function version(b) {
-  return JSON.stringify([b.id,b.name,b.cloudBoardId,sheetWpx(),sheetHpx(),b.pageOrder,lessonKey()]);
+  return JSON.stringify([b.id,b.name,b.cloudBoardId,sheetWpx(),sheetHpx(),b.pageOrder,placementLimits(b),lessonKey()]);
 }
 async function saved(context,objects) {
   const ok=await idbSaveDB();
@@ -65,7 +68,8 @@ async function create(context,name,session) {
 function layout(sections,context,mode,anchor) {
   const candidates=nearby(anchor,getCurrentBoard().pageOrder==='v');
   const width=sheetWpx(),height=sheetHpx(),objects=[],pages=[];
-  const obstacles=getCurrentBoard().objects.map(objectBBox);
+  const sourceObjects=getCurrentBoard().objects;
+  const obstacles=(typeof isBoardContent === 'function' ? sourceObjects.filter(isBoardContent) : sourceObjects).map(objectBBox);
   const taken=(x,y,w,h)=>obstacles.some(b=>x<b.maxX && b.minX<x+w && y<b.maxY && b.minY<y+h);
   let page, col=0;
   const pageFor=(title,existing)=>{
@@ -75,7 +79,9 @@ function layout(sections,context,mode,anchor) {
       const candidate=at(x,y);
       if(!taken(candidate.x,candidate.y,width,height))p=candidate;
     }
-    ensure(p && p.x+width<=totalW() && p.y+height<=totalH(),
+    const bounds = placementLimits();
+    ensure(p && p.x >= bounds.first * width && p.x < (bounds.last + 1) * width &&
+      p.y >= bounds.top * height && p.y < (bounds.bottom + 1) * height,
       'Не найден свободный лист поблизости. Доска не изменена.');
     page={...p,title,width,height,items:[]}; pages.push(page);
     if (!existing) {

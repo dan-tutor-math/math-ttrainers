@@ -1,6 +1,6 @@
 // Исполняем операции в штатном редакторе досок с его проверками доступа.
-import {attach,fingerprint,inspect as inspectSaved,lessonKey,liveLesson,openTarget,plan,privateBoard,screenBoardId} from './board.js?v=67';
-import {activeSheet,currentSheet} from './placement.js';
+import {attach,fingerprint,inspect as inspectSaved,lessonKey,liveLesson,openTarget,plan,privateBoard,screenBoardId} from './board.js?v=85';
+import {activeSheet,currentSheet,placementLimits} from './placement.js?v=85';
 import {setup} from './partner.js';
 import {worksheet,preview} from './worksheet.js';
 
@@ -94,7 +94,7 @@ window.MathhHomeBoard = Object.freeze({
       };
     }
     const revision=b=>({rev:b.rev,lesson:lessonKey(),layout:JSON.stringify([
-      b.pageOrder,sheetWpx(),sheetHpx(),b.objects.map(o=>o.id)])});
+      b.pageOrder,sheetWpx(),sheetHpx(),placementLimits(b),b.objects.map(o=>o.id)])});
     function unchanged(r,stamp){
       guard();
       const b=liveBoards().find(b=>same(b,r) && eligible(b));

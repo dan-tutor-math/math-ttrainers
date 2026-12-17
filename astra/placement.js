@@ -1,8 +1,23 @@
+function verticalPlacement(){
+  return typeof verticalLayout === 'function' && verticalLayout();
+}
+export function placementLimits(board){
+  // Открытая до обновления доска может загрузить новый модуль агента.
+  if (typeof boardSheetLimits === 'function') return boardSheetLimits(board);
+  return { first: 0, last: SHEET_COLS - 1, top: 0, bottom: SHEET_ROWS - 1 };
+}
+function origin(){
+  return verticalPlacement() ? { col: 0, row: 0 } : { col: Math.floor(SHEET_COLS / 2), row: Math.floor(SHEET_ROWS / 2) };
+}
+export function sheetTile(col, row){
+  const o = origin();
+  return { col: col + o.col, row: o.row - row };
+}
 export function currentSheet(){
-  const area=visibleBoardRect();
-  const col=clamp(Math.floor((area.x+area.w/2)/sheetWpx()),0,SHEET_COLS-1);
-  const row=clamp(Math.floor((area.y+area.h/2)/sheetHpx()),0,SHEET_ROWS-1);
-  return {col:col-Math.floor(SHEET_COLS/2),row:Math.floor(SHEET_ROWS/2)-row};
+  const area=visibleBoardRect(), o=origin(), limits=placementLimits();
+  const col=clamp(Math.floor((area.x+area.w/2)/sheetWpx()),limits.first,limits.last);
+  const row=clamp(Math.floor((area.y+area.h/2)/sheetHpx()),limits.top,limits.bottom);
+  return {col:col-o.col,row:o.row-row};
 }
 const channel=user=>'mathh:ai:sheet:'+user;
 const supported=()=>typeof BroadcastChannel==='function';
@@ -35,9 +50,24 @@ export async function activeSheet(user,board){
   return sheet;
 }
 function within({col,row}){
-  return Number.isInteger(col)&&Number.isInteger(row)&&col>=-SHEET_COLS/2&&col<SHEET_COLS/2&&row<=SHEET_ROWS/2&&row>-SHEET_ROWS/2;
+  if (!Number.isInteger(col) || !Number.isInteger(row)) return false;
+  const tile = sheetTile(col, row), limits = placementLimits();
+  return tile.col >= limits.first && tile.col <= limits.last && tile.row >= limits.top && tile.row <= limits.bottom;
 }
 export function nearby(anchor,vertical=false){
+  if (verticalPlacement()){
+    const out = [];
+    // Сначала текущий лист, затем соседние под ним. Горизонтальная раскладка
+    // переходит на следующий ряд у последнего доступного столбца.
+    const { first, last, bottom } = placementLimits();
+    let { col, row } = anchor;
+    if (!within(anchor)) return out;
+    while (out.length < SHEET_ROWS && -row <= bottom){
+      out.push({ col, row });
+      if (vertical || ++col > last){ row--; if (!vertical) col = first; }
+    }
+    return out;
+  }
   const list=[anchor];
   for(let n=1;n<Math.max(SHEET_COLS,SHEET_ROWS);n++){
     const {col,row}=anchor;
@@ -81,7 +111,7 @@ export function placementPicker(getSheet,guard,onPick,canSelectArea,resume=run=>
   function draw(){
     summary.textContent='Размещение · лист '+label(selected)+(selected.area?' · область':'');
     if(!root.open)return;
-    renderSheetThumb(map,{col:selected.col+Math.floor(SHEET_COLS/2),row:Math.floor(SHEET_ROWS/2)-selected.row});
+    renderSheetThumb(map, sheetTile(selected.col, selected.row));
     const canvas=map.firstChild,ctx=canvas.getContext('2d');
     canvas.setAttribute('aria-label','Предпросмотр листа '+label(selected));
     ctx.scale(canvas.width/width,canvas.height/height);
