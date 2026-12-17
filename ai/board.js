@@ -81,6 +81,7 @@
         a.forEach((x,i)=>{
           const name=c.kind==='order'?'Место '+(i+1):c.labels[i]|| (a.length===1?'':'Поле '+(i+1));
           const row=elem('input'), slot=elem('slot');
+          slot.classList.add('answer-input');
           if(c.kind==='manual'){row.style.display='block';slot.style.cssText='width:100%;height:100px';}
           if(name && !(a.length===1 && /^ответ\s*:?$/i.test(name))) row.append(C.rich(name));
           row.append(slot);root.append(row);fields.push(slot);
@@ -95,14 +96,20 @@
     }
     let submit;
     if(!immediate && c.kind!=='note') {
-      submit=elem('submit');
+      submit=elem('submit',c.kind==='manual'?'На проверку':'Проверить');
+      submit.classList.add('check-btn');
+      if(c.kind!=='manual')submit.classList.add('mc-submit-with-confirm');
       const last=fields.at(-1)?.parentElement;
       if(last && last.children.length===1 && c.kind!=='manual'){
         last.classList.add('mc-inline-check');last.append(submit);
       } else root.append(submit);
     }
     if (c.attempts) root.append(elem('annotation','Попыток — '+c.attempts));
-    if (c.source && c.kind!=='note') root.append(elem('annotation',c.source.slice(0,200)));
+    if (c.kind!=='note'){
+      const caption = elem('annotation','Источник: авторское задание Mathh');
+      caption.classList.add('source-note');
+      root.append(caption);
+    }
     return {root,task,fields,opts,submit};
   }
 
@@ -119,15 +126,27 @@
   async function draw(c,theme=false,width) {
     if(c.fipi)await C.sourceCheck(c);
     const {root,task,fields,opts,submit}=build(c);
+    const template = c.kind !== 'note';
+    const templateCss = template ? await BoardVariantCard.loadBoardCardStyle() : null;
+    if (template) root.classList.add('panel');
     const print=document.createElement('div');
+    if (template) print.classList.add('oge-card-layout');
     print.setAttribute('data-ts-nomirror','');
     print.style.cssText='position:absolute;left:-6000px;top:0;pointer-events:none;visibility:hidden';
     print.setAttribute('aria-hidden','true');
     const ink=theme?taskVar('--mathh-accent-text')||taskVar('--ink'):'#004c99';
     root.style.setProperty('--ink',ink);root.style.setProperty('--mathh-accent-text',ink);
     root.style.setProperty('--pencil',theme?taskVar('--pencil'):'#1d1d1f');
-    const bg=theme?flattenColor(cssColorToRgba(taskVar('--glass')),cssColorToRgba(taskVar('--bg'))):'rgb(247,249,251)';
+    const bg=theme?trainerTaskColors().paper:template?'rgb(255,255,255)':'rgb(247,249,251)';
     root.style.setProperty('--bg',bg);
+    if (template){
+      root.style.setProperty('--glass',bg);
+      root.style.setProperty('--card',theme?trainerTaskColors().input:'#fff');
+      root.style.setProperty('--glass-border',theme?taskVar('--glass-border'):'rgba(255,255,255,.85)');
+      root.style.setProperty('--muted-3',theme?taskVar('--muted-3'):'#48484a');
+      root.style.setProperty('--font-ui','Onest, system-ui, sans-serif');
+      root.style.setProperty('--font-mono','ui-monospace, monospace');
+    }
     if(width)root.style.width=width+'px';
     root.style.setProperty('--muted-2',theme?taskVar('--muted-2'):'#bdc6cf');
     print.append(root);document.body.append(print);
@@ -142,16 +161,24 @@
         const r=el.getBoundingClientRect();return {x:(r.left-box.left)/w,y:(r.top-box.top)/h,w:r.width/w,h:r.height/h};
       };
       task.hot={w,h,fields:fields.map(rect),opts:opts.map(rect),check:submit?rect(submit):null,
-        style:{inRadius:14,btnRadius:14,font:getComputedStyle(root).fontFamily},
+        style:{inRadius:14,btnRadius:14,font:getComputedStyle(root).fontFamily,
+          ...(template ? {trainerFace:boardTemplateFace(fields[0],submit)} : {})},
         checkText:c.kind==='manual'?'На проверку':'Проверить'};
       const paperRects=Array.from(root.querySelectorAll('img')).filter(img=>!img.src.startsWith('data:image/svg')).map(img=>{
         const r=rect(img);return [r.x*w,r.y*h,(r.x+r.w)*w,(r.y+r.h)*h];
       });
+      // На доске кнопку рисует общий слой. Под ним не должна просвечивать
+      // короткая кнопка из автономного снимка.
+      if(theme && submit)submit.style.visibility='hidden';
       // Правила KaTeX включают локальные шрифты. Только для карточек с формулами.
-      const style=document.createElement('style'); style.textContent=(root.querySelector('.katex')?katexCssText():'')+'\n'+styleText();
+      const style=document.createElement('style');
+      const common = templateCss ? Array.from(templateCss.cssRules).map(rule => rule.cssText).join('\n') : '';
+      style.textContent=(root.querySelector('.katex')?katexCssText():'')+'\n'+styleText()+'\n'+common;
       root.prepend(style);
       const html=new XMLSerializer().serializeToString(root);
-      const svg='<svg xmlns="http://www.w3.org/2000/svg" width="'+w+'" height="'+h+'" viewBox="0 0 '+w+' '+h+'"><foreignObject width="100%" height="100%">'+html+'</foreignObject></svg>';
+      // В SVG передаём только содержимое карточки, без скрывающего её измерительного слоя.
+      const markup=template ? '<div xmlns="http://www.w3.org/1999/xhtml" class="oge-card-layout">'+html+'</div>' : html;
+      const svg='<svg xmlns="http://www.w3.org/2000/svg" width="'+w+'" height="'+h+'" viewBox="0 0 '+w+' '+h+'"><foreignObject width="100%" height="100%">'+markup+'</foreignObject></svg>';
       const im=new Image(); im.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg);
       await im.decode();
       return {im,w,h,task,paperRects,bg};
@@ -163,7 +190,7 @@
     if(!id?.startsWith('mc-') || native(o) || o.css?.quarterTurns || o.rot) return false;
     // У старого PNG были другие координаты полей. Его перестраиваем
     // только вместе с полями, при изменении ширины.
-    if(o.task && !o.task.hot?.style)return false;
+    if(o.task && !o.css?.boardTemplate)return false;
     const theme=palette()+'|'+o.css.w, rec=drawing.get(o);
     if (rec?.theme===theme) {
       if (!rec.im) return false;
@@ -237,7 +264,7 @@
     canvas.width=Math.ceil(w*k);canvas.height=Math.ceil(h*k);
     canvas.getContext('2d').drawImage(im,0,0,canvas.width,canvas.height);
     return {dataUrl:canvas.toDataURL('image/png'),natW:canvas.width,natH:canvas.height,task,hot:task.hot,
-      card:{r:22/w},css:{w,h,bg,paperRects,paperVersion:2}};
+      card:{r:22/w},css:{w,h,bg,paperRects,paperVersion:2,...(c.kind!=='note' ? {boardTemplate:true} : {})}};
   }
   function canReflow(o){
     return !!(o.task && o.variantBlock?.startsWith('mc-') && !native(o) && M.teacher());

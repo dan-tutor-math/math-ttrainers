@@ -565,6 +565,20 @@ async function ttSyncFrameFonts(el){
 // opts.html — содержимое узла, которое подставить в клон вместо того, что
 // сейчас на странице (перестройка задания под новую ширину, промпт №70);
 // opts.width — ширина узла в CSS-пикселях: текст и формулы переносятся по ней
+// Координаты и размеры живых полей берём из того же шаблона, что рисует снимок.
+function boardTemplateFace(field, button){
+  const input = field && getComputedStyle(field);
+  const check = button && getComputedStyle(button);
+  return {
+    inSize: parseFloat(input?.fontSize) || 19,
+    inFont: input?.fontFamily || 'ui-monospace, monospace',
+    inWeight: input?.fontWeight || '400',
+    inPadding: parseFloat(input?.paddingInlineStart) || 14,
+    inBorder: parseFloat(input?.borderTopWidth) || 1.5,
+    btnSize: parseFloat(check?.fontSize) || 15,
+    btnWeight: check?.fontWeight || '600',
+  };
+}
 async function captureTrainerNode(el, task, opts){
   // html2canvas догружается в фоне (lazy-libs.js); попросили раньше — ждём.
   // Ждём в самом начале, до того как что-то мерить на странице
@@ -579,6 +593,7 @@ async function captureTrainerNode(el, task, opts){
   const answerSide = opts.answer || el.getAttribute('data-bd-answer');
   const pageBg = trainerPageBg(doc);
   const card = trainerCardStyle(el, pageBg);
+  if (opts.boardTemplate) card.radius = 22;
   let paper = null, colors = null;
   const scale = opts.scale > 0 ? opts.scale : ttCaptureScale();
   let hot = null;
@@ -629,6 +644,18 @@ async function captureTrainerNode(el, task, opts){
         colors.ink = [rgb.r, rgb.g, rgb.b].map(n => n.toString(16).padStart(2, '0')).join('');
       }
       cleanCloneForCard(c, card);
+      if (opts.boardTemplate){
+        c.querySelectorAll('input.answer-input,.check-btn,[data-bd-check]').forEach(control => {
+          control.style.borderRadius = '14px';
+        });
+      }
+      if (opts.boardSource && ![...c.querySelectorAll('.source-note,.cr-src,#sourceNote')].some(node => node.textContent.trim())){
+        const note = cloneDoc.createElement('div');
+        note.className = 'source-note';
+        note.style.cssText = 'font:500 12.5px/1.5 var(--font-ui);margin-top:12px;';
+        note.textContent = opts.boardSource;
+        c.append(note);
+      }
       // Прозрачная бумага скана тоже должна оставаться белой в ночной теме.
       c.querySelectorAll('img.fipi-fig, img.fipi-inline').forEach(img => {
         img.style.setProperty('filter', 'none', 'important');
@@ -646,7 +673,7 @@ async function captureTrainerNode(el, task, opts){
       // столбик с ответом под записью — место для решения не нужно
       if (answerSide !== 'right') c.querySelectorAll('.bd-col-blank').forEach(e => e.remove());
       if (task) hot = prepareTaskClone(c, task);
-      if (task || opts.solRow) {
+      if (task || opts.solRow || opts.boardTemplate) {
         paper = taskPaperRegions(c);
         // Некоторые тёмные темы задают текст через color-mix. html2canvas
         // принимает только обычный rgb, в том числе после замера второй палитры.
@@ -762,6 +789,9 @@ async function captureTrainerNode(el, task, opts){
       hot.style.inBg = 'rgb(' + px[0] + ',' + px[1] + ',' + px[2] + ')';
     } catch (e) {}
   }
+  if (opts.boardTemplate && hot?.style && !hot.style.trainerFace){
+    hot.style.trainerFace = boardTemplateFace(el.querySelector('.answer-input'),el.querySelector('.check-btn'));
+  }
   return {
     dataUrl: canvas.toDataURL('image/png'),
     hot: (task && hot && hotIsUsable(task, hot)) ? hot : null,
@@ -770,6 +800,7 @@ async function captureTrainerNode(el, task, opts){
     // размер карточки в CSS-пикселях тренажёра, поле вокруг содержимого и
     // цвет карточки — для изменения размера на доске (промпт №70)
     css: { w: wrapped.W, h: wrapped.H, pad: card.pad, bg: card.color, frameInset: card.pad,
+      ...(opts.boardTemplate ? {boardTemplate:true} : {}),
       ...(paper ? { paperRects: paper.rects, paperVersion: 3, ...(colors && {colors}) } : {}) },
     solHot,
   };
@@ -1571,14 +1602,22 @@ function prepareTaskClone(c, task){
     e.removeAttribute('disabled');
   });
   const unhide = btn => { if (btn && btn.style.display === 'none') btn.style.display = ''; };
-  let fieldEl = null, checkEl = null, optEls = null;
+  let fieldEl = null, checkEl = null, optEls = null, templateFields = null;
   // Страница сама может пометить места для доски: data-bd-opt — варианты,
   // data-bd-check — «Проверить», data-bd-field — место поля ответа. Пометки
   // — запасной путь после классов ОГЭ (.mcq-btn, .stmt, input.answer-input):
   // у русского варианты .opt, а кнопка не в родителе поля
   const marked = sel => [...c.querySelectorAll(sel)].filter(visible);
   const markedCheck = () => marked('[data-bd-check]')[0] || null;
-  if (task.kind === 'fields' && task.fields.length === 1){
+  if (task.kind === 'fields'){
+    const fields = marked('input[data-board-answer]');
+    if (fields.length === task.fields.length && fields.length){
+      templateFields = fields;
+      fieldEl = fields[0];
+      checkEl = markedCheck();
+    }
+  }
+  if (!templateFields && task.kind === 'fields' && task.fields.length === 1){
     const ins = [...c.querySelectorAll('input.answer-input')].filter(visible);
     if (ins.length === 1){
       fieldEl = ins[0];
@@ -1622,7 +1661,8 @@ function prepareTaskClone(c, task){
              w: r.width / base.width, h: r.height / base.height };
   };
   const hot = { w: base.width, h: base.height, fields: [], opts: [], check: null, style: null };
-  if (fieldEl) hot.fields = [rel(fieldEl)];
+  if (templateFields) hot.fields = templateFields.map(rel);
+  else if (fieldEl) hot.fields = [rel(fieldEl)];
   if (optEls) hot.opts = optEls.map(rel);
   if (checkEl && visible(checkEl)) hot.check = rel(checkEl);
   // подпись кнопки — как в тренажёре («Проверить ответ» в №19), иначе

@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="ru">
+<html lang="ru" class="oge-card-layout">
 <head>
 <meta charset="UTF-8">
 <link rel="stylesheet" href="mathh-loading.css">
@@ -16,6 +16,7 @@
 <link rel="preload" href="fonts/onest-cyrillic.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="fonts/onest-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="onest.css">
+<link rel="stylesheet" href="oge1_5-card.css">
 <link rel="stylesheet" href="katex-0.18.5.css" id="katexCss">
 <style>
 :root{
@@ -363,19 +364,12 @@ html[data-card="1"] #taskArea > .example-pager{margin:6px 0 8px;}
 
 
 /* ─── панель ─── */
-.panel{background:var(--glass);backdrop-filter:blur(24px) saturate(180%);-webkit-backdrop-filter:blur(24px) saturate(180%);border:1px solid var(--glass-border);border-radius:22px;box-shadow:inset 0 1px 0 var(--glass-inset), var(--shadow);padding:20px;margin-bottom:14px;}
 @keyframes revealUp{from{opacity:0;transform:translateY(14px);}to{opacity:1;transform:translateY(0);}}
 #mainPanel.reveal{animation:revealUp .38s cubic-bezier(.22,.9,.35,1) both;}
 @keyframes correctPop{0%{transform:scale(.94);}55%{transform:scale(1.025);}100%{transform:scale(1);}}
 .mcq-btn.correct{animation:correctPop .32s ease;}
-.prompt{font-family:var(--font-ui);font-weight:500;font-size:clamp(16px,3vw,19px);color:var(--muted-5);margin-bottom:14px;line-height:1.5;}
 
 /* ─── таблица данных ─── */
-/* рамка — скруглённая обводка вокруг таблицы (box-shadow, т.к. border-radius
-   не работает с border-collapse), внутри — тонкие линии цвета --table-line */
-.data-table{width:100%;border-collapse:collapse;margin:10px 0 4px;font-family:var(--font-mono);font-size:14px;background:var(--card);border-radius:12px;overflow:hidden;box-shadow:0 0 0 1px var(--table-line);border-style:hidden;}
-.data-table th,.data-table td{border:1px solid var(--table-line);padding:7px 10px;text-align:center;}
-.data-table th{background:var(--table-head);font-family:var(--font-ui);font-weight:600;color:var(--muted-3);}
 /* Промпт №63: на телефоне таблица из условия (в шинах — «215/55; 215/50» в
    трёх столбцах) не помещалась в экран даже с переносами и растягивала страницу
    вбок. На узком экране у ячеек меньше поля и мельче шрифт */
@@ -409,19 +403,11 @@ html[data-card="1"] #taskArea > .example-pager{margin:6px 0 8px;}
 /* ─── MCQ ─── */
 .mcq-title{font-family:var(--font-ui);font-weight:600;font-size:15px;color:var(--muted-3);margin-bottom:10px;}
 .mcq-options{display:flex;flex-direction:column;gap:8px;}
-.input-answer-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap;}
-.answer-input{
-  font-family:var(--font-mono);font-size:19px;color:var(--ink);
-  background:var(--card);border:1.5px solid var(--glass-border);border-radius:14px;
-  padding:11px 14px;width:130px;
-}
 .answer-input:focus{outline:none;border-color:var(--ink)}
 .answer-input.good{border-color:var(--ok);background:var(--ok-tint);color:var(--ok);}
 .answer-input.bad{border-color:var(--teacher);background:rgba(255,59,48,.1);color:var(--teacher);}
 @keyframes shakeInput{20%{transform:translateX(-6px)}40%{transform:translateX(6px)}60%{transform:translateX(-4px)}80%{transform:translateX(4px)}}
 .answer-input.shake{animation:shakeInput .35s;}
-.answer-unit{font-family:var(--font-ui);font-weight:500;font-size:15px;color:var(--muted-3);}
-.check-btn{font-family:var(--font-ui);font-weight:600;font-size:15px;background:var(--ink);color:#fff;border:none;border-radius:14px;padding:11px 22px;cursor:pointer;transition:transform .15s;}
 .check-btn:active{transform:scale(.98)}
 .check-btn:disabled{opacity:.5;cursor:default}
 .change-answer-btn{display:none;font-family:var(--font-ui);font-weight:600;font-size:14px;color:var(--teacher);background:none;border:none;padding:10px 2px 0;cursor:pointer;text-decoration:underline;animation:revealUp .3s ease both;transition:opacity .15s;}
@@ -496,7 +482,6 @@ html[data-card="1"] #taskArea > .example-pager{margin:6px 0 8px;}
 html[data-board="on"] .wrap .story-evidence summary{pointer-events:auto;position:relative;z-index:3}
 .story-evidence a{display:block;width:fit-content;margin-top:6px;color:var(--ink)}
 .story-evidence summary{cursor:pointer;width:fit-content}.story-evidence p{margin:6px 0}.story-evidence small{overflow-wrap:anywhere;color:var(--muted-3)}
-.source-note{font-family:var(--font-ui);font-weight:500;font-size:12.5px;color:var(--muted-3);margin:12px 0 0;}
 .mode-card .msub{font-family:var(--font-ui);font-weight:500;font-size:13px;color:var(--muted-2);white-space:nowrap;}
 .mode-card .picker-progress{font-size:12px;font-weight:600;color:var(--muted-2);flex:0 0 auto;}
 .mode-card .picker-progress.complete{color:var(--ok);}
@@ -1957,7 +1942,7 @@ function showStoryEvidence(story = currentStory()) {
   } else {
     ({label, reason, related} = OgeStories.evidence(story, records, part, FIPI15.plots));
   }
-  document.getElementById('storySummary').textContent = (story.original ? 'Общее условие ФИПИ' : 'Подборка Mathh по условию ФИПИ') + ' · ' + label + (story.complete ? '' : ' · отсутствует №4');
+  document.getElementById('storySummary').textContent = 'Общее условие ФИПИ · ' + label + (story.complete ? '' : ' · отсутствует №4');
   document.getElementById('storyReason').textContent = reason;
   story.ids.forEach((id, i) => {
     // Сохраняем сами кнопки, чтобы после перехода с клавиатуры фокус оставался на номере.
@@ -1971,7 +1956,7 @@ function showStoryEvidence(story = currentStory()) {
     else item.removeAttribute('aria-current');
     item.textContent = '№' + (i + 1) + ' · ' + (id || 'нет в источнике');
   });
-  const origin = !story.complete ? 'Неполный исходный набор.' : story.original ? 'Пять вопросов одного исходного набора ФИПИ.' : 'В исходном тексте несколько вопросов на номер. Эти пять подобраны в Mathh.';
+  const origin = !story.complete ? 'Неполный исходный набор.' : story.original ? 'Пять вопросов одного исходного набора ФИПИ.' : 'В исходном тексте несколько вопросов на номер.';
   document.getElementById('storyDoc').textContent = origin + ' Код исходного документа ФИПИ: ' + story.document;
   for (const [delta, button] of [[-1, els.prevTaskBtn], [1, els.nextTaskBtn]]) {
     const next = storyStep(delta, story);

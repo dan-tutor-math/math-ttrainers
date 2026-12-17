@@ -197,7 +197,7 @@
     if (!markup) throw Error('Не сохранилось условие №' + n);
     const task = p.proof ? null : { kind: 'fields', fields: ttTaskFields(p.fields) };
     const criteria = p.criteria.map(([score, text]) => score + ' б. ' + plain(text)).join('\n');
-    return { source: { markup }, proto: p.id, task, fipi: p.fipi, criteria,
+    return { source: { markup, fipi:p.fipi }, proto: p.id, task, fipi: p.fipi, criteria,
       solution: p.steps.map(step => plain(step)).join('\n'), origin: p.src };
   }
 

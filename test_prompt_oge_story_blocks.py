@@ -59,7 +59,8 @@ def check_other_plots(page):
             const label = document.getElementById('storySummary').textContent;
             const reason = document.getElementById('storyReason').textContent;
             if (found[id] || curTask.fipi !== id || story.ids.join() !== currentStory().ids.join() ||
-                !label || !reason || /undefined|null/.test(label + reason) || marked.includes(i + 1)) throw Error(id);
+                !label.startsWith('Общее условие ФИПИ · ') || !reason ||
+                /undefined|null/.test(label + reason) || marked.includes(i + 1)) throw Error(id);
             found[id] = {plot, numbers:story.ids, label, reason, marked};
           });
         }
@@ -269,7 +270,8 @@ def run():
         assert page.evaluate('curTask.fipi') == PAPER[2]
         page.click('#examVariantBtn'); page.click('#vbAddAll'); page.click('#vbGo')
         page.wait_for_selector('#bdPreview .pl')
-        assert 'Листы бумаги' in page.inner_text('#bdPreview') and '5 заданий' in page.inner_text('#bdPreview')
+        preview = page.inner_text('#bdPreview')
+        assert all(text in preview for text in ('Листы бумаги', 'сюжет целиком · ФИПИ', '5 заданий')), preview
         assert page.locator('.bd-row .bd-step b').first.inner_text() == '×5'
         page.fill('#bdVars', '2'); page.click('#bdGo'); ready(page, 5)
         assert cards(page) == PAPER

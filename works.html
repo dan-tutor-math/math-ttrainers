@@ -776,7 +776,7 @@ html[data-theme="dark"] .work-board-picker{color-scheme:dark}
 <script src="lazy-libs.js" data-preload="html2canvas"></script>
 <script src="subjects-catalog.js"></script>
 <script src="task-key.js"></script>
-<script src="trainer-tasks.js"></script>
+<script src="trainer-tasks.js?v=87"></script>
 <script src="exam-spec.js"></script>
 <script src="blank-forms.js"></script>
 <script src="work-print.js"></script>
@@ -785,8 +785,8 @@ html[data-theme="dark"] .work-board-picker{color-scheme:dark}
 <script src="variant-set.js"></script>
 <script src="board-link.js"></script>
 <script src="board-work-transfer.js"></script>
-<script src="board-variant-card.js"></script>
-<script src="work-board-variant.js"></script>
+<script src="board-variant-card.js?v=87"></script>
+<script src="work-board-variant.js?v=87"></script>
 <script defer src="works-fipi-offline.js"></script>
 <script src="oge-story-blocks.js"></script>
 <script src="video-links.js"></script>
@@ -4121,10 +4121,9 @@ function planStoryRow(r, protos) {
     order = storyDraws.get(r.id).filter(story => available.has(story));
   }
   const picks = order.slice(0, count);
-  const label = picks.some(story => !story.original) ? 'Подборка Mathh по условию ФИПИ' : 'ФИПИ';
   const topics = [...new Set(picks.map(s => storyTheme(storyParts(protos, s.set))))];
   return { ok: true, got: picks.length * 5, stories: picks, skips, source: random ? 'random' : 'order',
-    text: 'ОГЭ №1–5 · ' + topics.join(', ') + ' · сюжет целиком · ' + label + ' · блоков ' + picks.length + ' из ' + choices.length + ' · ' + picks.length * 5 + ' заданий',
+    text: 'ОГЭ №1–5 · ' + topics.join(', ') + ' · сюжет целиком · ФИПИ · блоков ' + picks.length + ' из ' + choices.length + ' · ' + picks.length * 5 + ' заданий',
     warn: picks.length < count ? 'Доступно блоков: ' + picks.length + ' из ' + count : '' };
 }
 function insertStories(stories, protos, options = {}) {

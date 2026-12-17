@@ -291,7 +291,7 @@
     const [{img, css, card, task, sol, tkey, source}] = await taskPictures([block], status, [number], null, answerFor);
     if (!task) throw Error('Для этого задания нет данных для проверки ответа.');
     const gen = await recipe(block, source);
-    return {img, css, card, task, sol, tkey, gen};
+    return {img, css, card, task, sol, tkey, gen, source};
   }
 
   window.WorkBoardVariant = {connect, singleTask};

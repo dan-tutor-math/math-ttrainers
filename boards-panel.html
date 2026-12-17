@@ -80,7 +80,7 @@ body.bp-pairing .bp-list,body.bp-pairing .bp-frame-wrap{display:none!important;}
 .bp-link{border:none;background:none;color:var(--ink);font-size:13px;cursor:pointer;text-decoration:underline;align-self:flex-start;}
 .bp-list{flex:1 1 auto;min-height:0;display:flex;flex-direction:column;gap:8px;padding:10px 12px 12px;max-width:640px;width:100%;margin:0 auto;}
 body.bp-in-frame .bp-list{display:none;}
-.bp-frame-wrap{flex:1 1 auto;min-height:0;display:none;flex-direction:column;}
+.bp-frame-wrap{flex:1 1 auto;min-height:0;display:none;flex-direction:column;container:bp-bank / inline-size;}
 body.bp-in-frame .bp-frame-wrap{display:flex;}
 .bp-stage{flex:1 1 auto;min-height:0;position:relative;overflow:hidden;}
 /* узкий экран (телефон): кадр постоянной ширины (PANEL_FRAME_W, как
@@ -99,8 +99,9 @@ body.bp-desktop .bp-frame-resize{display:block;}
 .bp-actions{flex:none;display:flex;gap:8px;padding:10px 12px calc(10px + env(safe-area-inset-bottom));border-top:1px solid var(--glass-border);background:var(--card);justify-content:center;flex-wrap:wrap;}
 .bp-mem{flex:1 0 100%;text-align:center;font:600 12.5px/1.3 var(--font-ui,system-ui);color:var(--mathh-accent-text,var(--pencil));overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
 .bp-actions .bp-btn,.bp-actions .bp-btn2{flex:1 1 0;min-width:0;max-width:220px;white-space:nowrap;}
-/* три кнопки в ряд на телефоне — только с короткими подписями */
-@media (max-width:560px){ .bp-actions [data-linked-set-add]{flex:1 0 100%;max-width:100%;white-space:normal;line-height:1.25;} .bp-long{display:none;} .bp-actions{gap:6px;padding-left:8px;padding-right:8px;} .bp-actions .bp-btn,.bp-actions .bp-btn2{padding-left:8px;padding-right:8px;font-size:13.5px;} }
+.bp-actions .bp-btn[data-linked-set-add]{white-space:normal;line-height:1.25;}
+/* Боковая навигация тоже уменьшает доступную ширину ряда кнопок. */
+@container bp-bank (max-width:820px){ .bp-actions .bp-btn[data-linked-set-add]{flex:1 0 100%;max-width:100%;} .bp-long{display:none;} .bp-actions{gap:6px;padding-left:8px;padding-right:8px;} .bp-actions .bp-btn,.bp-actions .bp-btn2{padding-left:8px;padding-right:8px;font-size:13.5px;} }
 .bp-toast{position:fixed;left:50%;bottom:84px;transform:translateX(-50%);z-index:5;background:var(--ink);color:#fff;padding:8px 14px;border-radius:10px;font-size:13px;opacity:0;pointer-events:none;transition:opacity .2s;max-width:calc(100vw - 24px);text-align:center;}
 .bp-toast.show{opacity:1;}
 </style>
@@ -185,15 +186,15 @@ body.bp-desktop .bp-frame-resize{display:block;}
 <script src="lazy-libs.js" data-preload="html2canvas"></script>
 <script src="subjects-catalog.js"></script>
 <script src="task-key.js"></script>
-<script src="trainer-tasks.js"></script>
+<script src="trainer-tasks.js?v=87"></script>
 <script src="card-render.js"></script>
 <script src="generated-card.js"></script>
-<script src="board-variant-card.js"></script>
+<script src="board-variant-card.js?v=87"></script>
 <script src="oge-story-blocks.js"></script>
 <script src="board-exam-groups.js"></script>
 <script src="board-linked-generated.js"></script>
 <script src="board-linked-solutions.js"></script>
-<script src="trainer-capture.js"></script>
+<script src="trainer-capture.js?v=87"></script>
 <script src="cabinet-cloud.js"></script>
 <script src="mathh-theme-profile.js"></script>
 <script src="bg-style.js"></script>

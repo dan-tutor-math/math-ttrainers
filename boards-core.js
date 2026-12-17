@@ -5130,7 +5130,7 @@ function boardPaperJob(obj, mode, accent, painted){
 }
 function taskHasPaper(obj){
   const css = obj.css;
-  return !!((obj.task?.hot || obj.sol?.hot) && css?.bg && css.w > 0 && css.h > 0 &&
+  return !!((obj.task?.hot || obj.sol?.hot || css?.boardTemplate) && css?.bg && css.w > 0 && css.h > 0 &&
     Array.isArray(css.paperRects) && (css.paperVersion >= 2 || !css.paperRects.length) &&
     css.paperRects.every(r => Array.isArray(r) && r.length === 4 && r.every(Number.isFinite)));
 }
@@ -5155,7 +5155,7 @@ function boardPaperWarmup(){
       return Math.max(0, cam.x - p.x - o.w, p.x - x, cam.y - p.y - o.h, p.y - y);
     };
     const candidates = B.objects.filter(o => o.type === 'image' && o.src && o.points?.[0] && o.css?.colors && distance(o) <= pad &&
-        (o.css.colors.mode !== view.mode || o.css.colors.accent !== view.accent) && taskHasPaper(o));
+        (o.css.boardTemplate || o.css.colors.mode !== view.mode || o.css.colors.accent !== view.accent) && taskHasPaper(o));
     candidates.sort((a,b) => distance(a) - distance(b));
     let remaining = 8;
     for (const o of candidates){
@@ -5166,21 +5166,37 @@ function boardPaperWarmup(){
   }, 24);
 }
 
+function trainerTaskColors(){
+  const key = 'trainer-card-colors';
+  if (!taskVarCache.has(key)){
+    // В тренажёре панель и поле полупрозрачны. Сводим те же слои темы,
+    // чтобы живое поле не просвечивало поверх снимка карточки.
+    const paper = flattenColor(cssColorToRgba(taskVar('--glass')), cssColorToRgba(taskVar('--bg')));
+    const input = flattenColor(cssColorToRgba(taskVar('--card')), paper);
+    taskVarCache.set(key, {paper,input});
+  }
+  return taskVarCache.get(key);
+}
+
 // Разность с исходным цветом бумаги даёт яркость напечатанного текста.
 // Наложение на новый фон сохраняет сглаживание букв, не требует второго PNG
 // и не читает пиксели холста. Исходные иллюстрации рисуем в своих границах.
-function paintTaskPaper(c, im, css, x, y, w, h){
+function paintTaskPaper(c, im, css, x, y, w, h, surface){
   c.save();
-  c.globalCompositeOperation = 'difference';
-  c.fillStyle = css.bg;
-  c.fillRect(x, y, w, h);
   const dark = boardTaskMode() === 'dark';
-  if (!dark){
-    c.fillStyle = '#fff';
+  // Две инверсии белой бумаги взаимно уничтожаются. WebKit может
+  // применить только одну при рисовании на том же слое холста.
+  if (dark || css.bg !== 'rgb(255,255,255)'){
+    c.globalCompositeOperation = 'difference';
+    c.fillStyle = css.bg;
     c.fillRect(x, y, w, h);
+    if (!dark){
+      c.fillStyle = '#fff';
+      c.fillRect(x, y, w, h);
+    }
   }
   c.globalCompositeOperation = dark ? 'screen' : 'multiply';
-  c.fillStyle = taskVar('--bg');
+  c.fillStyle = surface;
   c.fillRect(x, y, w, h);
   if (css.paperRects.length){
     c.globalCompositeOperation = 'source-over';
@@ -5212,7 +5228,9 @@ function renderImageObject(c, obj, camv){
     const isTaskCard = obj.task?.hot || obj.sol?.hot;
     const frameColor = isTaskCard && (taskVar('--mathh-accent-grid') || taskVar('--bg'));
     const css = obj.css;
-    const hasPaper = isTaskCard && taskHasPaper(obj);
+    const hasPaper = (isTaskCard || css?.boardTemplate) && taskHasPaper(obj);
+    const trainerFace = css?.boardTemplate || obj.task?.hot?.style?.trainerFace;
+    const paperSurface = hasPaper && (trainerFace ? trainerTaskColors().paper : taskVar('--bg'));
     let native = null;
     if (hasPaper && typeof BoardTaskPaper !== 'undefined'){
       const mode = boardTaskMode(), accent = window.MathhAccent?.taskAccent()?.color || '';
@@ -5224,7 +5242,11 @@ function renderImageObject(c, obj, camv){
       if (obj.variantBlock?.startsWith?.('mc-') && window.MAI?.board?.paint?.(c, obj, x, y, w, h)) return;
       if (native && native !== im) BoardTaskPaper.draw(c, im, native, obj, x, y, w, h);
       else c.drawImage(im, x, y, w, h);
-      if (hasPaper && !native) paintTaskPaper(c, im, css, x, y, w, h);
+      // Пока точная палитра готовится, оставляем цвет нативного снимка
+      // той же темы. Белая основа шаблона окрашивается сразу.
+      if (hasPaper && !native && !(css.boardTemplate && css.bg !== 'rgb(255,255,255)' && css.colors?.mode === boardTaskMode())){
+        paintTaskPaper(c, im, css, x, y, w, h, paperSurface);
+      }
     }
     c.imageSmoothingEnabled = true;
     c.imageSmoothingQuality = 'high';
@@ -5236,7 +5258,7 @@ function renderImageObject(c, obj, camv){
       const R = (obj.card ? obj.card.r * w : 0);
       c.save();
       roundRectPath(c, px, py, pw, ph, R);
-      c.fillStyle = (hasPaper && taskVar('--bg')) || css?.bg || '#fff'; c.fill();
+      c.fillStyle = (hasPaper && paperSurface) || css?.bg || '#fff'; c.fill();
       c.clip();
       drawPicture(px, py);
       if (isTaskCard) drawTaskFace(c, obj, px, py, w, h);
@@ -5268,6 +5290,12 @@ function renderImageObject(c, obj, camv){
         c.clip();
       }
       drawPicture(p0.x, p0.y);
+      if (trainerFace && obj.card?.r > 0){
+        c.strokeStyle = taskVar('--glass-border');
+        c.lineWidth = 2 * w / css.w;
+        roundRectPath(c, p0.x, p0.y, w, h, obj.card.r * w);
+        c.stroke();
+      }
     }
   } else {
     c.fillStyle = themeVar('--glass-strong') || '#eee';
@@ -9342,6 +9370,7 @@ async function receiveWorkTasks(){
           return { ...findFreeSpotInView(css.w * scale, css.h * scale), id, fromWork: true };
         });
         if (!card) return false;
+        if (it.source) card.variantSource = it.source;
         saveDB();
         scheduleRedraw();
       }
@@ -9802,7 +9831,7 @@ async function placeTaskManually(it, who){
   setPlaceGhostLimits(g);
   // ширину можно менять, только если есть вёрстка задания (gen.html) —
   // как у вставленного (taskCanReflow); у теории её нет
-  const canReflow = !!(css && css.w && it.gen && it.gen.html != null);
+  const canReflow = !!(css?.w && (it.gen?.html != null || window.BoardVariantCard?.isOgeStory?.(it.source)));
   const el = document.createElement('div');
   el.className = 'bd-ghost';
   el.innerHTML = `<div class="bd-ghost-clip"><img alt="" draggable="false"></div>
@@ -9963,7 +9992,9 @@ async function reflowPlaceGhost(g, side){
   const s = g.w / css.w;
   const cw = taskCwFor(css, s, worldW);
   g.el.classList.add('busy');
-  const job = genChain.then(() => shotTaskAtWidth(it.gen, it.task, !!(it.shot && it.shot.sol), cw));
+  const job = genChain.then(() => it.shot.css.boardTemplate && /^fipi:/.test(it.source?.id || '')
+    ? reflowBankTask(it.source, it.task, cw, !!it.shot.sol)
+    : shotTaskAtWidth(it.gen, it.task, !!it.shot.sol, cw, it.shot.css.boardTemplate));
   genChain = job.catch(() => {});
   g.reflowing = job;
   try {
@@ -10144,23 +10175,14 @@ function makeSimilarTask(srcId, dir){
       const root=src.alternativeRoot || src.id;
       const used=new Set(target.objects.filter(o=>o.id===root || o.alternativeRoot===root).map(o=>o.variantSource?.id));
       const from=window.OgeStories.forTask(id);
-      const related=original?.kind && records.filter(r=>r.plot===original.plot && r.n===original.n && r.kind===original.kind && r.fipi!==id && !used.has('fipi:'+r.fipi) && window.OgeStories.forTask(r.fipi)?.document !== from?.document && window.OgeStories.forTask(r.fipi));
+      const related=original?.kind && records.filter(r=>r.plot===original.plot && r.n===original.n && r.kind===original.kind && r.fipi!==id && !used.has('fipi:'+r.fipi) && window.OgeStories.forTask(r.fipi)?.document !== from?.document && window.OgeStories.forTask(r.fipi)?.complete);
       const next=related && priority.linked(related, r=>TaskKey.fromTask('oge1_5', r))[0];
       if (!next) throw Error('Других заданий этого типа нет');
       const nextSource={slug:'oge1_5',id:'fipi:'+next.fipi,story:{slug:'oge1_5',id:'fipi:'+next.fipi}};
-      const card=await BoardVariantCard.bankCard(nextSource);
-      if (!card?.answer) throw Error('Не удалось найти ответ задания');
-      let shot,task,gen=null;
-      if (src.sol && window.BoardLinkedSolutions){
-        const item=await BoardLinkedSolutions.item(window,'oge1_5','oge1_5.html',next.fipi,card.n,nextSource);
-        shot={dataUrl:item.img,css:item.css,card:item.card,sol:item.sol}; task=item.task; gen=item.gen;
-      } else {
-        shot=await BoardVariantCard.shot(nextSource,card.answer,card.n,src.css?.w || 440,0,card);
-        task={...card.answer,hot:shot.hot};
-      }
+      const shot=await BoardVariantCard.ogeStoryShot(nextSource,src.css?.w,!!src.sol);
       if (B!==target || !taskObjById(srcId)) throw Error('Доска сменилась');
       shot.tkey=TaskKey.fromTask('oge1_5',{fipi:next.fipi});
-      const obj=await insertTaskImage(shot.dataUrl,task,gen,{src,dir},shot,null);
+      const obj=await insertTaskImage(shot.dataUrl,shot.task,null,{src,dir},shot,null);
       obj.variantSource=nextSource; obj.alternativeRoot=root;
       saveDB(); scheduleRedraw(); return obj;
     }
@@ -10219,8 +10241,12 @@ function makeSimilarTask(srcId, dir){
       // у исходного был разбор — будет и у нового (режим в невидимом кадре
       // может быть любым, поэтому force)
       const sol = src.sol ? trainerSolutionHTML(win, g.tid, el, true) : null;
-      const shot = await captureTaskWithSolution(el, info, cw, sol);
-      shot.tkey = trainerTaskKey(win, g.tid, gen);
+      const tkey = trainerTaskKey(win, g.tid, gen);
+      const fipi = /^fipi:[a-z]+:([a-z0-9]+)$/i.exec(tkey || '');
+      const shot = await captureTaskWithSolution(el, info, cw, sol, undefined,
+        fipi ? 'Источник: открытый банк заданий ФИПИ, задание ' + fipi[1] :
+          src.css?.boardTemplate ? 'Источник: генератор Mathh' : undefined);
+      shot.tkey = tkey;
       // пока снимали, могли уйти с доски или удалить исходное задание
       const srcNow = taskObjById(srcId);
       if (B !== boardAtStart || !srcNow) throw new Error('доска сменилась');
@@ -10263,7 +10289,8 @@ function variantCanReflow(o){
   return !!(o?.css && variantGroup(o) && (o.variantSource?.slug || o.variantSource?.curTask || o.variantSource?.markup || /^fipi:/.test(o.tkey || '')));
 }
 function taskCanReflow(o){ return !!(o?.type === 'image' && o.css?.w &&
-  (o.gen?.html != null || variantCanReflow(o) || isAstraProduct(o) || window.MAI?.board?.canReflow?.(o))); }
+  (o.gen?.html != null || variantCanReflow(o) || window.BoardVariantCard?.isOgeStory?.(o.variantSource) ||
+    isAstraProduct(o) || window.MAI?.board?.canReflow?.(o))); }
 function variantResizeRole(role){ return ['in','is','iw','ie','nw','ne','sw','se'].includes(role); }
 function leftResize(role){ return role==='iw' || role==='nw' || role==='sw'; }
 function topResize(role){ return role==='in' || role==='nw' || role==='ne'; }
@@ -10275,7 +10302,7 @@ function taskCwFor(css, s, worldW){
 // снять то же задание (gen) заново с шириной узла cw — в невидимом кадре
 // тренажёра. Общий шаг у ширины вставленного задания и у ширины призрака
 // ручного размещения. Зовётся внутри genChain (кадр у тренажёра один)
-async function shotTaskAtWidth(g, task, withSol, cw){
+async function shotTaskAtWidth(g, task, withSol, cw, boardTemplate){
   const frame = await genFrameFor(g.href, g.vw);
   const win = frame.contentWindow;
   applyTrainerTaskTheme(win.document);
@@ -10287,10 +10314,19 @@ async function shotTaskAtWidth(g, task, withSol, cw){
   const { el, restore } = main[0];
   try {
     // ряд с кнопкой разбора — заново, под новую ширину; сам разбор прежний
-    return await captureTrainerNode(el, task ? plainCopy(task) : null, { html: g.html, width: cw, solRow: !!withSol });
+    const fipi = /^fipi:[a-z]+:([a-z0-9]+)$/i.exec(trainerTaskKey(win, g.tid, g) || '');
+    const boardSource = boardTemplate ? fipi ? 'Источник: открытый банк заданий ФИПИ, задание ' + fipi[1]
+      : 'Источник: генератор Mathh' : undefined;
+    return await captureTrainerNode(el, task ? plainCopy(task) : null, { html: g.html, width: cw, solRow: !!withSol, boardTemplate, boardSource });
   } finally {
     if (restore) restore();
   }
+}
+async function reflowBankTask(source, task, width, withSol, minH = 0, number){
+  const card = await BoardVariantCard.bankCard(source);
+  if (!card) throw Error('Исходное условие не найдено в банке');
+  return BoardVariantCard.shot(source, task, number ?? card.n, width, minH, card,
+    withSol ? card.answer?.value ?? task?.fields?.map(field => field.value).join(', ') ?? '' : undefined);
 }
 function reflowTaskWidth(id, worldW, side, requestedH){
   const run = async () => {
@@ -10301,7 +10337,10 @@ function reflowTaskWidth(id, worldW, side, requestedH){
     const cw = taskCwFor(obj.css, s, worldW);
     const beforeSrc=obj.src, beforeW=obj.w, beforeH=obj.h;
     let source=obj.variantSource, minH=obj.variantMinH || 0, shot;
-    if (variantCanReflow(obj)){
+    if ((obj.css.boardTemplate || window.BoardVariantCard?.isOgeStory?.(source)) && /^fipi:/.test(source?.id || '')){
+      if (requestedH!=null) minH=Math.round(requestedH/s);
+      shot=await reflowBankTask(source,obj.task,cw,!!obj.sol,minH,obj.variantNumber);
+    } else if (variantCanReflow(obj)){
       if (!source) source=await BoardVariantCard.findOld(obj.tkey);
       if (!source) throw Error('Исходное условие не найдено в банке');
       const group=B.objects.filter(o=>variantGroup(o)===variantGroup(obj));
@@ -10313,7 +10352,7 @@ function reflowTaskWidth(id, worldW, side, requestedH){
       shot=await AstraMonomials.reflow(obj,cw);
     } else if (window.MAI?.board?.canReflow?.(obj)) {
       shot=await window.MAI.board.reflow(obj,cw);
-    } else shot=await shotTaskAtWidth(g,obj.task,!!obj.sol,cw);
+    } else shot=await shotTaskAtWidth(g,obj.task,!!obj.sol,cw,obj.css.boardTemplate);
     // живые поля обязаны найтись и на перестроенном — иначе лучше оставить как было
     if (obj.task && !shot.hot) throw new Error('на перестроенном задании не нашлось поле ответа');
     // картинку грузим в кэш доски заранее: иначе на кадр-другой вместо
@@ -10389,7 +10428,7 @@ function taskLayer(){
     .bd-task{position:absolute;pointer-events:none;}
     .bd-story-toggle,.bd-story-close{pointer-events:auto;font:600 14px/1.2 system-ui,sans-serif;color:#26476d;background:#edf4fd;border:1px solid #c9daee;border-radius:8px;padding:5px 10px;cursor:pointer;}
     .bd-story-toggle{position:absolute;top:10px;left:15px;transform-origin:top left;}
-    .bd-story-panel{position:absolute;box-sizing:border-box;overflow:auto;overscroll-behavior:contain;pointer-events:auto;transform-origin:top left;color:#17253a;background:#fff;border:1px solid #c9daee;border-radius:12px;padding:15px 18px;font:17px/1.45 Onest,system-ui,sans-serif;--card-ink:#17253a;--card-size:17px;}
+    .bd-story-panel{position:absolute;left:0;box-sizing:border-box;overflow:auto;overscroll-behavior:contain;pointer-events:auto;transform-origin:top left;color:#17253a;background:#fff;border:1px solid #c9daee;border-radius:12px;padding:15px 18px;font:17px/1.45 Onest,system-ui,sans-serif;--card-ink:#17253a;--card-size:17px;}
     .bd-story-panel[hidden]{display:none;}
     .bd-story-panel table{display:block;max-width:100%;overflow-x:auto;}
     .bd-story-panel img{max-width:100%;height:auto;}
@@ -10403,6 +10442,8 @@ function taskLayer(){
       border-color:var(--task-input-border,var(--muted-2));}
     .bd-task[data-source-colors] .bd-task-btn{
       background:var(--task-check-bg,var(--ink));color:var(--task-check-fg,#fff);}
+    .bd-task-in[data-trainer-input]:not(.good):not(.bad):not(:focus){
+      background:var(--trainer-task-input);border-color:var(--glass-border);}
     .bd-task-in:focus{border-color:var(--ink);}
     .bd-task-in.good{border-color:var(--ok);background:color-mix(in srgb,var(--ok) 12%,var(--bg));color:var(--ok);}
     .bd-task-in.bad{border-color:var(--teacher);background:color-mix(in srgb,var(--teacher) 10%,var(--bg));color:var(--teacher);}
@@ -10412,7 +10453,7 @@ function taskLayer(){
     .bd-task .mc-split {position:absolute;display:flex;overflow:hidden}
     .bd-task .mc-split .bd-task-btn {position:static;flex:1;min-width:0;height:100%;border-radius:0!important}
     .bd-task .mc-confirm {box-sizing:border-box;pointer-events:auto;display:grid;place-items:center;
-      padding:0;margin:0;height:100%;aspect-ratio:1;flex:none;cursor:pointer;background:var(--ink);color:#fff;
+      padding:0;margin:0;height:100%;flex:none;cursor:pointer;background:var(--ink);color:#fff;
       border:none;border-left:1px solid rgba(255,255,255,.48);border-radius:0}
     .bd-task .mc-confirm svg {width:49%;height:49%}
     .bd-task .mc-confirm:enabled:hover,.bd-task .mc-split .bd-task-btn:enabled:hover {filter:brightness(1.13)}
@@ -10541,7 +10582,7 @@ function buildVariantStoryToggle(rec, obj){
   close.textContent = storyHideText;
   panel.append(close);
   rec.root.append(button,panel);
-  rec.story = {button,panel,close,body:null};
+  rec.story = {button,panel,close};
   async function setOpen(want, local){
     const current = taskObjById(obj.id);
     if (!current || (local && !taskMayAnswer())) return;
@@ -10563,12 +10604,10 @@ function buildVariantStoryToggle(rec, obj){
     openedVariantStory = opening;
     button.disabled = true;
     try {
-      opening.body = await BoardVariantCard.story(current.variantSource.story);
-      await Promise.all([...opening.body.querySelectorAll('img')].map(img => img.decode()));
+      const body = await BoardVariantCard.story(current.variantSource.story);
+      await Promise.all([...body.querySelectorAll('img')].map(img => img.decode()));
       if (openedVariantStory !== opening || opening.board !== B || taskObjById(current.id) !== current) return;
-      panel.replaceChildren(close,opening.body);
-      panel.hidden = false;
-      // Слой читается в экранных пикселях при любом масштабе доски.
+      opening.body = body;
       if (local){ current.theoryOpen=true; saveDB(); taskLiveOut(current.id,true); }
     } catch (e) {
       if (openedVariantStory === opening){
@@ -10582,44 +10621,71 @@ function buildVariantStoryToggle(rec, obj){
   }
   rec.story.setOpen=setOpen;
   button.addEventListener('click',()=>setOpen(openedVariantStory?.obj !== obj,true));
-  close.addEventListener('click',()=>{ setOpen(false,true); button.focus(); });
+  close.addEventListener('click',()=>setOpen(false,true));
   panel.addEventListener('wheel',e => e.stopPropagation(), {passive:true});
 }
-function syncVariantStory(rec, obj, p0){
-  if (!rec.story) return 0;
+function syncVariantStory(rec, obj, sw, sh, contentBottom){
+  if (!rec.story) return;
   const {button,panel,close} = rec.story;
   const opened = openedVariantStory;
   const open = opened?.board === B && opened.obj === obj && !!opened.body;
+  const width = obj.css?.w || obj.w;
+  const scale = sw / width;
   button.setAttribute('aria-expanded',String(open));
   button.textContent = open ? storyHideText : storyShowText;
-  button.style.transform = 'scale(' + Math.max(.45, obj.w / obj.css.w * cam.zoom) + ')';
+  if (obj.task?.hot?.style?.trainerFace){
+    button.style.left = '50%';
+    button.style.top = (10 * scale) + 'px';
+    button.style.transformOrigin = 'top center';
+    button.style.transform = 'translateX(-50%) scale(' + scale + ')';
+  } else {
+    button.style.transform = 'scale(' + Math.max(.45, scale) + ')';
+  }
   panel.hidden = !open;
-  if (!open) return 0;
+  if (!open) return;
   if (panel.lastChild !== opened.body) panel.replaceChildren(close,opened.body);
-  const view=visibleBoardRect(), p=worldToScreen(view);
-  const width=Math.min(640,view.w*cam.zoom), height=view.h*cam.zoom;
-  panel.style.left = (p.x-p0.x) + 'px';
-  panel.style.top = (p.y-p0.y) + 'px';
   panel.style.width = width + 'px';
-  panel.style.maxHeight = height + 'px';
-  panel.style.transform = 'none';
-  return p.y-p0.y+Math.min(panel.offsetHeight,height);
+  const gap = Math.max(4, 10 * scale);
+  if (!opened.layout){
+    // У нижнего края раскрываем вверх. Выбираем сторону один раз, чтобы
+    // при движении камеры панель ехала вместе с заданием и не перескакивала.
+    const view = visibleBoardRect(), y = obj.points[0].y;
+    const above = (y - view.y) * cam.zoom;
+    const below = (view.y + view.h - y) * cam.zoom - contentBottom;
+    const height = Math.min(560, panel.scrollHeight);
+    const opensAbove = below < height * scale + gap && above > below;
+    const maxHeight = clamp(((opensAbove ? above : below) - gap) / scale, 140, 560);
+    opened.layout = {above:opensAbove, maxHeight};
+  }
+  panel.style.maxHeight = opened.layout.maxHeight + 'px';
+  panel.style.top = opened.layout.above ? 'auto' : (contentBottom + gap) + 'px';
+  panel.style.bottom = opened.layout.above ? (sh + gap) + 'px' : 'auto';
+  panel.style.transformOrigin = opened.layout.above ? 'bottom left' : 'top left';
+  panel.style.transform = 'scale(' + scale + ')';
 }
 
 function mountAuthorCheck(rec,obj,canConfirm,access,answers){
   if(!rec.check || !canConfirm(obj))return;
   const {hot}=obj.task, box=hot.check, wrap=document.createElement('div');
   wrap.className='mc-split';
-  taskPlace(wrap,box);
+  // Галочка занимает свободное место справа. На узком старом снимке
+  // её сектор уменьшается, чтобы оставить надписи как можно больше места.
+  const square=box.h*hot.h/hot.w;
+  const room=Math.max(0,1-box.x-box.w-10/hot.w);
+  const confirmWidth=Math.min(square,Math.max(room,28/hot.w));
+  const width=box.w+Math.min(room,confirmWidth);
+  taskPlace(wrap,{...box,w:width});
   const r=hot.style?.btnRadius??10;
-  wrap.style.borderRadius=(100*r/(hot.w*box.w))+'% / '+(100*r/(hot.h*box.h))+'%';
+  wrap.style.borderRadius=(100*r/(hot.w*width))+'% / '+(100*r/(hot.h*box.h))+'%';
   const button=document.createElement('button');
   button.className='mc-confirm';button.type='button';
+  button.style.width=(100*confirmWidth/width)+'%';
   button.title='Подставить верный ответ и зачесть';
   button.setAttribute('aria-label',button.title);
   button.setAttribute('data-ts-nomirror','');
   button.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12.5 9.5 18 20 6" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/></svg>';
-  rec.check.replaceWith(wrap);rec.check.removeAttribute('style');
+  rec.check.replaceWith(wrap);
+  for(const name of ['left','top','width','height'])rec.check.style.removeProperty(name);
   wrap.append(rec.check,button);rec.confirm=button;
   button.onclick=e=>{
     if(!e.isTrusted)return;
@@ -10694,6 +10760,12 @@ function buildTaskOverlay(obj){
       const r = hot.fields[i]; if (!r) return;
       const inp = document.createElement('input');
       inp.type = 'text'; inp.className = 'bd-task-in'; inp.autocomplete = 'off'; inp.spellcheck = false;
+      if (sty.trainerFace){
+        inp.setAttribute('data-trainer-input','');
+        inp.style.fontFamily = sty.trainerFace.inFont;
+        inp.style.fontWeight = sty.trainerFace.inWeight;
+        inp.style.textAlign = 'start';
+      }
       // слово, словосочетание, «да/нет» набирают буквами — обычная клавиатура
       // устройства; числа и номера вариантов — цифровая (taFieldIsText)
       const isText = typeof taFieldIsText === 'function' ? taFieldIsText(f) : f.type === 'yesno';
@@ -10745,6 +10817,7 @@ function buildTaskOverlay(obj){
   if (hot.check && t.kind !== 'choice'){
     const b = document.createElement('button');
     b.type = 'button'; b.className = 'bd-task-btn'; b.textContent = hot.checkText || 'Проверить';
+    if (sty.trainerFace) b.style.fontWeight = sty.trainerFace.btnWeight;
     taskPlace(b, hot.check);
     b.addEventListener('click', () => taskCheck(id));
     face.appendChild(b);
@@ -10801,7 +10874,7 @@ function buildSolutionToggle(rec, obj){
   rec.solBtn = btn; rec.solPanel = panel; rec.solOpen = null;
 }
 function syncSolutionToggle(rec, o, sw, sh, cardHeight){
-  if (!rec.solBtn) return;
+  if (!rec.solBtn) return cardHeight;
   const open = !!o.sol.open;
   if (rec.solOpen !== open){
     rec.solOpen = open;
@@ -10818,8 +10891,11 @@ function syncSolutionToggle(rec, o, sw, sh, cardHeight){
     const pw = o.sol.css.w * k;
     rec.solPanel.style.width = pw + 'px';
     rec.solPanel.style.borderRadius = ((o.sol.card && o.sol.card.r ? o.sol.card.r : 0.02) * pw) + 'px';
-    rec.solPanel.style.top = (cardHeight + Math.max(4, 10 * k)) + 'px';
+    const top = cardHeight + Math.max(4, 10 * k);
+    rec.solPanel.style.top = top + 'px';
+    return top + (o.sol.css.h || 0) * k;
   }
+  return cardHeight;
 }
 function taskToggleSolution(id){
   const obj = taskObjById(id);
@@ -11496,12 +11572,8 @@ function syncTaskOverlays(){
       const fw = turns % 2 ? sh : sw, fh = turns % 2 ? sw : sh;
       rec.face.style.width = fw + 'px'; rec.face.style.height = fh + 'px';
       rec.face.style.transform = turns ? 'translate(-50%,-50%) rotate(' + (turns * 90) + 'deg)' : '';
-      if (hasSol) syncSolutionToggle(rec, o, fw, fh, sh);
-      if (story){
-        const expandedHeight = syncVariantStory(rec,o,p0);
-        root.style.height = Math.max(sh,expandedHeight) + 'px';
-        rec.face.style.top = sh/2 + 'px';
-      }
+      const contentBottom = hasSol ? syncSolutionToggle(rec, o, fw, fh, sh) : sh;
+      if (story) syncVariantStory(rec, o, sw, sh, contentBottom);
 
       if (window.BoardMemory) window.BoardMemory.markTask(rec.root, o);
       if (picking) window.BoardMemory.markRecoveryPick(root, o, sh);
@@ -11512,8 +11584,20 @@ function syncTaskOverlays(){
       const sty = o.task.hot.style || {};
       const inputH = (rec.inputs[0] && o.task.hot.fields[0]) ? o.task.hot.fields[0].h * fh : 0;
       root.style.fontSize = Math.max(6, inputH ? inputH * 0.46 : 16 * k) + 'px';
-      rec.inputs.forEach(inp => { inp.style.borderRadius = ((sty.inRadius != null ? sty.inRadius : 10) * k) + 'px'; inp.style.borderWidth = Math.max(1, 2 * k) + 'px'; });
-      if (rec.check){ rec.check.style.borderRadius = ((sty.btnRadius != null ? sty.btnRadius : 10) * k) + 'px'; rec.check.style.fontSize = Math.max(6, (o.task.hot.check.h * fh) * 0.4) + 'px'; }
+      const trainerFace = sty.trainerFace;
+      if (trainerFace) root.style.setProperty('--trainer-task-input',trainerTaskColors().input);
+      rec.inputs.forEach(inp => {
+        inp.style.borderRadius = ((sty.inRadius != null ? sty.inRadius : 10) * k) + 'px';
+        inp.style.borderWidth = Math.max(1, (trainerFace?.inBorder || 2) * k) + 'px';
+        if (trainerFace){
+          inp.style.fontSize = Math.max(6, trainerFace.inSize * k) + 'px';
+          inp.style.paddingInline = trainerFace.inPadding * k + 'px';
+        }
+      });
+      if (rec.check){
+        rec.check.style.borderRadius = ((sty.btnRadius != null ? sty.btnRadius : 10) * k) + 'px';
+        rec.check.style.fontSize = Math.max(6, trainerFace ? trainerFace.btnSize * k : o.task.hot.check.h * fh * 0.4) + 'px';
+      }
       rec.opts.forEach(b => { b.style.borderRadius = (12 * k) + 'px'; b.style.borderWidth = Math.max(1.5, 2.5 * k) + 'px'; });
     }
   }

@@ -85,7 +85,8 @@
   function recipe(b){
     if (b.card && b.slug) {
       const source={slug:b.slug,id:b.card};
-      if (/^rus_(oge13|ege27)$/.test(b.slug)) source.story={...source};
+      if (/^rus_(oge13|ege27)$/.test(b.slug) ||
+          (b.slug === 'oge1_5' && window.OgeStories?.forTask(b.card.replace(/^fipi:/,'')))) source.story={...source};
       return source;
     }
     if (b.exact?.curTask && GeneratedCard.fromBlock(b)) return {tid:b.tid,curTask:b.exact.curTask};
@@ -128,31 +129,20 @@
     if (parts.language){ parts.common.remove(); if (parts.heading) parts.heading.remove(); return; }
     const {common, question} = parts;
     const num = common.querySelector('.cr-num');
-    const assets = [...common.querySelectorAll('img, table')];
-    const family = card.proto.split('fipi_')[0];
-    const needed = assets.filter(asset => {
-      // Эти задачи используют собственную таблицу или схему из вопроса.
-      if ((family === 'flat' || family.startsWith('plot_')) && card.n === 5) return false;
-      if (family === 'bath') return [1,3,4].includes(card.n) && asset.matches('table');
-      if (family === 'tariff') return asset.matches('img') || [2,3,5].includes(card.n);
-      return true;
-    });
-    const data = document.createElement('div');
-    // У графика две шкалы. В компактном виде сохраняем, какая линия
-    // относится к каждой шкале, а в вопросе про лимит — значение пакета.
-    if (family === 'tariff'){
-      const paragraphs = [...common.querySelectorAll('p')];
-      const legend = paragraphs[0];
-      if (legend && !legend.querySelector('img')) data.append(legend);
-      if (card.n === 3){
-        const limit = paragraphs.find(p=>/пакет интернета/i.test(p.textContent));
-        if (limit) data.append(limit);
-      }
-    }
-    // Если таблица содержит рисунок, сохраняем его вместе с таблицей.
-    needed.filter(el => !el.matches('table img')).forEach(el => data.append(el));
     if (num) question.prepend(num);
-    if (data.childNodes.length) question.append(data);
+    // Общий план и вводный текст доступны через «Показать теорию».
+    // Таблицы самого вопроса целиком должны попасть в снимок карточки.
+    question.querySelectorAll('table').forEach(table => {
+      const wide = table.rows[0]?.cells.length > 4;
+      table.style.width = '100%';
+      table.style.fontSize = wide ? '12px' : '14px';
+      table.style.lineHeight = '1.3';
+      if (wide) table.querySelectorAll('th,td').forEach(cell => {
+        cell.style.padding = '4px 3px';
+        // Одна цена или сокращение должны читаться целиком даже при переносе заголовков.
+        if (/^(?:\d{1,3}( \d{3})+|[а-яё]{2,6}\.)$/i.test(cell.textContent.trim())) cell.style.whiteSpace = 'nowrap';
+      });
+    });
     common.remove();
   }
   async function story(source){
@@ -197,15 +187,100 @@
     return captureSolutionImage(el,{cls:'cr',html:answer},width,2);
   }
 
+  let ogeCardStyle;
+  function loadBoardCardStyle(){
+    if (!ogeCardStyle) ogeCardStyle = new Promise((resolve, reject) => {
+      const link = document.createElement('link');
+      link.rel = 'stylesheet';
+      link.href = 'oge1_5-card.css';
+      link.onload = () => resolve(link.sheet);
+      link.onerror = () => {
+        link.remove();
+        ogeCardStyle = null;
+        reject(Error('Не удалось загрузить оформление задания ОГЭ № 1–5'));
+      };
+      document.head.append(link);
+    });
+    return ogeCardStyle;
+  }
+  function bankLayout(stage, el, body, width, task, source, fipi){
+    stage.className = 'oge-card-layout oge-card-capture';
+    stage.style.setProperty('--oge-card-relative-font', width * 0.03 + 'px');
+    el.className = source?.story ? 'panel has-story' : 'panel';
+    body.classList.remove('cr-print');
+    body.classList.add('prompt');
+    body.querySelectorAll('table').forEach(table => table.classList.add('data-table'));
+    const number = body.querySelector('.cr-num');
+    if (number){
+      let start = number.parentElement;
+      let first;
+      while (true){
+        first = [...start.childNodes].find(node => node !== number && node.textContent.trim());
+        if (!first?.matches?.('div,p')) break;
+        start = first;
+      }
+      start.insertBefore(number, first || null);
+      number.after('\u00a0');
+    }
+    const note = body.querySelector('.cr-src');
+    if (task?.kind === 'fields'){
+      task.fields.forEach((field, index) => {
+        const row = document.createElement('div');
+        row.className = 'input-answer-row';
+        const input = document.createElement('input');
+        input.className = 'answer-input';
+        input.setAttribute('data-board-answer','');
+        input.placeholder = '?';
+        if (task.fields.length > 1){
+          const label = document.createElement('span');
+          label.className = 'answer-unit';
+          label.textContent = taPlainLabel(field.label) || 'Ответ ' + (index + 1);
+          row.append(label);
+        }
+        row.append(input);
+        const unit = document.createElement('span');
+        unit.className = 'answer-unit';
+        unit.textContent = field.unit || '';
+        row.append(unit);
+        if (index === task.fields.length-1) row.append(bankCheckButton());
+        el.append(row);
+      });
+    } else if (task?.kind === 'choice' || task?.kind === 'multi'){
+      const opts = body.querySelectorAll('.cr-opt');
+      if (opts.length === task.n) opts.forEach(option => option.setAttribute('data-bd-opt',''));
+      if (task.kind === 'multi') el.append(bankCheckButton());
+    }
+    if (note){
+      note.className = 'source-note';
+      note.textContent = note.textContent.replace('Источник: Открытый', 'Источник: открытый');
+      el.append(note);
+    } else if (fipi || source?.curTask || /^gen:/.test(body.dataset.card || '')){
+      const caption = document.createElement('div');
+      caption.className = 'source-note';
+      caption.textContent = fipi ? 'Источник: открытый банк заданий ФИПИ, задание ' + fipi : 'Источник: генератор Mathh';
+      el.append(caption);
+    }
+  }
+  function bankCheckButton(){
+    const button = document.createElement('button');
+    button.className = 'check-btn';
+    button.type = 'button';
+    button.textContent = 'Проверить';
+    button.setAttribute('data-bd-check','');
+    return button;
+  }
+
   async function shot(source, task, num, width, minHeight, readyCard, answerText){
     let card = readyCard;
     if (!card && source?.slug) card = await bankCard(source);
     if (!card && source?.curTask) card = GeneratedCard.fromBlock({tid:source.tid,exact:{curTask:source.curTask},task});
     if (!card && !source?.markup) throw Error('Не удалось найти исходное условие задания');
+    const fipi = card?.id?.startsWith('fipi:') ? card.id.slice(5) : source?.fipi || source?.curTask?.fipi;
+    const useTrainerLayout = !!task || !!fipi;
     let body;
     if (card){
       await CardRender.ready([card],{root:''});
-      body = CardRender.render(card,{base:'cards/',print:true,num});
+      body = CardRender.render(card,{base:'cards/',print:true,num,source:useTrainerLayout});
       if (source?.story) compactStory(body, card);
     } else {
       const template=document.createElement('template');
@@ -218,15 +293,30 @@
     }
     const stage=document.createElement('div'),el=document.createElement('div');
     stage.style.cssText='position:absolute;left:-10000px;top:0;pointer-events:none';
-    el.style.cssText='box-sizing:border-box;padding:16px 18px;background:#fff;color:#17253a;border:1px solid #d3dceb;border-radius:12px;font:17px/1.4 Onest,system-ui;--card-ink:#17253a;--card-size:17px;';
-    if (source?.story) el.style.paddingTop = '47px';
-    el.style.width=width+'px'; el.append(body); stage.append(el); document.body.append(stage);
+    el.style.boxSizing = 'border-box';
+    el.style.width = width + 'px';
+    el.append(body);
+    if (useTrainerLayout){
+      await loadBoardCardStyle();
+      bankLayout(stage, el, body, width, task, source, fipi);
+    } else {
+      el.style.cssText+=';padding:16px 18px;background:#fff;color:#17253a;border:1px solid #d3dceb;border-radius:12px;font:17px/1.4 Onest,system-ui;--card-ink:#17253a;--card-size:17px;';
+      if (source?.story) el.style.paddingTop = '47px';
+    }
+    stage.append(el); document.body.append(stage);
     try {
       await Promise.all(Array.from(body.querySelectorAll('img'),im=>im.decode()));
       if (document.fonts) await document.fonts.ready;
+      if (source?.story && card.slug === 'oge1_5'){
+        // В обычной ширине сохраняем слова и числа целиком. В узком снимке
+        // разрешаем переносы внутри ячейки, чтобы не обрезать крайние данные.
+        body.querySelectorAll('table').forEach(table => {
+          if (table.offsetWidth > body.clientWidth) table.style.overflowWrap = 'anywhere';
+        });
+      }
       const solution = answerText != null && card.solution
         ? CardRender.render(card,{base:'cards/',solution:true,print:true}).querySelector('.cr-sol') : null;
-      const render=()=>captureTrainerNode(el,task,{width,scale:2,printPaper:true,solRow:answerText != null});
+      const render=()=>captureTrainerNode(el,task,{width,scale:2,printPaper:true,boardTemplate:useTrainerLayout,solRow:answerText != null});
       let result=await render();
       // При увеличении высоты оставляем место под решение. Размер букв
       // остаётся прежним, а кнопка проверки переезжает вместе с полем.
@@ -235,6 +325,9 @@
         result=await render();
       }
       if (task && !result.hot) throw Error('Не удалось разместить поля ответа');
+      if (useTrainerLayout && result.hot){
+        result.hot.style.trainerFace = boardTemplateFace(el.querySelector('.answer-input'),el.querySelector('.check-btn'));
+      }
       if (result.solHot){
         const html = solution ? solution.innerHTML + (/ответ\s*:/i.test(solution.textContent) ? '' : answerMarkup(answerText)) : '';
         const image = await solutionImage(el,result.css.w,answerText,html);
@@ -243,5 +336,19 @@
       return result;
     } finally { stage.remove(); }
   }
-  window.BoardVariantCard={findOld,bankCard,recipe,shot,snapshot,story,answerMarkup,solutionImage};
+  function isOgeStory(source){
+    return source?.slug === 'oge1_5' && !!source.story &&
+      !!window.OgeStories?.forTask(source.id?.replace(/^fipi:/,''))?.complete;
+  }
+  async function ogeStoryShot(source, width, practice, existing = null, minHeight = 0){
+    const card = await bankCard(source);
+    if (!card?.answer) throw Error('Не найдено задание ' + source.id);
+    // Снимок точного вопроса один и тот же для одиночной вставки, комплекта
+    // и изменения ширины. У старой карточки сохраняем идентификаторы полей.
+    const task = existing || card.answer;
+    const picture = await shot(source, task, card.n, width || 440, minHeight, card,
+      practice ? card.answer.value : undefined);
+    return {...picture,task:{v:1,...task,hot:picture.hot}};
+  }
+  window.BoardVariantCard={findOld,bankCard,recipe,shot,snapshot,story,answerMarkup,solutionImage,isOgeStory,ogeStoryShot,loadBoardCardStyle};
 })();

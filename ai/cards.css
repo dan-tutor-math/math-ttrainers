@@ -39,10 +39,12 @@
 .mc-print .mc-input {display:flex;gap:10px;align-items:center}
 .mc-print .mc-input .mc-rich {flex:1}
 .mc-print .mc-input .mc-slot {width:40%;min-width:88px}
-.mc-print .mc-inline-check {flex-wrap:wrap}
+.mc-print .mc-inline-check {flex-wrap:wrap;gap:20px}
 .mc-print .mc-inline-check .mc-slot {width:130px}
-.mc-print .mc-submit {height:42px;width:166px}
+.mc-print .mc-submit {width:max-content;max-width:100%;white-space:nowrap}
+.mc-print .mc-submit-with-confirm {margin-inline-end:46px;max-width:calc(100% - 46px)}
 .mc-print .mc-annotation {font-size:12.5px;line-height:1.28;opacity:.8}
+.mc-print .source-note {margin:0;opacity:1}
 .mc-print .mc-formula,.mc-print .mc-table {overflow:visible}
 .mc-print .katex {visibility:visible}
 

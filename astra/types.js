@@ -208,7 +208,9 @@
 
   async function render(win, entry, width) {
     const el = win.document.getElementById('questionPanel');
-    const shot = await captureTrainerNode(el,entry.info,{html:entry.html,width,scale:2});
+    const fipi = /^fipi:[a-z]+:([a-z0-9]+)$/i.exec(entry.tkey || '');
+    const boardSource = fipi ? 'Источник: открытый банк заданий ФИПИ, задание ' + fipi[1] : 'Источник: генератор Mathh';
+    const shot = await captureTrainerNode(el,entry.info,{html:entry.html,width,scale:2,boardTemplate:true,boardSource});
     const {css,card,hot,dataUrl:src} = shot;
     require(checkedHot(entry.info,hot) && css.w===width,'Проверьте поля и варианты ответа. Тип ' + entry.type);
     const img = new Image();

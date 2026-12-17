@@ -32,11 +32,11 @@ const BoardTaskPaper = (() => {
         [['1d1d1f','f2f3f5'],['48484a','d4dce1'],['8e8e93','cdd7dc'],['ff3b30','ff6961']];
       for (const [a,b] of pairs) source.set(a,sameMode ? a : b);
       if (!sameMode) source.set(sourceDark ? 'b6dce3' : '004c99', color(vars('--ink')));
-    } else if (!sameAccent){
-      // Цвет бумаги меняется с акцентом даже при том же светлом/тёмном режиме.
+    } else if (css.boardTemplate || !sameAccent){
+      // Снимки из разных тренажёров получают один цвет бумаги доски.
       source.set(original, card);
       const primary = colors.ink;
-      if (primary && source.has(primary)) source.set(primary, color(vars('--mathh-accent-text') || vars('--ink')));
+      if (!sameAccent && primary && source.has(primary)) source.set(primary, color(vars('--mathh-accent-text') || vars('--ink')));
     }
     return {source, original,
       option:color(flattenColor(cssColorToRgba(vars('--card')), cssColorToRgba(vars('--bg')))), sameMode, sameAccent};
@@ -276,7 +276,7 @@ const BoardTaskPaper = (() => {
 
   function themed(im,obj,mode,accent,vars,makeJob,painted = true){
     const css = obj.css;
-    const native = css.colors?.mode === mode && css.colors.accent === accent;
+    const native = !css.boardTemplate && css.colors?.mode === mode && css.colors.accent === accent;
     if (native) return im;
     const key = mode + '/' + accent;
     const oldChoices = !css.colors && obj.task?.kind === 'choice' && css.paperVersion === 2;

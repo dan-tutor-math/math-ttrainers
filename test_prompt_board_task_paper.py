@@ -43,6 +43,9 @@ def capture_examples(page):
             return capture(root);
         };
     }""")
+    # Здесь проверяем прежнюю разметку тренажёра и сохранённые снимки.
+    # Без архивной карточки ФИПИ должен сработать штатный снимок тренажёра.
+    page.route('**/cards/oge6.json', lambda route: route.fulfill(status=404))
     examples = []
     for tid, href, prep, selector in CASES:
         board.open_trainer(page, tid, href, prep)
@@ -115,6 +118,8 @@ def check_paper(page, tid, obj, probe, engine, generation):
 
 
 def old_rhombi(page, engine):
+    # У старого снимка геометрия скана берётся из разметки тренажёра.
+    page.route('**/cards/oge15_18*.json', lambda route: route.fulfill(status=404))
     cards.set_board_theme(page, mode="light", accent="math")
     ident, _, layout = cards.add_rhombus(page, [], engine, "light")
     obj = page.evaluate("id => getCurrentBoard().objects.find(o => o.id === id)", ident)
@@ -122,6 +127,8 @@ def old_rhombi(page, engine):
     reference = cards.diagram(root, layout["diagram"])
     del obj["css"]["paperVersion"]
     obj["css"].pop("colors", None)
+    obj["css"].pop("boardTemplate", None)
+    obj["task"]["hot"]["style"].pop("trainerFace", None)
     assert len(obj["css"]["paperRects"]) == 1
     # Отличается только сохранённая разметка и ширина защищённой области.
     # Исходный снимок, текст, координаты скана и поля ответа те же.

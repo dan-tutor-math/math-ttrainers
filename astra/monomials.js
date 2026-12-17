@@ -197,11 +197,14 @@
     return [{title:set.title,items:[{object:picture(c,w,h),label:set.title,source}]}];
   }
   function controls(w,h){
-    const box=(x,y,width)=>({x:x/w,y:y/h,w:width/w,h:36/h});
-    const inline=w>=300;
-    return {w,h,fields:[box(14,79,inline?w-162:w-28)],opts:[],
-      check:inline?box(w-140,79,126):box(14,123,w-28)};
+    const box=(x,y,width,height)=>({x:x/w,y:y/h,w:width/w,h:height/h});
+    const inline=w>=310;
+    return {w,h,fields:[box(20,78,130,46)],opts:[],
+      check:inline?box(170,80,124,42):box(20,132,124,42),
+      style:{inRadius:14,btnRadius:14,font:'Onest, system-ui, sans-serif',trainerFace:boardTemplateFace()}};
   }
+  function cardHeight(w){ return w>=310 ? 161 : 213; }
+  function drawSource(ctx,w,h){ caption(ctx,'Источник: '+source,20,h-15,12.5,'#48484a',w-40); }
   async function reflow(o,w){
     // Исходное условие доступно и после закрытия чата. При повторном
     // растягивании дроби и степени рисуем заново, без потери резкости.
@@ -213,22 +216,25 @@
     });
     const im=getImg(o.src);
     await Promise.all([fonts(),im.decode()]);
-    const h=w>=300?128:172,c=sheet(w,h);
+    const h=cardHeight(w),c=sheet(w,h);
     // В заголовке старых карточек номер и уровень есть только на снимке.
     const labelWidth=Math.min(o.css.w,w,200);
     c.drawImage(im,0,0,im.naturalWidth*labelWidth/o.css.w,im.naturalHeight*29/o.css.h,
       0,0,labelWidth,29);
-    expression(c,{factors},14,58,21,w-28);
-    return {dataUrl:c.canvas.toDataURL('image/png'),card:{r:14/w},
-      css:{...o.css,w,h},hot:controls(w,h)};
+    expression(c,{factors},20,58,21,w-40);
+    drawSource(c,w,h);
+    return {dataUrl:c.canvas.toDataURL('image/png'),card:{r:22/w},
+      css:{...o.css,w,h,boardTemplate:true},hot:controls(w,h)};
   }
   function itemFor(row) {
-    const w=310,h=128,c=sheet(w,h);
+    const w=310,h=cardHeight(w),c=sheet(w,h);
     const label='№'+row.number+' · Уровень '+row.level;
-    caption(c,label,14,22,14);
-    expression(c,row,14,58,21,w-28);
+    caption(c,label,20,22,14);
+    expression(c,row,20,58,21,w-40);
+    drawSource(c,w,h);
     const object=picture(c,w,h);
-    object.css={w,h,bg:'rgb(255,255,255)',paperRects:[],paperVersion:2,
+    object.card={r:22/w};
+    object.css={w,h,boardTemplate:true,bg:'rgb(255,255,255)',paperRects:[],paperVersion:2,
       colors:{mode:'light',accent:'',ink:'004c99',pairs:[['ffffff','222328'],['004c99','b6dce3'],['1d1d1f','f2f3f5']]}};
     object.task={kind:'fields',fields:[{id:'ans',type:'monomial',value:row.prompt}],hot:controls(w,h)};
     return {object,label,source,number:row.number,level:row.level,prompt:row.prompt,answer:row.answer,

@@ -640,7 +640,8 @@ html[data-theme="dark"] .bd-ref-panel{box-shadow:var(--shadow), inset 0 1px 0 rg
 /* Промпт №15 нового списка: «Добавить на доску» и «Обновить пример» — рядом,
    в одном ряду: сценарий урока «добавил → новый пример → добавил», и рука
    ходит между ними на пару сантиметров, а не к ⟳ в шапке тренажёра */
-.bd-trainers-actions{position:absolute;left:50%;bottom:16px;transform:translateX(-50%);z-index:3;display:flex;gap:6px;align-items:stretch;white-space:nowrap;}
+.bd-trainers-actions{position:absolute;left:50%;bottom:16px;transform:translateX(-50%);z-index:3;display:flex;gap:6px;align-items:stretch;justify-content:center;flex-wrap:wrap;width:max-content;max-width:calc(100% - 16px);white-space:nowrap;}
+.bd-trainers-actions [data-linked-set-add]{max-width:100%;white-space:normal;line-height:1.25;}
 .bd-trainers-add{border:none;border-radius:12px;padding:10px 16px;font-family:var(--font-ui);font-size:13px;font-weight:700;background:var(--ink);color:#fff;cursor:pointer;box-shadow:0 4px 16px rgba(0,0,0,.28);}
 .bd-trainers-add:hover{opacity:.9;}
 .bd-trainers-add:disabled{opacity:.6;cursor:default;}
@@ -652,7 +653,7 @@ html[data-theme="dark"] .bd-ref-panel{box-shadow:var(--shadow), inset 0 1px 0 rg
 @keyframes bdRfSpin{from{transform:rotate(0)}to{transform:rotate(360deg)}}
 @media (prefers-reduced-motion: reduce){ .bd-trainers-refresh.spin .bd-rf-ic{animation:none;} }
 /* узкая панель: подписи короче, чтобы обе кнопки помещались в ряд */
-@container bdtp (max-width: 560px){ .bd-trainers-actions{width:calc(100% - 16px);flex-wrap:wrap;justify-content:center;} .bd-trainers-actions [data-linked-set-add]{flex:1 0 100%;max-width:100%;white-space:normal;line-height:1.25;} }
+@container bdtp (max-width: 560px){ .bd-trainers-actions{width:calc(100% - 16px);} .bd-trainers-actions [data-linked-set-add]{flex:1 0 100%;} }
 @container bdtp (max-width: 360px){ .bd-trainers-add .bd-btn-long,.bd-trainers-refresh .bd-btn-long{display:none;} }
 /* «Добавить вручную» — третья в ряду; подпись только в широкой панели, в
    узкой — значок (полная подпись в title/aria-label): иначе ряд не влез бы
@@ -2338,17 +2339,17 @@ function resolveBasketTexInHtml(html){
 <script src="subjects-catalog.js"></script>
 <script src="task-key.js"></script>
 <script src="mathh-monomial.js?v=stage2"></script>
-<script src="trainer-tasks.js?v=84"></script>
+<script src="trainer-tasks.js?v=87"></script>
 <script src="card-render.js"></script>
 <script src="generated-card.js"></script>
-<script src="board-variant-card.js"></script>
+<script src="board-variant-card.js?v=87"></script>
 <!-- снятие задания для доски — общее со вкладкой-панелью boards-panel.html;
      после trainer-tasks.js (зовёт его), до boards-core.js -->
 <script src="oge-story-blocks.js"></script>
 <script src="board-exam-groups.js"></script>
 <script src="board-linked-generated.js"></script>
 <script src="board-linked-solutions.js"></script>
-<script src="trainer-capture.js"></script>
+<script src="trainer-capture.js?v=87"></script>
 <!-- сопряжение с вынесенной панелью тренажёров и QR-код ссылки на неё;
      до boards-core.js, который заводит сторону доски -->
 <script src="board-link.js"></script>
@@ -2446,10 +2447,10 @@ window.__boardViewer = /[?&]s=[^&#]/.test(location.search);</script>
   </form>
 </dialog>
 <link rel="stylesheet" href="boards-vertical.css?v=4">
-<script src="board-task-paper.js?v=83"></script>
+<script src="board-task-paper.js?v=87"></script>
 <script src="boards-vertical.js"></script>
 <script src="boards-convert.js?v=4"></script>
-<script src="boards-core.js?v=vertical-1"></script>
+<script src="boards-core.js?v=87"></script>
 <!-- Сигнал обновления по номеру выпуска из updates.json. -->
 <script src="update-check.js?v=85"></script>
 <!-- Промпт №17: готовые фигуры — плоские (поля fig у poly/circle), меню и

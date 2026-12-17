@@ -56,6 +56,8 @@ def exercise(browser, theme):
       return fits && bank.length===10 && author.length===15 &&
         bank.every(o=>o.tkey.startsWith('fipi:oge:') && o.gen.html.includes('Источник:') &&
           taskCanReflow(o) && o.task.hot.check) &&
+        [...bank,...author].every(o=>o.css.boardTemplate && o.task.hot.style.trainerFace &&
+          Math.abs(o.card.r * o.css.w - 22) < .02) &&
         author.every(o=>Number.isInteger(Number(o.task.fields[0].value)) && !o.tkey);
     }""")
     run("""async()=>{
@@ -92,6 +94,20 @@ def exercise(browser, theme):
     }""")
     assert all(c["code"] and c["html"] and c["fields"] and c["hot"] and c["css"] and
                c["proportions"] for c in comparisons), comparisons
+    tones = run("""async()=>{
+      const author=B.objects.find(o=>o.variantBlock?.startsWith('mc-') && !o.gen);
+      return Promise.all([chatCard,author].map(async o=>{
+        await getImg(o.src).decode();
+        const canvas=document.createElement('canvas'), ctx=canvas.getContext('2d');
+        canvas.width=o.css.w;
+        canvas.height=o.css.h;
+        const p=worldToScreen(o.points[0]);
+        ctx.translate(-p.x,-p.y);
+        renderImageObject(ctx,o,cam);
+        return [...ctx.getImageData(Math.round((o.w-9)*cam.zoom),Math.round(30*cam.zoom),1,1).data];
+      }));
+    }""")
+    assert all(abs(a - b) <= 3 for a, b in zip(*tones)) and tones[0][-1] == 255, tones
     assert run("""()=>{
       const a=chatCard, rec=buildTaskOverlay(a);
       if(rec.more?.textContent!=='+')return false;
@@ -103,6 +119,46 @@ def exercise(browser, theme):
       rec.check.click();
       return a.task.st?.res==='ok' && !mcpCard.task.st && !B.objects.at(-1).task.st;
     }""")
+    assert run("""async()=>{
+      await import('./astra/monomials.js');
+      const set=await AstraMonomials.create({counts:[1,1,1]});
+      const groups=await AstraMonomials.interactive(set);
+      const items=groups.flatMap(group=>group.items);
+      if(items.length!==3)return false;
+      const {object,answer}=items.at(-1);
+      const narrow=await AstraMonomials.reflow(object,260);
+      return items.every(({object:o})=>o.css.boardTemplate && o.task.hot.style.trainerFace &&
+          Math.abs(o.card.r * o.css.w - 22) < .02) &&
+        narrow.css.boardTemplate && narrow.hot.style.trainerFace &&
+        narrow.hot.check.y > narrow.hot.fields[0].y &&
+        MathhMonomial.canonical(object.task.fields[0].value)===answer;
+    }""")
+    author_id = run("""()=>{
+      const card=B.objects.find(o=>o.variantBlock?.startsWith('mc-') && !o.gen);
+      session.hide();
+      setZoom(1,card.points[0].x,card.points[0].y,180,180);
+      return card.id;
+    }""")
+    author = page.locator(f'.bd-task[data-id="{author_id}"]')
+    confirm = author.get_by_role("button", name="Подставить верный ответ и зачесть")
+    for width in (395, 220):
+        if width == 220:
+            run("id=>reflowTaskWidth(id,220,'e')", author_id)
+        expect(confirm).to_be_visible()
+        assert author.evaluate("""(root,width)=>{
+          const button=root.querySelector('.bd-task-btn'), split=button.parentElement;
+          const range=new Range();
+          range.selectNodeContents(button);
+          const label=range.getBoundingClientRect(), left=button.getBoundingClientRect();
+          const icon=root.querySelector('.mc-confirm').getBoundingClientRect();
+          const original=getCurrentBoard().objects.find(o=>o.id===root.dataset.id).task.hot;
+          return original.w===width && label.left-left.left>=10 && left.right-label.right>=10 &&
+            Math.abs(left.right-icon.left)<1 && Math.abs(icon.width-icon.height)<2 &&
+            split.getBoundingClientRect().right<=root.getBoundingClientRect().right-10;
+        }""", width)
+    confirm.click()
+    expect(author.get_by_role("textbox", name="Ответ", exact=True)).to_have_class("bd-task-in good")
+    expect(confirm).to_be_disabled()
     page.set_viewport_size({"width": 390, "height": 844})
     assert run("""async()=>{
       const first=MAI, count=B.objects.length, {setup}=await import('./astra/partner.js');
@@ -117,8 +173,16 @@ def exercise(browser, theme):
       const second=await next.cards(), code=chatCard.tkey.split(':').at(-1);
       const [original]=await second.tasks.pick({number:9,count:1,codes:[code]});
       const card=await second.board.renderCard(original,()=>{});
+      const image = new Image(); image.src = card.src; await image.decode();
+      const miniature = document.createElement('canvas');
+      miniature.width = card.css.w; miniature.height = card.css.h;
+      const ctx = miniature.getContext('2d');
+      ctx.drawImage(image, 0, 0, card.css.w, card.css.h);
+      paintTaskPaper(ctx, image, card.css, 0, 0, card.css.w, card.css.h, trainerTaskColors().paper);
+      const rgba = ctx.getImageData(card.css.w-24, 20, 1, 1).data;
       return second!==first && !window.MathhExternalHost && B.objects.length===count &&
-        card.css.colors.mode==='dark' && card.css.colors.accent==='#c8621f';
+        card.tkey===chatCard.tkey && card.css.boardTemplate && boardTaskMode()==='dark' &&
+        rgba[0]<100 && rgba[1]<100 && rgba[2]<100;
     }""")
     # WebKit при изменении ширины сообщает о повторной отрисовке панели.
     unexpected = [e for e in errors if e != "ResizeObserver loop completed with undelivered notifications."]
@@ -130,4 +194,4 @@ if __name__ == "__main__":
     with local_server(), sync_playwright() as playwright:
         for engine, theme in (("chromium", "light"), ("webkit", "dark")):
             exercise(getattr(playwright, engine).launch(), theme)
-            print(engine, theme, "10 ФИПИ, 15 авторских, три пути, неверный и верный ввод", flush=True)
+            print(engine, theme, "10 ФИПИ, 15 авторских, одночлены, три пути, неверный и верный ввод", flush=True)

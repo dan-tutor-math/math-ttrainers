@@ -1,4 +1,4 @@
-"""Узкая панель: длинная подпись комплекта и соседние кнопки."""
+"""Узкая панель: подпись комплекта и соседние кнопки."""
 from playwright.sync_api import sync_playwright
 import test_prompt_board_link_remote as R
 import test_prompt68_board_task_layout as T
@@ -9,15 +9,18 @@ T.PORT,T.BASE=R.PORT,R.BASE
 
 
 def story(page, frame):
-    page.frame_locator(frame).locator('.mode-card[data-id="tire_fipi"]').click()
+    page.frame_locator(frame).locator('.mode-card[data-id="flat_fipi"]').click()
     page.evaluate('''sel => {const w=document.querySelector(sel).contentWindow;
-      w.eval("selectStory(OgeStories.forSet(currentStory().set).findIndex(s => s.complete))");}''',frame)
-    page.wait_for_function("() => {let b=document.querySelector('[data-linked-set-add]');return b && !b.hidden && !b.disabled}", timeout=10000)
+      w.eval("selectStory(OgeStories.forSet(currentStory().set).findIndex(s => s.complete && !s.original))");}''',frame)
+    button = page.locator('[data-linked-set-add]')
+    button.wait_for(timeout=10000)
+    assert button.is_enabled() and button.inner_text() == 'Добавить все 5 заданий'
+    assert not button.get_attribute('title')
 
 
 def check(page, actions, buttons):
     res=page.evaluate('''([actions,buttons]) => {
-      const container=document.querySelector(actions); container.querySelector('[data-linked-set-add]').textContent='Добавить все 5 заданий · Подборка Mathh по условию ФИПИ'; const parent=container.getBoundingClientRect();
+      const container=document.querySelector(actions); const parent=container.getBoundingClientRect();
       const els=[...container.querySelectorAll(buttons)].filter(x=>!x.hidden && getComputedStyle(x).display!=='none');
       const rect=els.map(e=>{const r=e.getBoundingClientRect();return {text:e.textContent.trim(),l:r.left,r:r.right,t:r.top,b:r.bottom,w:e.clientWidth,scroll:e.scrollWidth,h:e.clientHeight,sh:e.scrollHeight};});
       const overlap=rect.some((a,i)=>rect.slice(i+1).some(b=>a.l < b.r-1 && a.r > b.l+1 && a.t < b.b-1 && a.b > b.t+1));
