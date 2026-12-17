@@ -13,9 +13,9 @@ const eligible = b => !b.trashedAt && !b.cloudPendingId && (!b.cloudBoardId || b
 const href = r => 'boards.html#board='+encodeURIComponent(r.id);
 
 window.MathhHomeBoard = Object.freeze({
-  async connect(link,signal) {
+  async connect(link,signal,pinned) {
     const home = new URL(parent.location.href);
-    require(parent===top && new URL('./',home).href===new URL('./',location.href).href,
+    require((pinned ? parent===self && screenBoardId()===pinned : parent!==self && parent===top) && new URL('./',home).href===new URL('./',location.href).href,
       'Рабочая область доступна из личного чата Mathh.');
     await link.check();
     const timeout = new Promise((_,reject) => {
@@ -27,7 +27,7 @@ window.MathhHomeBoard = Object.freeze({
     const guard = () => {
       link.guard();
       require(!signal.aborted && window.CURRENT_USER?.id===link.user && ['teacher','owner'].includes(window.mathhRole?.()) &&
-        !window.MathhDemo?.active && !window.boardsStorageLocked() && !guestBoardSession && !liveLesson(),
+        (!pinned || screenBoardId()===pinned) && !window.MathhDemo?.active && !window.boardsStorageLocked() && !guestBoardSession && !liveLesson(),
         'В редакторе нет доступа преподавателя к личным материалам.');
     };
     const session = {
@@ -37,9 +37,9 @@ window.MathhHomeBoard = Object.freeze({
       reasoningEffort:()=>undefined
     };
     guard();
-    session.cards = setup(session,()=>{}).cards;
+    session.cards = pinned?link.cards:setup(session,()=>{}).cards;
     // Для ручного выбора достаточно локального индекса. Облако пополняет уже открытый список.
-    const refresh=Promise.resolve(window.cloudImportSharedBoards?.()).then(guard);
+    const refresh=Promise.resolve(pinned?undefined:window.cloudImportSharedBoards?.()).then(guard);
     refresh.catch(()=>{});
     const list = () => {
       guard();
@@ -55,6 +55,7 @@ window.MathhHomeBoard = Object.freeze({
     const schedule=()=>window.BoardLessonSchedule?.refreshForPicker();
     const open = async r => {
       guard();
+      require(!pinned || r.id===pinned,'Доска сменилась. Выберите её заново.');
       const b=liveBoards().find(b=>same(b,r) && eligible(b) && ref(b).kind===r.kind);
       require(b,'Материал изменился или больше недоступен. Выберите его заново.');
       if(r.kind==='board'){
@@ -211,7 +212,23 @@ window.MathhHomeBoard = Object.freeze({
       });
       function wrap(p) {
         return {...p,detail,target:r,
-          ...(watch && {reconcile:()=>verifyPick(p,r,watch)}),
+          ...(watch && {href:href(r),started:()=>watch.started,reconcile:()=>exclusive(async()=>{
+            await open(r);
+            await verifyPick(p,r,watch);
+            if(!watch.saved){
+              // Ответ сохранения мог потеряться уже после записи в IndexedDB.
+              const stored=await idbGet(IDB_BOARD_PREFIX+r.id);
+              guard();
+              const byId=new Map((stored?.objects||[]).map(o=>[o.id,o]));
+              for(const [id,digest] of [...watch.previous,...p.signatures]){
+                const o=byId.get(id);
+                require(o && await fingerprint(o)===digest,'Сохранённые объекты не подтверждены.');
+              }
+              guard();
+              watch.saved=true;
+            }
+            return {result:{message:'Добавлено на доску «'+r.name+'».',target:r,href:href(r)}};
+          })}),
           ...(p.picker && {picker:change=>p.picker(next=>change(wrap(next)),resume)}),
           async apply(){
           try{
@@ -220,6 +237,7 @@ window.MathhHomeBoard = Object.freeze({
               try{return await p.apply();}
               finally{if(watch.started)await verifyPick(p,r,watch);}
             });
+            if(watch)require(watch.verified && watch.saved,'Сохранение карточек не подтверждено.');
             delete context.intent;
             return {message,target:r,href:href(r)};
           }catch(error){

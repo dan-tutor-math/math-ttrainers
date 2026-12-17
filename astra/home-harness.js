@@ -1,15 +1,14 @@
 import {rememberPick,renderPicks} from './selection.js?v=71';
-import {permit} from './action-contracts.js';
-import {execution,fail} from './harness.js?v=71';
-import {picking} from './harness-pick.js?v=77';
+import {execution,fail} from './harness.js?v=80';
+import {picking} from './harness-pick.js?v=80';
 import {approvalLevel,canAutoApply} from './approvals.js';
-import {node,historyLine,planView,tasks} from './home-progress.js?v=69';
+import {node,historyLine,planView,tasks} from './home-progress.js?v=80';
 const applyPick={name:'platform_action',args:{kind:'board_from_pick'}};
 
 export function startHarness({session,sessionId,thread,turn,output,workspace,scopeCheck,target,bindTarget,lock,finish,transfer}){
   let w,closed=false,running=false,revision=0,prepared;
   let planning=turn.mode==='plan';
-  const engine=execution({session,sessionId,thread,request:turn.question,effort:turn.effort,check(){
+  const engine=execution({session,sessionId,thread,request:turn.text||turn.question,effort:turn.effort,variant:turn.variant,check(){
     scopeCheck();
     fail(!closed && approvalLevel(session)>=turn.approval,'Изменились разрешения. Начните заново.');
     fail(session.info.authorCards===true && session.info.model===run.model,'Модель или доступ изменились.');
@@ -157,10 +156,7 @@ export function startHarness({session,sessionId,thread,turn,output,workspace,sco
     }catch(error){
       if(!closed){
         const reason=error.name==='TimeoutError'?'Время ожидания модели истекло.':error.message;
-        if(run.watch?.started && !run.watch.verified && prepared?.reconcile){
-          try{await prepared.reconcile();}catch{/* Частичное состояние не выдаём за успешную вставку. */}
-        }
-        if(run.watch?.started)end('uncertain',reason,result?.href);
+        if(run.watch?.started)end('uncertain',reason,error.outcome?.href||result?.href||'boards.html#board='+encodeURIComponent(target.id));
         else end('failed',reason+' На доску ничего не записано.');
       }
     }finally{
@@ -266,17 +262,20 @@ export function startHarness({session,sessionId,thread,turn,output,workspace,sco
           cursor='apply';
           break;
         case 'apply':
-          permit(applyPick,planning?'plan':'agent',session);
           fail(prepared && !run.watch.started,'Предпросмотр устарел.');
-          event('apply','start');
-          turn.trace=engine.trace();
-          turn.outcome={message:'Начата запись на доску «'+target.name+'». Проверьте доску перед повтором. Подтверждение недействительно.'};
-          lock(true);
-          result=await prepared.apply();
-          guard();
-          fail(run.watch.verified && run.watch.saved,'Результат не подтверждён.');
+          result=await engine.apply(applyPick,planning?'plan':'agent',prepared,{
+            started:()=>run.watch.started,
+            onStart(){
+              turn.trace=engine.trace();
+              turn.outcome={message:'Начата запись на доску «'+target.name+'». Проверьте доску перед повтором. Подтверждение недействительно.'};
+              lock(true);
+            },
+            result(value){
+              fail(run.watch.verified && run.watch.saved,'Результат не подтверждён.');
+              return value;
+            }
+          });
           turn.applied=true;
-          event('verified','ok');
           cursor='receipt';
           break;
         case 'receipt':return end('done','',result.href);

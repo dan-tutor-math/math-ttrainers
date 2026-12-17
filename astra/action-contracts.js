@@ -16,7 +16,7 @@ export const contracts=Object.freeze({
   board_from_pick:board('','title','editor-cards'),basket_add:write('basket','','text','basket-ids'),
   deck_new:write('deck','title','text','deck-id',60000),deck_slide:write('deck','','target title text','slide-count',60000),
   work_list:read('work'),work_new:write('work','','title student items','recipient-link',200000),
-  notes_list:read('notes'),notes_new:write('notes','title text','','page-count'),
+  notes_list:read('notes'),notes_new:write('notes','title text','','note-pages'),
   student_find:read('students','','student'),student_new:write('students','student','grade','student-id'),
   lesson_list:read('schedule','','day'),lesson_new:write('schedule','student day time','minutes','student-slot'),
   report_list:read('reports','student'),
@@ -28,18 +28,21 @@ export const contracts=Object.freeze({
 });
 export const operation=call=>call?.name==='platform_action'?call.args?.kind:call?.name;
 const assert=(ok,message)=>{if(!ok)throw Error(message);};
-export function permit(call,mode,session){
+export function permit(call,mode,session,phase){
   session.guard();
   const id=operation(call),args=call?.args;
   assert(Object.hasOwn(contracts,id) && args && typeof args==='object' && !Array.isArray(args),'Неизвестная команда.');
   const policy=contracts[id];
-  assert(mode==='agent' || mode==='plan' && policy.effect!=='write',
+  assert(mode==='agent' || mode==='plan' && (policy.effect!=='write' || id==='notes_new' && phase==='preview'),
     mode==='plan'?'В режиме «План» доступно только чтение. Изменений нет.':'В режиме «Чат» действия недоступны.');
   assert(session.user && session.info.authorCards===true,'Подключение не подтвердило права на команды.');
   if(id.startsWith('board_') && id.endsWith('_answers'))assert(session.info.answerFields===true,'Нет доступа к ответам.');
   assert(policy.required.every(k=>Object.hasOwn(args,k) && args[k]!=null && args[k]!=='') &&
     Object.keys(args).every(k=>policy.fields.includes(k) || k==='kind' && call.name==='platform_action'),
     'Уточните параметры действия. Изменений нет.');
+  if(id==='notes_new')assert(typeof args.title==='string' && typeof args.text==='string' &&
+    args.title.trim().length>0 && args.title.trim().length<=100 && args.text.trim().length>0 && args.text.length<=5000,
+    'Уточните название и текст конспекта.');
   if(id==='worksheet')assert(!!args.change!==!!args.blocks,'Уточните изменения листа.');
   if(id==='task_pick')assert(Number.isInteger(args.number) && args.number>0 && Number.isInteger(args.count) &&
     args.count>=1 && args.count<=20 && ['fipi','generator',undefined].includes(args.source),'Укажите номер и количество от 1 до 20.');
@@ -61,6 +64,6 @@ export function preflight(calls,mode,session){
 export function verifyOutcome(policy,result,applied){
   assert(typeof result?.message==='string' && result.message.trim(),'Результат действия не подтверждён.');
   if(applied)assert(policy.effect==='write','Неожиданная попытка записи.');
-  if(applied && policy.verify==='board-id')assert(result.target?.id,'Не подтверждён адрес доски.');
-  if(applied && ['recipient-link','student-id','page-count'].includes(policy.verify))assert(result.href,'Не подтверждена ссылка на результат.');
+  if(applied && ['board-id','editor-cards'].includes(policy.verify))assert(result.target?.id,'Не подтверждён адрес доски.');
+  if(applied && ['recipient-link','student-id','note-pages'].includes(policy.verify))assert(result.href,'Не подтверждена ссылка на результат.');
 }

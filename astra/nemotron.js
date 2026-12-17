@@ -1,11 +1,11 @@
-import {identify} from './model-profile.js';
+import {identify} from './model-profile.js?v=80';
 
 export const nemoModel='nemotron';
 const names={auto:'Авто',ultra:'3 Ultra',vl:'3.5 Super VL',lightning:'3.5 Lightning'};
 const formats=['image/jpeg','image/png','image/webp'];
 const imageFile=file=>formats.includes(file?.type);
 
-function choose(text,file,mode){
+export function choose(text,file,mode='auto'){
   if(imageFile(file))return 'vl';
   if(mode!=='auto')return mode;
   const question=text.toLowerCase().replace(/ё/g,'е');

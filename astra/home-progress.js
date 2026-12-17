@@ -1,4 +1,4 @@
-import {progress} from './harness.js?v=69';
+import {progress} from './harness.js?v=80';
 
 export function node(tag,text='',cls=''){
   const el=document.createElement(tag);
@@ -95,7 +95,7 @@ export function planView(body,{run,cursor,planning,prepared,state,note,rows}){
 }
 
 const endings={cancelled:'Отменено',access:'Изменились разрешения',failed:'Поручение остановлено',
-  question:'Нужно уточнение',uncertain:'Проверьте доску',done:'Готово'};
+  question:'Нужно уточнение',uncertain:'Нужна сверка',done:'Готово'};
 
 export function renderReceipt(output,trace,value,href,detached){
   const final=trace.log.at(-1);
@@ -104,7 +104,6 @@ export function renderReceipt(output,trace,value,href,detached){
   // Старые сообщения содержат только готовый текст. Не извлекаем из него ни число, ни статус.
   if(!check){
     historyLine(output,trace,title);
-    if(value.message)output.append(node('p',value.message));
     return false;
   }
   const count=Number(check.reason);

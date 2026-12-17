@@ -5,10 +5,10 @@ def test(browser,cloud,endpoint,provider):
     p,errors=connect(browser,endpoint,cloud)
     try:
         assert p.evaluate(r"""async()=>{
-          const {contracts,preflight,permit}=await import('./astra/action-contracts.js');
-          const {workspaceTools}=await import('./astra/home-actions.js?v=67');
-          const {identify,profile,usageOf}=await import('./astra/model-profile.js');
-          const {requestModel}=await import('./astra/agent.js?v=67');
+          const {contracts,preflight,permit}=await import('./astra/action-contracts.js?v=80');
+          const {workspaceTools}=await import('./astra/home-actions.js?v=80');
+          const {identify,profile,usageOf}=await import('./astra/model-profile.js?v=80');
+          const {requestModel}=await import('./astra/agent.js?v=80');
           const info=identify({model:'test',authorCards:true});
           const session={guard(){},user:'test',info};
           const read={name:'platform_action',args:{kind:'board_find'}};
@@ -37,9 +37,9 @@ def test(browser,cloud,endpoint,provider):
           await reject(()=>send([op,done,op]));
           if(profile(info).verified.tools!==null)return false;
           await send([op,{...done,usage:{prompt_tokens:2,completion_tokens:3}}]);
-          if(!info.capabilities.verified.tools || !info.capabilities.verified.usage ||
+          if(!info.capabilities.verified.tools || !info.capabilities.verified.single || !info.capabilities.verified.usage ||
             usageOf({prompt_tokens:1,completion_tokens:2,total_tokens:10})!==null)return false;
-          const {execution,choice,limits,progress}=await import('./astra/harness.js?v=69');
+          const {execution,choice,limits,progress}=await import('./astra/harness.js?v=80');
           const fake={...session,signal:new AbortController().signal,post:async()=>new Response(
             [op,{...done,usage:{prompt_tokens:limits.tokens,completion_tokens:1}}].map(e=>JSON.stringify(e)+'\n').join(''))};
           const createRun=()=>execution({session:fake,request:'Метка урока',thread:{id:'personal'},check(){}});
@@ -51,6 +51,14 @@ def test(browser,cloud,endpoint,provider):
           if(limit.run.calls || !progress(limit.trace()).metrics.includes('Токены неизвестны'))return false;
           const partial=progress({log:[],tokens:27,cost:0.2,currency:'₽'}).metrics;
           if(partial.length!==2 || !partial[0].includes('27') || !partial[1].includes('0.2 ₽'))return false;
+          const timeout=AbortSignal.timeout;
+          const stalled=createRun();
+          try{
+            AbortSignal.timeout=ms=>timeout(ms===contracts.task_pick.timeout?15:ms);
+            await reject(()=>stalled.active(()=>stalled.read({name:'platform_action',args:{
+              kind:'task_pick',source:'fipi',number:9,count:5}},'plan',()=>new Promise(()=>{}))));
+          }finally{AbortSignal.timeout=timeout;}
+          if(stalled.trace().log.some(e=>e.step==='apply'))return false;
           for(let i=0;i<limits.steps;i++)limit.step();
           await reject(()=>limit.step());
           if(JSON.stringify(limit.trace()).match(/Метка урока|personal|текст/))return false;

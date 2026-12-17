@@ -1,4 +1,4 @@
-import {contracts} from './action-contracts.js';
+import {contracts} from './action-contracts.js?v=80';
 import {reviewAuthorCards} from './agent.js';
 
 const sections={
@@ -104,16 +104,18 @@ const sectionsByText=[
 export function workspaceTools(thread,target,text='',small=false){
   const plan=thread.mode==='plan';
   const state={today:today(),section:thread.section||'boards',selected:target?.name||null,picked:plan?0:thread.pickedCount||0};
-  if(!small && !plan)return {tool,operations,guide,state};
+  const notesOnly=/^(?:сохрани(?:ть)?|запиши|записать|создай|создать|добавь)\s+(?:(?:новый|короткий)\s+)?конспект(?:\s|[«":]|$)/iu.test(text) &&
+    !/\sи\s+(?:создай|добавь|размести|подбери|запланируй|открой)\s/iu.test(text);
+  if(!small && !plan && !notesOnly)return {tool,operations,guide,state};
   const scopes=sectionsByText.filter(([pattern])=>pattern.test(text)).map(([,scope])=>scope);
-  const offered=operations.filter(k=>(!plan || contracts[k].effect!=='write') &&
+  const offered=notesOnly?['notes_new']:operations.filter(k=>(!plan || contracts[k].effect!=='write' || k==='notes_new') &&
     (!small || scopes.includes(contracts[k].scope) || k==='open_section'));
   const keys=new Set(['kind','text',...offered.flatMap(k=>contracts[k].fields)]);
   const props=Object.fromEntries(Object.entries(tool.parameters.properties).filter(([k])=>keys.has(k)));
   props.kind={...props.kind,enum:['question','answer','unavailable',...offered]};
   const description='Ответить или уточнить через text. '+offered.map(k=>k+' — '+actions[k]).join('; ');
-  return {tool:{...tool,description,parameters:{...tool.parameters,properties:props}},operations:offered,state,plan,small,
-    guide:plan?' Режим «План». Разрешены чтение и подбор в памяти. Изменения только опиши как предложение.':
+  return {tool:{...tool,description,parameters:{...tool.parameters,properties:props}},operations:offered,state,plan,small,focused:notesOnly,
+    guide:plan?' Режим «План». Разрешены чтение и подбор в памяти. Для конспекта можно подготовить notes_new для предпросмотра. Остальные изменения только опиши как предложение.':
       ' Используй доступные команды. Если нужного действия нет или условия неясны, уточни запрос.'};
 }
 
@@ -170,7 +172,9 @@ export async function platformAction(args,env) {
     require(rows?.length,'Сначала подберите задания из банка или генератора.');
     const w=await workspace();
     const target=await choose('board',args.target);
-    return w.prepareBoard(thread.id,target,{name:'picked_cards',args:{cards:rows,title:args.title||'Подобранные задания'}},'',progress,session.guard);
+    const watch=await w.inspect(target);
+    watch.ids=rows.map(row=>row.id);
+    return w.prepareBoard(thread.id,target,{name:'picked_cards',args:{cards:rows,title:args.title||'Подобранные задания'}},'',progress,session.guard,watch);
   }
   if(kind==='basket_add'){
     const rows=args.text?[val(args.text,'текст задания',5000)]:(await env.picked())?.map(titleOf);
@@ -258,19 +262,44 @@ export async function platformAction(args,env) {
     const title=val(args.title,'название конспекта');
     const text=val(args.text,'текст конспекта',5000);
     const wrapped=text.split('\n').flatMap(line=>line.match(/.{1,76}(?:\s|$)|.{1,76}/g)||['']);
-    return {summary:'Конспект «'+title+'»\n'+text,async apply(){
+    const id=notes.uid(),now=Date.now();
+    const href='notes.html?s='+encodeURIComponent(id);
+    const pages=[];
+    for(let i=0;i<wrapped.length;i+=23)pages.push({
+      id:notes.uid(),v:1,result:'blank',trainerTitle:title,proto:'',objects:[{
+        type:'text',id:notes.uid(),points:[{x:82,y:85}],boxW:notes.PAGE_W-164,color:'--pencil',
+        fontSize:31,content:wrapped.slice(i,i+23).join('\n')
+      }]
+    });
+    let started=false;
+    const reconcile=async()=>{
+      // Читаем только ID этого предпросмотра. Повторный вызов не дописывает страницы.
+      (session.readGuard||session.guard)();
+      const saved=await notes.getSession(id);
+      const rows=saved?.owner===session.user?await notes.getPages(id):[];
+      (session.readGuard||session.guard)();
+      const matches=rows.filter(row=>pages.some(page=>page.id===row.id && row.sessionId===id &&
+        row.trainerTitle===title && JSON.stringify(row.objects)===JSON.stringify(page.objects)));
+      if(saved?.name===title && matches.length===pages.length && rows.length===pages.length &&
+        saved.pageIds?.length===pages.length && pages.every((page,i)=>saved.pageIds[i]===page.id))
+        return {result:{message:'Сохранён конспект «'+title+'». Проверено страниц · '+matches.length+'.',href,section:'notes'}};
+      return {partial:matches.length>0,href:saved?.owner===session.user?href:'notes.html',
+        message:'Подтверждено страниц · '+matches.length+' из '+pages.length+'. Откройте конспекты и проверьте результат.'};
+    };
+    return {summary:'Конспект «'+title+'»\n'+text,href,started:()=>started,reconcile,async apply(){
       await session.check();
-      const id=notes.uid(),now=Date.now();
+      const existing=await notes.getSession(id);
+      session.guard();
+      require(!started && !existing,'Конспект уже записывался. Проверьте раздел «Конспекты».');
+      started=true;
       await notes.putSession({id,owner:session.user,name:title,createdAt:now,updatedAt:now,endedAt:now,pageIds:[]});
-      for(let i=0;i<wrapped.length;i+=23){
+      for(const page of pages){
         session.guard();
-        await notes.addPage(id,{v:1,result:'blank',trainerTitle:title,proto:'',objects:[{
-          type:'text',id:notes.uid(),points:[{x:82,y:85}],boxW:notes.PAGE_W-164,color:'--pencil',
-          fontSize:31,content:wrapped.slice(i,i+23).join('\n')
-        }]});
+        await notes.addPage(id,{...page});
       }
-      require(await notes.countPages(id)===Math.ceil(wrapped.length/23),'Проверьте страницы в конспекте.');
-      return {message:'Сохранён конспект «'+title+'».',href:'notes.html?s='+encodeURIComponent(id),section:'notes'};
+      const state=await reconcile();
+      require(state.result,state.message);
+      return state.result;
     }};
   }
   return cabinetAction(args,session);

@@ -102,6 +102,6 @@ def test(browser,cloud,endpoint,provider):
         expect(mode).to_have_value('plan')
         expect(p.locator('.home-agent-result button')).to_have_count(0)
         assert not errors,errors
-        print(browser.browser_type.name,'GigaChat' if cloud else 'Qwen','— План, 3 уровня, 3 ID, смена режима, версии, урока и аккаунта, перезагрузка, клавиатура и касание')
+        print(browser.browser_type.name,('Nemotron' if os.environ.get('NEMOTRON') else 'GigaChat') if cloud else 'Qwen','— План, 3 уровня, 3 ID, смена режима, версии, урока и аккаунта, перезагрузка, клавиатура и касание')
     finally:p.context.close()
 if __name__=='__main__':run(test)

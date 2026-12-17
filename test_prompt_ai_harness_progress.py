@@ -41,11 +41,11 @@ def check(browser,cloud,endpoint,provider):
     try:
         # Даже убедительная фраза не подтверждает число карточек. Ссылка должна вести именно на доску.
         assert p.evaluate("""async()=>{
-            const {renderReceipt}=await import('./astra/home-progress.js?v=69');
+            const {renderReceipt}=await import('./astra/home-progress.js?v=80');
             const result=document.createElement('div');
             renderReceipt(result,{log:[{step:'receipt',status:'stop',reason:'unknown'},{step:'uncertain'}],
                 verified:false,saved:true,cloudCount:0},{message:'Добавлено 6 заданий'},new URL('index.html',location.href).href,false);
-            return !result.querySelector('a,button') && result.querySelector('.run-title').textContent==='Проверьте доску' &&
+            return !result.querySelector('a,button') && result.querySelector('.run-title').textContent==='Нужна сверка' &&
                 result.querySelector('.run-checks').textContent.includes('Состав доски не подтверждён') &&
                 result.querySelector('.run-warning').textContent.includes('Не повторяйте');
         }""")

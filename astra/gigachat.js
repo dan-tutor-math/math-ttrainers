@@ -1,4 +1,4 @@
-import {identify} from './model-profile.js';
+import {identify} from './model-profile.js?v=80';
 export const gigaModel='gigachat-4';
 const production='https://dan-tutor-math.github.io';
 const gateway='https://mathh-gigachat-pilot.containerapps.ru/v1/chat';
@@ -55,12 +55,12 @@ export async function openGigaSession({endpoint,user,key,signal,accessToken,guar
         throw Error(detail?.error || 'GigaChat временно недоступен.');
       }
       if(response.headers.get('Content-Type')?.startsWith('application/x-ndjson'))return response;
-      const {answer,call}=await response.json();
+      const {answer,call,usage}=await response.json();
       guard();
       if(call && (!agent || !tools?.some(tool=>tool.name===call.name) || typeof call.arguments!=='string'))
         throw Error('GigaChat предложил недопустимое действие.');
       if(!call && (typeof answer!=='string' || !answer.trim()))throw Error('GigaChat вернул пустой ответ.');
-      return new Response(JSON.stringify(call?{call}:{text:answer})+'\n'+JSON.stringify({done:true,model:gigaModel})+'\n');
+      return new Response(JSON.stringify(call?{call}:{text:answer})+'\n'+JSON.stringify({done:true,model:gigaModel,usage})+'\n');
     }
   };
   if(detach)session.openElsewhere=(snapshot,allowed)=>detach(session,snapshot,allowed);

@@ -1,4 +1,4 @@
-import {observe,validateTransport,usageOf} from './model-profile.js';
+import {observe,validateTransport,usageOf} from './model-profile.js?v=80';
 import {assistantName} from './menu.js';
 const identity='Ты — '+assistantName+', помощник преподавателя в Mathh. ';
 const string={type:'string'};
@@ -169,7 +169,7 @@ export async function ask(session,context,history,text,agent,onText,active=null,
     return {...tool,parameters:fields({...properties,target:{...string,
       description:'Точное название личной доски, если преподаватель явно указал её в этой реплике. Иначе пропусти; используется выбранная доска.'}},required)};
   });
-  if(workspace?.plan){
+  if(workspace?.plan || workspace?.focused){
     tools=[workspace.tool];
   }else if(workspace?.small){
     const board=/доск|задани|пример|карт|уравн|лист|вариант|ответ|впиши/iu.test(text);
@@ -294,8 +294,8 @@ export async function reviewAuthorCards(session,conditions){
 }
 
 export async function requestModel(session,tools,messages,onText,agent,multiple=false,onStage=()=>{}){
-  const effort=session.reasoningEffort?.();
-  validateTransport(session.info,tools,multiple,effort);
+  const info=session.info,expected=info.model,effort=session.reasoningEffort?.();
+  validateTransport(info,tools,multiple,effort);
   const response=await session.post('stream',{tools,messages,...(effort && {reasoning_effort:effort}),...(multiple && {multiple})});
   const reader=response.body.getReader(),decoder=new TextDecoder();
   let buffer='',answer='',model=null,usage=null;
@@ -310,7 +310,7 @@ export async function requestModel(session,tools,messages,onText,agent,multiple=
       if (!line) continue;
       const event=JSON.parse(line);
       if (event.error) throw Error(event.error);
-      if(model!==null || event.model && event.model!==session.info.model)
+      if(model!==null || event.model && event.model!==expected)
         throw Error('Получен неожиданный ответ модели. Запись отменена.');
       if (event.stage==='waiting' || event.stage==='generating') onStage(event.stage);
       if (event.text) {answer+=event.text;if (!agent || session.info.cloud) onText(answer);}
@@ -318,13 +318,14 @@ export async function requestModel(session,tools,messages,onText,agent,multiple=
       if (event.done===true) {model=event.model;usage=usageOf(event.usage);}
     }
   }
-  if (buffer.trim() || !model || model!==session.info.model || (!tools.length && calls.length) || calls.length>(multiple?6:1) || !calls.length && !answer.trim())
+  if (buffer.trim() || !model || model!==expected || session.info.model!==expected || (!tools.length && calls.length) || calls.length>(multiple?6:1) || !calls.length && !answer.trim())
     throw Error('Нет однозначного ответа модели. Запись отменена.');
   const valid=calls.length>0 && calls.every(call=>{
     const tool=tools.find(t=>t.name===call.name);
     try{return !!tool && matches(JSON.parse(call.arguments),tool.parameters);}catch{return false;}
   });
-  observe(session.info,{stream:response.headers.get('Content-Type')?.includes('ndjson')===true,
-    tools:valid,structured:valid,batch:valid && calls.length>1,usage:!!usage});
+  session.usage?.(usage);
+  observe(info,{stream:response.headers.get('Content-Type')?.includes('ndjson')===true,
+    tools:valid,structured:valid,single:valid && calls.length===1,batch:valid && calls.length>1,usage:!!usage});
   return {answer,calls,model,usage};
 }

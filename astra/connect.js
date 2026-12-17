@@ -1,12 +1,12 @@
-import {identify} from './model-profile.js';
+import {identify} from './model-profile.js?v=80';
 // Подключение только по нажатию преподавателя. Фоновая проверка порта
 // или запрос к Qwen при открытии обычной страницы не нужны.
 import {addConnectionMenu} from './menu.js?v=75';
 import {shareSheet} from './placement.js';
 import {boards} from './page.js';
-export {acceptMacInvite} from './nemotron.js?v=74';
-import {nemoModel,openNemoSession} from './nemotron.js?v=74';
-import {gigaEndpoint,openGigaSession} from './gigachat.js?v=67';
+export {acceptMacInvite} from './nemotron.js?v=80';
+import {nemoModel,openNemoSession} from './nemotron.js?v=80';
+import {gigaEndpoint,openGigaSession} from './gigachat.js?v=80';
 const hex=bytes=>Array.from(new Uint8Array(bytes),x=>x.toString(16).padStart(2,'0')).join('');
 const hash=async s=>hex(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s)));
 const teacher=u=>!!u?.id && (u.app_metadata?.is_owner===true || u.app_metadata?.mathh_role==='teacher');
@@ -274,7 +274,7 @@ export async function offer(ticket,small=false){
     }
     if(homePage && !mountHome){
       try{
-        ({mountHome}=await import('./home.js?v=77'));
+        ({mountHome}=await import('./home.js?v=80'));
         if (detached) {
           const links=await import('./detached-link.js');
           joinInvite=links.joinInvite;
@@ -322,7 +322,7 @@ export async function offer(ticket,small=false){
       !window.MathhCatalog && script('subjects-catalog.js'),
       !window.MathhBg && script('bg-style.js')
     ]);
-    const {mount}=await import('./chat.js?v=75');
+    const {mount}=await import('./chat.js?v=80');
     await session.check();
     if(boards){
       const {setup}=await import('./partner.js');

@@ -8,6 +8,7 @@ export function profile(info){
   const attachments=info.attachments;
   return {
     id:info.model,execution:cloud?'cloud':'local',transport:cloud?(info.provider||'gigachat'):'mac',
+    route:cloud?(info.provider==='openrouter'?(info.viaMac?'mac-relay':'cloud-worker'):'cloud.ru'):'mac-bridge',
     protocol:'ndjson',declared:{
       // Старый мост без авторских карточек умеет выполнять базовые команды доски.
       tools:flag(info.tools)??(cloud || info.authorCards===true?flag(info.authorCards):null),
@@ -15,7 +16,7 @@ export function profile(info){
       batch:cloud?flag(info.multiple):false,files:attachments && typeof attachments==='object'?Object.keys(attachments):null,
       effort:Array.isArray(info.reasoningEfforts)?info.reasoningEfforts.slice():null
     },
-    verified:{stream:null,tools:null,structured:null,batch:null,usage:null,files:null,vision:null,effort:null,...seen},
+    verified:{stream:null,tools:null,structured:null,single:null,batch:null,usage:null,files:null,vision:null,effort:null,...seen},
     contextTokens:natural(info.contextTokens),outputTokens:natural(info.outputTokens),price:null
   };
 }
@@ -33,7 +34,7 @@ export function usageOf(value){
 }
 export function observe(info,result){
   const seen=observed.get(info)||{};
-  for(const key of ['stream','tools','structured','batch','usage','effort'])if(result[key]===true)seen[key]=true;
+  for(const key of ['stream','tools','structured','single','batch','usage','effort'])if(result[key]===true)seen[key]=true;
   observed.set(info,seen);
 }
 export function validateTransport(info,tools,multiple,effort){

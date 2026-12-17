@@ -19,7 +19,7 @@ export function mountAppearance(root,session){
   const color=area.querySelector('#mai-color'),trans=area.querySelector('#mai-trans'),blur=area.querySelector('#mai-blur');
   const size=area.querySelector('#mai-size');
   const chatMode=root.querySelector('#mai-mode');
-  if(chatMode)chatMode.onchange=()=>save({chatMode:chatMode.value});
+  if(chatMode)chatMode.onchange=()=>{if(chatMode.value!=='plan')save({chatMode:chatMode.value});};
   const range=root.querySelector('#mai-effort-range'),list=root.querySelector('#mai-effort-list');
   const chip=root.querySelector('#mai-model-line'),send=root.querySelector('#mai-send'),under=root.querySelector('#mai-under');
   const choice=root.querySelector('#mai-model-choice');
@@ -148,7 +148,7 @@ export function mountAppearance(root,session){
   }
   function render(){
     const c=config(),enabled=c.enabled===true;
-    if(chatMode){
+    if(chatMode && chatMode.value!=='plan'){
       const mode=c.chatMode??session.saved?.chatMode;
       chatMode.value=['chat','agent'].includes(mode)?mode:(session.workspace===false?'chat':'agent');
     }

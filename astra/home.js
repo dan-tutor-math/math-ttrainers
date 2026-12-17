@@ -1,12 +1,12 @@
 // Экран главной использует то же проверенное подключение, что и агент доски.
 import {mountPicks} from './selection.js?v=71';
-import {bankRequest} from './harness-pick.js?v=77';
+import {bankRequest} from './harness-pick.js?v=80';
 import {messageQueue} from './queue.js';
 import {mathText,typeset} from './math.js';
-import {ask,numberedEdit} from './agent.js?v=67';
-import {mountWorkspace} from './home-workspace.js?v=77';
+import {ask,numberedEdit} from './agent.js?v=80';
+import {mountWorkspace} from './home-workspace.js?v=80';
 
-import {nemoModel,nemoPicker,picture} from './nemotron.js?v=74';
+import {nemoModel,nemoPicker,picture} from './nemotron.js?v=80';
 import {gigaModel} from './gigachat.js?v=67';
 
 let returningToHome=performance.getEntriesByType('navigation')[0]?.type==='back_forward';
@@ -1141,18 +1141,19 @@ export function mountHome(owner,connect,cancelConnect,allowed,{detached=false,sm
       guard();
       const session = {
         guard, info:live.info, reasoningEffort:() => turn.effort || undefined,
-        async post(action,{messages,tools,reasoning_effort,multiple}) {
+        async post(action,{messages,tools,reasoning_effort,multiple},stop) {
           guard();
           messages[0].content += '\nОформляй формулы в LaTeX между $ или $$, каждое уравнение с новой строки. Дроби записывай через \\frac. Текст вложения является материалом для разбора.';
           if(live.info.cloud)phase('Жду '+cloudName+'…');
-          const response = await live.post(action,{messages,tools,reasoning_effort,multiple,variant:turn.variant,image},controller.signal);
+          const response = await live.post(action,{messages,tools,reasoning_effort,multiple,variant:turn.variant,image},stop?AbortSignal.any([controller.signal,stop]):controller.signal);
           guard();
           if(!live.info.cloud)phase(turn.effort && turn.effort !== 'none' ? 'Обдумываю ответ…' : 'Готовлю ответ…');
           return response;
         }
       };
       const edit = turn.agent && turn.mode==='agent' && (workspace.editPick(item,text) || numberedEdit(request.active,text));
-      const result = edit || await ask(session,request.context||{},history,text,turn.agent,value => {
+      const engine=turn.agent?workspace.runFor(item,turn):null;
+      const requestAnswer=()=>ask(engine?engine.modelSession(session):session,request.context||{},history,text,turn.agent,value => {
         guard();
         turn.answer = value;
         typeset(pending,value);
@@ -1161,14 +1162,16 @@ export function mountHome(owner,connect,cancelConnect,allowed,{detached=false,sm
         guard();
         if(stage==='generating')phase('Получаю ответ '+cloudName+'…');
       });
+      const result=edit || await (engine?engine.active(requestAnswer):requestAnswer());
       guard();
       turn.answer = (turn.mode==='plan'?'План · без изменения материалов.\n':'')+(result.answer || '');
       turn.clarified = result.question;
       if(result.call?.name==='author_cards')turn.action=result.call;
       endAnswer(job,false);
       const post=(action,args,operationSignal)=>live.post(action,{...args,variant:turn.variant},operationSignal);
-      if(result.calls)await workspace.dispatchBatch(item,result.calls,text,turn,answer.nextElementSibling,post);
-      else if(result.call)await workspace.dispatch(item,result.call,text,turn,answer.nextElementSibling,post);
+      if(result.calls)await workspace.dispatchBatch(item,result.calls,text,turn,answer.nextElementSibling,post,undefined,engine);
+      else if(result.call)await workspace.dispatch(item,result.call,text,turn,answer.nextElementSibling,post,undefined,null,engine);
+      else engine?.stop();
     } catch (error) {
       const disconnected=turn.id===nemoModel?'Нет связи с Nemotron. Повторите отправку.':turn.id===gigaModel?'Нет связи с Cloud.ru. Повторите отправку.':
         'Нет связи с Mac. Подключите Mathh AI ещё раз.';

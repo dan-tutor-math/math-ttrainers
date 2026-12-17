@@ -1,14 +1,16 @@
 import {mountPicks} from './selection.js?v=71';
 import {messageQueue} from './queue.js';
 import {typeset} from './math.js';
-import {mountAppearance} from './appearance.js';
+import {mountAppearance} from './appearance.js?v=80';
 import {floatingWindow} from './window.js';
 import {caption,pageInfo} from './page.js';
 import {assistantName,addConnectionMenu} from './menu.js?v=75';
 import {worksheet,preview} from './worksheet.js';
-import {ask,numberedEdit} from './agent.js';
+import {ask,numberedEdit} from './agent.js?v=80';
 import {approvalLevel,canAutoApply,mountApproval} from './approvals.js';
-import {mountWorkspace} from './home-workspace.js?v=72';
+import {mountWorkspace} from './home-workspace.js?v=80';
+import {choose as nemotronVariant} from './nemotron.js?v=80';
+import {bankRequest} from './harness-pick.js?v=80';
 import {plan,inspect,attach,liveLesson,lessonKey,screenBoardId,privateBoard} from './board.js';
 
 const node=(tag,cls='',text='')=>{
@@ -156,9 +158,16 @@ export function mount(session) {
   let original=context;
   let platformPending=null,platform;
   const hasPlatform=agentAvailable && session.platform===true;
+  const modeField=q('#mai-mode');
+  const planOption=hasPlatform && workspace?new Option('План','plan'):null;
+  if(planOption)modeField.add(planOption);
+  const allowPlan=()=>!!planOption && !liveLesson();
+  const chatMode=()=>modeField?.value==='plan' && !allowPlan()?'chat':modeField?.value||'chat';
+  let boardEditor;
   function platformAgent(){
     if(!platform){
       platform=mountWorkspace(null,session.signal,thread=>{
+        if(modeField)modeField.disabled=working() || editor.disabled;
         if(!platformPending || thread!==platformPending || platform.status(thread))return;
         platformPending=null;
         pending=null;
@@ -166,7 +175,14 @@ export function mount(session) {
           record().catch(()=>{status.textContent='Не удалось обновить журнал.';});
           queue.resume();
         }
-      });
+      },{onMode:value=>{modeField.value=value;},async boardWorkspace(target){
+        await import('./home-board.js?v=80');
+        if(!boardEditor || boardEditor.id!==target.id){
+          const api=await window.MathhHomeBoard.connect(session,session.signal,target.id);
+          boardEditor={id:target.id,api};
+        }
+        return boardEditor.api;
+      }});
       platform.setSession(session);
     }
     return platform;
@@ -190,6 +206,11 @@ export function mount(session) {
     } catch(e){lock(false,e.message);}
   };
   mountAppearance(root,session);
+  modeField?.addEventListener('change',()=>{
+    queue.clear();
+    platform?.setMode(chatMode());
+    if(pending)dismiss();
+  });
   if(agentAvailable)mountApproval(q('#mai-approval'),()=>session,error=>{status.textContent=error.message;},session.signal);
   const effort=q('#mai-effort-panel'),choice=q('#mai-model-choice');
   q('#mai-model-line').hidden=session.info.cloud===true;
@@ -487,6 +508,7 @@ export function mount(session) {
     if(!busy)syncScope();
     detach.hidden=!session.openElsewhere || !agentAvailable || liveLesson();
     if(!bubble.hidden)layout();
+    if(planOption){planOption.disabled=!allowPlan();if(!allowPlan() && modeField.value==='plan')modeField.value='chat';}
     if(!panel.hidden)showContext();
   };
   // Смена кода ведущей вкладки не всегда вызывает событие. Пока панель
@@ -514,7 +536,7 @@ export function mount(session) {
     if(working() || queue.length && !item){
       const text=editor.value.trim();
       if(!choice && text){
-        queue.push({text,screen,lesson,agent:agentAvailable && q('#mai-mode').value==='agent',approval:approvalLevel(session)});
+        queue.push({text,screen,lesson,mode:chatMode(),approval:approvalLevel(session)});
         editor.value='';editor.focus();
       }
       return;
@@ -523,13 +545,18 @@ export function mount(session) {
     const resume=choice==='resume';
     const text=item?.text || (resume?'Вернуться к черновику':choice?'Доска '+choice:editor.value.trim());
     if(!text)return;
-    const agent=item?.agent??(agentAvailable && (!!choice || q('#mai-mode').value==='agent'));
+    const mode=item?.mode||(choice && agentAvailable?'agent':chatMode());
+    if(mode==='plan' && !allowPlan())return;
+    if(!choice && platformPending && platform?.answer(text)){
+      editor.value='';end();return;
+    }
+    const agent=agentAvailable && mode!=='chat';
     if(agent && (pending || context.intent) && /^(?:отмена|отмени(?: всё| все| поручение| черновик)?|стоп|не надо)[.! ]*$/iu.test(text)){
       editor.value='';cancel();return;
     }
     const submittedApproval=item?.approval??approvalLevel(session);
     const start=performance.now(), elapsed=()=>Math.round(performance.now()-start);
-    const turn={text,agent,modelId:session.info.model,modelLabel:model,approval:submittedApproval,
+    const turn={text,mode,variant:nemo?nemotronVariant(text):undefined,effort:session.reasoningEffort?.(),agent,modelId:session.info.model,modelLabel:model,approval:submittedApproval,
       started:new Date().toISOString(),requests:0,corrections:0,firstText:null,action:null};
     const box=message(turn),reply=box.querySelector('.mai-body');
     const write=s=>{turn.firstText??=elapsed();turn.answer=s;typeset(reply,s);end();};
@@ -540,6 +567,7 @@ export function mount(session) {
       session.guard();
       if(currentLesson!==lessonKey() || expectedScreen!==screenId())throw Error('Доска или урок изменились. Запросите новый предпросмотр.');
     };
+    dismiss();
     context.turns.push(turn);
     lock(true,'Проверяю подключение…');if(!item)editor.value='';showSettings(false);
     try {
@@ -554,15 +582,37 @@ export function mount(session) {
       }
       status.textContent=session.info.cloud?'Собираю контекст…':model+' отвечает…';
       const usePlatform=agent && hasPlatform && (!workspace || !liveLesson());
-      let platformThread,request;
+      let platformThread,request,engine;
+      const bindOutput=()=>{
+        write('');
+        const output=node('div','mai-platform home-agent-result');
+        box.append(output);
+        platformPending=platformThread;
+        pending=()=>{
+          platformPending=null;
+          platform.cancel();
+        };
+        return output;
+      };
       if(usePlatform){
         platformThread=context.platform??={id:crypto.randomUUID()};
         platformAgent().setThread(platformThread);
-        if(workspace && from && context.board?.id===from && !platformThread.target){
+        platform.setMode(mode);
+        if(workspace && from && context.board?.id===from && platformThread.target?.id!==from){
           const board=getCurrentBoard();
           platform.setInitialTarget({id:board.id,name:board.name,cloud:board.cloudBoardId||null,kind:'board'});
         }
-        request=workspace?{workspace:{...platform.tools(platformThread),onBoard:true}}:await platform.request(platformThread);
+        if(!choice && bankRequest(text,mode==='plan' || !!context.board)){
+          dismiss();
+          const output=bindOutput();
+          const work=platform.harness(platformThread,turn,output,null,check);
+          lock(false);end();
+          await work;
+          await record();
+          end();return;
+        }
+        request=workspace?{workspace:{...platform.tools(platformThread,text),onBoard:true}}:await platform.request(platformThread);
+        engine=platform.runFor(platformThread,turn,check);
         check();
       }
       const previous=workspace?context.intent:request?.active;
@@ -579,17 +629,20 @@ export function mount(session) {
         const here=pageInfo(!session.info.cloud);
         if(session.info.cloud)delete here.name;
         if(session.info.cloud)status.textContent=nemo?'Жду Nemotron…':'Жду GigaChat…';
-        result=await ask(session,request?.context||context,history,text,agent,write,
+        const adapter=turn.variant?{...session,post:(action,args,stop)=>session.post(action,{...args,variant:turn.variant},stop)}:session;
+        const requestAnswer=()=>ask(engine?engine.modelSession(adapter):adapter,request?.context||context,history,text,agent,write,
           agent?previous:null,here,request?.workspace,stage=>{
             check();
             if(stage==='generating')status.textContent=nemo?'Получаю ответ Nemotron…':'Получаю ответ GigaChat…';
           });
+        result=await (engine?engine.active(requestAnswer):requestAnswer());
       }
       check();
       const {calls,...response}=result;
       Object.assign(turn,response);
       if (!result.call && !calls) {
         turn.total=elapsed();
+        engine?.stop();
         if(agent && turn.question && !pending){
           const stop=button('Отмена',cancel);
           box.append(stop);pending=()=>stop.remove();
@@ -598,43 +651,26 @@ export function mount(session) {
       }
       dismiss();
       turn.action=elapsed();
-      if(calls){
-        const output=node('div','mai-platform home-agent-result');
-        box.append(output);
-        platformPending=platformThread;
-        pending=()=>{
-          platformPending=null;
-          platform.cancel();
-        };
-        const batch=platform.dispatchBatch(platformThread,calls,text,turn,output,
-          (action,args,signal)=>session.post(action,args,signal),check);
+      if(calls || usePlatform && (!workspace || mode==='plan' || result.call.name==='platform_action')){
+        const output=bindOutput();
+        const post=(action,args,signal)=>session.post(action,{...args,variant:turn.variant},signal);
+        const work=calls?platform.dispatchBatch(platformThread,calls,text,turn,output,post,check,engine):
+          platform.dispatch(platformThread,result.call,text,turn,output,post,check,null,engine);
         lock(false);end();
-        await batch;
-        turn.total=elapsed();
-        await record();
-        return;
-      }
-      write('Готовлю предпросмотр…');
-      if(usePlatform && (!workspace || result.call.name==='platform_action')){
-        write('');
-        const output=node('div','mai-platform home-agent-result');
-        box.append(output);
-        platformPending=platformThread;
-        pending=()=>{
-          platformPending=null;
-          platform.cancel();
-        };
-        await platform.dispatch(platformThread,result.call,text,turn,output,
-          (action,args,signal)=>session.post(action,args,signal),check);
+        await work;
         turn.total=elapsed();
         await record();
         lock(false);end();return;
       }
+      write('Готовлю предпросмотр…');
+      if(engine){engine.authorize(result.call,mode,'preview');engine.step();}
       const progress=title=>{check();status.textContent=title;};
+      const editorSession=engine && result.call.name==='author_cards'?engine.modelSession(session):session;
+      const withBudget=work=>engine?engine.active(work):work();
       progress('Проверяю материалы…');
       let prepared,proposal;
       if(result.call.name==='worksheet'){
-        proposal=await worksheet(session,context,result.call.args,previous,text,progress);
+        proposal=await withBudget(()=>worksheet(editorSession,context,result.call.args,previous,text,progress));
         check();
         const draft=context.intent=proposal.draft;
         if(draft.question){
@@ -645,6 +681,7 @@ export function mount(session) {
           draft.choices?.forEach((c,i)=>controls.append(button((i+1)+'. '+c.label,()=>send(i+1))));
           controls.append(button('Отмена',cancel));
           box.append(controls);pending=()=>controls.remove();
+          if(engine){engine.event('question','wait');turn.trace=engine.trace();engine.stop();}
           turn.total=elapsed();await record();lock(false);end();return;
         }
         prepared=proposal.prepared;
@@ -652,10 +689,11 @@ export function mount(session) {
         write(turn.answer);
       }else{
         delete context.intent;
-        prepared=await plan(session,context,{...result.call,text},progress);
+        prepared=await withBudget(()=>plan(editorSession,context,{...result.call,text},progress));
         check();
         write('Подготовил состав.');
       }
+      const previewApproval=Math.min(submittedApproval,approvalLevel(session));
       const author=prepared.prepare?prepared:null;
       const pane=node('div','mai-preview');
       turn.preview=prepared.summary||prepared.preview;
@@ -671,6 +709,7 @@ export function mount(session) {
       function invalidate(){
         actions.remove();pane.remove();
         if(!turn.applied)reply.textContent='Черновик снят с подтверждения.';
+        engine?.stop();
       }
       function enterDestination(){
         if(!proposal || context===proposal.destination)return;
@@ -701,30 +740,52 @@ export function mount(session) {
       };
       const namedTarget=proposal?.draft.board?.trim().toLocaleLowerCase('ru');
       const mayOpen=!prepared.activate || !!choice || !!namedTarget && text.toLocaleLowerCase('ru').includes(namedTarget);
-      const mayAuto=()=>mayOpen && canAutoApply(session,submittedApproval,result.call,liveLesson());
+      let paused=false,confirming=false,reviewRevision=0;
+      const mayAuto=()=>!paused && mayOpen && canAutoApply(session,previewApproval,result.call,liveLesson());
       const apply=async(automatic=false)=>{
-        if ((!automatic && busy) || pending!==invalidate) return;
+        if (paused || (!automatic && busy) || pending!==invalidate) return;
         lock(true,automatic?'Сохраняю автоматически…':'Сохраняю…');
         try {
           await session.verify();
           check();
+          if(approvalLevel(session)<previewApproval)
+            throw Error('Изменились разрешения. Начните заново.');
           if(automatic && !mayAuto()){lock(false,'Проверьте перед добавлением.');return;}
           pending=null;actions.remove();visibility.remove();pane.querySelector('.mai-place')?.remove();
           turn.wait=elapsed()-turn.ready;
           context.remember=()=>{
+            if(result.call.name==='new_board')expectedScreen=context.board?.id;
             turn.pages=prepared.pages;turn.set=prepared.set;turn.signatures=prepared.signatures;
             turn.applied=true;
             delete context.intent;
           };
-          turn.result=await prepared.apply();
+          turn.result=engine?(await engine.apply(result.call,mode,prepared,{result:message=>({message,target:context.board})})).message:
+            await prepared.apply();
           screen=screenId();
           turn.total=elapsed();
+          if(engine){engine.event('done','ok');turn.trace=engine.trace();engine.stop();}
           await record();
           box.append(node('div','mai-outcome',turn.result));
           showPages(box,turn);lock(false);end();
         } catch(e){
-          if(!e.replacement){dismiss();failure(box,turn,e);return;}
+          if(!e.replacement){
+            if(engine){
+              turn.trace=engine.trace();
+              engine.stop();
+              if(e.outcome){
+                turn.outcome={...e.outcome,href:e.outcome.href||(from?'boards.html#board='+encodeURIComponent(from):'boards.html')};
+                const output=node('div','mai-platform home-agent-result');
+                platform.renderOutcome(turn,output);
+                box.append(output);
+                lock(false);end();
+                await record();
+                return;
+              }
+            }
+            dismiss();failure(box,turn,e);return;
+          }
           prepared=e.replacement;
+          confirming=false;
           description.textContent=turn.preview=prepared.summary;
           pane.prepend(visibility);box.append(actions);
           review();lock(false,e.message);end();
@@ -732,16 +793,17 @@ export function mount(session) {
       };
       const editAuthor=()=>{
         prepared=author;
+        confirming=false;
         author.edit();
         description.textContent=author.summary;
         review();
       };
       const confirm=async(skip=false,automatic=false)=>{
-        if((!automatic && busy) || pending!==invalidate)return false;
+        if(paused || (!automatic && busy) || pending!==invalidate)return false;
         if(prepared.prepare){
           lock(true,'Проверяю карточки…');
           try{
-            const next=await prepared.prepare(skip);
+            const next=await withBudget(()=>prepared.prepare(skip));
             if(!next){lock(false,'Сверьте отмеченные условия и ключи.');return false;}
             prepared=next;
             placement();
@@ -749,12 +811,12 @@ export function mount(session) {
             if(!automatic)lock(false);
           }catch(e){author.edit();lock(false,e.message);return false;}
         }
-        actions.replaceChildren(button('Подтвердить',()=>apply(),'mai-primary mai-confirm'),button('Отмена',cancel));
-        if(author)actions.append(button('Редактировать',editAuthor));
+        confirming=true;
+        review();
         return true;
       };
       const activate=async(automatic=false)=>{
-        if((!automatic && busy) || pending!==invalidate)return false;
+        if(paused || (!automatic && busy) || pending!==invalidate)return false;
         lock(true,'Проверяю место на доске…');
         try{
           expectedScreen=proposal.draft.target.id;
@@ -772,13 +834,37 @@ export function mount(session) {
       author?.preview.addEventListener('reviewchange',showSkip);
       function review(){
         pending=invalidate;
+        const stamp=++reviewRevision;
+        const control=(label,fn,cls)=>button(label,()=>{
+          if(stamp===reviewRevision && pending===invalidate)fn();
+        },cls);
+        if(paused){
+          actions.replaceChildren(control('Продолжить',()=>{
+            paused=false;
+            engine.event('resume','ok');
+            review();status.textContent='Проверьте перед добавлением.';
+          },'mai-primary'),control('Отмена',cancel));
+          return;
+        }
         placement();
         showSkip();
-        const label=prepared.activate?'Открыть «'+proposal.draft.board+'»':
-          draft?(liveLesson()?'Показать ученику':'Добавить на доску'):'Применить';
-        actions.replaceChildren(button(label,prepared.activate?()=>activate():()=>confirm(),'mai-primary mai-apply'),skip,button('Отмена',cancel));
-        if(draft)actions.append(button('Оставить в черновике',()=>toggle(false)));
+        if(confirming){
+          actions.replaceChildren(control('Подтвердить',()=>apply(),'mai-primary mai-confirm'),control('Отмена',cancel));
+          if(author)actions.append(control('Редактировать',editAuthor));
+        }else{
+          const label=prepared.activate?'Открыть «'+proposal.draft.board+'»':
+            draft?(liveLesson()?'Показать ученику':'Добавить на доску'):'Применить';
+          actions.replaceChildren(control(label,prepared.activate?()=>activate():()=>confirm(),'mai-primary mai-apply'),skip,control('Отмена',cancel));
+          if(draft)actions.append(control('Оставить в черновике',()=>toggle(false)));
+        }
+        if(engine)actions.append(control('Пауза',()=>{
+          paused=true;
+          engine.event('paused','wait');
+          turn.trace=engine.trace();
+          review();status.textContent='Пауза';
+        }));
       }
+      engine?.event('draft','ok');
       if(!prepared.activate)enterDestination();
       review();
       turn.ready=elapsed();

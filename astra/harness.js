@@ -1,5 +1,6 @@
 // Состояние поручения живёт только в сеансе. В историю попадает квитанция без объектов и полномочий.
-import {matches,requestModel} from './agent.js?v=67';
+import {matches,requestModel} from './agent.js?v=80';
+import {operation,permit,verifyOutcome} from './action-contracts.js?v=80';
 
 export const limits=Object.freeze({calls:6,repairs:1,active:420000,transport:200000,steps:24,context:16384,input:65536,tokens:16000});
 const expired=()=>Error('Истекло время выполнения. Продолжение остановлено.');
@@ -9,20 +10,26 @@ export const choice=(kinds,description,fields={})=>({
     properties:{kind:{type:'string',enum:kinds},...fields}}
 });
 
-export function execution({session,thread,request,check,sessionId,effort}){
+export function execution({session,thread,request,check,sessionId,effort,variant}){
   const life=new AbortController();
   const signal=AbortSignal.any([session.signal,life.signal]);
   const run={
     id:crypto.randomUUID(),sessionId,dialog:thread.id,request,model:session.info.model,
+    variant:variant||null,transport:session.info.capabilities?.transport||null,route:session.info.capabilities?.route||null,
     status:'start',steps:[],log:[],remaining:limits.active,calls:0,repairs:0,actions:0,
     bytes:0,tokens:0,metered:0
   };
   let started=null,timer;
-  const guard=()=>{
+  const scopeGuard=()=>{
     signal.throwIfAborted();
-    if(started!==null && performance.now()-started>=run.remaining)throw expired();
     session.guard();
     check();
+  };
+  const timeLeft=()=>run.remaining-(started===null?0:performance.now()-started);
+  const spend=ms=>{run.remaining=Math.max(0,run.remaining-ms);};
+  const guard=()=>{
+    scopeGuard();
+    if(timeLeft()<=0)throw expired();
   };
   function step(){
     guard();
@@ -33,7 +40,7 @@ export function execution({session,thread,request,check,sessionId,effort}){
     run.status=step;
     if(status==='ok')run.steps.push(step);
     if(run.log.length>=80)run.log.shift();
-    run.log.push({step,status,reason,action:run.actions,call:run.calls,bytes:run.bytes,tokens:run.metered===run.calls?run.tokens:null,ms:Math.round(limits.active-run.remaining+
+    run.log.push({step,status,reason,command:run.command||null,action:run.actions,call:run.calls,bytes:run.bytes,tokens:run.metered===run.calls?run.tokens:null,ms:Math.round(limits.active-run.remaining+
       (started===null?0:performance.now()-started))});
   }
   async function active(fn){
@@ -51,31 +58,97 @@ export function execution({session,thread,request,check,sessionId,effort}){
     }finally{
       signal.removeEventListener('abort',abort);
       clearTimeout(timer);
-      run.remaining=Math.max(0,run.remaining-(performance.now()-started));
+      spend(performance.now()-started);
       started=null;
     }
   }
-  async function queryModel(tools,messages,attempt=0){
-    guard();
-    fail(run.calls<limits.calls,'Достигнут предел обращений к модели.');
-    const transport=AbortSignal.any([signal,AbortSignal.timeout(limits.transport)]);
-    const {calls,usage,answer}=await requestModel({info:session.info,guard,reasoningEffort:()=>effort||undefined,
-      post:(action,body)=>{
-        const bytes=new TextEncoder().encode(JSON.stringify({messages:body.messages,tools:body.tools})).length;
-        fail(bytes<=limits.context && run.bytes+bytes<=limits.input,'Превышен размер контекста. Сократите поручение.');
-        fail(run.tokens<limits.tokens,'Достигнут предел токенов.');
-        run.bytes+=bytes;
-        run.calls++;
-        if(attempt)run.repairs++;
-        return session.post(action,body,transport);
-      }},tools,messages,()=>{},tools.length>0);
-    guard();
-    if(usage){
+  function modelSession(adapter=session,attempt=0,narrow=false){
+    return {...adapter,guard:()=>{
+      guard();
+      adapter.guard();
+    },usage(usage){
+      if(!usage)return;
       run.tokens+=usage.input+usage.output;
       run.metered++;
       fail(run.tokens<=limits.tokens,'Превышен предел токенов. Применение остановлено.');
+    },post(action,body,stop){
+      guard();
+      adapter.guard();
+      if(action!=='stream')return adapter.post(action,body,stop);
+      fail(run.calls<limits.calls,'Достигнут предел обращений к модели.');
+      fail(!attempt || run.repairs<limits.repairs,'Достигнут предел исправлений.');
+      const bytes=new TextEncoder().encode(JSON.stringify({messages:body.messages,tools:body.tools})).length;
+      // Полная схема платформы и история занимают больше, чем один шаг подбора.
+      const ceiling=narrow?limits.context:limits.input;
+      fail(bytes<=ceiling && run.bytes+bytes<=limits.input,'Превышен размер контекста. Сократите поручение.');
+      fail(run.tokens<limits.tokens,'Достигнут предел токенов.');
+      run.bytes+=bytes;
+      run.calls++;
+      if(attempt)run.repairs++;
+      const transport=AbortSignal.any([signal,AbortSignal.timeout(limits.transport),...(stop?[stop]:[])]);
+      return adapter.post(action,body,transport);
+    }};
+  }
+  async function queryModel(tools,messages,attempt=0){
+    const adapter=modelSession(session,attempt,true);
+    adapter.reasoningEffort=()=>effort||undefined;
+    return requestModel(adapter,tools,messages,()=>{},tools.length>0);
+  }
+  function authorize(call,mode,phase){
+    guard();
+    run.command=operation(call);
+    return permit(call,mode,session,phase);
+  }
+  async function read(call,mode,work){
+    const policy=authorize(call,mode);
+    fail(policy.effect!=='write','Для записи нужен предпросмотр.');
+    const stop=AbortSignal.any([signal,AbortSignal.timeout(policy.timeout)]);
+    let abort;
+    try{
+      const interrupted=new Promise((_,reject)=>{
+        abort=()=>reject(stop.reason);
+        stop.addEventListener('abort',abort,{once:true});
+      });
+      const result=await Promise.race([work(),interrupted]);
+      guard();
+      return result;
+    }finally{stop.removeEventListener('abort',abort);}
+  }
+  const attempts=new WeakSet();
+  async function apply(call,mode,prepared,{started=()=>true,result,onStart=()=>{}}={}){
+    const policy=authorize(call,mode);
+    fail(policy.effect==='write' && !attempts.has(prepared),'Предпросмотр устарел.');
+    attempts.add(prepared);
+    event('apply','start');
+    onStart();
+    try{
+      const value=await prepared.apply();
+      guard();
+      const outcome=result?result(value):value;
+      verifyOutcome(policy,outcome,true);
+      event('verified','ok');
+      return outcome;
+    }catch(error){
+      if(!started() || error.replacement)throw error;
+      let state;
+      if(prepared.reconcile){
+        try{
+          const deadline=AbortSignal.timeout(12000);
+          state=await Promise.race([prepared.reconcile(),new Promise((_,reject)=>
+            deadline.addEventListener('abort',()=>reject(deadline.reason),{once:true}))]);
+        }catch{/* Сбой чтения сохраняет неопределённый результат. */}
+      }
+      if(state?.result){
+        verifyOutcome(policy,state.result,true);
+        event('verified','ok','readback');
+        return state.result;
+      }
+      event('uncertain','stop',state?.partial?'partial':'readback');
+      const detail=state?.message || 'Проверьте фактическое состояние перед повтором.';
+      const uncertain=Error('Нужна сверка. '+detail,{cause:error});
+      uncertain.outcome={message:uncertain.message,href:state?.href||prepared.href};
+      throw uncertain;
     }
-    return {calls,answer};
   }
   async function discuss(text,prompts){
     // Для вопроса по уже проверенным условиям отключаем все команды агента.
@@ -113,18 +186,18 @@ export function execution({session,thread,request,check,sessionId,effort}){
   }
   function trace(){
     const elapsed=limits.active-run.remaining+(started===null?0:performance.now()-started);
-    return {id:run.id,model:run.model,calls:run.calls,repairs:run.repairs,actions:run.actions,
+    return {id:run.id,model:run.model,variant:run.variant,transport:run.transport,route:run.route,calls:run.calls,repairs:run.repairs,actions:run.actions,
       ms:Math.round(elapsed),bytes:run.bytes,tokens:run.metered===run.calls && run.calls?run.tokens:null,
       verified:!!run.watch?.verified,saved:!!run.watch?.saved,cloudCount:run.watch?.cloudCount||0,log:run.log.slice()};
   }
-  return {run,signal,guard,active,decide,discuss,event,step,trace,stop:()=>life.abort()};
+  return {run,signal,guard,scopeGuard,timeLeft,spend,active,authorize,read,apply,modelSession,decide,discuss,event,step,trace,stop:()=>life.abort()};
 }
 
 // Только известные события исполнителя. Тексты модели и произвольные причины в журнал не выводим.
 const steps={plan:'Запрос разобран',catalog:'Каталог проверен',refill:'Выполнен дополнительный поиск',
-  clarify:'Уточнение получено',adjust:'Количество изменено',preview:'Карточки сверены',
+  clarify:'Уточнение получено',adjust:'Количество изменено',draft:'Предпросмотр готов',preview:'Карточки сверены',
   handoff:'Набор передан агенту',verified:'Запись проверена',apply:'Начато размещение',
-  paused:'Пауза',resume:'Работа продолжена',confirm:'Размещение подтверждено',done:'Готово',
+  paused:'Пауза',resume:'Работа продолжена',confirm:'Действие подтверждено',done:'Готово',
   cancelled:'Поручение остановлено',access:'Изменились разрешения',failed:'Ошибка',
   uncertain:'Нужна сверка',question:'Нужно уточнение'};
 const choices={board_from_pick:'Набор готов к размещению',task_more:'Нужны дополнительные задания',question:'Нужно уточнение'};

@@ -1,4 +1,4 @@
-import {choice,fail} from './harness.js?v=69';
+import {choice,fail} from './harness.js?v=80';
 
 // Отдельный сценарий сохраняет поручение от подбора до проверенной записи.
 export function bankRequest(text,plan=false){
@@ -43,12 +43,16 @@ export function picking(engine){
       (!run.types || run.types.includes(row.catalogue?.type)) &&
       row.kind!=='manual' && row.answer!=null,'Не подтверждены номер, тип, источник или ключ задания.');
   }
+  function fromCatalog(w,count,exclude){
+    const call={name:'platform_action',args:{kind:'task_pick',source:'fipi',number:run.number,count}};
+    return engine.read(call,'plan',()=>w.catalog('',count,run.number,'fipi',{exclude:structuredClone(exclude),types:run.types}));
+  }
   let full;
   async function replace(w,index){
     const cards=selection.cards;
     fail(Number.isInteger(index) && cards[index] && !run.watch.started,'Подборка изменилась.');
     const exclude=full||cards;
-    const rows=await w.catalog('',1,run.number,'fipi',{exclude:structuredClone(exclude),types:run.types});
+    const rows=await fromCatalog(w,1,exclude);
     guard();
     if(!rows?.length)return false;
     fail(rows.length===1,'Каталог вернул неверное количество.');
@@ -76,7 +80,7 @@ export function picking(engine){
     }
     const needed=run.count-cards.length;
     let rows;
-    try{rows=await w.catalog('',needed,run.number,'fipi',{exclude:structuredClone(cards),types:run.types});}
+    try{rows=await fromCatalog(w,needed,cards);}
     catch{throw Error('Поиск в каталоге не завершён. Количество доступных заданий неизвестно.');}
     guard();
     fail(Array.isArray(rows) && rows.length<=needed,'Каталог вернул неверное количество.');
