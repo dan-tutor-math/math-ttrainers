@@ -1,0 +1,25 @@
+{
+  "manifest_version": 3,
+  "name": "Mathh Side",
+  "description": "Окна встреч, досок и банков занятий",
+  "version": "0.1.4",
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAyVTXgcWoGDFn8txfM1ZmFqlXCPE5dbtTj20UVAFhYLQRVEvHeqhXV+AcKri7IkcNiUnW3BGCJsmfZFt5um60JZrNXtvVvva1roc0YQwXNJoMZj7g/VKMY/B7Uaqeo5OQo3SqluoaYxHn4w9sUN8j9cN2NGGFXD706DYv3h1GsQRHvY7Gx6fb/hEtLMusCQmDorE0VDHxrkKrf37can2tycWg8bJ8BydnmEAN6zhgwG06DjMuyf9Gh5GXZC67Ft2RSK/ERLrfskEqZMC7fz9UgaS/b/UrDS6yPcAa1Yjq6y7sOmrYx2bXhSNkmmg0s11awyheMIxg4Id0+qj3a5QvtwIDAQAB",
+  "background": {
+    "service_worker": "worker.js",
+    "type": "module"
+  },
+  "permissions": [
+    "nativeMessaging",
+    "tabs",
+    "storage",
+    "system.display",
+    "scripting",
+    "alarms"
+  ],
+  "host_permissions": [
+    "https://dan-tutor-math.github.io/*"
+  ],
+  "action": {
+    "default_title": "Подключить Mathh Side"
+  }
+}

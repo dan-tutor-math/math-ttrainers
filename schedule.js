@@ -756,7 +756,10 @@
       // отработка (В4а): у её ученика сразу пометка и ссылка на пропуск
       const people = makeup ? r.people.map(p => (p.student_id && p.student_id === makeup.sid ? Object.assign({}, p, { makeup: true, makeup_for: makeup.forId }) : p)) : r.people;
       const l = await SC.addLesson({ day, start_min: r.start, dur_min: r.dur, format: r.format, group_id: r.group_id, is_event: !!r.is_event, title: r.title || '' }, people);
-      if (inWin(l.day)) st.lessons.push(l);
+      if (inWin(l.day)) {
+        const index = st.lessons.findIndex(row => row.id === l.id);
+        if (index < 0) st.lessons.push(l); else st.lessons[index] = l;
+      }
       render();
       return { lesson: l };
     } catch (e) { return { msg: e.message }; }
@@ -1070,7 +1073,7 @@
       const nl = await SC.addLesson({ day: to.day, start_min: start, dur_min: start == null ? l.dur_min : Math.min(l.dur_min, 1440 - start), format: 'single' }, []);
       const moved = await SC.movePerson(p.id, nl.id, 0);
       nl.people = [Object.assign(p, moved)];
-      if (inWin(nl.day)) st.lessons.push(nl);
+      if (inWin(nl.day) && !st.lessons.some(row => row.id === nl.id)) st.lessons.push(nl);
       if (fL) await SC.updateLesson(l.id, { format: fL });
     } catch (e) { api.toast('Не сохранилось: ' + e.message); load(); return; }
     render();
@@ -2364,7 +2367,8 @@
     },
     async insert(day, items){
       const ls = await SC.addLessons(items.map(it => ({ f: Object.assign({ day }, it), people: it.people })));
-      st.lessons = st.lessons.concat(ls);
+      const ids = new Set(ls.map(row => row.id));
+      st.lessons = st.lessons.filter(row => !ids.has(row.id)).concat(ls);
       return ls.length;
     },
     // новая строка с готовым началом: «10:00 » из ▤ или «◆ »

@@ -798,6 +798,7 @@
      и доска второй раз его не вставит (doneMap). */
   function createClient(opts = {}){
     const me = newId();
+    const fixedBoard = opts.exactBoard ? opts.boardId : null;
     let scope = [];
     if (opts.persistScope){
       try {
@@ -810,9 +811,11 @@
     }
     function visibleLinks(){
       const known = panelLinks();
-      return known.concat(scope.filter(x => !known.some(item => item.boardId === x.boardId)));
+      const links = known.concat(scope.filter(x => !known.some(item => item.boardId === x.boardId)));
+      return fixedBoard ? links.filter(item => item.boardId === fixedBoard) : links;
     }
-    let link = lsGet(LS_PANEL, null);
+    // Независимое окно банка начинает с явно выбранной в нём доски.
+    let link = opts.manual ? null : lsGet(LS_PANEL, null);
     if (opts.boardId && link?.boardId !== opts.boardId)
       link = visibleLinks().find(item => item.boardId === opts.boardId) || null;
     if (!link || typeof link.key !== 'string') link = null;
@@ -947,10 +950,10 @@
       // в хранилище мог уже лечь ключ другой вкладки-панели этого браузера —
       // стираем только свой
       const stored = lsGet(LS_PANEL, null);
-      if (link && stored && stored.key === link.key){ try { localStorage.removeItem(LS_PANEL); } catch (e) {} }
+      if ((!opts.manual || revokedFlag) && link && stored && stored.key === link.key){ try { localStorage.removeItem(LS_PANEL); } catch (e) {} }
       const gone = link ? link.key : null;
       if (link){
-        forgetPanelLink(link.key);
+        if (!opts.manual || revokedFlag) forgetPanelLink(link.key);
         scope = scope.filter(x => x.key !== link.key);
         saveScope();
       }
@@ -972,9 +975,9 @@
     // панели. Подхватываем, только если своего нет: уже подключённая вкладка
     // молча на чужой ключ не переходит
     window.addEventListener('storage', (e) => {
-      if (e.key !== LS_PANEL || link || opts.boardId) return;
+      if (e.key !== LS_PANEL || link || opts.manual || (opts.boardId && !fixedBoard)) return;
       const l = lsGet(LS_PANEL, null);
-      if (l && typeof l.key === 'string'){ link = l; revokedFlag = false; openWork(); tick(); }
+      if (l && typeof l.key === 'string' && (!fixedBoard || l.boardId === fixedBoard)){ link = l; revokedFlag = false; openWork(); tick(); }
     });
     start();
 
@@ -990,6 +993,7 @@
       },
       // → Promise<'ok'|'denied'|'busy'|'timeout'|'badcode'|'nocrypto'|'error'>
       async pair(rawCode, name){
+        if (fixedBoard) return 'denied';
         const c = normCode(rawCode);
         if (!c) return 'badcode';
         if (!cryptoOk()) return 'nocrypto';
@@ -1014,7 +1018,7 @@
                 saveScope();
               }
               link = { key, devId: m.devId, name: m.name || nm, at: Date.now(), boardId: m.boardId || null, board: m.board || '' };
-              lsSet(LS_PANEL, link);
+              if (!opts.manual) lsSet(LS_PANEL, link);
               rememberPanelLink(link);
               revokedFlag = false;
               openWork(); tick();
@@ -1044,7 +1048,7 @@
         if (link?.key === x.key) return true;
         link = x; revokedFlag = false;
         if (!scope.some(item => item.key === key)){
-          lsSet(LS_PANEL, link);
+          if (!opts.manual) lsSet(LS_PANEL, link);
           rememberPanelLink(link);
         }
         openWork(); tick();

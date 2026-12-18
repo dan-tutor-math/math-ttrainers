@@ -1,0 +1,5 @@
+{
+  "identifier": "desktop",
+  "windows": ["main", "settings", "schedule"],
+  "permissions": ["core:event:allow-listen", "core:event:allow-unlisten"]
+}

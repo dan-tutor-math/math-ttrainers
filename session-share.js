@@ -1691,7 +1691,8 @@
     // идти другая. Общий — только для вкладки, у которой своей ещё нет
     const tabCode = ssGet(TAB_CODE_KEY);
     const fromTab = !!tabCode;
-    let stored = tabCode || readStoredCode();
+    // Отдельная доска Mathh Side начинает со своего кода, даже если общий ещё занят.
+    let stored = tabCode || (!opts.tabSessionOnly && readStoredCode());
     const storedRole = fromTab ? (ssGet(TAB_ROLE_KEY) || 'leader') : readStoredRole();
     // Промпт №82: браузер ученика помнит код прошлого занятия и при любом
     // заходе на сайт уводил его на сцену — даже когда учитель давно закрыл

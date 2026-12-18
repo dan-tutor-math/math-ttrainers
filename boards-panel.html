@@ -233,12 +233,15 @@ body.bp-desktop .bp-frame-resize{display:block;}
   let st = null, bankMemory = null, client = null;
   let boardOptionsSignature = '';
   const panelHash = new URLSearchParams(location.hash.slice(1));
+  const panelQuery = new URLSearchParams(location.search);
+  const manual = !!panelQuery.get('sideLayout');
+  const exactBoard = !manual && !!(panelQuery.get('sideOwner') && panelQuery.get('sideBoard') && panelQuery.get('board'));
   // Подписи в кадре и под ним смотрят на ученика подключённой доски.
   // Сама сессия и запись ответа остаются в тех вкладках, где шёл урок.
   iframe.mathhBankMemory = () => bankMemory || window.StudentMemory;
   const updateTheme = BoardLink.bindPanelTheme(iframe, document.title);
   function renderStatus(s){
-    if ((s.paired && s.boardId) || (st?.paired && !s.paired)){
+    if (!exactBoard && ((s.paired && s.boardId) || (st?.paired && !s.paired))){
       const url = new URL(location.href);
       if (url.searchParams.get('board') !== s.boardId){
         if (s.boardId) url.searchParams.set('board', s.boardId);
@@ -257,7 +260,7 @@ body.bp-desktop .bp-frame-resize{display:block;}
     const dot = $('bpDot'), txt = $('bpStatusText');
     dot.className = 'bp-dot' + (s.paired ? (s.online ? ' on' : ' off') : '');
     const bn = s.board.board || s.boardName;
-    txt.textContent = !s.paired ? (s.revoked ? 'Доска отключила это устройство' : 'Не подключено')
+    txt.textContent = !s.paired ? (s.revoked ? 'Доска отключила это устройство' : exactBoard ? 'Откройте целевую доску из Mathh Side' : 'Не подключено')
       : s.online ? 'Подключено к доске' + (bn ? ' «' + bn + '»' : '')
       : (bn ? 'Доска «' + bn + '» не в сети' : 'Доска не в сети');
     const parts = [];
@@ -267,14 +270,14 @@ body.bp-desktop .bp-frame-resize{display:block;}
     else if (s.queued) parts.push('В очереди на доске: ' + s.queued + ' — доска занята (открыто окно), задания встанут, когда его закроют.');
     $('bpPending').textContent = parts.join(' ');
     $('bpPending').classList.toggle('show', parts.length > 0);
-    $('bpUnpair').style.display = s.paired ? '' : 'none';
-    $('bpSwitch').style.display = s.paired ? '' : 'none';
+    $('bpUnpair').style.display = s.paired && !exactBoard ? '' : 'none';
+    $('bpSwitch').style.display = s.paired && !exactBoard ? '' : 'none';
     $('bpSwitch').textContent = (s.boardName ? 'Доска «' + s.boardName + '»' : 'Доска') + ' — сменить…';
-    if (!s.paired) document.body.classList.add('bp-pairing');
+    if (!s.paired && !exactBoard) document.body.classList.add('bp-pairing');
     if (client && document.body.classList.contains('bp-pairing')) renderBoards();
   }
   client = BoardLink.createClient({
-    onChange: renderStatus, boardId: new URLSearchParams(location.search).get('board'),
+    onChange: renderStatus, manual, boardId: panelQuery.get('board'), exactBoard,
     launch: panelHash.get('launch'), persistScope: true,
   });
   $('bpBuild').addEventListener('click', () => {
@@ -311,7 +314,7 @@ body.bp-desktop .bp-frame-resize{display:block;}
     toast('Задания — на доску «' + (client.state().boardName || 'Без названия') + '»');
   });
   function showPair(){
-    if (busy) return;
+    if (busy || exactBoard) return;
     document.body.classList.add('bp-pairing');
     renderBoards();
     $('bpName').value = $('bpName').value || client.savedName() || guessName();
@@ -339,6 +342,7 @@ body.bp-desktop .bp-frame-resize{display:block;}
     error: 'Не получилось подключиться — попробуйте ещё раз.',
   };
   $('bpPairBtn').addEventListener('click', async () => {
+    if (exactBoard) return;
     const msg = $('bpPairMsg');
     msg.className = 'bp-pair-msg'; msg.textContent = 'Ждём «Разрешить» на доске…';
     $('bpPairBtn').disabled = true;

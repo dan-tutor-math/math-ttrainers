@@ -333,7 +333,8 @@ def run():
         browser.close()
 
 
-with local_server():
-    run()
-print("\nИТОГ: " + ("всё прошло" if not FAILS else f"упало {len(FAILS)}: " + "; ".join(FAILS)))
-sys.exit(1 if FAILS else 0)
+if __name__ == "__main__":
+    with local_server():
+        run()
+    print("\nИТОГ: " + ("всё прошло" if not FAILS else f"упало {len(FAILS)}: " + "; ".join(FAILS)))
+    sys.exit(1 if FAILS else 0)

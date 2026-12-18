@@ -3823,7 +3823,37 @@ function restoreDemoExample(id){
   if (index >= 0) DB.boards[index] = structuredClone(example);
 }
 
+const sideBoardParams = new URLSearchParams(location.search);
+const sideBoardRef = sideBoardParams.get('sideBoard');
+const sideBoardOwner = sideBoardParams.get('sideOwner');
+const sideBoardAllowed = b => !sideBoardRef ||
+  (!!b && (b.id === sideBoardRef || b.cloudBoardId === sideBoardRef) && window.CURRENT_USER?.id === sideBoardOwner);
+
+if (sideBoardRef){
+  // Вкладка может идти в демонстрацию. Список других учеников в ней не показываем.
+  const privacy = document.createElement('style');
+  privacy.textContent = '#screenList, #bdBack { display:none !important }';
+  document.head.append(privacy);
+  const placeholder = document.createElement('p');
+  placeholder.id = 'sideBoardPlaceholder';
+  placeholder.setAttribute('role', 'status');
+  placeholder.textContent = 'Открываем доску занятия…';
+  document.body.prepend(placeholder);
+  const checkSideBoard = () => {
+    const visible = boardActive && sideBoardAllowed(B);
+    placeholder.hidden = visible;
+    if (boardActive && !visible) backToList();
+    if (!visible && window.__boardsBooted) {
+      placeholder.textContent = window.CURRENT_USER?.id === sideBoardOwner
+        ? 'Открываем доску занятия. Если она недоступна, проверьте привязку в Mathh Side.'
+        : 'Войдите в Chrome под тем же аккаунтом Mathh.';
+    }
+  };
+  window.setInterval(checkSideBoard, 350);
+}
+
 function openBoard(id){
+  if (sideBoardRef && !sideBoardAllowed(boardByRef(id))) return;
   if (!boardActive || B?.id !== id) restoreDemoExample(id);
   const b = DB.boards.find(x => x.id === id);
   if (!b) return;
@@ -3844,7 +3874,7 @@ function openBoard(id){
   }, err => { if (request === boardOpenRequest) alertBoardReadFailed(err); }).finally(finishOpening);
 }
 function openBoardReady(b, id, accountView, request){
-  if (request !== boardOpenRequest) return;
+  if (request !== boardOpenRequest || !sideBoardAllowed(b)) return;
   // Во время ожидания сеть или модуль презентации могли задержать открытие.
   // Доску, которую успели выгрузить, снова читаем из хранилища.
   if (b.objects === undefined){
@@ -9320,7 +9350,7 @@ function boardLinkPanelUrl(code){
 // доска занята — задание с панели ждёт в очереди, а не ложится поверх
 // открытого окна или чужого действия
 function boardLinkBusy(){
-  if (!B || !boardActive || boardAccess === 'view') return true;
+  if (!B || !boardActive || !sideBoardAllowed(B) || boardAccess === 'view') return true;
   if (document.querySelector('.bd-modal-backdrop.open')) return true;
   if (linkAskEl.classList.contains('show')) return true;
   if (placeGhost) return true;   // идёт ручное размещение — следующее ждёт
@@ -14567,7 +14597,7 @@ function boardByRef(ref){
 function openBoardFromHash(){
   if (boardActive) return;
   const m = /board=([^&]+)/.exec(location.hash);
-  const b = m ? boardByRef(m[1]) : null;
+  const b = sideBoardRef ? boardByRef(sideBoardRef) : m ? boardByRef(m[1]) : null;
   if (b) openBoard(b.id);
 }
 window.openBoardFromHash = openBoardFromHash;

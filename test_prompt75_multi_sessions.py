@@ -353,6 +353,16 @@ def run():
               [e["code"] for e in reg(t1) if e.get("name") == "Петя"] == [nb], reg(t1))
         check("I4 имя окна — по новому коду", t2b.evaluate("() => window.name") == "tsSess:" + nb)
 
+        print("K. Доска Mathh Side использует свою сессию")
+        side = ctx.new_page()
+        goto(side, "boards.html?sideBoard=demo-side-board&sideOwner=demo-teacher")
+        fresh = code_of(side)
+        check("K1 отдельная доска не берёт общий код", fresh not in (a, nb))
+        side.reload()
+        wait_code(side, fresh)
+        check("K2 перезагрузка сохраняет код вкладки", True)
+        side.close()
+
         browser.close()
 
 

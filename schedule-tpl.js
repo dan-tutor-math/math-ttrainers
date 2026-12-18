@@ -176,7 +176,8 @@
           const s = i.s;
           const l = await X.SC.addLesson({ day: i.day, start_min: s.start_min, dur_min: s.dur_min, format: s.format, is_event: s.is_event,
             title: s.title, note: s.note, group_id: s.group_id, from_slot: s.id }, s.people.map(p => p.student_id ? { student_id: p.student_id } : { guest_name: p.guest_name }));
-          st.lessons.push(l);
+          const index = st.lessons.findIndex(row => row.id === l.id);
+          if (index < 0) st.lessons.push(l); else st.lessons[index] = l;
           inserted.add(i);
         }
       } catch (e) {

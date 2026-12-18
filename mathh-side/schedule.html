@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="ru" data-bg-default="none">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Mathh Side · Расписание</title>
+  <link rel="stylesheet" href="/platform/onest.css">
+  <link rel="stylesheet" href="/platform/works.css">
+  <link rel="stylesheet" href="/platform/schedule.css">
+  <link rel="stylesheet" href="/platform/payments.css">
+  <link rel="stylesheet" href="/platform/cabinet.css">
+  <link rel="stylesheet" href="/platform/cabinet-dark-text.css">
+  <link rel="stylesheet" href="/platform/cabinet-day-heading.css">
+  <link rel="stylesheet" href="/platform/mathh-select.css">
+  <link rel="stylesheet" href="/platform/mathh-loading.css">
+  <script src="/platform/supabase-config.js"></script>
+  <script src="/platform/supabase-js.umd.js"></script>
+  <script src="/platform/cabinet-cloud.js"></script>
+  <script src="/platform/teacher-settings.js"></script>
+  <script src="/platform/subjects-catalog.js"></script>
+  <script src="/platform/schedule-cloud.js"></script>
+  <script src="/platform/schedule-rows.js"></script>
+  <script src="/platform/schedule-tpl.js"></script>
+  <script src="/platform/payments.js"></script>
+  <script src="/platform/schedule-insights.js"></script>
+  <script src="/platform/cabinet-floating.js"></script>
+  <script src="/platform/cabinet-lesson-timing.js"></script>
+  <script src="/platform/mathh-select.js"></script>
+  <script src="/platform/mathh-loading.js"></script>
+  <script src="/platform/schedule.js"></script>
+  <script type="module" src="/src/schedule-window.ts"></script>
+</head>
+<body>
+  <header id="side-schedule-bar">
+    <div><h1>Расписание</h1><p id="schedule-status" role="status">Загрузка…</p></div>
+    <div class="schedule-actions">
+      <button type="button" class="btn quiet small" id="schedule-refresh">Обновить</button>
+      <button type="button" class="btn quiet small" id="account-action">Войти в Mathh</button>
+    </div>
+  </header>
+  <main id="side-schedule-main"><section class="panel" id="scHost"></section></main>
+  <dialog id="account-dialog" class="panel">
+    <form id="account-form">
+      <h2>Вход в Mathh</h2>
+      <p>Откройте расписание своего кабинета.</p>
+      <label>Электронная почта<input type="email" name="email" autocomplete="username" required></label>
+      <label>Пароль<input type="password" name="password" autocomplete="current-password"></label>
+      <p id="account-message" role="status"></p>
+      <div class="row-btns"><button type="button" class="btn quiet small" id="account-cancel">Отмена</button><button type="submit" class="btn small">Войти</button></div>
+    </form>
+  </dialog>
+  <div id="schedule-toast" role="status" hidden></div>
+</body>
+</html>

@@ -21,7 +21,7 @@
   // Поля оплаты участника (cabinet-payments.sql, В4а). Пока Даниил не
   // выполнил этот файл, их в базе нет — тогда читаем без них (payCols =
   // false), и расписание работает как раньше, только без отметок оплаты
-  const LS_BASE = 'id, lesson_id, student_id, guest_name, status, pos';
+  const LS_BASE = 'id, lesson_id, student_id, guest_name, status, pos, updated_at';
   const LS_PAY = ', bill, reason, by_teacher, makeup, makeup_for, flags';
   let payCols = true;
   const lsCols = () => LS_BASE + (payCols ? LS_PAY : '');
@@ -149,12 +149,24 @@
       return Object.assign({}, l, { people: (rows || []).sort((a, b) => a.pos - b.pos) });
     });
   }
-  function updateLesson(id, patch){
-    return serial(() => run(need().from('lessons').update(cleanLesson(patch)).eq('id', id).select(LESSON_COLS).single()));
+  // Настольное окно передаёт версию показанной записи: изменения, пришедшие
+  // с другого устройства после её загрузки, нельзя молча перезаписать.
+  const editConflict = () => Object.assign(new Error('Занятие уже изменилось или было удалено'), { code: 'undo_conflict' });
+  async function versioned(query, cols, version){
+    if (version == null) return run(query.select(cols).single());
+    const row = await run(query.eq('updated_at', version).select(cols).maybeSingle());
+    if (!row) throw editConflict();
+    return row;
   }
-  function deleteLesson(id){
+  function updateLesson(id, patch, version){
+    return serial(() => versioned(need().from('lessons').update(cleanLesson(patch)).eq('id', id), LESSON_COLS, version));
+  }
+  function deleteLesson(id, version){
     // участники уходят каскадом (внешний ключ on delete cascade)
-    return serial(() => run(need().from('lessons').delete().eq('id', id)));
+    return serial(() => {
+      const q = need().from('lessons').delete().eq('id', id);
+      return version == null ? run(q) : versioned(q, 'id', version);
+    });
   }
 
   /* ── участники ── */
@@ -162,22 +174,32 @@
     return serial(() => runLS(cols => need().from('lesson_students')
       .insert(people.map((p, i) => cleanPerson(p, lessonId, (fromPos || 0) + i))).select(cols)));
   }
-  function setStatus(personId, status){
+  function setStatus(personId, status, version){
     if (STATUSES.indexOf(status) < 0) status = 'plan';
-    return serial(() => runLS(cols => need().from('lesson_students').update({ status }).eq('id', personId).select(cols).single()));
+    return serial(() => runVersionedPart(cols => need().from('lesson_students').update({ status }).eq('id', personId), version));
   }
   // отметки оплаты участника: оплачивается / причина / по вине преподавателя /
   // отработка / флаги (В4а)
-  function setPart(personId, patch){
-    return serial(() => runLS(cols => need().from('lesson_students').update(cleanPart(patch)).eq('id', personId).select(cols).single()));
+  async function runVersionedPart(make, version){
+    try { return await versioned(make(lsCols()), lsCols(), version); }
+    catch (e) {
+      if (payCols && noColumn(e)) { payCols = false; return versioned(make(lsCols()), lsCols(), version); }
+      throw e;
+    }
   }
-  function removePerson(personId){
-    return serial(() => run(need().from('lesson_students').delete().eq('id', personId)));
+  function setPart(personId, patch, version){
+    return serial(() => runVersionedPart(() => need().from('lesson_students').update(cleanPart(patch)).eq('id', personId), version));
+  }
+  function removePerson(personId, version){
+    return serial(() => {
+      const q = need().from('lesson_students').delete().eq('id', personId);
+      return version == null ? run(q) : versioned(q, 'id', version);
+    });
   }
   // перенос участника в другое занятие одной правкой (перетаскивание в
   // «Строках»): строка участия та же — статус, оплата и флаги едут с ним
-  function movePerson(personId, toLessonId, pos){
-    return serial(() => runLS(cols => need().from('lesson_students').update({ lesson_id: toLessonId, pos: pos || 0 }).eq('id', personId).select(cols).single()));
+  function movePerson(personId, toLessonId, pos, version){
+    return serial(() => runVersionedPart(() => need().from('lesson_students').update({ lesson_id: toLessonId, pos: pos || 0 }).eq('id', personId), version));
   }
 
   // Меняем только поля конкретной правки и сверяем updated_at, чтобы
@@ -185,7 +207,7 @@
   function applyEdits(edits, { reverse = false } = {}){
     return serial(async () => {
       const db = need();
-      const conflict = () => Object.assign(new Error('Занятие уже изменилось или было удалено'), { code: 'undo_conflict' });
+      const conflict = editConflict;
       const pending = await Promise.all(edits.map(async edit => {
         const table = edit.part ? 'lesson_students' : 'lessons';
         const from = reverse ? edit.after : edit.before, to = reverse ? edit.before : edit.after;
@@ -214,6 +236,7 @@
         if (rollback.some(result => result.status === 'rejected')) throw new Error('Часть изменений не удалось вернуть. Расписание будет обновлено.');
         throw error;
       }
+      return applied.map(({ edit, version }) => ({ id: edit.id, version }));
     });
   }
 

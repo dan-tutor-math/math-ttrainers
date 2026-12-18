@@ -1,0 +1,31 @@
+html, html[data-theme="dark"] { color-scheme: light; }
+html[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #111113;
+  --cab-bg: #111113;
+  --card: #202023;
+  --glass: #252528;
+  --glass-strong: #303033;
+  --glass-border: #424247;
+  --ink: #e6e6e9;
+  --pencil: #f5f5f7;
+  --ink-text: #e6e6e9;
+  --mathh-control-text: #151518;
+}
+html[data-theme="light"] { --bg: #f3f3f5; --cab-bg: #f3f3f5; }
+body { margin: 0; min-height: 100vh; background: var(--bg); color: var(--pencil); }
+#side-schedule-bar { position: sticky; top: 0; z-index: 75; display: flex; justify-content: space-between; gap: 12px; align-items: center; padding: 14px 20px; background: var(--bg); border-bottom: 1px solid var(--glass-border); }
+#side-schedule-bar h1 { text-align: left; margin: 0; font-size: 22px; }
+#schedule-status { margin: 2px 0 0; font-size: 12px; color: var(--muted-2); }
+.schedule-actions { display: flex; gap: 8px; align-items: center; }
+#side-schedule-main { padding: 10px 14px 20px; max-width: none; }
+#scHost { min-height: 200px; margin: 0; }
+#account-dialog { max-width: min(410px, calc(100vw - 32px)); padding: 24px; color: var(--pencil); }
+#account-dialog::backdrop { background: #0007; }
+#account-form { display: grid; gap: 14px; }
+#account-form h2, #account-form p { margin: 0; }
+#account-form label { display: grid; gap: 5px; font-size: 13px; }
+#account-form input { width: 100%; padding: 10px; color: var(--pencil); background: var(--bg); border: 1px solid var(--glass-border); border-radius: 9px; font: inherit; }
+#account-message { color: var(--teacher); }
+#schedule-toast { position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%); z-index: 200; max-width: calc(100vw - 36px); border: 1px solid var(--glass-border); border-radius: 12px; background: var(--card); padding: 12px 18px; box-shadow: var(--shadow); }
+@media (max-width: 620px) { #side-schedule-bar { padding: 10px; } #side-schedule-main { padding: 6px; } }
