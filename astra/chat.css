@@ -636,3 +636,61 @@ body:has(#menuAI) .ex-head {margin-inline-end:52px}
 
 #mai-chat #mai-deepseek-notice {margin:0 5px 3px;overflow-wrap:anywhere}
 #mai-chat #mai-image-clear {max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+/* Фокус списка модели читается по заливке, чтобы контур не повторял рамку меню. */
+#aiStart #aiModel:focus-visible,
+#aiSettings .select-face:has(#aiModelChoice:focus-visible),
+#aiSettings :is(#modelList,#nemoPicker) .model-item:has(input:focus-visible),
+#aiSettings .codex-top .mathh-options .ms-option[data-active]:not([aria-selected="true"]),
+#mai-chat :is(#mai-model-choice,#mai-connection-choice):focus-visible,
+#mai-connections [data-ai-model]:focus-visible {
+  outline:none;
+  background-color:color-mix(in srgb,currentColor 13%,transparent);
+}
+#aiSettings #aiModelChoice[data-mathh-open] {outline:none!important}
+#aiSettings #modelList .model-item small,
+#aiSettings[data-cloud-model] #effortValue {display:none}
+#mai-chat #mai-effort-name[hidden] {display:none}
+
+#aiStart #deepSeekNotice.deepseek-meter:not([hidden]),
+#mai-chat #mai-deepseek-notice.deepseek-meter:not([hidden]) {
+  display:flex;align-items:center;gap:4px;flex:none;margin:0;
+  color:inherit;font:500 12px/1.3 var(--font-ui,system-ui);
+}
+.deepseek-meter[hidden],.deepseek-meter .deepseek-paid[hidden] {display:none}
+.deepseek-meter .deepseek-paid {
+  max-width:9ch;text-wrap:balance;font-weight:600;
+}
+:is(#aiStart,#mai-chat) .deepseek-meter .deepseek-ring {
+  position:relative;display:grid;place-items:center;flex:none;
+  width:36px;height:36px;min-height:36px;margin:0;padding:0;
+  border:0;border-radius:50%;background:transparent;color:inherit;
+  cursor:pointer;font:650 12px/1 var(--font-ui,system-ui);font-variant-numeric:tabular-nums;
+}
+.deepseek-meter .deepseek-ring::before {
+  content:"";position:absolute;inset:5px;border-radius:50%;pointer-events:none;
+  background:conic-gradient(currentColor var(--token-progress,0turn),color-mix(in srgb,currentColor 20%,transparent) 0);
+  -webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 2px),#000 calc(100% - 1.5px));
+  mask:radial-gradient(farthest-side,transparent calc(100% - 2px),#000 calc(100% - 1.5px));
+}
+:is(#aiStart,#mai-chat) .deepseek-meter .deepseek-ring:is(:hover,[aria-expanded=true]) {
+  background:color-mix(in srgb,currentColor 8%,transparent);
+}
+.deepseek-meter .deepseek-ring:focus-visible {outline:2px solid currentColor;outline-offset:-1px}
+.deepseek-usage {
+  position:fixed;inset:auto;box-sizing:border-box;margin:0;padding:12px 14px;
+  width:min(280px,calc(100vw - 24px));max-height:calc(100dvh - 24px);overflow:auto;
+  border:1px solid var(--mai-line,var(--glass-border));border-radius:14px;
+  background:var(--mai-reading,var(--cab-window,var(--card)));color:var(--mai-fg,var(--pencil));
+  box-shadow:var(--mai-shadow,var(--shadow));text-align:start;
+  font:500 13px/1.4 var(--font-ui,system-ui);text-shadow:none;
+}
+.deepseek-usage .deepseek-totals {margin-block:7px;white-space:pre-line}
+.deepseek-usage small {display:block;font:inherit;opacity:.76}
+@media (max-width:500px) {
+  #aiStart .controls:has(> .deepseek-meter:not([hidden])) {flex-wrap:wrap}
+  #aiStart #deepSeekNotice.deepseek-meter:not([hidden]) {
+    order:-1;flex:0 0 100%;justify-content:flex-end;
+  }
+  #aiStart #deepSeekNotice .deepseek-paid {max-width:none}
+}

@@ -10,7 +10,7 @@ import {ask,numberedEdit} from './agent.js?v=80';
 import {approvalLevel,canAutoApply,mountApproval} from './approvals.js?v=stage2';
 import {mountWorkspace} from './home-workspace.js?v=stage2';
 import {choose as nemotronVariant,picture} from './nemotron.js?v=90';
-import {deepSeekLabels,deepSeekPaid,deepSeekImageTypes,renderDeepSeekNotice} from './deepseek.js';
+import {deepSeekLabels,deepSeekPaid,deepSeekImageTypes,mountDeepSeekMeter} from './deepseek.js';
 import {bankRequest} from './harness-pick.js?v=stage2';
 import {lessonPrepRequest} from './home-lesson-prep.js';
 import {plan,inspect,attach,liveLesson,lessonKey,screenBoardId,privateBoard} from './board.js?v=stage2';
@@ -100,8 +100,8 @@ export function mount(session) {
           <select id="mai-mode" aria-label="Режим"><option value="chat">Чат</option><option value="agent" selected>Агент</option></select>
           <select id="mai-approval"></select>
           <div id="mai-model-line">
-            <button type="button" id="mai-model-choice" disabled aria-expanded="false" aria-controls="mai-effort-panel" aria-label="Модель и усилие" aria-describedby="mai-model-name mai-effort-name">
-              <strong id="mai-model-name">Qwen4 35B</strong><span id="mai-effort-name">Усилие недоступно</span>
+            <button type="button" id="mai-model-choice" disabled aria-expanded="false" aria-controls="mai-effort-panel" aria-label="Модель и усилие" aria-describedby="mai-model-name">
+              <strong id="mai-model-name">Qwen4 35B</strong><span id="mai-effort-name" hidden>Усилие недоступно</span>
             </button>
           </div>
           <button id="mai-send" class="mai-primary" aria-label="Отправить">↑</button>
@@ -339,7 +339,9 @@ export function mount(session) {
   }
   if(deepSeek){
     const notice=q('#mai-deepseek-notice');
-    session.observeDeepSeek?.(usage=>renderDeepSeekNotice(notice,session.info.model,usage));
+    q('#mai-under').append(notice);
+    const render=mountDeepSeekMeter(notice,session.signal);
+    session.observeDeepSeek?.(usage=>render(session.info.model,usage));
     window.addEventListener('focus',()=>session.refresh().catch(()=>{}),{signal:session.signal});
   }
   const cloudName=deepSeek || (nemo?'Nemotron':'GigaChat');
@@ -355,7 +357,7 @@ export function mount(session) {
     idleAt=Infinity;
     state.dataset.error=String(info.memory==='error');
     state.textContent=({loaded:model+' · в памяти',sleep:model+' · спит',loading:'Загружаю '+model+'…',
-      error:model+' · нет связи'})[info.memory] || (info.ready?(deepSeek?'PlusVibeAPI · ':nemo?'OpenRouter · ':session.info.cloud?'Cloud.ru · ':'Локально · ')+model:'Модель выключена');
+      error:model+' · нет связи'})[info.memory] || (info.ready?model:'Модель выключена');
     state.title=info.memory==='sleep'?'Модель загрузится при отправке сообщения.':
       info.memory==='loaded'?'Через 90 минут без сообщений модель освободит память Mac.':state.textContent;
     if(info.memory==='loaded' && info.idleLeft>0){

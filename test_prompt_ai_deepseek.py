@@ -10,7 +10,7 @@ from test_prompt_ai_worker import site, worker
 
 FREE='deepseek-0731'
 PAID='deepseek-1214'
-OPTIONS={FREE:'DeepSeek V4 Flash 0731 · бесплатно', PAID:'DeepSeek V4.1 Flash 1214 · платно'}
+OPTIONS={FREE:'DeepSeek V4 Flash 0731', PAID:'DeepSeek V4.1 Flash 1214'}
 
 
 def prepare(ctx, api, requests, owner=True):
@@ -49,6 +49,36 @@ def choose(page,model):
     page.keyboard.press('Escape')
     expect(page.locator('#homeConnect')).to_be_hidden()
     expect(page.locator('#aiModelChoice')).to_have_value(model)
+    expect(page.locator('#aiModel')).to_have_text(OPTIONS[model])
+
+
+def check_usage(notice, text):
+    ring=notice.get_by_role('button',name='Расход DeepSeek')
+    panel=notice.locator('.deepseek-usage')
+    expect(panel).to_be_hidden()
+    ring.click()
+    expect(panel).to_contain_text(text)
+    ring.press('Escape')
+    expect(panel).to_be_hidden()
+
+
+def check_million(page):
+    state=page.evaluate("""async()=>{
+      const {mountDeepSeekMeter}=await import('./astra/deepseek.js');
+      const host=document.createElement('div');
+      host.id='test-meter';
+      const life=new AbortController();
+      const render=mountDeepSeekMeter(host,life.signal);
+      const ring=host.querySelector('.deepseek-ring');
+      const values=[];
+      for(const freeTokens of [0,999999,1000000,1250000,30000000]){
+        render('deepseek-0731',{freeTokens,paidRub:0});
+        values.push([ring.textContent.trim(),parseFloat(ring.style.getPropertyValue('--token-progress'))]);
+      }
+      life.abort();
+      return values;
+    }""")
+    assert state==[['0',0],['0',.999999],['1',0],['1',.25],['30',0]],state
 
 
 def theme(page,selector):
@@ -75,21 +105,23 @@ def check_ui(browser,api):
         home.locator('#returnAI').click()
         choose(home,FREE)
         notice=home.locator('#deepSeekNotice')
-        expect(notice).to_contain_text('0 бесплатных токенов')
+        check_million(home)
+        check_usage(notice,'Бесплатных токенов израсходовано — 0')
+        expect(notice.locator('.deepseek-paid')).to_be_hidden()
         q=home.locator('#question')
         q.fill('Умножь')
         q.press('Enter')
         expect(home.locator('#dialogLog')).to_contain_text('Ответ 0731')
-        expect(notice).to_contain_text('13 бесплатных токенов')
+        check_usage(notice,'Бесплатных токенов израсходовано — 13')
         before=len(requests)
         q.fill('Квота провайдера')
         q.press('Enter')
         expect(home.locator('#dialogLog')).to_contain_text('лимит PlusVibeAPI')
-        expect(notice).to_contain_text('без данных: 1')
+        check_usage(notice,'запросов без данных — 1')
         assert [path for path,_ in requests[before:]]==['/v1/'+FREE]
 
         choose(home,PAID)
-        expect(notice).to_contain_text('1214 · платный запрос')
+        expect(notice.locator('.deepseek-paid')).to_have_text('Платный запрос')
         png=home.locator('#aiModel').screenshot()
         image=dict(name='PRIVATE_NAME.png',mimeType='image/png',buffer=png)
         q.fill('Что на рисунке?')
@@ -98,13 +130,19 @@ def check_ui(browser,api):
         expect(send).to_be_enabled()
         send.click()
         expect(home.locator('#dialogLog')).to_contain_text('Изображение принято')
-        expect(notice).to_contain_text('0,012345')
+        check_usage(notice,'0,012345')
         assert requests[-1][1]['image'].startswith('data:image/jpeg;base64,')
         theme(home,'#deepSeekNotice')
         expect(home.locator('#aiModelChoice')).to_be_enabled()
         home.locator('#aiModel').click()
         home.locator('#aiModelChoice').click()
         expect(home.get_by_role('listbox').get_by_role('option',name=OPTIONS[FREE])).to_be_visible()
+        expect(home.locator('#currentModel')).to_have_text(OPTIONS[PAID])
+        expect(home.locator('#effortValue')).to_be_hidden()
+        for selector in ('#aiModelChoice','.codex-top .select-face'):
+            expect(home.locator(selector)).to_have_css('outline-style','none')
+        home.keyboard.press('ArrowUp')
+        expect(home.locator('#aiSettings .ms-option[data-active]')).to_have_css('outline-style','none')
         home.keyboard.press('Escape')
         expect(home.get_by_role('listbox')).to_be_hidden()
         home.keyboard.press('Escape')
@@ -144,22 +182,27 @@ def check_ui(browser,api):
         }""", LITE)
         menu(board)
         board.locator('#mai-'+FREE).click()
-        expect(board.locator('#mai-deepseek-notice')).to_contain_text('0731 · бесплатно')
+        embedded=board.locator('#mai-deepseek-notice')
+        expect(board.locator('#mai-model-state')).to_have_text(OPTIONS[FREE])
+        expect(embedded.locator('.deepseek-paid')).to_be_hidden()
         expect(board.locator('#mai-image-pick')).to_be_hidden()
         expect(board.get_by_role('combobox',name='Подтверждение действий ИИ')).to_have_value('ask')
         board.locator('#mai-prompt').fill('Отказ провайдера')
         board.locator('#mai-prompt').press('Enter')
         expect(board.locator('#mai-messages')).to_contain_text('PlusVibeAPI отклонил')
-        expect(board.locator('#mai-deepseek-notice')).to_contain_text('без данных: 2')
+        check_usage(embedded,'запросов без данных — 2')
         assert requests[-1][0].endswith(FREE)
         board.locator('#mai-connection-choice').click()
-        expect(board.locator('#mai-'+PAID)).to_contain_text('Платно')
+        expect(board.locator('#mai-'+PAID)).to_have_text(OPTIONS[PAID])
         board.locator('#mai-'+PAID).click()
-        expect(board.locator('#mai-deepseek-notice')).to_contain_text('1214 · платный запрос')
+        expect(board.locator('#mai-model-state')).to_have_text(OPTIONS[PAID])
+        expect(embedded.locator('.deepseek-paid')).to_be_visible()
+        expect(embedded.locator('.deepseek-paid')).to_have_text('Платный запрос')
         board.locator('#mai-image').set_input_files(image)
+        expect(board.get_by_role('button',name='Убрать изображение')).to_be_visible()
         board.get_by_role('button',name='Отправить платный запрос').click()
         expect(board.locator('#mai-messages')).to_contain_text('Изображение принято')
-        expect(board.locator('#mai-deepseek-notice')).to_contain_text('0,02469')
+        check_usage(embedded,'0,02469')
         theme(board,'#mai-deepseek-notice')
         board.locator('#mai-connection-choice').click()
         expect(board.locator('#mai-'+FREE)).to_be_visible()

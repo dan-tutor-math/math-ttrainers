@@ -1,4 +1,4 @@
-import {deepSeekLabels,deepSeekPaid} from './deepseek.js';
+import {deepSeekLabels} from './deepseek.js';
 // Имя помощника может меняться независимо от профиля, истории и адреса службы.
 export const assistantName='AI';
 
@@ -68,11 +68,11 @@ export function addConnectionMenu(session,openChat,inLesson,openCloud,openMcp) {
     </button>
     <button type="button" role="menuitem" id="mai-gigachat" hidden>
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 18h11a4 4 0 0 0 0-8h-.4A6 6 0 0 0 6 11a3.5 3.5 0 0 0 1 7Z"/></svg>
-      <span>GigaChat 4<small>Cloud.ru</small></span>
+      <span>GigaChat 4</span>
     </button>
     <button type="button" role="menuitem" id="mai-nemotron" hidden>
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 18h11a4 4 0 0 0 0-8h-.4A6 6 0 0 0 6 11a3.5 3.5 0 0 0 1 7Z"/></svg>
-      <span>Nemotron<small>OpenRouter · без данных учеников</small></span>
+      <span>Nemotron</span>
     </button>
     <p role="status" hidden></p>
     <button type="button" role="menuitem" id="mai-cancel-launch" hidden>Отменить подключение</button>`;
@@ -89,11 +89,11 @@ export function addConnectionMenu(session,openChat,inLesson,openCloud,openMcp) {
       option.id='mai-'+id;
       option.hidden=false;
       option.querySelector('span').firstChild.textContent=label;
-      option.querySelector('small').textContent=id===deepSeekPaid?'Платно · текст и изображения':'Бесплатно · текст';
       panel.insertBefore(option,panel.querySelector('p'));
       cloudModels.set(id,option);
     }
   }
+  if(openCloud)for(const option of [local,...cloudModels.values()])option.dataset.aiModel='';
   const error=panel.querySelector('p'),cancel=panel.querySelector('#mai-cancel-launch');
   const {signal}=session;
   const motion=window.MathhFlyout?.(panel,trigger);
@@ -103,9 +103,10 @@ export function addConnectionMenu(session,openChat,inLesson,openCloud,openMcp) {
   let loading=false;
   function connected(on,partner,model){
     session.openPartner=partner;
-    const label=on?'Локальный AI':'Подключить AI на этом Mac';
+    const label=openCloud?'Qwen4 35B':on?'Локальный AI':'Подключить AI на этом Mac';
     local.setAttribute('aria-label',label);
     local.querySelector('span').firstChild.textContent=label;
+    local.querySelector('small').hidden=!!openCloud;
     local.querySelector('small').textContent=on?'Открыть чат с Qwen4':'Qwen4 · только это устройство';
     local.dataset.connected=on;
     for(const [option,active] of [[local,on],...Array.from(cloudModels,([id,button])=>[button,model===id])]){

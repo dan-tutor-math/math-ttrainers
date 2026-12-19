@@ -8,7 +8,7 @@ import {ask,numberedEdit} from './agent.js?v=80';
 import {mountWorkspace} from './home-workspace.js?v=stage2';
 
 import {nemoModel,nemoPicker,picture} from './nemotron.js?v=90';
-import {deepSeekLabels,deepSeekPaid,renderDeepSeekNotice} from './deepseek.js';
+import {deepSeekLabels,deepSeekPaid,mountDeepSeekMeter} from './deepseek.js';
 import {gigaModel} from './gigachat.js?v=67';
 
 let returningToHome=performance.getEntriesByType('navigation')[0]?.type==='back_forward';
@@ -84,6 +84,8 @@ export function mountHome(owner,connect,cancelConnect,allowed,{detached=false,sm
   const settings = byId('aiSettings');
   const trigger = byId('aiModel');
   const model = byId('aiModelChoice');
+  trigger.setAttribute('aria-labelledby','modelName');
+  byId('effortName').remove();
   if(small){
     const radio=byId('modelList').querySelector('input');
     const title='Qwen3.5 9B';
@@ -101,15 +103,14 @@ export function mountHome(owner,connect,cancelConnect,allowed,{detached=false,sm
     model.add(new Option('Nemotron',nemoModel));
     byId('aiNemoOption').hidden=false;
     for(const [id,title] of deepSeekLabels){
-      const paid=id===deepSeekPaid;
-      model.add(new Option(title+(paid?' · платно':' · бесплатно'),id));
+      model.add(new Option(title,id));
       const row=byId('aiNemoOption').cloneNode(true);
       row.removeAttribute('id');
       const radio=row.querySelector('input');
       radio.value=id;
-      radio.setAttribute('aria-label',title+(paid?' · платно':' · бесплатно'));
+      radio.setAttribute('aria-label',title);
       row.querySelector('strong').textContent=title;
-      row.querySelector('small').textContent=paid?'Платно · текст и изображения':'Бесплатно · текст';
+      row.querySelector('small').remove();
       byId('modelList').append(row);
     }
   }else{
@@ -117,6 +118,8 @@ export function mountHome(owner,connect,cancelConnect,allowed,{detached=false,sm
     byId('aiNemoOption').remove();
   }
   const notice=byId('deepSeekNotice');
+  trigger.before(notice);
+  const renderDeepSeek=mountDeepSeekMeter(notice,signal);
   const paid=()=>model.value===deepSeekPaid;
   const nemo=nemoPicker({model,file:fileInput,input,settings,signal,save:savePreferences,owner,otherImage:paid});
   const imageAllowed=()=>nemo.active() || paid();
@@ -124,7 +127,7 @@ export function mountHome(owner,connect,cancelConnect,allowed,{detached=false,sm
   const deepSeek=()=>deepSeekLabels.has(model.value);
   const isCloud=value=>value===gigaModel || value===nemoModel || deepSeekLabels.has(value);
   let deepSeekUsage,rememberedModel=localModel;
-  const drawDeepSeek=()=>renderDeepSeekNotice(notice,model.value,deepSeekUsage);
+  const drawDeepSeek=()=>renderDeepSeek(model.value,deepSeekUsage);
   const radios=Array.from(byId('modelList').querySelectorAll('input'));
   const effort = byId('aiEffort');
   const slider = byId('aiRange');
@@ -164,7 +167,6 @@ export function mountHome(owner,connect,cancelConnect,allowed,{detached=false,sm
   function refreshProfile() {
     const info = service?.info;
     const levels = Object.keys(effortLabels).filter(level => info?.reasoningEfforts?.includes(level));
-    byId('profileNote').textContent = info?.model===localModel && info.ready ? 'В памяти Mac' : 'Локальная модель на Mac';
     if (levels.join() !== Array.from(effort.options, o => o.value).join()) {
       effort.replaceChildren(...levels.map(level => new Option(effortLabels[level],level)));
       ticks.replaceChildren(...levels.map(() => document.createElement('i')));
@@ -282,14 +284,14 @@ export function mountHome(owner,connect,cancelConnect,allowed,{detached=false,sm
   }
   function renderPreferences() {
     byId('modelName').textContent = byId('currentModel').textContent = label(model);
-    const cloud=model.value===gigaModel;
+    const cloud=isCloud(model.value);
     nemo.draw();
     drawDeepSeek();
+    settings.toggleAttribute('data-cloud-model',cloud);
     settings.toggleAttribute('data-deepseek',deepSeek());
-    const mode = nemo.active()?nemo.mode():deepSeek()?'PlusVibeAPI':cloud ? 'Cloud.ru' : effort.options.length ? label(effort) : 'Авто';
     for (const radio of radios) radio.checked=radio.value===model.value;
-    byId('effortName').textContent = byId('effortValue').textContent = byId('claudeEffort').textContent = mode;
-    trigger.title = label(model)+(nemo.active() || deepSeek()?' · '+mode:' · Усилие '+label(effort).toLowerCase());
+    byId('effortValue').textContent = byId('claudeEffort').textContent = effort.options.length?label(effort):'Авто';
+    trigger.title = label(model);
     trigger.setAttribute('aria-label', 'Модель ИИ · ' + trigger.title);
     slider.value = effort.selectedIndex;
     slider.setAttribute('aria-valuetext', label(effort));

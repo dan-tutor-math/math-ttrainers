@@ -12,18 +12,64 @@ const worker='https://mathh-agent-free.dan-kolesnikovshops.workers.dev';
 const tokens=new Intl.NumberFormat('ru');
 const rubles=new Intl.NumberFormat('ru',{style:'currency',currency:'RUB',maximumFractionDigits:9});
 
-export function renderDeepSeekNotice(element,model,usage){
-  element.hidden=!deepSeekLabels.has(model);
-  if(element.hidden)return;
-  const paid=model===deepSeekPaid;
-  element.querySelector('strong').textContent=paid?'1214 · платный запрос':'0731 · бесплатно';
-  element.querySelector('span').textContent=usage?
-    'Сегодня (UTC) в Mathh: '+tokens.format(usage.freeTokens)+' бесплатных токенов'+
-    (usage.freeUnknown?' · без данных: '+usage.freeUnknown:'')+
-    ' · платные ≈ '+rubles.format(usage.paidRub)+(usage.paidUnknown?' · без суммы: '+usage.paidUnknown:''):
-    'Расход Mathh пока недоступен.';
-  element.title='Лимит PlusVibeAPI — 30 млн токенов в день на все бесплатные модели аккаунта. '+
-    'Точные списания доступны в истории PlusVibeAPI.';
+export function mountDeepSeekMeter(element,signal){
+  element.classList.add('deepseek-meter');
+  element.removeAttribute('role');
+  const panelId=element.id+'-usage';
+  element.innerHTML=`
+    <strong class="deepseek-paid" hidden>Платный запрос</strong>
+    <button class="deepseek-ring" type="button" popovertarget="${panelId}"
+      aria-controls="${panelId}" aria-expanded="false" aria-label="Расход DeepSeek">
+      <span aria-hidden="true">—</span>
+    </button>
+    <div id="${panelId}" class="deepseek-usage" popover>
+      <strong>Расход DeepSeek через Mathh за день UTC</strong>
+      <div class="deepseek-totals"></div>
+      <small>Оборот кольца — 1 млн бесплатных токенов. Число внутри — полные миллионы.</small>
+    </div>`;
+  const warning=element.querySelector('.deepseek-paid'),ring=element.querySelector('.deepseek-ring');
+  const panel=element.querySelector('.deepseek-usage'),totals=panel.querySelector('.deepseek-totals');
+  const count=ring.firstElementChild,million=1000000;
+  function place(){
+    if(!panel.matches(':popover-open'))return;
+    const rect=ring.getBoundingClientRect(),width=panel.offsetWidth,height=panel.offsetHeight;
+    panel.style.left=Math.max(12,Math.min(rect.right-width,innerWidth-width-12))+'px';
+    const y=rect.top>=height+20?rect.top-height-8:rect.bottom+8;
+    panel.style.top=Math.max(12,Math.min(y,innerHeight-height-12))+'px';
+  }
+  panel.addEventListener('toggle',()=>{
+    ring.setAttribute('aria-expanded',String(panel.matches(':popover-open')));
+    place();
+  },{signal});
+  ring.addEventListener('keydown',event=>{
+    if(event.key!=='Escape' || !panel.matches(':popover-open'))return;
+    event.preventDefault();
+    event.stopPropagation();
+    panel.hidePopover();
+  },{signal});
+  window.addEventListener('resize',place,{signal});
+  window.addEventListener('scroll',place,{capture:true,passive:true,signal});
+  return (model,usage)=>{
+    element.hidden=!deepSeekLabels.has(model);
+    if(element.hidden){
+      if(panel.matches(':popover-open'))panel.hidePopover();
+      return;
+    }
+    warning.hidden=model!==deepSeekPaid;
+    const free=usage?.freeTokens;
+    count.textContent=free===undefined?'—':Math.floor(free/million);
+    ring.style.setProperty('--token-progress',((free ?? 0)%million)/million+'turn');
+    ring.title=free===undefined?'Расход DeepSeek':'Расход DeepSeek · '+tokens.format(free)+' бесплатных токенов';
+    if(!usage){
+      totals.textContent='Данные о расходе пока недоступны.';
+      return;
+    }
+    totals.textContent=
+      'Бесплатных токенов израсходовано — '+tokens.format(free)+
+      (usage.freeUnknown?' · запросов без данных — '+usage.freeUnknown:'')+'\n'+
+      'Платные запросы — ≈ '+rubles.format(usage.paidRub)+
+      (usage.paidUnknown?' · запросов без суммы — '+usage.paidUnknown:'');
+  };
 }
 
 export async function openDeepSeekSession({model,endpoint,user,key,signal,accessToken,guard,check,close,detach,quota}){
