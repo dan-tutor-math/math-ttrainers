@@ -5,10 +5,10 @@ import {preflight,verifyOutcome} from './action-contracts.js?v=stage2';
 import {mountSkillEditor} from './skill-editor.js?v=68';
 import {locate} from './skills.js';
 import {startSkill} from './home-skill-run.js';
-import {startHarness} from './home-harness.js?v=stage2';
-import {lessonPrepRequest,startLessonPrep} from './home-lesson-prep.js';
+import {startHarness} from './home-harness.js?v=93';
+import {lessonPrepRequest,startLessonPrep} from './home-lesson-prep.js?v=93';
 import {platformAction,workspaceTools} from './home-actions.js?v=stage2';
-import {approvalLevel,approvalSnapshot,boardTasksAuto,addsBoardTasks,requestsBoardPreview,canAutoApply,mountApproval} from './approvals.js?v=stage2';
+import {approvalLevel,approvalSnapshot,boardTasksAuto,addsBoardTasks,requestsBoardPreview,canAutoApply,mountApproval} from './approvals.js?v=93';
 
 const node=(tag,text='',cls='')=>{
   const el=document.createElement(tag);

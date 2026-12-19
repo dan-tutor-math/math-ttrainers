@@ -279,7 +279,12 @@ def core(browser,cloud,endpoint,provider):
         assert ids(f)==first+saved
         for mode in ('review','full'):
             approval(p,mode)
-            wait(send(p,OTHER),'Сохранено в браузере')
+            out=send(p,OTHER)
+            if mode=='review':
+                wait(out,'Подтвердить')
+                assert ids(f)==first+saved
+                action(out,'Подтвердить').click()
+            wait(out,'Сохранено в браузере')
         assert len(ids(f))==16
         approval(p,'ask')
         result=send(p,OTHER)

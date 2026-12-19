@@ -11,7 +11,7 @@
   addEventListener('DOMContentLoaded', async () => {
     await window.boardsBootReady;
     if (window.MathhDemo?.active) return;
-    const {offer} = await import('./astra/connect.js?v=91');
+    const {offer} = await import('./astra/connect.js?v=93');
     offer(match?.[1]);
   }, {once:true});
 })();
@@ -22,7 +22,7 @@
 <style>
 html[data-mathh-demo] :is(#blSnapshots,#blRebuild,#blImportBoard,#blPanelLink,#bdTrainersLinkBtn){display:none!important;}
 </style>
-<script src="mathh-accent.js?v=91"></script>
+<script src="mathh-accent.js?v=93"></script>
 <script src="mathh-linked-theme.js"></script>
 <script>
 // В классическом кабинете ссылка «Доски» открывает список до чтения его из IndexedDB.
@@ -2380,7 +2380,7 @@ window.__boardViewer = /[?&]s=[^&#]/.test(location.search);</script>
 </script>
 <!-- Промпт №84: презентации — до boards-core.js, доска может открыться сразу по #board= -->
 <!-- deck-core.js подгружается по требованию, когда открывают презентацию (№96, ensureDeckModule в boards-core.js) -->
-<script src="mathh-theme-profile.js"></script>
+<script src="mathh-theme-profile.js?v=93"></script>
 <dialog id="vbCreateDialog" class="vb-dialog vb-dialog-centered" aria-labelledby="vbCreateTitle">
   <form id="vbCreateForm" class="vb-fields">
     <h2 id="vbCreateTitle">Создать доску</h2>
@@ -2452,7 +2452,7 @@ window.__boardViewer = /[?&]s=[^&#]/.test(location.search);</script>
 <script src="boards-convert.js?v=4"></script>
 <script src="boards-core.js?v=88"></script>
 <!-- Сигнал обновления по номеру выпуска из updates.json. -->
-<script src="update-check.js?v=92"></script>
+<script src="update-check.js?v=93"></script>
 <!-- Промпт №17: готовые фигуры — плоские (поля fig у poly/circle), меню и
      панель; тела и 3D-конструктор догружаются из него же по требованию -->
 <script src="board-figures.js"></script>

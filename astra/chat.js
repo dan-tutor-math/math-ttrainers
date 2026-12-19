@@ -7,12 +7,12 @@ import {caption,pageInfo} from './page.js';
 import {assistantName,addConnectionMenu} from './menu.js?v=91';
 import {worksheet,preview} from './worksheet.js';
 import {ask,numberedEdit} from './agent.js?v=80';
-import {approvalLevel,approvalSnapshot,addsBoardTasks,requestsBoardPreview,canAutoApply,mountApproval} from './approvals.js?v=stage2';
-import {mountWorkspace,boardReference,boardTitleMatches} from './home-workspace.js?v=stage2';
+import {approvalLevel,approvalSnapshot,addsBoardTasks,requestsBoardPreview,canAutoApply,mountApproval} from './approvals.js?v=93';
+import {mountWorkspace,boardReference,boardTitleMatches} from './home-workspace.js?v=93';
 import {choose as nemotronVariant,picture} from './nemotron.js?v=90';
 import {deepSeekLabels,deepSeekPaid,deepSeekImageTypes,mountDeepSeekMeter} from './deepseek.js?v=91';
 import {bankRequest} from './harness-pick.js?v=stage2';
-import {lessonPrepRequest} from './home-lesson-prep.js';
+import {lessonPrepRequest} from './home-lesson-prep.js?v=93';
 import {plan,inspect,attach,liveLesson,lessonKey,screenBoardId,privateBoard} from './board.js?v=stage2';
 
 const node=(tag,cls='',text='')=>{

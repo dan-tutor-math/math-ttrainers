@@ -3,7 +3,7 @@ import {quantity} from './harness-pick.js?v=stage2';
 import {loadScript} from './home-actions.js?v=stage2';
 import {node,historyLine} from './home-progress.js?v=80';
 import {typeset} from './math.js';
-import {approvalLevel,canAutoApply} from './approvals.js?v=stage2';
+import {approvalLevel,canAutoApply} from './approvals.js?v=93';
 import {draftBlocks,evidenceTopics,lessonDate,lessonEvidence} from './lesson-prep-data.js';
 
 const command=(kind,args={})=>({name:'platform_action',args:{kind,...args}});

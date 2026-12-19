@@ -275,7 +275,7 @@ export async function offer(ticket,small=false){
     }
     if(homePage && !mountHome){
       try{
-        ({mountHome}=await import('./home.js?v=91'));
+        ({mountHome}=await import('./home.js?v=93'));
         if (detached) {
           const links=await import('./detached-link.js');
           joinInvite=links.joinInvite;
@@ -316,14 +316,14 @@ export async function offer(ticket,small=false){
   }
   async function prepareChat(session){
     if(!window.CabinetCloud)await script('cabinet-cloud.js');
-    if(!window.MathhThemeProfile)await script('mathh-theme-profile.js');
+    if(!window.MathhThemeProfile)await script('mathh-theme-profile.js?v=93');
     await Promise.all([
       !window.MathhFieldChoices && script('field-settings.js',true),
       !window.MathhIcons && script('mathh-icons.js'),
       !window.MathhCatalog && script('subjects-catalog.js'),
       !window.MathhBg && script('bg-style.js')
     ]);
-    const {mount}=await import('./chat.js?v=91');
+    const {mount}=await import('./chat.js?v=93');
     await session.check();
     if(boards){
       const {setup}=await import('./partner.js?v=stage2');

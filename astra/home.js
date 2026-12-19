@@ -1,11 +1,11 @@
 // Экран главной использует то же проверенное подключение, что и агент доски.
 import {mountPicks} from './selection.js?v=stage2';
 import {bankRequest} from './harness-pick.js?v=stage2';
-import {lessonPrepRequest} from './home-lesson-prep.js';
+import {lessonPrepRequest} from './home-lesson-prep.js?v=93';
 import {messageQueue} from './queue.js';
 import {mathText,typeset} from './math.js';
 import {ask,numberedEdit} from './agent.js?v=80';
-import {mountWorkspace} from './home-workspace.js?v=stage2';
+import {mountWorkspace} from './home-workspace.js?v=93';
 
 import {nemoModel,nemoPicker,picture} from './nemotron.js?v=90';
 import {deepSeekLabels,deepSeekPaid,mountDeepSeekMeter} from './deepseek.js?v=91';
