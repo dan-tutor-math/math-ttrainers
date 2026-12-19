@@ -5,6 +5,40 @@ import {createGateway} from './server.mjs';
 // Один счётчик на ключ, независимо от числа вкладок, регионов и перезапусков.
 // Здесь нет диалогов, заданий, токенов входа или идентификаторов пользователей.
 export class AgentBudget extends DurableObject {
+  deepSeekState(){
+    const day=new Date().toISOString().slice(0,10);
+    const value=this.ctx.storage.kv.get('deepseek') || {recent:[],active:{},usage:null};
+    if(value.usage?.day!==day)value.usage={day,freeTokens:0,freeUnknown:0,paidRub:0,paidUnknown:0};
+    return value;
+  }
+  readDeepSeek(){
+    return this.deepSeekState().usage;
+  }
+  reserveDeepSeek(id,paid){
+    const value=this.deepSeekState(),now=Date.now();
+    if(!paid && value.usage.freeTokens>=30000000)return {full:true};
+    value.recent=value.recent.filter(t=>now-t<60000);
+    for(const [request,slot] of Object.entries(value.active)){
+      if(now-slot.start<=200000)continue;
+      value.usage[slot.paid?'paidUnknown':'freeUnknown']++;
+      delete value.active[request];
+    }
+    if(value.recent.length>=12 || Object.keys(value.active).length>=2)return {busy:true};
+    value.active[id]={start:now,paid};
+    value.recent.push(now);
+    this.ctx.storage.kv.put('deepseek',value);
+    return {};
+  }
+  finishDeepSeek(id,{measured,attempted}){
+    const value=this.deepSeekState(),slot=value.active[id];
+    if(!slot)return;
+    delete value.active[id];
+    if(attempted){
+      const field=measured===null?(slot.paid?'paidUnknown':'freeUnknown'):(slot.paid?'paidRub':'freeTokens');
+      value.usage[field]+=measured ?? 1;
+    }
+    this.ctx.storage.kv.put('deepseek',value);
+  }
   state(){
     const day=new Date().toISOString().slice(0,10);
     const value=this.ctx.storage.kv.get('meter') || {day,used:0,recent:[],active:{}};
@@ -46,17 +80,29 @@ const budget={
     return done;
   }
 };
+const plusVibeMeter=()=>env.BUDGET.getByName('plusvibe');
+const deepSeekBudget={
+  read:()=>plusVibeMeter().readDeepSeek(),
+  reserve:(id,paid)=>plusVibeMeter().reserveDeepSeek(id,paid),
+  finish(id,usage){
+    const done=plusVibeMeter().finishDeepSeek(id,usage);
+    waitUntil(done.catch(()=>{}));
+    return done;
+  }
+};
 const gateway=createGateway({
   authUrl:'https://nctwdjyxlwnsbdkmisje.supabase.co/auth/v1/user',
   publicKey:'sb_publishable_S0ruXCX_UXlIkPAboUlAPg_SYP72WVi',
   origins:['https://dan-tutor-math.github.io'],
+  plusVibeKey:env.PLUSVIBE_API_KEY,deepSeekBudget,
   openrouterKey:env.OPENROUTER_API_KEY,budget
 });
 gateway.listen(8080);
 export default {
   fetch(request){
     const {pathname,search}=new URL(request.url);
-    if(search || !['/health','/v1/nemotron','/v1/nemotron/usage'].includes(pathname))
+    if(search || !['/health','/v1/nemotron','/v1/nemotron/usage',
+      '/v1/deepseek-0731','/v1/deepseek-1214','/v1/deepseek/usage'].includes(pathname))
       return new Response(null,{status:404});
     return handleAsNodeRequest(8080,request);
   }

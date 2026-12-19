@@ -9,7 +9,8 @@ import {worksheet,preview} from './worksheet.js';
 import {ask,numberedEdit} from './agent.js?v=80';
 import {approvalLevel,canAutoApply,mountApproval} from './approvals.js?v=stage2';
 import {mountWorkspace} from './home-workspace.js?v=stage2';
-import {choose as nemotronVariant} from './nemotron.js?v=80';
+import {choose as nemotronVariant,picture} from './nemotron.js?v=80';
+import {deepSeekLabels,deepSeekPaid,deepSeekImageTypes,renderDeepSeekNotice} from './deepseek.js';
 import {bankRequest} from './harness-pick.js?v=stage2';
 import {lessonPrepRequest} from './home-lesson-prep.js';
 import {plan,inspect,attach,liveLesson,lessonKey,screenBoardId,privateBoard} from './board.js?v=stage2';
@@ -91,7 +92,11 @@ export function mount(session) {
       <div id="mai-status" role="status"></div>
       <div id="mai-footer"><div class="mai-compose">
         <textarea id="mai-prompt" aria-label="Сообщение для ${assistantName}" rows="3" maxlength="4500" placeholder="Напишите сообщение…"></textarea>
+        <div id="mai-deepseek-notice" class="mai-note" role="status" hidden><strong></strong> <span></span></div>
         <div class="mai-compose-tools mai-row">
+          <input id="mai-image" type="file" accept="${deepSeekImageTypes.join(',')}" hidden>
+          <button id="mai-image-pick" type="button" class="mai-action" hidden>Изображение</button>
+          <button id="mai-image-clear" type="button" class="mai-action" aria-label="Убрать изображение" hidden></button>
           <select id="mai-mode" aria-label="Режим"><option value="chat">Чат</option><option value="agent" selected>Агент</option></select>
           <select id="mai-approval"></select>
           <div id="mai-model-line">
@@ -309,7 +314,36 @@ export function mount(session) {
   const state=q('.mai-model-state');
   const qwen4=session.info.model==='mlx-community/Qwen4-35B-A3B-4bit';
   const nemo=session.info.model==='nemotron';
-  const model=nemo?'Nemotron':session.info.cloud?'GigaChat 4':qwen4?'Qwen4':session.info.model?.split('/').at(-1)||'Локальный ИИ';
+  const deepSeek=deepSeekLabels.get(session.info.model);
+  const paid=session.info.model===deepSeekPaid;
+  const imageInput=q('#mai-image'),imagePick=q('#mai-image-pick'),imageClear=q('#mai-image-clear');
+  const imageState=()=>{
+    imageClear.hidden=!imageInput.files.length;
+    imageClear.textContent=imageInput.files[0]?.name || '';
+  };
+  const clearImage=()=>{imageInput.value='';imageState();};
+  if(paid){
+    imagePick.hidden=false;
+    imagePick.onclick=()=>imageInput.click();
+    imageClear.onclick=clearImage;
+    imageInput.onchange=imageState;
+    editor.addEventListener('paste',event=>{
+      const file=event.clipboardData?.files[0];
+      if(!deepSeekImageTypes.includes(file?.type))return;
+      event.preventDefault();
+      const transfer=new DataTransfer();
+      transfer.items.add(file);
+      imageInput.files=transfer.files;
+      imageState();
+    },{signal:session.signal});
+  }
+  if(deepSeek){
+    const notice=q('#mai-deepseek-notice');
+    session.observeDeepSeek?.(usage=>renderDeepSeekNotice(notice,session.info.model,usage));
+    window.addEventListener('focus',()=>session.refresh().catch(()=>{}),{signal:session.signal});
+  }
+  const cloudName=deepSeek || (nemo?'Nemotron':'GigaChat');
+  const model=deepSeek || (nemo?'Nemotron':session.info.cloud?'GigaChat 4':qwen4?'Qwen4':session.info.model?.split('/').at(-1)||'Локальный ИИ');
   if(connections.attach && session.connections)connections.attach(connectionChoice,panel,session.signal);
   else connectionChoice.replaceWith(state);
   q('#mai-model-name').textContent=q('#mai-effort-model').textContent=qwen4?'Qwen4 35B':model;
@@ -321,7 +355,7 @@ export function mount(session) {
     idleAt=Infinity;
     state.dataset.error=String(info.memory==='error');
     state.textContent=({loaded:model+' · в памяти',sleep:model+' · спит',loading:'Загружаю '+model+'…',
-      error:model+' · нет связи'})[info.memory] || (info.ready?(nemo?'OpenRouter · ':session.info.cloud?'Cloud.ru · ':'Локально · ')+model:'Модель выключена');
+      error:model+' · нет связи'})[info.memory] || (info.ready?(deepSeek?'PlusVibeAPI · ':nemo?'OpenRouter · ':session.info.cloud?'Cloud.ru · ':'Локально · ')+model:'Модель выключена');
     state.title=info.memory==='sleep'?'Модель загрузится при отправке сообщения.':
       info.memory==='loaded'?'Через 90 минут без сообщений модель освободит память Mac.':state.textContent;
     if(info.memory==='loaded' && info.idleLeft>0){
@@ -340,6 +374,7 @@ export function mount(session) {
     }catch{if(before===revision)session.onMemory({memory:'error'});}
   }
   session.onMemory(session.info);
+  if(paid)q('#mai-send').setAttribute('aria-label','Отправить платный запрос');
   document.addEventListener('visibilitychange',checkIdle,{signal:session.signal});
   const queue=messageQueue(editor,()=>!working() && canSend() && (!pending || context.turns.at(-1)?.question),
     item=>{
@@ -352,7 +387,7 @@ export function mount(session) {
     clock.disabled=q('#mai-new').disabled=busy;
     q('#mai-detach').disabled=busy || !!pending;
     editor.disabled=q('#mai-send').disabled=!canSend();
-    q('#mai-send').setAttribute('aria-label',busy?'В очередь':'Отправить');
+    q('#mai-send').setAttribute('aria-label',busy?'В очередь':paid?'Отправить платный запрос':'Отправить');
     if(!busy)queue.resume();
     if(agentAvailable)q('#mai-mode').disabled=working() || editor.disabled;
     status.textContent=message;
@@ -486,6 +521,7 @@ export function mount(session) {
     const current=screenId(),key=lessonKey();
     if(lesson===key && screen===current)return;
     queue.clear();
+    clearImage();
     const changed=lesson!==key;
     screen=current;lesson=key;
     closeHistory();
@@ -535,16 +571,18 @@ export function mount(session) {
   async function send(choice,item){
     if(!canSend())return;
     if(working() || queue.length && !item){
-      const text=editor.value.trim();
+      const file=paid?imageInput.files[0]:null;
+      const text=editor.value.trim() || (file?'Разбери изображение.':'');
       if(!choice && text){
-        queue.push({text,screen,lesson,mode:chatMode(),approval:approvalLevel(session)});
-        editor.value='';editor.focus();
+        queue.push({text,file,screen,lesson,mode:chatMode(),approval:approvalLevel(session)});
+        clearImage();editor.value='';editor.focus();
       }
       return;
     }
     syncScope();
     const resume=choice==='resume';
-    const text=item?.text || (resume?'Вернуться к черновику':choice?'Доска '+choice:editor.value.trim());
+    const file=item?.file || (!item && !choice && paid?imageInput.files[0]:null);
+    const text=item?.text || (resume?'Вернуться к черновику':choice?'Доска '+choice:editor.value.trim() || (file?'Разбери изображение.':''));
     if(!text)return;
     const mode=item?.mode||(choice && agentAvailable?'agent':chatMode());
     if(mode==='plan' && !allowPlan())return;
@@ -557,7 +595,7 @@ export function mount(session) {
     }
     const submittedApproval=item?.approval??approvalLevel(session);
     const start=performance.now(), elapsed=()=>Math.round(performance.now()-start);
-    const turn={text,mode,variant:nemo?nemotronVariant(text):undefined,effort:session.reasoningEffort?.(),agent,modelId:session.info.model,modelLabel:model,approval:submittedApproval,
+    const turn={text:file?'[Изображение]\n'+text:text,mode,variant:nemo?nemotronVariant(text):undefined,effort:session.reasoningEffort?.(),agent,modelId:session.info.model,modelLabel:model,approval:submittedApproval,
       started:new Date().toISOString(),requests:0,corrections:0,firstText:null,action:null};
     const box=message(turn),reply=box.querySelector('.mai-body');
     const write=s=>{turn.firstText??=elapsed();turn.answer=s;typeset(reply,s);end();};
@@ -572,7 +610,7 @@ export function mount(session) {
     };
     dismiss();
     context.turns.push(turn);
-    lock(true,'Проверяю подключение…');if(!item)editor.value='';showSettings(false);
+    lock(true,'Проверяю подключение…');if(!item){editor.value='';clearImage();}showSettings(false);
     try {
       await session.verify();
       check();
@@ -605,7 +643,7 @@ export function mount(session) {
           const board=getCurrentBoard();
           platform.setInitialTarget({id:board.id,name:board.name,cloud:board.cloudBoardId||null,kind:'board'});
         }
-        if(!choice && (lessonPrepRequest(text) || bankRequest(text,mode==='plan' || !!context.board))){
+        if(!choice && !file && (lessonPrepRequest(text) || bankRequest(text,mode==='plan' || !!context.board))){
           dismiss();
           const output=bindOutput();
           const work=platform.harness(platformThread,turn,output,null,check);
@@ -619,7 +657,7 @@ export function mount(session) {
         check();
       }
       const previous=workspace?context.intent:request?.active;
-      const edit=agent && (usePlatform && !pending && platform.editPick(platformThread,text) || numberedEdit(previous,text));
+      const edit=agent && !file && (usePlatform && !pending && platform.editPick(platformThread,text) || numberedEdit(previous,text));
       let result;
       if(edit){
         result=edit;
@@ -631,12 +669,14 @@ export function mount(session) {
         turn.requests++;
         const here=pageInfo(!session.info.cloud);
         if(session.info.cloud)delete here.name;
-        if(session.info.cloud)status.textContent=nemo?'Жду Nemotron…':'Жду GigaChat…';
-        const adapter=turn.variant?{...session,post:(action,args,stop)=>session.post(action,{...args,variant:turn.variant},stop)}:session;
+        if(session.info.cloud)status.textContent='Жду '+cloudName+'…';
+        const image=file?await picture(file):undefined;
+        check();
+        const adapter=turn.variant || image?{...session,post:(action,args,stop)=>session.post(action,{...args,variant:turn.variant,image},stop)}:session;
         const requestAnswer=()=>ask(engine?engine.modelSession(adapter):adapter,request?.context||context,history,text,agent,write,
           agent?previous:null,here,request?.workspace,stage=>{
             check();
-            if(stage==='generating')status.textContent=nemo?'Получаю ответ Nemotron…':'Получаю ответ GigaChat…';
+            if(stage==='generating')status.textContent='Получаю ответ '+cloudName+'…';
           });
         result=await (engine?engine.active(requestAnswer):requestAnswer());
       }
@@ -900,7 +940,7 @@ export function mount(session) {
     closeHistory();
     showSettings(false);
     original=context=dialog;
-    editor.value='';
+    editor.value='';clearImage();
     feed.replaceChildren(greeting.cloneNode(true));
     restoreHistory();
     lock(false);

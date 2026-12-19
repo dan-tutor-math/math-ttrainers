@@ -8,6 +8,7 @@ import {ask,numberedEdit} from './agent.js?v=80';
 import {mountWorkspace} from './home-workspace.js?v=stage2';
 
 import {nemoModel,nemoPicker,picture} from './nemotron.js?v=80';
+import {deepSeekLabels,deepSeekPaid,renderDeepSeekNotice} from './deepseek.js';
 import {gigaModel} from './gigachat.js?v=67';
 
 let returningToHome=performance.getEntriesByType('navigation')[0]?.type==='back_forward';
@@ -99,12 +100,31 @@ export function mountHome(owner,connect,cancelConnect,allowed,{detached=false,sm
     byId('aiGigaOption').hidden=false;
     model.add(new Option('Nemotron',nemoModel));
     byId('aiNemoOption').hidden=false;
+    for(const [id,title] of deepSeekLabels){
+      const paid=id===deepSeekPaid;
+      model.add(new Option(title+(paid?' · платно':' · бесплатно'),id));
+      const row=byId('aiNemoOption').cloneNode(true);
+      row.removeAttribute('id');
+      const radio=row.querySelector('input');
+      radio.value=id;
+      radio.setAttribute('aria-label',title+(paid?' · платно':' · бесплатно'));
+      row.querySelector('strong').textContent=title;
+      row.querySelector('small').textContent=paid?'Платно · текст и изображения':'Бесплатно · текст';
+      byId('modelList').append(row);
+    }
   }else{
     byId('aiGigaOption').remove();
     byId('aiNemoOption').remove();
   }
-  const nemo=nemoPicker({model,file:fileInput,input,settings,signal,save:savePreferences,owner});
-  const isCloud=value=>value===gigaModel || value===nemoModel;
+  const notice=byId('deepSeekNotice');
+  const paid=()=>model.value===deepSeekPaid;
+  const nemo=nemoPicker({model,file:fileInput,input,settings,signal,save:savePreferences,owner,otherImage:paid});
+  const imageAllowed=()=>nemo.active() || paid();
+  const hasImage=()=>imageAllowed() && nemo.hasImage();
+  const deepSeek=()=>deepSeekLabels.has(model.value);
+  const isCloud=value=>value===gigaModel || value===nemoModel || deepSeekLabels.has(value);
+  let deepSeekUsage,rememberedModel=localModel;
+  const drawDeepSeek=()=>renderDeepSeekNotice(notice,model.value,deepSeekUsage);
   const radios=Array.from(byId('modelList').querySelectorAll('input'));
   const effort = byId('aiEffort');
   const slider = byId('aiRange');
@@ -132,9 +152,10 @@ export function mountHome(owner,connect,cancelConnect,allowed,{detached=false,sm
     if (['chatgpt','claude'].includes(saved?.style)) style = saved.style;
     if (Number.isInteger(saved?.headingSize)) headingSize = saved.headingSize;
     if (Object.hasOwn(effortLabels,saved?.effort)) preference = saved.effort;
-    if (endpoint && isCloud(saved?.model)) model.value=saved.model;
+    if (endpoint && isCloud(saved?.model) && saved.model!==deepSeekPaid) rememberedModel=model.value=saved.model;
   } catch {}
 
+  window.addEventListener('focus',()=>{if(deepSeek())service?.refresh().catch(()=>{});},{signal});
   const ticks = byId('effortTicks');
   let service = null;
   let attempt = 0;
@@ -175,10 +196,12 @@ export function mountHome(owner,connect,cancelConnect,allowed,{detached=false,sm
     const requested=model.value;
     const cloud=!receivingInvite && isCloud(requested);
     const quota=data=>{if(current===attempt && allowed())nemo.quota(data);};
+    const report=data=>{if(current===attempt && allowed()){deepSeekUsage=data;drawDeepSeek();}};
+    const meter=id=>deepSeekLabels.has(id)?report:quota;
     const receiving=receivingInvite;
     receivingInvite=false;
     connection.hidden = false;
-    connection.querySelector('span').textContent = cloud?'Подключаю '+(requested===nemoModel?'Nemotron':'GigaChat')+'…':
+    connection.querySelector('span').textContent = cloud?'Подключаю '+(deepSeekLabels.get(requested) || (requested===nemoModel?'Nemotron':'GigaChat'))+'…':
       'Разрешите открыть Mathh AI на Mac. Подключаюсь…';
     retry.hidden = false;
     retry.textContent = 'Отменить';
@@ -190,13 +213,13 @@ export function mountHome(owner,connect,cancelConnect,allowed,{detached=false,sm
       retry.onclick = () => startConnection();
     };
     try {
-      let connectionSession = cloud?await connectCloud(requested,quota):await connect(text=>{
+      let connectionSession = cloud?await connectCloud(requested,meter(requested)):await connect(text=>{
         if(current===attempt)connection.querySelector('span').textContent=text;
       });
       if(receiving && endpoint && connectionSession.info.cloud && current===attempt && allowed()){
         // Приглашение переносит переписку. Дальше облачная модель может работать из нового окна.
         try{
-          const direct=await connectCloud(connectionSession.info.model,quota);
+          const direct=await connectCloud(connectionSession.info.model,meter(connectionSession.info.model));
           if(current!==attempt || !allowed() || connectionSession.info.authorCards && !direct.info.authorCards)direct.close();
           else{
             direct.detachedSnapshot=connectionSession.detachedSnapshot;
@@ -205,7 +228,7 @@ export function mountHome(owner,connect,cancelConnect,allowed,{detached=false,sm
           }
         }catch(error){
           // Вложения и учёт запросов доступны только через прямое подключение.
-          if(connectionSession.info.model===nemoModel){connectionSession.close();throw error;}
+          if(connectionSession.info.model===nemoModel || deepSeekLabels.has(connectionSession.info.model)){connectionSession.close();throw error;}
         }
       }
       if(current!==attempt || !allowed()){
@@ -261,10 +284,12 @@ export function mountHome(owner,connect,cancelConnect,allowed,{detached=false,sm
     byId('modelName').textContent = byId('currentModel').textContent = label(model);
     const cloud=model.value===gigaModel;
     nemo.draw();
-    const mode = nemo.active()?nemo.mode():cloud ? 'Cloud.ru' : effort.options.length ? label(effort) : 'Авто';
+    drawDeepSeek();
+    settings.toggleAttribute('data-deepseek',deepSeek());
+    const mode = nemo.active()?nemo.mode():deepSeek()?'PlusVibeAPI':cloud ? 'Cloud.ru' : effort.options.length ? label(effort) : 'Авто';
     for (const radio of radios) radio.checked=radio.value===model.value;
     byId('effortName').textContent = byId('effortValue').textContent = byId('claudeEffort').textContent = mode;
-    trigger.title = label(model)+(nemo.active()?' · '+mode:' · Усилие '+label(effort).toLowerCase());
+    trigger.title = label(model)+(nemo.active() || deepSeek()?' · '+mode:' · Усилие '+label(effort).toLowerCase());
     trigger.setAttribute('aria-label', 'Модель ИИ · ' + trigger.title);
     slider.value = effort.selectedIndex;
     slider.setAttribute('aria-valuetext', label(effort));
@@ -277,7 +302,8 @@ export function mountHome(owner,connect,cancelConnect,allowed,{detached=false,sm
   function savePreferences() {
     if (effort.value) preference = effort.value;
     renderPreferences();
-    try { localStorage.setItem(key, JSON.stringify({style,model:model.value,effort:preference,headingSize})); } catch {}
+    if(!paid())rememberedModel=model.value;
+    try { localStorage.setItem(key, JSON.stringify({style,model:rememberedModel,effort:preference,headingSize})); } catch {}
   }
   function changeStyle(next) {
     settings.hidePopover();
@@ -338,7 +364,7 @@ export function mountHome(owner,connect,cancelConnect,allowed,{detached=false,sm
     model.value=next;
     if(service?.info.model===next)return;
     ++attempt;
-    if(nemo.hasImage() && !nemo.active())clearAttachment();
+    if(nemo.hasImage())clearAttachment();
     nemo.bind(null);
     const oldService=service;
     service=null;
@@ -468,13 +494,13 @@ export function mountHome(owner,connect,cancelConnect,allowed,{detached=false,sm
     const printing=activeJob();
     log.setAttribute('aria-busy',String(!!printing || workspace.blocked()));
     workspace.setStreaming(!!printing);
-    const hasInput=input.value.trim() || nemo.active() && nemo.hasImage();
+    const hasInput=input.value.trim() || hasImage();
     const stop=!!printing && !hasInput;
     send.disabled = !stop && (!service || !hasInput || workspace.blocked() && !selected);
     detach.hidden = !service?.openElsewhere;
     detach.disabled = !!printing || workspace.blocked();
     send.classList.toggle('is-writing',stop);
-    send.setAttribute('aria-label', stop ? 'Остановить ответ' : printing || workspace.blocked() ? 'В очередь' : 'Отправить запрос');
+    send.setAttribute('aria-label', stop ? 'Остановить ответ' : printing || workspace.blocked() ? 'В очередь' : paid()?'Отправить платный запрос':'Отправить запрос');
   }
   function fitInput() {
     input.style.removeProperty('height');
@@ -1106,7 +1132,7 @@ export function mountHome(owner,connect,cancelConnect,allowed,{detached=false,sm
       guard();
       if(item===visibleChat())refreshProfile();
       phase('Собираю контекст…');
-      const cloudName=turn.id===nemoModel?turn.model:'GigaChat';
+      const cloudName=turn.id===nemoModel || deepSeekLabels.has(turn.id)?turn.model:'GigaChat';
       let text = turn.question;
       let image;
       if(file && turn.image){
@@ -1116,7 +1142,7 @@ export function mountHome(owner,connect,cancelConnect,allowed,{detached=false,sm
         if (!/\.(txt|md)$/i.test(file.name) || file.size > 20000)
           throw Error('Можно прикрепить текстовый файл .txt или .md до 20 КБ.');
         // В названии файла бывает фамилия ученика. Метка остаётся в сообщении на экране.
-        if(live.info.provider==='openrouter' && text.startsWith(file.name+'\n'))text=text.slice(file.name.length+1);
+        if(['openrouter','plusvibe'].includes(live.info.provider) && text.startsWith(file.name+'\n'))text=text.slice(file.name.length+1);
         text += '\n\nТекст вложения для разбора:\n' + await file.text();
         guard();
       }
@@ -1136,7 +1162,7 @@ export function mountHome(owner,connect,cancelConnect,allowed,{detached=false,sm
       // История локальной модели остаётся на устройстве при выборе облачной.
       const history = item.turns.slice(0,-1).filter(t=>!lessonPrepRequest(t.question||'') &&
         (t.id===turn.id || !isCloud(t.id)&&!isCloud(turn.id))).map(t => ({
-        text:t.id===nemoModel && t.file?t.question.slice(t.question.indexOf('\n')+1):t.question,answer:t.answer,applied:!!t.outcome?.href,cancelled:t.stopped,error:t.error,
+        text:(t.id===nemoModel || deepSeekLabels.has(t.id)) && t.file?t.question.slice(t.question.indexOf('\n')+1):t.question,answer:t.answer,applied:!!t.outcome?.href,cancelled:t.stopped,error:t.error,
         agent:t.agent,question:t.clarified,call:t.action,batch:t.batch
       }));
       const request = turn.agent ? await workspace.request(item,text) : {};
@@ -1175,20 +1201,20 @@ export function mountHome(owner,connect,cancelConnect,allowed,{detached=false,sm
       else if(result.call)await workspace.dispatch(item,result.call,text,turn,answer.nextElementSibling,post,undefined,null,engine);
       else engine?.stop();
     } catch (error) {
-      const disconnected=turn.id===nemoModel?'Нет связи с Nemotron. Повторите отправку.':turn.id===gigaModel?'Нет связи с Cloud.ru. Повторите отправку.':
+      const disconnected=deepSeekLabels.has(turn.id)?'Нет связи с DeepSeek. Повторите отправку.':turn.id===nemoModel?'Нет связи с Nemotron. Повторите отправку.':turn.id===gigaModel?'Нет связи с Cloud.ru. Повторите отправку.':
         'Нет связи с Mac. Подключите Mathh AI ещё раз.';
       endAnswer(job,false,error instanceof TypeError ? disconnected : error.message);
     }
   }
 
   send.addEventListener('click', event => {
-    if (!activeJob() || input.value.trim() || nemo.active() && nemo.hasImage()) return;
+    if (!activeJob() || input.value.trim() || hasImage()) return;
     event.preventDefault();
     endAnswer(activeJob(),true);
   });
   form.addEventListener('submit', event => {
     event.preventDefault();
-    const image=nemo.active() && nemo.hasImage();
+    const image=hasImage();
     const question = input.value.trim() || (image?'Разбери изображение.':'');
     if (!question || !service || !allowed() || visibleChat() && chatState(selected)==='deleted') return;
     const file = fileInput.files[0];
@@ -1199,8 +1225,8 @@ export function mountHome(owner,connect,cancelConnect,allowed,{detached=false,sm
       return;
     }
     const turn = {question:(image?'[Изображение]\n':file ? file.name+'\n' : '')+question,file:!!file,
-      ...(nemo.active() && {variant:nemo.route(),image}),
-      id:model.value,model:nemo.active()?nemo.name():label(model),effort:nemo.active()?'':effort.value,agent:workspace.active(),mode:workspace.mode(),
+      ...(nemo.active() && {variant:nemo.route()}),image,
+      id:model.value,model:nemo.active()?nemo.name():label(model),effort:nemo.active() || deepSeek()?'':effort.value,agent:workspace.active(),mode:workspace.mode(),
       approval:workspace.approval(),skillId:workspace.chosen()||undefined,answer:''};
     if(activeJob() || workspace.blocked() || queue.length){
       if(!visibleChat())return;

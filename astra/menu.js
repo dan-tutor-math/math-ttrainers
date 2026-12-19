@@ -1,3 +1,4 @@
+import {deepSeekLabels,deepSeekPaid} from './deepseek.js';
 // Имя помощника может меняться независимо от профиля, истории и адреса службы.
 export const assistantName='AI';
 
@@ -81,12 +82,24 @@ export function addConnectionMenu(session,openChat,inLesson,openCloud,openMcp) {
   const cloud=panel.querySelector('#mai-gigachat');
   const nemo=panel.querySelector('#mai-nemotron');
   nemo.hidden=cloud.hidden=!openCloud;
+  const cloudModels=new Map([['gigachat-4',cloud],['nemotron',nemo]]);
+  if(openCloud){
+    for(const [id,label] of deepSeekLabels){
+      const option=nemo.cloneNode(true);
+      option.id='mai-'+id;
+      option.hidden=false;
+      option.querySelector('span').firstChild.textContent=label;
+      option.querySelector('small').textContent=id===deepSeekPaid?'Платно · текст и изображения':'Бесплатно · текст';
+      panel.insertBefore(option,panel.querySelector('p'));
+      cloudModels.set(id,option);
+    }
+  }
   const error=panel.querySelector('p'),cancel=panel.querySelector('#mai-cancel-launch');
   const {signal}=session;
   const motion=window.MathhFlyout?.(panel,trigger);
   let anchor=trigger,chatTrigger,chatFrame;
   const isOpen=()=>anchor.getAttribute('aria-expanded')==='true';
-  const actions=()=>[mcp,local,cloud,nemo,cancel].filter(b=>!b.hidden && !b.disabled);
+  const actions=()=>[mcp,local,...cloudModels.values(),cancel].filter(b=>!b.hidden && !b.disabled);
   let loading=false;
   function connected(on,partner,model){
     session.openPartner=partner;
@@ -95,7 +108,7 @@ export function addConnectionMenu(session,openChat,inLesson,openCloud,openMcp) {
     local.querySelector('span').firstChild.textContent=label;
     local.querySelector('small').textContent=on?'Открыть чат с Qwen4':'Qwen4 · только это устройство';
     local.dataset.connected=on;
-    for(const [option,active] of [[local,on],[cloud,model==='gigachat-4'],[nemo,model==='nemotron']]){
+    for(const [option,active] of [[local,on],...Array.from(cloudModels,([id,button])=>[button,model===id])]){
       if(active)option.setAttribute('aria-current','true');
       else option.removeAttribute('aria-current');
     }
@@ -113,7 +126,7 @@ export function addConnectionMenu(session,openChat,inLesson,openCloud,openMcp) {
     const reason=inLesson()?'Недоступно на уроке':!document.documentElement.classList.contains('bd-workspace')?'Откройте личную доску':'';
     mcp.hidden=!canOpenMcp;
     mcp.disabled=!!reason || loading;
-    nemo.disabled=cloud.disabled=loading;
+    for(const option of cloudModels.values())option.disabled=loading;
     mcp.dataset.connected=connected;
     mcp.querySelector('small').textContent=reason || (connected?'Подключено':session.openPartner?'Внешний агент':'Внешний агент · через Mac');
   }
@@ -187,13 +200,12 @@ export function addConnectionMenu(session,openChat,inLesson,openCloud,openMcp) {
     catch(err){note(err.message,true);}
     finally{cancel.hidden=true;loading=local.disabled=false;refresh();}
   };
-  if(openCloud)nemo.onclick=cloud.onclick=async e=>{
+  if(openCloud)for(const [id,option] of cloudModels)option.onclick=async e=>{
     if(!e.isTrusted || loading)return;
     loading=local.disabled=true;
     refresh();
-    const nemotron=e.currentTarget===nemo;
-    note(nemotron?'Подключаю Nemotron…':'Подключаю GigaChat…');
-    try{await openCloud(nemotron?'nemotron':'gigachat-4');close();}
+    note('Подключаю '+(deepSeekLabels.get(id) || (id==='nemotron'?'Nemotron':'GigaChat'))+'…');
+    try{await openCloud(id);close();}
     catch(error){note(error.message,true);}
     finally{loading=local.disabled=false;refresh();}
   };

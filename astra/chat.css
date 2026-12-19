@@ -633,3 +633,6 @@ body:has(#menuAI) .ex-head {margin-inline-end:52px}
 #mai-chat .mai-platform .home-agent-buttons button {border:1px solid var(--mai-line);background:var(--mai-field)}
 #mai-chat .mai-platform .home-agent-buttons .primary {background:var(--mai-btn);color:white}
 #mai-chat .mai-platform a {color:var(--mai-accent)}
+
+#mai-chat #mai-deepseek-notice {margin:0 5px 3px;overflow-wrap:anywhere}
+#mai-chat #mai-image-clear {max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}

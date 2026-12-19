@@ -6,6 +6,7 @@ import {shareSheet} from './placement.js';
 import {boards} from './page.js';
 export {acceptMacInvite} from './nemotron.js?v=80';
 import {nemoModel,openNemoSession} from './nemotron.js?v=80';
+import {deepSeekLabels,openDeepSeekSession} from './deepseek.js';
 import {gigaEndpoint,openGigaSession} from './gigachat.js?v=80';
 const hex=bytes=>Array.from(new Uint8Array(bytes),x=>x.toString(16).padStart(2,'0')).join('');
 const hash=async s=>hex(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s)));
@@ -166,8 +167,8 @@ export async function offer(ticket,small=false){
     });
     try {
       await check();
-      const openSession=model===nemoModel?openNemoSession:openGigaSession;
-      const session=await openSession({endpoint,quota,user:who,key:await hash('astra-board-v1:'+who),
+      const openSession=deepSeekLabels.has(model)?openDeepSeekSession:model===nemoModel?openNemoSession:openGigaSession;
+      const session=await openSession({model,endpoint,quota,user:who,key:await hash('astra-board-v1:'+who),
         signal,accessToken,guard,check,close:()=>controller.abort(),detach});
       return {...session,controller,workspace:boards,platform:session.info.authorCards};
     }catch(error){controller.abort();throw error;}

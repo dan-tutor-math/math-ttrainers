@@ -1,5 +1,6 @@
 """Локальный Wrangler. Изолированное хранилище, без настоящего входа и запросов моделей."""
 import json,os,shutil,subprocess,tempfile,time,socket
+from contextlib import contextmanager
 from pathlib import Path
 from playwright.sync_api import sync_playwright
 
@@ -9,11 +10,41 @@ fake="""openrouterKey:'fixture',budget,
   fetcher:async(url,params)=>{
     if(url.endsWith('/auth/v1/user')){
       const auth=params.headers.authorization;
-      if(auth==='Bearer owner-12345678901234567890')return Response.json({id:'owner',app_metadata:{is_owner:true}});
+      if(['Bearer owner-12345678901234567890','Bearer fake-mathh-session-for-agent'].includes(auth))return Response.json({id:'owner',app_metadata:{is_owner:true}});
       if(auth==='Bearer other-12345678901234567890')return Response.json({id:'other',app_metadata:{mathh_role:'teacher'}});
       return new Response(null,{status:401});
     }
     const body=JSON.parse(params.body);
+    if(url==='https://plusvibeapi.ru/v1/chat/completions'){
+      const paid=body.model==='deepseek-v4.1-flash-1214:purple';
+      const last=body.messages.at(-1).content;
+      const image=Array.isArray(last);
+      const prompt=image?last[0].text:last;
+      const status={'Отказ провайдера':403,'Квота провайдера':429,'Сбой провайдера':500,'Предел цены':422}[prompt];
+      if(paid && (status || ['Сетевой сбой','Чужой маршрут'].includes(prompt)))unexpectedPaid=true;
+      if(unexpectedPaid || !(paid || body.model==='deepseek-v4-flash-0731:free') || body.stream!==false ||
+         params.headers.Authorization!=='Bearer fixture-plusvibe' || body.variant || body.paid ||
+         (paid?body.max_price!==undefined:body.max_price?.input!==0||body.max_price?.output!==0) ||
+         body.tools?.length && body.tool_choice!=='required' || image && (!paid || last[1].type!=='image_url' || !last[1].image_url.url.startsWith('data:image/jpeg;base64,')))
+        throw Error('wrong PlusVibe request');
+      if(status)return Response.json({error:{message:'private_text'}},{status});
+      if(prompt==='Сетевой сбой')throw new TypeError('private_text');
+      const [model,alias]=body.model.split(':');
+      const headers={'x-plusvibe-route':prompt==='Чужой маршрут'?'other':alias};
+      if(paid && prompt!=='Без суммы')headers['x-pv-cost-rub']='0.012345';
+      const tool=body.tools?.find(tool=>tool.function.name==='new_board');
+      const board=prompt.match(/^Создай доску «(.+)»$/);
+      const args=board?{name:board[1]}:{};
+      const makeBoard=tool && (board || prompt==='Команда');
+      const text=image?'Изображение принято':paid?'Ответ 1214':'Ответ 0731';
+      const clarify=body.tools?.some(tool=>tool.function.name==='clarify');
+      const call=makeBoard?{name:tool.function.name,arguments:JSON.stringify(args)}:
+        clarify?{name:'clarify',arguments:JSON.stringify({kind:'answer',text})}:null;
+      const message=call?{tool_calls:[{function:call}]}:{content:text};
+      const total=prompt==='Заполни квоту'?30000000:13;
+      return Response.json({model,usage:{prompt_tokens:7,completion_tokens:6,total_tokens:total},
+        choices:[{message,finish_reason:call?'tool_calls':'stop'}]},{headers});
+    }
     if(url!=='https://openrouter.ai/api/v1/chat/completions'||!body.model.endsWith(':free')||
        body.provider.max_price.prompt!==0||body.provider.max_price.completion!==0||
        params.headers.Authorization!=='Bearer fixture')throw Error('wrong provider');
@@ -50,7 +81,8 @@ def check(api):
     assert send().status==429 and usage()==12
     print('OK — права, лимит, три модели, вызов команды, закрытая ошибка провайдера')
 
-def main():
+@contextmanager
+def worker(pw, plusvibe=False):
     with tempfile.TemporaryDirectory() as work:
         base=Path(work)
         for file in ('server.mjs','wrangler.jsonc'):
@@ -58,26 +90,83 @@ def main():
         src=(root/'worker.mjs').read_text()
         marker='openrouterKey:env.OPENROUTER_API_KEY,budget'
         assert src.count(marker)==1
-        (base/'worker.mjs').write_text(src.replace(marker,fake))
+        fixture=src.replace('const gateway=createGateway({','let unexpectedPaid=false;\nconst gateway=createGateway({')
+        (base/'worker.mjs').write_text(fixture.replace(marker,fake))
         with socket.socket() as sock:
             sock.bind(('127.0.0.1',0))
             port=sock.getsockname()[1]
-        proc=subprocess.Popen([os.environ.get('WRANGLER','wrangler'),'dev','--local','--ip','127.0.0.1',
-           '--port',str(port),'--inspector-port','0','--show-interactive-dev-session=false'],cwd=base,
-           env={**os.environ,'WRANGLER_SEND_METRICS':'false'},stdout=subprocess.DEVNULL)
+        args=[os.environ.get('WRANGLER','wrangler'),'dev','--local','--ip','127.0.0.1',
+           '--port',str(port),'--inspector-port','0','--show-interactive-dev-session=false',
+           '--var','PLUSVIBE_API_KEY:'+('fixture-plusvibe' if plusvibe else '')]
+        proc=subprocess.Popen(args,cwd=base,env={**os.environ,'WRANGLER_SEND_METRICS':'false'},
+                              stdout=subprocess.DEVNULL)
+        api=pw.request.new_context(base_url=f'http://127.0.0.1:{port}')
         try:
-            with sync_playwright() as pw:
-                api=pw.request.new_context(base_url=f'http://127.0.0.1:{port}')
-                for _ in range(100):
-                    assert proc.poll() is None
-                    try:
-                        if api.get('/health',timeout=800).ok:break
-                    except Exception:time.sleep(.12)
-                else:raise TimeoutError('Wrangler')
-                check(api)
-                api.dispose()
+            for _ in range(100):
+                assert proc.poll() is None
+                try:
+                    if api.get('/health',timeout=800).ok:break
+                except Exception:time.sleep(.12)
+            else:raise TimeoutError('Wrangler')
+            yield api
         finally:
+            api.dispose()
             proc.terminate()
             proc.wait(timeout=10)
+
+
+def plus_request(api, route='deepseek-0731', prompt='Проверка', user='owner', **extra):
+    return api.post('/v1/'+route,headers={'Origin':site,'Authorization':f'Bearer {user}-12345678901234567890',
+                        'Accept':'application/x-ndjson'},
+                    data={'messages':[{'role':'system','content':'Mathh'},{'role':'user','content':prompt}],**extra})
+
+
+def check_plusvibe(api):
+    send=lambda *args,**data:plus_request(api,*args,**data)
+    meter=lambda:send('deepseek/usage').json()
+    paid='deepseek-1214'
+    image='data:image/jpeg;base64,/9j/2Q=='
+    assert send(user='other').status==403
+    assert send(paid,user='other',paid=True).status==403
+    assert send('deepseek/usage',user='other').status==403
+    assert send(user='bad').status==401
+    assert send('deepseek-v4-flash-0731').status==404
+    assert send(variant='deepseek-v4.1-flash-1214:purple').status==400
+    assert send(paid).status==400
+    assert send(paid,paid=False).status==400
+    assert send(paid,paid=True,image='https://invalid.local/x.jpg').status==400
+    assert send(image=image).status==400
+    assert send(paid=True).status==400
+    assert meter()['freeTokens']==0 and meter()['paidRub']==0
+    assert 'Ответ 0731' in send().text()
+    assert meter()['freeTokens']==13 and meter()['paidRub']==0
+    for prompt,reason in [('Отказ провайдера','отклонил'),('Квота провайдера','лимит'),('Сбой провайдера','недоступна'),
+                          ('Сетевой сбой','Нет связи'),('Чужой маршрут','другой маршрут'),('Предел цены','недоступен')]:
+        body=send(prompt=prompt).text()
+        assert reason in body and not any(s in body for s in ('private_text','done','1214')),body
+    assert meter()['freeTokens']==13 and meter()['paidRub']==0 and meter()['freeUnknown']==6
+    assert 'Изображение принято' in send(paid,paid=True,image=image).text()
+    assert 'Ответ 1214' in send(paid,'Без суммы',paid=True).text()
+    assert meter()['paidRub']==0.012345 and meter()['paidUnknown']==1 and meter()['freeTokens']==13
+    tool=dict(name='new_board',description='Доска',parameters=dict(type='object',properties={},required=[]))
+    items=[json.loads(line) for line in send(prompt='Команда',tools=[tool],multiple=True).text().splitlines() if line]
+    assert items[-2]['call']['name']=='new_board' and items[-1]['model']=='deepseek-0731'
+    assert 'Ответ 0731' in send(prompt='Заполни квоту').text()
+    assert send().status==429
+    assert meter()['freeTokens']==30000026 and meter()['paidRub']==0.012345
+    assert send('nemotron/usage').json()['used']==0
+    print('OK — PlusVibeAPI: два закреплённых маршрута, права, изображение, инструменты, отказы и раздельный расход')
+
+
+def main():
+    with sync_playwright() as pw:
+        with worker(pw) as api:
+            assert plus_request(api).status==503
+            assert plus_request(api,'deepseek/usage').status==503
+            assert plus_request(api,user='other').status==403
+            check(api)
+        with worker(pw,plusvibe=True) as api:
+            check_plusvibe(api)
+
 
 if __name__=='__main__':main()

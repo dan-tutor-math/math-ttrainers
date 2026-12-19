@@ -110,7 +110,7 @@ export async function openNemoSession({endpoint,user,key,signal,guard,accessToke
   return session;
 }
 
-export function nemoPicker({model,file,input,settings,signal,save,owner}){
+export function nemoPicker({model,file,input,settings,signal,save,owner,otherImage=()=>false}){
   const el=id=>document.getElementById(id);
   const panel=el('nemoPicker'),bar=el('nemoBar'),info=el('nemoInfo');
   const radios=[...panel.querySelectorAll('input')];
@@ -176,8 +176,9 @@ export function nemoPicker({model,file,input,settings,signal,save,owner}){
     const on=active(),image=imageFile(file.files[0]);
     bar.hidden=!on;
     settings.toggleAttribute('data-nemotron',on);
-    file.accept=on?accept+','+formats.join(','):accept;
-    add.title=on?'Прикрепить изображение или текстовый файл':title;
+    const canImage=on || otherImage();
+    file.accept=canImage?accept+','+formats.join(','):accept;
+    add.title=canImage?'Прикрепить изображение или текстовый файл':title;
     if(!on){folded=false;hide();return;}
     for(const r of radios){
       r.checked=mode===r.value;
@@ -236,7 +237,7 @@ export function nemoPicker({model,file,input,settings,signal,save,owner}){
   window.addEventListener('focus',()=>{if(active())refresh?.();},{signal});
   input.addEventListener('paste',e=>{
     const f=e.clipboardData?.files[0];
-    if(!active()||!imageFile(f))return;
+    if(!(active() || otherImage())||!imageFile(f))return;
     e.preventDefault();
     const transfer=new DataTransfer();
     transfer.items.add(f);

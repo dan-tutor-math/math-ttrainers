@@ -911,9 +911,9 @@ dialog.skill-library:has(.skill-reading) {width:min(510px,calc(100% - 24px));pad
 .run-board:hover {filter:brightness(1.08)}
 
 /* Список и справка лежат на одном стекле с выбором модели, без второй непрозрачной подложки. */
-#aiSettings[data-nemotron] :is(#effortTrack,#resetEffort,#fastMode,.effort-row){display:none}
-#aiSettings[data-nemotron] .codex-top{grid-template-columns:1fr}
-#aiSettings[data-nemotron] #effortValue{font-size:15px;line-height:1.45}
+#aiSettings:is([data-nemotron],[data-deepseek]) :is(#effortTrack,#resetEffort,#fastMode,.effort-row){display:none}
+#aiSettings:is([data-nemotron],[data-deepseek]) .codex-top{grid-template-columns:1fr}
+#aiSettings:is([data-nemotron],[data-deepseek]) #effortValue{font-size:15px;line-height:1.45}
 #aiSettings[data-nemotron]{overscroll-behavior:contain;overflow:auto;scrollbar-width:thin}
 #aiSettings #nemoPicker[hidden],#aiStart #nemoBar[hidden],#aiSettings #nemoMeter[hidden]{display:none}
 #nemoPicker{
@@ -974,3 +974,9 @@ html:not([data-home-landscape]) #aiSettings #nemoPicker{
 }
 #aiStart:has(#aiModel[aria-expanded=true]) #nemoBar{visibility:hidden}
 @media(max-width:420px){#aiStart #nemoBar{font-size:12px;gap:0}#aiStart #nemoQuota{margin-left:auto;font-size:12px;padding-inline:0}}
+
+#aiStart #deepSeekNotice:not([hidden]){
+  display:flex;flex-wrap:wrap;gap:2px 8px;margin:0 3px;color:var(--pencil);
+  font-size:12px;line-height:1.35;overflow-wrap:anywhere
+}
+#aiStart #deepSeekNotice strong{color:inherit;font-weight:650}
