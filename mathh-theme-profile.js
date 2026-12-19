@@ -528,10 +528,10 @@
     get, info, setBoard, firstAppearance,
     refreshAccount(){ connect(); return refreshProfile(); },
     aiWindow:() => ({...current().aiWindow}),
-    aiApprovalPreferences(id) {
+    aiApprovalPreferences(id, field = 'approvalMode') {
       if (!id || id !== owner || !teacher || !profileReady || restricted()) return [];
       // Повышение вступает в силу после записи, понижение — сразу в этом браузере.
-      return [profile.aiWindow?.approvalMode,current().aiWindow?.approvalMode];
+      return [profile.aiWindow?.[field],current().aiWindow?.[field]];
     },
     async writeAIWindow(id, patch, defaults) {
       if (!teacher || owner !== id) throw new Error('Войдите в аккаунт преподавателя.');

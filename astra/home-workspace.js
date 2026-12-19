@@ -8,7 +8,7 @@ import {startSkill} from './home-skill-run.js';
 import {startHarness} from './home-harness.js?v=stage2';
 import {lessonPrepRequest,startLessonPrep} from './home-lesson-prep.js';
 import {platformAction,workspaceTools} from './home-actions.js?v=stage2';
-import {approvalLevel,canAutoApply,mountApproval} from './approvals.js?v=stage2';
+import {approvalLevel,approvalSnapshot,boardTasksAuto,addsBoardTasks,requestsBoardPreview,canAutoApply,mountApproval} from './approvals.js?v=stage2';
 
 const node=(tag,text='',cls='')=>{
   const el=document.createElement(tag);
@@ -24,11 +24,13 @@ const button=(text,fn,primary=false)=>{
 };
 const normal=value=>String(value||'').trim().replace(/^[«"]|[»"]$/g,'').trim()
   .replace(/\s+/g,' ').toLocaleLowerCase('ru').replace(/ё/g,'е');
-function boardReference(text){
+export function boardReference(text,task=false){
   const literal=text.match(/(?:^|[^\p{L}])доск[ауеи]\s+[«"]([^»"]+)[»"]/iu);
   if(literal)return {name:normal(literal[1]),literal:true};
   const phrase=text.match(/(?:^|[^\p{L}])[Дд]оск[ауеи]\s+([^,!.?;«»"\n]+)/u)?.[1];
   if(!phrase)return null;
+  const generic=/^(?:(?:эти|те|все|подобранные)\s+)?(?:задани|карточ|подбор|из\s|для\s|по\s|с\s|номер|№|фипи|[0-9])/iu;
+  if(task && !/^[А-ЯЁ]/u.test(phrase.trim()) && generic.test(phrase.trim()))return null;
   const [name]=phrase.split(/(?:^|\s+)(?:отправ|подбер|перенес|добав|размест|встав|постав|полож|вылож|подготов|дай|возьми|пожалуйста|из |для |по |и |чтобы |с |в |после )\S*/iu,1);
   return /^[\p{L}][\p{L}0-9 -]*$/u.test(name.trim())?{name:normal(name),literal:false}:null;
 }
@@ -40,7 +42,7 @@ function nameForm(base,word){
   if(forms)return forms.some(suffix=>word===base.slice(0,-1)+suffix);
   return /[бвгджзклмнпрстфхцчшщ]$/u.test(base) && ['а','у','ом','е'].some(suffix=>word===base+suffix);
 }
-function boardTitleMatches(title,reference){
+export function boardTitleMatches(title,reference){
   const name=normal(title);
   if(name===reference.name)return true;
   if(reference.literal)return false;
@@ -89,8 +91,12 @@ export function mountWorkspace(form,signal,changed,{detached=false,boardWorkspac
   const approval=node('select');
   approval.id='home-approval';
   const approvalControl=field(approval,'works');
+  const boardApproval=node('select');
+  boardApproval.id='home-board-approval';
+  const boardApprovalControl=field(boardApproval,'check');
+  boardApprovalControl.hidden=true;
   const library=action('Навыки','book',()=>{try{skills.open();}catch(error){showProblem(error);}});
-  toolbar.append(field(mode,'effects'),approvalControl,material,open);
+  toolbar.append(field(mode,'effects'),approvalControl,boardApprovalControl,material,open);
   if(form)toolbar.append(library);
   if(form){
     form.querySelector('.file-add').after(toolbar);
@@ -170,6 +176,7 @@ export function mountWorkspace(form,signal,changed,{detached=false,boardWorkspac
     material.hidden=mode.value==='chat';
     library.hidden=mode.value!=='agent';
     approvalControl.hidden=mode.value==='chat';
+    boardApprovalControl.hidden=mode.value==='chat' || approval.value!=='review';
     library.disabled=busy || batch || streaming || !!active.pending;
     const name=target?.name||'Выбрать доску';
     material.querySelector('.home-toolbar-label').textContent=name;
@@ -202,7 +209,9 @@ export function mountWorkspace(form,signal,changed,{detached=false,boardWorkspac
   const showProblem=error=>{
     if(error.name!=='AbortError' && !signal.aborted)status.textContent=error.message;
   };
-  const showApproval=mountApproval(approval,()=>live,showProblem,signal);
+  const showApproval=mountApproval(approval,()=>live,showProblem,signal,boardApproval,visible=>{
+    boardApprovalControl.hidden=!visible || mode.value==='chat';
+  });
   const setTarget=(r,state=active)=>{
     state.target=r;
     if(state.thread)state.thread.target=r;
@@ -260,7 +269,7 @@ export function mountWorkspace(form,signal,changed,{detached=false,boardWorkspac
     }
     return client;
   }
-  async function resolve(kind,name,forceChoice=false,state=active,life,output,matchName) {
+  async function resolve(kind,name,forceChoice=false,state=active,life,output,matchName,onlySelected=false) {
     const w=await workspace();
     life?.signal.throwIfAborted();
     const {target}=state;
@@ -273,6 +282,11 @@ export function mountWorkspace(form,signal,changed,{detached=false,boardWorkspac
     await w.refresh;
     life?.signal.throwIfAborted();
     const matches=matching();
+    if(onlySelected){
+      const current=matches.find(r=>same(r,target));
+      if(current)return current;
+      throw Error('Выбранная доска «'+target.name+'» недоступна. Выберите доску заново.');
+    }
     if(name && !matches.length)throw Error('Материал «'+name+'» не найден среди доступных личных досок и презентаций.');
     if(name && matches.length===1 && !forceChoice)return matches[0];
     if(!forceChoice && !name && kind && target) {
@@ -492,13 +506,15 @@ export function mountWorkspace(form,signal,changed,{detached=false,boardWorkspac
     let modeAtStart=turn.mode||state.mode;
     const modeOf=()=>state.mode;
     let policy,timer,previewApproval=null,spent=0,since=null,expired=false,writing=false,paused=false,revision=0;
+    let autoWriting=false,changedDestination=false;
     const checkAccess=()=>{
       engine.scopeGuard();
       if(stamp!==state.version || session!==live || life.signal.aborted)throw aborted();
       checkScope();
       if(modeAtStart!==state.mode || current.mode!==state.mode)
         throw Error('Режим изменился. Начните заново.');
-      if(previewApproval!==null && approvalLevel(session)<previewApproval)
+      if(previewApproval!==null && approvalLevel(session)<previewApproval ||
+        autoWriting && !canAutoApply(session,previewApproval,call,false,turn.boardTasksAuto))
         throw Error('Изменились разрешения. Начните заново.');
     };
     const check=()=>{
@@ -549,13 +565,25 @@ export function mountWorkspace(form,signal,changed,{detached=false,boardWorkspac
     const progress=message=>{check();progressNode.textContent=message;};
     const choose=async(kind,name)=>{
       const named=name && normal(text).includes(normal(name))?name:null;
-      const ref=kind==='board' && boardReference(text);
-      const useReference=ref && (!name || normal(name)===ref.name || boardTitleMatches(name,ref));
+      const ref=kind==='board' && boardReference(text,addsBoardTasks(call));
+      const previousTarget=state.target;
+      const taskBoard=kind==='board' && addsBoardTasks(call) && previousTarget?.kind==='board';
+      const useReference=ref && (taskBoard || !name || normal(name)===ref.name || boardTitleMatches(name,ref));
+      const conflict=taskBoard && (useReference?!boardTitleMatches(state.target.name,ref):
+        !!named && normal(named)!==normal(state.target.name));
+      const another=taskBoard && /(?:другую|новую|иную|вторую|другой)\s+доск/iu.test(text);
+      if(another && !conflict)throw Error('Выберите другую доску для заданий.');
+      // Неоднозначное имя, которое учитель явно произнёс, по-прежнему проверяем
+      // по списку; простой запрос без имени закреплён за выбранным ID.
+      const partial=useReference && !ref.literal && ref.name!==normal(previousTarget?.name);
+      const selected=taskBoard && !conflict && !partial;
       stopClock();
-      const r=await resolve(kind,useReference?ref.name:named,Boolean(name && !named && !useReference),state,life,output,
-        useReference?title=>boardTitleMatches(title,ref):null);
+      const r=await resolve(kind,selected?null:useReference?ref.name:named,
+        !selected && Boolean(name && !named && !useReference),state,life,output,
+        !selected && useReference?title=>boardTitleMatches(title,ref):null,selected);
       startClock();
       check();
+      changedDestination=taskBoard && !same(r,previousTarget);
       setTarget(r,state);
       return r;
     };
@@ -646,7 +674,8 @@ export function mountWorkspace(form,signal,changed,{detached=false,boardWorkspac
         }catch(e){editable.edit();if(e.name!=='AbortError')error.textContent=e.message;}
         finally{stopClock();if(!automatic && !life.signal.aborted)lock(false,state);}
       };
-      const mayAuto=()=>modeOf()==='agent' && !paused && canAutoApply(session,previewApproval,call);
+      const mayAuto=()=>modeOf()==='agent' && !paused && !changedDestination &&
+        !(addsBoardTasks(call) && requestsBoardPreview(text)) && canAutoApply(session,previewApproval,call,false,turn.boardTasksAuto);
       const apply=async(automatic=false)=>{
         if((!automatic && state.busy) || state.pending!==clear)return;
         lock(true,state);startClock();
@@ -657,6 +686,7 @@ export function mountWorkspace(form,signal,changed,{detached=false,boardWorkspac
           if(automatic && !mayAuto()){error.textContent='';review();return;}
           if(paused)return;
           writing=true;
+          autoWriting=automatic;
           const result=await engine.apply(call,modeOf(),prepared,{
             started:prepared.started,
             onStart(){
@@ -683,20 +713,25 @@ export function mountWorkspace(form,signal,changed,{detached=false,boardWorkspac
             settle(e.outcome?'uncertain':'failed',e.message);
             record(state,e.outcome||{message:e.message},turn,output);
           }
-        }finally{writing=false;stopClock();if(!life.signal.aborted)lock(false,state);}
+        }finally{writing=autoWriting=false;stopClock();if(!life.signal.aborted)lock(false,state);}
       };
       const skip=button('Пропустить сверку',()=>prepare(true));
       const showSkip=()=>{skip.hidden=!editable?.warnings() || prepared!==editable;};
       editable?.preview.addEventListener('reviewchange',showSkip);
+      function summaryText(){
+        const description=prepared.summary || (typeof prepared.preview==='string'?prepared.preview:'');
+        const count=addsBoardTasks(call)?(prepared.set?.rows?.length ?? prepared.pages?.reduce((total,page)=>total+page.items.length,0)):0;
+        return [prepared.target?'Доска «'+prepared.target.name+'»':'',
+          count?'Заданий к добавлению · '+count:'',description].filter(Boolean).join('\n');
+      }
       function review(){
         pane.querySelector('.mai-place')?.remove();
         if(prepared.picker)summary.before(prepared.picker(next=>{
           if(state.busy || state.pending!==clear)throw aborted();
           prepared=next;
-          summary.textContent='Доска «'+prepared.target.name+'»\n'+prepared.summary;
+          summary.textContent=summaryText();
         }));
-        const description=prepared.summary || (typeof prepared.preview==='string'?prepared.preview:'');
-        summary.textContent=[prepared.target?'Доска «'+prepared.target.name+'»':'',description].filter(Boolean).join('\n');
+        summary.textContent=summaryText();
         const stamp=++revision;
         const action=(label,fn,primary=false)=>button(label,()=>{
           if(state.pending===clear && revision===stamp && !state.busy)fn();
@@ -764,7 +799,7 @@ export function mountWorkspace(form,signal,changed,{detached=false,boardWorkspac
         const container=node('div','');
         output.append(container);
         // Свой предпросмотр и квитанция на каждую команду. Следующая ждёт подтверждения предыдущей.
-        const step={approval:turn.approval,mode:turn.mode};
+        const step={approval:turn.approval,boardTasksAuto:turn.boardTasksAuto,mode:turn.mode};
         const {status,message}=await new Promise(resolve=>{
           dispatch(current,call,text,step,container,requestModel,checkScope,(status,message)=>resolve({status,message}),engine,
             outcome=>{batch.inFlight=outcome;}).catch(error=>resolve({status:'failed',message:error.message}));
@@ -801,19 +836,25 @@ export function mountWorkspace(form,signal,changed,{detached=false,boardWorkspac
     const owner=session.user;
     if(!rules)state.bank=null;
     // В параллельных диалогах каждый запуск сохраняет свой выбор модели до последнего шага.
-    const scoped=turn.variant?{...session,post:(action,args,stop)=>session.post(action,{...args,variant:turn.variant},stop)}:session;
+    const question=turn.text||turn.question;
+    const lesson=!rules && lessonPrepRequest(question);
+    const boardRun=!rules && !lesson;
+    const scoped={...session,get info(){return session.info;},
+      ...(boardRun && {boardTasksAuto:turn.boardTasksAuto,boardTaskPreview:requestsBoardPreview(question)}),
+      ...(turn.variant && {post:(action,args,stop)=>session.post(action,{...args,variant:turn.variant},stop)})};
     const scopeCheck=()=>{
       checkSource();
       if(state.version!==stamp || state.task!==task || live!==session || session.user!==owner ||
         !['agent','plan'].includes(modeAtStart) || state.mode!==modeAtStart || thread.mode!==modeAtStart ||
         !same(state.target,target) || state.target?.kind!==target?.kind)
         throw Error('Диалог, аккаунт, режим или доска изменились. Начните заново.');
+      // Отзыв автоматического добавления может прийти уже во время записи.
+      if(boardRun && turn.approval===1 && turn.boardTasksAuto && !boardTasksAuto(session))
+        throw Error('Изменились разрешения на добавление заданий. Начните заново.');
     };
-    const question=turn.text||turn.question;
-    const lesson=!rules && lessonPrepRequest(question);
-    const ref=boardReference(question);
+    const ref=boardReference(question,boardRun);
     const editor=boardWorkspace && target?.kind==='board' && (!ref || ref.literal && boardTitleMatches(target.name,ref))?
-      ()=>boardWorkspace(target):workspace;
+      async()=>await boardWorkspace(target)||workspace():workspace;
     const task=(rules?startSkill:lesson?startLessonPrep:startHarness)({session:scoped,sessionId,thread,turn,output,workspace:editor,target,rules,scopeCheck,
       async selectStudent(spec,stop){
         scopeCheck();
@@ -907,7 +948,7 @@ export function mountWorkspace(form,signal,changed,{detached=false,boardWorkspac
       skills.open(match[1]);
       return true;
     },
-    approval:()=>approvalLevel(live),
+    approval:()=>approvalSnapshot(live),
     stopRuns(){for(const state of scopes.values())if(state.task)cancel(state);},
     picking:()=>manual,
     status(item){

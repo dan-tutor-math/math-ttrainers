@@ -1229,7 +1229,7 @@ export function mountHome(owner,connect,cancelConnect,allowed,{detached=false,sm
     const turn = {question:(image?'[Изображение]\n':file ? file.name+'\n' : '')+question,file:!!file,
       ...(nemo.active() && {variant:nemo.route()}),image,
       id:model.value,model:nemo.active()?nemo.name():label(model),effort:nemo.active() || deepSeek()?'':effort.value,agent:workspace.active(),mode:workspace.mode(),
-      approval:workspace.approval(),skillId:workspace.chosen()||undefined,answer:''};
+      ...workspace.approval(),skillId:workspace.chosen()||undefined,answer:''};
     if(activeJob() || workspace.blocked() || queue.length){
       if(!visibleChat())return;
       queue.push({turn,file,text:turn.question,thread:selected,service});

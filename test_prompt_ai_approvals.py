@@ -13,10 +13,11 @@ from test_prompt_ai_home_agent import CARD
 from test_prompt_ai_window import LITE, URL, bridge, menu, setup, settle
 
 LABEL = 'Подтверждение действий ИИ'
+BOARD_LABEL = 'Задания на выбранной доске'
 
 
 def run(browser):
-    gates = {key: (threading.Event(), threading.Event()) for key in ('Фон', 'Снижение', 'Повышение')}
+    gates = {key: (threading.Event(), threading.Event()) for key in ('Фон', 'Снижение', 'Повышение', 'Повышение подборки', 'Снижение подборки')}
 
     def model(data):
         text = data['messages'][-1]['content']
@@ -25,6 +26,17 @@ def run(browser):
             yield call_event('review_author_cards', {'items': [{'answer': '24'} for _ in json.loads(text)]})
         elif text == 'Создай доску Алгебра':
             yield call_event('new_board', {'name': 'Алгебра'})
+        elif text.startswith('Выбери доску «'):
+            yield call_event('clarify', {'kind':'board_find','target':text.split('«')[1][:-1]})
+        elif text == 'Подбери два задания ОГЭ №9':
+            yield call_event('clarify', {'kind':'task_pick','source':'fipi','number':9,'count':2})
+        elif text.startswith('Перенеси подборку'):
+            gate = text.removeprefix('Перенеси подборку ')
+            if gate in gates:
+                started, proceed = gates[gate]
+                started.set()
+                assert proceed.wait(30)
+            yield call_event('clarify', {'kind':'board_from_pick','target':'Параллельная доска' if 'Параллельная доска' in text or 'проверка ID' in text else 'Алгебра'})
         elif text.startswith('Добавь линейные уравнения'):
             yield call_event('type_sheets', {'board': 'Вторая доска', 'blocks': [{'source':'author','count':2}]})
         elif text.startswith('Добавь карточку'):
@@ -78,6 +90,11 @@ def run(browser):
         def change(page, control, mode):
             control.select_option(mode)
             saved(page, mode)
+
+        def board_choice(page, control, value):
+            control.select_option(value)
+            page.wait_for_function(
+                "v=>{const a=MathhThemeProfile.aiApprovalPreferences('window-test','boardTasksMode');return a.length===2 && a.every(x=>x===v)}", arg=value)
 
         def wait_model(page, title):
             started = gates[title][0]
@@ -237,8 +254,136 @@ def run(browser):
         expect(result).to_contain_text('Создана личная доска «Алгебра»',timeout=20000)
         home.set_viewport_size(dict(width=320, height=800))
         expect(home.get_by_role('button',name='Показать редактор')).to_be_visible()
-        check_row(home,compact_controls=5)
+        check_row(home,compact_controls=6)
+        board_pref = home.get_by_role('combobox', name=BOARD_LABEL)
+        expect(board_pref).to_have_value('show')
+        board_pref.press('Enter')
+        board_dropdown = home.get_by_role('listbox', name='Варианты поля «'+BOARD_LABEL+'»')
+        expect(board_dropdown.get_by_role('option', name='Сначала показать')).to_be_visible()
+        expect(board_dropdown.get_by_role('option', name='Добавлять сразу')).to_be_visible()
+        bounds = board_dropdown.bounding_box()
+        assert 0 <= bounds['x'] and bounds['x'] + bounds['width'] <= 321
+        light = board_dropdown.evaluate("el=>getComputedStyle(el).color")
+        home.evaluate("MathhThemeProfile.write('home',{mode:'dark',accent:{id:'phys'}})")
+        expect(home.locator('html')).to_have_attribute('data-theme','dark')
+        assert board_dropdown.evaluate("el=>getComputedStyle(el).color") != light
+        accent = board_dropdown.evaluate("el=>getComputedStyle(el).getPropertyValue('--ms-accent')")
+        home.evaluate("MathhThemeProfile.write('home',{mode:'light',accent:{id:'custom',color:'#852f73'}})")
+        expect(home.locator('html')).to_have_attribute('data-mathh-accent','custom')
+        assert board_dropdown.evaluate("el=>getComputedStyle(el).getPropertyValue('--ms-accent')") != accent
+        home.keyboard.press('Escape')
+        expect(board_dropdown).to_be_hidden()
         home.set_viewport_size(dict(width=390, height=844))
+
+        frame = next(f for f in home.frames if 'agent_workspace' in f.url)
+        selected = frame.evaluate('getCurrentBoard().id')
+        frame.evaluate("""rows=>{for(const r of rows)DB.boards.push(r)}""", [
+            dict(LITE,id='same-name',name='Алгебра',objects=[],imageLib=[]),
+            dict(LITE,id='other-board',name='Параллельная доска',objects=[],imageLib=[]),
+        ])
+        def counts():
+            return frame.evaluate("""id=>[id,'same-name','other-board'].map(key=>{
+              const b=DB.boards.find(b=>b.id===key);return b.objects.filter(o=>o.task).length;
+            })""", selected)
+
+        send(home, 'Подбери два задания ОГЭ №9')
+        expect(result).to_contain_text('Подобрано заданий · 2')
+        def pick_preview(text='Перенеси подборку проверка ID'):
+            send(home,text)
+            expect(result.get_by_role('button',name='Подтвердить')).to_be_visible(timeout=20000)
+            expect(result).to_contain_text('Доска «Алгебра»')
+            expect(result).to_contain_text('Заданий к добавлению · 2')
+            expect(home.get_by_role('dialog', name='Выбор материала')).to_be_hidden()
+
+        # Даже ошибочное название от модели не отменяет выбранный ID.
+        pick_preview()
+        assert counts()==[0,0,0]
+        old = result.get_by_role('button',name='Подтвердить').element_handle()
+        result.get_by_role('button',name='Отмена').click()
+        old.evaluate('b=>b.click()')
+        assert counts()==[0,0,0]
+        change(home,field,'ask')
+        pick_preview('Перенеси подборку на доску «Алгебра»')
+        assert counts()==[0,0,0]
+        old = result.get_by_role('button',name='Подтвердить').element_handle()
+        result.get_by_role('button',name='Подтвердить').click()
+        expect(result).to_contain_text('Добавлено на доску «Алгебра»')
+        old.evaluate('b=>b.click()')
+        assert counts()==[2,0,0]
+        change(home,field,'review')
+        # Сохранённое решение «Сначала показать» нельзя повысить у уже отправленного поручения.
+        send(home,'Перенеси подборку Повышение подборки')
+        wait_model(home,'Повышение подборки')
+        board_choice(home,board_pref,'auto')
+        gates['Повышение подборки'][1].set()
+        expect(result.get_by_role('button',name='Подтвердить')).to_be_visible(timeout=20000)
+        assert counts()==[2,0,0]
+        result.get_by_role('button',name='Отмена').click()
+        send(home,'Перенеси подборку Снижение подборки')
+        wait_model(home,'Снижение подборки')
+        board_choice(home,board_pref,'show')
+        gates['Снижение подборки'][1].set()
+        expect(result.get_by_role('button',name='Подтвердить')).to_be_visible(timeout=20000)
+        assert counts()==[2,0,0]
+        result.get_by_role('button',name='Отмена').click()
+        board_choice(home,board_pref,'auto')
+        send(home,'Перенеси подборку проверка ID')
+        expect(result).to_contain_text('Добавлено на доску «Алгебра»',timeout=20000)
+        assert counts()==[4,0,0]
+        change(home,field,'full')
+        send(home,'Перенеси подборку проверка ID')
+        expect(result).to_contain_text('Добавлено на доску «Алгебра»',timeout=20000)
+        assert counts()==[6,0,0]
+        pick_preview('Перенеси подборку проверка ID, сначала покажи')
+        assert counts()==[6,0,0]
+        result.get_by_role('button',name='Отмена').click()
+        # Явная смена доски требует проверки цели даже при полном доступе.
+        send(home,'Перенеси подборку на доску «Параллельная доска»')
+        expect(result.get_by_role('button',name='Подтвердить')).to_be_visible(timeout=20000)
+        expect(result).to_contain_text('Доска «Параллельная доска»')
+        assert counts()==[6,0,0]
+        result.get_by_role('button',name='Отмена').click()
+        # Возвращаем выбранную цель вручную по ID из списка тёзок.
+        home.get_by_role('button',name='Параллельная доска',exact=True).click()
+        chooser = home.get_by_role('dialog',name='Выбор материала')
+        chooser.get_by_role('combobox').select_option(selected)
+        chooser.get_by_role('button',name='Выбрать',exact=True).click()
+        expect(home.get_by_role('button',name='Алгебра',exact=True)).to_be_visible()
+        change(home,field,'review')
+        board_choice(home,board_pref,'show')
+        pick_preview()
+        frame.evaluate("getCurrentBoard().rev=(getCurrentBoard().rev||0)+1")
+        result.get_by_role('button',name='Подтвердить').click()
+        expect(result).to_contain_text('изменились')
+        assert counts()==[6,0,0]
+        # Специализированный сценарий Harness использует тот же выбор режима.
+        request = 'Добавь два линейных уравнения ОГЭ №9 из ФИПИ на выбранную доску'
+        send(home,request)
+        expect(result.get_by_role('button',name='Подтвердить')).to_be_visible(timeout=20000)
+        expect(result).to_contain_text('Доска «Алгебра»')
+        expect(result).to_contain_text('Добавить 2 задания')
+        assert counts()==[6,0,0]
+        result.get_by_role('button',name='Отменить').click()
+        board_choice(home,board_pref,'auto')
+        home_mode.select_option('plan')
+        send(home,request)
+        expect(result.get_by_role('button',name='Передать агенту')).to_be_visible(timeout=20000)
+        assert counts()==[6,0,0]
+        result.get_by_role('button',name='Отменить').click()
+        home_mode.select_option('agent')
+        send(home,request)
+        expect(result).to_contain_text('Сохранено в браузере',timeout=20000)
+        assert counts()==[8,0,0]
+        frame.evaluate("getCurrentBoard().trashedAt=Date.now()")
+        send(home,'Перенеси подборку проверка ID')
+        expect(result).to_contain_text('недоступна')
+        assert counts()==[8,0,0]
+        frame.evaluate("id=>{delete DB.boards.find(b=>b.id===id).trashedAt}",selected)
+        # Настройка сохраняется, даже когда временно выбран другой общий режим.
+        change(home,field,'ask')
+        expect(board_pref).to_be_hidden()
+        change(home,field,'review')
+        expect(board_pref).to_have_value('auto')
 
         home.evaluate("""() => {
           CabinetCloud.listStudents=async()=>[{id:'test-student', name:'Лена', dur_min:60}];
@@ -307,6 +452,8 @@ def run(browser):
         menu(board)
         board.click('#mai-launch')
         board_field = board.get_by_role('combobox', name=LABEL)
+        floating_pref = board.get_by_role('combobox',name=BOARD_LABEL)
+        expect(floating_pref).to_have_value('auto')
         expect(board.locator('#mai-footer').get_by_role('combobox', name=LABEL)).to_have_value('review')
         board.click('#mai-opts')
         expect(board_field).to_be_hidden()
@@ -325,6 +472,13 @@ def run(browser):
             plain_control(board, board_field)
             expect(board.locator('#mai-send')).to_be_in_viewport()
             assert board.locator('#mai-footer').evaluate("el=>el.scrollWidth<=el.clientWidth+1")
+        floating_pref.press('Enter')
+        task_dropdown=board.get_by_role('listbox',name='Варианты поля «'+BOARD_LABEL+'»')
+        expect(task_dropdown.get_by_role('option',name='Добавлять сразу')).to_be_visible()
+        bounds=task_dropdown.bounding_box()
+        assert 0<=bounds['x'] and bounds['x']+bounds['width']<=321
+        board.keyboard.press('Escape')
+        expect(task_dropdown).to_be_hidden()
         dropdown_board = validate_select(board, board_field)
         board_field.click()
         bounds = dropdown_board.bounding_box()
@@ -360,8 +514,21 @@ def run(browser):
             board.fill('#mai-prompt', text)
             board.click('#mai-send')
 
+        change(board,board_field,'review')
+        board_choice(board,floating_pref,'show')
+        send_board('Добавь карточку')
+        expect(board.locator('.mai-preview').last).to_contain_text('Доска «Личная доска»')
+        expect(board.locator('.mai-preview').last).to_contain_text('Заданий в наборе · 1')
+        assert board.evaluate('getCurrentBoard().objects.length')==0
+        board.locator('.mai-actions').last.get_by_role('button',name='Добавить на доску').click()
+        expect(board.locator('.mai-actions').last.get_by_role('button',name='Подтвердить')).to_be_visible()
+        assert board.evaluate('getCurrentBoard().objects.length')==0
+        board.locator('.mai-actions').last.get_by_role('button',name='Отмена').click()
+        assert board.evaluate('getCurrentBoard().objects.length')==0
+        board_choice(board,floating_pref,'auto')
         send_board('Добавь карточку')
         expect(board.locator('.mai-outcome').last).to_contain_text('Добавлено на доску')
+        change(board,board_field,'full')
         count = board.evaluate('getCurrentBoard().objects.length')
         assert count >= 2
         send_board('Добавь карточку с ошибкой')
@@ -369,6 +536,32 @@ def run(browser):
         expect(board.get_by_role('button', name='Пропустить сверку')).to_be_visible()
         assert board.evaluate('getCurrentBoard().objects.length') == count
         board.locator('.mai-actions').last.get_by_role('button',name='Отмена').click()
+
+        board.evaluate("async b=>{DB.boards.push(b);await idbSaveDB();}", dict(LITE, id='next-approval-board',
+                       name='Вторая доска', objects=[], imageLib=[]))
+        def remote_send(text):
+            before=board.locator('.mai-platform').count()
+            send_board(text)
+            expect(board.locator('.mai-platform')).to_have_count(before+1,timeout=20000)
+
+        remote_send('Выбери доску «Вторая доска»')
+        remote_result=board.locator('.mai-platform').last
+        expect(remote_result).to_contain_text('Выбрана доска.')
+        remote_send('Подбери два задания ОГЭ №9')
+        expect(remote_result).to_contain_text('Подобрано заданий · 2')
+        remote_send('Перенеси подборку проверка ID')
+        expect(remote_result).to_contain_text('Добавлено на доску «Вторая доска»',timeout=20000)
+        remote_editor=next(f for f in board.frames if 'agent_workspace' in f.url)
+        assert remote_editor.evaluate('getCurrentBoard().id')=='next-approval-board'
+        assert remote_editor.evaluate('getCurrentBoard().objects.filter(o=>o.task).length')==2
+        remote_send('Добавь карточку')
+        expect(remote_result).to_contain_text('Добавлено на доску «Вторая доска»')
+        assert remote_editor.evaluate('getCurrentBoard().objects.filter(o=>o.task).length')==3
+        remote_send('Добавь два линейных уравнения ОГЭ №9 из ФИПИ на выбранную доску')
+        expect(remote_result).to_contain_text('Сохранено в браузере',timeout=20000)
+        assert remote_editor.evaluate('getCurrentBoard().objects.filter(o=>o.task).length')==5
+        assert board.evaluate('getCurrentBoard().objects.length')==count
+        expect(board.get_by_role('dialog',name='Выбор материала')).to_be_hidden()
 
         dialog = detached_dialog(board)
         with board.context.expect_page() as target_page:
@@ -379,10 +572,28 @@ def run(browser):
         send(detached, 'Сохрани конспект Отдельный')
         expect(detached.locator('.home-agent-result').last).to_contain_text('Сохранён конспект «Отдельный»')
         assert 'Отдельный' in notes(detached)
+        detached_field=detached.get_by_role('combobox',name=LABEL)
+        change(detached,detached_field,'review')
+        detached_pref=detached.get_by_role('combobox',name=BOARD_LABEL)
+        expect(detached_pref).to_have_value('auto')
+        board_choice(detached,detached_pref,'show')
+        send(detached,'Добавь карточку')
+        det_result=detached.locator('.home-agent-result').last
+        expect(det_result).to_contain_text('Доска «Вторая доска»')
+        expect(det_result.get_by_role('button',name='Проверить карточки')).to_be_visible()
+        expect(detached.get_by_role('dialog',name='Выбор материала')).to_be_hidden()
+        det_result.get_by_role('button',name='Отмена').click()
+        assert board.evaluate('getCurrentBoard().objects.length')==count
+        board_choice(detached,detached_pref,'auto')
+        change(detached,detached_field,'full')
+        expect(board_field).to_have_value('full')
 
-        board.evaluate("b=>{DB.boards.push(b)}", dict(LITE, id='next-approval-board',
-                       name='Вторая доска', objects=[], imageLib=[]))
+        remote_send('Выбери доску «Личная доска»')
+        expect(remote_result).to_contain_text('Выбрана доска.')
         send_board('Добавь линейные уравнения на доску Вторая доска')
+        board.get_by_role('button',name='Открыть «Вторая доска»').click()
+        board.locator('.mai-actions').last.get_by_role('button',name='Добавить на доску').click()
+        board.locator('.mai-actions').last.get_by_role('button',name='Подтвердить').click()
         expect(board.locator('.mai-outcome').last).to_contain_text('Добавлено на доску «Вторая доска»')
         assert board.evaluate("boardByRef('approval-board').objects.length") == count
         change(board, board_field, 'review')
@@ -392,7 +603,7 @@ def run(browser):
         send_board('Добавь карточку')
         expect(board.get_by_role('button', name='Показать ученику')).to_be_visible()
         assert not errors, errors
-        print(browser.browser_type.name, '— три режима, смена во время ответа, фон, сверка карточек и отдельное окно', flush=True)
+        print(browser.browser_type.name, '— три режима и выбор заданий, ID доски, отмена, версия, права, План и отдельное окно', flush=True)
     finally:
         for _, proceed in gates.values():
             proceed.set()
