@@ -7,7 +7,7 @@ import {mathText,typeset} from './math.js';
 import {ask,numberedEdit} from './agent.js?v=80';
 import {mountWorkspace} from './home-workspace.js?v=stage2';
 
-import {nemoModel,nemoPicker,picture} from './nemotron.js?v=80';
+import {nemoModel,nemoPicker,picture} from './nemotron.js?v=90';
 import {deepSeekLabels,deepSeekPaid,renderDeepSeekNotice} from './deepseek.js';
 import {gigaModel} from './gigachat.js?v=67';
 

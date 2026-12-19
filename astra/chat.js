@@ -4,12 +4,12 @@ import {typeset} from './math.js';
 import {mountAppearance} from './appearance.js?v=80';
 import {floatingWindow} from './window.js';
 import {caption,pageInfo} from './page.js';
-import {assistantName,addConnectionMenu} from './menu.js?v=75';
+import {assistantName,addConnectionMenu} from './menu.js?v=90';
 import {worksheet,preview} from './worksheet.js';
 import {ask,numberedEdit} from './agent.js?v=80';
 import {approvalLevel,canAutoApply,mountApproval} from './approvals.js?v=stage2';
 import {mountWorkspace} from './home-workspace.js?v=stage2';
-import {choose as nemotronVariant,picture} from './nemotron.js?v=80';
+import {choose as nemotronVariant,picture} from './nemotron.js?v=90';
 import {deepSeekLabels,deepSeekPaid,deepSeekImageTypes,renderDeepSeekNotice} from './deepseek.js';
 import {bankRequest} from './harness-pick.js?v=stage2';
 import {lessonPrepRequest} from './home-lesson-prep.js';
@@ -32,7 +32,7 @@ export function mount(session) {
   let style;
   if(!document.getElementById('mai-style')){
     style=node('link');
-    style.rel='stylesheet';style.href=new URL('./chat.css?v=75',import.meta.url);
+    style.rel='stylesheet';style.href=new URL('./chat.css?v=90',import.meta.url);
     document.head.append(style);
   }
   const screenId=()=>workspace?screenBoardId():null;

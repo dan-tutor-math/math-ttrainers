@@ -1,11 +1,11 @@
 import {identify} from './model-profile.js?v=80';
 // Подключение только по нажатию преподавателя. Фоновая проверка порта
 // или запрос к Qwen при открытии обычной страницы не нужны.
-import {addConnectionMenu} from './menu.js?v=75';
+import {addConnectionMenu} from './menu.js?v=90';
 import {shareSheet} from './placement.js';
 import {boards} from './page.js';
-export {acceptMacInvite} from './nemotron.js?v=80';
-import {nemoModel,openNemoSession} from './nemotron.js?v=80';
+export {acceptMacInvite} from './nemotron.js?v=90';
+import {nemoModel,openNemoSession} from './nemotron.js?v=90';
 import {deepSeekLabels,openDeepSeekSession} from './deepseek.js';
 import {gigaEndpoint,openGigaSession} from './gigachat.js?v=80';
 const hex=bytes=>Array.from(new Uint8Array(bytes),x=>x.toString(16).padStart(2,'0')).join('');
@@ -270,12 +270,12 @@ export async function offer(ticket,small=false){
     account=owner;launch=prepared;
     if(!document.getElementById('mai-style')){
       const style=document.createElement('link');
-      style.id='mai-style';style.rel='stylesheet';style.href=new URL('./chat.css?v=75',import.meta.url);
+      style.id='mai-style';style.rel='stylesheet';style.href=new URL('./chat.css?v=90',import.meta.url);
       document.head.append(style);
     }
     if(homePage && !mountHome){
       try{
-        ({mountHome}=await import('./home.js?v=stage2'));
+        ({mountHome}=await import('./home.js?v=90'));
         if (detached) {
           const links=await import('./detached-link.js');
           joinInvite=links.joinInvite;
@@ -323,7 +323,7 @@ export async function offer(ticket,small=false){
       !window.MathhCatalog && script('subjects-catalog.js'),
       !window.MathhBg && script('bg-style.js')
     ]);
-    const {mount}=await import('./chat.js?v=stage2');
+    const {mount}=await import('./chat.js?v=90');
     await session.check();
     if(boards){
       const {setup}=await import('./partner.js?v=stage2');
