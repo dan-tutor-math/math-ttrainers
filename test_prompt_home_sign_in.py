@@ -126,6 +126,13 @@ def header(page, width, account_label="Войти"):
     glass = page.locator(".lg-menu-glass").bounding_box()
     assert glass == menu and menu["height"] == menu["width"] == account_box["height"] == demo_box["height"] == expected_height, (width, glass, menu)
     assert demo_box["y"] == account_box["y"] and abs(account_box["x"] - demo_box["x"] - demo_box["width"] - 6) < 1, width
+    demo = page.locator("#homeDemoLink")
+    for prop in ("font-size", "font-family", "font-weight"):
+        expect(demo).to_have_css(prop, account.evaluate("(button, prop) => getComputedStyle(button).getPropertyValue(prop)", prop))
+    assert demo.locator(".home-demo-label").evaluate("""label => {
+        const box = label.parentElement.getBoundingClientRect(), text = label.getBoundingClientRect();
+        return text.left > box.left && text.right < box.right;
+    }""")
     if monitor:
         expect(account).to_have_css("font-size", "22.5px")
         for button in page.locator(".lg-side > .lg-btn").all():
@@ -194,6 +201,18 @@ def toolbar_sizes(browser, base):
                 assert previous <= side <= 60 and (not previous or side - previous <= 7), (width, sizes)
                 assert side == 60 if width >= 1280 else side >= 40
                 previous = side
+                if width >= 1024:
+                    assert page.locator('#subjBar button').evaluate_all("""buttons =>
+                        buttons.length === 6 && buttons[0].offsetTop === buttons[2].offsetTop &&
+                        buttons[3].offsetTop === buttons[5].offsetTop && buttons[0].offsetTop < buttons[3].offsetTop
+                    """), (landscape, width)
+            # Даже после открытия списка заданий предметы остаются в двух рядах.
+            page.locator('#subjBar [data-id="math"]').click()
+            page.locator('#subTabs [data-id="oge"]').click()
+            expect(page.locator('#topics a[href="oge10.html"]')).to_be_visible()
+            assert page.locator('#subjBar button').evaluate_all("buttons => new Set(buttons.map(b => b.offsetTop)).size === 2")
+            page.locator('#subTabs [data-id="oge"]').click()
+            page.locator('#subjBar [data-id="math"]').click()
             for width, height in ((1800, 899), (1650, 1000), (1440, 500), (1024, 400), (844, 390), (568, 320)):
                 page.set_viewport_size({"width": width, "height": height})
                 box = page.locator(".lg-side").bounding_box()
@@ -289,7 +308,8 @@ def subject_layout(page):
     for width, height, rows, min_font in ((320, 568, 6, 12.6), (360, 800, 6, 19),
                                           (390, 844, 3, 17.2), (410, 888, 3, 18.1), (430, 932, 3, 19),
                                           (568, 320, 2, 12), (844, 390, 2, 16.8), (1024, 768, 2, 26),
-                                          (932, 1370, 2, 26), (1600, 900, 1, 26)):
+                                          (932, 1370, 2, 26), (1600, 900, 2, 26),
+                                          (1920, 1080, 2, 26), (2560, 1440, 2, 26), (3840, 2160, 2, 26)):
         page.set_viewport_size({"width": width, "height": height})
         metrics = subjects.evaluate("""bar => {
             const buttons = [...bar.querySelectorAll('button')];
@@ -617,7 +637,7 @@ def test_home(browser, base):
         page.keyboard.press("Escape")
         page.reload()
         page.evaluate("MathhGlass.set('lite')")
-        for width in (320, 360, 390, 524, 621, 740, 741, 768, 921, 980, 1024, 1180, 1181, 1440):
+        for width in (320, 360, 390, 440, 441, 500, 501, 524, 621, 740, 741, 768, 921, 980, 1024, 1180, 1181, 1440):
             page.set_viewport_size({"width": width, "height": 850})
             header(page, width)
             subjects = page.locator("#subjBar")
@@ -688,7 +708,7 @@ def test_home(browser, base):
         page.reload(wait_until="domcontentloaded")
         expect(account).to_have_text("Аккаунт")
         expect(account).to_have_css("background-color", guest_color)
-        for width in (320, 360, 375, 390, 621, 768, 850, 980, 1024, 1440, 1920):
+        for width in (320, 360, 375, 390, 440, 441, 500, 501, 621, 768, 850, 980, 1024, 1440, 1920):
             page.set_viewport_size({"width": width, "height": 900})
             header(page, width, "Аккаунт")
         saved_session = page.evaluate("""() => {

@@ -237,8 +237,9 @@ body > #resetProgressBtn, body > #basketToggle{display:none}
 .subj-btn.active{color:var(--ink);font-weight:700;}
 html[data-theme="dark"] .catalog-indicator{background:rgba(255,255,255,.14)}
 html[data-theme="dark"] .subj-btn.active{color:#fff}
-/* шесть предметов в одну капсулу помещаются не на всякой ширине: где не влезают —
-   капсула переносится строкой, а не вылезает кнопкой за свой край */
+/* Даже на широком экране выбор предметов занимает два ряда. */
+:where(.subj-row) > .subj-bar{display:grid;grid-template-columns:repeat(3,auto);justify-content:center;border-radius:24px;}
+.subj-btn{justify-content:center;}
 @media (max-width:860px){
   .subj-bar{display:grid;grid-template-columns:repeat(3,auto);justify-content:center;border-radius:24px;}
   .subj-btn{justify-content:center;}
@@ -300,9 +301,6 @@ html[data-theme="dark"] .subj-btn.active{color:#fff}
 }
 @container (min-width:640px){
   .catalog-centered .subj-bar{grid-template-columns:repeat(3,auto);column-gap:10px;padding:17px 38px;border-radius:38px}
-}
-@container (min-width:1500px){
-  .catalog-centered .subj-bar{grid-template-columns:repeat(6,auto);padding-block:14px;border-radius:999px}
 }
 @media (max-width:359px){
   /* В 320 px вся колонка занимает две трети прежнего размера; к 360 px возвращается обычный масштаб. */
@@ -573,14 +571,16 @@ html[data-theme="dark"] .home-brand-dot{color:var(--mathh-accent-text,var(--ink-
 .home-account-btn{border:0;border-radius:999px;background:var(--ink);color:white;padding:0 20px;min-height:44px;font:700 15px var(--font-ui);cursor:pointer;pointer-events:auto}
 .home-account-btn:hover{background:var(--ink-active)}
 .home-entry-actions{display:flex;align-items:center;gap:var(--home-action-gap);flex:none;margin-left:auto;}
-.home-demo-link{position:relative;display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;height:var(--home-action-height);padding:0 13px;border-radius:999px;box-shadow:var(--shadow);color:var(--pencil);font:700 14px var(--font-ui);text-decoration:none;white-space:nowrap;pointer-events:auto;}
+.home-demo-link{position:relative;display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;height:var(--home-action-height);padding:0 20px;border-radius:999px;box-shadow:var(--shadow);color:var(--pencil);font:700 15px var(--font-ui);text-decoration:none;white-space:nowrap;pointer-events:auto;}
 .home-demo-label{position:relative;z-index:1}
 html[data-theme="light"] .home-demo-link{color:var(--home-brand-color)}
 html[data-theme="light"][data-home-landscape] .home-demo-label{text-shadow:var(--home-letter-shadow)}
 .home-demo-link:hover > .lg-glass{border-color:var(--ink)}
-@media(max-width:440px){
+@media(max-width:500px){
   .home-entry-actions #homeAccountBtn{padding-inline:10px;font-size:13px;}
   .home-demo-link{padding-inline:11px;font-size:13px;}
+}
+@media(max-width:440px){
   .home-brand{flex:0 1 118px;min-width:0;margin-left:0;width:118px;}
 }
 html.ts-follower .home-demo-link{display:none;}
@@ -643,7 +643,7 @@ body .lg-side{
 }
 @media (min-width:1800px) and (min-height:900px){
   body{--home-action-height:66px}
-  #homeAccountBtn{font-size:22.5px;padding-inline:30px}
+  #homeAccountBtn,.home-demo-link{font-size:22.5px;padding-inline:30px}
   body .lg-menu-toggle{--lg-icon-size:30px}
   body .lg-menu-glass,body .lg-menu-shadow{border-radius:33px}
 }
