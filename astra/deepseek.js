@@ -72,6 +72,21 @@ export function mountDeepSeekMeter(element,signal){
   };
 }
 
+// Открытый чат выпуска 90 ещё может загрузить этот модуль со старой разметкой.
+export function renderDeepSeekNotice(element,model,usage){
+  element.hidden=!deepSeekLabels.has(model);
+  if(element.hidden)return;
+  const paid=model===deepSeekPaid;
+  element.querySelector('strong').textContent=paid?'1214 · платный запрос':'0731 · бесплатно';
+  element.querySelector('span').textContent=usage?
+    'Сегодня (UTC) в Mathh: '+tokens.format(usage.freeTokens)+' бесплатных токенов'+
+    (usage.freeUnknown?' · без данных: '+usage.freeUnknown:'')+
+    ' · платные ≈ '+rubles.format(usage.paidRub)+(usage.paidUnknown?' · без суммы: '+usage.paidUnknown:''):
+    'Расход Mathh пока недоступен.';
+  element.title='Лимит PlusVibeAPI — 30 млн токенов в день на все бесплатные модели аккаунта. '+
+    'Точные списания доступны в истории PlusVibeAPI.';
+}
+
 export async function openDeepSeekSession({model,endpoint,user,key,signal,accessToken,guard,check,close,detach,quota}){
   const origin=location.origin===site?worker:endpoint;
   const url=new URL('/v1/'+model,origin),usageUrl=new URL('/v1/deepseek/usage',url);

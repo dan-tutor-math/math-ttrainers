@@ -8,7 +8,7 @@ import {ask,numberedEdit} from './agent.js?v=80';
 import {mountWorkspace} from './home-workspace.js?v=stage2';
 
 import {nemoModel,nemoPicker,picture} from './nemotron.js?v=90';
-import {deepSeekLabels,deepSeekPaid,mountDeepSeekMeter} from './deepseek.js';
+import {deepSeekLabels,deepSeekPaid,mountDeepSeekMeter} from './deepseek.js?v=91';
 import {gigaModel} from './gigachat.js?v=67';
 
 let returningToHome=performance.getEntriesByType('navigation')[0]?.type==='back_forward';

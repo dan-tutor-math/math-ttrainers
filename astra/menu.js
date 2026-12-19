@@ -1,4 +1,4 @@
-import {deepSeekLabels} from './deepseek.js';
+import {deepSeekLabels} from './deepseek.js?v=91';
 // Имя помощника может меняться независимо от профиля, истории и адреса службы.
 export const assistantName='AI';
 
