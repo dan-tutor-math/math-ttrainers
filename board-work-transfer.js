@@ -50,8 +50,8 @@
     }
     const names = new Map((list?.folders || []).map(f => [f.id, f.name]));
     return (list?.boards || []).filter(b => !b.trashedAt && b.kind !== 'deck' && b.cloudRole !== 'viewer')
-      .map(b => ({ id: b.id, name: b.name || 'Без названия', folder: names.get(b.folderId) }))
-      .sort((a, b) => a.name.localeCompare(b.name, 'ru'));
+      .map(b => ({ id: b.id, cloudBoardId: b.cloudBoardId, createdAt: b.createdAt,
+        name: b.name || 'Без названия', folder: names.get(b.folderId) }));
   }
 
   async function send(owner, boardId, item) {

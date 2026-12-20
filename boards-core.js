@@ -2024,12 +2024,8 @@ function sortBoards(list, mode = sortMode){
   // «по дате работы» — когда доску последний раз открывали или правили;
   // для повседневной работы это куда полезнее даты создания
   if (mode === 'schedule') {
-    arr.sort((a, b) => {
-      const x = boardLesson(a), y = boardLesson(b);
-      if (x && y) return x.rank - y.rank || x.start - y.start;
-      if (x || y) return x ? -1 : 1;
-      return (b.createdAt || 0) - (a.createdAt || 0);
-    });
+    arr.sort((a, b) => window.BoardLessonSchedule?.compare?.(a, b, boardLesson)
+      ?? ((b.createdAt || 0) - (a.createdAt || 0)));
   }
   else if (mode === 'work') arr.sort((a,b) => workedAt(b) - workedAt(a));
   else if (mode === 'new') arr.sort((a,b) => (b.createdAt||0) - (a.createdAt||0));

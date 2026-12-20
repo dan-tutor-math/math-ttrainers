@@ -472,7 +472,9 @@ html[data-theme="dark"] .work-board-picker{color-scheme:dark}
 .work-board-picker :focus-visible{outline:2px solid var(--mathh-accent-text,var(--ink));outline-offset:2px}
 .work-board-picker [role="status"]:empty{display:none}
 .ti-btns .work-board-add{width:auto;padding-inline:9px;white-space:nowrap}
-.rv-head .work-board-add{margin-left:auto;white-space:nowrap}
+.rv-board-actions{display:flex;justify-content:flex-end;align-items:center;flex-wrap:wrap;gap:6px;width:100%;min-width:0}
+.rv-board-actions .work-board-add{white-space:nowrap}
+.rv-board-actions .work-board-recent{min-width:0;max-width:min(100%,12rem);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .work-board-pop{position:fixed;z-index:2500;box-sizing:border-box;width:min(290px,calc(100vw - 24px));
   padding:6px;border:1px solid var(--glass-border);border-radius:12px;background:var(--card);color:var(--pencil);
   box-shadow:0 10px 24px rgba(20,30,50,.18);font:500 14px var(--font-ui);overflow:auto}
@@ -784,7 +786,8 @@ html[data-theme="dark"] .work-board-picker{color-scheme:dark}
 <script src="generated-card.js"></script>
 <script src="variant-set.js"></script>
 <script src="board-link.js"></script>
-<script src="board-work-transfer.js"></script>
+<script src="board-work-transfer.js?v=103"></script>
+<script src="board-lesson-schedule.js?v=103"></script>
 <script src="board-variant-card.js?v=87"></script>
 <script src="work-board-variant.js?v=87"></script>
 <script defer src="works-fipi-offline.js"></script>
@@ -825,6 +828,86 @@ BoardWorkTransfer.channel?.addEventListener('message', ({data}) => {
 });
 
 let currentBoardPicker = null;
+const workBoardLabel = board => board.folder ? board.folder + ' / ' + board.name : board.name;
+
+async function sendWorkTask(owner, board, block, number, status, active) {
+  const item = await WorkBoardVariant.singleTask(block, number, status, taskBoardRecipe, correctText);
+  if (!active()) return false;
+  const id = await BoardWorkTransfer.send(owner.id, board.id, item);
+  sentWorkTasks.set(id, board.name);
+  setTimeout(() => sentWorkTasks.delete(id), 8000);
+  toast('Задание отправлено на доску «' + board.name + '». Если она закрыта, карточка появится при открытии.', 5000);
+  return true;
+}
+
+function renderRecentReviewBoards(row) {
+  const trigger = row.querySelector('.work-board-add');
+  const focused = row.contains(document.activeElement) && document.activeElement.dataset.recentBoard;
+  row.querySelectorAll('.work-board-recent').forEach(button => button.remove());
+  RS.recentBoards.forEach(board => {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'btn quiet small work-board-recent';
+    button.dataset.recentBoard = board.id;
+    button.textContent = board.name;
+    button.title = workBoardLabel(board);
+    button.disabled = row.dataset.sending === '1';
+    row.insertBefore(button, trigger);
+  });
+  if (focused && row.dataset.sending !== '1') {
+    (row.querySelector('[data-recent-board="' + CSS.escape(focused) + '"]') || trigger).focus({preventScroll:true});
+  }
+}
+
+function refreshRecentReviewBoards() {
+  $('rvBody').querySelectorAll('.rv-board-actions').forEach(renderRecentReviewBoards);
+}
+
+function rememberReviewBoard(review, owner, board) {
+  if (review !== RS) return;
+  if (review.recentBoardOwner !== owner.id) review.recentBoards = [];
+  review.recentBoardOwner = owner.id;
+  // Недавно использованная доска поднимается в начало, седьмая вытесняет самую старую.
+  review.recentBoards = [board, ...review.recentBoards.filter(b => b.id !== board.id)].slice(0, 6);
+  refreshRecentReviewBoards();
+}
+
+async function sendRecentReviewBoard(b, number, row, id) {
+  if (row.dataset.sending === '1') return;
+  const review = RS;
+  // Переход к следующему заданию не отменяет уже нажатую отправку.
+  const active = () => RS === review && !$('scrResults').hidden;
+  const restoreFocus = row.contains(document.activeElement);
+  row.dataset.sending = '1';
+  row.querySelectorAll('button').forEach(button => { button.disabled = true; });
+  try {
+    const [boards, owner] = await Promise.all([BoardWorkTransfer.listBoards(), C.currentUser()]);
+    if (!active()) return;
+    if (!owner?.id || owner.id !== review.recentBoardOwner) {
+      review.recentBoards = [];
+      refreshRecentReviewBoards();
+      throw Error('Выберите доску для текущего аккаунта.');
+    }
+    const board = boards.find(board => board.id === id);
+    if (!board) {
+      review.recentBoards = review.recentBoards.filter(b => b.id !== id);
+      refreshRecentReviewBoards();
+      throw Error('Доска больше недоступна. Выберите другую.');
+    }
+    if (await sendWorkTask(owner, board, cleanBlock(b), number, text => toast(text, 5000), active)) {
+      rememberReviewBoard(review, owner, board);
+    }
+  } catch (e) {
+    console.warn('[работы] отправка задания на доску', e);
+    toast(e.message || 'Не удалось отправить задание.', 5000);
+  } finally {
+    delete row.dataset.sending;
+    row.querySelectorAll('button').forEach(button => { button.disabled = false; });
+    if (restoreFocus && row.isConnected && active() && document.activeElement === document.body) {
+      (row.querySelector('[data-recent-board="' + CSS.escape(id) + '"]') || row.querySelector('.work-board-add')).focus({preventScroll:true});
+    }
+  }
+}
 
 function addToBoardButton(b, number, busy = false) {
   const button = document.createElement('button');
@@ -842,6 +925,7 @@ function addToBoardButton(b, number, busy = false) {
 async function pickTaskBoard(b, number, trigger) {
   if (currentBoardPicker?.anchor() === trigger){ currentBoardPicker.close(); return; }
   currentBoardPicker?.close(false);
+  const review = trigger.closest('#rvBody') ? RS : null;
   const block = cleanBlock(b);
   const mobile = matchMedia('(max-width: 600px)').matches || !!window.MathhAppearance?.mobile;
   const picker = document.createElement(mobile ? 'dialog' : 'div');
@@ -923,6 +1007,8 @@ async function pickTaskBoard(b, number, trigger) {
     if (!mobile) position();
     return;
   }
+  boards = await BoardLessonSchedule.pickerBoards(boards, owner.id, C.client());
+  if (!picker.isConnected) return;
   let busy = false;
   async function send(board) {
     if (!board || busy) return;
@@ -930,13 +1016,9 @@ async function pickTaskBoard(b, number, trigger) {
     busy = true;
     choices.forEach(control => { control.disabled = true; });
     try {
-      const item = await WorkBoardVariant.singleTask(block, number, status, taskBoardRecipe, correctText);
-      if (!picker.isConnected) return;
-      const id = await BoardWorkTransfer.send(owner.id, board.id, item);
-      sentWorkTasks.set(id, board.name);
-      setTimeout(() => sentWorkTasks.delete(id), 8000);
+      if (!await sendWorkTask(owner, board, block, number, status, () => picker.isConnected)) return;
       close();
-      toast('Задание отправлено на доску «' + board.name + '». Если она закрыта, карточка появится при открытии.', 5000);
+      if (review) rememberReviewBoard(review, owner, board);
     } catch (e) {
       console.warn('[работы] отправка задания на доску', e);
       status(e.message || 'Не удалось отправить задание.');
@@ -946,7 +1028,8 @@ async function pickTaskBoard(b, number, trigger) {
       if (!mobile && picker.isConnected) position();
     }
   }
-  const label = board => board.folder ? board.folder + ' / ' + board.name : board.name;
+  const label = board => workBoardLabel(board) + (board.lesson
+    ? ' · ' + new Date(board.lesson.start).toLocaleTimeString('ru-RU', {hour:'2-digit', minute:'2-digit'}) : '');
   status('');
   if (mobile) {
     select.add(new Option('Выберите доску', ''));
@@ -3558,11 +3641,15 @@ window.addEventListener('load', () => {
 let RS = { id: null, work: null, rows: [] };
 async function openResults(id){
   const token = lessonRoute;
+  const sameReview = RS.id === id && !$('scrResults').hidden
+    && (!RS.recentBoardOwner || RS.recentBoardOwner === user?.id);
+  const recentBoards = sameReview ? RS.recentBoards : [];
+  const recentBoardOwner = sameReview ? RS.recentBoardOwner : null;
   show('scrLoading','table');
   try {
     const [w, rows] = await Promise.all([C.getWork(id), C.results(id)]);
     if (token !== lessonRoute) return;
-    RS = { id, work: w, rows: rows || [] };
+    RS = { id, work: w, rows: rows || [], recentBoards, recentBoardOwner };
   } catch (e) { if (token === lessonRoute) { toast(e.message); go('#/'); } return; }
   show('scrResults');
   renderResults();
@@ -3817,7 +3904,15 @@ function rvCard(b, a, ti, total, v){
   const { st } = taskMark(a);
   head.innerHTML = '<div><b>Задание ' + (ti + 1) + ' из ' + total + '</b> <small>' + esc(b.name || '') + (v && RS.byVar.size > 1 ? ' · вариант ' + v.num : '') + '</small></div>'
     + '<span class="rv-st ' + st + '">' + esc(statusName(a)[0].toUpperCase() + statusName(a).slice(1)) + '</span>';
-  head.append(addToBoardButton(b, ti + 1));
+  const actions = document.createElement('div');
+  actions.className = 'rv-board-actions';
+  actions.append(addToBoardButton(b, ti + 1));
+  renderRecentReviewBoards(actions);
+  actions.addEventListener('click', event => {
+    const board = event.target.closest('.work-board-recent');
+    if (board) sendRecentReviewBoard(b, ti + 1, actions, board.dataset.recentBoard);
+  });
+  head.append(actions);
   card.appendChild(head);
   const th = b.theory && b.theory.img, thIm = th && (th[curTheme()] || th.light || th.dark);
   if (thIm && thIm.url){

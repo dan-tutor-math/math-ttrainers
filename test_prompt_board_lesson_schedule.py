@@ -6,6 +6,7 @@ from urllib.parse import parse_qs, urlsplit
 
 from playwright.sync_api import expect, sync_playwright
 from test_prompt_home_sign_in import INVITED, site
+from test_prompt_works_review import SETUP as REVIEW
 
 TEACHER = {**INVITED, "user_metadata": {"has_password": True}}
 STUDENT = {**TEACHER, "id": "44444444-4444-4444-8444-444444444444", "app_metadata": {"mathh_role": "student"}}
@@ -14,6 +15,7 @@ NEXT = "2026-12-02"
 BOARDS = [
     ("anna", "Аня", "class"), ("boris", "Борис", None), ("lera", "Лера", None),
     ("shared", "Доска пары", None), ("archive", "Материалы", None), ("free", "Заготовки", "class"),
+    ("extra", "Черновик", None),
 ]
 
 
@@ -28,6 +30,121 @@ def session(user):
     encoded = [base64.urlsafe_b64encode(json.dumps(x).encode()).decode().rstrip("=") for x in parts]
     return {"access_token": ".".join([*encoded, "c3R1Yg"]), "refresh_token": "local-test",
             "token_type": "bearer", "expires_in": 3600, "expires_at": exp, "user": user}
+
+
+def work_picker(context, url):
+    works = context.new_page()
+    works.clock.set_fixed_time("2026-12-01T10:45:00+03:00")
+    works.goto(url + "/works.html")
+    expect(works.locator("#scrList")).to_be_visible()
+    works.evaluate(REVIEW)
+    # Подготовку снимка проверяет test_prompt_works_to_board; здесь проверяем
+    # выбор точного блока, настоящую очередь и историю досок за много отправок.
+    works.evaluate("""() => {
+      WorkBoardVariant.singleTask = async b => ({img:b.img.light.url, css:b.css, task:b.task});
+    }""")
+    works.locator('#rsTable tbody tr').first.locator('.cell[data-t="0"]').click()
+    card = works.locator(".rv-card")
+    recent = card.locator(".work-board-recent")
+    menu = works.locator("#workBoardPicker")
+    labels = ["Борис · 10:45", "Доска пары · 12:00", "Ученики / Аня · 10:00",
+              "Лера", "Материалы", "Ученики / Заготовки", "Черновик"]
+    ids = ["boris", "shared", "anna", "lera", "archive", "free", "extra"]
+    def pick(label):
+        card.locator(".work-board-add").click()
+        expect(menu.locator("button")).to_have_text(labels)
+        menu.get_by_role("button", name=label, exact=True).click()
+        try:
+            expect(menu).to_have_count(0, timeout=10000)
+        except AssertionError as error:
+            raise AssertionError(menu.locator('[role="status"]').inner_text()) from error
+
+    pick(labels[0])
+    expect(recent).to_have_text(["Борис"])
+    works.locator("#rvNums .cell").nth(1).click()
+    expect(recent).to_have_text(["Борис"])
+    works.evaluate("""() => {
+      const prepare = WorkBoardVariant.singleTask;
+      const gate = new Promise(resolve => { window.__finishTask = resolve; });
+      WorkBoardVariant.singleTask = async (...args) => {
+        if (args[0].id === 't2') {
+          window.__preparingTask = true;
+          await gate;
+        }
+        return prepare(...args);
+      };
+    }""")
+    recent.first.click()
+    works.wait_for_function("() => window.__preparingTask")
+    works.locator("#rvNums .cell").first.click()
+    works.evaluate("() => window.__finishTask()")
+    # Следующий экран появился до того, как закончилась отправка предыдущего.
+    works.wait_for_function("""() => new Promise(resolve => {
+      const req = indexedDB.open('mathhWorkToBoard', 1);
+      req.onsuccess = () => {
+        const db = req.result, read = db.transaction('tasks').objectStore('tasks').count();
+        read.onsuccess = () => { db.close(); resolve(read.result === 2); };
+      };
+    })""")
+    expect(recent).to_have_count(1)
+    for i, label in enumerate(labels[1:], 1):
+        pick(label)
+        expect(recent).to_have_count(min(i + 1, 6))
+    expected = list(reversed(ids[1:]))
+    assert recent.evaluate_all("(buttons) => buttons.map(b => b.dataset.recentBoard)") == expected
+
+    # Повторный выбор обновляет порядок, не добавляя дубликат.
+    recent.last.click()
+    expected = [expected[-1], *expected[:-1]]
+    expect(recent.first).to_have_attribute("data-recent-board", expected[0], timeout=20000)
+    expect(recent.first).to_be_enabled()
+    assert recent.evaluate_all("(buttons) => buttons.map(b => b.dataset.recentBoard)") == expected
+
+    # В очередь попало именно задание со второго экрана и та же доска.
+    queued = works.evaluate("""() => new Promise((ok, fail) => {
+      const req = indexedDB.open('mathhWorkToBoard', 1);
+      req.onsuccess = () => {
+        const db = req.result, read = db.transaction('tasks').objectStore('tasks').getAll();
+        read.onsuccess = () => { db.close(); ok(read.result.map(t => [t.boardId, t.item.task.kind])); };
+        read.onerror = () => fail(read.error);
+      };
+      req.onerror = () => fail(req.error);
+    })""")
+    assert len(queued) == 9 and ("boris", "choice") in map(tuple, queued), queued
+
+    works.locator("#rvAll").click()
+    expect(works.locator(".rv-card .work-board-recent")).to_have_count(24)
+    works.locator("#rvNextS").click()
+    expect(works.locator(".rv-card .work-board-recent")).to_have_count(24)
+    works.locator("#rvOne").click()
+    works.locator("#rvClose").click()
+    works.locator("#rsRefresh").click()
+    expect(works.locator("#scrResults")).to_be_visible()
+    works.locator('#rsTable tbody tr').first.locator('.cell[data-t="0"]').click()
+    assert recent.evaluate_all("(buttons) => buttons.map(b => b.dataset.recentBoard)") == expected
+
+    # Ряд переносится на телефоне, а общее оформление меняется на месте.
+    works.set_viewport_size({"width": 390, "height": 780})
+    assert card.evaluate("""card => {
+      const r = card.getBoundingClientRect();
+      return [...card.querySelectorAll('.rv-board-actions button')].every(b => {
+        const box = b.getBoundingClientRect(); return box.left >= r.left && box.right <= r.right;
+      }) && document.getElementById('rv').scrollWidth <= document.getElementById('rv').clientWidth;
+    }""")
+    works.evaluate("() => document.documentElement.dataset.theme = 'light'")
+    light = recent.first.evaluate("(button) => getComputedStyle(button).backgroundColor")
+    works.evaluate("() => document.documentElement.dataset.theme = 'dark'")
+    assert recent.first.evaluate("(button) => getComputedStyle(button).backgroundColor") != light
+    works.evaluate("() => MathhAccent.preview({id:'phys',color:MathhAccent.colors.phys})")
+    subject = recent.first.evaluate("(button) => getComputedStyle(button).color")
+    works.evaluate("() => MathhAccent.preview({id:'custom',color:'#7052a8'})")
+    assert recent.first.evaluate("(button) => getComputedStyle(button).color") != subject
+    card.locator(".work-board-add").click()
+    expect(menu.locator("select option")).to_have_text(["Выберите доску", *labels])
+    works.keyboard.press("Escape")
+    expect(menu).to_have_count(0)
+    expect(card).to_be_visible()
+    works.close()
 
 
 def run(browser, url):
@@ -167,6 +284,8 @@ def run(browser, url):
     page.clock.fast_forward(60 * 60 * 1000)
     assert page.locator("[data-lesson]").count() == 0
     assert calls and calls[-1] == ("gte.2026-12-01", "lte.2026-12-03"), calls
+    rows[1]["status"] = "plan"
+    work_picker(context, url)
 
     page.evaluate("() => SB.auth.signOut({scope:'local'})")
     page.clock.fast_forward(1)

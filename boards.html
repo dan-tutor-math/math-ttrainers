@@ -2374,7 +2374,7 @@ function resolveBasketTexInHtml(html){
 <!-- сопряжение с вынесенной панелью тренажёров и QR-код ссылки на неё;
      до boards-core.js, который заводит сторону доски -->
 <script src="board-link.js"></script>
-<script src="board-work-transfer.js"></script>
+<script src="board-work-transfer.js?v=103"></script>
 <script src="qr-mini.js"></script>
 <!-- Панель ответа загружается до первого поля живого задания. -->
 <script src="board-answer-pad.js"></script>
@@ -2471,7 +2471,7 @@ window.__boardViewer = /[?&]s=[^&#]/.test(location.search);</script>
 <script src="board-task-paper.js?v=87"></script>
 <script src="boards-vertical.js"></script>
 <script src="boards-convert.js?v=4"></script>
-<script src="boards-core.js?v=88"></script>
+<script src="boards-core.js?v=103"></script>
 <script>
 (() => {
   // Слой создаётся при первом размещении. Штатный индикатор обновляется
@@ -2487,7 +2487,7 @@ window.__boardViewer = /[?&]s=[^&#]/.test(location.search);</script>
 })();
 </script>
 <!-- Сигнал обновления по номеру выпуска из updates.json. -->
-<script src="update-check.js?v=102"></script>
+<script src="update-check.js?v=103"></script>
 <!-- Промпт №17: готовые фигуры — плоские (поля fig у poly/circle), меню и
      панель; тела и 3D-конструктор догружаются из него же по требованию -->
 <script src="board-figures.js"></script>
@@ -2527,7 +2527,7 @@ window.__boardViewer = /[?&]s=[^&#]/.test(location.search);</script>
   // Штатные облачные модули загружаются в прежнем порядке вне гостевого сеанса.
   const boardAccountScripts = [
     'supabase-js.umd.js', 'supabase-config.js', 'net-check.js', 'boards-cloud.js',
-    'cabinet-cloud.js', 'board-lesson-schedule.js', 'board-follow.js',
+    'cabinet-cloud.js', 'board-lesson-schedule.js?v=103', 'board-follow.js',
     'image-store.js', 'cloud-migrate.js', 'session-share.js', 'board-stage.js', 'board-session-answers.js',
     'board-session-notes.js', 'student-memory.js', 'board-memory.js', 'reference-panel.js', 'reference-library.js'
   ];

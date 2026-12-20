@@ -123,6 +123,14 @@ def main():
         successor = more(board, received, "down")
         assert successor["gen"]["tid"] == received["gen"]["tid"]
         assert successor["gen"]["snap"]["curMode"] == received["gen"]["snap"]["curMode"]
+        shortcut = works.locator('#rvBody .work-board-recent[data-recent-board="bA"]')
+        expect(shortcut).to_have_text("Урок")
+        shortcut.click()
+        board.wait_for_function("() => B.objects.filter(o => o.id.startsWith('work-')).length === 2")
+        assert board.evaluate("""([identity,answer]) => B.objects.filter(o => o.id.startsWith('work-')).every(o =>
+          o.tkey === 'fipi:oge:'+identity && o.task.fields[0].value === answer)""", data[1])
+        expect(shortcut).to_be_enabled()
+        expect(works.locator('#rvBody .work-board-recent')).to_have_count(1)
         print("Проверка ученика → открытая доска: точный вариант, проверка, разбор и плюс", flush=True)
 
         works.keyboard.press("Escape")
@@ -149,7 +157,7 @@ def main():
         assert picker.evaluate("(el) => getComputedStyle(el).colorScheme") == "light"
         works.keyboard.press("Escape")
         send(works, works.locator("#scrEdit .work-board-add"), "bB", mobile=True)
-        assert board.evaluate("() => B.objects.filter(o => o.id.startsWith('work-')).length") == 1
+        assert board.evaluate("() => B.objects.filter(o => o.id.startsWith('work-')).length") == 2
         closed = ctx.new_page()
         closed.goto(BASE + "/boards.html")
         open_board(closed, "bB", TEACHER)
@@ -174,7 +182,7 @@ def main():
           __works.renderTasks();
         }""", received["gen"])
         send(works, works.locator("#scrEdit .work-board-add").nth(1), "bA", mobile=True)
-        board.wait_for_function("() => B.objects.filter(o => o.id.startsWith('work-')).length === 2")
+        board.wait_for_function("() => B.objects.filter(o => o.id.startsWith('work-')).length === 3")
         assert board.evaluate("""() => B.objects.some(o => o.id.startsWith('work-')
           && o.task.fields[0].value === '23' && o.gen?.snap?.curMode && o.task.hot.check && o.sol?.hot)""")
         # WebKit выдаёт это уведомление при захвате карточек и на прежней доске.
