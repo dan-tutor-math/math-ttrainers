@@ -139,7 +139,11 @@ def connect(browser, endpoint, cloud,configure=None):
     if cloud:
         p.click('#aiModel')
         p.get_by_role('combobox',name='Модель',exact=True).press('Space')
-        p.get_by_role('listbox').get_by_role('option',name='Nemotron' if os.environ.get('NEMOTRON') else 'GigaChat 4',exact=True).click()
+        if os.environ.get('NEMOTRON'):
+            p.get_by_role('option',name='Nemotron',exact=True).hover()
+            p.get_by_role('listbox',name='Nemotron',exact=True).get_by_role('option',name='Nemotron Авто',exact=True).click()
+        else:
+            p.get_by_role('listbox').get_by_role('option',name='GigaChat 4',exact=True).click()
         p.keyboard.press('Escape')
     expect(p.get_by_role('combobox',name='Режим работы ИИ')).to_have_value('agent',timeout=20000)
     return p,errors

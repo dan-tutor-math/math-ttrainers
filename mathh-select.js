@@ -5,7 +5,7 @@
   if (root.hasAttribute('data-mathh-selects')) return;
   const css = document.createElement('link');
   css.rel = 'stylesheet';
-  css.href = new URL('mathh-select.css', document.currentScript.src).href;
+  css.href = new URL('mathh-select.css?v=94', document.currentScript.src).href;
   document.head.append(css);
   root.setAttribute('data-mathh-selects', '');
 
@@ -22,6 +22,93 @@
   let resize = null;
   let frame = 0;
   let touchField = null;
+  let branch = null;
+
+  // Окно привязано к строке семейства. На узком экране оно занимает место списка.
+  function positionSubmenu(panel, row, parent) {
+    const view = window.visualViewport;
+    const edge = 8, left = view?.offsetLeft || 0, top = view?.offsetTop || 0;
+    const right = left + (view?.width || root.clientWidth), bottom = top + (view?.height || root.clientHeight);
+    const outer = parent.getBoundingClientRect(), anchor = row.getBoundingClientRect();
+    const width = panel.offsetWidth;
+    const rightRoom = right - edge - outer.right, leftRoom = outer.left - left - edge;
+    const side = rightRoom >= width ? 'right' : leftRoom >= width ? 'left' : 'over';
+    panel.dataset.side = side;
+    panel.style.left = (side === 'right' ? outer.right - 1 : side === 'left' ? outer.left - width + 1 :
+      Math.max(left + edge, Math.min(outer.left, right - edge - width))) + 'px';
+    panel.style.top = Math.max(top + edge, Math.min(side === 'over' ? outer.top : anchor.top,
+      bottom - edge - panel.offsetHeight)) + 'px';
+  }
+  window.MathhSelect = {positionSubmenu};
+
+  function closeBranch() {
+    if (!branch) return;
+    branch.row.setAttribute('aria-expanded', 'false');
+    if (branch.keyboard && current) mark(activeIndex);
+    branch.panel.hidePopover?.();
+    branch.panel.remove();
+    branch = null;
+  }
+
+  function showBranch(entry) {
+    if (branch?.row === entry.row) return;
+    closeBranch();
+    const {row, children} = entry;
+    const panel = document.createElement('div');
+    panel.className = 'mathh-options ms-submenu';
+    panel.id = row.id + '-list';
+    panel.setAttribute('role', 'listbox');
+    panel.setAttribute('aria-label', entry.label);
+    panel.setAttribute('popover', 'manual');
+    const back = document.createElement('div');
+    back.className = 'ms-option ms-submenu-back';
+    back.textContent = '‹ ' + entry.label;
+    back.setAttribute('role', 'presentation');
+    panel.append(back, ...children.map(item => item.row));
+    list.parentElement.append(panel);
+    branch = {row, panel, children};
+    row.setAttribute('aria-expanded', 'true');
+    position();
+    panel.showPopover?.();
+    positionSubmenu(panel, row, list);
+    panel.addEventListener('mousedown', event => event.preventDefault());
+    panel.addEventListener('click', event => {
+      event.stopPropagation();
+      if (event.target.closest('.ms-submenu-back')) { closeBranch(); return; }
+      commit(children.find(item => item.row.contains(event.target)));
+    });
+  }
+
+  function keyboardBranch(key) {
+    const entry = entries[activeIndex];
+    if (branch && !branch.keyboard && key === 'Escape') { closeBranch(); return true; }
+    if (entry?.children && !branch?.keyboard && ['ArrowRight','ArrowLeft','Enter',' '].includes(key)) {
+      showBranch(entry);
+      branch.keyboard = true;
+      branch.index = -1;
+      key = 'ArrowDown';
+    }
+    if (!branch?.keyboard) return false;
+    if (key === 'Escape' || key === 'ArrowLeft') {
+      closeBranch();
+    } else if (['Enter',' '].includes(key)) {
+      commit(branch.children[branch.index]);
+    } else if (['ArrowDown','ArrowUp','Home','End'].includes(key)) {
+      const options = branch.children.filter(item => !item.disabled);
+      if (!options.length) return true;
+      const previous = branch.children[branch.index];
+      previous?.row.removeAttribute('data-active');
+      const index = options.indexOf(previous);
+      const next = key === 'Home' ? 0 : key === 'End' ? options.length - 1 :
+        Math.max(0, Math.min(options.length - 1, index + (key === 'ArrowUp' ? -1 : 1)));
+      const item = options[next];
+      branch.index = branch.children.indexOf(item);
+      item.row.setAttribute('data-active', '');
+      current.setAttribute('aria-activedescendant', item.row.id);
+      item.row.scrollIntoView({block:'nearest'});
+    } else return false;
+    return true;
+  }
 
   function editable(field) {
     return field instanceof HTMLInputElement;
@@ -37,6 +124,7 @@
   }
   function close() {
     if (!current) return;
+    closeBranch();
     observer.disconnect();
     resize.disconnect();
     cancelAnimationFrame(frame);
@@ -78,6 +166,7 @@
     const alignLeft = rect.left + size.width <= right - 6 ? rect.left : rect.right - size.width;
     list.style.left = Math.max(left + 6, Math.min(alignLeft, right - size.width - 6)) + 'px';
     list.style.top = Math.max(top + 6, upwards ? rect.top - size.height - 4 : rect.bottom + 4) + 'px';
+    if (branch) positionSubmenu(branch.panel, branch.row, list);
   }
   function schedulePosition() {
     if (current && !frame) frame = requestAnimationFrame(position);
@@ -106,12 +195,14 @@
     const source = optionsOf(current);
     if (!source || !eligible(current)) { close(); return; }
     const oldActive = entries[activeIndex]?.option;
+    closeBranch();
     const fragment = document.createDocumentFragment();
     const seen = new Set();
     let group = null;
     let host = fragment;
     entries = [];
     activeIndex = -1;
+    let family=null,optionId=0;
     for (const option of source.options) {
       const parent = option.parentElement;
       const disabled = option.disabled || parent.disabled === true;
@@ -124,7 +215,24 @@
       if (group !== parent) {
         group = parent;
         host = fragment;
-        if (group instanceof HTMLOptGroupElement) {
+        family = null;
+        if (group.matches('optgroup[data-submenu]')) {
+          const row = document.createElement('div');
+          row.id = listId + '-family-' + entries.length;
+          row.className = 'ms-option ms-family';
+          row.dataset.index = String(entries.length);
+          row.setAttribute('role', 'option');
+          row.setAttribute('aria-label', group.label);
+          row.setAttribute('aria-haspopup', 'listbox');
+          row.setAttribute('aria-expanded', 'false');
+          row.setAttribute('aria-controls', row.id + '-list');
+          row.setAttribute('aria-selected', String(Array.from(group.children).some(selected)));
+          if (group.disabled) row.setAttribute('aria-disabled', 'true');
+          row.textContent = group.label;
+          family = {option:group, row, disabled:group.disabled, label:group.label, children:[]};
+          entries.push(family);
+          fragment.append(row);
+        } else if (group instanceof HTMLOptGroupElement) {
           host = document.createElement('div');
           host.setAttribute('role', 'group');
           host.setAttribute('aria-label', group.label);
@@ -138,7 +246,7 @@
       }
       const row = document.createElement('div');
       row.className = 'ms-option';
-      row.id = listId + '-' + entries.length;
+      row.id = listId + '-' + optionId++;
       row.dataset.index = String(entries.length);
       row.setAttribute('role', 'option');
       row.setAttribute('aria-selected', String(selected(option)));
@@ -165,8 +273,12 @@
         content.append(label, description);
         row.append(content);
       } else row.append(label);
-      host.append(row);
-      entries.push({ option, row, disabled });
+      const item = {option,row,disabled,label:option.label};
+      if (family) family.children.push(item);
+      else {
+        host.append(row);
+        entries.push(item);
+      }
     }
     if (!entries.length) {
       const empty = document.createElement('div');
@@ -178,8 +290,7 @@
     mark(entries.findIndex(entry => entry.option === oldActive && !entry.disabled));
     position();
   }
-  function commit(index) {
-    const entry = entries[index];
+  function commit(entry) {
     if (!entry || entry.disabled) return;
     const field = current;
     const changed = !selected(entry.option);
@@ -222,7 +333,16 @@
       event.preventDefault();
       event.stopPropagation();
       const row = event.target.closest('.ms-option');
-      if (row) commit(Number(row.dataset.index));
+      const entry = row && entries[Number(row.dataset.index)];
+      if (entry?.children && !entry.disabled) showBranch(entry);
+      else commit(entry);
+    });
+    list.addEventListener('pointerover', event => {
+      if (event.pointerType === 'touch') return;
+      const row = event.target.closest('.ms-option');
+      const entry = row && entries[Number(row.dataset.index)];
+      if (entry?.children && !entry.disabled) showBranch(entry);
+      else if (entry) closeBranch();
     });
     observer = new MutationObserver(() => {
       if (!current.isConnected || !current.getClientRects().length || !eligible(current)) close();
@@ -234,13 +354,13 @@
     resize.observe(field);
     render();
     if (!current) return;
-    const index = entries.findIndex(entry => selected(entry.option) && !entry.disabled);
+    const index = entries.findIndex(entry => !entry.disabled && (entry.children?.some(item => selected(item.option)) || selected(entry.option)));
     if (!typed && index >= 0) mark(index, true);
   }
 
   window.addEventListener('pointerdown', event => {
     touchField = null;
-    if (list?.contains(event.target)) return;
+    if (list?.contains(event.target) || branch?.panel.contains(event.target)) return;
     if (event.target !== current) close();
     if (event.button !== 0 || !eligible(event.target) || editable(event.target)) return;
     // Без системного нажатия браузер оставляет раскрытие и нажатие по подписи нашему обработчику.
@@ -303,6 +423,11 @@
     const end = key === 'Home' || key === 'End';
     const typeAhead = !text && key.length === 1 && key !== ' ';
     const toggle = key === 'Enter' || (!text && (key === ' ' || key === 'F4'));
+    if (shown && keyboardBranch(key)) {
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      return;
+    }
     if (!arrow && !(shown && step) && !(end && !text) && !typeAhead && !toggle && key !== 'Escape') return;
     event.preventDefault();
     event.stopImmediatePropagation();
@@ -310,7 +435,7 @@
     if (!shown) open(field);
     if (!current) return;
     if (toggle) {
-      if (shown && activeIndex >= 0) commit(activeIndex);
+      if (shown && activeIndex >= 0) commit(entries[activeIndex]);
       else if (shown) close();
       return;
     }
@@ -320,7 +445,7 @@
       const now = performance.now();
       prefix = (now - lastTyped < 750 ? prefix : '') + key.toLocaleLowerCase();
       lastTyped = now;
-      const found = enabled.find(i => entries[i].option.label.toLocaleLowerCase().startsWith(prefix));
+      const found = enabled.find(i => entries[i].label.toLocaleLowerCase().startsWith(prefix));
       if (found !== undefined) mark(found, true);
       return;
     }

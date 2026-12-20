@@ -107,8 +107,8 @@ async function channel(ticket, owner, role, receive, signal) {
 }
 
 function bridgeInfo(info) {
-  const {model,ready,reasoningEfforts,authorCards,answerFields,cloud} = info;
-  return {model,ready,reasoningEfforts,authorCards,answerFields,cloud};
+  const {model,modelChoice,ready,reasoningEfforts,defaultReasoningEffort,authorCards,answerFields,cloud} = info;
+  return {model,modelChoice,ready,reasoningEfforts,defaultReasoningEffort,authorCards,answerFields,cloud};
 }
 
 function waitTick(ms) {

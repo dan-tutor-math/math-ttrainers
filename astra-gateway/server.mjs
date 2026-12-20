@@ -14,6 +14,8 @@ const nemoModels = new Map([
 ]);
 const router='https://openrouter.ai/api/v1/chat/completions';
 const plusVibe='https://plusvibeapi.ru/v1/chat/completions';
+const nemoEfforts={ultra:['none','medium','high'],lightning:['none','on'],vl:['none','on']};
+const deepSeekEfforts=new Set(['low','high','max']);
 const deepSeekModels=new Map([
   ['deepseek-0731','deepseek-v4-flash-0731:free'],
   ['deepseek-1214','deepseek-v4.1-flash-1214:purple']
@@ -41,7 +43,7 @@ async function readRequest(request,nemo,deepSeek,limit) {
     if (bytes > limit) throw Error('Запрос слишком длинный.');
     chunks.push(chunk);
   }
-  const {messages,tools=[],multiple=false,variant,image,paid} = JSON.parse(Buffer.concat(chunks).toString('utf8'));
+  const {messages,tools=[],multiple=false,variant,image,paid,reasoning_effort} = JSON.parse(Buffer.concat(chunks).toString('utf8'));
   if (!Array.isArray(messages) || messages.length < 2 || messages.length > 12 ||
       messages[0]?.role !== 'system' || messages.at(-1)?.role !== 'user' ||
       messages.some(({role,content}={}) => !allowedRoles.has(role) || typeof content !== 'string')) {
@@ -67,7 +69,7 @@ async function readRequest(request,nemo,deepSeek,limit) {
     }
   }
   return {
-    multiple,variant,paid,
+    multiple,variant,paid,reasoning_effort,
     messages:clean,
     tools:tools.map(({name,description,parameters})=>({type:'function',function:{name,description,parameters}}))
   };
@@ -215,6 +217,11 @@ export function createGateway({authUrl,publicKey,providerKey,origins,ownerId,ope
     if(deepSeek && (payload.variant!==undefined || (paid?payload.paid!==true:payload.paid!==undefined)))
       return reply(response,400,{error:paid?'Выберите платную модель 1214 перед отправкой.':'Модель 0731 работает в бесплатном режиме.'});
 
+    const effort=payload.reasoning_effort;
+    if(effort!==undefined && (deepSeek && !deepSeekEfforts.has(effort) ||
+        nemo && !nemoEfforts[payload.variant]?.includes(effort)))
+      return reply(response,400,{error:'Выбранное усилие недоступно для этой модели.'});
+
     const minuteAgo = Date.now() - 60000;
     while (requests.length && requests[0] < minuteAgo) requests.shift();
     if (active >= 2 || requests.length >= 12) {
@@ -283,7 +290,9 @@ export function createGateway({authUrl,publicKey,providerKey,origins,ownerId,ope
           // У PlusVibe заголовок оценки списания приходит с полным ответом.
           stream:!deepSeek && stream,
           ...(deepSeek && !paid && {max_price:{input:0,output:0}}),
-          ...(nemo && {provider:{max_price:{prompt:0,completion:0}}}),
+          ...(deepSeek && effort!==undefined && {thinking:{type:'enabled'},reasoning_effort:effort}),
+          ...(nemo && {provider:{max_price:{prompt:0,completion:0},...(effort!==undefined && {require_parameters:true})},
+            ...(effort!==undefined && {reasoning:payload.variant==='ultra'?{effort}:{enabled:effort==='on'}})}),
           ...(payload.tools.length && {tools:payload.tools,tool_choice:nemo || deepSeek?'required':'auto',
             ...(!nemo && {parallel_tool_calls:multiple})})}),
         signal

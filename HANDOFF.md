@@ -8470,6 +8470,8 @@ Safari, с видеозвонками в нём бывают сюрпризы. �
 
 ## 11. Что делалось в промптах 19–80
 
+- 20.12.2026 — Codex, `codex/deepseek-effort`. В обоих чатах семейства Nemotron и DeepSeek раскрываются от строки модели. У DeepSeek 0731 и 1214 ползунок передаёт low/high/max, у Nemotron 3 Ultra доступны none/medium/high, у 3.5 Lightning и 3.5 Super VL включение и выключение. У режима Nemotron «Авто» провайдер выбирает усилие по умолчанию. Подключённый GigaChat 4 работает без регулятора. Проверки: test_prompt_ai_deepseek.py, test_prompt_ai_nemotron.py и test_prompt_ai_worker.py. Живая проверка: PlusVibeAPI записал low/high/max для 0731 :free, все запросы по 0 ₽. 1214 :purple вернул 503 на каждом уровне, резервный адрес подтвердил provider_disabled. Повтор без параметров рассуждения и с high дал ту же ошибку provider_disabled. По отдельному указанию Даниила выпуск 94 включает интерфейс и шлюз с закреплёнными маршрутами.
+
 - 19.12.2026 — Codex, `codex/mathh-plusvibe`, №81. Обе модели DeepSeek в Mathh Harness работают через PlusVibeAPI в Worker `mathh-agent-free` с проверкой владельца. 0731 закреплён за `:free`, 1214 с изображениями — за `:purple` после явного выбора. Расход через Mathh за день UTC хранится отдельно от Nemotron. Локальные проверки — `test_prompt_ai_worker.py` и `test_prompt_ai_deepseek.py`. Для живой проверки нужен секрет `PLUSVIBE_API_KEY` в Worker.
 
 - 17.12.2026 — Codex, `codex/oge-part2-teacher-check`. Для карточек второй части ОГЭ № 20–25 добавлен учительский зачёт. Галочка у проверяемого задания подставляет ключ и ставит обычный результат проверки. У доказательства галочка фиксирует зачёт без поля ответа. Проверка — test_prompt_oge_part2_teacher_credit.py.

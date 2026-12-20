@@ -1,180 +1,174 @@
 """Изолированное меню в двух стилях. Подменяем только ответ шлюза."""
 from pathlib import Path
-import os,json
+import json
 from playwright.sync_api import sync_playwright,expect
 from test_prompt_ai_window import setup,URL
 from test_prompt_ai_agents_everywhere import INIT
 ROOT=Path(__file__).parent.resolve()
 
 def run(browser):
+    from test_prompt_ai_window import LITE, menu
+    calls=[]
     def prepare(ctx):
-        page=(ROOT/'index.html').read_text().replace('https://mathh-gigachat-pilot.containerapps.ru/v1/chat','/v1/chat')
-        calls=[]
+        def html(route):
+            source=(ROOT/route.request.url.split('/')[-1]).read_text()
+            source=source.replace('https://mathh-gigachat-pilot.containerapps.ru/v1/chat',URL+'v1/chat')
+            if 'name="mathh-gigachat-endpoint"' not in source:
+                source=source.replace('<head>',f'<head><meta name="mathh-gigachat-endpoint" content="{URL}v1/chat">',1)
+            route.fulfill(content_type='text/html',body=source)
         def router(route):
             request=route.request
             assert request.headers.get('authorization')=='Bearer fake-mathh-session-for-agent'
+            quota=dict(used=len(calls),limit=50,day='2026-12-17')
             if request.url.endswith('/usage'):
-                return route.fulfill(json=dict(used=len(calls),limit=50,day='2026-12-17'))
+                return route.fulfill(json=quota)
             data=request.post_data_json
             calls.append(data)
             assert 'PRIVATE_NAME' not in request.post_data
             variant=data['variant']
             if 'image' in data:
                 assert variant=='vl' and data['image'].startswith('data:image/jpeg;base64,')
-            text='Выбрана модель Nemotron '+dict(ultra='3 Ultra',lightning='3.5 Lightning',vl='3.5 Super VL')[variant]
+            text='Ответ '+variant+' '+str(len(calls))
             item=dict(call=dict(name='clarify',arguments=json.dumps(dict(kind='answer',text=text)))) if data['tools'] else dict(text=text)
             return route.fulfill(content_type='application/x-ndjson',
-                headers={'X-Mathh-Quota':json.dumps(dict(used=len(calls),limit=50,day='2026-12-17'))},
+                headers={'X-Mathh-Quota':json.dumps({**quota,'used':len(calls)})},
                 body=json.dumps(item)+'\n'+json.dumps(dict(done=True,model='nemotron'))+'\n')
         ctx.route(URL+'v1/nemotron**',router)
-        ctx.route(URL+'index.html',lambda r:r.fulfill(content_type='text/html',body=page))
+        for name in ('index.html','boards.html'):
+            ctx.route(URL+name,html)
         ctx.route(URL+'v1/chat',lambda r:r.fulfill(json={'agent':False}))
         ctx.add_init_script(INIT)
     p,events,errors,starts=setup(browser,'index.html',prepare)
-    outgoing=[]
-    p.on('request',lambda r:outgoing.append(r.url) if r.method=='POST' else None)
     p.emulate_media(reduced_motion='reduce')
     p.set_viewport_size(dict(width=1440,height=900))
-    p.set_default_timeout(4500)
-    def shot(name):
-        p.wait_for_timeout(210)
-        if 'NEMO_OUTPUT' in os.environ and browser.browser_type.name=='chromium':
-            p.screenshot(path=str(Path(os.environ['NEMO_OUTPUT'])/(name+'.png')))
-    def choose(name):
-        p.locator('#aiModelChoice').press('Space')
-        p.get_by_role('listbox').get_by_role('option',name=name,exact=True).click()
-    def glass(**values):
-        p.evaluate("""settings=>{for(const [option,value] of Object.entries(settings)){
-          const key='mathh:experimental-landscape'+(option==='enabled'?'':':'+option);
-          localStorage.setItem(key,value);window.dispatchEvent(new StorageEvent('storage',{key}));
-        }}""",values)
-    def visible():
-        p.wait_for_timeout(140)
-        box=p.locator('#nemoPicker').bounding_box()
-        main=p.locator('#aiSettings').bounding_box()
-        side=p.locator('#aiSettings').get_attribute('data-nemo-side')
-        if side=='over':assert p.viewport_size['width']<760
-        elif side=='right':assert main['x']+main['width']<box['x'],(main,box)
-        elif side=='left':assert box['x']+box['width']<main['x'],(main,box)
-        else:raise AssertionError(side)
-        assert box and box['x']>=0 and box['y']>=0 and box['x']+box['width']<=p.viewport_size['width']+1 and box['y']+box['height']<=p.viewport_size['height']+1,box
-        assert p.evaluate("""()=>['aiForm','nemoBar','nemoPicker','aiSettings','nemoInfo'].every(id=>{
-           const el=document.getElementById(id);return el.scrollWidth<=el.clientWidth+1})""")
-    def submit(text,match,used):
-        p.fill('#question',text)
-        p.press('#question','Enter')
-        expect(p.locator('#dialogLog')).to_contain_text(match,timeout=6500)
-        expect(p.locator('#nemoCount')).to_have_text(f'{used} из 50')
-        expect(p.locator('#aiModelChoice')).to_be_enabled()
-    try:
-        p.click('#returnAI')
-        p.click('#aiModel')
-        expect(p.locator('#nemoBar')).to_be_hidden()
-        expect(p.locator('#effortTrack')).to_be_visible()
-        choose('Nemotron')
-        expect(p.locator('#nemoUsed')).to_have_text('0 из 50')
-        expect(p.locator('#nemoPicker')).to_be_visible()
-        expect(p.locator('#effortTrack')).to_be_hidden()
-        visible()
-        expect(p.locator('#aiSettings')).to_have_attribute('data-nemo-side','right')
-        shot('Codex')
-        p.click('#nemoAbout')
-        expect(p.locator('#nemoInfo')).to_contain_text('50 запросов')
-        visible()
-        shot('Лимит')
-        p.keyboard.press('Escape')
-        expect(p.locator('#nemoInfo')).to_be_hidden()
-        expect(p.locator('#nemoPicker')).to_be_visible()
-        choose('Qwen4 35B')
-        expect(p.locator('#nemoPicker')).to_be_hidden()
-        expect(p.locator('#effortTrack')).to_be_visible()
-        p.keyboard.press('Escape')
-        p.evaluate("document.querySelector('#chatStyle input[value=claude]').click()")
-        p.click('#aiModel')
-        expect(p.locator('.effort-row')).to_be_visible()
-        p.click('#aiNemoOption input')
-        expect(p.locator('.effort-row')).to_be_hidden()
-        expect(p.locator('#nemoUsed')).to_have_text('0 из 50')
-        shot('Claude')
-        p.click('#nemoAbout')
-        glass(enabled='on',**{'light-glass':'tinted','transparency':'68','blur':'2'})
-        expect(p.locator('html')).to_have_attribute('data-home-landscape','')
-        def surface():
-            visible()
-            return p.evaluate("""()=>{const e=document.getElementById('nemoPicker'),s=getComputedStyle(e);
-             return [s.backgroundColor,s.color,s.getPropertyValue('--menu-tint'),s.getPropertyValue('--effort-ink'),s.backdropFilter||s.webkitBackdropFilter,s.getPropertyValue('--landscape-blur'),s.getPropertyValue('--menu-filter')]}""")
-        p.evaluate("MathhAccent.preview({id:'phys'})")
-        tinted=surface()
-        p.evaluate("MathhAccent.preview({id:'custom',color:'#a2385f'})")
-        custom=surface()
-        assert custom!=tinted,(tinted,custom)
-        glass(**{'light-glass':'clear'})
-        expect(p.locator('html')).to_have_attribute('data-home-colorless-glass','')
-        clear=surface()
-        assert custom!=clear,(custom,clear)
-        glass(transparency='24')
-        dense=surface()
-        assert dense!=clear,(dense,clear)
-        glass(blur='9')
-        matte=surface()
-        assert dense!=matte,(dense,matte)
-        print('Стекло',custom,clear,dense,matte,flush=True)
-        shot('Стекло')
-        for w,h in [(390,844),(320,568)]:
-            p.set_viewport_size(dict(width=w,height=h))
-            visible()
-            shot(str(w))
-        p.evaluate("document.documentElement.dataset.theme='dark'")
-        visible()
-        shot('Тёмная')
-        p.click('#nemoBack')
-        p.click('#nemoParent')
-        expect(p.locator('#nemoPicker')).to_be_hidden()
-        p.click('#aiNemoOption input')
-        expect(p.locator('#nemoPicker')).to_be_visible()
-        p.click('#nemoParent')
-        p.click('#aiGigaOption input')
-        expect(p.locator('#nemoBar')).to_be_hidden()
-        expect(p.locator('.effort-row')).to_be_visible()
-        p.click('#aiNemoOption input')
-        p.keyboard.press('Escape')
-        expect(p.locator('#nemoPicker')).to_be_hidden()
-        p.set_viewport_size(dict(width=1280,height=820))
+    field=p.locator('#aiModelChoice')
+    family=p.get_by_role('option',name='Nemotron',exact=True)
+    branches=p.get_by_role('listbox',name='Nemotron',exact=True)
+    effort=p.locator('#aiRange')
+    def open_list(touch=False):
+        if not p.locator('#aiSettings').evaluate("e=>e.matches(':popover-open')"):
+            p.locator('#aiModel').click()
+        expect(field).to_be_enabled()
+        field.tap() if touch else field.press('Space')
+    def choose(name,touch=False):
+        open_list(touch)
+        family.tap() if touch else family.hover()
+        expect(branches).to_be_visible()
+        option=branches.get_by_role('option',name='Nemotron '+name,exact=True)
+        option.tap() if touch else option.click()
         expect(p.locator('#homeConnect')).to_be_hidden()
-        submit('Составь 3 уравнения','Выбрана модель Nemotron 3 Ultra',1)
-        submit('Как проверить корень?','Выбрана модель Nemotron 3.5 Lightning',2)
-        p.click('#aiModel')
-        p.click('input[name=nemoVariant][value=ultra]')
+    def bounds():
+        parent=p.get_by_role('listbox',name='Варианты поля «Модель»').bounding_box()
+        submenu=branches.bounding_box()
+        side=branches.get_attribute('data-side')
+        assert submenu and 0<=submenu['x'] and 0<=submenu['y']
+        assert submenu['x']+submenu['width']<=p.viewport_size['width']+1
+        assert submenu['y']+submenu['height']<=p.viewport_size['height']+1
+        if side=='right':assert submenu['x']>=parent['x']+parent['width']-2,(parent,submenu)
+        elif side=='left':assert submenu['x']+submenu['width']<=parent['x']+2,(parent,submenu)
+        else:assert p.viewport_size['width']<550
+        return side
+    def send(text,variant,level=None):
         p.keyboard.press('Escape')
-        submit('Что такое корень?', 'Выбрана модель Nemotron 3 Ultra',3)
-        p.locator('#chatFile').set_input_files(dict(name='PRIVATE_NAME.txt',mimeType='text/plain',buffer=b'Example'))
-        submit('Что такое катет?', 'Выбрана модель Nemotron 3 Ultra',4)
-        png=p.locator('#aiModel').screenshot()
-        p.locator('#chatFile').set_input_files(dict(name='PRIVATE_NAME.png',mimeType='image/png',buffer=png))
-        expect(p.locator('#nemoRoute')).to_contain_text('Super VL')
-        submit('Составь задачу по картинке','Выбрана модель Nemotron 3.5 Super VL',5)
-        assert not p.evaluate("JSON.stringify(localStorage).includes('data:image/jpeg;base64,')")
-        p.locator('#chatFile').set_input_files(dict(name='PRIVATE_NAME.png',mimeType='image/png',buffer=png))
-        expect(p.locator('#aiForm .send')).to_be_enabled()
-        p.click('#aiForm .send')
-        expect(p.locator('#nemoCount')).to_have_text('6 из 50')
-        expect(p.locator('#aiModelChoice')).to_be_enabled()
-        expect(p.locator('#dialogLog')).not_to_contain_text('Не удалось')
-        submit('Что такое катет?', 'Выбрана модель Nemotron 3.5 Lightning',7)
-        p.click('#nemoQuota')
-        visible()
-        expect(p.locator('#aiSettings')).to_have_attribute('data-nemo-side','left')
-        expect(p.locator('#nemoMeter')).to_have_attribute('aria-valuenow','7')
-        expect(p.locator('#nemoInfo')).to_be_visible()
+        number=len(calls)+1
+        p.locator('#question').fill(text)
+        p.locator('#question').press('Enter')
+        expect(p.locator('#dialogLog')).to_contain_text(f'Ответ {variant} {number}')
+        expect(p.locator('#nemoCount')).to_have_text(f'{number} из 50')
+        assert calls[-1]['variant']==variant and calls[-1].get('reasoning_effort')==level
+    try:
+        p.locator('#returnAI').click()
+        open_list()
+        expect(branches).to_have_count(0)
+        family.hover()
+        expect(branches).to_be_visible()
+        assert bounds() in ('left','right')
+        expect(p.locator('#nemoBar')).to_be_hidden()
         p.keyboard.press('Escape')
+        expect(branches).to_have_count(0)
         p.keyboard.press('Escape')
-        assert not events and outgoing.count(URL+'v1/nemotron')==7 and set(outgoing)<={URL+'v1/nemotron',URL+'v1/nemotron/usage'},outgoing
+
+        choose('3 Ultra')
+        expect(effort).to_have_attribute('max','2')
+        expect(effort).to_have_attribute('aria-valuetext','Высокое')
+        effort.press('ArrowLeft')
+        expect(effort).to_have_attribute('aria-valuetext','Среднее')
+        send('Реши пример','ultra','medium')
+
+        choose('3.5 Lightning')
+        expect(effort).to_have_attribute('max','1')
+        effort.press('End')
+        expect(effort).to_have_attribute('aria-valuetext','Включено')
+        send('Что такое катет?','lightning','on')
+
+        p.set_viewport_size(dict(width=320,height=660))
+        open_list(True)
+        family.tap()
+        expect(branches).to_be_visible()
+        assert bounds()=='over'
+        branches.get_by_role('option',name='Nemotron 3.5 Super VL',exact=True).tap()
+        expect(p.locator('#homeConnect')).to_be_hidden()
+        expect(effort).to_have_attribute('max','1')
+        effort.press('Home')
+        expect(effort).to_have_attribute('aria-valuetext','Отключено')
+        p.keyboard.press('Escape')
+        picture=p.locator('#aiModel').screenshot()
+        p.locator('#chatFile').set_input_files(dict(name='PRIVATE_NAME.png',mimeType='image/png',buffer=picture))
+        send('Разбери рисунок','vl','none')
+
+        p.set_viewport_size(dict(width=1440,height=900))
+        choose('Авто')
+        expect(effort).to_be_hidden()
+        send('Составь 3 задания ОГЭ','ultra')
+        p.locator('#nemoQuota').click()
+        expect(p.locator('#nemoPicker')).to_be_visible()
+        expect(p.locator('#nemoMeter')).to_have_attribute('aria-valuenow','4')
+        p.keyboard.press('Escape')
+        expect(p.locator('#nemoPicker')).to_be_hidden()
+
+        p.evaluate("document.querySelector('#chatStyle input[value=claude]').click()")
+        choose('3 Ultra')
+        expect(effort).to_have_attribute('aria-valuetext','Среднее')
+        open_list()
+        family.hover()
+        for theme,accent in [('dark',{'id':'phys'}),('light',{'id':'custom','color':'#a2385f'})]:
+            p.evaluate("([theme,accent])=>{document.documentElement.dataset.theme=theme;MathhAccent.preview(accent)}",[theme,accent])
+            expect(branches).to_be_visible()
+            bounds()
+        p.get_by_role('listbox',name='Варианты поля «Модель»').get_by_role('option',name='GigaChat 4',exact=True).click()
+        expect(p.locator('#homeConnect')).to_be_hidden()
+        expect(effort).to_be_hidden()
+
+        board=p.context.new_page()
+        board.on('pageerror',lambda error:errors.append(str(error)))
+        board.emulate_media(reduced_motion='reduce')
+        board.goto(URL+'boards.html')
+        board.evaluate("""async template=>{
+          DB.boards.push({...template,id:'nemo-test',name:'Тестовая',objects:[],imageLib:[]});
+          await openBoard('nemo-test');
+        }""", LITE)
+        menu(board)
+        board.locator('#mai-nemotron').press('ArrowRight')
+        board.locator('#mai-nemotron-ultra').click()
+        expect(board.locator('#mai-model-state')).to_have_text('Nemotron 3 Ultra')
+        board.locator('#mai-model-choice').click()
+        slider=board.locator('#mai-effort-range')
+        expect(slider).to_have_attribute('max','2')
+        slider.press('Home')
+        board.keyboard.press('Escape')
+        board.locator('#mai-prompt').fill('Проверь пример')
+        board.locator('#mai-prompt').press('Enter')
+        expect(board.locator('#mai-messages')).to_contain_text('Ответ ultra 5')
+        assert calls[-1]['reasoning_effort']=='none'
+        board.locator('#mai-connection-choice').click()
+        board.locator('#mai-nemotron').tap()
+        board.locator('#mai-nemotron-vl').tap()
+        expect(board.locator('#mai-model-state')).to_have_text('Nemotron 3.5 Super VL')
+        board.locator('#mai-model-choice').click()
+        expect(slider).to_have_attribute('max','1')
+        expect(board.locator('#mai-image-pick')).to_be_visible()
         assert not starts and not errors,(starts,errors)
-        print(browser.browser_type.name,'OK',flush=True)
-    except Exception:
-        shot('Ошибка')
-        print(p.locator('body').inner_text()[-850:],errors,flush=True)
-        raise
+        print(browser.browser_type.name,'OK — подменю, сенсорный ввод, клавиатура, три версии Nemotron и GigaChat',flush=True)
     finally:
         p.context.close()
 

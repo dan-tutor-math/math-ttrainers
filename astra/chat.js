@@ -1,16 +1,16 @@
 import {mountPicks} from './selection.js?v=stage2';
 import {messageQueue} from './queue.js';
 import {typeset} from './math.js';
-import {mountAppearance} from './appearance.js?v=80';
+import {mountAppearance} from './appearance.js?v=94';
 import {floatingWindow} from './window.js';
 import {caption,pageInfo} from './page.js';
-import {assistantName,addConnectionMenu} from './menu.js?v=91';
+import {assistantName,addConnectionMenu} from './menu.js?v=94';
 import {worksheet,preview} from './worksheet.js';
 import {ask,numberedEdit} from './agent.js?v=80';
 import {approvalLevel,approvalSnapshot,addsBoardTasks,requestsBoardPreview,canAutoApply,mountApproval} from './approvals.js?v=93';
-import {mountWorkspace,boardReference,boardTitleMatches} from './home-workspace.js?v=93';
-import {choose as nemotronVariant,picture} from './nemotron.js?v=90';
-import {deepSeekLabels,deepSeekPaid,deepSeekImageTypes,mountDeepSeekMeter} from './deepseek.js?v=91';
+import {mountWorkspace,boardReference,boardTitleMatches} from './home-workspace.js?v=94';
+import {choose as nemotronVariant,nemoChoices,picture} from './nemotron.js?v=94';
+import {deepSeekLabels,deepSeekPaid,deepSeekImageTypes,mountDeepSeekMeter} from './deepseek.js?v=94';
 import {bankRequest} from './harness-pick.js?v=stage2';
 import {lessonPrepRequest} from './home-lesson-prep.js?v=93';
 import {plan,inspect,attach,liveLesson,lessonKey,screenBoardId,privateBoard} from './board.js?v=stage2';
@@ -32,7 +32,7 @@ export function mount(session) {
   let style;
   if(!document.getElementById('mai-style')){
     style=node('link');
-    style.rel='stylesheet';style.href=new URL('./chat.css?v=91',import.meta.url);
+    style.rel='stylesheet';style.href=new URL('./chat.css?v=94',import.meta.url);
     document.head.append(style);
   }
   const screenId=()=>workspace?screenBoardId():null;
@@ -215,6 +215,8 @@ export function mount(session) {
       lock(false,'Выбрана доска «'+board.name+'». До подтверждения задания видны только вам.');
     } catch(e){lock(false,e.message);}
   };
+  root.toggleAttribute('data-cloud',session.info.cloud===true);
+  q('#mai-model-line').hidden=session.info.cloud && !(session.info.reasoningEfforts?.length>1);
   mountAppearance(root,session);
   modeField?.addEventListener('change',()=>{
     queue.clear();
@@ -226,7 +228,6 @@ export function mount(session) {
   const showApproval=agentAvailable?mountApproval(q('#mai-approval'),()=>session,error=>{status.textContent=error.message;},session.signal,
     boardApproval,visible=>{boardApproval.hidden=!visible || chatMode()==='chat';}):null;
   const effort=q('#mai-effort-panel'),choice=q('#mai-model-choice');
-  q('#mai-model-line').hidden=session.info.cloud===true;
   function placeEffort(){
     if(effort.hidden)return;
     const frame=panel.getBoundingClientRect(),anchor=choice.getBoundingClientRect();
@@ -242,7 +243,7 @@ export function mount(session) {
     effort.hidden=!open;
     choice.setAttribute('aria-expanded',String(open));
     placeEffort();
-    if(open)(root.dataset.chatStyle==='claude'?q('#mai-effort-list'):q('#mai-effort-range')).focus({preventScroll:true});
+    if(open)(root.dataset.chatStyle==='claude' && !session.info.cloud?q('#mai-effort-list'):q('#mai-effort-range')).focus({preventScroll:true});
   }
   session.closeEffort=()=>showEffort(false);
   choice.onclick=()=>showEffort(effort.hidden);
@@ -329,7 +330,8 @@ export function mount(session) {
     imageClear.textContent=imageInput.files[0]?.name || '';
   };
   const clearImage=()=>{imageInput.value='';imageState();};
-  if(paid){
+  const canAttachImage=paid || nemo && ['vl','auto'].includes(session.info.nemoVariant);
+  if(canAttachImage){
     imagePick.hidden=false;
     imagePick.onclick=()=>imageInput.click();
     imageClear.onclick=clearImage;
@@ -352,7 +354,7 @@ export function mount(session) {
     window.addEventListener('focus',()=>session.refresh().catch(()=>{}),{signal:session.signal});
   }
   const cloudName=deepSeek || (nemo?'Nemotron':'GigaChat');
-  const model=deepSeek || (nemo?'Nemotron':session.info.cloud?'GigaChat 4':qwen4?'Qwen4':session.info.model?.split('/').at(-1)||'Локальный ИИ');
+  const model=deepSeek || (nemo?nemoChoices.get(session.info.modelChoice) || 'Nemotron':session.info.cloud?'GigaChat 4':qwen4?'Qwen4':session.info.model?.split('/').at(-1)||'Локальный ИИ');
   if(connections.attach && session.connections)connections.attach(connectionChoice,panel,session.signal);
   else connectionChoice.replaceWith(state);
   q('#mai-model-name').textContent=q('#mai-effort-model').textContent=qwen4?'Qwen4 35B':model;
@@ -588,7 +590,7 @@ export function mount(session) {
   async function send(choice,item){
     if(!canSend())return;
     if(working() || queue.length && !item){
-      const file=paid?imageInput.files[0]:null;
+      const file=canAttachImage?imageInput.files[0]:null;
       const text=editor.value.trim() || (file?'Разбери изображение.':'');
       if(!choice && text){
         queue.push({text,file,screen,lesson,mode:chatMode(),...approvalSnapshot(session)});
@@ -598,7 +600,7 @@ export function mount(session) {
     }
     syncScope();
     const resume=choice==='resume';
-    const file=item?.file || (!item && !choice && paid?imageInput.files[0]:null);
+    const file=item?.file || (!item && !choice && canAttachImage?imageInput.files[0]:null);
     const text=item?.text || (resume?'Вернуться к черновику':choice?'Доска '+choice:editor.value.trim() || (file?'Разбери изображение.':''));
     if(!text)return;
     const mode=item?.mode||(choice && agentAvailable?'agent':chatMode());
@@ -613,7 +615,8 @@ export function mount(session) {
     const submitted=item?{approval:item.approval,boardTasksAuto:item.boardTasksAuto}:approvalSnapshot(session);
     const submittedApproval=submitted.approval;
     const start=performance.now(), elapsed=()=>Math.round(performance.now()-start);
-    const turn={text:file?'[Изображение]\n'+text:text,mode,variant:nemo?nemotronVariant(text):undefined,effort:session.reasoningEffort?.(),agent,modelId:session.info.model,modelLabel:model,...submitted,
+    const variant=nemo?nemotronVariant(text,file,session.info.nemoVariant):undefined;
+    const turn={text:file?'[Изображение]\n'+text:text,mode,variant,effort:nemo && variant!==session.info.nemoVariant?undefined:session.reasoningEffort?.(),agent,modelId:session.info.model,modelLabel:model,...submitted,
       started:new Date().toISOString(),requests:0,corrections:0,firstText:null,action:null};
     const box=message(turn),reply=box.querySelector('.mai-body');
     const write=s=>{turn.firstText??=elapsed();turn.answer=s;typeset(reply,s);end();};

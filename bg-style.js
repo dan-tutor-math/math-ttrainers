@@ -111,7 +111,7 @@
   // Один вход для всех страниц тренажёров, где уже есть кнопка темы.
   // Общая точка входа для страниц тренажёров, в том числе для заданий в кадре.
   var selectScript = document.createElement('script');
-  selectScript.src = new URL('mathh-select.js', document.currentScript.src).href;
+  selectScript.src = new URL('mathh-select.js?v=94', document.currentScript.src).href;
   document.head.appendChild(selectScript);
   var settingsUrl = new URL('field-settings.js', document.currentScript.src).href;
   // Тот же барьер готовности, что у кнопки темы. Не ставим заглушки в

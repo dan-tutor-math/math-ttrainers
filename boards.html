@@ -11,7 +11,7 @@
   addEventListener('DOMContentLoaded', async () => {
     await window.boardsBootReady;
     if (window.MathhDemo?.active) return;
-    const {offer} = await import('./astra/connect.js?v=93');
+    const {offer} = await import('./astra/connect.js?v=94');
     offer(match?.[1]);
   }, {once:true});
 })();
@@ -22,7 +22,7 @@
 <style>
 html[data-mathh-demo] :is(#blSnapshots,#blRebuild,#blImportBoard,#blPanelLink,#bdTrainersLinkBtn){display:none!important;}
 </style>
-<script src="mathh-accent.js?v=93"></script>
+<script src="mathh-accent.js?v=94"></script>
 <script src="mathh-linked-theme.js"></script>
 <script>
 // В классическом кабинете ссылка «Доски» открывает список до чтения его из IndexedDB.
@@ -53,7 +53,7 @@ if (window === window.top && !new URLSearchParams(location.search).has('s') &&
 <link rel="preload" href="fonts/onest-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="onest.css">
 <link rel="stylesheet" href="field-settings.css">
-<script src="bg-style.js"></script>
+<script src="bg-style.js?v=94"></script>
 <script src="field-settings.js" data-icon-choices data-accent-choices defer></script>
 <!-- жидкое стекло (общее с главной): режим «обычный»/«максимум» выбирается
      в меню «⋯» на главной и хранится на устройстве — здесь он тот же -->
@@ -2452,7 +2452,7 @@ window.__boardViewer = /[?&]s=[^&#]/.test(location.search);</script>
 <script src="boards-convert.js?v=4"></script>
 <script src="boards-core.js?v=88"></script>
 <!-- Сигнал обновления по номеру выпуска из updates.json. -->
-<script src="update-check.js?v=93"></script>
+<script src="update-check.js?v=94"></script>
 <!-- Промпт №17: готовые фигуры — плоские (поля fig у poly/circle), меню и
      панель; тела и 3D-конструктор догружаются из него же по требованию -->
 <script src="board-figures.js"></script>

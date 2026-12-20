@@ -1,4 +1,4 @@
-import {hostInvite,inviteUrl,makeInvite} from './detached-link.js';
+import {hostInvite,inviteUrl,makeInvite} from './detached-link.js?v=94';
 
 const controls = new WeakMap();
 function button(text,run) {

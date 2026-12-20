@@ -141,7 +141,7 @@ html[data-theme=dark] #aiSettings{--effort-ink:color-mix(in srgb,var(--ink) 50%,
 #aiSettings .effort-row{border-top:1px solid color-mix(in srgb,currentColor 16%,transparent);margin:5px 10px 0;padding:11px 2px 6px;gap:8px}
 #aiSettings .effort-row strong{font:500 15px var(--font-ui);margin-right:auto}
 /* Панель и вложенный список используют стекло поля. Пейзаж перекрывает текст под меню. */
-#aiSettings, #aiSettings :is(.mathh-options,#nemoPicker), #aiStart :is(.mai-author-cards,.home-workspace) .mathh-options{
+#aiSettings, #aiSettings .mathh-options, #aiStart :is(.mai-author-cards,.home-workspace) .mathh-options{
   background:var(--glass-strong);
   border:1px solid var(--glass-border);
   box-shadow:var(--shadow),inset 0 1px var(--glass-inset);
@@ -189,7 +189,7 @@ html[data-home-landscape][data-home-colorless-glass][data-theme=light] #aiStart 
   }
 }
 html[data-home-landscape] #aiSettings,
-html[data-home-landscape] #aiSettings :is(.mathh-options,#nemoPicker){
+html[data-home-landscape] #aiSettings .mathh-options{
   border-color:rgb(249 253 255/.78) rgb(192 216 230/.25) var(--landscape-rim-tail) rgb(235 248 255/.52);
   --glass-inset:transparent;
 }
@@ -199,22 +199,22 @@ html[data-home-landscape][data-home-colorless-glass][data-theme=light] #aiSettin
   --slider-fill:color-mix(in srgb,var(--ink) 68%,white);
   text-shadow:var(--home-letter-shadow);
 }
-html[data-home-landscape][data-home-colorless-glass] #aiSettings :is(.mathh-options,#nemoPicker){
+html[data-home-landscape][data-home-colorless-glass] #aiSettings .mathh-options{
   text-shadow:var(--home-letter-shadow);
 }
-html[data-home-landscape] #aiSettings[data-photo] :is(.mathh-options,#nemoPicker),
+html[data-home-landscape] #aiSettings[data-photo] .mathh-options,
 html[data-home-landscape] #aiSettings[data-photo]{
   background:transparent;
 }
-html[data-home-landscape] #aiSettings[data-photo] :is(.mathh-options,#nemoPicker)::before,
-html[data-home-landscape] #aiSettings[data-photo] :is(.mathh-options,#nemoPicker)::after,
+html[data-home-landscape] #aiSettings[data-photo] .mathh-options::before,
+html[data-home-landscape] #aiSettings[data-photo] .mathh-options::after,
 html[data-home-landscape] #aiSettings[data-photo]::before,
 html[data-home-landscape] #aiSettings[data-photo]::after{
   content:"";position:fixed;inset:0;pointer-events:none;
   clip-path:var(--menu-clip,inset(100%));z-index:-1;
 }
 html[data-home-landscape] #aiSettings[data-photo]::before,
-html[data-home-landscape] #aiSettings[data-photo] :is(.mathh-options,#nemoPicker)::before{
+html[data-home-landscape] #aiSettings[data-photo] .mathh-options::before{
   z-index:-2;
   background:var(--menu-photo) var(--menu-position) / cover no-repeat;
   inset:calc(-3 * var(--home-scene-blur,0px));
@@ -222,7 +222,7 @@ html[data-home-landscape] #aiSettings[data-photo] :is(.mathh-options,#nemoPicker
   filter:var(--menu-filter);
 }
 html[data-home-landscape] #aiSettings[data-photo]::after,
-html[data-home-landscape] #aiSettings[data-photo] :is(.mathh-options,#nemoPicker)::after{
+html[data-home-landscape] #aiSettings[data-photo] .mathh-options::after{
   background:linear-gradient(var(--menu-tint),var(--menu-tint)),var(--menu-shade);
 }
 @media (hover:hover) and (pointer:fine){
@@ -236,7 +236,7 @@ html[data-home-landscape] #aiSettings[data-photo] :is(.mathh-options,#nemoPicker
 }
 @media(prefers-reduced-transparency:reduce){
   html body #aiSettings:popover-open,html body #returnAI.subj-bar,
-  html body #aiSettings :is(.mathh-options,#nemoPicker)[popover]{
+  html body #aiSettings .mathh-options[popover]{
     background:var(--bg)!important;color:var(--pencil)!important;text-shadow:none!important;
     --effort-ink:var(--pencil)!important;--ms-accent:var(--pencil)!important
   }
@@ -911,30 +911,30 @@ dialog.skill-library:has(.skill-reading) {width:min(510px,calc(100% - 24px));pad
 .run-board:hover {filter:brightness(1.08)}
 
 /* Список и справка лежат на одном стекле с выбором модели, без второй непрозрачной подложки. */
-#aiSettings:is([data-nemotron],[data-deepseek]) :is(#effortTrack,#resetEffort,#fastMode,.effort-row){display:none}
-#aiSettings:is([data-nemotron],[data-deepseek]) .codex-top{grid-template-columns:1fr}
-#aiSettings:is([data-nemotron],[data-deepseek]) #effortValue{font-size:15px;line-height:1.45}
-#aiSettings[data-nemotron]{overscroll-behavior:contain;overflow:auto;scrollbar-width:thin}
-#aiSettings #nemoPicker[hidden],#aiStart #nemoBar[hidden],#aiSettings #nemoMeter[hidden]{display:none}
+#aiSettings:not([data-effort]) :is(#effortTrack,#effortValue,#resetEffort,.effort-row),
+#aiSettings:not([data-fast-effort]) #fastMode {display:none}
+#aiSettings #fastMode {grid-column:1}
+#aiSettings #resetEffort {grid-column:3}
+#aiSettings .codex-top > div {grid-column:2}
+#aiSettings:not([data-effort]) .codex-top {grid-template-columns:0 minmax(0,1fr) 0}
+#aiSettings[data-cloud-choices] .claude-picker {display:none}
+#aiSettings[data-cloud-choices] .codex-picker {display:block}
+#aiStart #nemoBar[hidden],#nemoMeter[hidden]{display:none}
 #nemoPicker{
   --nemo-line:color-mix(in srgb,currentColor 15%,transparent);
   position:fixed;inset:auto;box-sizing:border-box;margin:0;padding:8px;
   width:min(326px,calc(100vw - 24px));max-height:calc(100dvh - 24px);
   border-radius:18px;font:inherit;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;
-  text-shadow:inherit;
-
+  text-shadow:inherit;color:var(--pencil);background:var(--card,var(--bg));
+  border:1px solid color-mix(in srgb,currentColor 14%,transparent);
+  box-shadow:0 10px 32px #0003;
 }
-#aiSettings #nemoPicker .model-item{padding:7px 34px 7px 11px}
-#aiSettings #nemoPicker .model-item:has(input:checked){background:color-mix(in srgb,var(--effort-ink) 10%,transparent)}
-#aiSettings #nemoPicker .model-item:has(input:disabled:not(:checked)){opacity:.55}
 #nemoPicker .nemo-usage,#aiStart #nemoBar,#aiStart #nemoQuota{
   display:flex;align-items:center;gap:6px;color:inherit;text-shadow:inherit;font:500 13px/1.35 var(--font-ui);
   font-variant-numeric:tabular-nums
 }
-#nemoPicker .nemo-usage{margin:6px 6px 0;padding:7px 0 0 3px;border-top:1px solid var(--nemo-line)}
+#nemoPicker .nemo-usage{margin:6px 6px 0;padding:0 0 0 3px}
 #nemoUsed{margin-left:auto;font-weight:600;white-space:nowrap}
-#aiSettings #nemoAbout{opacity:1;color:var(--effort-ink);margin:0}
-#aiSettings #nemoAbout[aria-expanded=true]{background:var(--picker-highlight)}
 #nemoMeter{
   width:19px;height:19px;flex:none;border-radius:50%;
   background:conic-gradient(var(--effort-ink) var(--spent,0turn),var(--nemo-line) 0);
@@ -947,28 +947,10 @@ dialog.skill-library:has(.skill-reading) {width:min(510px,calc(100% - 24px));pad
 #aiStart #nemoQuota{background:none;cursor:pointer;border:none;padding:4px 6px;min-height:32px;border-radius:12px}
 #aiStart #nemoQuota svg{width:17px;height:17px}
 #aiStart #nemoQuota:hover{background:color-mix(in srgb,currentColor 8%,transparent)}
-#aiStart #nemoQuota:focus-visible,#aiSettings #nemoAbout:focus-visible{outline:2px solid currentColor}
-@media(prefers-reduced-motion:no-preference){
-  #aiSettings[data-nemotron] #nemoPicker:popover-open,#nemoInfo:not([hidden]){animation:nemo-open .16s ease-out}
-  @keyframes nemo-open{from{opacity:0}}
-}
 #aiSettings .model-item input{z-index:1}
-#aiSettings[data-nemo-info] :is(#nemoPicker [role=radiogroup],#nemoAbout){display:none}
-#aiSettings .nemo-title{display:none}
-#aiSettings[data-nemo-info] .nemo-details,#aiSettings[data-nemo-side=over]:not([data-nemo-info]) .nemo-mobile{display:flex;align-items:center;font:600 16px var(--font-ui);gap:8px}
-#aiSettings[data-nemo-side=over]{visibility:hidden}
-#aiSettings[data-nemo-side=over] #nemoPicker{visibility:visible}
-#aiSettings #nemoReopen{display:none}
-#aiSettings[data-nemotron]:not([data-nemo-side]) #nemoReopen{display:block;width:100%;margin:0;font:inherit;color:var(--effort-ink);opacity:1;border-radius:8px}
-#aiSettings[data-nemotron]:not([data-nemo-side]) #effortValue{display:none}
-#aiSettings[data-nemo-side] #aiNemoOption strong::after{content:" ›";color:var(--effort-ink)}
-#aiSettings[data-nemo-side=left] #aiNemoOption strong::after{content:""}
-#aiSettings[data-nemo-side=left] #aiNemoOption strong::before{content:"‹ ";color:var(--effort-ink)}
-html:not([data-home-landscape]) #aiSettings[data-nemotron]:not([data-photo]),
-html:not([data-home-landscape]) #aiSettings #nemoPicker{
+html:not([data-home-landscape]) #aiSettings[data-nemotron]:not([data-photo]){
   background:color-mix(in srgb,var(--glass-strong) 32%,var(--bg))
 }
-#aiSettings[data-nemo-info] .nemo-usage{padding:10px 4px 5px}
 @media(max-width:355px){
   #nemoPicker .nemo-usage{margin-inline:0;gap:4px;font-size:12px}
 }

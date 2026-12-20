@@ -2,6 +2,11 @@ import {identify} from './model-profile.js?v=80';
 
 export const nemoModel='nemotron';
 const names={auto:'Авто',ultra:'3 Ultra',vl:'3.5 Super VL',lightning:'3.5 Lightning'};
+export const nemoChoices=new Map(Object.entries(names).map(([variant,name])=>[
+  variant==='auto'?nemoModel:nemoModel+'-'+variant,'Nemotron '+name
+]));
+export const nemoVariant=id=>nemoChoices.has(id)?id.slice(nemoModel.length+1)||'auto':undefined;
+const efforts={ultra:['none','medium','high'],vl:['none','on'],lightning:['none','on']};
 const formats=['image/jpeg','image/png','image/webp'];
 const imageFile=file=>formats.includes(file?.type);
 
@@ -53,15 +58,17 @@ function localPass(key){
   }catch{return invitation==='off'?null:invitation;}
 }
 
-export async function openNemoSession({endpoint,user,key,signal,guard,accessToken,check,close,quota,detach}){
+export async function openNemoSession({model=nemoModel,endpoint,user,key,signal,guard,accessToken,check,close,quota,detach}){
   const pass=localPass(key);
   // Рабочий адрес не задаётся параметрами ссылки. На стендах используем
   // только уже проверенный локальный адрес из подключения Mathh.
   const site=location.origin==='https://dan-tutor-math.github.io'
     ? 'https://mathh-agent-free.dan-kolesnikovshops.workers.dev' : endpoint;
   const url=new URL('/v1/nemotron',pass?'http://127.0.0.1:19954':site);
-  const info=identify({model:nemoModel,provider:'openrouter',viaMac:!!pass,ready:true,cloud:true,journal:false,
-    tools:true,authorCards:true,answerFields:true,stream:true,multiple:true,attachments:{image:['vl']}});
+  const mode=nemoVariant(model);
+  const info=identify({model:nemoModel,modelChoice:model,nemoVariant:mode,provider:'openrouter',viaMac:!!pass,ready:true,cloud:true,journal:false,
+    tools:true,authorCards:true,answerFields:true,stream:true,multiple:true,attachments:{image:['vl']},reasoningEfforts:pass?undefined:efforts[mode],
+    defaultReasoningEffort:mode==='ultra'?'high':undefined});
   async function send(usage,body,stop){
     guard();
     // Никогда не передаём токен Supabase локальному процессу.
@@ -93,13 +100,15 @@ export async function openNemoSession({endpoint,user,key,signal,guard,accessToke
   await refresh();
   const session={info,user,key,signal,guard,check,close,refresh,
     async verify(stop){stop?.throwIfAborted();await check();stop?.throwIfAborted();},
-    async post(action,{tools=[],messages,variant,image,multiple}={},stop){
+    async post(action,{tools=[],messages,variant,image,multiple,reasoning_effort}={},stop){
       guard();
       if(action==='check')return info;
       if(action!=='stream')throw Error('Эта команда недоступна для Nemotron.');
       // На доске и в окнах разделов без переключателя применяется автоматический выбор.
-      variant ||= choose(messages.at(-1).content,null,'auto');
-      const response=await send(false,{messages,tools,multiple:!!multiple,variant,image},stop);
+      variant ||= choose(messages.at(-1).content,image?{type:'image/jpeg'}:null,mode);
+      // Режим и усилие фиксируются при отправке. Вложение может перевести запрос на VL.
+      const applied=variant===mode && !pass?reasoning_effort:undefined;
+      const response=await send(false,{messages,tools,multiple:!!multiple,variant,image,reasoning_effort:applied},stop);
       const meter=response.headers.get('X-Mathh-Quota');
       if(meter)report(JSON.parse(meter));
       if(!response.headers.get('Content-Type')?.startsWith('application/x-ndjson'))
@@ -110,67 +119,21 @@ export async function openNemoSession({endpoint,user,key,signal,guard,accessToke
   return session;
 }
 
-export function nemoPicker({model,file,input,settings,signal,save,owner,otherImage=()=>false}){
+export function nemoPicker({model,file,input,settings,signal,otherImage=()=>false}){
   const el=id=>document.getElementById(id);
-  const panel=el('nemoPicker'),bar=el('nemoBar'),info=el('nemoInfo');
-  const radios=[...panel.querySelectorAll('input')];
+  const panel=el('nemoPicker'),bar=el('nemoBar'),target=el('nemoQuota');
   const add=el('aiForm').querySelector('.file-add');
   const title=add.title,accept=file.accept;
-  let mode='auto',usage,refresh,viaMac=false;
-  const active=()=>model.value===nemoModel;
-  const route=()=>choose(input.value,file.files[0],mode);
-  const key='mathh:nemotron:'+owner;
-  try{
-    const saved=localStorage.getItem(key);
-    if(Object.hasOwn(names,saved))mode=saved;
-  }catch{}
-  let folded=false;
+  let usage,refresh,viaMac=false;
+  const mode=()=>nemoVariant(model.value);
+  const active=()=>mode()!==undefined;
+  const route=()=>choose(input.value,file.files[0],mode());
   function position(){
-    if(!panel.matches(':popover-open') || !settings.matches(':popover-open'))return;
-    const rect=settings.getBoundingClientRect(),gap=9,edge=12;
-    const width=panel.offsetWidth;
-    // Сначала пробуем правую сторону, не сдвигая привычный список.
-    let side='right',x=rect.right+gap;
-    if(x+width>innerWidth-edge){
-      if(rect.left>=edge+gap+width){side='left';x=rect.left-gap-width;}
-      else if(width+rect.width+gap+2*edge<=innerWidth){
-        const shiftRight=edge+width+gap-rect.left;
-        const shiftLeft=rect.right+gap+width+edge-innerWidth;
-        side=shiftLeft<=shiftRight?'right':'left';
-        settings.style.left=(side==='right'?rect.left-shiftLeft:rect.left+shiftRight)+'px';
-        x=side==='right'?innerWidth-edge-width:edge;
-      }else{
-        side='over';
-        x=Math.max(edge,Math.min(rect.right-width,innerWidth-edge-width));
-      }
-    }
-    settings.dataset.nemoSide=side;
-    const anchor=el('aiNemoOption').offsetHeight?el('aiNemoOption'):el('currentModel');
-    const row=anchor.getBoundingClientRect();
-    const trigger=el('aiModel').getBoundingClientRect();
-    const top=side==='over'?rect.top:rect.bottom<=trigger.top?
-      Math.min(row.top-8,rect.bottom-panel.offsetHeight):row.top-8;
-    panel.style.left=x+'px';
-    panel.style.top=Math.max(edge,Math.min(top,innerHeight-edge-panel.offsetHeight))+'px';
-  }
-  function hide(){
-    if(panel.matches(':popover-open'))panel.hidePopover();
-    delete settings.dataset.nemoSide;
-    details(false);
-  }
-  function show(){
-    if(!active() || folded || !settings.matches(':popover-open'))return;
-    if(!panel.matches(':popover-open'))panel.showPopover();
-    position();
-  }
-  function details(open){
-    info.hidden=!open;
-    el('nemoAbout').setAttribute('aria-expanded',String(open));
-    settings.toggleAttribute('data-nemo-info',open);
-    if(open){
-      panel.scrollTop=0;
-      el('nemoBack').focus({preventScroll:true});
-    }
+    if(!panel.matches(':popover-open'))return;
+    const rect=target.getBoundingClientRect();
+    const width=panel.offsetWidth,height=panel.offsetHeight;
+    panel.style.left=Math.max(12,Math.min(rect.right-width,innerWidth-width-12))+'px';
+    panel.style.top=Math.max(12,Math.min(rect.top-height-8,innerHeight-height-12))+'px';
   }
   function draw(){
     const on=active(),image=imageFile(file.files[0]);
@@ -179,11 +142,7 @@ export function nemoPicker({model,file,input,settings,signal,save,owner,otherIma
     const canImage=on || otherImage();
     file.accept=canImage?accept+','+formats.join(','):accept;
     add.title=canImage?'Прикрепить изображение или текстовый файл':title;
-    if(!on){folded=false;hide();return;}
-    for(const r of radios){
-      r.checked=mode===r.value;
-      r.disabled=model.disabled || image && !['auto','vl'].includes(r.value);
-    }
+    if(!on){if(panel.matches(':popover-open'))panel.hidePopover();return;}
     const label=usage?usage.used+' из '+usage.limit:'— из 50';
     el('nemoCount').textContent=label;
     el('nemoUsed').textContent=label;
@@ -196,45 +155,27 @@ export function nemoPicker({model,file,input,settings,signal,save,owner,otherIma
     el('nemoRoute').textContent=usage?.used===50?'Лимит на сегодня исчерпан':
       input.value.trim()||image?'Nemotron '+names[route()]:
       viaMac?'Mac → OpenRouter · без данных учеников':'OpenRouter · без данных учеников';
-    show();
+    position();
   }
   function quota(data){
     if(usage && (usage.day>data.day || usage.day===data.day && usage.used>data.used))return;
     usage=data;
     draw();
   }
-  for(const r of radios)r.onchange=()=>{
-    mode=r.value;
-    try{localStorage.setItem(key,mode);}catch{}
-    save();
+  target.onclick=()=>{
+    if(panel.matches(':popover-open'))panel.hidePopover();
+    else {panel.showPopover();position();refresh?.();}
   };
-  el('nemoParent').onclick=()=>{
-    folded=true;
-    hide();
-    (el('aiNemoOption').offsetHeight?el('aiNemoOption').querySelector('input'):el('nemoReopen')).focus();
-  };
-  const reopen=()=>{folded=false;show();};
-  el('nemoReopen').onclick=reopen;
-  el('aiNemoOption')?.addEventListener('click',reopen);
-  el('nemoAbout').onclick=()=>details(true);
-  el('nemoBack').onclick=()=>{details(false);el('nemoAbout').focus()};
-  el('nemoQuota').onclick=()=>{
-    if(!settings.matches(':popover-open'))settings.showPopover({source:el('aiModel')});
-    reopen();
-    details(true);
-  };
-  settings.addEventListener('beforetoggle',e=>{
-    if(e.newState==='closed'){folded=false;hide();}
-  });
-  settings.addEventListener('toggle',()=>{
-    if(settings.matches(':popover-open')&&active()){show();refresh?.();}
-  });
-  document.addEventListener('keydown',e=>{
-    if(e.key==='Escape'&&!info.hidden&&settings.matches(':popover-open')){
-      e.preventDefault();details(false);el('nemoAbout').focus();
-    }
-  },{signal});
+  panel.addEventListener('toggle',()=>target.setAttribute('aria-expanded',String(panel.matches(':popover-open'))),{signal});
+  window.addEventListener('keydown',event=>{
+    if(event.key!=='Escape' || !panel.matches(':popover-open'))return;
+    event.preventDefault();
+    event.stopPropagation();
+    panel.hidePopover();
+    target.focus({preventScroll:true});
+  },{capture:true,signal});
   window.addEventListener('focus',()=>{if(active())refresh?.();},{signal});
+  window.addEventListener('resize',position,{signal});
   input.addEventListener('paste',e=>{
     const f=e.clipboardData?.files[0];
     if(!(active() || otherImage())||!imageFile(f))return;
@@ -245,8 +186,7 @@ export function nemoPicker({model,file,input,settings,signal,save,owner,otherIma
     file.onchange();
   },{signal});
   return {draw,active,route,quota,position,hasImage:()=>imageFile(file.files[0]),
-    mode:()=>names[mode],name:()=> 'Nemotron '+names[route()],
-    attachment(){if(active()&&imageFile(file.files[0])&&mode!=='vl')mode='auto';save();},
+    name:()=> 'Nemotron '+names[route()],
     bind(session){
       viaMac=session?.info?.viaMac===true;
       refresh=session?.refresh?()=>session.refresh().catch(()=>{}):null;

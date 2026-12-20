@@ -1,13 +1,13 @@
 import {identify} from './model-profile.js?v=80';
 // Подключение только по нажатию преподавателя. Фоновая проверка порта
 // или запрос к Qwen при открытии обычной страницы не нужны.
-import {addConnectionMenu} from './menu.js?v=91';
+import {addConnectionMenu} from './menu.js?v=94';
 import {shareSheet} from './placement.js';
 import {boards} from './page.js';
-export {acceptMacInvite} from './nemotron.js?v=90';
-import {nemoModel,openNemoSession} from './nemotron.js?v=90';
-import {deepSeekLabels,openDeepSeekSession} from './deepseek.js?v=91';
-import {gigaEndpoint,openGigaSession} from './gigachat.js?v=80';
+export {acceptMacInvite} from './nemotron.js?v=94';
+import {nemoChoices,openNemoSession} from './nemotron.js?v=94';
+import {deepSeekLabels,openDeepSeekSession} from './deepseek.js?v=94';
+import {gigaEndpoint,openGigaSession} from './gigachat.js?v=94';
 const hex=bytes=>Array.from(new Uint8Array(bytes),x=>x.toString(16).padStart(2,'0')).join('');
 const hash=async s=>hex(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s)));
 const teacher=u=>!!u?.id && (u.app_metadata?.is_owner===true || u.app_metadata?.mathh_role==='teacher');
@@ -161,13 +161,13 @@ export async function offer(ticket,small=false){
         throw Error('Войдите под аккаунтом владельца Mathh.');
       return session.access_token;
     }
-    const detach=(session,snapshot,canOpen)=>import('./detached-ui.js').then(({detachDialog})=>{
+    const detach=(session,snapshot,canOpen)=>import('./detached-ui.js?v=94').then(({detachDialog})=>{
       guard();
       if(canOpen())detachDialog(session,owner,snapshot,canOpen,()=>valid() && !lesson());
     });
     try {
       await check();
-      const openSession=deepSeekLabels.has(model)?openDeepSeekSession:model===nemoModel?openNemoSession:openGigaSession;
+      const openSession=deepSeekLabels.has(model)?openDeepSeekSession:nemoChoices.has(model)?openNemoSession:openGigaSession;
       const session=await openSession({model,endpoint,quota,user:who,key:await hash('astra-board-v1:'+who),
         signal,accessToken,guard,check,close:()=>controller.abort(),detach});
       return {...session,controller,workspace:boards,platform:session.info.authorCards};
@@ -188,10 +188,10 @@ export async function offer(ticket,small=false){
     if(pendingLocal===session)pendingLocal=null;
     document.documentElement.setAttribute('data-mathh-astra-active','');
     session.drop=mount(session);
-    menu.connected(!session.info.cloud,session.openPartner,session.info.model);
+    menu.connected(!session.info.cloud,session.openPartner,session.info.modelChoice || session.info.model);
   }
   async function openCloud(model){
-    if(link?.info?.model===model && link.drop){link.show();return;}
+    if((link?.info?.modelChoice || link?.info?.model)===model && link.drop){link.show();return;}
     canSwitch();
     if(pendingLocal)throw Error('Подключение уже выполняется.');
     const startedFor=group();
@@ -270,14 +270,14 @@ export async function offer(ticket,small=false){
     account=owner;launch=prepared;
     if(!document.getElementById('mai-style')){
       const style=document.createElement('link');
-      style.id='mai-style';style.rel='stylesheet';style.href=new URL('./chat.css?v=91',import.meta.url);
+      style.id='mai-style';style.rel='stylesheet';style.href=new URL('./chat.css?v=94',import.meta.url);
       document.head.append(style);
     }
     if(homePage && !mountHome){
       try{
-        ({mountHome}=await import('./home.js?v=93'));
+        ({mountHome}=await import('./home.js?v=94'));
         if (detached) {
-          const links=await import('./detached-link.js');
+          const links=await import('./detached-link.js?v=94');
           joinInvite=links.joinInvite;
           invite=links.readInvite();
         }
@@ -321,9 +321,9 @@ export async function offer(ticket,small=false){
       !window.MathhFieldChoices && script('field-settings.js',true),
       !window.MathhIcons && script('mathh-icons.js'),
       !window.MathhCatalog && script('subjects-catalog.js'),
-      !window.MathhBg && script('bg-style.js')
+      !window.MathhBg && script('bg-style.js?v=94')
     ]);
-    const {mount}=await import('./chat.js?v=93');
+    const {mount}=await import('./chat.js?v=94');
     await session.check();
     if(boards){
       const {setup}=await import('./partner.js?v=stage2');
@@ -352,7 +352,7 @@ export async function offer(ticket,small=false){
     const who=user,owner=account,startedFor=group();
     const next=prepare(owner);
     const session=pendingLocal={controller,home,user:who,signal,workspace:boards,platform:true,close,post,guard,check,verify,connections:menu};
-    if(!small)session.openElsewhere=(snapshot,canOpen)=>import('./detached-ui.js').then(({detachDialog})=>{
+    if(!small)session.openElsewhere=(snapshot,canOpen)=>import('./detached-ui.js?v=94').then(({detachDialog})=>{
       guard();
       if (canOpen()) detachDialog(session,owner,snapshot,canOpen,()=>valid() && !lesson());
     });

@@ -92,7 +92,8 @@ export async function openDeepSeekSession({model,endpoint,user,key,signal,access
   const url=new URL('/v1/'+model,origin),usageUrl=new URL('/v1/deepseek/usage',url);
   const paid=model===deepSeekPaid;
   const info=identify({model,provider:'plusvibe',ready:true,cloud:true,journal:false,
-    tools:true,authorCards:true,answerFields:true,stream:true,multiple:true,attachments:paid?{image:true}:{}});
+    tools:true,authorCards:true,answerFields:true,stream:true,multiple:true,attachments:paid?{image:true}:{},
+    reasoningEfforts:['low','high','max'],defaultReasoningEffort:'high'});
   async function send(url,body,stop){
     guard();
     const token=await accessToken();
@@ -128,12 +129,12 @@ export async function openDeepSeekSession({model,endpoint,user,key,signal,access
   const session={info,user,key,signal,guard,check,close,refresh,
     observeDeepSeek(listener){meter=listener;listener(usage);},
     async verify(stop){stop?.throwIfAborted();await check();stop?.throwIfAborted();},
-    async post(action,{tools=[],messages,image,multiple}={},stop){
+    async post(action,{tools=[],messages,image,multiple,reasoning_effort}={},stop){
       guard();
       if(action==='check')return info;
       if(action!=='stream')throw Error('Эта команда недоступна для DeepSeek.');
       if(image && !paid)throw Error('Модель 0731 принимает только текст.');
-      const response=await send(url,{messages,tools,multiple:!!multiple,image,...(paid && {paid:true})},stop);
+      const response=await send(url,{messages,tools,multiple:!!multiple,image,reasoning_effort,...(paid && {paid:true})},stop);
       if(!response.headers.get('Content-Type')?.startsWith('application/x-ndjson'))
         throw Error('Не удалось получить ответ DeepSeek.');
       // Сервер завершает запись расхода до закрытия потока, включая ошибку модели.

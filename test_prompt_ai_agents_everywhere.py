@@ -268,7 +268,11 @@ def run(browser, endpoint):
 
     def open_popup(page,model):
         menu(page)
-        page.click('#mai-nemotron' if model=='Nemotron' else '#mai-gigachat' if model=='GigaChat 4' else '#mai-launch')
+        if model=='Nemotron':
+            page.locator('#mai-nemotron').hover()
+            page.locator('#mai-nemotron-auto').click()
+        else:
+            page.click('#mai-gigachat' if model=='GigaChat 4' else '#mai-launch')
         expect(page.locator('.mai-model-state')).to_contain_text(model)
         if model==cloud_model:
             expect(page.locator('#mai-model-choice')).to_be_hidden()
@@ -307,7 +311,11 @@ def run(browser, endpoint):
         home.click('#aiModel')
         options=home.get_by_role('combobox',name='Модель',exact=True)
         options.press('Space')
-        home.get_by_role('listbox').get_by_role('option',name=cloud_model,exact=True).click()
+        if nemo:
+            home.get_by_role('option',name='Nemotron',exact=True).hover()
+            home.get_by_role('listbox',name='Nemotron',exact=True).get_by_role('option',name='Nemotron Авто',exact=True).click()
+        else:
+            home.get_by_role('listbox').get_by_role('option',name=cloud_model,exact=True).click()
         home.keyboard.press('Escape')
         expect(home.get_by_role('combobox',name='Режим работы ИИ')).to_have_value('agent')
         for mode in ('ask','review','full'):
@@ -388,6 +396,9 @@ def run(browser, endpoint):
         batch(board,'Последовательность на доске',embedded=True)
 
         choose(board,'review')
+        board.get_by_role('combobox',name='Задания на выбранной доске').select_option('auto')
+        board.wait_for_function(
+            "MathhThemeProfile.aiApprovalPreferences('window-test','boardTasksMode').every(value=>value==='auto')")
         board.fill('#mai-prompt','Добавь карточку на эту доску')
         board.press('#mai-prompt','Enter')
         expect(board.locator('.mai-outcome').last).to_contain_text('Добавлено на доску',timeout=20000)
@@ -508,12 +519,14 @@ def run(browser, endpoint):
 
         fail_nemotron.append(True)
         picker.click()
-        popup.locator('#mai-nemotron').click()
+        popup.locator('#mai-nemotron').press('ArrowRight')
+        popup.locator('#mai-nemotron-auto').press('Enter')
         expect(popup.get_by_role('status')).to_be_visible()
         expect(state).to_contain_text('GigaChat 4')
         expect(prompt).to_have_value('Черновик при переключении')
         expect(board.get_by_text('Первое сообщение в GigaChat',exact=True)).to_be_visible()
-        popup.locator('#mai-nemotron').click()
+        popup.locator('#mai-nemotron').press('ArrowRight')
+        popup.locator('#mai-nemotron-auto').press('Enter')
         expect(state).to_contain_text('Nemotron')
         expect(mode).to_have_value('chat')
         expect(prompt).to_have_value('Черновик при переключении')

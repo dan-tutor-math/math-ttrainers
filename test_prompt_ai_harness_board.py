@@ -25,7 +25,11 @@ def board_page(home, endpoint, cloud):
       await idbSaveDB();
     }""", LITE)
     menu(board)
-    board.click('#mai-nemotron' if cloud and os.environ.get('NEMOTRON') else '#mai-gigachat' if cloud else '#mai-launch')
+    if cloud and os.environ.get('NEMOTRON'):
+        board.locator('#mai-nemotron').hover()
+        board.locator('#mai-nemotron-auto').click()
+    else:
+        board.click('#mai-gigachat' if cloud else '#mai-launch')
     expect(board.locator('#mai-prompt')).to_be_enabled(timeout=20000)
     confirm = board.get_by_role('combobox', name='Подтверждение действий ИИ')
     confirm.select_option('ask')

@@ -27,6 +27,9 @@ fake="""openrouterKey:'fixture',budget,
          (paid?body.max_price!==undefined:body.max_price?.input!==0||body.max_price?.output!==0) ||
          body.tools?.length && body.tool_choice!=='required' || image && (!paid || last[1].type!=='image_url' || !last[1].image_url.url.startsWith('data:image/jpeg;base64,')))
         throw Error('wrong PlusVibe request');
+      const effort=prompt.match(/^Усилие (low|high|max)$/)?.[1];
+      if(effort && (body.reasoning_effort!==effort || body.thinking?.type!=='enabled'))
+        throw Error('wrong DeepSeek effort');
       if(status)return Response.json({error:{message:'private_text'}},{status});
       if(prompt==='Сетевой сбой')throw new TypeError('private_text');
       const [model,alias]=body.model.split(':');
@@ -48,6 +51,9 @@ fake="""openrouterKey:'fixture',budget,
     if(url!=='https://openrouter.ai/api/v1/chat/completions'||!body.model.endsWith(':free')||
        body.provider.max_price.prompt!==0||body.provider.max_price.completion!==0||
        params.headers.Authorization!=='Bearer fixture')throw Error('wrong provider');
+    const effort=body.messages.at(-1).content.match(/^Усилие (none|medium|high|on)$/)?.[1];
+    if(effort && (body.model.includes('ultra')?body.reasoning?.effort!==effort:body.reasoning?.enabled!==(effort==='on')))
+      throw Error('wrong Nemotron effort');
     if(body.messages.at(-1).content==='deny')
       return Response.json({error:{message:'unavailable in this region private_text'}},{status:403});
     const tool=body.tools?.[0]?.function;
@@ -158,6 +164,27 @@ def check_plusvibe(api):
     print('OK — PlusVibeAPI: два закреплённых маршрута, права, изображение, инструменты, отказы и раздельный расход')
 
 
+def check_efforts(api):
+    for model in ('deepseek-0731','deepseek-1214'):
+        flags={'paid':True} if model=='deepseek-1214' else {}
+        for effort in ('low','high','max'):
+            response=plus_request(api,model,f'Усилие {effort}',reasoning_effort=effort,**flags)
+            assert 'done' in response.text(),response.text()
+        for invalid in ('none','medium','xhigh',None,{},True):
+            assert plus_request(api,model,reasoning_effort=invalid,**flags).status==400
+    print('OK — оба DeepSeek передают low/high/max, неподдерживаемые уровни отклоняются')
+
+
+def check_nemo_efforts(api):
+    for variant,levels in {'ultra':('none','medium','high'),'lightning':('none','on'),'vl':('none','on')}.items():
+        for effort in levels:
+            response=plus_request(api,'nemotron',f'Усилие {effort}',variant=variant,reasoning_effort=effort)
+            assert 'done' in response.text(),response.text()
+        invalid='on' if variant=='ultra' else 'high'
+        assert plus_request(api,'nemotron',variant=variant,reasoning_effort=invalid).status==400
+    print('OK — Nemotron 3 Ultra передаёт уровни, Lightning и Super VL передают включение и выключение')
+
+
 def main():
     with sync_playwright() as pw:
         with worker(pw) as api:
@@ -167,6 +194,10 @@ def main():
             check(api)
         with worker(pw,plusvibe=True) as api:
             check_plusvibe(api)
+        with worker(pw,plusvibe=True) as api:
+            check_efforts(api)
+        with worker(pw) as api:
+            check_nemo_efforts(api)
 
 
 if __name__=='__main__':main()

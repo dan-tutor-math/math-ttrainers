@@ -27,12 +27,14 @@ export function mountAppearance(root,session){
   const sliderLabel=root.querySelector('.mai-effort-slider output');
   const effortReset=root.querySelector('#mai-effort-reset');
   const effortError=root.querySelector('#mai-effort-panel [role=status]');
-  const names={none:'Отключено',low:'Низкое',medium:'Среднее',high:'Высокое',xhigh:'Максимальное'};
+  const names={none:'Отключено',on:'Включено',low:'Низкое',medium:'Среднее',high:'Высокое',xhigh:'Максимальное',max:'Максимальное'};
+  const effortKey=session.info.cloud?'reasoningEffort:'+(session.info.modelChoice || session.info.model):'reasoningEffort';
+  const defaultEffort=()=>session.info.defaultReasoningEffort || levels[0];
   let levels=[];
   function selectedEffort(){
     if(levels.length<2)return;
-    const saved=config().reasoningEffort;
-    return levels.includes(saved)?saved:levels[0];
+    const saved=config()[effortKey];
+    return levels.includes(saved)?saved:defaultEffort();
   }
   session.reasoningEffort=selectedEffort;
   function previewEffort(value){
@@ -46,9 +48,9 @@ export function mountAppearance(root,session){
     range.style.setProperty('--mai-progress',(index<0?0:100*index/Math.max(1,levels.length-1))+'%');
   }
   range.oninput=()=>previewEffort(levels[Number(range.value)]);
-  range.onchange=()=>save({reasoningEffort:levels[Number(range.value)]});
-  list.onchange=()=>save({reasoningEffort:list.value});
-  effortReset.onclick=()=>save({reasoningEffort:levels[0]});
+  range.onchange=()=>save({[effortKey]:levels[Number(range.value)]});
+  list.onchange=()=>save({[effortKey]:list.value});
+  effortReset.onclick=()=>save({[effortKey]:defaultEffort()});
   function renderEffort(){
     const advertised=session.info.reasoningEfforts;
     const available=Array.isArray(advertised) && session.info.memory!=='error' ? advertised : [];
@@ -61,6 +63,7 @@ export function mountAppearance(root,session){
     }
     const blocked=levels.length<2;
     choice.disabled=blocked;
+    if(session.info.cloud)chip.hidden=blocked;
     choice.title=blocked?'У этой модели изменение усилия недоступно':'Модель и усилие';
     range.disabled=list.disabled=effortReset.disabled=blocked || !account();
     previewEffort(selectedEffort());
@@ -91,7 +94,7 @@ export function mountAppearance(root,session){
       error.textContent='Не удалось сохранить настройку в аккаунте. '+e.message;
       if(Object.hasOwn(patch,'chatMode'))root.querySelector('#mai-status').textContent=error.textContent;
       error.hidden=false;
-      if(Object.hasOwn(patch,'reasoningEffort')){
+      if(Object.hasOwn(patch,effortKey)){
         effortError.textContent=error.textContent;effortError.hidden=false;
       }
       render();

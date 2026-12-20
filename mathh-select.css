@@ -159,3 +159,19 @@ html[data-theme="dark"] .mathh-options {
 .ms-pattern[data-pattern="auto"] { background-image: linear-gradient(90deg, var(--ms-line) 50%, transparent 50%); background-size: 100%; }
 @media (pointer: coarse) { .mathh-options .ms-option { min-height: 44px; } }
 @media print { .mathh-options { display: none !important; } }
+
+.mathh-options.ms-submenu {
+  min-width: min(230px, calc(100dvw - 16px));
+  max-width: min(330px, calc(100dvw - 16px));
+  max-height: min(300px, calc(100dvh - 16px));
+}
+.mathh-options .ms-option.ms-family::after {
+  width: 7px;
+  height: 7px;
+  border: 0;
+  border-inline-end: 2px solid currentColor;
+  border-top: 2px solid currentColor;
+  transform: rotate(45deg);
+}
+.mathh-options .ms-submenu-back {display:none}
+.mathh-options[data-side=over] .ms-submenu-back {display:flex}

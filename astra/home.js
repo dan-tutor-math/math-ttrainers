@@ -5,10 +5,10 @@ import {lessonPrepRequest} from './home-lesson-prep.js?v=93';
 import {messageQueue} from './queue.js';
 import {mathText,typeset} from './math.js';
 import {ask,numberedEdit} from './agent.js?v=80';
-import {mountWorkspace} from './home-workspace.js?v=93';
+import {mountWorkspace} from './home-workspace.js?v=94';
 
-import {nemoModel,nemoPicker,picture} from './nemotron.js?v=90';
-import {deepSeekLabels,deepSeekPaid,mountDeepSeekMeter} from './deepseek.js?v=91';
+import {nemoModel,nemoChoices,nemoVariant,nemoPicker,picture} from './nemotron.js?v=94';
+import {deepSeekLabels,deepSeekPaid,mountDeepSeekMeter} from './deepseek.js?v=94';
 import {gigaModel} from './gigachat.js?v=67';
 
 let returningToHome=performance.getEntriesByType('navigation')[0]?.type==='back_forward';
@@ -71,7 +71,7 @@ export function mountHome(owner,connect,cancelConnect,allowed,{detached=false,sm
     const name = fileInput.files[0]?.name;
     attachment.hidden = !name;
     attachment.querySelector('span').textContent = name || '';
-    nemo.attachment();
+    nemo.draw();
     syncSend();
   };
   function clearAttachment(){
@@ -100,32 +100,25 @@ export function mountHome(owner,connect,cancelConnect,allowed,{detached=false,sm
   if(endpoint){
     model.add(new Option('GigaChat 4',gigaModel));
     byId('aiGigaOption').hidden=false;
-    model.add(new Option('Nemotron',nemoModel));
-    byId('aiNemoOption').hidden=false;
-    for(const [id,title] of deepSeekLabels){
-      model.add(new Option(title,id));
-      const row=byId('aiNemoOption').cloneNode(true);
-      row.removeAttribute('id');
-      const radio=row.querySelector('input');
-      radio.value=id;
-      radio.setAttribute('aria-label',title);
-      row.querySelector('strong').textContent=title;
-      row.querySelector('small').remove();
-      byId('modelList').append(row);
+    for(const [name,choices] of [['Nemotron',nemoChoices],['DeepSeek',deepSeekLabels]]){
+      const group=document.createElement('optgroup');
+      group.label=name;
+      group.dataset.submenu='';
+      for(const [id,title] of choices)group.append(new Option(title,id));
+      model.append(group);
     }
+    settings.dataset.cloudChoices='';
   }else{
     byId('aiGigaOption').remove();
-    byId('aiNemoOption').remove();
   }
   const notice=byId('deepSeekNotice');
   trigger.before(notice);
   const renderDeepSeek=mountDeepSeekMeter(notice,signal);
   const paid=()=>model.value===deepSeekPaid;
-  const nemo=nemoPicker({model,file:fileInput,input,settings,signal,save:savePreferences,owner,otherImage:paid});
+  const nemo=nemoPicker({model,file:fileInput,input,settings,signal,otherImage:paid});
   const imageAllowed=()=>nemo.active() || paid();
   const hasImage=()=>imageAllowed() && nemo.hasImage();
-  const deepSeek=()=>deepSeekLabels.has(model.value);
-  const isCloud=value=>value===gigaModel || value===nemoModel || deepSeekLabels.has(value);
+  const isCloud=value=>value===gigaModel || nemoChoices.has(value) || deepSeekLabels.has(value);
   let deepSeekUsage,rememberedModel=localModel;
   const drawDeepSeek=()=>renderDeepSeek(model.value,deepSeekUsage);
   const radios=Array.from(byId('modelList').querySelectorAll('input'));
@@ -135,9 +128,10 @@ export function mountHome(owner,connect,cancelConnect,allowed,{detached=false,sm
   const key = 'mathh:ai-home:preferences:'+owner;
   const root = document.documentElement;
   const label = field => field.selectedOptions[0]?.textContent || 'Недоступно';
-  const effortLabels = {none:'Отключено',low:'Низкое',medium:'Среднее',high:'Высокое',xhigh:'Максимальное'};
+  const effortLabels = {none:'Отключено',on:'Включено',low:'Низкое',medium:'Среднее',high:'Высокое',xhigh:'Максимальное',max:'Максимальное'};
   let previousEffort = 'low';
   let preference = 'none';
+  const cloudEffort=new Map();
   let style = 'codex';
   const heading = byId('aiHeading');
   const phrases = [
@@ -155,15 +149,23 @@ export function mountHome(owner,connect,cancelConnect,allowed,{detached=false,sm
     if (['chatgpt','claude'].includes(saved?.style)) style = saved.style;
     if (Number.isInteger(saved?.headingSize)) headingSize = saved.headingSize;
     if (Object.hasOwn(effortLabels,saved?.effort)) preference = saved.effort;
-    if (endpoint && isCloud(saved?.model) && saved.model!==deepSeekPaid) rememberedModel=model.value=saved.model;
+    if (endpoint && isCloud(saved?.model) && saved.model!==deepSeekPaid){
+      const legacyVariant=saved.model===nemoModel && !saved.cloudEffort?localStorage.getItem('mathh:nemotron:'+owner):null;
+      const legacyChoice=nemoModel+'-'+legacyVariant;
+      rememberedModel=model.value=nemoChoices.has(legacyChoice)?legacyChoice:saved.model;
+    }
+    for(const [id,value] of Object.entries(saved?.cloudEffort||{})){
+      if(isCloud(id) && Object.hasOwn(effortLabels,value))cloudEffort.set(id,value);
+    }
   } catch {}
 
-  window.addEventListener('focus',()=>{if(deepSeek())service?.refresh().catch(()=>{});},{signal});
+  window.addEventListener('focus',()=>{if(deepSeekLabels.has(model.value))service?.refresh().catch(()=>{});},{signal});
   const ticks = byId('effortTicks');
   let service = null;
   let attempt = 0;
   const connection = byId('homeConnect');
   const retry = byId('retryHome');
+  const defaultEffort=()=>service?.info?.defaultReasoningEffort || effort.options[0]?.value || '';
   function refreshProfile() {
     const info = service?.info;
     const levels = Object.keys(effortLabels).filter(level => info?.reasoningEfforts?.includes(level));
@@ -171,11 +173,15 @@ export function mountHome(owner,connect,cancelConnect,allowed,{detached=false,sm
       effort.replaceChildren(...levels.map(level => new Option(effortLabels[level],level)));
       ticks.replaceChildren(...levels.map(() => document.createElement('i')));
       slider.max = Math.max(0,levels.length - 1);
-      effort.value = levels.includes(preference) ? preference : levels[0] || '';
       if (!levels.includes(previousEffort)) previousEffort = levels.find(v => v !== 'none');
     }
+    const saved=isCloud(model.value)?cloudEffort.get(model.value):preference;
+    effort.value=levels.includes(saved)?saved:defaultEffort();
     trigger.disabled = !service && !endpoint;
-    slider.disabled = effort.disabled = fast.disabled = byId('resetEffort').disabled = levels.length < 2;
+    const adjustable=levels.length>1;
+    settings.toggleAttribute('data-effort',adjustable);
+    settings.toggleAttribute('data-fast-effort',adjustable && levels.includes('none') && !levels.includes('on'));
+    slider.disabled = effort.disabled = fast.disabled = byId('resetEffort').disabled = !adjustable;
     renderPreferences();
   }
   function connectSelection(manualLocal=false) {
@@ -203,7 +209,7 @@ export function mountHome(owner,connect,cancelConnect,allowed,{detached=false,sm
     const receiving=receivingInvite;
     receivingInvite=false;
     connection.hidden = false;
-    connection.querySelector('span').textContent = cloud?'Подключаю '+(deepSeekLabels.get(requested) || (requested===nemoModel?'Nemotron':'GigaChat'))+'…':
+    connection.querySelector('span').textContent = cloud?'Подключаю '+(deepSeekLabels.get(requested) || nemoChoices.get(requested) || 'GigaChat')+'…':
       'Разрешите открыть Mathh AI на Mac. Подключаюсь…';
     retry.hidden = false;
     retry.textContent = 'Отменить';
@@ -221,7 +227,7 @@ export function mountHome(owner,connect,cancelConnect,allowed,{detached=false,sm
       if(receiving && endpoint && connectionSession.info.cloud && current===attempt && allowed()){
         // Приглашение переносит переписку. Дальше облачная модель может работать из нового окна.
         try{
-          const direct=await connectCloud(connectionSession.info.model,meter(connectionSession.info.model));
+          const direct=await connectCloud(connectionSession.info.modelChoice || connectionSession.info.model,meter(connectionSession.info.model));
           if(current!==attempt || !allowed() || connectionSession.info.authorCards && !direct.info.authorCards)direct.close();
           else{
             direct.detachedSnapshot=connectionSession.detachedSnapshot;
@@ -239,9 +245,10 @@ export function mountHome(owner,connect,cancelConnect,allowed,{detached=false,sm
       }
       const session=connectionSession.info.cloud?connectionSession:queuedSession(connectionSession);
       session.guard();
-      if(session.info.model!==localModel && !(endpoint && isCloud(session.info.model) && (cloud && requested===session.info.model || receiving)))
+      const choice=session.info.modelChoice || session.info.model;
+      if(choice!==localModel && !(endpoint && isCloud(choice) && (cloud && requested===choice || receiving)))
         throw Error('Проверьте выбранную модель.');
-      model.value=session.info.model;
+      model.value=choice;
       service=session;
       nemo.bind(session);
       connection.hidden=true;
@@ -284,15 +291,15 @@ export function mountHome(owner,connect,cancelConnect,allowed,{detached=false,sm
   }
   function renderPreferences() {
     byId('modelName').textContent = byId('currentModel').textContent = label(model);
-    const cloud=isCloud(model.value);
     nemo.draw();
     drawDeepSeek();
-    settings.toggleAttribute('data-cloud-model',cloud);
-    settings.toggleAttribute('data-deepseek',deepSeek());
     for (const radio of radios) radio.checked=radio.value===model.value;
     byId('effortValue').textContent = byId('claudeEffort').textContent = effort.options.length?label(effort):'Авто';
     trigger.title = label(model);
     trigger.setAttribute('aria-label', 'Модель ИИ · ' + trigger.title);
+    const reset=byId('resetEffort');
+    reset.title=defaultEffort()==='none'?'Отключить рассуждения':'Вернуть исходное усилие';
+    reset.setAttribute('aria-label',reset.title);
     slider.value = effort.selectedIndex;
     slider.setAttribute('aria-valuetext', label(effort));
     const progress = Math.max(0,effort.selectedIndex) / Math.max(1,Number(slider.max));
@@ -302,10 +309,14 @@ export function mountHome(owner,connect,cancelConnect,allowed,{detached=false,sm
     if (effort.value && effort.value !== 'none') previousEffort = effort.value;
   }
   function savePreferences() {
-    if (effort.value) preference = effort.value;
+    const choice=service?.info?.modelChoice || service?.info?.model;
+    if (effort.value && choice===model.value){
+      if(isCloud(choice))cloudEffort.set(choice,effort.value);
+      else preference=effort.value;
+    }
     renderPreferences();
     if(!paid())rememberedModel=model.value;
-    try { localStorage.setItem(key, JSON.stringify({style,model:rememberedModel,effort:preference,headingSize})); } catch {}
+    try { localStorage.setItem(key, JSON.stringify({style,model:rememberedModel,effort:preference,cloudEffort:Object.fromEntries(cloudEffort),headingSize})); } catch {}
   }
   function changeStyle(next) {
     settings.hidePopover();
@@ -359,12 +370,12 @@ export function mountHome(owner,connect,cancelConnect,allowed,{detached=false,sm
   window.addEventListener('mathh:field-settings-mounted', mountStyle, {signal});
   function changeModel(next){
     if(!endpoint || jobs.size || chats.some(item=>workspace.status(item))){
-      model.value=service?.info.model||localModel;
+      model.value=service?.info.modelChoice||service?.info.model||localModel;
       renderPreferences();
       return;
     }
     model.value=next;
-    if(service?.info.model===next)return;
+    if((service?.info.modelChoice||service?.info.model)===next)return;
     ++attempt;
     if(nemo.hasImage())clearAttachment();
     nemo.bind(null);
@@ -388,7 +399,7 @@ export function mountHome(owner,connect,cancelConnect,allowed,{detached=false,sm
     savePreferences();
   };
   byId('resetEffort').onclick = () => {
-    effort.selectedIndex = 0;
+    effort.value = defaultEffort();
     savePreferences();
   };
 
@@ -413,7 +424,7 @@ export function mountHome(owner,connect,cancelConnect,allowed,{detached=false,sm
     set(settings, '--menu-filter', imageStyle.filter);
     set(settings, '--menu-shade', getComputedStyle(scene, '::after').background);
     set(settings, '--menu-tint', formStyle.backgroundColor);
-    for (const panel of [settings, ...settings.querySelectorAll('.mathh-options,#nemoPicker:popover-open')]) {
+    for (const panel of [settings, ...settings.querySelectorAll('.mathh-options')]) {
       const rect = panel.getBoundingClientRect();
       const radius = getComputedStyle(panel).borderTopLeftRadius;
       const edges = [rect.top, innerWidth - rect.right, innerHeight - rect.bottom, rect.left];
@@ -428,7 +439,6 @@ export function mountHome(owner,connect,cancelConnect,allowed,{detached=false,sm
   glassChanges.observe(settings, {childList:true,subtree:true,attributes:true,attributeFilter:['style']});
   const settingsSize = new ResizeObserver(positionSettings);
   settingsSize.observe(settings);
-  settingsSize.observe(byId('nemoPicker'));
 
   function positionSettings() {
     if (!settings.matches(':popover-open')) return;
@@ -1228,7 +1238,7 @@ export function mountHome(owner,connect,cancelConnect,allowed,{detached=false,sm
     }
     const turn = {question:(image?'[Изображение]\n':file ? file.name+'\n' : '')+question,file:!!file,
       ...(nemo.active() && {variant:nemo.route()}),image,
-      id:model.value,model:nemo.active()?nemo.name():label(model),effort:nemo.active() || deepSeek()?'':effort.value,agent:workspace.active(),mode:workspace.mode(),
+      id:service.info.model,model:nemo.active()?nemo.name():label(model),effort:nemo.active() && nemo.route()!==nemoVariant(model.value)?'':effort.value,agent:workspace.active(),mode:workspace.mode(),
       ...workspace.approval(),skillId:workspace.chosen()||undefined,answer:''};
     if(activeJob() || workspace.blocked() || queue.length){
       if(!visibleChat())return;

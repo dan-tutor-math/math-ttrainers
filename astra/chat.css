@@ -485,8 +485,8 @@ body:has(#menuAI) .ex-head {margin-inline-end:52px}
 #mai-chat #mai-effort-range::-webkit-slider-thumb {appearance:none;-webkit-appearance:none;width:26px;height:26px;border:1px solid var(--mai-line);background:#fff;border-radius:50%;box-shadow:0 1px 5px #0003}
 #mai-chat #mai-effort-range::-moz-range-thumb {width:24px;height:24px;border:1px solid var(--mai-line);background:#fff;border-radius:50%}
 #mai-chat .mai-effort-list {display:none;margin:5px 0 10px}
-#mai-chat[data-chat-style=claude] .mai-effort-list {display:flex}
-#mai-chat[data-chat-style=claude] .mai-effort-slider {display:none}
+#mai-chat[data-chat-style=claude]:not([data-cloud]) .mai-effort-list {display:flex}
+#mai-chat[data-chat-style=claude]:not([data-cloud]) .mai-effort-slider {display:none}
 #mai-chat #mai-effort-list {width:auto;max-width:65%;color-scheme:inherit}
 #mai-chat[data-chat-style=chatgpt] .mai-compose {border-radius:24px;padding:13px 10px 8px}
 #mai-chat[data-chat-style=chatgpt] .mai-user .mai-body {border-radius:20px}
@@ -640,7 +640,7 @@ body:has(#menuAI) .ex-head {margin-inline-end:52px}
 /* Фокус списка модели читается по заливке, чтобы контур не повторял рамку меню. */
 #aiStart #aiModel:focus-visible,
 #aiSettings .select-face:has(#aiModelChoice:focus-visible),
-#aiSettings :is(#modelList,#nemoPicker) .model-item:has(input:focus-visible),
+#aiSettings #modelList .model-item:has(input:focus-visible),
 #aiSettings .codex-top .mathh-options .ms-option[data-active]:not([aria-selected="true"]),
 #mai-chat :is(#mai-model-choice,#mai-connection-choice):focus-visible,
 #mai-connections [data-ai-model]:focus-visible {
@@ -648,8 +648,7 @@ body:has(#menuAI) .ex-head {margin-inline-end:52px}
   background-color:color-mix(in srgb,currentColor 13%,transparent);
 }
 #aiSettings #aiModelChoice[data-mathh-open] {outline:none!important}
-#aiSettings #modelList .model-item small,
-#aiSettings[data-cloud-model] #effortValue {display:none}
+#aiSettings #modelList .model-item small {display:none}
 #mai-chat #mai-effort-name[hidden] {display:none}
 
 #aiStart #deepSeekNotice.deepseek-meter:not([hidden]),
@@ -693,4 +692,19 @@ body:has(#menuAI) .ex-head {margin-inline-end:52px}
     order:-1;flex:0 0 100%;justify-content:flex-end;
   }
   #aiStart #deepSeekNotice .deepseek-paid {max-width:none}
+}
+
+#mai-connections .mai-model-submenu {
+  min-width:min(246px,calc(100dvw - 16px));
+  max-width:min(320px,calc(100dvw - 16px));
+  max-height:min(300px,calc(100dvh - 16px));
+  color:var(--mai-fg);
+  background:var(--mai-card,var(--mai-base));
+}
+#mai-connections .mai-model-submenu button {width:100%}
+#mai-connections .mai-model-submenu button.ms-submenu-back {display:none}
+#mai-connections .mai-model-submenu[data-side=over] button.ms-submenu-back {display:flex}
+#mai-connections [aria-haspopup=menu][data-ai-model]::after {
+  content:'›';
+  margin-inline-start:auto;
 }

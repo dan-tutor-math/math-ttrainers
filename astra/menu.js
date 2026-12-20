@@ -1,4 +1,5 @@
-import {deepSeekLabels} from './deepseek.js?v=91';
+import {deepSeekLabels} from './deepseek.js?v=94';
+import {nemoChoices} from './nemotron.js?v=94';
 // Имя помощника может меняться независимо от профиля, истории и адреса службы.
 export const assistantName='AI';
 
@@ -82,24 +83,86 @@ export function addConnectionMenu(session,openChat,inLesson,openCloud,openMcp) {
   const cloud=panel.querySelector('#mai-gigachat');
   const nemo=panel.querySelector('#mai-nemotron');
   nemo.hidden=cloud.hidden=!openCloud;
-  const cloudModels=new Map([['gigachat-4',cloud],['nemotron',nemo]]);
+  const cloudModels=new Map([['gigachat-4',cloud]]);
+  const families=new Map();
   if(openCloud){
-    for(const [id,label] of deepSeekLabels){
-      const option=nemo.cloneNode(true);
-      option.id='mai-'+id;
-      option.hidden=false;
-      option.querySelector('span').firstChild.textContent=label;
-      panel.insertBefore(option,panel.querySelector('p'));
-      cloudModels.set(id,option);
+    const deepSeek=nemo.cloneNode(true);
+    deepSeek.id='mai-deepseek';
+    deepSeek.querySelector('span').textContent='DeepSeek';
+    nemo.after(deepSeek);
+    for(const [parent,choices] of [[nemo,nemoChoices],[deepSeek,deepSeekLabels]]){
+      const label=parent.querySelector('span').textContent;
+      const list=document.createElement('div');
+      list.id=parent.id+'-models';
+      list.className='mathh-options mai-model-submenu';
+      list.setAttribute('role','menu');
+      list.setAttribute('aria-label',label);
+      list.setAttribute('popover','manual');
+      const back=document.createElement('button');
+      back.type='button';
+      back.className='ms-submenu-back';
+      back.setAttribute('role','menuitem');
+      back.textContent='‹ '+label;
+      list.append(back);
+      parent.dataset.aiModel='';
+      parent.setAttribute('aria-label',label);
+      parent.setAttribute('aria-haspopup','menu');
+      parent.setAttribute('aria-expanded','false');
+      parent.setAttribute('aria-controls',list.id);
+      parent.after(list);
+      const options=[];
+      for(const [id,title] of choices){
+        const option=document.createElement('button');
+        option.type='button';
+        option.id='mai-'+(id==='nemotron'?'nemotron-auto':id);
+        option.setAttribute('role','menuitem');
+        option.dataset.aiModel='';
+        option.textContent=title;
+        list.append(option);
+        options.push(option);
+        cloudModels.set(id,option);
+      }
+      families.set(parent,{parent,list,options,back});
     }
+    for(const option of [local,cloud])option.dataset.aiModel='';
   }
-  if(openCloud)for(const option of [local,...cloudModels.values()])option.dataset.aiModel='';
   const error=panel.querySelector('p'),cancel=panel.querySelector('#mai-cancel-launch');
   const {signal}=session;
   const motion=window.MathhFlyout?.(panel,trigger);
   let anchor=trigger,chatTrigger,chatFrame;
   const isOpen=()=>anchor.getAttribute('aria-expanded')==='true';
-  const actions=()=>[mcp,local,...cloudModels.values(),cancel].filter(b=>!b.hidden && !b.disabled);
+  let branch;
+  const actions=()=>[mcp,local,cloud,...families.keys(),cancel].filter(b=>!b.hidden && !b.disabled);
+  function closeBranch(focus=false){
+    if(!branch)return;
+    const {parent,list}=branch;
+    branch=null;
+    list.hidePopover();
+    parent.setAttribute('aria-expanded','false');
+    if(focus)parent.focus({preventScroll:true});
+  }
+  function positionBranch(){
+    if(branch)window.MathhSelect.positionSubmenu(branch.list,branch.parent,panel);
+  }
+  function showBranch(family,focus=false){
+    if(family.parent.disabled || !isOpen())return;
+    if(branch!==family){
+      closeBranch();
+      branch=family;
+      family.list.showPopover();
+      family.parent.setAttribute('aria-expanded','true');
+      positionBranch();
+    }
+    if(focus)(family.options.find(option=>option.hasAttribute('aria-current')) || family.options[0]).focus({preventScroll:true});
+  }
+  for(const [parent,family] of families){
+    parent.addEventListener('pointerenter',event=>{if(event.pointerType!=='touch')showBranch(family);},{signal});
+    parent.onclick=()=>showBranch(family,true);
+    family.back.onclick=()=>closeBranch(true);
+  }
+  for(const option of [mcp,local,cloud,cancel]){
+    option.addEventListener('pointerenter',event=>{if(event.pointerType!=='touch')closeBranch();},{signal});
+  }
   let loading=false;
   function connected(on,partner,model){
     session.openPartner=partner;
@@ -112,6 +175,10 @@ export function addConnectionMenu(session,openChat,inLesson,openCloud,openMcp) {
     for(const [option,active] of [[local,on],...Array.from(cloudModels,([id,button])=>[button,model===id])]){
       if(active)option.setAttribute('aria-current','true');
       else option.removeAttribute('aria-current');
+    }
+    for(const [parent,family] of families){
+      if(family.options.some(option=>option.hasAttribute('aria-current')))parent.setAttribute('aria-current','true');
+      else parent.removeAttribute('aria-current');
     }
   }
   connected(!!session.info,session.openPartner);
@@ -127,7 +194,7 @@ export function addConnectionMenu(session,openChat,inLesson,openCloud,openMcp) {
     const reason=inLesson()?'Недоступно на уроке':!document.documentElement.classList.contains('bd-workspace')?'Откройте личную доску':'';
     mcp.hidden=!canOpenMcp;
     mcp.disabled=!!reason || loading;
-    for(const option of cloudModels.values())option.disabled=loading;
+    for(const option of [...cloudModels.values(),...families.keys()])option.disabled=loading;
     mcp.dataset.connected=connected;
     mcp.querySelector('small').textContent=reason || (connected?'Подключено':session.openPartner?'Внешний агент':'Внешний агент · через Mac');
   }
@@ -139,6 +206,7 @@ export function addConnectionMenu(session,openChat,inLesson,openCloud,openMcp) {
       panel.style.right='';
       panel.style.bottom=Math.round(frame.bottom-r.top+5)+'px';
       panel.style.maxHeight=Math.max(0,Math.floor(r.top-frame.top-12))+'px';
+      positionBranch();
       return;
     }
     panel.style.bottom=panel.style.maxHeight='';
@@ -151,15 +219,18 @@ export function addConnectionMenu(session,openChat,inLesson,openCloud,openMcp) {
       const top=left?r.top+(r.height-h)/2:below?bounds.bottom+8:bounds.top-h-8;
       panel.style.top=Math.max(8,Math.min(innerHeight-h-8,top))+'px';
       panel.style.right=Math.max(8,left?innerWidth-r.left+10:innerWidth-t.right)+'px';
+      positionBranch();
       return;
     }
     panel.style.top=Math.round(Math.max(8,Math.min(r.top+(r.height-h)/2,innerHeight-h-8))-menu.el.getBoundingClientRect().top)+'px';
+    positionBranch();
   }
   function change(show,animate=true){
     if(show===isOpen())return;
     anchor.setAttribute('aria-expanded',String(show));
     item.setActive(show && anchor===trigger);
     panel.inert=!show;
+    if(!show)closeBranch();
     if(show){
       if(!loading)error.hidden=true;
       refresh();
@@ -205,7 +276,8 @@ export function addConnectionMenu(session,openChat,inLesson,openCloud,openMcp) {
     if(!e.isTrusted || loading)return;
     loading=local.disabled=true;
     refresh();
-    note('Подключаю '+(deepSeekLabels.get(id) || (id==='nemotron'?'Nemotron':'GigaChat'))+'…');
+    closeBranch(true);
+    note('Подключаю '+(deepSeekLabels.get(id) || nemoChoices.get(id) || 'GigaChat')+'…');
     try{await openCloud(id);close();}
     catch(error){note(error.message,true);}
     finally{loading=local.disabled=false;refresh();}
@@ -240,17 +312,27 @@ export function addConnectionMenu(session,openChat,inLesson,openCloud,openMcp) {
   document.addEventListener('keydown',e=>{
     if(!isOpen()||e.key!=='Escape')return;
     e.preventDefault();e.stopPropagation();
+    if(branch){closeBranch(true);return;}
     const button=anchor;
     change(false,false);button.focus({preventScroll:true});
   },{signal,capture:true});
   function navigate(e){
+    const active=document.activeElement, family=families.get(active);
+    if(family && ['ArrowRight','ArrowLeft'].includes(e.key)){
+      e.preventDefault();e.stopPropagation();showBranch(family,true);return;
+    }
+    const inBranch=branch?.list.contains(active);
+    if(inBranch && e.key==='ArrowLeft'){
+      e.preventDefault();e.stopPropagation();closeBranch(true);return;
+    }
     if(!['ArrowDown','ArrowUp','Home','End'].includes(e.key))return;
     e.preventDefault();e.stopPropagation();
     if(!isOpen()){
       if(e.currentTarget===chatTrigger){activate(chatTrigger);return;}
       change(true,false);
     }
-    const list=actions(),i=list.indexOf(document.activeElement);
+    const list=inBranch?branch.options:actions(),i=list.indexOf(document.activeElement);
+    if(!inBranch)closeBranch();
     if(!list.length)return;
     const next=e.key==='Home'?0:e.key==='End'?list.length-1:e.key==='ArrowDown'?i+1:(i<0?list.length-1:i-1);
     list[(next+list.length)%list.length].focus({preventScroll:true});
