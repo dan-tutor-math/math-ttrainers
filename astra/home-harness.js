@@ -1,6 +1,6 @@
 import {rememberPick,renderPicks} from './selection.js?v=stage2';
 import {execution,fail} from './harness.js?v=stage2';
-import {picking} from './harness-pick.js?v=stage2';
+import {picking} from './harness-pick.js?v=semantic1';
 import {approvalLevel,canAutoApply} from './approvals.js?v=93';
 import {node,historyLine,planView,tasks} from './home-progress.js?v=80';
 const applyPick={name:'platform_action',args:{kind:'board_from_pick'}};

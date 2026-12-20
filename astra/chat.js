@@ -6,14 +6,14 @@ import {floatingWindow} from './window.js';
 import {caption,pageInfo} from './page.js';
 import {assistantName,addConnectionMenu} from './menu.js?v=side3';
 import {worksheet,preview} from './worksheet.js';
-import {ask,numberedEdit} from './agent.js?v=111';
+import {ask,numberedEdit} from './agent.js?v=semantic1';
 import {approvalLevel,approvalSnapshot,addsBoardTasks,forbidsPlacement,requestsBoardPreview,canAutoApply,mountApproval} from './approvals.js?v=105';
-import {mountWorkspace,boardReference,boardTitleMatches} from './home-workspace.js?v=111';
+import {mountWorkspace,boardReference,boardTitleMatches} from './home-workspace.js?v=semantic1';
 import {choose as nemotronVariant,nemoChoices,picture} from './nemotron.js?v=105';
 import {deepSeekLabels,deepSeekPaid,deepSeekImageTypes,mountDeepSeekMeter} from './deepseek.js?v=96';
-import {bankRequest} from './harness-pick.js?v=105';
+import {bankRequest} from './harness-pick.js?v=semantic1';
 import {lessonPrepRequest} from './home-lesson-prep.js?v=93';
-import {plan,inspect,attach,liveLesson,lessonKey,screenBoardId,privateBoard} from './board.js?v=107';
+import {plan,inspect,attach,liveLesson,lessonKey,screenBoardId,privateBoard} from './board.js?v=semantic1';
 
 const node=(tag,cls='',text='')=>{
   const el=document.createElement(tag);el.className=cls;el.textContent=text;return el;
@@ -186,7 +186,7 @@ export function mount(session) {
         }
       },{onMode:value=>{modeField.value=value;showApproval?.();},async boardWorkspace(target){
         if(screenId()!==target.id)return null;
-        await import('./home-board.js?v=107');
+        await import('./home-board.js?v=semantic1');
         if(!boardEditor || boardEditor.id!==target.id){
           const api=await window.MathhHomeBoard.connect(session,session.signal,target.id);
           boardEditor={id:target.id,api};
@@ -645,7 +645,7 @@ export function mount(session) {
     const history=earlier.filter(row=>!row.file && !String(row.text||'').startsWith('[Изображение]\n') && !lessonPrepRequest(row.text||'') &&
       (!row.modelId || row.modelId===turn.modelId) && (!turn.agentIdentity || (row.agentIdentity||row.modelId)===turn.agentIdentity) && (!row.material || row.variant===turn.variant && row.backendModel===turn.backendModel)).map(row=>({...row,
       continuation:!file && row===prior && row.modelId===turn.modelId && row.variant===turn.variant && row.backendModel===turn.backendModel && !row.cancelled && !row.error,
-      material:row===prior?row.material:undefined
+      material:row.material
     }));
     const currentLesson=lesson,from=screen;
     let expectedScreen=from;

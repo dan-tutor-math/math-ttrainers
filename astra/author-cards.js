@@ -1,5 +1,5 @@
 import {mathText,typeset} from './math.js';
-import {reviewAuthorCards} from './agent.js';
+import {reviewAuthorCards} from './agent.js?v=semantic1';
 
 const conditionLimit=1800;
 const answerLimit=280;
@@ -11,16 +11,35 @@ const element=(tag,text='')=>{
   return node;
 };
 
-export async function authorDraft(session,client,args,progress,guard){
+function plainKey(value){
+  return value.trim().replace(/^\$(.+)\$$/,'$1').replace(/^([+−-]?)\\d?frac\{([−-]?\d+)\}\{(\d+)\}$/,'$1$2/$3');
+}
+
+// Та же проверка, что в карточке автора, до начала записи большого поручения.
+export function checkAuthorKeys(cards,args,reviews){
+  if(args.format!=='interactive')return true;
+  if(reviews.length!==args.items.length)return false;
+  return args.items.every((item,i)=>{
+    const {prompt,verdict}=reviews[i];
+    const answer=plainKey(item.answer||''),alternative=plainKey(verdict?.answer||'');
+    if(prompt!==item.prompt.trim() || !answer || !alternative || item.issue?.trim() || verdict?.issue?.trim() ||
+      args.integerAnswers && !Number.isInteger(cards.num(answer)))return false;
+    return cards.check({blocks:[{type:'text',value:mathText(prompt)}],answer,
+      kind:Number.isFinite(cards.num(answer))?'number':'text'},alternative);
+  });
+}
+
+export async function authorDraft(session,client,args,progress,guard,initialReview){
   const cards=client.cards;
   const preview=element('div');
   preview.className='mai-author-cards';
-  const recent=new Map();
+  const recent=new Map((initialReview||[]).map(row=>[row.prompt,row.verdict]));
   const formatLabel=element('label','Формат на доске');
   const format=element('select');
   format.setAttribute('aria-label','Формат на доске');
   for(const [id,title] of Object.entries(formats))format.add(new Option(title,id));
   format.value=Object.hasOwn(formats,args.format)?args.format:'interactive';
+  if(initialReview)format.disabled=true;
   formatLabel.append(format);
   preview.append(formatLabel);
 
@@ -122,9 +141,6 @@ export async function authorDraft(session,client,args,progress,guard){
         row.answer.value=verdict.answer.trim();
       row.refresh();
       const answer=plainKey(row.answer.value);
-      function plainKey(value){
-        return value.trim().replace(/^\$(.+)\$$/,'$1').replace(/^([+−-]?)\\d?frac\{([−-]?\d+)\}\{(\d+)\}$/,'$1$2/$3');
-      }
       const kind=Number.isFinite(cards.num(answer))?'number':'text';
       const card={blocks:[{type:'text',value:mathText(prompt)}],answer,kind,source:'Авторское задание · ИИ'};
       const issue=verdict?.issue?.trim() || (prompt===row.source?row.issue:'');

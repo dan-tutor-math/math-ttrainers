@@ -17,7 +17,7 @@
   addEventListener('DOMContentLoaded', async () => {
     await window.boardsBootReady;
     if (window.MathhDemo?.active) return;
-    const {offer} = await import('./astra/connect.js?v=side3');
+    const {offer} = await import('./astra/connect.js?v=semantic1');
     offer(match?.[1]);
   }, {once:true});
 })();
@@ -45,7 +45,7 @@
 <style>
 html[data-mathh-demo] :is(#blSnapshots,#blRebuild,#blImportBoard,#blPanelLink,#bdTrainersLinkBtn){display:none!important;}
 </style>
-<script src="mathh-accent.js?v=side3"></script>
+<script src="mathh-accent.js?v=semantic1"></script>
 <script src="mathh-linked-theme.js"></script>
 <script>
 // В классическом кабинете ссылка «Доски» открывает список до чтения его из IndexedDB.
@@ -1635,7 +1635,7 @@ function resolveBasketTexInHtml(html){
 <div id="screenBoard">
   <!-- Промпт №85в: соседние слайды презентации в глубине — позади холста -->
   <div id="deckDepth" hidden aria-hidden="true"></div>
-  <canvas id="boardCv"></canvas>
+  <canvas id="boardCv" tabindex="-1" aria-label="Холст доски"></canvas>
 
   <div class="bd-topbar">
     <a class="bd-back" id="bdBack" title="Назад к доскам" href="boards.html">
@@ -2148,7 +2148,7 @@ function resolveBasketTexInHtml(html){
         </div>
         <textarea class="bd-ref-text-mode" id="bdRefTextarea" placeholder="Впишите формулы или подсказки, которые нужны под рукой на этой доске…"></textarea>
       </div>
-      <div class="bd-ref-draw-host" id="bdRefDrawHost"><canvas id="bdRefDrawCanvas"></canvas></div>
+      <div class="bd-ref-draw-host" id="bdRefDrawHost"><canvas id="bdRefDrawCanvas" tabindex="-1" aria-label="Холст заметок"></canvas></div>
     </div>
   </div>
   <input type="file" id="bdRefFileInput" accept="image/*" class="bd-hidden-color">
@@ -2416,7 +2416,7 @@ window.__boardViewer = /[?&]s=[^&#]/.test(location.search);</script>
   if (parent !== self && new URLSearchParams(location.search).has('agent_workspace')) {
     try {
       if (parent === top && parent.location.origin === location.origin)
-        await import('./astra/home-board.js?v=107');
+        await import('./astra/home-board.js?v=semantic1');
     } catch (error) {
       console.warn('Не загрузилась рабочая область агента Mathh.', error.message);
     }
@@ -2494,7 +2494,7 @@ window.__boardViewer = /[?&]s=[^&#]/.test(location.search);</script>
 <script src="board-task-paper.js?v=87"></script>
 <script src="boards-vertical.js"></script>
 <script src="boards-convert.js?v=4"></script>
-<script src="boards-core.js?v=103"></script>
+<script src="boards-core.js?v=116"></script>
 <script>
 (() => {
   // Слой создаётся при первом размещении. Штатный индикатор обновляется
@@ -2510,7 +2510,7 @@ window.__boardViewer = /[?&]s=[^&#]/.test(location.search);</script>
 })();
 </script>
 <!-- Сигнал обновления по номеру выпуска из updates.json. -->
-<script src="update-check.js?v=111"></script>
+<script src="update-check.js?v=116"></script>
 <!-- Промпт №17: готовые фигуры — плоские (поля fig у poly/circle), меню и
      панель; тела и 3D-конструктор догружаются из него же по требованию -->
 <script src="board-figures.js"></script>

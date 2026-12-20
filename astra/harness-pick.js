@@ -1,5 +1,5 @@
 import {forbidsPlacement} from './approvals.js?v=105';
-import {choice,fail} from './harness.js?v=105';
+import {choice,fail} from './harness.js?v=semantic1';
 
 // Отдельный сценарий сохраняет поручение от подбора до проверенной записи.
 export function bankRequest(text,plan=false){
@@ -21,7 +21,7 @@ export function quantity(text){
 // Отрицание размещения оставляет только безопасный подбор. Составные
 // ограничения не отбрасываем — их разбирает основной сценарий.
 export function readOnlyPick(text){
-  if(!/фипи/iu.test(text)||!/огэ/iu.test(text)||!/подбер|отбер|выбер|найд|собер|покажи|нужны|увидеть/iu.test(text)||
+  if(!/фипи/iu.test(text)||!/огэ/iu.test(text)||!/подбер|отбер|выбер|найд|собер|покажи|дай список|нужны|увидеть/iu.test(text)||
     !forbidsPlacement(text)||/(?:^|[^\p{L}])(?:не|нельзя)\s+(?:подбир|бери|ищи|показыв|выбир|только|надо|нужн)/iu.test(text)||
     /кроме|тип|уров|сложн|класс|исключ|аналог|линейн|квадрат|только\s+с(?!писок(?:\s|[,.;!?]|$))|ответ|услови|учени|реш[её]н|вариант/iu.test(text))return null;
   const count=quantity(text),matches=[...text.matchAll(/(?:№|номер[ауе]?)\s*(\d+)/giu)];
@@ -193,7 +193,13 @@ export function picking(engine){
     const rows=selection.cards;
     fail(rows.length===run.count && validCount(run.count),'Количество заданий не подтверждено.');
     run.watch.ids=rows.map(c=>c.id);
-    const call={name:'picked_cards',args:{cards:rows,title:'ФИПИ · ОГЭ №'+run.number}};
+    // Подбор и размещение того же набора в одной реплике сохраняют его формат.
+    const request=run.request.replace(/доск[ауеи]\s+[«"][^»"]+[»"]/giu,'').replace(/не\s+(?:в виде\s+)?(?:картинк\S*|изображени\S*|скриншот\S*)/giu,'');
+    fail(!/(?:простым|обычным) текстом|в виде текста/iu.test(request),'Для оригиналов ФИПИ выберите картинку или карточку с ответом.');
+    const image=/картинк|изображени|скриншот/iu.test(request) &&
+      !/интерактивн|с (?:полем|полями|местом) (?:для )?(?:ввода|ответа)|с проверкой ответ/iu.test(request);
+    run.watch.format=image?'image':'interactive';
+    const call={name:'picked_cards',args:{cards:rows,title:'ФИПИ · ОГЭ №'+run.number,format:run.watch.format}};
     const prepared=await w.prepareBoard(run.id,run.target,call,'',progress,guard,run.watch);
     guard();
     event('preview','ok');

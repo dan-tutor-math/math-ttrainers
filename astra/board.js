@@ -319,8 +319,8 @@ export async function plan(session,context,call,progress,worksheet) {
     ensure(session.info.authorCards===true,'Для авторских карточек обновите подключение локальной модели на Mac.');
     await privateBoard(session,b);
     check();
-    const {authorDraft}=await import('./author-cards.js');
-    const draft=await authorDraft(session,await session.cards(),args,update,check);
+    const {authorDraft}=await import('./author-cards.js?v=semantic1');
+    const draft=await authorDraft(session,await session.cards(),args,update,check,session.authorReview);
     check();
     return {preview:draft.preview,summary:'Заданий в наборе · '+args.items.length,edit:draft.edit,warnings:draft.warnings,
       async prepare(skip){
@@ -341,7 +341,9 @@ export async function plan(session,context,call,progress,worksheet) {
     const client=await session.cards(),items=[];
     for (const [i,card] of args.cards.entries()) {
       update('Открываю задание '+(i+1)+' из '+args.cards.length+'…');
-      const object=await client.board.renderCard(card,check,(id,value)=>{
+      const render=args.format==='image'?client.board.renderStaticCard:client.board.renderCard;
+      ensure(typeof render==='function','Формат размещения банка недоступен.');
+      const object=await render(card,check,(id,value)=>{
         saveCardSnapshots.push(()=>client.cards.snapshot(id,value));
       });
       items.push({object,number:i+1,prompt:card.title,source:card.source,answer:card.answer});
@@ -382,7 +384,7 @@ export async function plan(session,context,call,progress,worksheet) {
     check();
     const map=(name==='type_sheets'?'Размер заданий '+sheet.size+'%\n':'')+pages.map(p=>labelOf(p)+'  '+p.title+' · '+p.items.length+(p.scale?' · масштаб '+Math.round(p.scale*100)+'%':'')+(p.omitted?.length?' · не поместилось '+p.omitted.length:'')).join('\n');
     let used=false;
-    const cards=name==='picked_cards'?objects.filter(o=>o.task):null;
+    const cards=name==='picked_cards' && args.format!=='image'?objects.filter(o=>o.task):null;
     const previews=cards && cards.map(o=>new Map([[0,o]]));
     const author=o=>!b.cloudBoardId && window.MAI?.board?.canReflow?.(o);
     const canReflow=o=>!!(o.css?.w && (o.gen?.html!=null || window.BoardVariantCard?.isOgeStory?.(o.variantSource) || author(o)));

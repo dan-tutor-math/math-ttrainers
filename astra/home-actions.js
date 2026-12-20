@@ -1,5 +1,5 @@
-import {contracts} from './action-contracts.js?v=105';
-import {reviewAuthorCards} from './agent.js';
+import {contracts} from './action-contracts.js?v=semantic1';
+import {reviewAuthorCards} from './agent.js?v=semantic1';
 import {scheduleAction} from './schedule-actions.js';
 import {workResults,issueWork,replaceWorkTask,repeatMistakes,deadlines} from './work-results.js';
 import {assignmentPlan,assignmentDeadline,assignmentWorkSource} from '../work-assignment.js';
@@ -48,7 +48,7 @@ const actions={
   math_equivalent:'точно сравнить дроби или одночлены из text и value. Для многочленов, уравнений и решений этот способ не подходит',
   math_steps:'проверить цепочку уравнений с x, дробями и ОДЗ либо равенство графиков y=f(x). text — точная запись шагов через →',
   math_linear_step:'сверить равносильность шага уравнения: text до шага, value после, линейная запись с целыми коэффициентами без скобок',
-  board_from_pick:'поместить последний подобранный набор ФИПИ или генератора на доску',
+  board_from_pick:'поместить последний подобранный набор ФИПИ или генератора на доску; format=image для картинки, interactive для карточки с ответом',
   basket_add:'добавить последнее подобранное или текст в Подборку',
   deck_new:'создать презентацию с title',
   deck_slide:'добавить слайд в презентацию target, title и text; без text — последний подобранный набор',
@@ -110,7 +110,7 @@ const tool={
     end:{...string,description:'Последняя дата диапазона или новая дата при переносе. YYYY-MM-DD.'},
     time:{...string,description:'Местное время преподавателя в формате ЧЧ:ММ.'},until:string,minutes:integer,
     repetitions:{type:'integer',minimum:2,maximum:20},whole:{type:'boolean'},
-    grade:integer,difficulty:string,answerKind:{...string,enum:['number','text','single','multi','fields','match','order']},amount:integer,number:integer,count:integer,source:{...string,enum:['fipi','generator']},
+    grade:integer,difficulty:string,answerKind:{...string,enum:['number','text','single','multi','fields','match','order']},amount:integer,number:integer,count:integer,source:{...string,enum:['fipi','generator']},format:{...string,enum:['image','interactive']},
     page:{type:'integer',minimum:1},position:{type:'integer',minimum:1},code:string,value:string,
     object:string,shape:{...string,enum:['tri','tri-right','tri-iso','tri-eq','sq','rect','par','rhomb','trap','trap-iso','trap-right','circle','hex']},ids:{type:'array',maxItems:50,items:string},
     dx:{type:'number'},dy:{type:'number'},a:{type:'number'},b:{type:'number'},c:{type:'number'},
@@ -352,6 +352,86 @@ export function workspaceTools(thread,target,text='',small=false){
   return ws;
 }
 
+// Каталог главной страницы: группы помогают модели искать по смыслу, а
+// контракт ниже строится из того же реестра, которым проверяется исполнение.
+export function semanticWorkspaceTools(thread,target,text='',small=false){
+  const initial=workspaceTools(thread,target,text,small);
+  const allowed=operations.filter(k=>thread.mode!=='plan' || contracts[k].effect!=='write' || k==='notes_new');
+  const groups=[...topics.map(([id,scope])=>[id,scope,sections[id][0]]),['navigation','navigation','Переходы по разделам']];
+  const byScope=scope=>allowed.filter(k=>contracts[k].scope===scope);
+  const tree=groups.map(([id,scope,label])=>id+' — '+label+' ('+byScope(scope).slice(0,4).join(', ')+')').join('; ');
+  function exact(kind){
+    if(!allowed.includes(kind))return null;
+    const rule=contracts[kind];
+    const properties={kind:{...string,enum:[kind]}};
+    for(const key of rule.fields){
+      if(tool.parameters.properties[key])properties[key]=tool.parameters.properties[key];
+    }
+    if(rule.required.some(key=>!Object.hasOwn(properties,key)))return null;
+    return {name:'clarify',description:actions[kind],parameters:{type:'object',additionalProperties:false,
+      required:['kind',...rule.required],properties}};
+  }
+  function goal(request){
+    // Проверяем только явно заданную цель чтения. Маршрут предлагает модель,
+    // а совместный запрос с несколькими действиями она разбирает целиком.
+    if(/(?:сначала|затем|потом|после этого|а также|и (?:покажи|прочитай|открой|создай|добавь|найди|проверь|запиши))/iu.test(request))return null;
+    if(/задолжен|долг|баланс|сколько (?:заплатил|внес)|покажи платеж|покажи оплат/iu.test(request)&&
+      !/всех учеников|кто (?:мне )?должен|по всем|каждого ученика/iu.test(request))return 'student_payments';
+    if(/\b\d{4}-\d{2}-\d{2}\b/u.test(request) && /кто|какие|покажи|перечисл|расписани/iu.test(request) &&
+      /прид[её]т|заняти|урок|расписани/iu.test(request) &&
+      !/свобод|окн[аоуе]|перенес|перезапиш|отмен|запиши|добав|следующ|оплат/iu.test(request))return 'lesson_list';
+    const listed=/список|перечисл|перечень|какие |названия/iu.test(request);
+    if(listed && !/раздел|страниц|вкладк|фипи|банк заданий|генератор|найди задачи/iu.test(request)){
+      const scopes=topicScopes(request);
+      if(scopes.length===1 && scopes.includes('work'))return 'work_list';
+      if(scopes.length===1 && scopes.includes('deck'))return 'deck_list';
+      if(scopes.includes('notes') && scopes.length===1)return 'notes_list';
+      if(scopes.includes('board') && scopes.length===1 && /доск|холст|полотн|полотен/iu.test(request))return 'board_find';
+    }
+    return null;
+  }
+  function branch(base,expanded=false){
+    const offered=base.operations||[];
+    const descriptions=groups.map(([id,scope,label])=>{
+      const entries=offered.filter(k=>contracts[k].scope===scope);
+      return entries.length?label+': '+entries.map(k=>k+' — '+actions[k]).join('; '):'';
+    }).filter(Boolean).join('\n');
+    const fields={...base.tool.parameters.properties};
+    if(!expanded && !base.focused){
+      fields.kind={...fields.kind,enum:[...new Set([...fields.kind.enum,'more_tools'])]};
+      fields.section={...string,enum:[...new Set([...Object.keys(sections),...groups.map(([id])=>id),'other'])]};
+    }
+    const grouped='Выбери действие по смыслу запроса. '+descriptions;
+    const description=base.lookup?base.tool.description:grouped.length<=8000?grouped:base.tool.description;
+    const ws={...base,semantic:true,exact,goal,tool:{...base.tool,description,parameters:{...base.tool.parameters,properties:fields}},
+      guide:(base.guide||'')+' Каталог разделов: '+tree+'. Для долгов и баланса используй student_payments; student_find служит поиску людей. При нехватке инструментов выбери more_tools с section.'};
+    if(!expanded && !base.focused)ws.discovery={name:'clarify',description:'Выбери раздел, содержащий нужное действие. '+tree,
+      parameters:{type:'object',additionalProperties:false,required:['kind','section'],properties:{
+        kind:{...string,enum:['more_tools']},section:{...string,enum:[...groups.map(([id])=>id),'other']}
+      }}};
+    if(!expanded && !base.focused)ws.expand=section=>{
+      const item=groups.find(([id])=>section===id);
+      if(!item && section!=='other')return null;
+      const selected=section==='other'?allowed:allowed.filter(k=>contracts[k].scope===item[1]||contracts[k].scope==='navigation');
+      const keys=new Set(['kind','text',...selected.flatMap(k=>contracts[k].fields)]);
+      const props=Object.fromEntries(Object.entries(tool.parameters.properties).filter(([k])=>keys.has(k)));
+      props.kind={...string,enum:['question','answer','unavailable',...selected]};
+      return branch({...base,lookup:false,focused:false,requestedBoard:item?.[1]==='board',board:item?.[1]==='board',
+        operations:selected,continueWith:undefined,expand:undefined,
+        tool:{...tool,parameters:{...tool.parameters,properties:props}}},true);
+    };
+    if(base.continueWith && !expanded)ws.continueWith=history=>branch(base.continueWith(history));
+    return ws;
+  }
+  const ws=branch(initial);
+  // Малому локальному мосту не передаём несколько длинных объединённых
+  // схем, если запрос затрагивает разные разделы. Он сначала выбирает ветку.
+  if(small && !ws.lookup && !ws.focused && ws.discovery && ws.operations.length>18){
+    return {...ws,lookup:true,operations:[],tool:ws.discovery,board:false,requestedBoard:false};
+  }
+  return ws;
+}
+
 export async function platformAction(args,env) {
   const {kind}=args;
   const {session,workspace,thread,choose,progress}=env;
@@ -573,7 +653,8 @@ export async function platformAction(args,env) {
     const target=await choose('board',args.target);
     const watch=await w.inspect(target);
     watch.ids=rows.map(row=>row.id);
-    return w.prepareBoard(thread.id,target,{name:'picked_cards',args:{cards:rows,title:args.title||'Подобранные задания'}},'',progress,session.guard,watch);
+    watch.format=args.format||'interactive';
+    return w.prepareBoard(thread.id,target,{name:'picked_cards',args:{cards:rows,title:args.title||'Подобранные задания',format:watch.format}},'',progress,session.guard,watch);
   }
   if(kind==='basket_add'){
     const rows=args.text?[val(args.text,'текст задания',5000)]:(await env.picked())?.map(titleOf);

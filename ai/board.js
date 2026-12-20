@@ -268,6 +268,20 @@
     remember(id,c);
     return o;
   }
+  async function renderStaticCard(card,guard,deferSnapshot){
+    // Проверяем оригинал до снятия интерактивного режима. В снимке остаются
+    // условия и варианты ответа, в том числе изображения вариантов.
+    const source=card.fipi?await C.sourceCheck(card,{bankOrder:true}):C.validate(card);
+    guard();
+    const blocks=structuredClone(source.blocks);
+    for(const [index,option] of source.options.entries()){
+      blocks.push({type:'text',value:(index+1)+'. '+(option.text||'')});
+      if(option.image)blocks.push({type:'image',value:option.image});
+    }
+    if(source.kind==='match' && source.labels?.length)blocks.push({type:'text',value:source.labels.join('\n')});
+    const note={...source,kind:'note',fipi:undefined,blocks,options:[]};
+    return renderCard(note,guard,deferSnapshot);
+  }
   async function authorShot(c,width) {
     const {im,w,h,task,paperRects,bg}=await draw(c,false,width);
     const canvas=document.createElement('canvas'), k=Math.min(2.5,4096/h);
@@ -812,6 +826,6 @@
         return win.MAI.board.proposal(name,args,ctx);
       }});
   }
-  Object.assign(M.board,{mount,proposal,access,one,renderCard,place,finish,removeBatch,fingerprint,fetchCard,selectedText,openView,canReflow,reflow});
+  Object.assign(M.board,{mount,proposal,access,one,renderCard,renderStaticCard,place,finish,removeBatch,fingerprint,fetchCard,selectedText,openView,canReflow,reflow});
 
 })();

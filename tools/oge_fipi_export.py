@@ -49,6 +49,13 @@ KEEP = {'b', 'strong', 'i', 'em', 'u', 'sup', 'sub', 'br', 'p', 'table', 'tbody'
 
 IMGMAP = {}   # имя рисунка на сайте → путь в выгрузке: выгружаем только те, на что ссылается текст
 
+# У двух вариантов №9 ссылка на рисунок сохранилась, а самого рисунка нет.
+# Схемы с теми же зарядами есть в заданиях 8D988A и 29C115.
+PHYS_DIAGRAMS = {
+    '550BBA': 'docs/B24AFED7DE6AB5BC461219556CCA4F9B/questions/FF9B7F548782850F42B715A1095367C3/xs3qstsrcFF9B7F548782850F42B715A1095367C3_12_1737721921.png',
+    '7367BF': 'docs/B24AFED7DE6AB5BC461219556CCA4F9B/questions/568AB547B88FB12D4568DD0050E50FD8/xs3qstsrc568AB547B88FB12D4568DD0050E50FD8_4_1737722012.jpg',
+}
+
 
 def img_name(path):
     # у ФИПИ встречаются одинаковые имена (innerimg0.gif) в папках разных заданий
@@ -276,6 +283,12 @@ def prototype(cfg, src, n, t, ver, key, sol=None):
         raise ValueError(t['id'] + ': нет принятого ФИПИ ключа')
     img = cfg['pref'] + '-img'
     body = clean(t['stem_html'], img)
+    if cfg['id'] == 'phys' and t['id'] in PHYS_DIAGRAMS and '<img' not in body:
+        intro, end, question = body.partition('</p>')
+        if not end:
+            raise ValueError(t['id'] + ': нет места для чертежа')
+        name = img_name(PHYS_DIAGRAMS[t['id']])
+        body = intro + end + f' <p><img class="fig" src="{img}/{name}" alt="Иллюстрация к заданию"></p> ' + question.lstrip()
     if t['input'] in ('radio', 'checkbox'):
         opts = options(src, t, img)
         if not opts:

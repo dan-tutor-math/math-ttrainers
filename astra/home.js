@@ -1,17 +1,18 @@
 // Экран главной использует то же проверенное подключение, что и агент доски.
 import {mountPicks} from './selection.js?v=stage2';
-import {bankRequest} from './harness-pick.js?v=105';
+import {bankRequest} from './harness-pick.js?v=semantic1';
 import {lessonPrepRequest} from './home-lesson-prep.js?v=93';
 import {fileDestination,fileCommand} from './file-draft.js';
 import {fileGroup,pictures,pagesOf,extractRange,contactSheet} from './material-files.js';
 import {routeMode,setRouteMode,allowRemote} from './routes.js';
-import {explicitRead,quotedBoardText} from './explicit-read.js';
+import {explicitRead,quotedBoardText} from './explicit-read.js?v=semantic1';
 import {copyChat} from './handoff.js';
 import {openDesk} from './desk-ui.js';
 import {messageQueue} from './queue.js';
 import {mathText,typeset} from './math.js';
-import {ask,numberedEdit} from './agent.js?v=111';
-import {mountWorkspace} from './home-workspace.js?v=111';
+import {ask,numberedEdit} from './agent.js?v=semantic1';
+import {compoundBoardRequest,planComposition,prepareComposition} from './board-plan.js?v=semantic1';
+import {mountWorkspace} from './home-workspace.js?v=semantic1';
 
 import {nemoModel,nemoChoices,nemoVariant,nemoPicker,picture} from './nemotron.js?v=105';
 import {externalAgents,externalGroup} from './external-agent.js?v=side3';
@@ -1339,6 +1340,42 @@ export function mountHome(owner,connect,cancelConnect,allowed,{teacherId,detache
       let text = turn.question;
       let image,photoRequest;
       const direct=!file&&turn.agent&&!turn.skillId;
+      const previous=item.turns.at(-2);
+      const newComposition=direct&&turn.mode==='agent'&&compoundBoardRequest(text,item.target);
+      const continuation=direct&&turn.mode==='agent'&&!newComposition&&previous?.compositionRequest&&previous.clarified&&!previous.applied&&
+        previous.id===turn.id&&!previous.error&&!previous.stopped;
+      if(newComposition||continuation){
+        const completeRequest=continuation?previous.compositionRequest+'\nУточнение преподавателя'+(previous.compositionPendingBlock?' для блока '+previous.compositionPendingBlock:'')+': '+text:text;
+        turn.composition=true;
+        const engine=workspace.runFor(item,turn);
+        const adapter={info:live.info,guard,reasoningEffort:()=>turn.effort||undefined,
+          async post(action,body,stop){
+            guard();
+            const response=await live.post(action,{...body,variant:turn.variant},AbortSignal.any([controller.signal,...(stop?[stop]:[])]));
+            guard();return response;
+          }};
+        let plan;
+        const model=engine.modelSession(adapter);
+        try{
+          plan=await engine.active(()=>planComposition(model,completeRequest,phase));
+          if(plan.question){
+            turn.answer=plan.question;
+            turn.clarified=true;
+            turn.compositionRequest=completeRequest;
+            if(continuation)turn.compositionPendingBlock=previous.compositionPendingBlock;
+            engine.stop();
+            endAnswer(job,false);
+            return;
+          }
+          plan=await engine.active(()=>prepareComposition(model,plan,phase));
+          guard();
+        }catch(error){engine.stop();throw error;}
+        turn.answer='Подготовлен план · '+plan.blocks.length+' блоков, '+plan.total+' заданий.';
+        endAnswer(job,false);
+        const post=(action,args,operationSignal)=>live.post(action,{...args,variant:turn.variant},operationSignal);
+        await workspace.dispatchComposition(item,plan,completeRequest,turn,answer.nextElementSibling,post,engine);
+        return;
+      }
       // Точно процитированную запись не пересказываем модели. Показать её
       // до применения нужно даже при включённом автоматическом режиме.
       const quote=direct&&turn.mode==='agent'&&quotedBoardText(text);
@@ -1413,7 +1450,7 @@ export function mountHome(owner,connect,cancelConnect,allowed,{teacherId,detache
         text:(externalAgents.has(t.id) || t.id===nemoModel || deepSeekLabels.has(t.id)) && t.file?t.question.slice(t.question.indexOf('\n')+1):t.question,answer:t.answer,applied:!!t.outcome?.href,cancelled:t.stopped,error:t.error,
         agent:t.agent,question:t.clarified,call:t.action,batch:t.batch,
         continuation:!file && !turn.image && t===prior && t.id===turn.id && t.variant===turn.variant && t.backendModel===turn.backendModel && t.stopped===false && !t.error,
-        material:t===prior?t.material:undefined
+        material:t.material
       }));
       const request = turn.agent ? await workspace.request(item,text) : {};
       // При отделении окна личная доска проверена в исходной вкладке.

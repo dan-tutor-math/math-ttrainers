@@ -25,13 +25,30 @@ ANSWER = 'Вот десять биквадратных уравнений с ц�
     for i, (task, (a, b)) in enumerate(zip(CONDITIONS, ROOTS), 1)
 ) + '\n\nКакие номера берём? И подскажите, как оформить: текстом, карточками с проверкой или картинкой.'
 MISSING = 'Уточните, какие условия нужно добавить.'
+# Фактический ответ 0731 от 20.12.2026 с сайта, корни внутри формулы.
+INLINE_QUESTION = 'Привет! Мне нужно пока что 10 биквадратных уравнений, чтобы корни обязательно были целые. Пока выдай их в чате, подберём их. Напиши корни под каждым уравнением.'
+INLINE_CONDITIONS = [
+    '$x^4-10x^2+9=0$', '$x^4-5x^2+4=0$', '$x^4-13x^2+36=0$', '$x^4-17x^2+16=0$',
+    '$x^4-25x^2+144=0$', '$x^4-2x^2+1=0$', '$x^4-20x^2+64=0$', '$x^4-8x^2+16=0$',
+    '$x^4-29x^2+100=0$', '$x^4-34x^2+225=0$',
+]
+INLINE_KEYS = [r'\pm1,\ \pm3',r'\pm1,\ \pm2',r'\pm2,\ \pm3',r'\pm1,\ \pm4',r'\pm3,\ \pm4',
+               r'\pm1',r'\pm2,\ \pm4',r'\pm2',r'\pm2,\ \pm5',r'\pm3,\ \pm5']
+INLINE_ANSWER = 'Вот 10 биквадратных уравнений с целыми корнями:\n\n'+'\n'.join(
+    f'{i}. {task[:-1]} \\Rightarrow x={key}$' for i,(task,key) in enumerate(zip(INLINE_CONDITIONS,INLINE_KEYS),1)
+)+'\n\nКакие оставляем, что заменить?'
+UNCLEAR = 'Не удалось однозначно выделить условия. Вставьте нужные условия или попросите показать список заново.'
+
 
 
 def routes(requests, baseline=False, held=None):
     def configure(ctx):
         prepare(ctx, None, [])
         if baseline:
-            source = subprocess.check_output(['git', 'show', '0e40c8d:astra/agent.js'])
+            revision='0e40c8d' if baseline is True else baseline
+            source = subprocess.check_output(['git', 'show', revision+':astra/agent.js'])
+            # Новый план импортирует уже существовавший в старой версии контракт.
+            source = source.replace(b"const authorCards=spec(", b"export const authorCards=spec(", 1)
             ctx.route(URL+'astra/agent.js*', lambda r: r.fulfill(content_type='application/javascript', body=source))
 
         def reply(route):
@@ -48,6 +65,8 @@ def routes(requests, baseline=False, held=None):
                 events = [call_event('new_board', {'name': 'Учебная'})]
             elif text in (QUESTION, CUT):
                 events = [{'text': ANSWER}]
+            elif text==INLINE_QUESTION:
+                events = [{'text': INLINE_ANSWER}]
             elif text == FOLLOW:
                 events = [{'text': 'Условия выше, можно выбрать номера.'}]
             elif text == TOPIC:
@@ -304,6 +323,45 @@ def check_board(browser):
         page.context.close()
 
 
+def check_inline_recovery(browser):
+    requests=[]
+    page,errors=prepare_home(browser,requests,baseline='659a4bb')
+    try:
+        board=create(page,'Учебная')
+        send_home(page,INLINE_QUESTION)
+        expect(page.locator('#dialogLog .reply').last).to_contain_text('Какие оставляем, что заменить?')
+        send_home(page,PLACE)
+        expect(page.locator('#dialogLog .reply').last).to_contain_text(UNCLEAR)
+        assert not snapshot(board)
+        before=len(requests)
+        # Обновляем страницу до исправленной версии, сохраняя исходный ответ.
+        page.context.unroute(URL+'astra/agent.js*')
+        page.reload()
+        page.locator('#returnAI').click()
+        choose(page,FREE)
+        page.locator('#resumeChat').click()
+        expect(page.locator('#dialogLog .reply').last).to_contain_text(UNCLEAR)
+        page.get_by_role('combobox',name='Режим работы ИИ').select_option('agent')
+        page.get_by_role('combobox',name='Подтверждение действий ИИ').select_option('ask')
+        send_home(page,PLACE)
+        out=page.locator('.home-agent-result').last
+        check_fields(out,INLINE_CONDITIONS)
+        assert len(requests)==before
+        board=frame(page)
+        assert not snapshot(board)
+        out.get_by_role('button',name='Проверить карточки',exact=True).click()
+        confirm=out.get_by_role('button',name='Подтвердить',exact=True)
+        expect(confirm).to_be_visible(timeout=45000)
+        assert not snapshot(board)
+        confirm.evaluate('el=>{el.click();el.click()}')
+        expect(out).to_contain_text('Добавлено на доску',timeout=45000)
+        check_images(board,INLINE_CONDITIONS)
+        capture_images(board,browser.browser_type.name+'-inline.png')
+        assert not errors,errors
+    finally:
+        page.context.close()
+
+
 def check_local_text(browser):
     page, _, errors, _ = setup(browser, 'index.html')
     separate='\n'.join(f'{i}. {task}' for i,task in enumerate(CONDITIONS,1))+'\n\n**Ответы:**\n'+\
@@ -326,10 +384,12 @@ def check_local_text(browser):
             output.push({displayed,calls,items:next.call?.args.items,question:next.question,answer:next.answer});
           }
           return output;
-        }''',[separate,mixed,'Ответы:\n1. $x=1$'])
+        }''',[separate,mixed,'Ответы:\n1. $x=1$',INLINE_ANSWER])
         assert result[0]['displayed']==separate and result[0]['calls']==1,result
         assert result[0]['items']==[{'prompt':q} for q in CONDITIONS],result
-        assert all(r['calls']==1 and r['question'] and 'выделить условия' in r['answer'] for r in result[1:]),result
+        assert all(r['calls']==1 and r['question'] and 'выделить условия' in r['answer'] for r in result[1:3]),result
+        assert result[3]['displayed']==INLINE_ANSWER and result[3]['calls']==1,result
+        assert result[3]['items']==[{'prompt':q} for q in INLINE_CONDITIONS],result
         assert not errors,errors
     finally:
         page.context.close()
@@ -364,3 +424,5 @@ if __name__ == '__main__':
                 print(engine.name, '— чат доски, исходные условия, подтверждение, отмена, смена чата и оборванный поток',flush=True)
                 check_local_text(browser)
                 print(engine.name, '— локальный транспорт, отдельная секция ключей, неоднозначное условие и выбор всех 10',flush=True)
+                check_inline_recovery(browser)
+                print(engine.name,'— исходный ответ 0731 со стрелками, восстановление сохранённого чата и десять изображений',flush=True)

@@ -1,14 +1,15 @@
-import {quotedBoardText} from './explicit-read.js';
-import {execution} from './harness.js?v=105';
+import {quotedBoardText} from './explicit-read.js?v=semantic1';
+import {execution} from './harness.js?v=semantic1';
+import {generateBlock} from './board-plan.js?v=semantic1';
 import {rememberPick,renderPicks} from './selection.js?v=stage2';
 import {historyLine,renderReceipt} from './home-progress.js?v=80';
-import {preflight,verifyOutcome} from './action-contracts.js?v=105';
+import {preflight,verifyOutcome} from './action-contracts.js?v=semantic1';
 import {mountSkillEditor} from './skill-editor.js?v=105';
 import {locate} from './skills.js';
 import {startSkill} from './home-skill-run.js';
-import {startHarness} from './home-harness.js?v=95';
+import {startHarness} from './home-harness.js?v=semantic1';
 import {lessonPrepRequest,startLessonPrep} from './home-lesson-prep.js?v=93';
-import {platformAction,workspaceTools} from './home-actions.js?v=105';
+import {platformAction,workspaceTools,semanticWorkspaceTools} from './home-actions.js?v=semantic1';
 import {approvalLevel,approvalSnapshot,boardTasksAuto,addsBoardTasks,requestsBoardPreview,canAutoApply,mountApproval} from './approvals.js?v=105';
 
 const node=(tag,text='',cls='')=>{
@@ -33,7 +34,7 @@ export function boardReference(text,task=false){
   if(!phrase||/^(?:не\s+(?:размещай|добавляй|переноси|выкладывай)(?:те)?|ничего\s+не\s+меняй(?:те)?|текст|надпись|запись|формулу|график|таблицу|фигуру|заголовок|первый лист|второй лист)(?:\s|$)/u.test(phrase.trim()))return null;
   const generic=/^(?:(?:эти|те|все|подобранные)\s+)?(?:задани|карточ|подбор|из\s|для\s|по\s|с\s|номер|№|фипи|[0-9])/iu;
   if(task && !/^[А-ЯЁ]/u.test(phrase.trim()) && generic.test(phrase.trim()))return null;
-  const [name]=phrase.split(/(?:^|\s+)(?:найди|проверь|прочитай|покажи|выровняй|замени|построй|отмени|скопируй|отправ|подбер|перенес|добав|размест|встав|постав|полож|вылож|подготов|дай|возьми|пожалуйста|картинкой|изображением|текстом|обычным текстом|простым текстом|в виде |без |из |для |по |и |чтобы |с |в |после )\S*/iu,1);
+  const [name]=phrase.split(/(?:^|\s+)(?:найди|проверь|прочитай|покажи|выровняй|замени|построй|отмени|скопируй|отправ|подбер|перенес|добав|размест|встав|постав|полож|вылож|подготов|дай|возьми|сначала|затем|потом|далее|нужно|надо|пожалуйста|картинкой|изображением|текстом|обычным текстом|простым текстом|в виде |без |из |для |по |и |чтобы |с |в |после )\S*/iu,1);
   return /^[\p{L}][\p{L}0-9 -]*$/u.test(name.trim())?{name:normal(name),literal:false}:null;
 }
 function nameForm(base,word){
@@ -205,7 +206,7 @@ export function mountWorkspace(form,signal,changed,{detached=false,boardWorkspac
     for(const state of scopes.values())if(state.pending || state.batch || state===active)cancel(state);
     resetFrame();
   };
-  const blocked=()=>active.busy;
+  const blocked=()=>active.busy || active.batch;
   const lock=(on,state=active)=>{
     state.busy=on;
     if(state===active)render();
@@ -567,7 +568,7 @@ export function mountWorkspace(form,signal,changed,{detached=false,boardWorkspac
   }
   function runFor(thread,turn,check=()=>{}){
     const session=live,state=scope(thread),stamp=state.version,owner=session.user,model=session.info.model;
-    return execution({session,sessionId,thread,request:turn.question||turn.text,effort:turn.effort,variant:turn.variant,check(){
+    return execution({session,sessionId,thread,request:turn.question||turn.text,effort:turn.effort,variant:turn.variant,composition:turn.composition===true,check(){
       if(live!==session || session.user!==owner || session.info.model!==model || state.version!==stamp ||
         !['agent','plan'].includes(state.mode) || state.mode!==thread.mode)
         throw Error('Аккаунт, модель или режим изменились. Начните заново.');
@@ -639,6 +640,13 @@ export function mountWorkspace(form,signal,changed,{detached=false,boardWorkspac
     let progressNode=output;
     const progress=message=>{check();progressNode.textContent=message;};
     const choose=async(kind,name)=>{
+      if(kind==='board' && state.compositionTarget){
+        if(!same(state.target,state.compositionTarget))throw Error('Доска большого поручения изменилась.');
+        const selected=await resolve('board',null,false,state,life,output,null,true);
+        check();
+        if(!same(selected,state.compositionTarget))throw Error('Не подтверждена доска большого поручения.');
+        return selected;
+      }
       const ref=kind==='board' && boardReference(text,addsBoardTasks(call));
       const previousTarget=state.target;
       // При прямой ссылке на выбранную доску ID уже известен. Название,
@@ -704,7 +712,14 @@ export function mountWorkspace(form,signal,changed,{detached=false,boardWorkspac
       else {
         const w=await workspace();
         const r=call.name==='new_board'?null:await choose('board',call.args.target||call.args.board);
-        prepared=await w.prepareBoard(current.id,r,call,text,progress,check);
+        let watch;
+        if(state.compositionTarget && call.name==='author_cards'){
+          watch=await w.inspect(r);
+          watch.format=call.args.format||'interactive';
+          watch.expectedCount=call.args.items.length;
+          watch.reviews=turn.authorReviews;
+        }
+        prepared=await w.prepareBoard(current.id,r,call,text,progress,check,watch);
       }
       check();
       if(!prepared?.apply && !prepared?.prepare){
@@ -871,6 +886,141 @@ export function mountWorkspace(form,signal,changed,{detached=false,boardWorkspac
     }finally{stopClock();if(!life.signal.aborted)lock(false,state);}
   }
 
+  // Большое поручение готовится целиком, привязывается к одному ID, затем
+  // использует обычные предпросмотры и квитанции по каждому блоку.
+  async function dispatchComposition(current,plan,text,turn,output,requestModel,engine){
+    const state=scope(current),stamp=state.version,session=live;
+    const life=new AbortController();
+    const total=plan.blocks.length;
+    const batch=turn.batch={outcomes:[],status:'',total,completed:0};
+    const summary=node('p','');
+    summary.setAttribute('role','status');
+    const outline=node('ol');
+    const formatLabels={interactive:'карточки с ответом',image:'картинки',text:'текст'};
+    const sourceLabels={fipi:'Банк ФИПИ',generator:'Генератор',author:'Авторские задания'};
+    for(const block of plan.blocks)outline.append(node('li',`${sourceLabels[block.source]} · ${block.count} · ${formatLabels[block.format]}${block.number?' · ОГЭ №'+block.number:''}`));
+    output.append(summary,outline);
+    const check=()=>{
+      engine.scopeGuard();
+      life.signal.throwIfAborted();
+      if(live!==session || state.version!==stamp || state.compositionTarget && !same(state.target,state.compositionTarget))throw aborted();
+    };
+    const say=message=>{summary.textContent=batch.status=message;changed(current);};
+    state.batch=true;
+    state.pending=()=>life.abort();
+    changed(current);
+    try{
+      say('Проверяю доску для всех блоков…');
+      const reference=boardReference(text,true),old=state.target;
+      const match=reference?title=>boardTitleMatches(title,reference):undefined;
+      const target=await resolve('board',reference?.name||null,!!(reference&&old&&!match(old.name)),state,life,output,match);
+      check();
+      const references=plan.blocks.map(block=>boardReference(block.instruction,true)).filter(Boolean);
+      if(references.some(ref=>!boardTitleMatches(target.name,ref))){
+        turn.clarified=true;
+        turn.compositionRequest=text;
+        say('В поручении указаны разные доски. Уточните одну доску для всех блоков. На доске ничего не изменилось.');
+        return;
+      }
+      setTarget(target,state);
+      state.compositionTarget={...target};
+      const w=await workspace();
+      check();
+      const prepared=[];
+      const seen=[];
+      // Сначала проверяем состав всех блоков. Последняя подборка диалога
+      // не используется для подготовки соседнего блока.
+      for(const [index,block] of plan.blocks.entries()){
+        check();
+        if(block.source==='author'){
+          let ready=block;
+          preflight([ready.call],state.mode,session);
+          if(!await w.checkAuthor(ready.call.args,ready.reviews)){
+            say(`Повторно готовлю авторские задания блока ${index+1}…`);
+            const model=engine.modelSession({info:session.info,guard:check,reasoningEffort:()=>turn.effort||undefined,post:requestModel},0,true);
+            ready=await engine.active(()=>generateBlock(model,block,say,'Независимое решение не подтвердило ключ. Составь новый однозначный набор с короткими правильными ответами.'));
+            check();
+            preflight([ready.call],state.mode,session);
+            if(!await w.checkAuthor(ready.call.args,ready.reviews)){
+              turn.clarified=true;
+              turn.compositionRequest=text;
+              turn.compositionPendingBlock=index+1;
+              say(`Блок ${index+1}: не удалось подтвердить ключи. Уточните требования к авторским заданиям. На доске ничего не изменилось.`);
+              return;
+            }
+          }
+          prepared.push(ready);
+          continue;
+        }
+        say(`Подбираю задания блока ${index+1} из ${total}…`);
+        const call={name:'platform_action',args:{kind:'task_pick',source:block.source,number:block.number,count:block.count}};
+        const instruction=block.instruction.replace(/доск[ауеи]\s+[«"][^»"]+[»"]/giu,'');
+        const differentTypes=/разн\S*\s+тип|без повторов типов/iu.test(instruction);
+        const types=block.number===9&&/линейн/iu.test(instruction)?['p1','p2','p3','p4','p5','p6','p7','p8']:[];
+        const rows=await engine.active(()=>engine.read(call,'agent',()=>w.catalog('',block.count,block.number,block.source,{exclude:structuredClone(seen),types,differentTypes})));
+        check();
+        const unique=new Set(rows.map(row=>row.id));
+        const rowType=row=>row.catalogue?.type||row.generated?.type;
+        const condition=row=>JSON.stringify([row.blocks,row.options]);
+        const hasDuplicate=rows.some((row,i)=>[...seen,...rows.slice(0,i)].some(old=>old.id===row.id||condition(old)===condition(row)));
+        if(rows.length!==block.count || unique.size!==rows.length || hasDuplicate ||
+          differentTypes && new Set(rows.map(rowType)).size!==rows.length || rows.some(row=>!row.id||!row.blocks?.length||row.answer==null||
+          types.length&&!types.includes(rowType(row))||
+          block.source==='fipi'&&(row.id!=='oge'+block.number+'-'+row.fipi||!/^ФИПИ\s/u.test(row.source))||
+          block.source==='generator'&&(row.fipi||row.generated?.page!=='oge'+block.number||!/генератор Mathh/iu.test(row.source)))){
+          turn.clarified=true;
+          turn.compositionRequest=text;
+          turn.compositionPendingBlock=index+1;
+          say(`Блок ${index+1}: найдено ${rows.length} из ${block.count}. Уточните количество или условия подбора. На доске ничего не изменилось.`);
+          return;
+        }
+        seen.push(...rows);
+        prepared.push({...block,rows:structuredClone(rows)});
+      }
+      // Предпросмотр каждого блока открывается после сохранения предыдущего.
+      // Последовательная запись защищает общую раскладку и сохраняет порядок.
+      for(const [index,block] of prepared.entries()){
+        check();
+        say(`Блок ${index+1} из ${total}. Выполнено ${index} из ${total}.`);
+        const part=node('div','');
+        part.append(node('p',`${sourceLabels[block.source]} · ${block.count} · ${formatLabels[block.format]}`));
+        const container=node('div','');part.append(container);output.append(part);
+        let call=block.call;
+        if(block.rows){
+          picked.set(current.id,structuredClone(block.rows));
+          current.pickedCount=block.rows.length;
+          state.bank=null;
+          call={name:'platform_action',args:{kind:'board_from_pick',format:block.format,title:sourceLabels[block.source]+' · ОГЭ №'+block.number}};
+        }
+        const step={approval:turn.approval,boardTasksAuto:turn.boardTasksAuto,mode:turn.mode,question:block.instruction,authorReviews:block.reviews};
+        const result=await new Promise(resolve=>{
+          dispatch(current,call,block.instruction,step,container,requestModel,check,(status,message)=>resolve({status,message}),engine,
+            outcome=>{batch.inFlight=outcome;}).catch(error=>resolve({status:'failed',message:error.message}));
+        });
+        delete batch.inFlight;
+        if(step.outcome)batch.outcomes.push({...step.outcome,trace:step.trace,selection:step.selection});
+        if(result.status!=='done'){
+          say(`Выполнено ${batch.completed} из ${total}. Блок ${index+1}: ${result.message||'остановлен'}`);
+          return;
+        }
+        if(!step.outcome || !step.applied || !same(state.target,target))throw Error('Не подтверждена запись блока на выбранной доске.');
+        batch.completed++;
+        turn.applied=true;
+      }
+      say(`Выполнено ${total} из ${total} блоков. Доска «${target.name}».`);
+    }catch(error){
+      say(`Выполнено ${batch.completed} из ${total}. ${error.message}`);
+    }finally{
+      turn.trace=engine.trace();
+      engine.stop();
+      state.pending=null;
+      state.compositionTarget=null;
+      state.batch=false;
+      lock(false,state);
+      changed(current);
+    }
+  }
+
   async function dispatchBatch(current,calls,text,turn,output,requestModel,checkScope=()=>{},engine=runFor(current,turn,checkScope)) {
     const state=scope(current),stamp=state.version;
     const total=calls.length;
@@ -1030,7 +1180,7 @@ export function mountWorkspace(form,signal,changed,{detached=false,boardWorkspac
     }
     if(active.thread)active.thread.mode=value;
   }
-  return {cancel,blocked,runFor,setMode,editPick,dispatch,dispatchBatch,renderOutcome,harness,answer:text=>active.task?.answer(text),
+  return {cancel,blocked,runFor,setMode,editPick,dispatch,dispatchBatch,dispatchComposition,renderOutcome,harness,answer:text=>active.task?.answer(text),
     skills:(text,id)=>locate(live,text,id),
     chosen:()=>chosenRule,
     draft(text){
@@ -1077,7 +1227,7 @@ export function mountWorkspace(form,signal,changed,{detached=false,boardWorkspac
       const {target}=scope(thread);
       let context={board:target?.kind==='board'?target:null};
       if(target?.kind==='board')context=await (await workspace()).context(thread.id,target);
-      return {context,active:context.intent,workspace:workspaceTools(thread,target,text,!live.info.cloud && /(?:^|[-_])(?:[0-9](?:\.\d+)?|1[0-6])b(?:[-_]|$)/i.test(live.info.model))};
+      return {context,active:context.intent,workspace:semanticWorkspaceTools(thread,target,text,!live.info.cloud && /(?:^|[-_])(?:[0-9](?:\.\d+)?|1[0-6])b(?:[-_]|$)/i.test(live.info.model))};
     },
     newThread(item){
       item.target=active.target;

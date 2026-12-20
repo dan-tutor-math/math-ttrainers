@@ -23,7 +23,7 @@ export const contracts=Object.freeze({
   math_equivalent:read('catalog','text value'),
   math_steps:read('catalog','text'),
   math_linear_step:read('catalog','text value'),
-  board_from_pick:board('','title','editor-cards'),basket_add:write('basket','','text','basket-ids'),
+  board_from_pick:board('','title format','editor-cards'),basket_add:write('basket','','text','basket-ids'),
   board_object:read('board','object','target'),board_space:read('board','','target page width height'),
   board_figure:board('shape',''),
   board_relocate:board('','ids page count position'),
@@ -87,6 +87,7 @@ export function permit(call,mode,session,phase){
     args.title.trim().length>0 && args.title.trim().length<=100 && args.text.trim().length>0 && args.text.length<=5000,
     'Уточните название и текст конспекта.');
   if(id==='worksheet')assert(!!args.change!==!!args.blocks,'Уточните изменения листа.');
+  if(id==='board_from_pick')assert([undefined,'image','interactive'].includes(args.format),'Укажите картинку или карточку из банка.');
   if(id==='task_pick')assert(Number.isInteger(args.number) && args.number>0 && Number.isInteger(args.count) &&
     args.count>=1 && args.count<=20 && ['fipi','generator',undefined].includes(args.source),'Укажите номер и количество от 1 до 20.');
   return policy;

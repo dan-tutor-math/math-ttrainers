@@ -1,5 +1,5 @@
 // Исполняем операции в штатном редакторе досок с его проверками доступа.
-import {attach,fingerprint,inspect as inspectSaved,lessonKey,liveLesson,openTarget,plan,privateBoard,screenBoardId} from './board.js?v=107';
+import {attach,fingerprint,inspect as inspectSaved,lessonKey,liveLesson,openTarget,plan,privateBoard,screenBoardId} from './board.js?v=semantic1';
 import {activeSheet,currentSheet,sheetTile,layoutStamp,offerLayout} from './placement.js?v=95';
 import {setup} from './partner.js?v=stage2';
 import {worksheet,preview} from './worksheet.js';
@@ -123,10 +123,16 @@ window.MathhHomeBoard = Object.freeze({
       const byId=new Map(b.objects.map(o=>[o.id,o]));
       const expected=p.pages.flatMap(page=>page.items);
       const old=new Set(watch.before);
-      const added=b.objects.filter(o=>!old.has(o.id) && o.task);
+      const expectedIds=new Set(expected.map(item=>item.id));
+      const staticImage=watch.format==='image', staticText=watch.format==='text';
+      const count=watch.ids?.length??watch.expectedCount;
+      const rightFormat=o=>staticImage?o.type==='image'&&!o.task:staticText?!o.task&&(o.type==='text'||o.type==='image'):!!o.task;
+      const added=b.objects.filter(o=>!old.has(o.id));
+      const taskObjects=added.filter(o=>expectedIds.has(o.id) && rightFormat(o));
+      const signed=new Set(p.signatures.map(([id])=>id));
       require(byId.size===b.objects.length && watch.before.every(id=>byId.has(id)) &&
         p.signatures.every(([id])=>!old.has(id) && byId.has(id)) &&
-        added.length===watch.ids.length && expected.length===added.length,'Состав доски не подтверждён.');
+        added.every(o=>signed.has(o.id)) && taskObjects.length===count && expected.length===taskObjects.length,'Состав доски не подтверждён.');
       for(const [id,digest] of watch.previous){
         require(await fingerprint(byId.get(id))===digest,'Изменилось содержимое прежнего объекта.');
       }
@@ -136,8 +142,11 @@ window.MathhHomeBoard = Object.freeze({
       const client=await session.cards();
       for(const [index,item] of expected.entries()){
         const object=byId.get(item.id);
-        const card=object?.task && await client.board.fetchCard(object.variantBlock);
-        require(card && card.id===watch.ids[index],'Не удалось подтвердить код карточки.');
+        require(object && rightFormat(object),'Формат записанного задания не подтверждён.');
+        if(watch.ids){
+          const card=await client.board.fetchCard(object.variantBlock);
+          require(card && card.id===watch.ids[index],'Не удалось подтвердить код карточки.');
+        }
       }
       guard();
       require(b===getCurrentBoard() && same(b,r),'Сменилась доска.');
@@ -213,6 +222,7 @@ window.MathhHomeBoard = Object.freeze({
         // Подбор целым набором занимает чистый лист. Учебные записи и ответы
         // не перемешиваются с новыми карточками даже на частично занятом листе.
         task.sheet={...task.sheet,emptySheet:true};
+        if(watch.reviews)task.authorReview=watch.reviews;
         task.beforeCommit=()=>{
           validDraft();
           notice?.close();
@@ -242,7 +252,7 @@ window.MathhHomeBoard = Object.freeze({
       });
       function wrap(p) {
         return {...p,detail,target:r,
-          ...(watch && call.name==='picked_cards' && {notify(actions,cancel){
+          ...(watch && call.name==='picked_cards' && p.images && {notify(actions,cancel){
             notice?.close();
             notice=offerLayout(session.user,r,watch.stamp,p.pages,p.images,actions,validDraft,()=>{
               revoked=true;
@@ -267,6 +277,7 @@ window.MathhHomeBoard = Object.freeze({
               if(!watch)return p.apply();
               try{
                 validDraft();
+                require(p.pages.flatMap(page=>page.items).length===(watch.ids?.length??watch.expectedCount),'Не все задания поместились в предпросмотр. Измените размещение.');
                 if(notice?.verify)require(await notice.verify(),'Предпросмотр закрыт или устарел.');
                 const message=await p.apply(notice?.positions);
                 await verifyStoredPick(p,r,watch);
@@ -289,7 +300,7 @@ window.MathhHomeBoard = Object.freeze({
       await session.check();
       const {tasks}=await session.cards();
       if(number){
-        const cards=await tasks.pick({number,count,source,types:partial?.types??[],codes:partial?.codes??[]},partial);
+        const cards=await tasks.pick({number,count,source,types:partial?.types??[],codes:partial?.codes??[],different_types:partial?.differentTypes??false},partial);
         guard();
         return cards;
       }
@@ -809,6 +820,12 @@ window.MathhHomeBoard = Object.freeze({
       }),
       catalog:(...args)=>exclusive(()=>catalog(...args)),
       prepareBoard:(...args)=>exclusive(()=>prepareBoard(...args)),
+      async checkAuthor(args,reviews){
+        const {checkAuthorKeys}=await import('./author-cards.js?v=semantic1');
+        const client=await session.cards();
+        guard();
+        return checkAuthorKeys(client.cards,args,reviews);
+      },
       deckAction:(r,args,rows,check)=>exclusive(async()=>{
         const draft=await deckAction(r,args,rows,check);
         return {...draft,apply:()=>exclusive(async()=>{

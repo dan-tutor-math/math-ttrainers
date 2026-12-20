@@ -6306,11 +6306,8 @@ function openTextEditor(existingObj, worldPt){
   });
   ta.addEventListener('pointerdown', (e) => e.stopPropagation());
 
-  // фокус — со следующего тика: клик по доске (сам canvas не фокусируемый)
-  // сам по себе, как часть родного поведения mousedown, снял бы фокус с
-  // только что созданного поля, если вызвать focus() прямо тут синхронно —
-  // textarea мгновенно получала бы blur и поле закрывалось бы, не успев
-  // открыться (blur-обработчик выше принял бы это за подтверждение)
+  // Фокус со следующего тика: стандартный mousedown может перевести его
+  // на холст, а blur сразу подтвердит только что открытый редактор.
   setTimeout(() => { ta.focus(); if (existingObj) ta.select(); }, 0);
 }
 
@@ -7051,11 +7048,19 @@ document.getElementById('redoBtn').addEventListener('click', () => { if (lastAct
 /* ═══════════════════════════════════════════════════════════════════════
    УКАЗАТЕЛЬ (pointer events)
    ═══════════════════════════════════════════════════════════════════════ */
+function focusBoardOnContact(e){
+  if (!e.isTrusted || !e.isPrimary || e.button !== 0) return;
+  // Перо может начать штрих, пока клавиатурный фокус остаётся в другом окне.
+  if (!document.hasFocus()) window.focus();
+  if (document.activeElement !== e.currentTarget) e.currentTarget.focus({ preventScroll: true });
+}
+
 canvas.addEventListener('contextmenu', e => e.preventDefault());
 
 canvas.addEventListener('pointerdown', (e) => {
   if (!boardActive) return;
   lastActiveSurface = 'board';
+  if (tool !== 'text') focusBoardOnContact(e);
   if (e.isPrimary){ boardContact = e; finishedContactId = null; }
   canvas.setPointerCapture(e.pointerId);
   const pt = eventWorld(e);
@@ -7260,7 +7265,8 @@ canvas.addEventListener('pointerdown', (e) => {
   }
 
   if (tool === 'text'){
-    if (textEditSession) return; // поле уже открыто — этот клик его закроет через blur, сам по себе новый текст не начинает
+    // Касание мимо поля подтверждает текущий текст через blur.
+    if (textEditSession){ focusBoardOnContact(e); return; }
     // Промпт №97: «Текст» по блоку или таблице — правка их текста, а не новая надпись поверх
     const HC = sceneHitCandidates(pt, 8/cam.zoom);
     if (typeof bxOpenEditor === 'function'){
@@ -7384,6 +7390,8 @@ canvas.addEventListener('pointermove', (e) => {
 });
 
 canvas.addEventListener('pointerup', e => {
+  // Для пера браузер может разрешить активацию окна только после отпускания.
+  if (boardActive && tool !== 'text' && !document.hasFocus()) focusBoardOnContact(e);
   if (boardContact?.pointerId === e.pointerId) boardContact = null;
   if (finishedContactId === e.pointerId){ finishedContactId = null; return; }
   finishBoardGesture(e);
@@ -12124,6 +12132,7 @@ trackEraserRing(refDrawCanvas);   // Промпт №22: кольцо разме
 refDrawCanvas.addEventListener('pointerdown', (e) => {
   if (!B) return;
   lastActiveSurface = 'notes';
+  focusBoardOnContact(e);
   refDrawCanvas.setPointerCapture(e.pointerId);
   const pt = rfEventWorld(e);
 
@@ -12250,6 +12259,7 @@ refDrawCanvas.addEventListener('pointermove', (e) => {
 
 refDrawCanvas.addEventListener('pointerup', (e) => {
   if (!B) return;
+  if (!document.hasFocus()) focusBoardOnContact(e);
   if (rfShapeDrag){
     const sd = rfShapeDrag;
     sd.b = maybeSnap(rfEventWorld(e));
