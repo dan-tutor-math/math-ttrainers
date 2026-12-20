@@ -66,7 +66,8 @@ def exercise(browser,port):
         p.keyboard.press('Escape')
         expect(dlg).to_have_count(0)
         expect(p.locator('#homeConnect')).to_contain_text('отменено')
-        assert not opened and not probes
+        assert not opened and not events
+        probes.clear()
         p.set_viewport_size(dict(width=1230,height=845))
         p.locator('#retryHome').click()
         expect(dlg).to_be_visible()
@@ -113,6 +114,42 @@ def exercise(browser,port):
         print(browser.browser_type.name,'главная, отмена, повтор, установка, две темы, 320 px, доска и отказ Claude Code OK',flush=True)
     finally:
         ctx.close()
+
+def slow_launch(browser,port):
+    p,events,errors=launch(browser,port,True)
+    ready=False
+    connections=[]
+    probes=[]
+    def network(route):
+        path=route.request.url[len(port):]
+        if path=='ready':
+            assert not route.request.post_data
+            probes.append(path)
+            if not ready:return route.abort('connectionrefused')
+            return route.continue_()
+        if path=='connect':
+            connections.append(path)
+            if not ready:return route.abort('connectionrefused')
+        route.fallback()
+    try:
+        p.context.route(port+'**',network)
+        p.evaluate("""()=>document.addEventListener('click',e=>{
+          if(e.target.closest('a[href^="mathh-side:"]'))e.preventDefault()
+        },true)""")
+        home(p)
+        d=p.get_by_role('dialog',name=DIALOG)
+        d.get_by_role('link',name='Открыть Mathh Side').click()
+        # В старой версии ожидание здесь полностью прекращалось.
+        expect(d.get_by_role('status')).to_contain_text('Продолжаю ждать',timeout=20000)
+        assert len(connections)==1 and len(probes)>1
+        ready=True
+        expect(d).to_have_count(0,timeout=6500)
+        expect(p.locator('#aiModel')).to_have_attribute('aria-busy','false')
+        assert len(connections)==2 and len([e for e in events if e[0]=='connect'])==1
+        assert not errors,errors
+        print(browser.browser_type.name,'долгий запуск без ручного повтора, одно разрешение OK',flush=True)
+    finally:
+        p.context.close()
 
 def protocol(port):
     for origin,expected in [(URL[:-1],200),('https://example.invalid',403)]:
@@ -164,3 +201,4 @@ if __name__=='__main__':
             with engine.launch() as browser:
                 exercise(browser,port)
                 duration(browser,port)
+                slow_launch(browser,port)

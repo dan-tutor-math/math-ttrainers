@@ -17,9 +17,20 @@ SERVER=r"""
 import {bridge} from './mathh-bridge/server.mjs';
 const delay=ms=>new Promise(r=>setTimeout(r,ms));
 const fake={
-  async inspect(){await delay(400);return {model:'codex-test',efforts:['low','medium','high','xhigh'],defaultEffort:'high'};},
-  async run({messages},client,emit,signal){
+  async inspect(){
+    await delay(400);
+    if(process.env.MATHH_TEST_CODEX_MODELS==='1'){
+      const standard={efforts:['low','medium','high','xhigh'],defaultEffort:'high'};
+      const models=['6.3-astra','6.2-astra','6.2-sol','6.1-terra','6.1-sol','6-astra','6-sol','6-luna','5.6-luna']
+        .map(name=>({...standard,model:'gpt-'+name,name:'GPT-'+name.replace(/-(.)/,(m,c)=>'-'+c.toUpperCase())}));
+      Object.assign(models[2],{efforts:['low','medium'],defaultEffort:'medium'});
+      return {...models[0],models};
+    }
+    return {model:'codex-test',efforts:['low','medium','high','xhigh'],defaultEffort:'high'};
+  },
+  async run({messages,profile},client,emit,signal){
     const text=messages.at(-1).content;
+    if(text==='Название модели'){emit({text:'Выбрана '+profile.model});return;}
     const tools=await client.list();
     if(text.includes('Остановись')){
       emit({text:'Начало ответа'});
@@ -50,8 +61,9 @@ server.listen(0,'127.0.0.1',()=>console.log(server.address().port));
 """
 
 @contextlib.contextmanager
-def serve():
+def serve(models=False):
     with subprocess.Popen(['node','--input-type=module','-e',SERVER.replace('URL_ORIGIN',URL[:-1])],
+                          env={**os.environ,'MATHH_TEST_CODEX_MODELS':'1' if models else '0'},
                           cwd=ROOT,stdout=subprocess.PIPE,text=True) as proc:
         try:
             yield 'http://127.0.0.1:'+str(int(proc.stdout.readline()))+'/'
@@ -356,6 +368,82 @@ def switch(browser,port):
     finally:
         p.context.close()
 
+def model_picker(browser,port):
+    p,events,errors=launch(browser,port,True)
+    def check_menu(page,menu,where):
+        expect(menu).to_be_visible()
+        for theme,palette in [('light',{'id':'phys'}),('dark',{'id':'custom','color':'#8c3265'})]:
+            page.evaluate("""([mode,palette])=>{
+              document.documentElement.dataset.theme=mode;MathhAccent.preview(palette);
+            }""",[theme,palette])
+            box=menu.bounding_box()
+            assert box['x']>=-1 and box['x']+box['width']<=page.viewport_size['width']+1,box
+            assert box['y']>=-1 and box['y']+box['height']<=page.viewport_size['height']+1,box
+            if folder:=os.getenv('MATHH_SHOTS'):
+                page.screenshot(path=f"{folder}/{browser.browser_type.name}-{where}-{theme}.png")
+    try:
+        choose(p)
+        button=p.locator('#aiModel')
+        expect(button).to_have_text('Codex · GPT-6.3 Astra')
+        button.click()
+        field=p.locator('#aiModelChoice')
+        group=p.get_by_role('listbox',name='Варианты поля «Модель»')
+        submenu=p.get_by_role('listbox',name='Codex',exact=True)
+        for width in [1230,320]:
+            p.mouse.move(2,2)
+            p.set_viewport_size(dict(width=width,height=720))
+            p.evaluate('()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)))')
+            field.press('Space')
+            field.press('ArrowRight')
+            check_menu(p,submenu,'home'+str(width))
+            expect(submenu.get_by_role('option',name='По умолчанию · GPT-6.3 Astra')).to_have_attribute('aria-selected','true')
+            p.keyboard.press('Escape')
+            expect(submenu).to_be_hidden()
+            if group.is_visible():p.keyboard.press('Escape')
+        field.press('Space')
+        group.get_by_role('option',name='Codex',exact=True).tap()
+        submenu.get_by_role('option',name='GPT-6.2 Sol',exact=True).click()
+        expect(field).to_have_value('codex')
+        expect(p.locator('#currentModel')).to_have_text('Codex · GPT-6.2 Sol')
+        expect(p.locator('#aiRange')).to_have_attribute('max','1')
+        p.keyboard.press('Escape')
+        p.set_viewport_size(dict(width=1230,height=845))
+        p.get_by_role('combobox',name='Режим работы ИИ').select_option('chat')
+        send(p,'Название модели')
+        expect(p.locator('#dialogLog')).to_contain_text('Выбрана gpt-6.2-sol')
+        data=[v for k,v in events if k=='stream']
+        assert len(data)==1 and data[0]['codexModel']=='gpt-6.2-sol' and data[0]['reasoning_effort']=='medium'
+        assert len([e for e in events if e[0]=='connect'])==1
+        b=board_chat(p)
+        expect(b.locator('#mai-model-name')).to_have_text('Codex · GPT-6.2 Sol')
+        b.locator('#mai-connection-choice').click()
+        b.locator('#mai-codex-family').tap()
+        choices=b.get_by_role('menu',name='Codex',exact=True)
+        check_menu(b,choices,'board')
+        expect(choices.get_by_role('menuitem',name='GPT-6.2 Sol')).to_have_attribute('aria-current','true')
+        b.keyboard.press('Escape')
+        expect(choices).to_be_hidden()
+        b.set_viewport_size(dict(width=320,height=700))
+        b.locator('#mai-codex-family').tap()
+        check_menu(b,choices,'board320')
+        choices.get_by_role('menuitem',name='GPT-6.1 Terra').click()
+        expect(b.locator('#mai-model-name')).to_have_text('Codex · GPT-6.1 Terra')
+        expect(b.locator('#mai-effort-range')).to_have_attribute('max','3')
+        b.locator('#mai-mode').select_option('chat')
+        b.locator('#mai-prompt').fill('Название модели')
+        b.locator('#mai-prompt').press('Enter')
+        expect(b.locator('#mai-messages')).to_contain_text('Выбрана gpt-6.1-terra')
+        expect(b.locator('#mai-new')).to_be_enabled()
+        b.locator('#mai-connection-choice').click()
+        b.locator('#mai-codex-family').tap()
+        choices.get_by_role('menuitem',name='По умолчанию · GPT-6.3 Astra').click()
+        expect(b.locator('#mai-model-name')).to_have_text('Codex · GPT-6.3 Astra')
+        assert len([e for e in events if e[0]=='connect'])==2
+        assert not errors,errors
+        print(browser.browser_type.name,'Codex в общем меню, выбор Astra, Sol, Terra, память, усилие и отправка OK',flush=True)
+    finally:
+        p.context.close()
+
 if __name__=='__main__':
     with serve() as port,sync_playwright() as pw:
         denied(port)
@@ -364,5 +452,7 @@ if __name__=='__main__':
                 exercise(browser,port)
                 if not LIVE:
                     switch(browser,port)
+                    with serve(models=True) as catalog:
+                        model_picker(browser,catalog)
                     strict_local(browser,port)
                 print(engine.name,'OK',flush=True)

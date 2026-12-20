@@ -18,11 +18,26 @@ async function inspect(signal){
   try{
     await initialize(rpc);
     const owner=identity(await rpc.request('account/read'));
-    const {data}=await rpc.request('model/list');
-    const chosen=data.find(m=>m.isDefault && !m.hidden);
-    ensure(chosen,'В Codex нет доступной модели.');
-    const efforts=chosen.supportedReasoningEfforts.map(e=>e.reasoningEffort).filter(e=>['low','medium','high','xhigh'].includes(e));
-    const profile={model:chosen.model||chosen.id,efforts,defaultEffort:efforts.includes('high')?'high':efforts[0]};
+    const models=new Map();
+    let cursor,preferred;
+    do{
+      const {data,nextCursor}=await rpc.request('model/list',{cursor,includeHidden:false});
+      for(const entry of data){
+        const model=entry.model || entry.id;
+        if(entry.hidden || typeof model!=='string' || !model)continue;
+        const efforts=entry.supportedReasoningEfforts.map(e=>e.reasoningEffort).filter(e=>['low','medium','high','xhigh'].includes(e));
+        if(!efforts.length)continue;
+        const profile={model,name:entry.displayName || model,efforts,defaultEffort:efforts.includes('high')?'high':efforts[0]};
+        identities.set(profile,owner);
+        models.set(model,profile);
+        if(entry.isDefault)preferred=model;
+      }
+      cursor=nextCursor;
+    }while(cursor);
+    const selected=models.get(preferred);
+    ensure(selected,'В Codex нет доступной модели по умолчанию.');
+    // У каждой модели своя привязка к аккаунту. Вкладка передаёт только её идентификатор.
+    const profile={...selected,models:[...models.values()]};
     identities.set(profile,owner);
     return profile;
   }finally{rpc.stop();}

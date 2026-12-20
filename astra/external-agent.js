@@ -47,7 +47,7 @@ export async function openExternalSession({model,user,key,signal,guard,check,clo
     try{result=await (await send('connect')).json();break;}
     catch(error){
       if(!error.offline)throw error;
-      const {offerMacLaunch}=await import('./mac-launch.js?v=107');
+      const {offerMacLaunch}=await import('./mac-launch.js?v=109');
       await offerMacLaunch({label,signal,guard,ready});
       await check();
     }
@@ -63,6 +63,10 @@ export async function openExternalSession({model,user,key,signal,guard,check,clo
   const info=identify({model,external:true,provider:'mathh-mcp',label,backendModel:result.profile.model,
     cloud:true,ready:true,journal:false,tools:true,authorCards:true,answerFields:true,stream:true,multiple:true,attachments:{},
     reasoningEfforts:result.profile.efforts,defaultReasoningEffort:result.profile.defaultEffort});
+  if(model==='codex' && Array.isArray(result.profile.models)){
+    info.codexModels=result.profile.models;
+    info.codexDefault=result.profile.model;
+  }
   function assertAccess(){
     guard();
     if(deadline!==null && (!Number.isSafeInteger(deadline) || Date.now()>=deadline))
@@ -84,7 +88,8 @@ export async function openExternalSession({model,user,key,signal,guard,check,clo
       active.add(control);
       const request=stop?AbortSignal.any([stop,control.signal]):control.signal;
       try{
-        const response=await send('stream',{messages,tools,reasoning_effort,multiple:!!multiple},request);
+        const codexModel=info.codexModels?info.backendModel:undefined;
+        const response=await send('stream',{messages,tools,reasoning_effort,multiple:!!multiple,codexModel},request);
         assertAccess();
         if(!response.headers.get('Content-Type')?.startsWith('application/x-ndjson'))throw Error('Не удалось получить ответ '+label+'.');
         const body=new TransformStream();

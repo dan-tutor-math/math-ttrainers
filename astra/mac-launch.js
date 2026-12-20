@@ -56,12 +56,11 @@ export function offerMacLaunch({label,signal,guard,ready}){
     const download=q('.mac-download');
     download.href=new URL('../downloads/Mathh-Side-mac.zip',import.meta.url);
     const life=new AbortController();
-    let timer,attempt,finished=false;
+    let timer,probing=false,finished=false,started=-Infinity,hintAfter=0;
     const finish=err=>{
       if(finished)return;
       finished=true;
       clearTimeout(timer);
-      attempt?.abort();
       life.abort();
       dialog.close();
       dialog.remove();
@@ -72,23 +71,37 @@ export function offerMacLaunch({label,signal,guard,ready}){
     dialog.oncancel=e=>{e.preventDefault();cancel();};
     dialog.onclose=cancel;
     q('.mac-close').onclick=cancel;
-    function waitForApp(duration){
+    // Подтверждение открытия приложения может занять дольше запуска самой панели.
+    // Пока диалог открыт, опрашиваем только /ready. Запрос доступа выполняется один раз.
+    async function poll(){
+      if(finished || probing)return;
       clearTimeout(timer);
-      attempt?.abort();
-      const test=attempt=new AbortController();
-      const until=performance.now()+duration;
-      const poll=async()=>{
-        try{
-          guard();
-          if(await ready(test.signal)){guard();finish();return;}
-        }catch(error){if(!test.signal.aborted)finish(error);return;}
-        if(finished || test.signal.aborted)return;
-        if(performance.now()<until){timer=setTimeout(poll,650);return;}
-        status.textContent='Связи пока нет. Если панель уже открыта, проверьте разрешение на доступ к локальной сети в браузере. Если окно не появилось, установите или обновите приложение.';
+      probing=true;
+      try{
+        guard();
+        const found=await ready(life.signal);
+        if(finished)return;
+        guard();
+        if(found){finish();return;}
+      }catch(error){finish(error);return;}
+      finally{probing=false;}
+      const now=performance.now();
+      if(hintAfter && now>=hintAfter){
+        hintAfter=0;
+        status.textContent='Продолжаю ждать Mathh Side. Если панель уже открыта, проверьте разрешение браузера на доступ к локальной сети.';
         q('details').open=true;
-      };
+      }
+      timer=setTimeout(poll,document.hidden?5000:now-started<15000?650:3000);
+    }
+    function waitForApp(duration){
+      started=performance.now();
+      hintAfter=started+duration;
+      clearTimeout(timer);
       timer=setTimeout(poll,280);
     }
+    const resume=()=>{if(!document.hidden)poll();};
+    window.addEventListener('focus',resume,{signal:life.signal});
+    document.addEventListener('visibilitychange',resume,{signal:life.signal});
     open.onclick=e=>{
       if(!e.isTrusted){e.preventDefault();return;}
       status.textContent='Жду Mathh Side… Если браузер спросит, разрешите открыть приложение.';
@@ -105,5 +118,7 @@ export function offerMacLaunch({label,signal,guard,ready}){
     };
     document.body.append(dialog);
     dialog.showModal();
+    // Панель можно запустить и из её собственных настроек.
+    timer=setTimeout(poll,1800);
   });
 }

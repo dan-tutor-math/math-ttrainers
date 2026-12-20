@@ -1,4 +1,4 @@
-import {externalAgents,externalGroup} from './external-agent.js?v=107';
+import {externalAgents,externalGroup} from './external-agent.js?v=109';
 import {deepSeekLabels} from './deepseek.js?v=96';
 import {nemoChoices} from './nemotron.js?v=98';
 // Имя помощника может меняться независимо от профиля, истории и адреса службы.
@@ -86,6 +86,7 @@ export function addConnectionMenu(session,openChat,inLesson,openCloud,openMcp) {
   nemo.hidden=cloud.hidden=!openCloud;
   const cloudModels=new Map([['gigachat-4',cloud]]);
   const families=new Map();
+  let codexFamily;
   if(openCloud || session.openAgent){
     const deepSeek=nemo.cloneNode(true);
     deepSeek.id='mai-deepseek';
@@ -93,11 +94,17 @@ export function addConnectionMenu(session,openChat,inLesson,openCloud,openMcp) {
     nemo.after(deepSeek);
     const groups=openCloud?[[nemo,nemoChoices],[deepSeek,deepSeekLabels]]:[];
     if(session.openAgent){
+      codexFamily=nemo.cloneNode(true);
+      codexFamily.id='mai-codex-family';
+      codexFamily.hidden=true;
+      codexFamily.querySelector('span').textContent='Codex';
+      deepSeek.after(codexFamily);
+      groups.push([codexFamily,[]]);
       const external=nemo.cloneNode(true);
       external.id='mai-external';
       external.hidden=false;
       external.querySelector('span').textContent=externalGroup;
-      deepSeek.after(external);
+      codexFamily.after(external);
       groups.push([external,externalAgents]);
     }
     for(const [parent,choices] of groups){
@@ -183,7 +190,7 @@ export function addConnectionMenu(session,openChat,inLesson,openCloud,openMcp) {
     local.querySelector('small').textContent=on?'Открыть чат с Qwen4':'Qwen4 · только это устройство';
     local.dataset.connected=on;
     for(const [option,active] of [[local,on],...Array.from(cloudModels,([id,button])=>[button,model===id])]){
-      if(active)option.setAttribute('aria-current','true');
+      if(active && !(option.id==='mai-codex' && codexFamily && !codexFamily.hidden))option.setAttribute('aria-current','true');
       else option.removeAttribute('aria-current');
     }
     for(const [parent,family] of families){
@@ -206,6 +213,7 @@ export function addConnectionMenu(session,openChat,inLesson,openCloud,openMcp) {
     mcp.disabled=!!reason || loading;
     for(const option of [...cloudModels.values(),...families.keys()])option.disabled=loading;
     if(session.openAgent)panel.querySelector('#mai-external').disabled=loading || inLesson();
+    if(codexFamily)codexFamily.disabled=loading || inLesson();
     mcp.dataset.connected=connected;
     mcp.querySelector('small').textContent=reason || (connected?'Подключено':session.openPartner?'Внешний агент':'Внешний агент · через Mac');
   }
@@ -377,6 +385,40 @@ export function addConnectionMenu(session,openChat,inLesson,openCloud,openMcp) {
   window.addEventListener('resize',()=>{if(isOpen())position();},{signal});
   return {
     panel,close,connected,note,
+    bindCodex(picker,chatSignal,select){
+      const family=families.get(codexFamily);
+      if(!family)return;
+      const mark=()=>{
+        for(const button of family.options){
+          if(button.dataset.codex===picker.value)button.setAttribute('aria-current','true');
+          else button.removeAttribute('aria-current');
+        }
+      };
+      for(const [id,title] of picker.choices){
+        const button=document.createElement('button');
+        button.type='button';
+        button.setAttribute('role','menuitem');
+        button.dataset.aiModel='';
+        button.dataset.codex=id;
+        button.textContent=title;
+        button.onclick=e=>{
+          if(!e.isTrusted || loading || inLesson() || chatSignal.aborted)return;
+          try{select(id);mark();close();}
+          catch(err){closeBranch(true);note(err.message,true);}
+        };
+        family.list.append(button);
+        family.options.push(button);
+      }
+      mark();
+      codexFamily.hidden=false;
+      chatSignal.addEventListener('abort',()=>{
+        if(branch===family)closeBranch();
+        codexFamily.hidden=true;
+        codexFamily.removeAttribute('aria-current');
+        for(const option of family.options)option.remove();
+        family.options.length=0;
+      },{once:true});
+    },
     attach(button,frame,chatSignal){
       chatTrigger=button;chatFrame=frame;
       button.onclick=()=>activate(button);

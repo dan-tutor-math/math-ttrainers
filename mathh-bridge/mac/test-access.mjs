@@ -12,8 +12,9 @@ const origin='https://dan-tutor-math.github.io';
 const headers={Origin:origin,'X-Mathh-Bridge':'1','Content-Type':'application/json'};
 const agent='codex',key='c'.repeat(64);
 let label='',calls=0;
-const fake={label:'Codex',inspect:async()=>({model:'demo',efforts:['high']}),
-  async run(request,mcp,emit){calls++;emit({text:'ok'});}};
+const fake={label:'Codex',inspect:async()=>({model:'demo',efforts:['high'],
+  models:[{model:'demo',efforts:['high']},{model:'other',efforts:['low'],private:'local-only'}]}),
+  async run(request,mcp,emit){calls++;emit({text:request.profile.model});}};
 const server=bridge({accessFile:file,providers:new Map([[agent,fake]]),
   authorize:async({duration})=>{label=duration;return true;}});
 server.listen(0,'127.0.0.1');
@@ -30,6 +31,8 @@ const connect=async expected=>{
   const body=await response.json();
   assert.equal(response.status,200);
   assert.equal(body.expiresAt,expected?now+expected*minute:null);
+  assert.deepEqual(body.profile.models.map(item=>item.model),['demo','other']);
+  assert.equal(body.profile.models[1].private,undefined);
   return body.ticket;
 };
 const check=async(ticket,code,path='check')=>{
@@ -91,6 +94,19 @@ try {
   configure(-1,false);
   assert.equal((await send('connect',{})).status,400);
   console.log('Свой срок, длительность свыше 25 дней и неверное значение — готово');
+  configure(1,true);
+  ticket=await connect(1);
+  const task={ticket,tools:[],messages:[{role:'system',content:'Тест'},{role:'user',content:'Ответ'}]};
+  const before=calls;
+  assert.equal((await send('stream',{...task,codexModel:'hidden'})).status,400);
+  assert.equal((await send('stream',{...task,codexModel:{model:'other'}})).status,400);
+  assert.equal(calls,before);
+  now+=minute/2;
+  assert.match(await (await send('stream',{...task,codexModel:'other',reasoning_effort:'low'})).text(),/"text":"other"/);
+  assert.match(await (await send('stream',task)).text(),/"text":"demo"/);
+  now+=minute/2;
+  await check(ticket,403);
+  console.log('Выбор из доступных моделей Codex, старый клиент и неизменный срок — готово');
 } finally {
   Date.now=original;
   server.close();

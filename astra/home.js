@@ -14,7 +14,8 @@ import {ask,numberedEdit} from './agent.js?v=105';
 import {mountWorkspace} from './home-workspace.js?v=105';
 
 import {nemoModel,nemoChoices,nemoVariant,nemoPicker,picture} from './nemotron.js?v=105';
-import {externalAgents,externalGroup} from './external-agent.js?v=107';
+import {externalAgents,externalGroup} from './external-agent.js?v=109';
+import {bindHomeCodex} from './codex-model.js?v=109';
 import {deepSeekLabels,deepSeekPaid,mountDeepSeekMeter} from './deepseek.js?v=96';
 import {gigaModel} from './gigachat.js?v=67';
 
@@ -94,6 +95,7 @@ export function mountHome(owner,connect,cancelConnect,allowed,{teacherId,detache
   const settings = byId('aiSettings');
   const trigger = byId('aiModel');
   const model = byId('aiModelChoice');
+  let codexModel;
   trigger.setAttribute('aria-labelledby','modelName');
   byId('effortName').remove();
   if(small){
@@ -289,6 +291,7 @@ export function mountHome(owner,connect,cancelConnect,allowed,{teacherId,detache
       model.value=choice;
       session.checkTransfer=()=>allowRemote(owner);
       service=session;
+      codexModel=bindHomeCodex(model,session,refreshProfile);
       nemo.bind(session);
       setConnecting(false);
       connection.hidden=true;
@@ -333,12 +336,13 @@ export function mountHome(owner,connect,cancelConnect,allowed,{teacherId,detache
     }
   }
   function renderPreferences() {
-    byId('modelName').textContent = byId('currentModel').textContent = label(model);
+    byId('currentModel').textContent = service?.info.codexLabel || label(model);
+    byId('modelName').textContent = service?.info.codexLabel || label(model);
     nemo.draw();
     drawDeepSeek();
     for (const radio of radios) radio.checked=radio.value===model.value;
     byId('effortValue').textContent = byId('claudeEffort').textContent = effort.options.length?label(effort):'Авто';
-    trigger.title = label(model);
+    trigger.title = byId('modelName').textContent;
     trigger.setAttribute('aria-label', 'Модель ИИ · ' + trigger.title);
     const reset=byId('resetEffort');
     reset.title=defaultEffort()==='none'?'Отключить рассуждения':'Вернуть исходное усилие';
@@ -412,6 +416,8 @@ export function mountHome(owner,connect,cancelConnect,allowed,{teacherId,detache
   mountStyle();
   window.addEventListener('mathh:field-settings-mounted', mountStyle, {signal});
   function changeModel(next){
+    const reconnect=next==='codex-reconnect';
+    if(reconnect)next='codex';
     if(!endpoint || jobs.size || chats.some(item=>workspace.status(item))){
       model.value=service?.info.modelChoice||service?.info.model||localModel;
       renderPreferences();
@@ -426,19 +432,22 @@ export function mountHome(owner,connect,cancelConnect,allowed,{teacherId,detache
     }
     if(routeMode(owner)==='auto'&&next!==nemoModel)setRouteMode(owner,'selected');
     model.value=next;
-    if((service?.info.modelChoice||service?.info.model)===next)return;
+    if(!reconnect && (service?.info.modelChoice||service?.info.model)===next)return;
     ++attempt;
     if(nemo.hasImage())clearAttachment();
     nemo.bind(null);
     const oldService=service;
     service=null;
     if(oldService?.info.cloud)oldService.close?.();
+    if(reconnect)model.value=next;
     cancelConnect();
     workspace.setSession(null);
     savePreferences();
     connectSelection();
   }
-  model.addEventListener('change',()=>changeModel(model.value),{signal});
+  model.addEventListener('change',()=>{
+    if(!codexModel?.(model.selectedOptions[0]))changeModel(model.value);
+  },{signal});
   for (const radio of radios) radio.addEventListener('change',()=>changeModel(radio.value),{signal});
   effort.addEventListener('change', savePreferences);
   slider.addEventListener('input', () => {
@@ -1452,7 +1461,7 @@ export function mountHome(owner,connect,cancelConnect,allowed,{teacherId,detache
     }
     const turn = {question:(image?'[Изображение]\n':file ? file.name+'\n' : '')+question,file:!!file,
       ...(nemo.active() && {variant:nemo.route()}),image,
-      id:service.info.model,model:nemo.active()?nemo.name():label(model),effort:nemo.active() && nemo.route()!==nemoVariant(model.value)?'':effort.value,agent:workspace.active(),mode:workspace.mode(),
+      id:service.info.model,model:nemo.active()?nemo.name():service.info.codexLabel || label(model),effort:nemo.active() && nemo.route()!==nemoVariant(model.value)?'':effort.value,agent:workspace.active(),mode:workspace.mode(),
       ...workspace.approval(),...(visibleChat()?.confirmTransfer?{approval:0,boardTasksAuto:false}:{}),skillId:workspace.chosen()||undefined,answer:''};
     if(activeJob() || workspace.blocked() || queue.length){
       if(!visibleChat())return;

@@ -1,9 +1,9 @@
 import {allowRemote} from './routes.js';
-import {bridgeAvailable,externalAgents,openExternalSession} from './external-agent.js?v=107';
+import {bridgeAvailable,externalAgents,openExternalSession} from './external-agent.js?v=109';
 import {identify} from './model-profile.js?v=101';
 // Подключение только по нажатию преподавателя. Фоновая проверка порта
 // или запрос к Qwen при открытии обычной страницы не нужны.
-import {addConnectionMenu} from './menu.js?v=107';
+import {addConnectionMenu} from './menu.js?v=109';
 import {shareSheet} from './placement.js?v=95';
 import {boards} from './page.js';
 export {acceptMacInvite} from './nemotron.js?v=105';
@@ -292,7 +292,7 @@ export async function offer(ticket,small=false){
     }
     if(homePage && !mountHome){
       try{
-        ({mountHome}=await import('./home.js?v=107'));
+        ({mountHome}=await import('./home.js?v=109'));
         if (detached) {
           const links=await import('./detached-link.js?v=94');
           joinInvite=links.joinInvite;
@@ -341,7 +341,7 @@ export async function offer(ticket,small=false){
       !window.MathhCatalog && script('subjects-catalog.js'),
       !window.MathhBg && script('bg-style.js?v=94')
     ]);
-    const {mount}=await import('./chat.js?v=107');
+    const {mount}=await import('./chat.js?v=109');
     await session.check();
     if(boards){
       const {setup}=await import('./partner.js?v=stage2');

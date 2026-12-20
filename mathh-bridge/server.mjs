@@ -148,7 +148,8 @@ export function bridge({origin=site,authorize=approve,providers=adapters,idleMs=
           grants.set(id,grant);
           arm(id,grant);
           const {model,efforts,defaultEffort}=profile;
-          return send(200,{ticket:id,expiresAt,profile:{model,efforts,defaultEffort}});
+          const models=agent==='codex'?profile.models?.map(({model,name,efforts,defaultEffort})=>({model,name,efforts,defaultEffort})):undefined;
+          return send(200,{ticket:id,expiresAt,profile:{model,efforts,defaultEffort,models}});
         }finally{pairing=false;scheduleStop();}
       }
       // После сна Mac таймер может ещё не сработать. Проверяем срок до любой команды.
@@ -157,6 +158,10 @@ export function bridge({origin=site,authorize=approve,providers=adapters,idleMs=
       if(!grant || key!==grant.key || agent!==grant.agent)return send(403,{error:'Доступ к '+label+' истёк. Подключите агента заново.'});
       if(req.url==='/revoke'){revoke(ticket);return send(200,{});}
       if(req.url==='/check')return send(200,{ready:true});
+      // Не принимаем от сайта модели вне списка, выданного Codex при подключении.
+      const profile=data.codexModel===undefined?grant.profile:
+        agent==='codex' && grant.profile.models?.find(item=>item.model===data.codexModel);
+      ensure(profile,'Эта модель Codex недоступна. Подключитесь заново.');
       ensure(grant.active<3,'Дождитесь окончания другого запроса агента.');
       grant.active++;
       // Фоновые проверки связи не продлевают доступ. Активность — только запрос к агенту.
@@ -166,7 +171,7 @@ export function bridge({origin=site,authorize=approve,providers=adapters,idleMs=
       const emit=event=>{signal.throwIfAborted();res.write(JSON.stringify(event)+'\n');};
       try{
         emit({stage:'waiting'});
-        const usage=await execute(adapter,grant.profile,data,emit,signal);
+        const usage=await execute(adapter,profile,data,emit,signal);
         emit({done:true,model:agent,usage});
         res.end();
       }finally{
