@@ -223,12 +223,25 @@ def run(browser):
             tools = row.locator('.home-composer-tools')
             group = row.locator('.home-workspace')
             plus = row.get_by_role('button', name='Прикрепить файл',exact=True)
-            detach = row.get_by_role('button', name='Открыть чат отдельно',exact=True)
+            examples=page.locator('#aiStart .examples')
+            detach=examples.get_by_role('button',name='Открыть чат отдельно',exact=True)
+            model=row.locator('#aiModel')
             for control in (plus,detach,tools,row.locator('.send')):
                 expect(control).to_be_in_viewport()
-            tools_box,detach_box,row_box = [control.bounding_box() for control in (tools,detach,row)]
-            assert tools_box['x'] + tools_box['width'] <= detach_box['x']
-            assert abs(tools_box['y'] + tools_box['height']/2 - detach_box['y'] - detach_box['height']/2) < 2
+            tools_box,model_box,row_box,detach_box = [control.bounding_box() for control in (tools,model,row,detach)]
+            assert tools_box['x'] + tools_box['width'] <= model_box['x']
+            assert abs(tools_box['y'] + tools_box['height']/2 - model_box['y'] - model_box['height']/2) < 2
+            assert detach_box['y'] >= row_box['y'] + row_box['height']
+            assert detach_box['width']==detach_box['height']==38
+            expect(detach).to_have_css('border-radius','50%')
+            assert examples.evaluate("el=>el.scrollWidth<=el.clientWidth+1")
+            actions=examples.locator('.example:visible')
+            assert actions.first.get_attribute('id')=='homeDetach'
+            if page.locator('#aiScreen').evaluate("el=>el.classList.contains('in-chat')"):
+                expect(actions).to_have_count(1)
+            elif page.viewport_size['width']>=700:
+                positions=[action.bounding_box() for action in actions.all()]
+                assert max(box['y'] for box in positions)-min(box['y'] for box in positions)<1,positions
             assert row_box['height'] <= 44, row_box
             assert row.evaluate("el=>el.scrollWidth<=el.clientWidth+1")
             cells=tools.locator(':is(.file-add,.home-toolbar-control):visible')
@@ -252,12 +265,20 @@ def run(browser):
             if compact_controls:
                 expect(group.locator('.home-toolbar-icon:visible')).to_have_count(compact_controls)
 
+        def detach_material(page):
+            button=page.locator('#homeDetach')
+            peer=page.locator('#aiStart .examples > .example:not(#homeDetach):visible').first
+            style="""el=>{const s=getComputedStyle(el),rim=getComputedStyle(el,'::after');return [s.backgroundColor,s.backgroundImage,s.backdropFilter,s.color,s.borderTopColor,s.boxShadow,s.textShadow,s.getPropertyValue('--home-scene-blur'),s.getPropertyValue('--home-glass-transparency'),s.getPropertyValue('--home-glass-radius'),rim.paddingTop,rim.maskComposite]}"""
+            assert button.evaluate(style)==peer.evaluate(style)
+            return button.evaluate(style)
+
         home_mode = home.get_by_role('combobox', name='Режим работы ИИ')
         material = home.get_by_role('button', name='Выбрать доску', exact=True)
         for style, radius in (('chatgpt','24px'), ('claude','20px')):
             home_style(style)
             expect(home.locator('#aiForm')).to_have_css('border-top-left-radius', radius)
             check_row(home)
+            detach_material(home)
             text_control(home, home_mode)
             plain_control(home, field)
             plain_control(home, material)
@@ -293,10 +314,12 @@ def run(browser):
         expect(home.locator('html')).to_have_attribute('data-theme','dark')
         expect(home.locator('html')).to_have_attribute('data-mathh-accent','phys')
         assert dropdown.evaluate("el=>getComputedStyle(el).color") != light_color
+        detach_material(home)
         accent = dropdown.evaluate("el=>getComputedStyle(el).getPropertyValue('--ms-accent')")
         home.evaluate("MathhThemeProfile.write('home',{accent:{id:'custom',color:'#852f73'}})")
         expect(home.locator('html')).to_have_attribute('data-mathh-accent','custom')
         assert dropdown.evaluate("el=>getComputedStyle(el).getPropertyValue('--ms-accent')") != accent
+        detach_material(home)
         home.evaluate("MathhThemeProfile.write('home',{mode:'light'})")
         home.evaluate("""()=>{
           const key='mathh:experimental-landscape';
@@ -305,6 +328,7 @@ def run(browser):
             dispatchEvent(new StorageEvent('storage',{key:key+suffix}));
           }
         }""")
+        tinted_material=detach_material(home)
         tinted = glass_color(dropdown)
         assert abs(tinted[3] / 255 - .75) < .02, tinted
         home.evaluate("""()=>{
@@ -313,6 +337,8 @@ def run(browser):
           dispatchEvent(new StorageEvent('storage',{key}));
         }""")
         expect(home.locator('html')).to_have_attribute('data-home-colorless-glass', '')
+        clear_material=detach_material(home)
+        assert clear_material!=tinted_material
         clear = glass_color(dropdown)
         assert clear != tinted
         blur = dropdown.evaluate("el=>getComputedStyle(el).backdropFilter")
@@ -323,6 +349,14 @@ def run(browser):
         }""")
         assert glass_color(dropdown)[3] < clear[3]
         assert dropdown.evaluate("el=>getComputedStyle(el).backdropFilter") != blur
+        transparent_material=detach_material(home)
+        assert transparent_material!=clear_material
+        home.evaluate("""()=>{
+          const key='mathh:experimental-landscape:blur';
+          localStorage.setItem(key,'9');
+          dispatchEvent(new StorageEvent('storage',{key}));
+        }""")
+        assert detach_material(home)!=transparent_material
         dropdown.get_by_role('option', name='Подтверждать за меня').tap()
         home.evaluate("""()=>{
           const key='mathh:experimental-landscape';

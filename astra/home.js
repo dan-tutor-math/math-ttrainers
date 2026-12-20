@@ -5,7 +5,7 @@ import {lessonPrepRequest} from './home-lesson-prep.js?v=93';
 import {messageQueue} from './queue.js';
 import {mathText,typeset} from './math.js';
 import {ask,numberedEdit} from './agent.js?v=80';
-import {mountWorkspace} from './home-workspace.js?v=98';
+import {mountWorkspace} from './home-workspace.js?v=99';
 
 import {nemoModel,nemoChoices,nemoVariant,nemoPicker,picture} from './nemotron.js?v=98';
 import {deepSeekLabels,deepSeekPaid,mountDeepSeekMeter} from './deepseek.js?v=96';
@@ -62,7 +62,7 @@ export function mountHome(owner,connect,cancelConnect,allowed,{detached=false,sm
   const input = document.getElementById('question');
   const form = document.getElementById('aiForm');
   const send = form.querySelector('.send');
-  const detach = form.querySelector('#homeDetach');
+  const detach = document.getElementById('homeDetach');
   if (detached) document.body.dataset.aiDetached='';
   const fileInput = document.getElementById('chatFile');
   const attachment = document.getElementById('attachment');
@@ -1402,7 +1402,7 @@ export function mountHome(owner,connect,cancelConnect,allowed,{detached=false,sm
     play(curtain.firstElementChild, [
       {transform:'translateY(0)'}, {transform:'translateY(101%)'}
     ], 0, 285, fold);
-    [...actions, resume].forEach((action, index) => {
+    [detach, ...actions, resume].forEach((action, index) => {
       if (action.hidden) return;
       const rect = action.getBoundingClientRect();
       const dx = start.left + (start.width - rect.width) / 2 - rect.left;

@@ -13,7 +13,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="theme-color" content="#0B0E1A">
 <script>(function(){try{var t=localStorage.getItem('theme');if(!t){t=window.matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';}document.documentElement.setAttribute('data-theme',t);}catch(e){}})();</script>
-<script src="mathh-accent.js?v=98"></script>
+<script src="mathh-accent.js?v=99"></script>
 <script src="mathh-theme-profile.js?v=93"></script>
 <script src="bg-style.js?v=94"></script>
 <script src="home-landscape.js?v=8"></script>
@@ -664,7 +664,7 @@ body .lg-side{
 <link rel="stylesheet" href="home-landscape.css?v=11">
 <link rel="stylesheet" href="katex-0.18.5.css" id="katexCss">
 <link rel="preload" href="katex-0.18.5.js" as="script">
-<link rel="stylesheet" href="astra/home.css?v=98">
+<link rel="stylesheet" href="astra/home.css?v=99">
 </head>
 <body>
 <div id="homeSceneBackdrop" aria-hidden="true"></div>
@@ -879,7 +879,6 @@ body .lg-side{
 <button class="file-add" type="button" aria-label="Прикрепить файл" title="Прикрепить текстовый файл (.txt, .md)">
   <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v18M3 12h18"/></svg>
 </button>
-<button id="homeDetach" class="model" type="button" title="Открыть чат отдельно" aria-label="Открыть чат отдельно" hidden>↗</button>
 <div id="nemoBar" hidden>
   <button type="button" id="nemoQuota" aria-label="Расход и условия Nemotron" aria-controls="nemoPicker" aria-expanded="false"><span id="nemoCount" aria-hidden="true">—</span></button>
 </div>
@@ -892,6 +891,9 @@ body .lg-side{
 <div id="homeConnect" role="status" hidden><span></span> <button type="button" id="retryHome"></button></div>
 </div></div>
 <div class="examples" role="group" aria-label="Быстрые действия">
+<button id="homeDetach" class="subj-bar example" type="button" title="Открыть чат отдельно" aria-label="Открыть чат отдельно" hidden>
+  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 18 18 6M6 6h12v12"/></svg>
+</button>
 <button class="subj-bar example" data-prompt="Подбери пять заданий ОГЭ на квадратные уравнения."><svg viewBox="0 0 24 24"><rect x="7" y="6" width="13" height="15" rx="2"/><path d="M4 16V4a1 1 0 0 1 1-1h10m-5 8h7m-7 4h4"/></svg>Подобрать задания</button>
 <button class="subj-bar example" data-prompt="Объясни, как складывать дроби с разными знаменателями, на одном примере."><svg viewBox="0 0 24 24"><path d="M3 5q5-2 9 2 4-4 9-2v14q-5-2-9 1-4-3-9-1zm9 2v13"/></svg>Объяснить тему</button>
 <button type="button" id="resumeChat" class="subj-bar example" hidden>
