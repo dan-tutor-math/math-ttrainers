@@ -1,5 +1,5 @@
 // Исполняем операции в штатном редакторе досок с его проверками доступа.
-import {attach,fingerprint,inspect as inspectSaved,lessonKey,liveLesson,openTarget,plan,privateBoard,screenBoardId} from './board.js?v=105';
+import {attach,fingerprint,inspect as inspectSaved,lessonKey,liveLesson,openTarget,plan,privateBoard,screenBoardId} from './board.js?v=107';
 import {activeSheet,currentSheet,sheetTile,layoutStamp,offerLayout} from './placement.js?v=95';
 import {setup} from './partner.js?v=stage2';
 import {worksheet,preview} from './worksheet.js';

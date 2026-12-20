@@ -20,7 +20,7 @@ export function preview(){
     try{
       if(req.headers.host!=='127.0.0.1:19875' || !['GET','HEAD'].includes(req.method))return reject();
       const path=decodeURIComponent(new URL(req.url,'http://127.0.0.1:19875').pathname).slice(1)||'index.html';
-      const type=types.get(extname(path));
+      const type=path==='downloads/Mathh-Side-mac.zip'?'application/zip':types.get(extname(path));
       if(!type || path.split('/').some(s=>s.startsWith('.')) || /^(mathh-bridge|astra-gateway)\//.test(path))return reject();
       const file=resolve(root,path);
       if(!file.startsWith(root) || file!==await realpath(file) || !(await stat(file)).isFile())return reject();

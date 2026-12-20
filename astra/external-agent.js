@@ -2,7 +2,7 @@ import {identify} from './model-profile.js?v=101';
 
 // Это подключение встроенного чата. Отдельная выдача доступа внешнему
 // MCP-клиенту из меню доски с этими разрешениями не связана.
-export const externalAgents=new Map([['codex','Codex']]);
+export const externalAgents=new Map([['codex','Codex'],['claude-code','Claude Code']]);
 export const externalGroup='Внешние агенты';
 export const bridgeAvailable=['https://dan-tutor-math.github.io','http://127.0.0.1:19875'].includes(globalThis.location?.origin);
 const endpoint='http://127.0.0.1:19876/';
@@ -22,7 +22,9 @@ export async function openExternalSession({model,user,key,signal,guard,check,clo
       body:JSON.stringify({...payload,agent:model,key,ticket})
     }).catch(error=>{
       if(requestSignal.aborted)throw requestSignal.reason;
-      throw Error('Запустите «Mathh — Codex» на Mac и разрешите браузеру доступ к локальной сети.');
+      const offline=Error('Нет связи с Mathh Side. Выберите '+label+' заново, чтобы подключиться.');
+      offline.offline=true;
+      throw offline;
     });
     if(!response.ok){
       const detail=await response.json().catch(()=>null);
@@ -30,11 +32,30 @@ export async function openExternalSession({model,user,key,signal,guard,check,clo
     }
     return response;
   }
-  guard();
-  const result=await (await send('connect')).json();
-  if(!/^[A-Za-z0-9_-]{43}$/.test(result.ticket) || !Array.isArray(result.profile?.efforts))throw Error('Проверьте версию моста Mathh.');
+  // Повторяем только подключение, ни одна команда с доски не отправляется повторно.
+  async function ready(stop){
+    try{
+      const response=await fetch(endpoint+'ready',{method:'POST',credentials:'omit',cache:'no-store',
+        redirect:'error',referrerPolicy:'no-referrer',signal:AbortSignal.any([signal,stop,AbortSignal.timeout(1800)]),
+        headers:{'X-Mathh-Bridge':'1'}});
+      return response.ok && (await response.json()).service==='Mathh Side';
+    }catch{return false;}
+  }
+  let result;
+  for(;;){
+    guard();
+    try{result=await (await send('connect')).json();break;}
+    catch(error){
+      if(!error.offline)throw error;
+      const {offerMacLaunch}=await import('./mac-launch.js?v=107');
+      await offerMacLaunch({label,signal,guard,ready});
+      await check();
+    }
+  }
+  if(!/^[A-Za-z0-9_-]{43}$/.test(result?.ticket) || !Array.isArray(result.profile?.efforts))throw Error('Проверьте версию моста Mathh.');
   ticket=result.ticket;
-  deadline=Date.now()+3600000;
+  // Старая версия моста не присылает срок. В ней разрешение всегда выдавалось на час.
+  deadline=result.expiresAt===undefined?Date.now()+3600000:result.expiresAt;
   const revoke=()=>send('revoke').catch(()=>{});
   if(signal.aborted)revoke();
   else signal.addEventListener('abort',revoke,{once:true});
@@ -44,7 +65,8 @@ export async function openExternalSession({model,user,key,signal,guard,check,clo
     reasoningEfforts:result.profile.efforts,defaultReasoningEffort:result.profile.defaultEffort});
   function assertAccess(){
     guard();
-    if(Date.now()>=deadline)throw Error('Разрешение агента истекло. Подключите его заново.');
+    if(deadline!==null && (!Number.isSafeInteger(deadline) || Date.now()>=deadline))
+      throw Error('Разрешение агента истекло. Подключите его заново.');
   }
   async function verify(stop){
     assertAccess();

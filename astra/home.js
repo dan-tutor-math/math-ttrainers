@@ -14,7 +14,7 @@ import {ask,numberedEdit} from './agent.js?v=105';
 import {mountWorkspace} from './home-workspace.js?v=105';
 
 import {nemoModel,nemoChoices,nemoVariant,nemoPicker,picture} from './nemotron.js?v=105';
-import {externalAgents,externalGroup} from './external-agent.js?v=101';
+import {externalAgents,externalGroup} from './external-agent.js?v=107';
 import {deepSeekLabels,deepSeekPaid,mountDeepSeekMeter} from './deepseek.js?v=96';
 import {gigaModel} from './gigachat.js?v=67';
 
@@ -1428,7 +1428,7 @@ export function mountHome(owner,connect,cancelConnect,allowed,{teacherId,detache
       else engine?.stop();
     } catch (error) {
       const disconnected=live.info.external?'Нет связи с агентом. Повторите подключение.':deepSeekLabels.has(turn.id)?'Нет связи с DeepSeek. Повторите отправку.':turn.id===nemoModel?'Нет связи с Nemotron. Повторите отправку.':turn.id===gigaModel?'Нет связи с Cloud.ru. Повторите отправку.':
-        'Нет связи с Mac. Подключите Mathh AI ещё раз.';
+        'Нет связи с Mac. Подключите локальную модель ещё раз.';
       endAnswer(job,false,error instanceof TypeError ? disconnected : error.message);
     }
   }

@@ -1,4 +1,4 @@
-import {externalAgents,externalGroup} from './external-agent.js?v=101';
+import {externalAgents,externalGroup} from './external-agent.js?v=107';
 import {deepSeekLabels} from './deepseek.js?v=96';
 import {nemoChoices} from './nemotron.js?v=98';
 // Имя помощника может меняться независимо от профиля, истории и адреса службы.

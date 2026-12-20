@@ -1,9 +1,9 @@
 import {allowRemote} from './routes.js';
-import {bridgeAvailable,externalAgents,openExternalSession} from './external-agent.js?v=101';
+import {bridgeAvailable,externalAgents,openExternalSession} from './external-agent.js?v=107';
 import {identify} from './model-profile.js?v=101';
 // Подключение только по нажатию преподавателя. Фоновая проверка порта
 // или запрос к Qwen при открытии обычной страницы не нужны.
-import {addConnectionMenu} from './menu.js?v=101';
+import {addConnectionMenu} from './menu.js?v=107';
 import {shareSheet} from './placement.js?v=95';
 import {boards} from './page.js';
 export {acceptMacInvite} from './nemotron.js?v=105';
@@ -292,7 +292,7 @@ export async function offer(ticket,small=false){
     }
     if(homePage && !mountHome){
       try{
-        ({mountHome}=await import('./home.js?v=105'));
+        ({mountHome}=await import('./home.js?v=107'));
         if (detached) {
           const links=await import('./detached-link.js?v=94');
           joinInvite=links.joinInvite;
@@ -341,7 +341,7 @@ export async function offer(ticket,small=false){
       !window.MathhCatalog && script('subjects-catalog.js'),
       !window.MathhBg && script('bg-style.js?v=94')
     ]);
-    const {mount}=await import('./chat.js?v=105');
+    const {mount}=await import('./chat.js?v=107');
     await session.check();
     if(boards){
       const {setup}=await import('./partner.js?v=stage2');
@@ -451,7 +451,7 @@ export async function offer(ticket,small=false){
         session.handoff=info.handoff;
       }else do{
         guard();
-        if(performance.now()>deadline)throw Error('Mac не ответил. Проверьте установку Mathh AI и доступ сайта к локальной сети.');
+        if(performance.now()>deadline)throw Error('Mac не ответил. Проверьте установку Mathh Side, настройку Qwen и доступ сайта к локальной сети.');
         try{
           info=await post(session.paired?'check':'pair',invite?{ticket:invite,navigation:true}:
             {launch:'mac',navigation:true,workspace:boards?'boards':'page'});
@@ -464,7 +464,7 @@ export async function offer(ticket,small=false){
           session.paired=true;
           if(info.handoff)session.handoff=info.handoff;
           if(loaded(info))break;
-        }else menu.note('Разрешите открыть Mathh AI на этом Mac и доступ сайта к локальной сети.');
+        }else menu.note('Разрешите открыть Mathh Side на этом Mac и предоставьте сайту доступ к локальной сети.');
         await pause(1000,signal);
       }while(true);
       session.info=identify(info);

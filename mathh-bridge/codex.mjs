@@ -22,7 +22,7 @@ async function inspect(signal){
     const chosen=data.find(m=>m.isDefault && !m.hidden);
     ensure(chosen,'В Codex нет доступной модели.');
     const efforts=chosen.supportedReasoningEfforts.map(e=>e.reasoningEffort).filter(e=>['low','medium','high','xhigh'].includes(e));
-    const profile={model:chosen.id,efforts,defaultEffort:efforts.includes('high')?'high':efforts[0]};
+    const profile={model:chosen.model||chosen.id,efforts,defaultEffort:efforts.includes('high')?'high':efforts[0]};
     identities.set(profile,owner);
     return profile;
   }finally{rpc.stop();}
@@ -62,7 +62,8 @@ async function run({profile,messages,reasoning_effort,limit},mcp,emit,signal){
     ensure(identities.get(profile)===identity(await rpc.request('account/read')),
       'Аккаунт Codex изменился. Подключитесь заново.');
     const opened=await rpc.request('thread/start',{
-      ephemeral:true,isolatedDynamicTools:true,environments:[],dynamicTools,
+      // Настройка CLI может отличаться от модели, выбранной при подключении.
+      model:profile.model,ephemeral:true,isolatedDynamicTools:true,environments:[],dynamicTools,
       baseInstructions:textOnly,developerInstructions:prompt+'\n'+(tools.length?asTool+' Допустимо команд за один ответ до '+limit+'.':'Ответь текстом. Инструменты отключены.')
     });
     // Без явного подтверждения изоляции не начинаем ход модели.

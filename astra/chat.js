@@ -4,7 +4,7 @@ import {typeset} from './math.js';
 import {mountAppearance} from './appearance.js?v=94';
 import {floatingWindow} from './window.js';
 import {caption,pageInfo} from './page.js';
-import {assistantName,addConnectionMenu} from './menu.js?v=101';
+import {assistantName,addConnectionMenu} from './menu.js?v=107';
 import {worksheet,preview} from './worksheet.js';
 import {ask,numberedEdit} from './agent.js?v=105';
 import {approvalLevel,approvalSnapshot,addsBoardTasks,forbidsPlacement,requestsBoardPreview,canAutoApply,mountApproval} from './approvals.js?v=105';
@@ -13,7 +13,7 @@ import {choose as nemotronVariant,nemoChoices,picture} from './nemotron.js?v=105
 import {deepSeekLabels,deepSeekPaid,deepSeekImageTypes,mountDeepSeekMeter} from './deepseek.js?v=96';
 import {bankRequest} from './harness-pick.js?v=105';
 import {lessonPrepRequest} from './home-lesson-prep.js?v=93';
-import {plan,inspect,attach,liveLesson,lessonKey,screenBoardId,privateBoard} from './board.js?v=105';
+import {plan,inspect,attach,liveLesson,lessonKey,screenBoardId,privateBoard} from './board.js?v=107';
 
 const node=(tag,cls='',text='')=>{
   const el=document.createElement(tag);el.className=cls;el.textContent=text;return el;
@@ -186,7 +186,7 @@ export function mount(session) {
         }
       },{onMode:value=>{modeField.value=value;showApproval?.();},async boardWorkspace(target){
         if(screenId()!==target.id)return null;
-        await import('./home-board.js?v=105');
+        await import('./home-board.js?v=107');
         if(!boardEditor || boardEditor.id!==target.id){
           const api=await window.MathhHomeBoard.connect(session,session.signal,target.id);
           boardEditor={id:target.id,api};

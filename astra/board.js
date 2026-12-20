@@ -316,7 +316,7 @@ export async function plan(session,context,call,progress,worksheet) {
     }};
   }
   if (name==='author_cards') {
-    ensure(session.info.authorCards===true,'Для авторских карточек обновите Mathh AI на Mac.');
+    ensure(session.info.authorCards===true,'Для авторских карточек обновите подключение локальной модели на Mac.');
     await privateBoard(session,b);
     check();
     const {authorDraft}=await import('./author-cards.js');
