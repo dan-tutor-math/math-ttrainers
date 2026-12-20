@@ -14,8 +14,8 @@ import {ask,numberedEdit} from './agent.js?v=111';
 import {mountWorkspace} from './home-workspace.js?v=111';
 
 import {nemoModel,nemoChoices,nemoVariant,nemoPicker,picture} from './nemotron.js?v=105';
-import {externalAgents,externalGroup} from './external-agent.js?v=109';
-import {bindHomeCodex} from './codex-model.js?v=109';
+import {externalAgents,externalGroup} from './external-agent.js?v=side3';
+import {bindHomeAgent,effortName,agentLevels} from './codex-model.js?v=side3';
 import {deepSeekLabels,deepSeekPaid,mountDeepSeekMeter} from './deepseek.js?v=96';
 import {gigaModel} from './gigachat.js?v=67';
 
@@ -95,7 +95,12 @@ export function mountHome(owner,connect,cancelConnect,allowed,{teacherId,detache
   const settings = byId('aiSettings');
   const trigger = byId('aiModel');
   const model = byId('aiModelChoice');
-  let codexModel;
+  let agentModel,changing;
+  const agentNote=document.createElement('p');
+  agentNote.hidden=true;
+  agentNote.setAttribute('role','status');
+  agentNote.style.cssText='font-size:13px;line-height:1.4;margin:8px;overflow-wrap:anywhere';
+  byId('deskSettings').before(agentNote);
   trigger.setAttribute('aria-labelledby','modelName');
   byId('effortName').remove();
   if(small){
@@ -202,14 +207,16 @@ export function mountHome(owner,connect,cancelConnect,allowed,{teacherId,detache
   const defaultEffort=()=>service?.info?.defaultReasoningEffort || effort.options[0]?.value || '';
   function refreshProfile() {
     const info = service?.info;
-    const levels = Object.keys(effortLabels).filter(level => info?.reasoningEfforts?.includes(level));
-    if (levels.join() !== Array.from(effort.options, o => o.value).join()) {
-      effort.replaceChildren(...levels.map(level => new Option(effortLabels[level],level)));
+    const levels=info?.external?agentLevels(info):Object.keys(effortLabels).filter(level=>info?.reasoningEfforts?.includes(level));
+    agentNote.textContent=service?.agentPicker?.notice||'';
+    agentNote.hidden=!agentNote.textContent;
+    if (info?.external || JSON.stringify(levels)!==JSON.stringify(Array.from(effort.options,o=>o.value))) {
+      effort.replaceChildren(...levels.map(level=>new Option(info?.external?effortName(info,level):effortLabels[level],level)));
       ticks.replaceChildren(...levels.map(() => document.createElement('i')));
       slider.max = Math.max(0,levels.length - 1);
       if (!levels.includes(previousEffort)) previousEffort = levels.find(v => v !== 'none');
     }
-    const saved=isCloud(model.value)?cloudEffort.get(model.value):preference;
+    const saved=service?.agentPicker?service.agentPicker.effort:isCloud(model.value)?cloudEffort.get(model.value):preference;
     effort.value=levels.includes(saved)?saved:defaultEffort();
     trigger.disabled = !service && !endpoint;
     const adjustable=levels.length>1;
@@ -291,7 +298,7 @@ export function mountHome(owner,connect,cancelConnect,allowed,{teacherId,detache
       model.value=choice;
       session.checkTransfer=()=>allowRemote(owner);
       service=session;
-      codexModel=bindHomeCodex(model,session,refreshProfile);
+      agentModel=bindHomeAgent(model,session,refreshProfile,selectAgentModel);
       nemo.bind(session);
       setConnecting(false);
       connection.hidden=true;
@@ -336,8 +343,8 @@ export function mountHome(owner,connect,cancelConnect,allowed,{teacherId,detache
     }
   }
   function renderPreferences() {
-    byId('currentModel').textContent = service?.info.codexLabel || label(model);
-    byId('modelName').textContent = service?.info.codexLabel || label(model);
+    byId('currentModel').textContent = service?.info.agentLabel || label(model);
+    byId('modelName').textContent = service?.info.agentLabel || label(model);
     nemo.draw();
     drawDeepSeek();
     for (const radio of radios) radio.checked=radio.value===model.value;
@@ -357,7 +364,8 @@ export function mountHome(owner,connect,cancelConnect,allowed,{teacherId,detache
   }
   function savePreferences() {
     const choice=service?.info?.modelChoice || service?.info?.model;
-    if (effort.value && choice===model.value){
+    if(service?.agentPicker && choice===model.value)service.agentPicker.effort=effort.value;
+    else if (effort.value && choice===model.value){
       if(isCloud(choice))cloudEffort.set(choice,effort.value);
       else preference=effort.value;
     }
@@ -415,9 +423,33 @@ export function mountHome(owner,connect,cancelConnect,allowed,{teacherId,detache
   }
   mountStyle();
   window.addEventListener('mathh:field-settings-mounted', mountStyle, {signal});
+  async function selectAgentModel(picker,id,refresh){
+    const lookup=picker.needsLookup(id);
+    const stop=new AbortController();
+    if(lookup){
+      changing=stop;
+      loading.title='Проверяю модель · нажмите для отмены';
+      loading.onclick=()=>stop.abort();
+      setConnecting(true);
+      syncSend();
+    }
+    let failure;
+    try{await picker.choose(id,stop.signal);}
+    catch(error){failure=error;}
+    finally{
+      if(changing===stop){changing=null;setConnecting(false);syncSend();}
+      refresh();
+    }
+    if(failure && !stop.signal.aborted && service?.agentPicker===picker){
+      connection.hidden=retry.hidden=false;
+      connection.querySelector('span').textContent=failure.message;
+      retry.textContent='Повторить';
+      retry.onclick=()=>{if(service?.agentPicker===picker && !model.disabled)selectAgentModel(picker,id,refresh);};
+    }else if(service?.agentPicker===picker)connection.hidden=retry.hidden=true;
+  }
   function changeModel(next){
-    const reconnect=next==='codex-reconnect';
-    if(reconnect)next='codex';
+    const reconnect=next.endsWith('-reconnect');
+    if(reconnect)next=next.slice(0,-10);
     if(!endpoint || jobs.size || chats.some(item=>workspace.status(item))){
       model.value=service?.info.modelChoice||service?.info.model||localModel;
       renderPreferences();
@@ -446,7 +478,7 @@ export function mountHome(owner,connect,cancelConnect,allowed,{teacherId,detache
     connectSelection();
   }
   model.addEventListener('change',()=>{
-    if(!codexModel?.(model.selectedOptions[0]))changeModel(model.value);
+    if(!agentModel?.(model.selectedOptions[0]))changeModel(model.value);
   },{signal});
   for (const radio of radios) radio.addEventListener('change',()=>changeModel(radio.value),{signal});
   effort.addEventListener('change', savePreferences);
@@ -560,7 +592,7 @@ export function mountHome(owner,connect,cancelConnect,allowed,{teacherId,detache
   let movement = [];
 
   function syncSend() {
-    model.disabled=jobs.size>0 || chats.some(item=>workspace.status(item));
+    model.disabled=!!changing || jobs.size>0 || chats.some(item=>workspace.status(item));
     for (const radio of radios) radio.disabled=model.disabled;
     nemo.draw();
     const printing=activeJob();
@@ -568,7 +600,7 @@ export function mountHome(owner,connect,cancelConnect,allowed,{teacherId,detache
     workspace.setStreaming(!!printing);
     const hasInput=input.value.trim() || hasImage();
     const stop=!!printing && !hasInput;
-    send.disabled = !stop && (!service || !hasInput || workspace.blocked() && !selected);
+    send.disabled = !stop && (changing || !service || !hasInput || workspace.blocked() && !selected);
     // Во время подключения сохраняем место круговой кнопки под чатом.
     const canDetach=!!service?.openElsewhere;
     if(service)showDetachDuringLoading=canDetach;
@@ -1242,7 +1274,7 @@ export function mountHome(owner,connect,cancelConnect,allowed,{teacherId,detache
   function renderTurn(turn,item=null) {
     const reply = byId('chatReply').content.firstElementChild.cloneNode(true);
     reply.querySelector('b').textContent = turn.model;
-    reply.querySelector('.author span').textContent = turn.effort ? '· '+effortLabels[turn.effort] : '';
+    reply.querySelector('.author span').textContent = turn.effort ? '· '+(turn.effortLabel||effortLabels[turn.effort]||turn.effort) : '';
     const answer = reply.querySelector('.answer');
     renderText(answer,turn.answer);
     workspace.renderOutcome(turn,reply.querySelector('.home-agent-result'));
@@ -1376,6 +1408,7 @@ export function mountHome(owner,connect,cancelConnect,allowed,{teacherId,detache
       const earlier=item.turns.slice(0,-1),prior=earlier.at(-1);
       const history = earlier.filter(t=>t.complete!==false && !t.file && !t.image && !lessonPrepRequest(t.question||'') &&
         (t.id===turn.id || !isCloud(t.id)&&!isCloud(turn.id)) &&
+        (!turn.agentIdentity || (t.agentIdentity||t.id)===turn.agentIdentity) &&
         (!t.material || t.id===turn.id && t.variant===turn.variant && t.backendModel===turn.backendModel)).map(t => ({
         text:(externalAgents.has(t.id) || t.id===nemoModel || deepSeekLabels.has(t.id)) && t.file?t.question.slice(t.question.indexOf('\n')+1):t.question,answer:t.answer,applied:!!t.outcome?.href,cancelled:t.stopped,error:t.error,
         agent:t.agent,question:t.clarified,call:t.action,batch:t.batch,
@@ -1456,7 +1489,7 @@ export function mountHome(owner,connect,cancelConnect,allowed,{teacherId,detache
     event.preventDefault();
     const image=hasImage();
     const question = input.value.trim() || (image?'Разбери изображение.':'');
-    if (!question || !service || !allowed() || visibleChat() && chatState(selected)==='deleted') return;
+    if (!question || changing || !service || !allowed() || visibleChat() && chatState(selected)==='deleted') return;
     const file = fileGroup(fileInput.files);
     if(!file && (workspace.draft(question) || workspace.answer(question))){
       input.value='';
@@ -1466,7 +1499,7 @@ export function mountHome(owner,connect,cancelConnect,allowed,{teacherId,detache
     }
     const turn = {question:(image?'[Изображение]\n':file ? file.name+'\n' : '')+question,file:!!file,
       ...(nemo.active() && {variant:nemo.route()}),image,
-      id:service.info.model,backendModel:service.info.backendModel,model:nemo.active()?nemo.name():service.info.codexLabel || label(model),effort:nemo.active() && nemo.route()!==nemoVariant(model.value)?'':effort.value,agent:workspace.active(),mode:workspace.mode(),
+      id:service.info.model,agentIdentity:service.info.agentIdentity,effortLabel:service.agentPicker?label(effort):undefined,backendModel:service.info.backendModel,model:nemo.active()?nemo.name():service.info.agentLabel || label(model),effort:nemo.active() && nemo.route()!==nemoVariant(model.value)?'':effort.value,agent:workspace.active(),mode:workspace.mode(),
       ...workspace.approval(),...(visibleChat()?.confirmTransfer?{approval:0,boardTasksAuto:false}:{}),skillId:workspace.chosen()||undefined,answer:'',complete:false};
     if(activeJob() || workspace.blocked() || queue.length){
       if(!visibleChat())return;

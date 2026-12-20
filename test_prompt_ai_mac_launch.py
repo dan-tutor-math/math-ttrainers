@@ -106,7 +106,7 @@ def exercise(browser,port):
         home(p,'Claude Code')
         claude=p.get_by_role('dialog',name='Подключить Claude Code')
         expect(claude).to_be_visible()
-        claude.get_by_role('button',name='Проверить ещё раз').click()
+        expect(claude.get_by_role('button',name='Проверить ещё раз')).to_have_count(0)
         expect(claude).to_have_count(0)
         expect(p.locator('#homeConnect')).to_contain_text('Подключение отменено на Mac.')
         assert len(requests)==2 and len(opened)==1

@@ -1,4 +1,4 @@
-import {externalAgents,externalGroup} from './external-agent.js?v=109';
+import {externalAgents,externalGroup} from './external-agent.js?v=side3';
 import {deepSeekLabels} from './deepseek.js?v=96';
 import {nemoChoices} from './nemotron.js?v=98';
 // Имя помощника может меняться независимо от профиля, истории и адреса службы.
@@ -86,7 +86,7 @@ export function addConnectionMenu(session,openChat,inLesson,openCloud,openMcp) {
   nemo.hidden=cloud.hidden=!openCloud;
   const cloudModels=new Map([['gigachat-4',cloud]]);
   const families=new Map();
-  let codexFamily;
+  let agentFamily;
   if(openCloud || session.openAgent){
     const deepSeek=nemo.cloneNode(true);
     deepSeek.id='mai-deepseek';
@@ -94,17 +94,17 @@ export function addConnectionMenu(session,openChat,inLesson,openCloud,openMcp) {
     nemo.after(deepSeek);
     const groups=openCloud?[[nemo,nemoChoices],[deepSeek,deepSeekLabels]]:[];
     if(session.openAgent){
-      codexFamily=nemo.cloneNode(true);
-      codexFamily.id='mai-codex-family';
-      codexFamily.hidden=true;
-      codexFamily.querySelector('span').textContent='Codex';
-      deepSeek.after(codexFamily);
-      groups.push([codexFamily,[]]);
+      agentFamily=nemo.cloneNode(true);
+      agentFamily.id='mai-codex-family';
+      agentFamily.hidden=true;
+      agentFamily.querySelector('span').textContent='Codex';
+      deepSeek.after(agentFamily);
+      groups.push([agentFamily,[]]);
       const external=nemo.cloneNode(true);
       external.id='mai-external';
       external.hidden=false;
       external.querySelector('span').textContent=externalGroup;
-      codexFamily.after(external);
+      agentFamily.after(external);
       groups.push([external,externalAgents]);
     }
     for(const [parent,choices] of groups){
@@ -180,7 +180,7 @@ export function addConnectionMenu(session,openChat,inLesson,openCloud,openMcp) {
   for(const option of [mcp,local,cloud,cancel]){
     option.addEventListener('pointerenter',event=>{if(event.pointerType!=='touch')closeBranch();},{signal});
   }
-  let loading=false;
+  let loading=false,modelStop;
   function connected(on,partner,model){
     session.openPartner=partner;
     const label=openCloud?'Qwen4 35B':on?'Локальный AI':'Подключить AI на этом Mac';
@@ -190,7 +190,7 @@ export function addConnectionMenu(session,openChat,inLesson,openCloud,openMcp) {
     local.querySelector('small').textContent=on?'Открыть чат с Qwen4':'Qwen4 · только это устройство';
     local.dataset.connected=on;
     for(const [option,active] of [[local,on],...Array.from(cloudModels,([id,button])=>[button,model===id])]){
-      if(active && !(option.id==='mai-codex' && codexFamily && !codexFamily.hidden))option.setAttribute('aria-current','true');
+      if(active && !(externalAgents.has(model) && agentFamily && !agentFamily.hidden))option.setAttribute('aria-current','true');
       else option.removeAttribute('aria-current');
     }
     for(const [parent,family] of families){
@@ -213,7 +213,7 @@ export function addConnectionMenu(session,openChat,inLesson,openCloud,openMcp) {
     mcp.disabled=!!reason || loading;
     for(const option of [...cloudModels.values(),...families.keys()])option.disabled=loading;
     if(session.openAgent)panel.querySelector('#mai-external').disabled=loading || inLesson();
-    if(codexFamily)codexFamily.disabled=loading || inLesson();
+    if(agentFamily)agentFamily.disabled=loading || inLesson();
     mcp.dataset.connected=connected;
     mcp.querySelector('small').textContent=reason || (connected?'Подключено':session.openPartner?'Внешний агент':'Внешний агент · через Mac');
   }
@@ -319,7 +319,7 @@ export function addConnectionMenu(session,openChat,inLesson,openCloud,openMcp) {
   };
   cancel.onclick=e=>{
     if(!e.isTrusted || cancel.hidden)return;
-    session.cancel();
+    if(modelStop)modelStop.abort();else session.cancel();
     close();
   };
   mcp.onclick=async e=>{
@@ -385,12 +385,24 @@ export function addConnectionMenu(session,openChat,inLesson,openCloud,openMcp) {
   window.addEventListener('resize',()=>{if(isOpen())position();},{signal});
   return {
     panel,close,connected,note,
-    bindCodex(picker,chatSignal,select){
-      const family=families.get(codexFamily);
+    bindAgent(picker,chatSignal,select){
+      const family=families.get(agentFamily);
       if(!family)return;
+      const original=cloudModels.get(picker.agent);
+      const oldLabel=original.textContent;
+      original.textContent='Подключить заново · '+oldLabel;
+      agentFamily.querySelector('span').textContent=picker.label;
+      agentFamily.setAttribute('aria-label',picker.label);
+      family.list.setAttribute('aria-label',picker.label);
+      family.back.textContent='‹ '+picker.label;
+      const hint=document.createElement('p');
+      hint.style.cssText='font-size:13px;margin:6px;overflow-wrap:anywhere';
+      panel.append(hint);
       const mark=()=>{
+        hint.textContent=picker.notice;
+        hint.hidden=!picker.notice;
         for(const button of family.options){
-          if(button.dataset.codex===picker.value)button.setAttribute('aria-current','true');
+          if(button.dataset.backend===picker.value)button.setAttribute('aria-current','true');
           else button.removeAttribute('aria-current');
         }
       };
@@ -399,22 +411,39 @@ export function addConnectionMenu(session,openChat,inLesson,openCloud,openMcp) {
         button.type='button';
         button.setAttribute('role','menuitem');
         button.dataset.aiModel='';
-        button.dataset.codex=id;
+        button.dataset.backend=id;
         button.textContent=title;
-        button.onclick=e=>{
+        button.onclick=async e=>{
           if(!e.isTrusted || loading || inLesson() || chatSignal.aborted)return;
-          try{select(id);mark();close();}
-          catch(err){closeBranch(true);note(err.message,true);}
+          const lookup=picker.needsLookup(id);
+          if(lookup){
+            modelStop=new AbortController();
+            loading=true;
+            closeBranch(true);
+            cancel.hidden=false;
+            agentFamily.setAttribute('aria-busy','true');
+            refresh();
+          }
+          try{await select(id,modelStop?.signal);mark();note('');close();}
+          catch(err){if(!chatSignal.aborted){closeBranch(true);note(err.name==='AbortError'?'Выбор отменён.':err.message,true);}}
+          finally{
+            if(lookup){
+              agentFamily.removeAttribute('aria-busy');
+              modelStop=null;loading=false;cancel.hidden=true;refresh();
+            }
+          }
         };
         family.list.append(button);
         family.options.push(button);
       }
       mark();
-      codexFamily.hidden=false;
+      agentFamily.hidden=picker.choices.size<2;
       chatSignal.addEventListener('abort',()=>{
+        hint.remove();
+        original.textContent=oldLabel;
         if(branch===family)closeBranch();
-        codexFamily.hidden=true;
-        codexFamily.removeAttribute('aria-current');
+        agentFamily.hidden=true;
+        agentFamily.removeAttribute('aria-current');
         for(const option of family.options)option.remove();
         family.options.length=0;
       },{once:true});

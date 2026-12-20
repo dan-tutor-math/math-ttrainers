@@ -40,14 +40,14 @@ assert.deepEqual(await (await fetch(ready,{headers,method:'POST'})).json(),{serv
 await stopped;
 console.log('Готовность, запрет чужого сайта, остановка без сеанса OK');
 const home=mkdtempSync(join(tmpdir(),'mathh-demo-'));
-let reply='Проверка 112',rounds=0;
+let reply='Проверка 112',rounds=0,actualModel;
 const mock=http.createServer(async(req,res)=>{
   let raw='';
   for await(const part of req)raw+=part;
   const data=JSON.parse(raw);
   assert.equal((data.tools||[]).length,0);
   assert.equal(data.stream,true);
-  rounds++;
+  rounds++;actualModel=data.model;
   const message={id:'msg_test',type:'message',role:'assistant',content:[],model:data.model,stop_reason:null,stop_sequence:null,
     usage:{input_tokens:17,output_tokens:1}};
   res.writeHead(200,{'Content-Type':'text/event-stream'});
@@ -65,11 +65,14 @@ process.env={PATH:process.env.PATH,HOME:home,CLAUDE_CONFIG_DIR:home,ANTHROPIC_AP
   ANTHROPIC_BASE_URL:'http://127.0.0.1:'+mock.address().port,CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC:'1',DISABLE_AUTOUPDATER:'1'};
 try{
   const signal=AbortSignal.timeout(45000);
-  const profile=await claude.inspect(signal);
+  const catalog=await claude.inspect(signal);
+  const profile=catalog.models.find(m=>m.model!==catalog.model && m.efforts.includes('low'));
+  assert.ok(profile);
   const messages=[{role:'system',content:'Учебный запрос.'},{role:'user',content:'Ответь.'}];
   const actions=[];
-  const run=tools=>execute(claude,profile,{tools,messages},e=>actions.push(e),signal);
+  const run=tools=>execute(claude,profile,{tools,messages,reasoning_effort:'low'},e=>actions.push(e),signal);
   await run([]);
+  assert.equal(actualModel,profile.model.replace(/\[1m\]$/,''));
   assert.equal(actions.map(a=>a.text||'').join(''),reply);
   const tools=[{name:'new_board',description:'Новая доска',parameters:{type:'object',properties:{name:{type:'string'}},required:['name'],additionalProperties:false}}];
   const call={name:'new_board',arguments:{name:'Проверка'}};

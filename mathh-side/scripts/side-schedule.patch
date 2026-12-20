@@ -1,0 +1,149 @@
+diff --git a/schedule-cloud.js b/schedule-cloud.js
+index eda754b..2ac2168 100644
+--- a/schedule-cloud.js
++++ b/schedule-cloud.js
+@@ -21,7 +21,7 @@
+   // Поля оплаты участника (cabinet-payments.sql, В4а). Пока Даниил не
+   // выполнил этот файл, их в базе нет — тогда читаем без них (payCols =
+   // false), и расписание работает как раньше, только без отметок оплаты
+-  const LS_BASE = 'id, lesson_id, student_id, guest_name, status, pos';
++  const LS_BASE = 'id, lesson_id, student_id, guest_name, status, pos, updated_at';
+   const LS_PAY = ', bill, reason, by_teacher, makeup, makeup_for, flags';
+   let payCols = true;
+   const lsCols = () => LS_BASE + (payCols ? LS_PAY : '');
+@@ -149,12 +149,24 @@
+       return Object.assign({}, l, { people: (rows || []).sort((a, b) => a.pos - b.pos) });
+     });
+   }
+-  function updateLesson(id, patch){
+-    return serial(() => run(need().from('lessons').update(cleanLesson(patch)).eq('id', id).select(LESSON_COLS).single()));
++  // Настольное окно передаёт версию показанной записи: изменения, пришедшие
++  // с другого устройства после её загрузки, нельзя молча перезаписать.
++  const editConflict = () => Object.assign(new Error('Занятие уже изменилось или было удалено'), { code: 'undo_conflict' });
++  async function versioned(query, cols, version){
++    if (version == null) return run(query.select(cols).single());
++    const row = await run(query.eq('updated_at', version).select(cols).maybeSingle());
++    if (!row) throw editConflict();
++    return row;
+   }
+-  function deleteLesson(id){
++  function updateLesson(id, patch, version){
++    return serial(() => versioned(need().from('lessons').update(cleanLesson(patch)).eq('id', id), LESSON_COLS, version));
++  }
++  function deleteLesson(id, version){
+     // участники уходят каскадом (внешний ключ on delete cascade)
+-    return serial(() => run(need().from('lessons').delete().eq('id', id)));
++    return serial(() => {
++      const q = need().from('lessons').delete().eq('id', id);
++      return version == null ? run(q) : versioned(q, 'id', version);
++    });
+   }
+
+   /* ── участники ── */
+@@ -162,22 +174,32 @@
+     return serial(() => runLS(cols => need().from('lesson_students')
+       .insert(people.map((p, i) => cleanPerson(p, lessonId, (fromPos || 0) + i))).select(cols)));
+   }
+-  function setStatus(personId, status){
++  function setStatus(personId, status, version){
+     if (STATUSES.indexOf(status) < 0) status = 'plan';
+-    return serial(() => runLS(cols => need().from('lesson_students').update({ status }).eq('id', personId).select(cols).single()));
++    return serial(() => runVersionedPart(cols => need().from('lesson_students').update({ status }).eq('id', personId), version));
+   }
+   // отметки оплаты участника: оплачивается / причина / по вине преподавателя /
+   // отработка / флаги (В4а)
+-  function setPart(personId, patch){
+-    return serial(() => runLS(cols => need().from('lesson_students').update(cleanPart(patch)).eq('id', personId).select(cols).single()));
++  async function runVersionedPart(make, version){
++    try { return await versioned(make(lsCols()), lsCols(), version); }
++    catch (e) {
++      if (payCols && noColumn(e)) { payCols = false; return versioned(make(lsCols()), lsCols(), version); }
++      throw e;
++    }
+   }
+-  function removePerson(personId){
+-    return serial(() => run(need().from('lesson_students').delete().eq('id', personId)));
++  function setPart(personId, patch, version){
++    return serial(() => runVersionedPart(() => need().from('lesson_students').update(cleanPart(patch)).eq('id', personId), version));
++  }
++  function removePerson(personId, version){
++    return serial(() => {
++      const q = need().from('lesson_students').delete().eq('id', personId);
++      return version == null ? run(q) : versioned(q, 'id', version);
++    });
+   }
+   // перенос участника в другое занятие одной правкой (перетаскивание в
+   // «Строках»): строка участия та же — статус, оплата и флаги едут с ним
+-  function movePerson(personId, toLessonId, pos){
+-    return serial(() => runLS(cols => need().from('lesson_students').update({ lesson_id: toLessonId, pos: pos || 0 }).eq('id', personId).select(cols).single()));
++  function movePerson(personId, toLessonId, pos, version){
++    return serial(() => runVersionedPart(() => need().from('lesson_students').update({ lesson_id: toLessonId, pos: pos || 0 }).eq('id', personId), version));
+   }
+
+   // Меняем только поля конкретной правки и сверяем updated_at, чтобы
+@@ -185,7 +207,7 @@
+   function applyEdits(edits, { reverse = false } = {}){
+     return serial(async () => {
+       const db = need();
+-      const conflict = () => Object.assign(new Error('Занятие уже изменилось или было удалено'), { code: 'undo_conflict' });
++      const conflict = editConflict;
+       const pending = await Promise.all(edits.map(async edit => {
+         const table = edit.part ? 'lesson_students' : 'lessons';
+         const from = reverse ? edit.after : edit.before, to = reverse ? edit.before : edit.after;
+@@ -214,6 +236,7 @@
+         if (rollback.some(result => result.status === 'rejected')) throw new Error('Часть изменений не удалось вернуть. Расписание будет обновлено.');
+         throw error;
+       }
++      return applied.map(({ edit, version }) => ({ id: edit.id, version }));
+     });
+   }
+
+diff --git a/schedule-tpl.js b/schedule-tpl.js
+index ca0e8d9..96d6613 100644
+--- a/schedule-tpl.js
++++ b/schedule-tpl.js
+@@ -176,7 +176,8 @@
+           const s = i.s;
+           const l = await X.SC.addLesson({ day: i.day, start_min: s.start_min, dur_min: s.dur_min, format: s.format, is_event: s.is_event,
+             title: s.title, note: s.note, group_id: s.group_id, from_slot: s.id }, s.people.map(p => p.student_id ? { student_id: p.student_id } : { guest_name: p.guest_name }));
+-          st.lessons.push(l);
++          const index = st.lessons.findIndex(row => row.id === l.id);
++          if (index < 0) st.lessons.push(l); else st.lessons[index] = l;
+           inserted.add(i);
+         }
+       } catch (e) {
+diff --git a/schedule.js b/schedule.js
+index 461ba1d..8dfde51 100644
+--- a/schedule.js
++++ b/schedule.js
+@@ -756,7 +756,10 @@
+       // отработка (В4а): у её ученика сразу пометка и ссылка на пропуск
+       const people = makeup ? r.people.map(p => (p.student_id && p.student_id === makeup.sid ? Object.assign({}, p, { makeup: true, makeup_for: makeup.forId }) : p)) : r.people;
+       const l = await SC.addLesson({ day, start_min: r.start, dur_min: r.dur, format: r.format, group_id: r.group_id, is_event: !!r.is_event, title: r.title || '' }, people);
+-      if (inWin(l.day)) st.lessons.push(l);
++      if (inWin(l.day)) {
++        const index = st.lessons.findIndex(row => row.id === l.id);
++        if (index < 0) st.lessons.push(l); else st.lessons[index] = l;
++      }
+       render();
+       return { lesson: l };
+     } catch (e) { return { msg: e.message }; }
+@@ -1070,7 +1073,7 @@
+       const nl = await SC.addLesson({ day: to.day, start_min: start, dur_min: start == null ? l.dur_min : Math.min(l.dur_min, 1440 - start), format: 'single' }, []);
+       const moved = await SC.movePerson(p.id, nl.id, 0);
+       nl.people = [Object.assign(p, moved)];
+-      if (inWin(nl.day)) st.lessons.push(nl);
++      if (inWin(nl.day) && !st.lessons.some(row => row.id === nl.id)) st.lessons.push(nl);
+       if (fL) await SC.updateLesson(l.id, { format: fL });
+     } catch (e) { api.toast('Не сохранилось: ' + e.message); load(); return; }
+     render();
+@@ -2364,7 +2367,8 @@
+     },
+     async insert(day, items){
+       const ls = await SC.addLessons(items.map(it => ({ f: Object.assign({ day }, it), people: it.people })));
+-      st.lessons = st.lessons.concat(ls);
++      const ids = new Set(ls.map(row => row.id));
++      st.lessons = st.lessons.filter(row => !ids.has(row.id)).concat(ls);
+       return ls.length;
+     },
+     // новая строка с готовым началом: «10:00 » из ▤ или «◆ »

@@ -1,11 +1,10 @@
 import {mountPicks} from './selection.js?v=stage2';
 import {messageQueue} from './queue.js';
 import {typeset} from './math.js';
-import {mountAppearance} from './appearance.js?v=94';
-import {codexChoices} from './codex-model.js?v=109';
+import {mountAppearance} from './appearance.js?v=side3';
 import {floatingWindow} from './window.js';
 import {caption,pageInfo} from './page.js';
-import {assistantName,addConnectionMenu} from './menu.js?v=109';
+import {assistantName,addConnectionMenu} from './menu.js?v=side3';
 import {worksheet,preview} from './worksheet.js';
 import {ask,numberedEdit} from './agent.js?v=111';
 import {approvalLevel,approvalSnapshot,addsBoardTasks,forbidsPlacement,requestsBoardPreview,canAutoApply,mountApproval} from './approvals.js?v=105';
@@ -217,7 +216,7 @@ export function mount(session) {
     } catch(e){lock(false,e.message);}
   };
   root.toggleAttribute('data-cloud',session.info.cloud===true);
-  const codexModel=codexChoices(session);
+  const agentModel=session.agentPicker;
   q('#mai-model-line').hidden=session.info.cloud && !(session.info.reasoningEfforts?.length>1);
   mountAppearance(root,session);
   modeField?.addEventListener('change',()=>{
@@ -359,13 +358,15 @@ export function mount(session) {
   const model=session.info.label || deepSeek || (nemo?nemoChoices.get(session.info.modelChoice) || 'Nemotron':session.info.cloud?'GigaChat 4':qwen4?'Qwen4':session.info.model?.split('/').at(-1)||'Локальный ИИ');
   if(connections.attach && session.connections)connections.attach(connectionChoice,panel,session.signal);
   else connectionChoice.replaceWith(state);
-  q('#mai-model-name').textContent=q('#mai-effort-model').textContent=qwen4?'Qwen4 35B':session.info.codexLabel || model;
-  if(codexModel)connections.bindCodex(codexModel,session.signal,id=>{
+  q('#mai-model-name').textContent=q('#mai-effort-model').textContent=qwen4?'Qwen4 35B':session.info.agentLabel || model;
+  if(agentModel)connections.bindAgent(agentModel,session.signal,async(id,stop)=>{
     if(session.working())throw Error('Завершите или отмените текущее поручение.');
     session.guard();
-    codexModel.choose(id);
-    q('#mai-model-name').textContent=q('#mai-effort-model').textContent=session.info.codexLabel;
-    session.renderEffort?.();
+    if(stop)lock(true);
+    try{await agentModel.choose(id,stop);}
+    finally{if(stop && !session.signal.aborted)lock(false);}
+    q('#mai-model-name').textContent=q('#mai-effort-model').textContent=session.info.agentLabel;
+    session.onMemory(session.info);
   });
   session.onMemory=info=>{
     Object.assign(session.info,info);
@@ -375,7 +376,7 @@ export function mount(session) {
     idleAt=Infinity;
     state.dataset.error=String(info.memory==='error');
     state.textContent=({loaded:model+' · в памяти',sleep:model+' · спит',loading:'Загружаю '+model+'…',
-      error:model+' · нет связи'})[info.memory] || (info.ready?model:'Модель выключена');
+      error:model+' · нет связи'})[info.memory] || (info.ready?(agentModel && info.reasoningEfforts.length<2?info.agentLabel:model):'Модель выключена');
     state.title=info.memory==='sleep'?'Модель загрузится при отправке сообщения.':
       info.memory==='loaded'?'Через 90 минут без сообщений модель освободит память Mac.':state.textContent;
     if(info.memory==='loaded' && info.idleLeft>0){
@@ -634,7 +635,7 @@ export function mount(session) {
     const submittedApproval=submitted.approval;
     const start=performance.now(), elapsed=()=>Math.round(performance.now()-start);
     const variant=nemo?nemotronVariant(text,file,session.info.nemoVariant):undefined;
-    const turn={text:file?'[Изображение]\n'+text:text,mode,variant,effort:nemo && variant!==session.info.nemoVariant?undefined:session.reasoningEffort?.(),agent,modelId:session.info.model,backendModel:session.info.backendModel,modelLabel:session.info.codexLabel || model,...submitted,
+    const turn={text:file?'[Изображение]\n'+text:text,mode,variant,effort:nemo && variant!==session.info.nemoVariant?undefined:session.reasoningEffort?.(),agent,modelId:session.info.model,agentIdentity:session.info.agentIdentity,backendModel:session.info.backendModel,modelLabel:session.info.agentLabel || model,...submitted,
       started:new Date().toISOString(),requests:0,corrections:0,firstText:null,action:null};
     const box=message(turn),reply=box.querySelector('.mai-body');
     const write=s=>{turn.firstText??=elapsed();turn.answer=s;typeset(reply,s);end();};
@@ -642,7 +643,7 @@ export function mount(session) {
     // с именем ученика не должен попасть в следующий запрос модели.
     const earlier=context.turns.slice(context.historyStart||0),prior=earlier.at(-1);
     const history=earlier.filter(row=>!row.file && !String(row.text||'').startsWith('[Изображение]\n') && !lessonPrepRequest(row.text||'') &&
-      (!row.modelId || row.modelId===turn.modelId) && (!row.material || row.variant===turn.variant && row.backendModel===turn.backendModel)).map(row=>({...row,
+      (!row.modelId || row.modelId===turn.modelId) && (!turn.agentIdentity || (row.agentIdentity||row.modelId)===turn.agentIdentity) && (!row.material || row.variant===turn.variant && row.backendModel===turn.backendModel)).map(row=>({...row,
       continuation:!file && row===prior && row.modelId===turn.modelId && row.variant===turn.variant && row.backendModel===turn.backendModel && !row.cancelled && !row.error,
       material:row===prior?row.material:undefined
     }));

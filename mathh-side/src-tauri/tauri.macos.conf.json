@@ -1,0 +1,5 @@
+{
+  "bundle": {
+    "resources": { "../public/chrome/": "chrome/", "agents/": "agents/" }
+  }
+}

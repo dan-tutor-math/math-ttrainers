@@ -29,7 +29,6 @@ export function offerMacLaunch({label,signal,guard,ready}){
         .mathh-mac-launch .mac-open{display:block;box-sizing:border-box;width:100%;padding:12px;
           text-align:center;border-radius:13px;text-decoration:none;background:var(--lesson-action-bg,var(--ink,#224c98));color:white}
         .mathh-mac-launch :is(a,button,summary):focus-visible{outline:2px solid var(--mathh-accent-text,currentColor);outline-offset:3px}
-        .mathh-mac-launch .mac-retry{display:block;margin:6px auto 0;min-height:42px}
         .mathh-mac-launch details{margin-top:10px;border-top:1px solid var(--line,#8884);padding-top:14px;font-size:14px}
         .mathh-mac-launch [role=status]:empty{display:none}
         .mathh-mac-launch [role=status]{font-size:14px;margin:12px 0}
@@ -41,14 +40,13 @@ export function offerMacLaunch({label,signal,guard,ready}){
       <a class="mac-open" autofocus>Открыть Mathh Side</a>
       <button type="button" class="mac-close" aria-label="Отменить подключение">×</button>
       <p role="status" aria-live="polite"></p>
-      <button type="button" class="mac-retry">Проверить ещё раз</button>
       <details>
         <summary>Установка и обновление</summary>
         <p>Для Mac с чипом Apple. Это тестовая сборка без заверения Apple. macOS может заблокировать её запуск. Распакуйте архив, перенесите Mathh Side в «Программы» и вернитесь сюда. Нажмите «Открыть Mathh Side». Для агента нужны Node.js 22 или новее и вход на этом Mac.</p>
         <a class="mac-download" download="Mathh-Side-mac.zip">Скачать Mathh Side для Mac</a>
       </details>`;
     const q=s=>dialog.querySelector(s);
-    const open=q('.mac-open'),status=q('[role=status]'),retry=q('.mac-retry');
+    const open=q('.mac-open'),status=q('[role=status]');
     q('h2').textContent='Подключить '+label;
     q('#mathh-mac-info').textContent='Панель расписания Mathh Side свяжет этот чат с '+label+' на вашем Mac. Откройте приложение и подтвердите доступ. Диалог продолжится здесь.';
     // В ссылке только выбор одного из двух разрешённых адресов. Ключи остаются во вкладке.
@@ -111,10 +109,6 @@ export function offerMacLaunch({label,signal,guard,ready}){
       if(!e.isTrusted){e.preventDefault();return;}
       status.textContent='После установки нажмите «Открыть Mathh Side».';
       waitForApp(120000);
-    };
-    retry.onclick=()=>{
-      status.textContent='Проверяю связь с Mathh Side…';
-      waitForApp(1600);
     };
     document.body.append(dialog);
     dialog.showModal();

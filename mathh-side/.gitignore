@@ -1,0 +1,10 @@
+node_modules/
+dist/
+src-tauri/target/
+src-tauri/gen/
+__pycache__/
+.DS_Store
+public/platform/
+
+public/chrome/
+src-tauri/agents/

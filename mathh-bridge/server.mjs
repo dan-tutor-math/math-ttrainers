@@ -7,6 +7,7 @@ import {promisify} from 'node:util';
 import {fileURLToPath,pathToFileURL} from 'node:url';
 import {stdio,ensure,BridgeError} from './rpc.mjs';
 import {codex} from './codex.mjs';
+import {localAdapter} from './local-acp.mjs';
 import {claude} from './claude.mjs';
 
 const adapters=new Map([['codex',codex],['claude-code',claude]]);
@@ -83,7 +84,10 @@ async function read(req){
   return JSON.parse(Buffer.concat(chunks).toString('utf8'));
 }
 
-export function bridge({origin=site,authorize=approve,providers=adapters,idleMs=0,accessFile}={}){
+function publicModel({model,name,efforts,defaultEffort,effortNames,lazy}){
+  return {model,name,efforts,defaultEffort,effortNames,lazy};
+}
+export function bridge({origin=site,authorize=approve,providers=adapters,idleMs=0,accessFile,registry}={}){
   const grants=new Map();
   let pairing=false,idle;
   // Автозапуск приложения не превращаем в постоянно работающую службу.
@@ -114,7 +118,7 @@ export function bridge({origin=site,authorize=approve,providers=adapters,idleMs=
     const send=(status,value)=>{res.writeHead(status,{'Content-Type':'application/json'});res.end(JSON.stringify(value));};
     res.setHeader('Cache-Control','no-store');
     if(req.headers.host!==host+':'+server.address()?.port || req.headers.origin!==origin ||
-      !['/ready','/connect','/stream','/check','/revoke'].includes(req.url))return send(403,{});
+      !['/ready','/connect','/model','/stream','/check','/revoke'].includes(req.url))return send(403,{});
     res.setHeader('Access-Control-Allow-Origin',origin);
     res.setHeader('Access-Control-Allow-Methods','POST');
     res.setHeader('Access-Control-Allow-Headers','Content-Type, X-Mathh-Bridge');
@@ -127,48 +131,74 @@ export function bridge({origin=site,authorize=approve,providers=adapters,idleMs=
     res.once('close',()=>life.abort());
     try{
       const data=await read(req);
-      const {agent,key,ticket}=data,adapter=providers.get(agent);
-      const label=adapter?.label || (agent==='codex'?'Codex':'агенту');
-      ensure(adapter && typeof key==='string' && /^[a-f0-9]{64}$/.test(key),'Подключение недоступно.');
+      const {agent,key,ticket}=data;
+      ensure(typeof key==='string' && /^[a-f0-9]{64}$/.test(key),'Подключение недоступно.');
       if(req.url==='/connect'){
+        ensure(providers.has(agent) || providers===adapters && ['gemini','acp'].includes(agent),'Подключение недоступно.');
         // При немедленном повторе браузер ещё может закрывать первый запрос.
         for(let i=0;pairing && i<15;i++)await delay(60,null,{signal:life.signal});
         ensure(!pairing && grants.size<12,'Завершите предыдущее подключение на Mac.');
         pairing=true;clearTimeout(idle);
         try{
           const signal=AbortSignal.any([life.signal,AbortSignal.timeout(85000)]);
-          const profile=await adapter.inspect(signal);
+          const adapter=providers.get(agent) || await localAdapter(agent==='gemini',registry,signal);
           const settings=await accessSettings(accessFile);
-          ensure(await authorize({origin,agent,label:adapter.label,signal,duration:durationLabel(settings)}),'Подключение отменено на Mac.');
+          // Разрешение на Mac запрашиваем до запуска сторонней программы.
+          const label=adapter.label || (agent==='codex'?'Codex':'агент');
+          ensure(await authorize({origin,agent,label:agent==='acp'?'ACP · '+label:label,signal,duration:durationLabel(settings)}),'Подключение отменено на Mac.');
+          signal.throwIfAborted();
+          const profile=await adapter.inspect(AbortSignal.any([signal,AbortSignal.timeout(24000)]));
           signal.throwIfAborted();
           const id=randomBytes(32).toString('base64url');
           const start=Date.now();
           const expiresAt=settings.minutes?start+settings.minutes*60000:null;
-          const grant={key,agent,profile,active:0,life:new AbortController(),expiresAt,idleAt:settings.idle?start+inactivity:null};
+          const grant={key,agent,adapter,profile,active:0,life:new AbortController(),expiresAt,idleAt:settings.idle?start+inactivity:null};
           grants.set(id,grant);
           arm(id,grant);
-          const {model,efforts,defaultEffort}=profile;
-          const models=agent==='codex'?profile.models?.map(({model,name,efforts,defaultEffort})=>({model,name,efforts,defaultEffort})):undefined;
-          return send(200,{ticket:id,expiresAt,profile:{model,efforts,defaultEffort,models}});
+          return send(200,{ticket:id,expiresAt,profile:{...publicModel(profile),label,
+            identity:adapter.identity||agent,reason:profile.reason,models:profile.models?.map(publicModel)}});
         }finally{pairing=false;scheduleStop();}
       }
       // После сна Mac таймер может ещё не сработать. Проверяем срок до любой команды.
       if(grants.has(ticket) && Date.now()>=deadline(grants.get(ticket)))revoke(ticket);
       const grant=grants.get(ticket);
+      const label=providers.get(agent)?.label || (agent==='codex'?'Codex':'агенту');
       if(!grant || key!==grant.key || agent!==grant.agent)return send(403,{error:'Доступ к '+label+' истёк. Подключите агента заново.'});
       if(req.url==='/revoke'){revoke(ticket);return send(200,{});}
       if(req.url==='/check')return send(200,{ready:true});
-      // Не принимаем от сайта модели вне списка, выданного Codex при подключении.
-      const profile=data.codexModel===undefined?grant.profile:
-        agent==='codex' && grant.profile.models?.find(item=>item.model===data.codexModel);
-      ensure(profile,'Эта модель Codex недоступна. Подключитесь заново.');
+      const {adapter}=grant;
+      ensure(data.codexModel===undefined || agent==='codex' && data.agentModel===undefined);
+      const selected=data.codexModel===undefined?data.agentModel:data.codexModel;
+      const profile=selected===undefined?grant.profile:typeof selected==='string' &&
+        grant.profile.models?.find(item=>item.model===selected);
+      ensure(profile,'Эта модель недоступна. Подключитесь заново.');
       ensure(grant.active<3,'Дождитесь окончания другого запроса агента.');
+      if(req.url==='/model'){
+        // В ACP после смены модели могут измениться допустимые уровни усилия.
+        ensure(adapter.configure && selected && !grant.active);
+        grant.active++;
+        try{
+          const signal=AbortSignal.any([life.signal,grant.life.signal,AbortSignal.timeout(20000)]);
+          const result=await adapter.configure(selected,signal);
+          signal.throwIfAborted();
+          ensure(Date.now()<deadline(grant) && result.model===selected,'Модель недоступна. Подключитесь заново.');
+          Object.assign(profile,publicModel(result),{lazy:false,name:profile.name});
+          return send(200,publicModel(profile));
+        }finally{grant.active--;}
+      }
+      ensure(!profile.lazy,'Сначала выберите модель в меню Mathh.');
+      ensure(!data.reasoning_effort || profile.efforts.includes(data.reasoning_effort),'Выберите доступное усилие агента.');
       grant.active++;
       // Фоновые проверки связи не продлевают доступ. Активность — только запрос к агенту.
       if(grant.idleAt!==null){grant.idleAt=Date.now()+inactivity;arm(ticket,grant);}
       const signal=AbortSignal.any([life.signal,grant.life.signal,AbortSignal.timeout(180000)]);
       res.writeHead(200,{'Content-Type':'application/x-ndjson'});
-      const emit=event=>{signal.throwIfAborted();res.write(JSON.stringify(event)+'\n');};
+      const emit=event=>{
+        if(Date.now()>=deadline(grant))revoke(ticket);
+        ensure(!grant.life.signal.aborted,'Разрешение агента завершено. Подключитесь заново.');
+        signal.throwIfAborted();
+        res.write(JSON.stringify(event)+'\n');
+      };
       try{
         emit({stage:'waiting'});
         const usage=await execute(adapter,profile,data,emit,signal);
@@ -198,7 +228,7 @@ if(process.argv[1] && import.meta.url===pathToFileURL(process.argv[1]).href){
   const app=appPreview || process.argv.includes('--side');
   if(app && Number(process.versions.node.split('.')[0])<22)process.exit(1);
   const origin=local || appPreview?'http://127.0.0.1:19875':site;
-  const server=bridge({origin,idleMs:app?300000:0,accessFile:app?process.env.MATHH_ACCESS_FILE:undefined});
+  const server=bridge({origin,idleMs:app?300000:0,accessFile:app?process.env.MATHH_ACCESS_FILE:undefined,registry:app?process.env.MATHH_ACP_REGISTRY:undefined});
   if(app){
     // Закрытие канала при выходе из панели отзывает доступ, включая незаконченные запросы.
     const shutdown=()=>{server.close();server.closeAllConnections();};

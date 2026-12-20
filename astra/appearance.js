@@ -1,3 +1,5 @@
+import {effortName as agentEffortName,agentLevels} from './codex-model.js?v=side3';
+
 // Показываем настройки учётной записи в окне чата. Геометрия окна зависит
 // от экрана и по-прежнему хранится отдельно на устройстве.
 export function mountAppearance(root,session){
@@ -33,13 +35,13 @@ export function mountAppearance(root,session){
   let levels=[];
   function selectedEffort(){
     if(levels.length<2)return;
-    const saved=config()[effortKey];
+    const saved=session.agentPicker?session.agentPicker.effort:config()[effortKey];
     return levels.includes(saved)?saved:defaultEffort();
   }
   session.reasoningEffort=selectedEffort;
   function previewEffort(value){
     const index=levels.indexOf(value);
-    const label=names[value]||'Усилие недоступно';
+    const label=effortLabel(value);
     range.value=String(Math.max(0,index));
     list.value=value||'';
     range.setAttribute('aria-valuetext',label);
@@ -48,16 +50,23 @@ export function mountAppearance(root,session){
     range.style.setProperty('--mai-progress',(index<0?0:100*index/Math.max(1,levels.length-1))+'%');
   }
   range.oninput=()=>previewEffort(levels[Number(range.value)]);
-  range.onchange=()=>save({[effortKey]:levels[Number(range.value)]});
-  list.onchange=()=>save({[effortKey]:list.value});
-  effortReset.onclick=()=>save({[effortKey]:defaultEffort()});
+  const effortLabel=value=>session.agentPicker?agentEffortName(session.info,value):names[value]||'Усилие недоступно';
+  function chooseEffort(value){
+    if(session.agentPicker){
+      session.agentPicker.effort=value;
+      renderEffort();
+    }else save({[effortKey]:value});
+  }
+  range.onchange=()=>chooseEffort(levels[Number(range.value)]);
+  list.onchange=()=>chooseEffort(list.value);
+  effortReset.onclick=()=>chooseEffort(defaultEffort());
   function renderEffort(){
     const advertised=session.info.reasoningEfforts;
     const available=Array.isArray(advertised) && session.info.memory!=='error' ? advertised : [];
-    const next=Object.keys(names).filter(level=>available.includes(level));
-    if(next.join()!==levels.join()){
+    const next=session.agentPicker?agentLevels(session.info):Object.keys(names).filter(level=>available.includes(level));
+    if(session.agentPicker || JSON.stringify(next)!==JSON.stringify(levels)){
       levels=next;
-      list.replaceChildren(...levels.map(level=>new Option(names[level],level)));
+      list.replaceChildren(...levels.map(level=>new Option(effortLabel(level),level)));
       range.max=String(Math.max(0,levels.length-1));
       range.style.setProperty('--mai-tick-step',String(Math.max(1,levels.length-1)));
     }

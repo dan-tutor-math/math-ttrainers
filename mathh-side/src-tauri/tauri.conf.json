@@ -1,0 +1,34 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "Mathh Side",
+  "version": "0.3.0",
+  "identifier": "app.mathh.side.preview",
+  "build": {
+    "beforeDevCommand": "npm run dev",
+    "devUrl": "http://127.0.0.1:1420",
+    "beforeBuildCommand": "npm run build",
+    "frontendDist": "../dist"
+  },
+  "app": {
+    "windows": [{
+      "label": "main",
+      "title": "Mathh Side",
+      "width": 410,
+      "height": 520,
+      "visible": false,
+      "focus": false,
+      "transparent": true,
+      "decorations": false,
+      "alwaysOnTop": true,
+      "visibleOnAllWorkspaces": true,
+      "acceptFirstMouse": true,
+      "resizable": false,
+      "shadow": false,
+      "skipTaskbar": true
+    }],
+    "security": {
+      "csp": "default-src 'self' ipc: http://ipc.localhost; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' ipc: http://ipc.localhost https://nctwdjyxlwnsbdkmisje.supabase.co wss://nctwdjyxlwnsbdkmisje.supabase.co; font-src 'self'"
+    }
+  },
+  "bundle": { "active": true, "targets": ["app"], "resources": { "../public/chrome/": "chrome/" }, "icon": ["icons/icon.icns", "icons/icon.ico", "icons/icon.png"] }
+}

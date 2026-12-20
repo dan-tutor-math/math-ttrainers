@@ -25,9 +25,9 @@ async function inspect(signal){
       for(const entry of data){
         const model=entry.model || entry.id;
         if(entry.hidden || typeof model!=='string' || !model)continue;
-        const efforts=entry.supportedReasoningEfforts.map(e=>e.reasoningEffort).filter(e=>['low','medium','high','xhigh'].includes(e));
-        if(!efforts.length)continue;
-        const profile={model,name:entry.displayName || model,efforts,defaultEffort:efforts.includes('high')?'high':efforts[0]};
+        const efforts=(entry.supportedReasoningEfforts||[]).map(e=>e.reasoningEffort).filter(e=>typeof e==='string' && e);
+        const profile={model,name:entry.displayName || model,efforts,
+          defaultEffort:efforts.includes(entry.defaultReasoningEffort)?entry.defaultReasoningEffort:efforts[0]};
         identities.set(profile,owner);
         models.set(model,profile);
         if(entry.isDefault)preferred=model;

@@ -1,8 +1,9 @@
+import {agentChoices} from './codex-model.js?v=side3';
 import {identify} from './model-profile.js?v=101';
 
 // Это подключение встроенного чата. Отдельная выдача доступа внешнему
 // MCP-клиенту из меню доски с этими разрешениями не связана.
-export const externalAgents=new Map([['codex','Codex'],['claude-code','Claude Code']]);
+export const externalAgents=new Map([['codex','Codex'],['claude-code','Claude Code'],['gemini','Gemini · Antigravity'],['acp','Агент из Mathh Side']]);
 export const externalGroup='Внешние агенты';
 export const bridgeAvailable=['https://dan-tutor-math.github.io','http://127.0.0.1:19875'].includes(globalThis.location?.origin);
 const endpoint='http://127.0.0.1:19876/';
@@ -14,7 +15,7 @@ export async function openExternalSession({model,user,key,signal,guard,check,clo
   const active=new Set();
   async function send(path,payload={},stop){
     const revoke=path==='revoke';
-    const timeout=AbortSignal.timeout(path==='connect'?90000:path==='stream'?190000:7000);
+    const timeout=AbortSignal.timeout(path==='connect'?90000:path==='stream'?190000:path==='model'?22000:7000);
     const requestSignal=revoke?timeout:AbortSignal.any([signal,timeout,...(stop?[stop]:[])]);
     const response=await fetch(endpoint+path,{
       method:'POST',credentials:'omit',cache:'no-store',redirect:'error',referrerPolicy:'no-referrer',
@@ -28,6 +29,8 @@ export async function openExternalSession({model,user,key,signal,guard,check,clo
     });
     if(!response.ok){
       const detail=await response.json().catch(()=>null);
+      if(path==='connect' && ['gemini','acp'].includes(model) && detail?.error==='Подключение недоступно.')
+        throw Error('Для этого агента обновите Mathh Side на Mac до версии 0.3.0 или новее.');
       throw Error(detail?.error || 'Нет доступа к '+label+'. Повторите подключение.');
     }
     return response;
@@ -47,7 +50,7 @@ export async function openExternalSession({model,user,key,signal,guard,check,clo
     try{result=await (await send('connect')).json();break;}
     catch(error){
       if(!error.offline)throw error;
-      const {offerMacLaunch}=await import('./mac-launch.js?v=109');
+      const {offerMacLaunch}=await import('./mac-launch.js?v=side3');
       await offerMacLaunch({label,signal,guard,ready});
       await check();
     }
@@ -60,13 +63,9 @@ export async function openExternalSession({model,user,key,signal,guard,check,clo
   if(signal.aborted)revoke();
   else signal.addEventListener('abort',revoke,{once:true});
   guard();
-  const info=identify({model,external:true,provider:'mathh-mcp',label,backendModel:result.profile.model,
+  const info=identify({model,external:true,provider:'mathh-mcp',label:result.profile.label||label,agentIdentity:result.profile.identity||model,backendModel:result.profile.model,
     cloud:true,ready:true,journal:false,tools:true,authorCards:true,answerFields:true,stream:true,multiple:true,attachments:{},
     reasoningEfforts:result.profile.efforts,defaultReasoningEffort:result.profile.defaultEffort});
-  if(model==='codex' && Array.isArray(result.profile.models)){
-    info.codexModels=result.profile.models;
-    info.codexDefault=result.profile.model;
-  }
   function assertAccess(){
     guard();
     if(deadline!==null && (!Number.isSafeInteger(deadline) || Date.now()>=deadline))
@@ -78,7 +77,11 @@ export async function openExternalSession({model,user,key,signal,guard,check,clo
     await send('check',{},stop);
     assertAccess();
   }
-  return {info,user,key,signal,guard:assertAccess,check:verify,verify,close,
+  const agentPicker=await agentChoices(info,key,result.profile,async(agentModel,stop)=>{
+    await check();
+    return (await send('model',{agentModel},stop)).json();
+  },assertAccess);
+  return {info,agentPicker,user,key,signal,guard:assertAccess,check:verify,verify,close,
     stopReply(){for(const item of active)item.abort(new DOMException('Ответ остановлен.','AbortError'));},
     async post(action,{messages,tools=[],reasoning_effort,multiple,image}={},stop){
       assertAccess();
@@ -88,8 +91,9 @@ export async function openExternalSession({model,user,key,signal,guard,check,clo
       active.add(control);
       const request=stop?AbortSignal.any([stop,control.signal]):control.signal;
       try{
-        const codexModel=info.codexModels?info.backendModel:undefined;
-        const response=await send('stream',{messages,tools,reasoning_effort,multiple:!!multiple,codexModel},request);
+        const choice=result.profile.models?.length && info.backendModel?
+          {[model==='codex'?'codexModel':'agentModel']:info.backendModel}:{};
+        const response=await send('stream',{messages,tools,reasoning_effort,multiple:!!multiple,...choice},request);
         assertAccess();
         if(!response.headers.get('Content-Type')?.startsWith('application/x-ndjson'))throw Error('Не удалось получить ответ '+label+'.');
         const body=new TransformStream();
