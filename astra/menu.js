@@ -1,3 +1,4 @@
+import {externalAgents,externalGroup} from './external-agent.js?v=101';
 import {deepSeekLabels} from './deepseek.js?v=96';
 import {nemoChoices} from './nemotron.js?v=98';
 // Имя помощника может меняться независимо от профиля, истории и адреса службы.
@@ -85,12 +86,21 @@ export function addConnectionMenu(session,openChat,inLesson,openCloud,openMcp) {
   nemo.hidden=cloud.hidden=!openCloud;
   const cloudModels=new Map([['gigachat-4',cloud]]);
   const families=new Map();
-  if(openCloud){
+  if(openCloud || session.openAgent){
     const deepSeek=nemo.cloneNode(true);
     deepSeek.id='mai-deepseek';
     deepSeek.querySelector('span').textContent='DeepSeek';
     nemo.after(deepSeek);
-    for(const [parent,choices] of [[nemo,nemoChoices],[deepSeek,deepSeekLabels]]){
+    const groups=openCloud?[[nemo,nemoChoices],[deepSeek,deepSeekLabels]]:[];
+    if(session.openAgent){
+      const external=nemo.cloneNode(true);
+      external.id='mai-external';
+      external.hidden=false;
+      external.querySelector('span').textContent=externalGroup;
+      deepSeek.after(external);
+      groups.push([external,externalAgents]);
+    }
+    for(const [parent,choices] of groups){
       const label=parent.querySelector('span').textContent;
       const list=document.createElement('div');
       list.id=parent.id+'-models';
@@ -195,6 +205,7 @@ export function addConnectionMenu(session,openChat,inLesson,openCloud,openMcp) {
     mcp.hidden=!canOpenMcp;
     mcp.disabled=!!reason || loading;
     for(const option of [...cloudModels.values(),...families.keys()])option.disabled=loading;
+    if(session.openAgent)panel.querySelector('#mai-external').disabled=loading || inLesson();
     mcp.dataset.connected=connected;
     mcp.querySelector('small').textContent=reason || (connected?'Подключено':session.openPartner?'Внешний агент':'Внешний агент · через Mac');
   }
@@ -272,15 +283,31 @@ export function addConnectionMenu(session,openChat,inLesson,openCloud,openMcp) {
     catch(err){note(err.message,true);}
     finally{cancel.hidden=true;loading=local.disabled=false;refresh();}
   };
-  if(openCloud)for(const [id,option] of cloudModels)option.onclick=async e=>{
+  for(const [id,option] of cloudModels)option.onclick=async e=>{
+    const external=externalAgents.has(id);
+    const open=external?session.openAgent:openCloud;
+    if(!open || external && inLesson())return;
     if(!e.isTrusted || loading)return;
     loading=local.disabled=true;
     refresh();
     closeBranch(true);
-    note('Подключаю '+(deepSeekLabels.get(id) || nemoChoices.get(id) || 'GigaChat')+'…');
-    try{await openCloud(id);close();}
-    catch(error){note(error.message,true);}
-    finally{loading=local.disabled=false;refresh();}
+    const family=external && panel.querySelector('#mai-external');
+    const label=externalAgents.get(id) || deepSeekLabels.get(id) || nemoChoices.get(id) || 'GigaChat';
+    if(external){
+      note('');
+      family.setAttribute('aria-busy','true');
+      family.querySelector('span').textContent=label;
+      cancel.hidden=false;
+    }else note('Подключаю '+label+'…');
+    try{await open(id);close();}
+    catch(error){note(error.name==='AbortError'?'Подключение отменено.':error.message,true);}
+    finally{
+      if(external){
+        family.removeAttribute('aria-busy');
+        family.querySelector('span').textContent=externalGroup;
+      }
+      cancel.hidden=true;loading=local.disabled=false;refresh();
+    }
   };
   cancel.onclick=e=>{
     if(!e.isTrusted || cancel.hidden)return;

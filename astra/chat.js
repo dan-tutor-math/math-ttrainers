@@ -4,11 +4,11 @@ import {typeset} from './math.js';
 import {mountAppearance} from './appearance.js?v=94';
 import {floatingWindow} from './window.js';
 import {caption,pageInfo} from './page.js';
-import {assistantName,addConnectionMenu} from './menu.js?v=98';
+import {assistantName,addConnectionMenu} from './menu.js?v=101';
 import {worksheet,preview} from './worksheet.js';
 import {ask,numberedEdit} from './agent.js?v=80';
 import {approvalLevel,approvalSnapshot,addsBoardTasks,requestsBoardPreview,canAutoApply,mountApproval} from './approvals.js?v=93';
-import {mountWorkspace,boardReference,boardTitleMatches} from './home-workspace.js?v=100';
+import {mountWorkspace,boardReference,boardTitleMatches} from './home-workspace.js?v=101';
 import {choose as nemotronVariant,nemoChoices,picture} from './nemotron.js?v=98';
 import {deepSeekLabels,deepSeekPaid,deepSeekImageTypes,mountDeepSeekMeter} from './deepseek.js?v=96';
 import {bankRequest} from './harness-pick.js?v=stage2';
@@ -32,7 +32,7 @@ export function mount(session) {
   let style;
   if(!document.getElementById('mai-style')){
     style=node('link');
-    style.rel='stylesheet';style.href=new URL('./chat.css?v=98',import.meta.url);
+    style.rel='stylesheet';style.href=new URL('./chat.css?v=101',import.meta.url);
     document.head.append(style);
   }
   const screenId=()=>workspace?screenBoardId():null;
@@ -353,8 +353,8 @@ export function mount(session) {
     session.observeDeepSeek?.(usage=>render(session.info.model,usage));
     window.addEventListener('focus',()=>session.refresh().catch(()=>{}),{signal:session.signal});
   }
-  const cloudName=deepSeek || (nemo?'Nemotron':'GigaChat');
-  const model=deepSeek || (nemo?nemoChoices.get(session.info.modelChoice) || 'Nemotron':session.info.cloud?'GigaChat 4':qwen4?'Qwen4':session.info.model?.split('/').at(-1)||'Локальный ИИ');
+  const cloudName=session.info.label || deepSeek || (nemo?'Nemotron':'GigaChat');
+  const model=session.info.label || deepSeek || (nemo?nemoChoices.get(session.info.modelChoice) || 'Nemotron':session.info.cloud?'GigaChat 4':qwen4?'Qwen4':session.info.model?.split('/').at(-1)||'Локальный ИИ');
   if(connections.attach && session.connections)connections.attach(connectionChoice,panel,session.signal);
   else connectionChoice.replaceWith(state);
   q('#mai-model-name').textContent=q('#mai-effort-model').textContent=qwen4?'Qwen4 35B':model;
@@ -395,6 +395,7 @@ export function mount(session) {
   const canSend=()=>session.info.ready || ['sleep','loading'].includes(session.info.memory);
   function lock(value,message=''){
     busy=value;
+    if(!busy)session.showStop?.(false);
     clock.disabled=q('#mai-new').disabled=busy;
     q('#mai-detach').disabled=busy || !!pending;
     editor.disabled=q('#mai-send').disabled=!canSend();
@@ -595,6 +596,7 @@ export function mount(session) {
       if(!choice && text){
         queue.push({text,file,screen,lesson,mode:chatMode(),...approvalSnapshot(session)});
         clearImage();editor.value='';editor.focus();
+        if(session.stopReply)editor.dispatchEvent(new Event('input'));
       }
       return;
     }
@@ -699,7 +701,9 @@ export function mount(session) {
             check();
             if(stage==='generating')status.textContent='Получаю ответ '+cloudName+'…';
           });
-        result=await (engine?engine.active(requestAnswer):requestAnswer());
+        session.showStop?.(true);
+        try{result=await (engine?engine.active(requestAnswer):requestAnswer());}
+        finally{session.showStop?.(false);}
       }
       check();
       const {calls,...response}=result;
@@ -969,12 +973,28 @@ export function mount(session) {
       }
       await record();
       lock(false,proposal?'Можно изменить черновик сообщением.':'Проверьте перед добавлением.');end();
-    } catch(e){failure(box,turn,e);}
+    } catch(e){
+      if(session.info.external && e.name==='AbortError'){turn.cancelled=true;e=Error('Ответ остановлен.');}
+      failure(box,turn,e);
+    }
   }
   editor.onkeydown=e=>{
     if (e.key==='Enter' && !e.shiftKey && !e.isComposing){e.preventDefault();send();}
   };
-  q('#mai-send').onclick=()=>send();
+  const submit=q('#mai-send');
+  submit.onclick=()=>send();
+  if(session.stopReply){
+    let streaming=false;
+    const showStop=()=>{
+      // При вводе следующего сообщения остаётся доступна обычная очередь.
+      const stop=streaming && !editor.value.trim();
+      submit.textContent=stop?'■':'↑';
+      submit.setAttribute('aria-label',stop?'Остановить ответ':busy?'В очередь':'Отправить');
+      submit.onclick=stop?()=>{queue.clear();session.stopReply();}:()=>send();
+    };
+    session.showStop=visible=>{streaming=visible;showStop();};
+    editor.addEventListener('input',showStop,{signal:session.signal});
+  }
   // Открытие окна никогда не читает прежний разговор. Выбор из истории
   // восстанавливает переписку, но не кнопки подтверждения старого снимка.
   let pageRequest=0;

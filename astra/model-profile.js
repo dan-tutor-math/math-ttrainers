@@ -8,7 +8,7 @@ export function profile(info){
   const attachments=info.attachments;
   return {
     id:info.model,execution:cloud?'cloud':'local',transport:cloud?(info.provider||'gigachat'):'mac',
-    route:cloud?(info.provider==='openrouter'?(info.viaMac?'mac-relay':'cloud-worker'):'cloud.ru'):'mac-bridge',
+    route:info.external?'mac-mcp':cloud?(info.provider==='openrouter'?(info.viaMac?'mac-relay':'cloud-worker'):'cloud.ru'):'mac-bridge',
     protocol:'ndjson',declared:{
       // Старый мост без авторских карточек умеет выполнять базовые команды доски.
       tools:flag(info.tools)??(cloud || info.authorCards===true?flag(info.authorCards):null),

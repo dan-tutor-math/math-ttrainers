@@ -7,7 +7,7 @@ import {locate} from './skills.js';
 import {startSkill} from './home-skill-run.js';
 import {startHarness} from './home-harness.js?v=95';
 import {lessonPrepRequest,startLessonPrep} from './home-lesson-prep.js?v=93';
-import {platformAction,workspaceTools} from './home-actions.js?v=stage2';
+import {platformAction,workspaceTools} from './home-actions.js?v=101';
 import {approvalLevel,approvalSnapshot,boardTasksAuto,addsBoardTasks,requestsBoardPreview,canAutoApply,mountApproval} from './approvals.js?v=93';
 
 const node=(tag,text='',cls='')=>{
@@ -591,7 +591,7 @@ export function mountWorkspace(form,signal,changed,{detached=false,boardWorkspac
       setTarget(r,state);
       return r;
     };
-    const env={session:executor,workspace,thread:current,choose,progress,request:text,edit:edits.get(call),
+    const env={session:executor,workspace,boardWorkspace,thread:current,choose,progress,request:text,edit:edits.get(call),
       async picked(){
         if(!picked.has(current.id) && current.pickedCount){
           const rows=await (await workspace()).picked(current.id);

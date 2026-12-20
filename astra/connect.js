@@ -1,7 +1,8 @@
-import {identify} from './model-profile.js?v=80';
+import {bridgeAvailable,externalAgents,openExternalSession} from './external-agent.js?v=101';
+import {identify} from './model-profile.js?v=101';
 // Подключение только по нажатию преподавателя. Фоновая проверка порта
 // или запрос к Qwen при открытии обычной страницы не нужны.
-import {addConnectionMenu} from './menu.js?v=98';
+import {addConnectionMenu} from './menu.js?v=101';
 import {shareSheet} from './placement.js?v=95';
 import {boards} from './page.js';
 export {acceptMacInvite} from './nemotron.js?v=98';
@@ -66,7 +67,9 @@ export async function offer(ticket,small=false){
   const client=await accountClient();
   if(!client?.auth)return;
   let user,menu,link,pendingLocal,entry,partner,account,launch,life=0;
-  let gigaOwner=false;
+  let gigaOwner=false,openingAgent;
+  const agentsAvailable=()=>bridgeAvailable && !small && detachedMode!=='phone';
+  const cancelAgent=()=>openingAgent?.abort();
   async function prepare(owner){
     const tab=hex(crypto.getRandomValues(new Uint8Array(32)));
     return {tab,proof:await hash(tab+owner)};
@@ -115,6 +118,7 @@ export async function offer(ticket,small=false){
     } finally {if(receiving===controller)receiving=null;}
   }
   function cancelHome(){
+    cancelAgent();
     receiving?.abort();
     if(pendingLocal?.home)cancelLocal();
   }
@@ -130,26 +134,30 @@ export async function offer(ticket,small=false){
     if(home || !mountHome || !account)return;
     const token=entry;
     home=mountHome(account,connectHome,cancelHome,()=>entry===token && valid() && !lesson(),
-      {detached,small,hasInvite:!!invite?.secret,cloudAvailable:!!cloudEndpoint(),
+      {detached,small,hasInvite:!!invite?.secret,cloudAvailable:!!cloudEndpoint(),agentsAvailable:agentsAvailable(),
         connectCloud:(model,quota)=>makeCloudSession(true,model,quota)});
     if (detached) home.open();
   }
   const cloudEndpoint=()=>gigaOwner && !small?gigaEndpoint():null;
   async function makeCloudSession(homeContext=false,model,quota){
     const endpoint=cloudEndpoint(),token=entry,who=user,owner=account;
-    if(!endpoint || !token)throw Error('GigaChat недоступен для этого аккаунта.');
+    const external=externalAgents.has(model);
+    if(external && (!agentsAvailable() || !token || lesson()))throw Error('Подключите внешнего агента вне урока.');
+    if(!external && (!endpoint || !token))throw Error('GigaChat недоступен для этого аккаунта.');
     const controller=new AbortController();
+    if(external){cancelAgent();openingAgent=controller;}
     const signal=AbortSignal.any([controller.signal,token.signal]);
     const guard=()=>{
       signal.throwIfAborted();
-      if(entry!==token || user!==who || !gigaOwner || !valid() || homeContext && lesson())
+      if(entry!==token || user!==who || !external && !gigaOwner || !valid() || (external || homeContext) && lesson())
         throw Error('Доступ преподавателя к чату завершён.');
     };
     const check=async()=>{
       guard();
       const {data,error}=await client.auth.getUser();
       guard();
-      if(error || data?.user?.id!==who || data.user.app_metadata?.is_owner!==true)
+      if(external && (error || data?.user?.id!==who || !teacher(data.user)))throw Error('Проверьте вход преподавателя.');
+      if(!external && (error || data?.user?.id!==who || data.user.app_metadata?.is_owner!==true))
         throw Error('Войдите под аккаунтом владельца Mathh.');
     };
     async function accessToken(){
@@ -168,10 +176,12 @@ export async function offer(ticket,small=false){
     try {
       await check();
       const openSession=deepSeekLabels.has(model)?openDeepSeekSession:nemoChoices.has(model)?openNemoSession:openGigaSession;
-      const session=await openSession({model,endpoint,quota,user:who,key:await hash('astra-board-v1:'+who),
-        signal,accessToken,guard,check,close:()=>controller.abort(),detach});
+      const options={model,user:who,key:await hash('astra-board-v1:'+who),signal,guard,check,close:()=>controller.abort()};
+      const session=external?await openExternalSession(options):
+        await openSession({...options,endpoint,quota,accessToken,detach});
       return {...session,controller,workspace:boards,platform:session.info.authorCards};
     }catch(error){controller.abort();throw error;}
+    finally{if(controller===openingAgent)openingAgent=null;}
   }
   function canSwitch(){
     if(link?.working?.())throw Error('Завершите или отмените текущее поручение.');
@@ -191,7 +201,11 @@ export async function offer(ticket,small=false){
     menu.connected(!session.info.cloud,session.openPartner,session.info.modelChoice || session.info.model);
   }
   async function openCloud(model){
-    if((link?.info?.modelChoice || link?.info?.model)===model && link.drop){link.show();return;}
+    if((link?.info?.modelChoice || link?.info?.model)===model && link.drop){
+      if(!link.info.external){link.show();return;}
+      try{await link.verify();link.show();return;}
+      catch{canSwitch();}
+    }
     canSwitch();
     if(pendingLocal)throw Error('Подключение уже выполняется.');
     const startedFor=group();
@@ -270,12 +284,12 @@ export async function offer(ticket,small=false){
     account=owner;launch=prepared;
     if(!document.getElementById('mai-style')){
       const style=document.createElement('link');
-      style.id='mai-style';style.rel='stylesheet';style.href=new URL('./chat.css?v=98',import.meta.url);
+      style.id='mai-style';style.rel='stylesheet';style.href=new URL('./chat.css?v=101',import.meta.url);
       document.head.append(style);
     }
     if(homePage && !mountHome){
       try{
-        ({mountHome}=await import('./home.js?v=100'));
+        ({mountHome}=await import('./home.js?v=101'));
         if (detached) {
           const links=await import('./detached-link.js?v=94');
           joinInvite=links.joinInvite;
@@ -284,7 +298,8 @@ export async function offer(ticket,small=false){
       }catch{console.warn('Не удалось открыть модуль чата на главной.');}
       if(current!==life || !entry)return;
     }
-    menu=addConnectionMenu({signal:entry.signal,cancel:cancelLocal},openLocal,lesson,
+    menu=addConnectionMenu({signal:entry.signal,cancel:()=>{cancelAgent();cancelLocal();},
+      openAgent:!homePage && agentsAvailable()?openCloud:null},openLocal,lesson,
       !homePage && cloudEndpoint()?openCloud:null,boards && !small?async()=>{
         const session=await openLocal();
         if(!session.openPartner)throw Error('MCP недоступен в этом подключении.');
@@ -323,7 +338,7 @@ export async function offer(ticket,small=false){
       !window.MathhCatalog && script('subjects-catalog.js'),
       !window.MathhBg && script('bg-style.js?v=94')
     ]);
-    const {mount}=await import('./chat.js?v=100');
+    const {mount}=await import('./chat.js?v=101');
     await session.check();
     if(boards){
       const {setup}=await import('./partner.js?v=stage2');
@@ -469,6 +484,7 @@ export async function offer(ticket,small=false){
     }
   }
   const refresh=()=>{
+    if(lesson() && link?.info.external)close();
     if(!valid()){if(entry){forget();remove();}return;}
     if(!entry)syncAuth();
     else refreshHome();

@@ -281,8 +281,10 @@ export async function platformAction(args,env) {
   }
   if(['board_object','board_space','board_select','board_move','board_edit','board_align','board_group',
     'board_ungroup','board_replace','board_text','board_formula','board_graph','board_resize','board_table','board_undo'].includes(kind)){
-    const w=await workspace();
     const target=await choose('board',args.target);
+    // Для уже открытой доски редактируем видимый экземпляр. У фоновой
+    // вкладки может быть более ранняя версия тех же объектов.
+    const w=await env.boardWorkspace?.(target) || await workspace();
     return w.objectAction(thread.id,target,args,session.guard);
   }
   if(['task_check','task_exact','task_similar'].includes(kind)){

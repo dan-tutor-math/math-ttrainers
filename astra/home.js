@@ -5,9 +5,10 @@ import {lessonPrepRequest} from './home-lesson-prep.js?v=93';
 import {messageQueue} from './queue.js';
 import {mathText,typeset} from './math.js';
 import {ask,numberedEdit} from './agent.js?v=80';
-import {mountWorkspace} from './home-workspace.js?v=100';
+import {mountWorkspace} from './home-workspace.js?v=101';
 
 import {nemoModel,nemoChoices,nemoVariant,nemoPicker,picture} from './nemotron.js?v=98';
+import {externalAgents,externalGroup} from './external-agent.js?v=101';
 import {deepSeekLabels,deepSeekPaid,mountDeepSeekMeter} from './deepseek.js?v=96';
 import {gigaModel} from './gigachat.js?v=67';
 
@@ -53,7 +54,7 @@ function queuedSession(session) {
   };
 }
 
-export function mountHome(owner,connect,cancelConnect,allowed,{detached=false,small=false,cloudAvailable=false,connectCloud,hasInvite=false}={}) {
+export function mountHome(owner,connect,cancelConnect,allowed,{detached=false,small=false,cloudAvailable=false,agentsAvailable=false,connectCloud,hasInvite=false}={}) {
   const life = new AbortController();
   const {signal} = life;
   const container = document.getElementById('homeAssistant').content.cloneNode(true);
@@ -96,9 +97,9 @@ export function mountHome(owner,connect,cancelConnect,allowed,{detached=false,sm
     form.querySelector('.file-add').hidden=true;
   }
   const localModel=model.value;
-  const endpoint=cloudAvailable;
+  const endpoint=cloudAvailable || agentsAvailable;
   let receivingInvite=hasInvite;
-  if(endpoint){
+  if(cloudAvailable){
     model.add(new Option('GigaChat 4',gigaModel));
     byId('aiGigaOption').hidden=false;
     for(const [name,choices] of [['Nemotron',nemoChoices],['DeepSeek',deepSeekLabels]]){
@@ -112,6 +113,14 @@ export function mountHome(owner,connect,cancelConnect,allowed,{detached=false,sm
   }else{
     byId('aiGigaOption').remove();
   }
+  if(agentsAvailable){
+    const group=document.createElement('optgroup');
+    group.label=externalGroup;
+    group.dataset.submenu='';
+    for(const [id,title] of externalAgents)group.append(new Option(title,id));
+    model.append(group);
+    settings.dataset.cloudChoices='';
+  }
   const notice=byId('deepSeekNotice');
   trigger.before(notice);
   const renderDeepSeek=mountDeepSeekMeter(notice,signal);
@@ -119,7 +128,7 @@ export function mountHome(owner,connect,cancelConnect,allowed,{detached=false,sm
   const nemo=nemoPicker({model,file:fileInput,input,settings,signal,otherImage:paid});
   const imageAllowed=()=>nemo.active() || paid();
   const hasImage=()=>imageAllowed() && nemo.hasImage();
-  const isCloud=value=>value===gigaModel || nemoChoices.has(value) || deepSeekLabels.has(value);
+  const isCloud=value=>externalAgents.has(value) || value===gigaModel || nemoChoices.has(value) || deepSeekLabels.has(value);
   let deepSeekUsage,rememberedModel=localModel;
   const drawDeepSeek=()=>renderDeepSeek(model.value,deepSeekUsage);
   const radios=Array.from(byId('modelList').querySelectorAll('input'));
@@ -150,7 +159,7 @@ export function mountHome(owner,connect,cancelConnect,allowed,{detached=false,sm
     if (['chatgpt','claude'].includes(saved?.style)) style = saved.style;
     if (Number.isInteger(saved?.headingSize)) headingSize = saved.headingSize;
     if (Object.hasOwn(effortLabels,saved?.effort)) preference = saved.effort;
-    if (endpoint && isCloud(saved?.model) && saved.model!==deepSeekPaid){
+    if (cloudAvailable && isCloud(saved?.model) && !externalAgents.has(saved.model) && saved.model!==deepSeekPaid){
       const legacyVariant=saved.model===nemoModel && !saved.cloudEffort?localStorage.getItem('mathh:nemotron:'+owner):null;
       const legacyChoice=nemoModel+'-'+legacyVariant;
       rememberedModel=model.value=nemoChoices.has(legacyChoice)?legacyChoice:saved.model;
@@ -338,7 +347,7 @@ export function mountHome(owner,connect,cancelConnect,allowed,{detached=false,sm
       else preference=effort.value;
     }
     renderPreferences();
-    if(!paid())rememberedModel=model.value;
+    if(!paid() && !externalAgents.has(model.value))rememberedModel=model.value;
     try { localStorage.setItem(key, JSON.stringify({style,model:rememberedModel,effort:preference,cloudEffort:Object.fromEntries(cloudEffort),headingSize})); } catch {}
   }
   function changeStyle(next) {
@@ -1173,7 +1182,7 @@ export function mountHome(owner,connect,cancelConnect,allowed,{detached=false,sm
       guard();
       if(item===visibleChat())refreshProfile();
       phase('Собираю контекст…');
-      const cloudName=turn.id===nemoModel || deepSeekLabels.has(turn.id)?turn.model:'GigaChat';
+      const cloudName=live.info.label || (turn.id===nemoModel || deepSeekLabels.has(turn.id)?turn.model:'GigaChat');
       let text = turn.question;
       let image;
       if(file && turn.image){
@@ -1183,7 +1192,7 @@ export function mountHome(owner,connect,cancelConnect,allowed,{detached=false,sm
         if (!/\.(txt|md)$/i.test(file.name) || file.size > 20000)
           throw Error('Можно прикрепить текстовый файл .txt или .md до 20 КБ.');
         // В названии файла бывает фамилия ученика. Метка остаётся в сообщении на экране.
-        if(['openrouter','plusvibe'].includes(live.info.provider) && text.startsWith(file.name+'\n'))text=text.slice(file.name.length+1);
+        if((live.info.external || ['openrouter','plusvibe'].includes(live.info.provider)) && text.startsWith(file.name+'\n'))text=text.slice(file.name.length+1);
         text += '\n\nТекст вложения для разбора:\n' + await file.text();
         guard();
       }
@@ -1203,7 +1212,7 @@ export function mountHome(owner,connect,cancelConnect,allowed,{detached=false,sm
       // История локальной модели остаётся на устройстве при выборе облачной.
       const history = item.turns.slice(0,-1).filter(t=>!lessonPrepRequest(t.question||'') &&
         (t.id===turn.id || !isCloud(t.id)&&!isCloud(turn.id))).map(t => ({
-        text:(t.id===nemoModel || deepSeekLabels.has(t.id)) && t.file?t.question.slice(t.question.indexOf('\n')+1):t.question,answer:t.answer,applied:!!t.outcome?.href,cancelled:t.stopped,error:t.error,
+        text:(externalAgents.has(t.id) || t.id===nemoModel || deepSeekLabels.has(t.id)) && t.file?t.question.slice(t.question.indexOf('\n')+1):t.question,answer:t.answer,applied:!!t.outcome?.href,cancelled:t.stopped,error:t.error,
         agent:t.agent,question:t.clarified,call:t.action,batch:t.batch
       }));
       const request = turn.agent ? await workspace.request(item,text) : {};
@@ -1242,7 +1251,7 @@ export function mountHome(owner,connect,cancelConnect,allowed,{detached=false,sm
       else if(result.call)await workspace.dispatch(item,result.call,text,turn,answer.nextElementSibling,post,undefined,null,engine);
       else engine?.stop();
     } catch (error) {
-      const disconnected=deepSeekLabels.has(turn.id)?'Нет связи с DeepSeek. Повторите отправку.':turn.id===nemoModel?'Нет связи с Nemotron. Повторите отправку.':turn.id===gigaModel?'Нет связи с Cloud.ru. Повторите отправку.':
+      const disconnected=live.info.external?'Нет связи с агентом. Повторите подключение.':deepSeekLabels.has(turn.id)?'Нет связи с DeepSeek. Повторите отправку.':turn.id===nemoModel?'Нет связи с Nemotron. Повторите отправку.':turn.id===gigaModel?'Нет связи с Cloud.ru. Повторите отправку.':
         'Нет связи с Mac. Подключите Mathh AI ещё раз.';
       endAnswer(job,false,error instanceof TypeError ? disconnected : error.message);
     }
