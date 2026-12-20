@@ -3015,46 +3015,6 @@ if (window.TrainerSession) {
 }
 </script>
 
-<script>
-/* ─── плавная посадка блоков при изменении высоты .panel ───
-   ResizeObserver ловит ЛЮБОЕ изменение высоты независимо от того, какая
-   функция его вызвала, и вместо мгновенного скачка красиво анимирует
-   высоту — всё, что ниже, плавно съезжает на новое место. */
-function setupAutoHeightAnimation(el, duration){
-  if(!el || typeof ResizeObserver==='undefined') return;
-  duration = duration || 280;
-  let lastH = null, resizing = false, settleTimer = null;
-  const ro = new ResizeObserver(entries=>{
-    if(resizing) return;
-    const entry = entries[0];
-    const cs = getComputedStyle(el);
-    const newH = (entry.borderBoxSize && entry.borderBoxSize[0])
-      ? entry.borderBoxSize[0].blockSize
-      : entry.contentRect.height + parseFloat(cs.paddingTop) + parseFloat(cs.paddingBottom) + parseFloat(cs.borderTopWidth) + parseFloat(cs.borderBottomWidth);
-    if(lastH===null){ lastH=newH; return; }
-    if(Math.abs(newH-lastH)<1) return;
-    const oldH = lastH;
-    lastH = newH;
-    resizing = true;
-    el.style.height = oldH+'px';
-    el.style.overflow = 'hidden';
-    void el.offsetHeight;
-    el.style.transition = 'height '+duration+'ms cubic-bezier(.4,0,.2,1)';
-    requestAnimationFrame(()=>{ el.style.height = newH+'px'; });
-    clearTimeout(settleTimer);
-    settleTimer = setTimeout(()=>{
-      el.style.transition = '';
-      el.style.height = '';
-      el.style.overflow = '';
-      resizing = false;
-      lastH = el.getBoundingClientRect().height;
-    }, duration+50);
-  });
-  ro.observe(el);
-}
-document.querySelectorAll('.panel:not(.calc-history-panel):not(.calc-panel)').forEach(p=>setupAutoHeightAnimation(p));
-</script>
-
 <script src="trainer-board.js"></script>
 <!-- Промпт №16: конспект сессии — страница задания с записями перед его сменой -->
 <script src="notes-store.js"></script>
