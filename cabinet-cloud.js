@@ -24,6 +24,7 @@
 
   function codeOf(err){
     const msg = String((err && (err.message || err.error_description)) || err || '');
+    if (err?.status === 429) return 'too_many';
     if (/no_config/.test(msg)) return 'no_config';
     if (/fetch|network|load failed|timeout/i.test(msg) || (err && err.name === 'TypeError')) return 'network';
     if (/invalid login|credentials/i.test(msg)) return 'bad_login';
@@ -31,6 +32,7 @@
   }
   function errorText(err){
     const c = codeOf(err);
+    if (c === 'too_many') return 'Слишком много попыток. Попробуйте позже.';
     if (c === 'no_config') return 'Нет настроек подключения к серверу (supabase-config.js)';
     if (c === 'network') return 'Нет связи с сервером';
     if (c === 'bad_login') return 'Не подошли почта или пароль';
@@ -74,8 +76,9 @@
     // Та же проверка списка доступа и тот же одноразовый токен, что на досках.
     if (!access?.ok || !access.token_hash){
       const messages = {
-        password_required: 'Для этой почты задан пароль. Введите его и нажмите «Войти».',
+        password_required: 'Для этой почты нужен пароль. Если у вас его нет, попросите ссылку-приглашение у того, кто добавил вас на платформу.',
         not_allowed: 'Эта почта не добавлена на платформу. Попросите преподавателя добавить её.',
+        too_many: 'Слишком много попыток входа. Подождите 10 минут и попробуйте снова.',
         bad_email: 'Похоже, в почте опечатка. Проверьте адрес.',
       };
       throw Object.assign(new Error(messages[access?.error] || network), { code: access?.error });

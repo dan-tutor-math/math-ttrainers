@@ -1,10 +1,8 @@
 """
 Промпт №83: вход по списку почт — страница досок.
 
-Вместо ссылок-приглашений и писем со ссылкой для входа: владелец вносит
-почты в список (окно «Доступ»), человек открывает сайт, вводит почту,
-«Войти» — и он внутри. Преподавателю без пароля — красная плашка «Добавьте
-пароль» слева сверху; после пароля вход по одной почте для него закрыт.
+Ученик без пароля входит по почте. Преподаватель входит по приглашению
+или паролем. Владелец управляет доступом.
 
 Заглушка supabase-js — своя: база в памяти страницы (переживает
 перезагрузку через localStorage), а functions.invoke зовёт НАСТОЯЩИЙ
@@ -21,7 +19,7 @@ test_prompt83_access_server.py. Так проверяется связка са�
      «Доступ»: пачка почт с ролью «Преподаватель» и подписью, итог
      «Добавлено: 2», кривая почта остаётся в поле с пояснением, список
      «Преподаватели · 2»;
-  C. преподаватель по одной почте (verifyOtp с type 'email'): внутри,
+  C. преподаватель по приглашению (verifyOtp с type 'email'): внутри,
      красная плашка видна, не перекрывает «К тренажёрам» ни «Назад к
      доскам» и рейл доски; «доступ» есть, роли выбрать нельзя; добавляет
      ученика — «Мои ученики · 1»;
@@ -32,17 +30,25 @@ test_prompt83_access_server.py. Так проверяется связка са�
      на платформе, — она добавляется учеником и сразу получает доступ к
      доске; ученик позвать новую почту не может;
   F. ученик по почте: без плашки и без «доступа»;
-  G. владелец: смена роли, сброс пароля (вход по почте снова есть),
+  G. владелец: смена роли, сброс пароля (новая ссылка),
      «Убрать» с подтверждением — убранный не входит;
   H. телефон: плашка и окно «Доступ» в экране, без горизонтальной
-     прокрутки; тёмная тема — снимки.
+     прокрутки; тёмная тема — снимки;
+  I. (аудит 19.11) преподаватель по одной почте не входит — «нужен
+     пароль … попросите ссылку-приглашение»; владелец жмёт «Приглашение» —
+     ссылка #join= в буфере обмена и в окне; по ней преподаватель внутри,
+     код убран из адреса, сразу «Придумайте пароль»; второй раз ссылка не
+     пускает; сброс пароля преподавателя сразу даёт новую ссылку.
 
 Запуск: python3 test_prompt83_email_access.py
 """
 import contextlib
-import http.client
+import http.server
+import functools
+import threading
 import json
 import os
+import re
 import subprocess
 import sys
 import time
@@ -52,8 +58,7 @@ from playwright.sync_api import sync_playwright
 import test_prompt83_access_server as SRV
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-PORT = 8983
-BASE = f"http://127.0.0.1:{PORT}"
+BASE = ''
 SHOTS = os.environ.get('SHOTS_DIR', '/tmp/p83_shots')
 
 failures = []
@@ -100,6 +105,7 @@ FAKE_LIB = r"""
     const b = {
       select(){ if (q.op !== 'select') q.sel = true; return b; },
       order(k, o){ q.ord = [k, o]; return b; }, limit(n){ q.lim = n; return b; }, range(){ return b; },
+      is(k, v){ return b.eq(k, v); },
       eq(k, v){ q.f.push(r => r[k] === v); return b; },
       in(k, arr){ q.f.push(r => arr.includes(r[k])); return b; },
       ilike(k, p){ let src = '';
@@ -134,7 +140,11 @@ FAKE_LIB = r"""
         });
         return { data: null, error: null };
       }
-      if (q.op === 'update'){ match().forEach(r => Object.assign(r, clone(q.payload))); return { data: null, error: null }; }
+      if (q.op === 'update'){
+        const changed = match();
+        changed.forEach(r => Object.assign(r, clone(q.payload)));
+        return { data: q.one ? clone(changed[0] || null) : null, error: null };
+      }
       if (q.op === 'delete'){ const m = match(); st.db[table] = rows.filter(r => !m.includes(r)); return { data: null, error: null }; }
       let out = match().map(clone);
       if (q.ord) out.sort((a, b2) => (a[q.ord[0]] < b2[q.ord[0]] ? -1 : 1) * (q.ord[1] && q.ord[1].ascending === false ? -1 : 1));
@@ -231,7 +241,8 @@ FAKE_LIB = r"""
         return { data: await res.json(), error: null };
       } },
       channel(){ const ch = { on(){ return ch; }, subscribe(cb){ if (cb) setTimeout(() => cb('SUBSCRIBED'), 0); return ch; },
-        send(){ return Promise.resolve('ok'); }, unsubscribe(){} }; return ch; },
+        presenceState(){ return {}; }, async track(){ return "ok"; }, async untrack(){},
+        send(){ return Promise.resolve("ok"); }, unsubscribe(){} }; return ch; },
       removeChannel(){},
     };
   } };
@@ -252,21 +263,31 @@ SEED = r"""
 
 @contextlib.contextmanager
 def local_server():
-    proc = subprocess.Popen([sys.executable, '-m', 'http.server', str(PORT)], cwd=HERE,
-                            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-    try:
-        for _ in range(50):
-            try:
-                conn = http.client.HTTPConnection('127.0.0.1', PORT, timeout=0.2)
-                conn.request('GET', '/boards.html')
-                conn.getresponse()
-                break
-            except Exception:
-                time.sleep(0.1)
-        yield
-    finally:
-        proc.terminate()
-        proc.wait(timeout=5)
+    global BASE
+    class Local(http.server.SimpleHTTPRequestHandler):
+        def log_message(self, *args):
+            pass
+    with http.server.ThreadingHTTPServer(('127.0.0.1', 0), functools.partial(Local, directory=HERE)) as server:
+        BASE = f'http://127.0.0.1:{server.server_port}'
+        thread = threading.Thread(target=server.serve_forever, daemon=True)
+        thread.start()
+        try:
+            yield
+        finally:
+            server.shutdown()
+            thread.join()
+
+
+def isolated(browser, **options):
+    ctx = browser.new_context(service_workers='block', **options)
+    ctx.route('**/*', lambda r: r.continue_() if r.request.url.startswith(BASE + '/') else r.abort())
+    ctx.route_web_socket('**/*', lambda ws: ws.close())
+    # Приглашение остаётся в тестовой странице и не затрагивает буфер компьютера.
+    ctx.add_init_script("""Object.defineProperty(navigator, 'clipboard', {value:{
+        async writeText(text){window.__clip = text}, async readText(){return window.__clip}
+    }});""")
+    ctx.add_init_script(SEED)
+    return ctx
 
 
 def rect(page, sel):
@@ -352,16 +373,75 @@ def new_page(ctx, path='/boards.html'):
 FUNC_JS = ''
 
 
-def run():
-    global FUNC_JS
+def two_tabs(browser, state, link):
+    # Две вкладки с независимыми экземплярами функции и общей тестовой базой.
+    # Оба запроса начинают проверку только после загрузки обеих страниц.
+    ctx = isolated(browser)
+    ctx.route('**/supabase-js.umd.js', lambda r: r.fulfill(
+        content_type='application/javascript', body=FAKE_LIB + FUNC_JS))
+    root = ctx.new_page()
+    root.goto(BASE + '/boards.html')
+    wait_gate_form(root)
+    root.evaluate("""state => {
+        Object.assign(window.__fake.st, JSON.parse(state));
+        window.__fake.save();
+        let release, arrived = 0;
+        const barrier = new Promise(resolve => release = resolve);
+        window.redeemBoth = async fn => {
+            if (++arrived === 2) release();
+            await barrier;
+            return fn(window.__fakeAdmin);
+        };
+    }""", state)
+    ctx.add_init_script("""if (window.opener) {
+        Object.defineProperty(window,'__emailLoginHandle',{
+            set(fn) { this._handle = req => window.opener.redeemBoth(async admin => {
+                const result = await fn(req, admin);
+                window.__fake.st.links = window.opener.__fake.st.links;
+                return result;
+            }); }, get(){return this._handle}
+        });
+    }""")
+    tabs = []
+    for _ in range(2):
+        with root.expect_popup() as popup:
+            root.evaluate("url => { window.open(url); }", link)
+        tabs.append(popup.value)
+    for tab in tabs:
+        tab.wait_for_function("""() => window.CURRENT_USER ||
+            /уже использована/.test(document.querySelector('#agError')?.textContent)""", timeout=12000)
+    check(sum(tab.evaluate('() => window.__fake.verify.length') for tab in tabs) == 1
+          and sum(tab.evaluate('() => Number(!!window.CURRENT_USER)') for tab in tabs) == 1
+          and all('join=' not in tab.url for tab in tabs), 'Две вкладки с одной ссылкой получили один вход')
+    ctx.close()
+
+
+def run(engine):
+    global FUNC_JS, SHOTS
+    SHOTS = os.path.join(os.environ.get('SHOTS_DIR', '/tmp/p83_shots'), engine)
+    print(engine)
     FUNC_JS = function_js()
     os.makedirs(SHOTS, exist_ok=True)
     with local_server(), sync_playwright() as p:
-        browser = p.chromium.launch()
-        ctx = browser.new_context(viewport={'width': 1280, 'height': 800})
-        ctx.add_init_script(SEED)
+        browser = getattr(p, engine).launch()
+        ctx = isolated(browser, viewport={'width': 1280, 'height': 800})
         ctx.add_init_script("try { localStorage.setItem('theme', 'light'); } catch (e) {}")
 
+        guest = isolated(browser)
+        viewer = new_page(guest, '/boards.html?s=QZXYABCD')
+        check(viewer.evaluate('''() => window.__boardViewer === true && !window.CURRENT_USER
+            && !document.querySelector('#authGate, #agOpenAccess') && !localStorage.getItem('sb-fake-auth-token')'''),
+              'Гость по ссылке на урок остаётся без входа и без управления доступом')
+        limited = new_page(guest)
+        wait_gate_form(limited)
+        limited.evaluate('''async () => {
+            for (let i=0; i<30; i++) await window.SB.functions.invoke('email-login',
+                {body:{action:'redeem',code:'test-only'}});
+        }''')
+        login(limited, 'example@example.invalid')
+        limited.wait_for_function("() => /10 минут/.test(document.querySelector('#agError').textContent)")
+        check(not limited.evaluate("() => window.CURRENT_USER"), 'Лимит показан на форме, вход не выдан')
+        guest.close()
         print('A. форма входа')
         page = new_page(ctx, '/boards.html?invite=old-link-123')
         wait_gate_form(page)
@@ -380,7 +460,7 @@ def run():
         page.evaluate("() => { window.__fake.down = false; }")
         login(page, 'owner@mathh.ru')
         page.wait_for_function("() => /пароль/.test(document.getElementById('agError').textContent)")
-        check('задан пароль' in gate_error(page), 'владелец по одной почте — «задан пароль, введите его»')
+        check('нужен пароль' in gate_error(page), 'владелец по одной почте — «нужен пароль, введите его»')
 
         print('B. владелец')
         login(page, 'owner@mathh.ru', 'ownerpw')
@@ -401,14 +481,50 @@ def run():
         lst = page.inner_text('#agAccList')
         check('eng.teacher@mail.ru' in lst and 'Преподаватель языков' in lst and 'ещё не входил' in lst,
               'список: почта строчными, подпись, «ещё не входил»')
+        check(page.locator('.ag-acc-item[data-email="eng.teacher@mail.ru"] button[data-act="invite"]').count() == 1,
+              'I: у преподавателя без пароля — «Приглашение»')
+        page.click('.ag-acc-item[data-email="eng.teacher@mail.ru"] button[data-act="invite"]')
+        page.wait_for_function("() => /join=/.test(document.getElementById('agAccMsg').textContent)")
+        msg = acc_msg(page)
+        link = re.search(r'https?://\S+#join=\S+', msg).group(0)
+        clip = page.evaluate("() => navigator.clipboard.readText()")
+        check('скопирована' in msg and clip == link and '7 дней' in msg, 'I: ссылка в буфере и в окне')
+        page.wait_for_function("() => /приглашение до/.test(document.querySelector('.ag-acc-item[data-email=\"eng.teacher@mail.ru\"]').textContent)")
+        check(True, 'I: в списке «приглашение до …»')
+        colors = page.evaluate('''() => {
+            const btn = document.querySelector('#agAccAdd');
+            return ['phys','custom',null].map(id => {
+                MathhAccent.preview(id && {id,color:'#238055'});
+                return getComputedStyle(btn).getPropertyValue('--ink');
+            });
+        }''')
+        check(len(set(colors)) == 3 and visible(page, '#agAccMsg'), 'Открытый доступ следует за цветом предмета и личной палитрой')
         page.screenshot(path=f'{SHOTS}/b_access_owner.png')
         page.keyboard.press('Escape')
         sign_out(page)
 
-        print('C. преподаватель по почте')
+        print('C. преподаватель: по почте нельзя, по приглашению — да')
         login(page, 'eng.teacher@mail.ru')
+        page.wait_for_function("() => /пароль/.test(document.getElementById('agError').textContent)")
+        err = gate_error(page)
+        check('нужен пароль' in err and 'ссылку-приглашение' in err, f'I: по одной почте — «нужен пароль, попросите приглашение» ({err})')
+        check(not page.evaluate("() => window.CURRENT_USER"), 'I: внутрь не пустило')
+        two_tabs(browser, page.evaluate("localStorage.getItem('__fakeSB')"), link)
+        home = new_page(ctx, '/index.html')
+        home.locator('#homeAccountBtn').click()
+        home.fill('#homeEmail', 'eng.teacher@mail.ru')
+        home.locator('#homeSignInForm').evaluate('form => form.requestSubmit()')
+        home.wait_for_function("() => /ссылку-приглашение/.test(document.querySelector('#homeAccountError').textContent)")
+        check(not home.evaluate('() => CabinetCloud.currentUser()'), 'Главная не пускает преподавателя по одной почте')
+        home.close()
+        page.goto(link)
         wait_inside(page)
+        check('join' not in page.url, f'I: код убран из адреса ({page.url})')
         check(page.evaluate("() => window.__fake.verify.slice(-1)[0]") == 'email', 'вход: verifyOtp с type email')
+        page.wait_for_function("() => document.getElementById('agPwModal').classList.contains('open')")
+        check(page.inner_text('#agPwTitle') == 'Придумайте пароль', 'I: сразу «Придумайте пароль»')
+        page.screenshot(path=f'{SHOTS}/c_join_pw.png')
+        page.keyboard.press('Escape')
         check(page.evaluate("() => window.mathhRole()") == 'teacher', 'роль преподавателя')
         page.wait_for_function("() => document.getElementById('agPwBanner').classList.contains('open')")
         check(visible(page, '#agPwBanner'), 'красная плашка видна')
@@ -416,7 +532,9 @@ def run():
               'рамка красная')
         page.wait_for_timeout(600)
         b = rect(page, '#agPwBanner')
-        check(b and b[0] < 640 and b[1] < 80, f'плашка слева сверху ({b})')
+        # по ширине не ограничиваем: в шапке списка теперь поиск, и плашка
+        # встаёт правее него; что она ничего не перекрывает — проверка ниже
+        check(b and b[1] < 80, f'плашка в верхней строке ({b})')
         check(not covers(page), f'в списке плашка ничего не перекрывает ({covers(page)})')
         page.screenshot(path=f'{SHOTS}/c_teacher_list.png')
         check(visible(page, '#agOpenAccess'), '«доступ» есть у преподавателя')
@@ -467,7 +585,10 @@ def run():
         sign_out(page)
         login(page, 'eng.teacher@mail.ru')
         page.wait_for_function("() => /пароль/.test(document.getElementById('agError').textContent)")
-        check('задан пароль' in gate_error(page), 'по одной почте больше нельзя — «задан пароль»')
+        check('нужен пароль' in gate_error(page), 'по одной почте больше нельзя — «нужен пароль»')
+        page.goto(link)
+        page.wait_for_function("() => /уже использована/.test(document.getElementById('agError').textContent)")
+        check(not page.evaluate("() => window.CURRENT_USER") and 'join' not in page.url, 'I: второй раз ссылка не пускает')
         login(page, 'eng.teacher@mail.ru', 'secret1')
         wait_inside(page)
         check(not visible(page, '#agPwBanner'), 'паролем — внутри, без плашки')
@@ -516,6 +637,10 @@ def run():
               'роль сменилась и в аккаунте')
         page.click('.ag-acc-item[data-email="eng.teacher@mail.ru"] button[data-act="reset"]')
         page.wait_for_function("() => /пароль сброшен/.test(document.getElementById('agAccMsg').textContent)")
+        msg = acc_msg(page)
+        m = re.search(r'https?://\S+#join=\S+', msg)
+        check(m is not None and m.group(0) != link, 'I: сброс преподавателю — сразу новая ссылка')
+        link2 = m.group(0) if m else ''
         check('пароль задан' not in page.inner_text('.ag-acc-item[data-email="eng.teacher@mail.ru"]'), 'сброс: «пароль задан» ушло')
         page.click('.ag-acc-item[data-email="pupil@mail.ru"] button[data-act="remove-ask"]')
         check(page.locator('.ag-acc-item[data-email="pupil@mail.ru"] button.confirm').count() == 1, '«Убрать» спрашивает «Точно?»')
@@ -534,20 +659,46 @@ def run():
         page.wait_for_function("() => /не добавлена/.test(document.getElementById('agError').textContent)")
         check(True, 'убранный ученик не входит')
         login(page, 'eng.teacher@mail.ru')
+        page.wait_for_function("() => /нужен пароль/.test(document.getElementById('agError').textContent)")
+        check(True, 'после сброса по одной почте не войти')
+        login(page, 'eng.teacher@mail.ru', 'secret1')
+        page.wait_for_function("() => /Не подошёл пароль/.test(document.getElementById('agError').textContent)")
+        check(not page.evaluate('() => window.CURRENT_USER'), 'После сброса прежний пароль не работает')
+        page.goto(link2)
         wait_inside(page)
+        page.wait_for_function("() => document.getElementById('agPwModal').classList.contains('open')")
+        page.keyboard.press('Escape')
         page.wait_for_function("() => document.getElementById('agPwBanner').classList.contains('open')")
-        check(True, 'после сброса — снова по почте, снова красная плашка')
+        check(True, 'после сброса — по новой ссылке внутри, «Придумайте пароль», закрыл — красная плашка')
 
+        page.click('#agPwBanner')
+        page.fill('#agPw1', 'new-test-only')
+        page.fill('#agPw2', 'new-test-only')
+        page.click('#agPwSave')
+        page.wait_for_selector('#agPwModal.open', state='hidden')
+        sign_out(page)
+        login(page, 'eng.teacher@mail.ru', 'new-test-only')
+        wait_inside(page)
+        page.reload()
+        wait_inside(page)
+        check(page.evaluate('() => window.mathhRole()') == 'teacher', 'Вход новым паролем и перезагрузка')
         print('H. телефон и тёмная тема')
-        phone = browser.new_context(viewport={'width': 375, 'height': 740}, is_mobile=True, has_touch=True)
-        phone.add_init_script(SEED)
+        phone = isolated(browser, viewport={'width': 375, 'height': 740}, is_mobile=True, has_touch=True)
         phone.add_init_script("try { localStorage.setItem('theme', 'dark'); } catch (e) {}")
         pp = new_page(phone)
         pp.evaluate("""(st) => { localStorage.setItem('__fakeSB', st); }""",
                     page.evaluate("() => localStorage.getItem('__fakeSB')"))
         pp.reload()
-        login(pp, 'eng.teacher@mail.ru')
+        code = pp.evaluate("""async () => { const S = window.__fake; S.st.tokens['a.own.ph'] = 'u1'; S.save();
+            const req = new Request('https://fake.test/functions/v1/email-login', { method: 'POST',
+              headers: { 'Content-Type': 'application/json', Authorization: 'Bearer a.own.ph' },
+              body: JSON.stringify({ action: 'reset_password', email: 'eng.teacher@mail.ru' }) });
+            return (await (await window.__emailLoginHandle(req, window.__fakeAdmin)).json()).code; }""")
+        pp.goto(BASE + '/boards.html?join=' + code)
         wait_inside(pp)
+        pp.wait_for_function("() => document.getElementById('agPwModal').classList.contains('open')")
+        pp.screenshot(path=f'{SHOTS}/h_phone_join_pw_dark.png')
+        pp.keyboard.press('Escape')
         pp.wait_for_function("() => document.getElementById('agPwBanner').classList.contains('open')")
         pp.wait_for_timeout(700)
         b = rect(pp, '#agPwBanner')
@@ -586,7 +737,8 @@ def run():
 
 
 if __name__ == '__main__':
-    run()
+    for engine in ('chromium', 'webkit'):
+        run(engine)
     print()
     if failures:
         print(f'ПРОВАЛЕНО: {len(failures)}')

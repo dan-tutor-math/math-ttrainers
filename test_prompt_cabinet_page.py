@@ -21,7 +21,7 @@ localStorage, доказывает хранение на сервере. Пра�
   E. «Расписание» открывается (подробно — test_prompt_cabinet_schedule.py);
   F. переходы с главной в кабинет и из кабинета к доскам;
   G. на узком экране вкладки в одну строку, палитры разделены по аккаунтам;
-  H. первый вход по почте из списка, установка общего пароля и один вход с досками.
+  H. первый вход по приглашению, установка общего пароля и один вход с досками.
 
 Запуск: python3 test_prompt_cabinet_page.py (сервер поднимается сам).
 """
@@ -49,7 +49,7 @@ def check(name, cond, extra=""):
 
 @contextlib.contextmanager
 def local_server():
-    proc = subprocess.Popen([sys.executable, "-m", "http.server", str(PORT)], cwd=HERE,
+    proc = subprocess.Popen([sys.executable, "-m", "http.server", str(PORT), "--bind", "127.0.0.1"], cwd=HERE,
                             stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     try:
         for _ in range(50):
@@ -178,8 +178,12 @@ FAKE_SB_JS = r"""
     };
     const functions = {
       async invoke(name, { body }){
-        if (name !== 'email-login' || body.action !== 'login') throw new Error('Unexpected auth function');
-        if (body.email === INVITED.email && !invitedPassword()) return { data: { ok: true, token_hash: 'test-invite' } };
+        if (name !== 'email-login') throw new Error('Unexpected auth function');
+        if (body.action === 'redeem' && body.code === 'test-only' && !localStorage.getItem('redeemed')){
+          localStorage.setItem('redeemed', '1');
+          return { data: { ok: true, token_hash: 'test-invite', email: INVITED.email, need_password: true } };
+        }
+        if (body.action !== 'login') return { data: { ok: false, error: 'invite_invalid' } };
         const protectedEmail = USERS.some(u => u.email === body.email) || body.email === INVITED.email;
         return { data: { ok: false, error: protectedEmail ? 'password_required' : 'not_allowed' } };
       },
@@ -236,7 +240,8 @@ def handle_db(route, request):
 
 
 def new_context(browser, **kw):
-    ctx = browser.new_context(**kw)
+    ctx = browser.new_context(service_workers="block", **kw)
+    ctx.route_web_socket("**/*", lambda ws: ws.close())
     ctx.route("https://**/*", lambda r: r.abort())
     ctx.route("https://fakesb.test/db", handle_db)
     ctx.route("**/supabase-js.umd.js", lambda r: r.fulfill(status=200, content_type="application/javascript", body=FAKE_SB_JS))
@@ -387,7 +392,7 @@ def main():
         home.locator("#lgMenuToggle").click()
         home.locator("#menuFieldSettings").click()
         controls = lambda panel: panel.get_by_role("radiogroup").evaluate_all(
-            "groups => groups.map(g => [g.id, ...[...g.querySelectorAll('input')].map(i => i.value)])")
+            "groups => groups.filter(g => g.id.startsWith('field')).map(g => [g.id, ...[...g.querySelectorAll('input')].map(i => i.value)])")
         check("D4d кабинет и главная предлагают одни и те же четыре группы", len(controls(appearance)) == 4 and
               controls(appearance) == controls(home.locator("#trainerFieldSettings")))
         bg = lambda: page.evaluate("() => getComputedStyle(document.body).backgroundColor")
@@ -458,18 +463,19 @@ def main():
         check("F1 порядок ссылок в боковом меню главной", labels[:6] == ["Доски", "Работы", "Подборка для печати", "Кабинет", "Экспериментальный кабинет", "Панель для доски"], str(labels))
         check("F2 значок кабинета нарисован", page2.evaluate("() => !!document.getElementById('mi-cabinet')"))
         boards_icon = page2.locator(".boards-toggle use").get_attribute("href")
+        page2.wait_for_load_state("networkidle")
         page2.click(".cabinet-toggle")
         page2.wait_for_url("**/cabinet.html**")
         check("F3 кнопка ведёт на кабинет — в расписание", page2.url.endswith("cabinet.html#/schedule"), page2.url)
 
         settings = page2.get_by_role("link", name="Настройки", exact=True)
-        check("F3а шестерёнка отдельно справа, четыре раздела на одной подложке",
+        check("F3а шестерёнка отдельно справа, пять разделов на одной подложке",
               settings.evaluate("""el => {
                 const capsule = document.querySelector('#tabs .cab-sections');
                 const boards = document.querySelector('.cab-head [aria-label="Доски"]').getBoundingClientRect();
                 const gear = el.getBoundingClientRect();
                 const icon = getComputedStyle(el, '::after');
-                return !el.textContent.trim() && icon.maskImage !== 'none' && capsule.children.length === 4 &&
+                return !el.textContent.trim() && icon.maskImage !== 'none' && capsule.children.length === 5 &&
                   capsule.getBoundingClientRect().right < gear.left && boards.top === gear.top &&
                   boards.height === gear.height && boards.width === gear.width;
               }"""))
@@ -479,6 +485,7 @@ def main():
         boards.click()
         page2.wait_for_url(f"{BASE}/boards.html")
         page2.locator("#blKindSwitch").wait_for(state="visible")
+        page2.wait_for_load_state("networkidle")
         page2.go_back()
         check("F5 после перехода к доскам можно вернуться в расписание", page2.url.endswith("cabinet.html#/schedule"))
 
@@ -496,15 +503,17 @@ def main():
         pp.wait_for_selector("#cSave")
         check("G1 телефон 375: карточка без прокрутки вбок", pp.evaluate("() => document.documentElement.scrollWidth <= window.innerWidth"))
         pp.set_viewport_size({"width": 320, "height": 800})
-        check("G2 телефон 320: шестерёнка справа вверху, четыре равные вкладки ниже", pp.evaluate("""() => {
+        check("G2 телефон 320: шестерёнка справа вверху, пять равных вкладок ниже", pp.evaluate("""() => {
           const nav = document.querySelector('#tabs');
           const settings = nav.querySelector('[data-tab=settings]');
           const home = document.querySelector('[data-workspace-home]').getBoundingClientRect();
           const gear = settings.getBoundingClientRect();
-          const row = [...nav.querySelectorAll('a:not([data-tab=settings])')].map(a => a.getBoundingClientRect());
+          const ai = document.querySelector('#menuAI')?.getBoundingClientRect();
+          const row = [...nav.querySelectorAll('.cab-sections a')].map(a => a.getBoundingClientRect());
           return getComputedStyle(settings, '::after').maskImage !== 'none' && !settings.textContent.trim() && gear.top === home.top &&
-            Math.abs(gear.right - nav.getBoundingClientRect().right) <= 1 &&
-            row.length === 4 && row.every(r => r.top > gear.bottom && r.top === row[0].top &&
+            (ai?.width ? gear.right <= ai.left && ai.right <= innerWidth && gear.left > innerWidth / 2 :
+              Math.abs(gear.right - nav.getBoundingClientRect().right) <= 1) &&
+            row.length === 5 && row.every(r => r.top > gear.bottom && r.top === row[0].top &&
               Math.abs(r.width - row[0].width) < 1 && r.right <= innerWidth);
         }"""))
         pp.get_by_role("link", name="Настройки", exact=True).click()
@@ -525,7 +534,7 @@ def main():
         expect(pp.locator("#cabAppearance").get_by_label("Чистый по умолчанию", exact=True)).to_be_checked()
         check("G5 нет ошибок JavaScript", not errors, "; ".join(errors))
 
-        # ── H. первый вход с той же почтой, что на досках, и общий пароль
+        # ── H. первый вход по приглашению на досках и общий пароль
         invitation = new_context(browser, viewport={"width": 390, "height": 840})
         ip = invitation.new_page()
         ip.on("pageerror", lambda e: errors.append("auth: " + str(e)))
@@ -536,12 +545,20 @@ def main():
         check("H1 почта вне списка доступа не входит", ip.is_visible("#scrAuth"))
         ip.fill("#auEmail", TEACHER["email"])
         ip.click("#auGo")
-        ip.wait_for_function("() => document.querySelector('#auMsg').textContent.includes('задан пароль')")
+        ip.wait_for_function("() => document.querySelector('#auMsg').textContent.includes('нужен пароль')")
         check("H2 для защищённого аккаунта фокус переходит на пароль", ip.evaluate("document.activeElement.id") == "auPass")
         ip.fill("#auEmail", INVITED["email"])
         ip.click("#auGo")
+        ip.wait_for_function("() => document.querySelector('#auMsg').textContent.includes('ссылку-приглашение')")
+        check("H3 преподавателю без пароля нужна ссылка", ip.is_visible("#scrAuth"))
+        ip.goto(f"{BASE}/boards.html#join=test-only")
+        ip.wait_for_selector("#agPwModal.open")
+        ip.wait_for_load_state("networkidle")
+        ip.goto(f"{BASE}/cabinet.html#/settings")
+        ip.wait_for_selector("#tabSettings:not([hidden])")
+        ip.click("#cabAccount summary")
+        ip.click("#auPassword")
         ip.wait_for_selector("#cabPassword[open]", timeout=5000)
-        check("H3 преподаватель из списка входит по почте и может задать пароль в кабинете", ip.is_visible("#tabSchedule"))
         ip.fill("#cabPasswordNew", "test-password")
         ip.fill("#cabPasswordAgain", "other-password")
         ip.click("#cabPasswordSave")
@@ -554,13 +571,13 @@ def main():
         dp.wait_for_function("() => window.CURRENT_USER?.user_metadata?.has_password === true")
         check("H5 доски видят общий вход и заданный в кабинете пароль", dp.evaluate("window.CURRENT_USER.id") == INVITED["id"])
         dp.close()
-        ip.click("#tabs a[data-tab=settings]")
         ip.click("#cabAccount summary")
         check("H6 пароль можно сменить из меню аккаунта", ip.inner_text("#auPassword") == "Сменить пароль")
         ip.click("#auOut")
         ip.wait_for_selector("#scrAuth:not([hidden])")
+        ip.fill("#auEmail", INVITED["email"])
         ip.click("#auGo")
-        ip.wait_for_function("() => document.querySelector('#auMsg').textContent.includes('задан пароль')")
+        ip.wait_for_function("() => document.querySelector('#auMsg').textContent.includes('нужен пароль')")
         ip.fill("#auPass", "test-password")
         ip.click("#auGo")
         ip.wait_for_selector("#tabSettings:not([hidden])")
@@ -570,10 +587,13 @@ def main():
         bp.goto(f"{BASE}/boards.html")
         bp.fill("#agEmail", INVITED["email"])
         bp.click("#agSend")
+        bp.wait_for_function("() => document.querySelector('#agError').textContent.includes('ссылку-приглашение')")
+        bp.goto(f"{BASE}/boards.html#join=test-only")
         bp.wait_for_function("() => window.CURRENT_USER?.id", timeout=5000)
+        bp.wait_for_load_state("networkidle")
         bp.goto(f"{BASE}/cabinet.html")
         bp.wait_for_selector("#tabSchedule:not([hidden])")
-        check("H8 вход по почте с досок открывает кабинет с той же сессией", bp.text_content("#acctEmail") == INVITED["email"])
+        check("H8 вход по приглашению с досок открывает кабинет с той же сессией", bp.text_content("#acctEmail") == INVITED["email"])
         check("H9 нет ошибок JavaScript при входе", not errors, "; ".join(errors))
         browser.close()
 

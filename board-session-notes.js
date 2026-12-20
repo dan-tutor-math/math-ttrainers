@@ -527,6 +527,9 @@
       'task-key.js',
       'trainer-tasks.js',
       'trainer-capture.js',
+      // Ядро подключает обработчики обеих панелей при загрузке, как в boards.html.
+      'boards-vertical.js',
+      'boards-convert.js',
       'boards-core.js',
       'board-figures.js',
       'board-boxes.js'
