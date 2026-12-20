@@ -1,6 +1,6 @@
 import {typeset} from './math.js';
 import {normalize,compose,title} from './equations.js?v=stage2';
-import {resolveBoard,screenBoardId,openTarget,lessonKey,plan} from './board.js?v=stage2';
+import {resolveBoard,screenBoardId,openTarget,lessonKey,plan} from './board.js?v=105';
 
 const ensure=(ok,message)=>{if(!ok)throw Error(message);};
 function revision(previous,args,text){
@@ -23,7 +23,7 @@ function revision(previous,args,text){
     delete draft.target;
   }
   if(replace!=null)return {...draft,replace};
-  if(count==null && terms==null)return draft;
+  if(count==null && terms==null && xTerms==null)return draft;
   let index=block-1;
   const delta=text.match(/(\d+)\s+вместо\s+(\d+)/iu);
   if(delta){
@@ -35,9 +35,9 @@ function revision(previous,args,text){
   const b=draft.blocks[index];
   ensure(b,'Укажите номер блока в черновике.');
   if(count!=null)b.count=delta?Number(delta[1]):count;
-  if(terms!=null){
+  if(terms!=null || xTerms!=null){
     ensure(b.source==='author','Структуру подлинников ФИПИ менять нельзя. Можно изменить авторский блок.');
-    b.terms=terms;
+    if(terms!=null)b.terms=terms;
     if(xTerms!=null)b.xTerms=xTerms;
   }
   delete draft.pendingCount;

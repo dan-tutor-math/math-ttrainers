@@ -17,7 +17,7 @@ html[data-mathh-demo] :is(#wkLink,#wkLinkTop,#wkCopy,#wkCopyTop,#rsLinkBox,#rsMo
 .wk-assignment .field{width:100%;margin-bottom:8px;box-sizing:border-box;color-scheme:inherit}
 .wk-assignment pre{font:inherit;white-space:pre-wrap;max-height:240px;overflow:auto;overflow-wrap:anywhere}
 </style>
-<script src="mathh-accent.js"></script>
+<script src="mathh-accent.js?v=105"></script>
 <script src="field-settings.js" data-icon-choices data-accent-choices defer></script>
 <script src="mathh-linked-theme.js"></script>
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
@@ -4756,7 +4756,7 @@ function lessonItemOf(b){
 
 function renderLessonTools(){
   const tools = $('lessonGrow'), busy = !!homework?.busy;
-  tools.hidden = !homework || E.cur !== 0;
+  tools.hidden = !homework || homework.standalone || E.cur !== 0;
   const disabled = busy || !homework || !E.blocks.some(b => isTask(b) && !b._gen && lessonItemOf(b));
   tools.querySelectorAll('button').forEach(b => { b.disabled = disabled; });
   const status = homework?.growStatus || '';
@@ -4874,7 +4874,7 @@ async function saveLessonWork(h, payload){
         notes[b.id] = { key:b.tkey, _lessonItem:b._lessonItem, _lessonNote:b._lessonNote, _lessonSig:b._lessonSig };
       }
       h.version = await HW.writeDraft(h.key, h.version, { workId:result.id, notes });
-      localStorage.setItem('lessonWork:' + user.id + ':' + result.id, h.hash.slice('#/lesson/'.length));
+      if (!h.standalone) localStorage.setItem('lessonWork:' + user.id + ':' + result.id, h.hash.slice('#/lesson/'.length));
     }
     catch { toast('Работа сохранена. Не удалось привязать её к отчёту в этом браузере.', 7000); }
     return result;
@@ -4989,6 +4989,23 @@ async function openLesson(id, token){
   const current = () => lessonRoute === token && user?.id === owner;
   show('scrLoading','form');
   try {
+    if (/^draft-[a-f0-9-]{36}$/.test(id)){
+      const stored = await HW.draft(key);
+      if (!current()) return;
+      if (stored?.workId) { location.replace('#/edit/' + stored.workId); return; }
+      if (!stored?.editor || 'draft-' + stored.creationId !== id){
+        toast('Откройте черновик в браузере, где он сохранён.'); go('#/'); return;
+      }
+      await openEditor(null, true);
+      if (!current()) return;
+      Object.assign(E, stored.editor);
+      homework = { key, hash:'#/lesson/' + id, env:{items:[], groupFor:()=>null}, standalone:true,
+        creationId:stored.creationId, version:stored.version, serial:0, pending:Promise.resolve(), busy:false };
+      drawLesson();
+      $('edHead').textContent = 'Личный черновик';
+      $('lessonNotice').textContent = 'Черновик сохранён в этом браузере. Ссылка появится только после сохранения работы для выдачи.';
+      return;
+    }
     let report = HW.lessons(owner).find(r => encodeURIComponent(HW.lessonId(r)) === id);
     if (!report){
       const match = /^([^:]+):schedule-(.+)$/.exec(decodeURIComponent(id));

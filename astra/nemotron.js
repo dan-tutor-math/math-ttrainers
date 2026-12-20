@@ -127,7 +127,7 @@ export function nemoPicker({model,file,input,settings,signal,otherImage=()=>fals
   let usage,refresh,viaMac=false;
   const mode=()=>nemoVariant(model.value);
   const active=()=>mode()!==undefined;
-  const route=()=>choose(input.value,file.files[0],mode());
+  const route=()=>choose(input.value,[...file.files].find(imageFile),mode());
   function position(){
     if(!panel.matches(':popover-open'))return;
     const rect=target.getBoundingClientRect();
@@ -136,12 +136,12 @@ export function nemoPicker({model,file,input,settings,signal,otherImage=()=>fals
     panel.style.top=Math.max(12,Math.min(rect.top-height-8,innerHeight-height-12))+'px';
   }
   function draw(){
-    const on=active(),image=imageFile(file.files[0]);
+    const on=active(),image=[...file.files].some(imageFile);
     bar.hidden=!on;
     settings.toggleAttribute('data-nemotron',on);
     const canImage=on || otherImage();
     file.accept=canImage?accept+','+formats.join(','):accept;
-    add.title=canImage?'Прикрепить изображение или текстовый файл':title;
+    add.title=canImage?'Прикрепить фото, PDF, Word или текст':title;
     if(!on){if(panel.matches(':popover-open'))panel.hidePopover();return;}
     // Дуга показывает остаток: её конец движется против часовой стрелки при расходовании лимита.
     const remaining=usage?Math.max(0,usage.limit-usage.used):null;
@@ -194,7 +194,7 @@ export function nemoPicker({model,file,input,settings,signal,otherImage=()=>fals
     file.files=transfer.files;
     file.onchange();
   },{signal});
-  return {draw,active,route,quota,position,hasImage:()=>imageFile(file.files[0]),
+  return {draw,active,route,quota,position,hasImage:()=>[...file.files].some(imageFile),
     name:()=> 'Nemotron '+names[route()],
     bind(session){
       viaMac=session?.info?.viaMac===true;

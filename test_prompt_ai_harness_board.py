@@ -166,7 +166,7 @@ def test(browser, cloud, endpoint, provider, live=None):
         assert_text(out, '3 из 5')
         remaining = codes(out)
         prompt(board, 'Оставь эти три')
-        expect(action(out, 'Подтвердить')).to_be_visible()
+        expect(action(out, 'Подтвердить')).to_be_visible(timeout=30000)
         assert codes(out)==remaining
         board.evaluate("""()=>{
           const commit=commitObjects;
@@ -185,8 +185,13 @@ def test(browser, cloud, endpoint, provider, live=None):
         out = prompt(board, REQUEST)
         # WebKit может открывать пять карточек дольше стандартных пяти секунд.
         expect(action(out, 'Подтвердить')).to_be_visible(timeout=30000)
-        board.evaluate('getCurrentBoard().rev=(getCurrentBoard().rev||0)+1')
-        action(out, 'Подтвердить').click()
+        # Воспроизводим изменение перед самым нажатием. Между двумя командами
+        # Playwright наблюдатель уже мог убрать устаревшую кнопку.
+        expect(action(out, 'Подтвердить')).to_be_enabled()
+        action(out, 'Подтвердить').evaluate('''button=>{
+          getCurrentBoard().rev=(getCurrentBoard().rev||0)+1;
+          button.click();
+        }''')
         assert_text(out, 'изменились')
         assert ids(board)==first+remaining
         target = prompt(board, 'Подбери пять заданий ФИПИ ОГЭ №9 и добавь на доску Максима')

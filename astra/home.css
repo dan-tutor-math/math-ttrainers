@@ -475,9 +475,9 @@ body:has(#aiScreen.in-chat.keyboard) :is(.home-topbar,.lg-side,.lg-menu:not(.is-
 }
 #chatHistory button svg,#aiThread #showHistory svg{width:19px;height:19px;flex:none}
 #chatHistory #startChat{margin:0 10px 11px;justify-content:start;padding:0 12px}
-#chatHistory #findChat{margin:0 12px 9px;width:calc(100% - 24px);padding:10px 12px;box-sizing:border-box;
+#chatHistory #findChat,#chatArchive #findArchived{margin:0 12px 9px;width:calc(100% - 24px);padding:10px 12px;box-sizing:border-box;
   background:var(--chat-hover);color:inherit;font:inherit;font-size:16px;border:0;border-radius:12px}
-#chatHistory #findChat::placeholder{color:inherit;opacity:.72}
+#chatHistory #findChat::placeholder,#chatArchive #findArchived::placeholder{color:inherit;opacity:.72}
 #chatHistory #chatList{padding:0 10px 16px;flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;
   border-top:1px solid var(--chat-line);scrollbar-width:thin;scrollbar-color:var(--chat-line) transparent}
 #chatHistory h3,#chatHistory p{margin:19px 12px 7px;font:550 13px/1.4 var(--font-ui);opacity:.74}
@@ -992,3 +992,49 @@ html:not([data-home-landscape]) #aiSettings[data-nemotron]:not([data-photo]){
   font-size:12px;line-height:1.35;overflow-wrap:anywhere
 }
 #aiStart #deepSeekNotice strong{color:inherit;font-weight:650}
+
+#aiSettings #deskSettings{display:block;width:100%;margin-top:5px;padding:8px 10px;border-top:1px solid color-mix(in srgb,currentColor 16%,transparent);font:500 14px var(--font-ui);text-align:left;color:var(--mathh-accent-text,var(--ink))}
+#aiSettings #deskSettings:focus-visible{outline:2px solid currentColor}
+#chatHistory #openDesk{margin:0 10px 3px;padding-inline:12px;justify-content:start}
+dialog.ai-desk{box-sizing:border-box;width:min(540px,calc(100% - 24px));max-height:88dvh;overflow:hidden}
+dialog.ai-desk[open]{display:flex;flex-direction:column}
+.ai-desk .ai-desk-body{min-height:0;overflow:auto;overscroll-behavior:contain;padding:0 4px 8px;scroll-padding-block:10px}
+.ai-desk .ai-desk-status{flex:none;max-height:22dvh;overflow:auto}
+.ai-desk header{flex:none}
+@media(max-width:440px){
+  dialog.ai-desk{padding:14px}
+  .ai-desk header h2{font-size:18px;line-height:1.2}
+  .ai-desk button,.ai-desk summary{min-height:40px}
+  .ai-desk summary{align-content:center}
+}
+.ai-desk header{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px}
+.ai-desk header h2{margin:0}
+.ai-desk details{border-top:1px solid color-mix(in srgb,currentColor 16%,transparent);padding:12px 0}
+.ai-desk summary{cursor:pointer;font-weight:600;line-height:1.55}
+.ai-desk p{font-size:14px;line-height:1.5;margin:8px 0 12px;white-space:pre-wrap;overflow-wrap:anywhere}
+.ai-desk .ai-desk-status:empty{display:none}
+.ai-desk .ai-desk-status{color:var(--mathh-accent-text,currentColor)}
+.ai-desk [data-error]{color:var(--bad,currentColor)}
+.ai-desk :is(input,textarea,select){width:100%;margin-bottom:8px;box-sizing:border-box;font:inherit;color:inherit;
+  background:color-mix(in srgb,currentColor 6%,transparent);border:1px solid color-mix(in srgb,currentColor 20%,transparent);
+  padding:10px 12px;border-radius:12px}
+.ai-desk textarea{resize:vertical;min-height:84px}
+.ai-desk article{overflow-wrap:anywhere;margin-top:12px;padding:12px;border-radius:14px;background:color-mix(in srgb,currentColor 6%,transparent)}
+.ai-desk .home-agent-buttons{display:flex;flex-wrap:wrap;gap:8px}
+.ai-desk [hidden]{display:none!important}
+.ai-desk button.primary{background:var(--lesson-action-bg,var(--ink));color:var(--lesson-action-text,var(--card))}
+.ai-desk :focus-visible{outline:2px solid var(--mathh-accent-text,currentColor);outline-offset:2px}
+
+.ai-desk details.ai-mac-original{margin:8px 0;padding:4px 8px;max-width:100%;box-sizing:border-box}
+.ai-desk .ai-mac-original canvas{display:block;width:100%;height:auto;border-radius:6px;margin:6px 0}
+.ai-desk .ai-lesson-filter{display:flex;align-items:flex-start;gap:8px;font-size:14px;line-height:1.45}
+.ai-desk .ai-lesson-filter input[type=checkbox]{width:18px;height:18px;flex:none;margin:1px 0;accent-color:var(--mathh-accent-text)}
+.ai-desk .ai-mac-original summary{font-size:14px;color:var(--mathh-accent-text,currentColor)}
+.ai-desk .ai-mac-file{display:flex;align-items:center;gap:8px;margin:8px 0}
+.ai-desk .ai-mac-file span{flex:1;min-width:0;font-size:13px;overflow-wrap:anywhere}
+.ai-desk .ai-mac-file button{flex:none}
+.ai-desk .ai-mac-file+.home-agent-buttons{margin:12px 0}
+.ai-desk .ai-mac-file+.home-agent-buttons .primary{
+  background:color-mix(in srgb,var(--mathh-accent-text,currentColor) 19%,transparent);
+  color:inherit;border-color:var(--mathh-accent-text,currentColor)
+}

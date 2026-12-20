@@ -124,10 +124,20 @@ def choose(p,cancel=False):
 def board_chat(p):
     b=p.context.new_page()
     b.goto(URL+'boards.html')
-    b.evaluate("""async template=>{
-      DB.boards.push({...template,id:'codex-test',name:'Тестовая доска',objects:[],imageLib:[]});
-      await openBoard('codex-test');
-    }""", LITE)
+    # При загрузке второго окна индекс из первого может ещё обновляться.
+    # Создаём доску кнопкой редактора и проверяем её сохранение перед чатом.
+    b.evaluate('async()=>await window.boardsBootReady')
+    b.locator('#blCreateBoard').click()
+    b.wait_for_function('boardActive && viewReady && !!getCurrentBoard()')
+    b.evaluate("""async()=>{
+      const board=getCurrentBoard(),name=document.getElementById('bdName');
+      name.value='Тестовая доска';
+      name.dispatchEvent(new Event('input',{bubbles:true}));
+      await idbSaveDB();
+      const saved=await idbGet(IDB_BOARD_PREFIX+board.id);
+      if(!saved||saved.objects.length||!liveBoards().some(b=>b.id===board.id&&b.name===name.value))
+        throw Error('Не сохранена доска для проверки');
+    }""")
     menu(b)
     b.locator('#mai-external').hover()
     b.locator('#mai-codex').click()
@@ -248,6 +258,38 @@ def revoke(port,data):
               'Content-Type':'application/json','X-Mathh-Bridge':'1'})
     assert urlopen(r,timeout=4).status==200
 
+def strict_local(browser,port):
+    p,events,errors=launch(browser,port,True)
+    try:
+        # Даже мост на том же Mac может отправлять текст внешнему провайдеру.
+        p.click('#aiModel')
+        p.click('#deskSettings')
+        box=p.locator('dialog.ai-desk')
+        box.get_by_text('Где обрабатывать запросы',exact=True).click()
+        box.get_by_role('combobox',name='Обработка запросов').press('Space')
+        p.get_by_role('listbox').get_by_role('option',name='Только локально',exact=True).click()
+        box.get_by_role('button',name='Применить режим',exact=True).click()
+        p.locator('#aiModel').click()
+        p.locator('#aiModelChoice').press('Space')
+        p.get_by_role('listbox',name='Варианты поля «Модель»').get_by_role('option',name=GROUP,exact=True).hover()
+        p.get_by_role('listbox',name=GROUP,exact=True).get_by_role('option',name='Codex',exact=True).click()
+        expect(p.locator('#homeConnect')).to_contain_text('Только локально')
+        expect(p.locator('#aiModel')).to_contain_text('Qwen')
+        b=p.context.new_page()
+        b.goto(URL+'boards.html')
+        b.evaluate("""async template=>{
+          DB.boards.push({...template,id:'local-test',name:'Проверка',objects:[],imageLib:[]});
+          await openBoard('local-test');
+        }""", LITE)
+        menu(b)
+        b.locator('#mai-external').hover()
+        b.locator('#mai-codex').click()
+        expect(b.get_by_text('Доступна только локальная модель.',exact=False).first).to_be_visible()
+        assert not errors and not events,(errors,events)
+        print('Внешний агент заблокирован на главной и доске до подключения',flush=True)
+    finally:
+        p.context.close()
+
 def switch(browser,port):
     p,events,errors=launch(browser,port,True)
     try:
@@ -320,5 +362,7 @@ if __name__=='__main__':
         for engine in ([pw.chromium] if LIVE else [pw.chromium,pw.webkit]):
             with engine.launch() as browser:
                 exercise(browser,port)
-                if not LIVE:switch(browser,port)
+                if not LIVE:
+                    switch(browser,port)
+                    strict_local(browser,port)
                 print(engine.name,'OK',flush=True)

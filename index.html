@@ -13,7 +13,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="theme-color" content="#0B0E1A">
 <script>(function(){try{var t=localStorage.getItem('theme');if(!t){t=window.matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';}document.documentElement.setAttribute('data-theme',t);}catch(e){}})();</script>
-<script src="mathh-accent.js?v=102"></script>
+<script src="mathh-accent.js?v=105"></script>
 <script src="mathh-theme-profile.js?v=93"></script>
 <script src="bg-style.js?v=94"></script>
 <script src="home-landscape.js?v=8"></script>
@@ -664,7 +664,7 @@ body .lg-side{
 <link rel="stylesheet" href="home-landscape.css?v=11">
 <link rel="stylesheet" href="katex-0.18.5.css" id="katexCss">
 <link rel="preload" href="katex-0.18.5.js" as="script">
-<link rel="stylesheet" href="astra/home.css?v=100">
+<link rel="stylesheet" href="astra/home.css?v=105">
 </head>
 <body>
 <div id="homeSceneBackdrop" aria-hidden="true"></div>
@@ -833,6 +833,9 @@ body .lg-side{
     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4H7a4 4 0 0 0-4 4v9a4 4 0 0 0 4 4h9a4 4 0 0 0 4-4v-5M9 15l1-4 9-9 3 3-9 9z"/></svg>Новый чат
   </button>
   <nav id="chatList" aria-label="Сохранённые чаты"></nav>
+  <button id="openDesk" type="button" aria-haspopup="dialog">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="4" width="15" height="12" rx="2"/><path d="M5 20h6m-2-4v4"/><rect x="14" y="9" width="8" height="12" rx="2"/></svg>Память и устройства
+  </button>
   <button id="openChatArchive" type="button" aria-haspopup="dialog">
     <svg viewBox="0 0 24 24" aria-hidden="true"><use href="#chatArchiveIcon"/></svg>Архив
   </button>
@@ -869,14 +872,14 @@ body .lg-side{
 <div id="aiCurtain" class="catalog-window"><div>
 <h1 id="aiHeading">С чем помочь на уроке?</h1>
 <form class="composer subj-bar" id="aiForm">
-<input id="chatFile" type="file" accept=".txt,.md" hidden>
+<input id="chatFile" type="file" multiple accept=".txt,.md,.pdf,.docx" hidden>
 <button type="button" class="attachment" id="attachment" hidden aria-label="Убрать вложение">
   <span></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M6 18 18 6"/></svg>
 </button>
 <textarea rows="2" maxlength="5000" id="question" aria-label="Запрос ИИ" placeholder="Задайте вопрос или опишите задачу…"></textarea>
 <div id="deepSeekNotice" hidden role="status"><strong></strong><span></span></div>
 <div class="controls">
-<button class="file-add" type="button" aria-label="Прикрепить файл" title="Прикрепить текстовый файл (.txt, .md)">
+<button class="file-add" type="button" aria-label="Прикрепить файл" title="Прикрепить PDF, Word (.docx) или текст">
   <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v18M3 12h18"/></svg>
 </button>
 <div id="nemoBar" hidden>
@@ -914,6 +917,7 @@ body .lg-side{
     <h2 id="chatArchiveTitle">Архив чатов</h2>
     <form method="dialog"><button type="submit" autofocus>Закрыть</button></form>
   </header>
+  <input id="findArchived" type="search" aria-label="Найти в архиве" placeholder="Поиск по архиву">
   <nav id="archivedChats" aria-label="Архивные чаты"></nav>
 </dialog>
 <div id="chatActions" popover aria-label="Действия с чатом" data-ts-nomirror>
@@ -921,6 +925,9 @@ body .lg-side{
     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 4 5 5-3 1-2 4v3l-2 2-3-3-5 5m5-5-5-5 2-2h3l4-2z"/></svg>
     <svg viewBox="0 0 24 24" aria-hidden="true" class="chat-action-alternate"><path d="m3 3 18 18M15 4l5 5-3 1-1 2m-5-3 3-2 1-3M7 9l-2 2 5 5m0 0 3 3 2-2v-2m-5 1-5 5"/></svg>
     <span>Закрепить</span>
+  </button>
+  <button type="button" id="branchChat">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4v16m0-7h4a7 7 0 0 0 7-7m-4 3 4-4 4 4"/></svg><span>Создать ветку</span>
   </button>
   <button type="button" id="archiveChat">
     <svg viewBox="0 0 24 24" aria-hidden="true"><use href="#chatArchiveIcon"/></svg>
@@ -981,6 +988,7 @@ body .lg-side{
       </select>
     </label>
   </div>
+  <button type="button" id="deskSettings" aria-haspopup="dialog">Память и устройства</button>
 </section>
   <div id="nemoPicker" popover role="group" aria-label="Расход Nemotron">
     <div class="nemo-usage">

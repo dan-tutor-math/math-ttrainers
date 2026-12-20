@@ -251,7 +251,17 @@
     const id='mc-'+M.id();
     const o={id:uid(),type:'image',src:shot.dataUrl,w:shot.css.w,h:shot.css.h,natW:shot.natW,natH:shot.natH,
       card:shot.card,css:shot.css,variantBlock:id,addedAt:Date.now()};
-    if(c.kind!=='note')o.task=shot.task;
+    if(c.kind==='note'&&c.blocks.length===1&&['formula','graph'].includes(c.blocks[0].type)){
+      const {type,value}=c.blocks[0];
+      o.mathhSource={type,value:type==='graph'?C.graphData(value):value};
+    }
+    if(c.kind!=='note'){
+      o.task=shot.task;
+      // Ключ относится к исходной карточке личной библиотеки. У двух копий
+      // на доске разные variantBlock, по ним уже решённый пример не узнать.
+      if(Number.isInteger(c.rev)&&c.rev>0&&/^[a-zA-Z0-9_-]{1,120}$/.test(c.id))
+        o.tkey='card:'+c.id;
+    }
     guard();
     if(deferSnapshot)deferSnapshot(id,c);
     else await C.snapshot(id,c);
@@ -559,7 +569,7 @@
   async function proposal(type,args,ctx={}) {
     access();
     if(ctx.external && (!local || window!==window.top)) fail('Привяжите вкладку доски преподавателя.');
-    const extra=['board_state','board_select','board_replace','board_examples','board_fill_answers','board_check_answers'].includes(type);
+    const extra=['board_state','board_select','board_figure','board_relocate','board_replace','board_examples','board_fill_answers','board_check_answers'].includes(type);
     const plan=extra ? await M.board.extra(type,args,ctx) : await standard(type,args,ctx);
     return M.board.checked(plan,type,ctx);
   }
@@ -643,6 +653,47 @@
     } else fail('Действие недоступно.');
     if (args.position && !['right','auto'].includes(args.position))fail('Выберите место на доске.');
     if (current()!==before)fail('Доска изменилась во время подбора. Обновите предпросмотр.');
+    if(args.id!=null&&['board_formula','board_graph'].includes(type)){
+      if(ctx.external||!active()||active().id!==targetId)fail('Откройте личную доску.');
+      const old=B.objects.find(o=>o.id===args.id);
+      if(!old||old.type!=='image'||old.task||old.tkey||old.locked||old.rot||old.css?.quarterTurns||
+        old.groupId||old.bgOf||!mayTouch(old))fail('Выберите отдельную доступную формулу или график.');
+      const source=old.mathhSource?{kind:'note',blocks:[old.mathhSource]}:await fetchCard(old.variantBlock);
+      if(source?.kind!=='note'||source.blocks.length!==1||source.blocks[0].type!==note.type)
+        fail('Нет исходных данных того же типа. Выберите формулу или график, созданные агентом.');
+      const previous=source.blocks[0].value;
+      if(JSON.stringify(previous)===JSON.stringify(note.value))fail('Параметры не изменились.');
+      const card=C.validate({kind:'manual',blocks:[note],answer:''});
+      const value={...card,kind:'note'};
+      const next=await renderCard(value,()=>{access(true);ctx.guardWrite?.();},()=>{});
+      const scale=Math.min(1,old.w/next.w,old.h/next.h);
+      if(!Number.isFinite(scale)||scale<.6)fail('Мало места. Увеличьте объект и повторите.');
+      if(current()!==before)fail('Доска изменилась. Обновите предпросмотр.');
+      next.w*=scale;next.h*=scale;
+      // Ссылка учителя на объект остаётся прежней. Исходная отрисовка
+      // хранится отдельно, чтобы отмена не зависела от доступности модели.
+      const fields=['src','natW','natH','w','h','variantBlock','css','card','mathhSource'];
+      const original=structuredClone(old);
+      const update=data=>{
+        access(true);ctx.guardWrite?.();
+        if(!active()||active().id!==targetId||!B.objects.includes(old)||!mayTouch(old)||old.locked)
+          fail('Объект изменился. Откройте его заново.');
+        pushUndo({ids:[old.id]});
+        for(const key of fields)old[key]=structuredClone(data[key]);
+        finish();
+      };
+      return {preview:'Доска «'+target+'». Изменить '+old.id+' · '+(note.type==='graph'?'коэффициенты a, b, c':'формула')+
+        '\nБыло · '+previous+'\nБудет · '+note.value,sensitive:true,version:current,affected:()=>[old.id],
+        async apply(){
+          if(current()!==before)fail('Доска изменилась. Обновите предпросмотр.');
+          await C.snapshot(next.variantBlock,value);
+          if(current()!==before)fail('Доска изменилась. Обновите предпросмотр.');
+          update(next);return 'Обновлён объект '+old.id+'.';
+        },undo(){
+          if(old.variantBlock!==next.variantBlock)fail('После операции были изменения.');
+          update(original);return 'Восстановлен объект '+old.id+'.';
+        }};
+    }
     const sheet=args.sheet??(type==='board_place'?1:undefined);
     const detail=content||(matrix?matrix.map(row=>row.join(' | ')).join('\n'):note?(note.name||note.value.toString()):cards.map((c,i)=>(i+1)+'. '+(c.fipi?c.source:c.title+' · '+c.source)+' · '+c.blocks.filter(b=>b.type==='text').map(b=>b.value).join(' ').slice(0,320)).join('\n'));
     const payload=structuredClone(cards);

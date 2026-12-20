@@ -1,6 +1,7 @@
 """Открытие чата из доски и главной, локально и в изолированном телефоне."""
 from collections import defaultdict
 import http.server
+import json
 from pathlib import Path
 import tempfile
 import threading
@@ -108,6 +109,10 @@ def desktop(browser):
             expect(target.locator('#dialogLog')).to_contain_text('Действия в режиме чата недоступны.')
             expect(target.locator('#subjectScreen')).to_be_hidden()
             assert '#connect' not in target.url
+            if label == 'В новой вкладке':
+                target.get_by_role('combobox', name='Режим работы ИИ').select_option('chat')
+                ask(target,'Из какой доски открыто это окно?')
+                expect(target.locator('#dialogLog')).to_contain_text('Получено только название «Алгебра»')
             target.get_by_role('combobox', name='Режим работы ИИ').select_option('agent')
             expect(target.get_by_role('button', name='Алгебра', exact=True)).to_be_visible()
             if label == 'В новой вкладке':
@@ -197,7 +202,15 @@ if __name__ == '__main__':
         bridge.HOME=Path(tmp)
         bridge.runtime.STATUS['state']='ready'
         bridge.runtime.get=lambda path:{'data':[{'id':bridge.MODEL}]} if path=='/v1/models' else {'weights':{'released':False}}
-        bridge.generate=model
+        def reply(data):
+            if data['messages'][-1]['content']=='Из какой доски открыто это окно?':
+                context=json.loads(data['messages'][0]['content'].split('Контекст ')[-1].split('\n')[0])
+                assert context=={'board':'Алгебра'} and not data.get('tools'),context
+                yield {'text':'Получено только название «'+context['board']+'»'}
+                yield {'done':True,'model':bridge.MODEL}
+                return
+            yield from model(data)
+        bridge.generate=reply
         threading.Thread(target=server.serve_forever,daemon=True).start()
         try:
             for engine in (pw.chromium,pw.webkit):

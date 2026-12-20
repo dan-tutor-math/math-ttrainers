@@ -60,6 +60,9 @@ def model(data):
             'kind':'board_object','target':'Геометрия','object':'stage2-one'},
         'В какие часы я свободен 17 декабря с 11 до 14': {'kind':'lesson_free','day':'2026-12-17',
             'time':'11:00','until':'14:00','minutes':60},
+        'Добавь интерактивную проверку в «Первый урок»':dict(kind='deck_quiz',target='Первый урок'),
+        'Перенеси проверку из «Первый урок» на доску «Проверочная»':dict(kind='deck_to_board',target='Первый урок',title='Проверочная'),
+        'Скопируй структуру урока с доски «Проверочная» на доску «Копия урока»':dict(kind='board_copy',target='Проверочная',title='Копия урока'),
         'Перемести слайд 2 в начало «Первый урок»': {'kind':'deck_move','target':'Первый урок','page':2,'position':1},
         'Добавь вывод в «Мой конспект»': {'kind':'notes_append','target':'Мой конспект','text':'Итог урока'},
         'Сделай из «Мой конспект» презентацию «Итоги»': {'kind':'deck_from_notes','target':'Мой конспект','title':'Итоги'},
@@ -191,6 +194,15 @@ def exercise(browser):
         send('Добавь слайд в «Первый урок»')
         confirm('Слайд добавлен')
         assert frame().evaluate("prompt=>deckObj().slides.length===2 && getCurrentBoard().objects.some(o=>o.content===prompt)",bank_prompt)
+        send('Добавь интерактивную проверку в «Первый урок»')
+        confirm('Интерактивная проверка · слайдов с заданиями 1')
+        assert frame().evaluate("deckSlides().length===3 && deckSlotObjects(deckSlides()[2]).some(o=>o.task)")
+        send('Перенеси проверку из «Первый урок» на доску «Проверочная»')
+        confirm('Доска «Проверочная» · сверено объектов:')
+        check=frame().evaluate("getCurrentBoard().objects.find(o=>o.task).id")
+        send('Скопируй структуру урока с доски «Проверочная» на доску «Копия урока»')
+        confirm('структура урока')
+        assert frame().evaluate("old=>getCurrentBoard().objects.some(o=>o.task&&o.id!==old)&&getCurrentBoard().name==='Копия урока'",check)
         send('Сохрани конспект')
         confirm('Сохранён конспект «Мой конспект»')
         assert page.evaluate("async()=>{const s=(await NotesStore.listSessions())[0]; return (await NotesStore.getPages(s.id))[0].objects[0].content.length>40}")
@@ -276,8 +288,20 @@ def exercise(browser):
         }""")
         for request in [DRAFT_ONLY, 'Подготовь домашнюю работу без ссылки']:
             send(request)
-            expect(page.locator('.reply').last).to_contain_text('Для черновика домашней укажите урок.')
-            expect(result.get_by_role('button',name='Подтвердить',exact=True)).to_have_count(0)
+            expect(result).to_contain_text('Личный черновик')
+            confirm('Без ссылки, назначения и отправки')
+            href=result.locator('a[href*="works.html#/lesson/draft-"]').first.get_attribute('href')
+            draft=page.evaluate("href=>LessonHomework.draft('window-test:'+href.split('/').pop())",href)
+            assert not draft.get('workId') and 'pickFor' not in draft['editor']['settings']
+            variant,=draft['editor']['variants']
+            assert variant['code'] is None and len(variant['blocks'])==1
+            copy=page.context.new_page()
+            copy.goto(href)
+            expect(copy.locator('#edHead')).to_have_text('Личный черновик')
+            copy.reload()
+            expect(copy.locator('#edHead')).to_have_text('Личный черновик')
+            assert copy.evaluate('__works.E.variants[0].blocks.length')==1
+            copy.close()
             assert page.evaluate('savedWorks.length === 0 && assignedWorks.length === 0')
 
         send('Создай карточку ученика «Тестовый Макар»')
@@ -301,7 +325,7 @@ def exercise(browser):
 
         page.set_viewport_size(dict(width=390,height=844))
         page.evaluate("document.documentElement.dataset.theme='dark'")
-        page.get_by_role('button',name='Первый урок',exact=True).click()
+        page.get_by_role('button',name='Копия урока',exact=True).click()
         chooser=page.get_by_role('dialog',name='Выбор материала')
         expect(chooser).to_be_visible()
         field=chooser.get_by_role('combobox',name='Доска или презентация')
@@ -345,6 +369,8 @@ def exercise(browser):
         send('Сравни одночлены (0,5x)^2 и x²/4')
         expect(result).to_contain_text('Выражения равны')
         send('Сравни выражения x/(x−1) и x')
+        expect(result).to_contain_text('Выражения или их области определения различаются')
+        send('Сравни выражения sqrt(x) и x')
         expect(result).to_contain_text('Нужна проверка преподавателем')
         send('Проверь шаг уравнения 2x+3=7 → 2x=4')
         expect(result).to_contain_text('Уравнения равносильны')
@@ -417,6 +443,11 @@ def exercise(browser):
         send('Добавь вывод в «Мой конспект»')
         confirm('сверена новая страница 2')
         assert page.evaluate("async()=>{const s=(await NotesStore.listSessions())[0]; return (await NotesStore.getPages(s.id))[1].objects[0].content==='Итог урока'}")
+        with page.expect_download(timeout=20000) as downloaded:
+            result.get_by_role('button',name='Скачать конспект в PDF').click()
+        expect(result).to_contain_text('PDF собран · страниц 2')
+        pdf=downloaded.value.path().read_bytes()
+        assert pdf.startswith(b'%PDF') and b'%%EOF' in pdf and pdf.count(b'/Type /Page\n')==2
         send('Сделай из «Мой конспект» презентацию «Итоги»')
         confirm('сверено слайдов: 2')
         assert frame().evaluate("deckSlotObjects(deckSlides()[1]).some(o=>o.content==='Итог урока')")

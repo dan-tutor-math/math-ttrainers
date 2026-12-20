@@ -1,6 +1,7 @@
 // Состояние поручения живёт только в сеансе. В историю попадает квитанция без объектов и полномочий.
-import {matches,requestModel} from './agent.js?v=80';
-import {operation,permit,verifyOutcome} from './action-contracts.js?v=stage2';
+import {addsBoardTasks,forbidsPlacement,keepBoardUnchanged} from './approvals.js?v=105';
+import {matches,requestModel} from './agent.js?v=105';
+import {operation,permit,verifyOutcome} from './action-contracts.js?v=105';
 
 export const limits=Object.freeze({calls:6,repairs:1,active:420000,transport:200000,steps:24,context:16384,input:65536,tokens:16000});
 const expired=()=>Error('Истекло время выполнения. Продолжение остановлено.');
@@ -97,7 +98,11 @@ export function execution({session,thread,request,check,sessionId,effort,variant
   function authorize(call,mode,phase){
     guard();
     run.command=operation(call);
-    return permit(call,mode,session,phase);
+    fail(!addsBoardTasks(call)||!forbidsPlacement(request),'Размещение на доске запрещено в поручении.');
+    const policy=permit(call,mode,session,phase);
+    fail(policy.scope!=='board'||policy.effect!=='write'||!keepBoardUnchanged(request),
+      'В поручении запрещено менять доску.');
+    return policy;
   }
   async function read(call,mode,work){
     const policy=authorize(call,mode);
@@ -119,6 +124,24 @@ export function execution({session,thread,request,check,sessionId,effort,variant
     const policy=authorize(call,mode);
     fail(policy.effect==='write' && !attempts.has(prepared),'Предпросмотр устарел.');
     attempts.add(prepared);
+    // Полученная с другого устройства версия может устареть до нажатия кнопки.
+    // Резервируем её в той же атомарной правке профиля, что и смену версии.
+    let receipt;
+    if(thread.remoteVersion){
+      const {desk}=await import('./handoff.js');
+      const previous=thread.remoteVersion;
+      const transfer=desk(session.user,()=>{guard();session.checkTransfer?.();});
+      const claim=thread.remoteVersion=await transfer.acquire(thread.id,previous);
+      receipt=async()=>{
+        // Отказ синхронизации не должен приводить к повтору уже сверенной записи.
+        try{await transfer.verified(thread.id,claim,policy.scope);}
+        catch{event('receipt','stop','sync');}
+      };
+      delete thread.confirmTransfer;
+      thread.updated=Date.now();
+      guard();
+      authorize(call,mode);
+    }
     event('apply','start');
     onStart();
     try{
@@ -127,6 +150,7 @@ export function execution({session,thread,request,check,sessionId,effort,variant
       const outcome=result?result(value):value;
       verifyOutcome(policy,outcome,true);
       event('verified','ok');
+      await receipt?.();
       return outcome;
     }catch(error){
       if(!started() || error.replacement)throw error;
@@ -141,6 +165,7 @@ export function execution({session,thread,request,check,sessionId,effort,variant
       if(state?.result){
         verifyOutcome(policy,state.result,true);
         event('verified','ok','readback');
+        await receipt?.();
         return state.result;
       }
       event('uncertain','stop',state?.partial?'partial':'readback');

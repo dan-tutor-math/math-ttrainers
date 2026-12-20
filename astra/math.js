@@ -15,7 +15,7 @@ export function mathText(value){
   }).join('');
 }
 let loading;
-function loadKatex(){
+export function loadKatex(){
   if(!loading)loading=new Promise((resolve,reject)=>{
     const css=document.createElement('link'),script=document.createElement('script');
     css.rel='stylesheet';

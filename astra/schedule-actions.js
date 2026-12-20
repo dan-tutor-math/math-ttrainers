@@ -33,6 +33,29 @@ function writer(session,summary,write,verify){
 
 export async function scheduleAction(args,{session,schedule,student,today,dateOf,minutesOf}){
   const {kind}=args;
+  if(kind==='template_create'||kind==='template_rename'){
+    const create=kind==='template_create',title=args.title?.trim(),target=args.target?.trim();
+    fail(title&&title.length<=80&&!/[\r\n]/.test(title)&& (create||target),'Проверьте название шаблона.');
+    const rows=await schedule.listTemplates();
+    session.guard();
+    const found=rows.filter(t=>t.id===target||t.name===target);
+    fail(create||found.length===1,'Укажите точное название или ID одного шаблона.');
+    const before=JSON.stringify(rows);
+    fail(!rows.some(t=>t.name.toLowerCase()===title.toLowerCase()),'Такое название уже занято.');
+    let saved;
+    return writer(session,(create?'Новый пустой шаблон недели':'Переименовать «'+found[0].name+'»')+' → «'+title+'». Расписание не изменится.',
+      async start=>{
+        fail(JSON.stringify(await schedule.listTemplates())===before,'Шаблоны изменились. Обновите список.');
+        start();
+        saved=create?await schedule.addTemplate(title,false,rows.length):await schedule.renameTemplate(found[0].id,title);
+      },async()=>{
+        const latest=await schedule.listTemplates(),row=latest.find(r=>r.id===saved?.id);
+        if(!row||row.name!==title||(create?(row.is_active||row.slots.length||rows.some(t=>t.id===row.id)):
+          (row.id!==found[0].id||row.is_active!==found[0].is_active||JSON.stringify(row.slots)!==JSON.stringify(found[0].slots))))
+          return {message:'Проверьте шаблон в расписании.'};
+        return {result:{...route,message:'Шаблон «'+title+'» проверен. Занятий — '+row.slots.length+'.'}};
+      });
+  }
   if(kind==='lesson_templates'){
     const rows=await schedule.listTemplates();
     session.guard();

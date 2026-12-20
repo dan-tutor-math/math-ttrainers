@@ -6,14 +6,14 @@ import {floatingWindow} from './window.js';
 import {caption,pageInfo} from './page.js';
 import {assistantName,addConnectionMenu} from './menu.js?v=101';
 import {worksheet,preview} from './worksheet.js';
-import {ask,numberedEdit} from './agent.js?v=80';
-import {approvalLevel,approvalSnapshot,addsBoardTasks,requestsBoardPreview,canAutoApply,mountApproval} from './approvals.js?v=93';
-import {mountWorkspace,boardReference,boardTitleMatches} from './home-workspace.js?v=102';
-import {choose as nemotronVariant,nemoChoices,picture} from './nemotron.js?v=98';
+import {ask,numberedEdit} from './agent.js?v=105';
+import {approvalLevel,approvalSnapshot,addsBoardTasks,forbidsPlacement,requestsBoardPreview,canAutoApply,mountApproval} from './approvals.js?v=105';
+import {mountWorkspace,boardReference,boardTitleMatches} from './home-workspace.js?v=105';
+import {choose as nemotronVariant,nemoChoices,picture} from './nemotron.js?v=105';
 import {deepSeekLabels,deepSeekPaid,deepSeekImageTypes,mountDeepSeekMeter} from './deepseek.js?v=96';
-import {bankRequest} from './harness-pick.js?v=stage2';
+import {bankRequest} from './harness-pick.js?v=105';
 import {lessonPrepRequest} from './home-lesson-prep.js?v=93';
-import {plan,inspect,attach,liveLesson,lessonKey,screenBoardId,privateBoard} from './board.js?v=95';
+import {plan,inspect,attach,liveLesson,lessonKey,screenBoardId,privateBoard} from './board.js?v=105';
 
 const node=(tag,cls='',text='')=>{
   const el=document.createElement(tag);el.className=cls;el.textContent=text;return el;
@@ -186,7 +186,7 @@ export function mount(session) {
         }
       },{onMode:value=>{modeField.value=value;showApproval?.();},async boardWorkspace(target){
         if(screenId()!==target.id)return null;
-        await import('./home-board.js?v=95');
+        await import('./home-board.js?v=105');
         if(!boardEditor || boardEditor.id!==target.id){
           const api=await window.MathhHomeBoard.connect(session,session.signal,target.id);
           boardEditor={id:target.id,api};
@@ -610,7 +610,13 @@ export function mount(session) {
     if(!choice && platformPending && platform?.answer(text)){
       editor.value='';end();return;
     }
-    const agent=agentAvailable && mode!=='chat';
+    // Если условие прислал тренажёр, оно не может вызвать инструмент.
+    const requested=!choice&&!file&&!workspace&&location.pathname.endsWith('/neg_pos.html')&&
+      text.match(/^(?:объясни|разбери|реши|поясни)(?:те)?\s+(?:мне\s+)?(?:пример|задание)\s*№?\s*(\d{1,2})[.?!]?$/iu);
+    const number=requested?Number(requested[1]):null;
+    const explain=!!requested||!choice&&!file&&!workspace&&/^(?:пожалуйста,?\s+)?(?:объясни|разбери|реши|поясни)(?:те)?\s+(?:мне\s+)?(?:это|этот|эту|текущее|текущую|текущий|открытое)\s+(?:задание|задачу|пример)[.?!]?$/iu.test(text);
+    const taskAtSend=explain&&!session.info.cloud?pageInfo(true,number).task:null;
+    const agent=agentAvailable && mode!=='chat'&&!explain;
     if(agent && (pending || context.intent) && /^(?:отмена|отмени(?: всё| все| поручение| черновик)?|стоп|не надо)[.! ]*$/iu.test(text)){
       editor.value='';cancel();return;
     }
@@ -638,6 +644,12 @@ export function mount(session) {
       await session.verify();
       check();
       showContext();
+      if(explain&&(session.info.cloud||!taskAtSend||taskAtSend!==pageInfo(true,number).task)){
+        write(session.info.cloud?'Эта модель не получает текст с экрана. Вставьте условие задания в чат.':
+          location.pathname.endsWith('/neg_pos.html')?'Укажите номер открытого примера, например «Объясни пример №2». Вставьте условие задания, если его нет на экране.':
+          'Не вижу однозначного условия на этом экране. Вставьте условие задания в чат.');
+        turn.total=elapsed();await record();lock(false);return;
+      }
       if((agent || canArchive()) && from && !context.board && session.workspace){
         // В контекст поручения попадает только проверенная личная доска.
         // Поиск другой доски остаётся доступен из режима просмотра.
@@ -690,7 +702,8 @@ export function mount(session) {
         result={call:{name:'worksheet',args:{change:{choice}}}};
       }else{
         turn.requests++;
-        const here=pageInfo(!session.info.cloud);
+        const here=pageInfo(!session.info.cloud&&!agent,number);
+        if(explain&&here.task!==taskAtSend)throw Error('Задание изменилось. Повторите вопрос.');
         if(session.info.cloud)delete here.name;
         if(session.info.cloud)status.textContent='Жду '+cloudName+'…';
         const image=file?await picture(file):undefined;
@@ -736,6 +749,7 @@ export function mount(session) {
       if(engine){engine.authorize(result.call,mode,'preview');engine.step();}
       const progress=title=>{check();status.textContent=title;};
       const taskBoard=addsBoardTasks(result.call);
+      if(taskBoard&&forbidsPlacement(text))throw Error('Размещение на доске запрещено в поручении.');
       const currentBoard=taskBoard && context.board?.id===from && from?getCurrentBoard():null;
       const ref=taskBoard?boardReference(text,true):null;
       const named=result.call.args.board || result.call.args.target;

@@ -123,7 +123,7 @@ def check(api):
 def worker(pw, plusvibe=False):
     with tempfile.TemporaryDirectory() as work:
         base=Path(work)
-        for file in ('server.mjs','wrangler.jsonc'):
+        for file in ('server.mjs','drafts.mjs','wrangler.jsonc'):
             shutil.copyfile(root/file,base/file)
         src=(root/'worker.mjs').read_text()
         marker='openrouterKey:env.OPENROUTER_API_KEY,budget'

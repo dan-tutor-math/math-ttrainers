@@ -271,7 +271,11 @@ def check_new_payment_layout(browser):
     expect(meter).to_have_attribute("aria-valuenow", "4")
     expect(pack.locator(".pay-remaining")).to_have_count(0)
     def assert_inputs_aligned(fields):
-        positions = [pack.locator(f'[data-pay-edit="{field}"]').bounding_box()["y"] for field in fields]
+        # При первой загрузке кабинет заменяет строку. Снимаем координаты за один кадр.
+        for field in fields:
+            expect(pack.locator(f'[data-pay-edit="{field}"]')).to_be_visible()
+        positions = pack.evaluate("""(row, fields) => fields.map(field =>
+            row.querySelector('[data-pay-edit="' + field + '"]').getBoundingClientRect().y)""", fields)
         assert max(positions) - min(positions) < 1, positions
 
     assert_inputs_aligned(["payer", "amount", "lessons", "used"])
@@ -647,6 +651,16 @@ def width_metrics(page):
 
 
 def check_grid(page):
+    # При входе панель сдвигается на 10 px. Координаты мыши нужны уже
+    # после появления панели и загрузки шрифтов, иначе курсор минует линию.
+    page.locator(".sc-grid-lines").evaluate('''async el=>{
+      await document.fonts.ready;
+      for(let node=el;node;node=node.parentElement){
+        const moves=node.getAnimations().filter(a=>a.effect.getTiming().iterations!==Infinity);
+        await Promise.allSettled(moves.map(a=>a.finished));
+      }
+      await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
+    }''')
     baseline = width_metrics(page)
     assert baseline["content"] == baseline["viewport"], baseline
     lines = page.locator(".sc-grid-lines")

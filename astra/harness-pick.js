@@ -1,10 +1,11 @@
-import {choice,fail} from './harness.js?v=stage2';
+import {forbidsPlacement} from './approvals.js?v=105';
+import {choice,fail} from './harness.js?v=105';
 
 // Отдельный сценарий сохраняет поручение от подбора до проверенной записи.
 export function bankRequest(text,plan=false){
   if(/\b[A-F0-9]{6}\b/iu.test(text) && /того\s+же\s+типа|аналог|друг[а-яё]*\s+оригинал/iu.test(text))return false;
   return /фипп?и/iu.test(text) && (plan || /дос(?:к|о)/iu.test(text)) &&
-    (/возьм|подбер|подбир|перенес|добав|размест|встав|собер|нужн|постав|полож|вылож|отбер|найд|заполн|сдела|выбер|подготов|дай/iu.test(text) ||
+    (/возьм|подбер|подбир|перенес|добав|размест|помест|встав|собер|нужн|постав|полож|вылож|отбер|найд|заполн|сдела|выбер|подготов|дай/iu.test(text) ||
       /(?:^|[^\p{L}])отправь(?:те)?(?!\p{L})/iu.test(text) && /на\s+(?:(?:выбранную|эту|текущую)\s+)?доску/iu.test(text)) &&
     !/авторск|генератор|аналог|создай (?:новую )?доску/iu.test(text);
 }
@@ -16,6 +17,16 @@ export function quantity(text){
     .split(/[^а-я0-9]+/u).map(w=>/^\d+$/.test(w)?Number(w):['одно','одну'].includes(w)?1:w==='две'?2:words.indexOf(w))
     .filter(n=>n>=0);
   return new Set(digits).size===1?digits[0]:null;
+}
+// Отрицание размещения оставляет только безопасный подбор. Составные
+// ограничения не отбрасываем — их разбирает основной сценарий.
+export function readOnlyPick(text){
+  if(!/фипи/iu.test(text)||!/огэ/iu.test(text)||!/подбер|отбер|выбер|найд|собер|покажи|нужны|увидеть/iu.test(text)||
+    !forbidsPlacement(text)||/(?:^|[^\p{L}])(?:не|нельзя)\s+(?:подбир|бери|ищи|показыв|выбир|только|надо|нужн)/iu.test(text)||
+    /кроме|тип|уров|сложн|класс|исключ|аналог|линейн|квадрат|только\s+с(?!писок(?:\s|[,.;!?]|$))|ответ|услови|учени|реш[её]н|вариант/iu.test(text))return null;
+  const count=quantity(text),matches=[...text.matchAll(/(?:№|номер[ауе]?)\s*(\d+)/giu)];
+  if(matches.length!==1||!validCount(count))return null;
+  return {name:'platform_action',args:{kind:'task_pick',source:'fipi',number:Number(matches[0][1]),count}};
 }
 const countField={type:'integer',minimum:1,maximum:20};
 const validCount=n=>Number.isSafeInteger(n) && n>=1 && n<=20;
@@ -110,7 +121,7 @@ export function picking(engine){
     const number=linear?'9':numbers[0]?.[1];
     fail(target?.kind==='board','Сначала выберите личную доску.');
     const instruction=run.request.replace(/ничего\s+ученикам\s+не\s+отправляй[.!]?/giu,'');
-    fail(!/не\s+(?:перенос|добав|размещ|встав|запис|отправ)|егэ|не\s+на\s+дос/iu.test(instruction),
+    fail(!forbidsPlacement(instruction)&&!/не\s+(?:перенос|добав|размещ|встав|запис|отправ)|егэ|не\s+на\s+дос/iu.test(instruction),
       'Уточните действие с доской.');
     if(!run.watch)run.watch=await w.inspect(target);
     guard();

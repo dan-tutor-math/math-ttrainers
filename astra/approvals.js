@@ -18,6 +18,14 @@ const personal=new Set([
 const boardTasks=new Set(['worksheet','author_cards','exam_set','type_sheets','monomial_sheet','interactive_copy','board_from_pick']);
 const operationOf=call=>call.name==='platform_action'?call.args.kind:call.name;
 export const addsBoardTasks=call=>boardTasks.has(operationOf(call));
+// Запрет размещения не зависит от того, какой инструмент выбрала модель.
+export function keepBoardUnchanged(text){
+  return /(?:^|[^\p{L}])(?:на\s+(?:(?:этой|открытой|текущей|выбранной)\s+)?доске\s+ничего\s+не\s+(?:меняй|изменяй)(?:те)?|доску\s+не\s+(?:меняй|трогай)(?:те)?|ничего\s+не\s+меняй(?:те)?\s+на\s+доске)(?:\s*[,!.?]|$)/iu.test(text);
+}
+export function forbidsPlacement(text){
+  if(keepBoardUnchanged(text))return true;
+  return /(?:не\s+(?:добавляй|размещай|помещай|переноси|вставляй|выкладывай|записывай)(?:те)?(?:\s+(?:их|ничего|пока))?(?:\s+на\s+(?:[\p{L}]+\s+)?доск[уе]|(?=\s*(?:[.!,?]|$)))|на\s+(?:[\p{L}]+\s+)?доску\s+не\s+(?:добавляй|переноси|размещай|помещай|вставляй)|без\s+(?:доски|размещения|добавления\s+на\s+доску)|только\s+подбор)(?:[.!?, ]|$)/iu.test(text)||/(?:без|не надо)\s+(?:записи|размещать|помещать|добавлять)\s+на\s+(?:[\p{L}]+\s+)?доск/iu.test(text);
+}
 export function requestsBoardPreview(text){
   const request=String(text||'').replace(/(?:без|не\s+(?:нужен|показывай|делай))\s+предпросмотр[а-яё]*/giu,'');
   return /сначала\s+покаж|предпросмотр|(?:расклад|размещ)[а-яё]*\s+вручную|ручн[а-яё]*\s+(?:размещ|расклад)|без\s+записи/iu.test(request);

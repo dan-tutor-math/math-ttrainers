@@ -1,7 +1,7 @@
-import {contracts} from './action-contracts.js?v=stage2';
+import {contracts} from './action-contracts.js?v=105';
 import {reviewAuthorCards} from './agent.js';
 import {scheduleAction} from './schedule-actions.js';
-import {workResults,issueWork,replaceWorkTask} from './work-results.js';
+import {workResults,issueWork,replaceWorkTask,repeatMistakes,deadlines} from './work-results.js';
 import {assignmentPlan,assignmentDeadline,assignmentWorkSource} from '../work-assignment.js';
 
 const sections={
@@ -15,10 +15,13 @@ const actions={
   open_section:'открыть раздел по section',
   section_list:'показать доступные разделы Mathh',
   board_find:'найти личную доску или посмотреть список, target — точное название, если есть',
-  board_read:'прочитать первые объекты выделения или текущего листа личной доски, target — точное название при наличии',
+  board_read:'прочитать первые объекты выделения или текущего листа личной доски или указанного листа page с 1, target — точное название при наличии',
+  board_review:'найти первый неверный переход в текстовых решениях на листе page с 1 личной доски',
   board_object:'прочитать объект открытой локальной доски по точному ID object',
   board_space:'проверить свободное место под width × height на открытой локальной доске, page — номер листа',
   board_select:'выделить объекты локальной доски по массиву точных ID ids',
+  board_figure:'построить редактируемую фигуру shape. tri треугольник, tri-right прямоугольный, tri-iso равнобедренный, tri-eq равносторонний, sq квадрат, rect прямоугольник, par параллелограмм, trap трапеция, circle окружность',
+  board_relocate:'перенести на свободный лист и выровнять слева карточки по ids либо первые count заданий с листа page (оба с 1). Для замены одной из переносимых укажи её position с 1, иначе опусти',
   board_move:'сдвинуть текущее выделение на dx по горизонтали и dy по вертикали',
   board_resize:'изменить размер выделения, scale — коэффициент (1.25 увеличивает на 25%)',
   board_edit:'заменить текст одной выделенной записи на text',
@@ -27,18 +30,23 @@ const actions={
   board_ungroup:'разгруппировать выделенные объекты',
   board_replace:'заменить одно задание тем же типом по точному ID объекта object',
   board_text:'добавить запись text на открытую локальную доску',
-  board_formula:'добавить на открытую локальную доску формулу formula в LaTeX',
-  board_graph:'добавить на открытую локальную доску график y=ax²+bx+c по a, b, c',
+  board_formula:'добавить на открытую локальную доску формулу formula в LaTeX, для изменения укажи object с ID формулы',
+  board_graph:'добавить на открытую локальную доску график y=ax²+bx+c по a, b, c, для изменения укажи object с ID графика',
   board_table:'добавить на открытую локальную доску таблицу matrix, строки как массивы ячеек',
+  board_copy:'скопировать структуру урока с личной доски target на новую доску title без ответов ученика',
+  deck_quiz:'добавить интерактивную проверку из последнего подбора ФИПИ в презентацию target, по заданию на слайд',
   board_undo:'отменить последнюю проверенную правку этого диалога на текущей локальной доске',
   deck_list:'показать презентации',
   deck_read:'прочитать один слайд личной презентации target, номер слайда page (начиная с 1)',
+  task_filter:'подобрать count из Моих заданий по классу grade, сложности difficulty как в библиотеке, формату ответа answerKind и необязательной теме query. Исключить решённые задания ученика student по точному имени',
+  task_pair:'собрать два варианта для печати с отдельными ключами и разбором. count — заданий в каждом от 1 до 10. Укажи либо number ОГЭ 6–10, 14 или 19, либо grade, difficulty, answerKind и тему query для пар из Моих заданий. student — исключить решённые по журналу',
   task_find:'найти тренажёры и типы заданий, query — тема, номер или код ФИПИ',
   task_pick:'подобрать задания ОГЭ по number, count и source; источник по умолчанию fipi',
   task_check:'проверить предложенный ответ value по ключу точного кода ФИПИ code',
   task_exact:'прочитать условие и проверяемый ключ оригинала по коду ФИПИ code',
   task_similar:'подобрать count заданий того же типа, что ФИПИ code. source=fipi для других оригиналов или generator для новых чисел',
   math_equivalent:'точно сравнить дроби или одночлены из text и value. Для многочленов, уравнений и решений этот способ не подходит',
+  math_steps:'проверить цепочку уравнений с x, дробями и ОДЗ либо равенство графиков y=f(x). text — точная запись шагов через →',
   math_linear_step:'сверить равносильность шага уравнения: text до шага, value после, линейная запись с целыми коэффициентами без скобок',
   board_from_pick:'поместить последний подобранный набор ФИПИ или генератора на доску',
   basket_add:'добавить последнее подобранное или текст в Подборку',
@@ -47,12 +55,15 @@ const actions={
   deck_move:'переставить слайд page на позицию position в презентации target, оба номера с 1',
   deck_from_notes:'создать личную презентацию title из страниц текстового конспекта target',
   deck_to_board:'скопировать слайды текстовой презентации target на отдельные листы новой личной доски title',
-  work_list:'показать список работ',
+  work_list:'список работ или поиск по точному названию target',
   work_read:'прочитать состав сохранённой работы target по точному названию или ID',
   work_results:'показать результаты попыток работы target по точному названию или ID',
   work_print:'подготовить ссылку на штатное окно печати или PDF работы target',
   work_assign:'назначить выбранную домашнюю работу target одному ученику student до day YYYY-MM-DD и time ЧЧ:ММ. page — номер варианта работы. При просьбе о последнем черновике по уроку укажи target=последний',
   work_mark_issued:'отметить сохранённую работу target выданной в журнале student, только при прямой просьбе. Ссылку не отправляет',
+  work_deadline:'сверить фактические сроки и просрочки назначенной работы target у ученика student',
+  work_repeat:'личный черновик по ошибкам завершённой попытки работы target, object — ID попытки, если их несколько',
+  work_replace_pair:'заменить сразу два задания в закрытой работе target. matrix из двух строк [позиция строкой, код ФИПИ], page — номер варианта',
   work_replace:'заменить задание position варианта page в закрытой работе target заданием ФИПИ code, если нет попыток',
   work_new:'собрать домашнюю работу по ссылке из последнего набора или из items с условиями и ключами; student при явном указании получателя',
   notes_list:'показать конспекты, которые агент сохранил под этим аккаунтом',
@@ -60,12 +71,18 @@ const actions={
   notes_new:'сохранить новый конспект с title и text',
   notes_append:'добавить страницу с текстом text в личный конспект target',
   student_find:'найти ученика по student или показать учеников',
+  student_payments:'прочитать платежи и остаток абонемента ученика student по точному имени',
+  student_rate:'добавить ставку с будущей даты day для student. amount — целое число рублей. Только по прямому указанию преподавателя с датой ГГГГ-ММ-ДД',
+  student_recent:'динамика и темы с ошибками по трём последним урокам ученика student, с датами и источниками',
+  group_review:'план повторения для группы target по журналу и отдельные черновики для родителей без отправки',
   student_read:'прочитать карточку активного ученика по точному имени student',
   group_list:'показать пары и группы кабинета. Для состава одной группы укажи её точное название target',
   student_new:'создать карточку ученика с именем student и необязательным grade',
   lesson_list:'посмотреть расписание на дату day или с day по end включительно (до 31 дня)',
   lesson_free:'найти свободное время на дату day с time до until; minutes — минимальная длительность окна',
   lesson_next:'показать ближайшее занятие с даты day, student — только если указан ученик',
+  template_create:'создать новый пустой шаблон недели title без активации',
+  template_rename:'переименовать шаблон недели target в title без изменения слотов и расписания',
   lesson_templates:'показать шаблоны недели и основной шаблон',
   lesson_move:'перенести запланированное занятие student с day и time на end и until. whole=true только при переносе всех участников',
   lesson_cancel:'отметить запланированное занятие student на day и time отменённым для этого ученика',
@@ -82,7 +99,9 @@ const tool={
   // Мост разрешает имя clarify. Операция передаётся в kind и остаётся
   // данными до проверки и подтверждения на стороне Mathh.
   name:'clarify',
-  description:'Ответить, уточнить или выбрать команду платформы. '+operations.map(k=>k+' — '+actions[k]).join('; '),
+  // У шлюза отдельный предел 8000 знаков на описание инструмента.
+  // Сохраняем все команды и пояснения, по одной операции в строке.
+  description:'Ответить, уточнить или выбрать команду платформы.\n'+operations.map(k=>k+' '+actions[k]).join('\n'),
   parameters:{type:'object',additionalProperties:false,required:['kind'],properties:{
     kind:{...string,enum:['question','answer','unavailable',...operations]},
     text:{...string,description:'Текст ответа или содержимое слайда, конспекта, подборки.'},
@@ -91,9 +110,9 @@ const tool={
     end:{...string,description:'Последняя дата диапазона или новая дата при переносе. YYYY-MM-DD.'},
     time:{...string,description:'Местное время преподавателя в формате ЧЧ:ММ.'},until:string,minutes:integer,
     repetitions:{type:'integer',minimum:2,maximum:20},whole:{type:'boolean'},
-    grade:integer,number:integer,count:integer,source:{...string,enum:['fipi','generator']},
+    grade:integer,difficulty:string,answerKind:{...string,enum:['number','text','single','multi','fields','match','order']},amount:integer,number:integer,count:integer,source:{...string,enum:['fipi','generator']},
     page:{type:'integer',minimum:1},position:{type:'integer',minimum:1},code:string,value:string,
-    object:string,ids:{type:'array',maxItems:50,items:string},
+    object:string,shape:{...string,enum:['tri','tri-right','tri-iso','tri-eq','sq','rect','par','rhomb','trap','trap-iso','trap-right','circle','hex']},ids:{type:'array',maxItems:50,items:string},
     dx:{type:'number'},dy:{type:'number'},a:{type:'number'},b:{type:'number'},c:{type:'number'},
     width:{type:'number'},height:{type:'number'},formula:string,edge:{...string,enum:['left','right','top','bottom','center']},
     scale:{type:'number'},matrix:{type:'array',minItems:1,maxItems:50,items:{type:'array',minItems:1,maxItems:20,items:string}},
@@ -229,28 +248,108 @@ export async function loadScript(name,api,version=''){
   return loading.get(api);
 }
 
-const sectionsByText=[
-  [/дос[ок]/iu,'board'],[/слайд|презентац/iu,'deck'],[/тренаж|задан|фипи|огэ|номер|подбор|дроб|выражен|одночл|уравнен/iu,'catalog'],
-  [/подборк/iu,'basket'],[/работ|домаш/iu,'work'],[/конспект/iu,'notes'],
-  [/учен|учащ|групп|пар[уы]/iu,'students'],[/заняти|урок|расписан|шаблон[а-яё]*\s+недел/iu,'schedule'],
-  [/отч[её]т|динам|успеваем|попытк|родител/iu,'reports']
+// Ищем основы на границе слова, чтобы «парабола» не означала пару учеников.
+// Название в кавычках — данные, оно не должно подключать посторонний раздел.
+const topics=[
+  ['boards','board',/^(?:доск|досок|холст|полотн|полотен|вайтборд|whiteboard|флипчарт|лист(?:$|[аыеуо])|карточ|объект|элемент|выдел|сдвин|передвин|раздвин|выровн|сгрупп|разгрупп|масштаб|откат|группиров|продублиру|раскладк|параллелепипед|надпис|текстов|формул|латех|latex|таблиц|ячейк|график|парабол|фигур|постро|начерт|нарис|треугольн|прямоугольн|квадрат$|окружност|круг$|трапец|ромб|параллелограмм|шестиугольн|многоугольн)/,
+    /свободн\S* мест|измен\S* размер|отмен\S* (?:последн\S* )?(?:правк|шаг|действ)|(?:впиш|встав|заполн)\S* (?:верн\S* )?ответ/],
+  ['decks','deck',/^(?:слайд|презентац|презентух|през(?:а|ы|у|е|ой)?$|дек[аиуе]$|деков$|deck$|slides?$|powerpoint|викторин|квиз)/,/показ\S* на проектор/],
+  ['trainers','catalog',/^(?:тренаж|тренировочн|задан|задач|пример|упражнен|услови|фипп?и|fipi|огэ|егэ|гиа$|впр$|ким[аы]?$|номер|подбор$|подбер|подбир|аналог|прототип|генератор|дроб|выражен|одночл|многочл|уравнен|неравен|шаг|одз$|график|вариант|сложност|равносил|равн[ыо]|эквивалент|тождеств|равенств|решени|процент|степен|квадратн|корен|корн|линейн|геометри|алгебр)/,
+    /№\s*\d|(?:^|\s)[a-f\d]{6}(?![a-z\d])|банк\S* (?:по|для|номеров|фипи)|провер\S* (?:переход|ответ)|[=→≠]/],
+  ['basket','basket',/^(?:подборк|подборок|корзин|избранн|закладк|копилк|basket$)/,/набор\S* (?:для|на) потом/],
+  ['works','work',/^(?:работ(?:а|ы|е|у|ой|ам|ами|ах)?$|домаш|домах|дз$|контрольн|самостоятельн|проверочн|тест(?:$|[аыоуе])|ср$|кр$|дедлайн|просроч|срок|сдач|выдач|выдан|назначен|распечата|печать|pdf$|пересда|попытк|результат)/,
+    /(?:^|\s)д\s*[./-]\s*з(?:$|[\s.])|(?:на дом|по ссылке|до какого числа|когда сдать|кто сдал|отмет\S* выда|разда\S* учени)/],
+  ['notes','notes',/^(?:конспект|заметк|заметок|блокнот|записк|записей|шпаргалк|лекци|памятк|тезис|notes?$)/,/запис\S* (?:лекци|по тем|в тетрад)|страниц\S* (?:с текстом|запис)/],
+  ['students','students',/^(?:ученик|учениц|ученич|учащ|школьни|подопечн|репетит|студент|групп(?:а|ы|е|у|ой|ам|ах|ами)?$|подгрупп|пар(?:а|ы|е|у|ой|ам|ах)?$|абонемент|абонементн|абонка|тариф|ставк|расценк|стоимост|цен[аыеу]|оплат|платеж|платил|платит|платят|уплат|заплат|внес|расчет|долг(?:а|и|ов|у|ом|е)?$|задолж|должн[аыо]$|должен$|баланс|предоплат|переплат|доплат|остаток|остатк|аванс|рассчитал|фамили|ошибк|ошибок|повторени)/,
+    /по имени|кто (?:мне )?должен|сколько (?:остал|стоит|перевел)|за (?:час|урок) в руб|личн\S* карточк|истори\S* (?:урок|занят)/],
+  ['schedule','schedule',/^(?:заняти|занять$|урок|расписан|календар|окон$|окн[аоуе]|окош|слот|интервал|встреч|запланир|еженедел|перезапиш|отменен|свободен|свободна|свободно$)/,
+    /(?:шаблон|сетк|план|заготовк|типов|макет|образец)\S* (?:на )?недел|свободн\S* (?:врем|мест|час)|когда (?:следующ|ближайш)|(?:найд|покаж)\S* окна/],
+  ['stats','reports',/^(?:отчет|отчетност|отчит|сводк|сводок|статистик|статистич|динамик|динамич|успеваем|попытк|родител|мам[аеуы]|пап[аеу]|прогресс|достижен|посещаем|аналитик|успех|итог|результат|продвижен)/,
+    /обратн\S* связ|как (?:продвига|изменил|идут дел)|по недел|сравн\S* недел|что (?:проходили|усвоил)/]
 ];
+const cleanTopic=value=>String(value||'').trim().toLowerCase().replace(/ё/g,'е').replace(/«[^»]*»|"[^"]*"/gu,' ').replace(/\s+/gu,' ');
+function topicScopes(text){
+  const value=cleanTopic(text);
+  const words=value.match(/[а-яa-z0-9]+/gu)||[];
+  return topics.filter(([, ,word,phrase])=>words.some(w=>word.test(w))||phrase.test(value)).map(([,scope])=>scope);
+}
+function follows(text){
+  const value=cleanTopic(text);
+  return /^(?:а |и (?:у |для |на |за )|тогда |теперь (?:у |для |на |за )|повтори|продолж|еще|то же|так же|аналогично|снова|да$|нет$|друг(?:ой|ую|ие)|(?:на |за )?\d{4}-\d\d-\d\d)/u.test(value) ||
+    /(?:^|\s)(?:этот|эту|это|эти|них|него|нее|ему|ей|его|ее|их|там|туда|оттуда|такой|такую|те же|тот же|ту же)(?:$|[\s,.!?])/u.test(value);
+}
+function priorScopes(history){
+  // Берём только предмет поручения из уже отфильтрованной истории этого чата.
+  // Ответы модели, аргументы прошлых действий и содержимое материалов не анализируем.
+  for(const row of history.slice(-3).reverse()){
+    if(!row.agent || row.cancelled || row.error)break;
+    const kind=row.call?.name==='platform_action'?row.call.args?.kind:row.call?.name;
+    if(Object.hasOwn(contracts,kind))return [contracts[kind].scope];
+    const found=topicScopes(row.text||'');
+    if(found.length)return found;
+    if(!follows(row.text||'') && !row.question)break;
+  }
+  return [];
+}
 export function workspaceTools(thread,target,text='',small=false){
   const plan=thread.mode==='plan';
   const state={today:today(),section:thread.section||'boards',selected:target?.name||null,picked:plan?0:thread.pickedCount||0};
   const notesOnly=/^(?:сохрани(?:ть)?|запиши|записать|создай|создать|добавь)\s+(?:(?:новый|короткий)\s+)?конспект(?:\s|[«":]|$)/iu.test(text) &&
     !/\sи\s+(?:создай|добавь|размести|подбери|запланируй|открой)\s/iu.test(text);
   if(!small && !plan && !notesOnly)return {tool,operations,guide,state};
-  const scopes=sectionsByText.filter(([pattern])=>pattern.test(text)).map(([,scope])=>scope);
-  const offered=notesOnly?['notes_new']:operations.filter(k=>(!plan || contracts[k].effect!=='write' || k==='notes_new') &&
-    (!small || scopes.includes(contracts[k].scope) || contracts[k].scope==='navigation'));
-  const keys=new Set(['kind','text',...offered.flatMap(k=>contracts[k].fields)]);
-  const props=Object.fromEntries(Object.entries(tool.parameters.properties).filter(([k])=>keys.has(k)));
-  props.kind={...props.kind,enum:['question','answer','unavailable',...offered]};
-  const description='Ответить или уточнить через text. '+offered.map(k=>k+' — '+actions[k]).join('; ');
-  return {tool:{...tool,description,parameters:{...tool.parameters,properties:props}},operations:offered,state,plan,small,focused:notesOnly,
-    guide:plan?' Режим «План». Разрешены чтение и подбор в памяти. Для конспекта можно подготовить notes_new для предпросмотра. Остальные изменения только опиши как предложение.':
-      ' Используй доступные команды. Если нужного действия нет или условия неясны, уточни запрос.'};
+  const initial=small?topicScopes(text):[];
+  function build(scopes,expanded=''){
+    // Когда раздел не распознан, навигация не заменяет получение данных.
+    // Сохраняем переходы для явных просьб открыть страницу или список разделов.
+    const lookup=!expanded && small && !scopes.length && !notesOnly &&
+      /покаж|найд|перечисл|вывед|список|сколько|каки[еях]|когда|сверь|проверь|что у/iu.test(text) &&
+      !/раздел|страниц|вкладк|откр|перей|перевед|навигац|меню|настройк|кабинет/iu.test(text);
+    if(lookup){
+      // В первом ответе выбирается только раздел. Команды ещё не исполняются.
+      const list=topics.map(([id])=>id+' — '+sections[id][0]).join(', ');
+      const select={name:'clarify',description:'Запросить инструменты одного раздела Mathh. '+list+'. other — ни один не подходит.',
+        parameters:{type:'object',additionalProperties:false,required:['kind','section'],properties:{
+          kind:{...string,enum:['more_tools']},section:{...string,enum:[...topics.map(([id])=>id),'other']}
+        }}};
+      return {tool:select,operations:[],state,plan,small,lookup:true,expand:section=>{
+        if(section==='other')return build([],'other');
+        const match=topics.find(([id])=>section===id);
+        return match?build([match[1]],match[1]):null;
+      }};
+    }
+    const offered=notesOnly?['notes_new']:operations.filter(k=>(!plan || contracts[k].effect!=='write' || k==='notes_new') &&
+      (!small || scopes.includes(contracts[k].scope) || contracts[k].scope==='navigation'));
+    const keys=new Set(['kind','text',...offered.flatMap(k=>contracts[k].fields)]);
+    const props=Object.fromEntries(Object.entries(tool.parameters.properties).filter(([k])=>keys.has(k)));
+    const extra=small && !notesOnly && !expanded?topics.filter(([,scope])=>!scopes.includes(scope)):[];
+    props.kind={...props.kind,enum:['question','answer','unavailable',...offered,...(extra.length?['more_tools']:[])]};
+    // Для поиска по имени особенно важно не дублировать строку в text.
+    const peopleSearch=small && scopes.includes('students') &&
+      /ученик|учениц|учащ|школьни|студент/iu.test(text) &&
+      /поищ|найд|отыщ|в списке|по запросу|по имени|по фамилии|есть ли/iu.test(text);
+    const fieldsHint=peopleSearch?' При поиске ученика используй student_find. Передай только kind и student (искомое имя или фамилия без кавычек). Для списка всех учеников достаточно kind.':'';
+    const hint=extra.length?' Если нужной команды нет, запроси more_tools с section ('+
+      extra.map(([id])=>id+' — '+sections[id][0]).join(', ')+').':'';
+    let description='Ответить или уточнить через text. '+offered.map(k=>k+' — '+actions[k]).join('; ');
+    if(description.length>8000)description='Ответить или уточнить через text.\n'+offered.map(k=>k+' '+actions[k]).join('\n');
+    const ws={tool:{...tool,description,parameters:{...tool.parameters,properties:props}},operations:offered,state,plan,small,focused:notesOnly,
+      board:scopes.includes('board'),requestedBoard:expanded==='board',
+      guide:(plan?' Режим «План». Разрешены чтение и подбор в памяти. Для конспекта можно подготовить notes_new для предпросмотра. Остальные изменения только опиши как предложение.':
+        ' Используй доступные команды. Если условия неясны, уточни запрос.')+hint+fieldsHint};
+    // Повторная выдача меняет только видимость команд. Права и режим сохраняются.
+    if(extra.length)ws.expand=section=>{
+      const match=extra.find(([id])=>section===id);
+      return match?build([...scopes,match[1]],match[1]):null;
+    };
+    return ws;
+  }
+  const ws=build(initial);
+  if(small && !notesOnly && !initial.length)ws.continueWith=history=>{
+    if(!follows(text) && !history.at(-1)?.question)return ws;
+    const previous=priorScopes(history);
+    return previous.length?build(previous):ws;
+  };
+  return ws;
 }
 
 export async function platformAction(args,env) {
@@ -266,20 +365,23 @@ export async function platformAction(args,env) {
   }
   if(kind==='board_find' || kind==='deck_list'){
     const type=kind==='board_find'?'board':'deck';
-    if(args.target && type==='board')return {message:'Выбрана доска.',target:await choose(type,args.target),section:'boards'};
+    if(args.target && type==='board'){
+      const target=await choose(type,args.target);
+      return {message:'Выбрана доска. «'+target.name+'»',target,section:'boards'};
+    }
     const w=await workspace();
     await Promise.all([w.refresh,w.schedule()]);
     return {...route(type==='board'?'boards':'decks'),message:lines(
       w.list().filter(r=>r.kind===type).map(r=>r.name+' · '+r.label),'В списке пока пусто.')};
   }
-  if(kind==='board_read' || kind==='deck_read'){
-    const type=kind==='board_read'?'board':'deck';
+  if(kind==='board_read' || kind==='board_review' || kind==='deck_read'){
+    const type=kind==='deck_read'?'deck':'board';
     const target=await choose(type,args.target);
     const w=(type==='board' && await env.boardWorkspace?.(target)) || await workspace();
-    const excerpt=await w.readMaterial(target,args.page,session.guard);
+    const excerpt=await w.readMaterial(target,args.page,session.guard,kind==='board_review');
     return {...excerpt,section:type==='board'?'boards':'decks'};
   }
-  if(['board_object','board_space','board_select','board_move','board_edit','board_align','board_group',
+  if(['board_object','board_space','board_figure','board_relocate','board_select','board_move','board_edit','board_align','board_group',
     'board_ungroup','board_replace','board_text','board_formula','board_graph','board_resize','board_table','board_undo'].includes(kind)){
     const target=await choose('board',args.target);
     // Для уже открытой доски редактируем видимый экземпляр. У фоновой
@@ -309,18 +411,91 @@ export async function platformAction(args,env) {
     const b=val(written?.[2]||args.value,'второе выражение',256);
     const math=await loadScript('mathh-monomial','MathhMonomial','stage2');
     session.guard();
-    const result=math.check(a,b);
+    // Имена функций штатный парсер одночленов может принять за произведение букв.
+    const unsupported=/(?:sqrt|root|sin|cos|tan|cot|tg|ctg|log|ln|exp|abs|arcsin|arccos|arctg|корень|√)|[a-zа-яё]{2,}\s*\(/iu;
+    const result=unsupported.test(a)||unsupported.test(b)?null:math.check(a,b);
+    if(result===null){
+      const {equivalent}=await import('./solution-check.js');
+      session.guard();
+      const matched=equivalent(a,b);
+      if(matched!==null)return {message:matched?'Выражения равны. Области определения совпадают.':
+        'Выражения или их области определения различаются.'};
+    }
     return {message:result===null?'Нужна проверка преподавателем. Штатная точная проверка распознаёт дроби и одночлены.':
       result?'Выражения равны. Дробные коэффициенты и степени сверены точно.':
         'Выражения различаются. Дробные коэффициенты и степени сверены точно.'};
+  }
+  if(kind==='math_steps'){
+    const {checkSteps}=await import('./solution-check.js');
+    session.guard();
+    const text=val(args.text,'шаги решения',3000);
+    const raw=String(env.request||'').trim();
+    const written=raw.match(/(?:^|:\s*)([^:]*=[^:]*?(?:→|⇒|⇔|=>|\n)[^:]*=[^:]*)$/u);
+    const steps=(raw.endsWith(text)||raw.endsWith(text+'?')||raw.endsWith(text+'.'))&&text.includes('=')?text:written?.[1]?.replace(/^(?:проверь|сравни)\s+[^=]*?:\s*/iu,'')||text;
+    require(!raw||raw.includes(text)||written,'Вставьте точные шаги решения после двоеточия.');
+    const result=checkSteps(steps);
+    return {message:result?.message||'Вставьте две или более строки уравнений либо графиков y = f(x) через →.'};
   }
   if(kind==='math_linear_step'){
     const a=val(args.text,'уравнение до шага',240),b=val(args.value,'уравнение после шага',240);
     const {sameLinearStep}=await import('./equations.js?v=stage2');
     session.guard();
     const result=sameLinearStep(a,b);
-    return {message:result===null?'Нужна проверка преподавателем. Поддерживаются линейные уравнения с целыми коэффициентами без скобок.':
+    if(result===null){
+      const {checkSteps}=await import('./solution-check.js');
+      session.guard();
+      return {message:checkSteps(a+' → '+b)?.message||'Нужна проверка преподавателем.'};
+    }
+    return {message:
       result?'Уравнения равносильны. Множества решений совпадают.':'Уравнения имеют разные множества решений.'};
+  }
+  if(kind==='task_codes'){
+    const {number,codes}=args;
+    require(Array.isArray(codes)&&codes.length&&codes.length<=20&&new Set(codes).size===codes.length&&
+      codes.every(c=>/^[A-F0-9]{6}$/.test(c)),'Коды не подтверждены.');
+    const w=await workspace(),rows=await w.catalog('',codes.length,number,'fipi',{codes});
+    session.guard();
+    require(rows.length===codes.length&&rows.every((r,i)=>r.fipi===codes[i]&&r.answer!=null&&r.kind!=='manual'),
+      'Банк изменился. Проверьте коды черновика.');
+    await env.setPicked(rows);
+    const unit=rows.length===1?'задание':rows.length>=2&&rows.length<=4?'задания':'заданий';
+    return {selection:rows,number,message:'Черновик проверен · '+rows.length+' '+unit+'. Ничего не отправлено.',section:'trainers'};
+  }
+  if(kind==='task_pair'||kind==='task_filter'){
+    const {count,grade,answerKind,difficulty,query,number}=args;
+    const pairs=kind==='task_pair';
+    require(Number.isInteger(count)&&count>0&&count<=(pairs?10:20),'Проверьте количество заданий.');
+    const personal=!pairs||number==null;
+    if(personal)require(Number.isInteger(grade)&&grade>=1&&grade<=11&&norm(difficulty)&&
+      ['number','text','single','multi','fields','match','order'].includes(answerKind),'Для личной библиотеки укажите класс, уровень сложности и формат ответа.');
+    else require(![grade,difficulty,answerKind,query].some(v=>v!=null),'Для подбора по уровню выберите «Мои задания» без номера экзамена.');
+    let person,excluded=[];
+    if(!pairs||args.student!=null){
+      person=await findStudent(val(args.student,'ученика'),session);
+      require(window.StudentMemory?.fetchLog,'Нет доступа к журналу ученика.');
+      const log=await StudentMemory.fetchLog(person.id);
+      session.guard();
+      const solved=[...log,...(StudentMemory.queue?.()||[]).filter(r=>r.student_id===person.id)]
+        .filter(r=>r.event==='ok'&&(!r.student_id||r.student_id===person.id));
+      excluded=[...new Set(solved.map(r=>String(r.task_key||'').trim()).filter(Boolean)
+        .map(key=>key.startsWith('fipi:')?norm(key):key))];
+    }
+    const w=await workspace();
+    const rows=personal?await w.filtered({count,grade,answerKind,difficulty:norm(difficulty),topic:norm(query),excluded,pairs}):null;
+    session.guard();
+    if(pairs){
+      const {makePair,libraryPair}=await import('./print-pair.js');
+      session.guard();
+      const result=personal?await libraryPair(rows,count):await makePair(w,{number,count,excluded},session);
+      session.guard();
+      if(person)result.message+='\n'+person.name+' · решённые по журналу исключены.';
+      return result;
+    }
+    require(rows.length===count,'Подходящих заданий с разметкой в «Моих заданиях» — '+rows.length+' из '+count+'. Проверьте фильтры.');
+    await env.setPicked(rows);
+    return {selection:rows,section:'trainers',message:person.name+' · '+grade+' класс · '+difficulty+
+      ' · '+answerKind+' · найдено '+rows.length+'. Исключены совпадения с журналом по ключам. Источник — «Мои задания».\n'+
+      rows.map((r,i)=>(i+1)+'. '+titleOf(r)+' · '+r.source+' · '+r.id).join('\n')};
   }
   if(kind==='task_find' || kind==='task_pick'){
     const w=await workspace();
@@ -355,6 +530,21 @@ export async function platformAction(args,env) {
     return {message:lines(result.map(r=>r.title+' · '+r.name),'Подходящих тренажёров не нашлось.'),
       links:[...new Map(links.map(r=>[r.href,{href:r.href,label:r.title}])).values()].slice(0,10),
       section:'trainers'};
+  }
+  if(kind==='notes_material'||kind==='deck_material'){
+    const {reviewFile}=await import('./file-draft.js');
+    session.guard();
+    return reviewFile(args,async texts=>{
+      await session.check();
+      const notes=await loadScript('notes-store','NotesStore');
+      const title=val(args.title,'название материала');
+      session.guard();
+      const pages=texts.flatMap(text=>notePages(notes,title,text));
+      if(kind==='notes_material')
+        return newNoteDraft(notes,session,title,'Страниц · '+pages.length+'. Условия без ключей.',pages);
+      const source={pages,width:notes.PAGE_W,height:notes.PAGE_H,material:true,verify:()=>session.check()};
+      return (await workspace()).deckAction(null,{kind:'deck_new',title,source},[],session.guard);
+    });
   }
   if(kind==='deck_from_notes'){
     const notes=await loadScript('notes-store','NotesStore');
@@ -398,6 +588,12 @@ export async function platformAction(args,env) {
       return {...route('basket'),message:'Добавлено в Подборку · '+items.length};
     }};
   }
+  if(kind==='deck_quiz'||kind==='board_copy'){
+    const w=await workspace();
+    const target=await choose(kind==='board_copy'?'board':'deck',args.target);
+    return w.deckAction(target,{kind,title:kind==='board_copy'?val(args.title,'название новой доски'):null},
+      kind==='deck_quiz'?await env.picked():[],session.guard);
+  }
   if(kind==='deck_new' || kind==='deck_slide' || kind==='deck_move' || kind==='deck_to_board'){
     const w=await workspace();
     const target=kind!=='deck_new'?await choose('deck',args.target):null;
@@ -408,21 +604,38 @@ export async function platformAction(args,env) {
     const rows=((!text && await env.picked())||[]).map(r=>({prompt:titleOf(r)}));
     return w.deckAction(target,{kind,title,text},rows,session.guard);
   }
-  if(['work_list','work_read','work_new','work_results','work_print','work_mark_issued','work_replace','work_assign'].includes(kind)){
+  if(['work_deadline','work_repeat','work_replace_pair','work_list','work_read','work_new','work_results','work_print','work_mark_issued','work_replace','work_assign'].includes(kind)){
     const works=await loadScript('works-cloud','WorksCloud','assignments');
     await session.check();
     if(kind==='work_assign')return prepareHomeworkAssignment(works,args,session,env.request||'');
     if(kind==='work_list'){
       const rows=await works.listWorks();
       session.guard();
-      return {...route('works'),message:lines(rows.map(r=>r.title+(r.closed?' · закрыта':'')),'Сохранённых работ пока нет.')};
+      // Ищем во всём списке до ограничения выдачи. Для поиска по названию
+      // не требуется запрашивать саму работу и её варианты.
+      const title=args.target===undefined?null:norm(val(args.target,'название работы'));
+      const found=title===null?rows:rows.filter(r=>norm(r.title)===title);
+      return {...route('works'),message:lines(found.map(r=>r.title+(r.closed?' · закрыта':'')),
+        title===null?'Сохранённых работ пока нет.':'Работ с таким названием нет.')};
     }
-    if(['work_read','work_results','work_print','work_mark_issued','work_replace'].includes(kind)){
+    if(['work_deadline','work_repeat','work_replace_pair','work_read','work_results','work_print','work_mark_issued','work_replace'].includes(kind)){
       const target=exactMatch(await works.listWorks(),val(args.target,'название или ID работы'),'Материал');
       session.guard();
       const row=await works.getWork(target.id);
       session.guard();
       require(row?.id===target.id,'Работа недоступна.');
+      if(kind==='work_deadline')return deadlines(works,row,session,await findStudent(args.student,session));
+      if(kind==='work_repeat')return repeatMistakes(works,row,session,args.object,localHomework);
+      if(kind==='work_replace_pair'){
+        const data=args.matrix;
+        require(Array.isArray(data)&&data.length===2&&data.every(r=>Array.isArray(r)&&r.length===2&&
+          /^[1-9]\d?$/.test(r[0])&&/^[A-F0-9]{6}$/i.test(r[1]))&&data[0][0]!==data[1][0]&&
+          data[0][1].toUpperCase()!==data[1][1].toUpperCase(),'Укажите две разные позиции и два кода.');
+        const w=await workspace(),changes=[];
+        for(const [n,code] of data)changes.push({position:+n,card:await w.exactTask(code.toUpperCase(),session.guard)});
+        return replaceWorkTask({works,row,session,page:args.page,changes,
+          capture:async value=>(await w.workImages([value],session.guard))[0]});
+      }
       if(kind==='work_results')return workResults(works,row,session);
       if(kind==='work_print'){
         require(row.work_variants?.some(variant=>variant.blocks.some(block=>['task','card'].includes(block.type))),
@@ -454,10 +667,9 @@ export async function platformAction(args,env) {
     const request=env.request||'';
     const draftOnly=/только\s+черновик|черновик[а-яё]*\s+(?:(?:отдельн|нов)[а-яё]*\s+)?(?:домаш|работ|дз)/iu.test(request);
     const noLink=/без\s+ссылки|не\s+(?:создава(?:й|ть)|дела(?:й|ть))\s+ссылку|ссылку\s+не\s+(?:создава(?:й|ть)|дела(?:й|ть))/iu.test(request);
-    require(!draftOnly && !noLink,
-      'Для черновика домашней укажите урок. Команда работы по ссылке здесь не применяется.');
+    const localOnly=draftOnly||noLink||/черновик|без\s+выдачи|ничего\s+не\s+выдавай/iu.test(request);
     const title=val(args.title||'Домашняя работа','название работы');
-    const recipient=args.student?await findStudent(args.student,session):null;
+    const recipient=args.student&&!localOnly?await findStudent(args.student,session):null;
     const rows=args.items?.length?args.items.map(r=>({
       prompt:val(r.prompt,'условие задания',1600),answer:val(r.answer,'короткий ответ',120)
     })):await env.picked();
@@ -481,6 +693,11 @@ export async function platformAction(args,env) {
     progress('Готовлю карточки работы…');
     const shots=await (await workspace()).workImages(rows,session.guard);
     const creationId=crypto.randomUUID();
+    if(localOnly){
+      const blocks=shots.map(shot=>({id:crypto.randomUUID(),type:'task',task:shot.task,css:shot.css,hot:shot.hot,
+        ...(shot.tkey&&{tkey:shot.tkey}),img:{light:{url:shot.src},dark:{url:shot.src}}}));
+      return localHomework(session,title,blocks,rows.map(titleOf).join('\n'));
+    }
     const blocks=[];
     let started=false;
     const pickedFor=recipient?[recipient.id]:[];
@@ -574,44 +791,47 @@ export async function platformAction(args,env) {
     }
     const title=val(args.title,'название конспекта');
     const text=val(args.text,'текст конспекта',5000);
-    const id=notes.uid(),now=Date.now();
-    const href='notes.html?s='+encodeURIComponent(id);
-    const pages=notePages(notes,title,text);
-    let started=false;
-    const reconcile=async()=>{
-      // Читаем только ID этого предпросмотра. Повторный вызов не дописывает страницы.
-      (session.readGuard||session.guard)();
-      const saved=await notes.getSession(id);
-      const rows=saved?.owner===session.user?await notes.getPages(id):[];
-      (session.readGuard||session.guard)();
-      const matches=rows.filter(row=>pages.some(page=>page.id===row.id && row.sessionId===id &&
-        row.trainerTitle===title && JSON.stringify(row.objects)===JSON.stringify(page.objects)));
-      if(saved?.name===title && matches.length===pages.length && rows.length===pages.length &&
-        saved.pageIds?.length===pages.length && pages.every((page,i)=>saved.pageIds[i]===page.id))
-        return {result:{message:'Сохранён конспект «'+title+'». Проверено страниц · '+matches.length+'.',href,section:'notes'}};
-      return {partial:matches.length>0,href:saved?.owner===session.user?href:'notes.html',
-        message:'Подтверждено страниц · '+matches.length+' из '+pages.length+'. Откройте конспекты и проверьте результат.'};
-    };
-    return {summary:'Конспект «'+title+'»\n'+text,href,started:()=>started,reconcile,async apply(){
-      await session.check();
-      const existing=await notes.getSession(id);
-      session.guard();
-      require(!started && !existing,'Конспект уже записывался. Проверьте раздел «Конспекты».');
-      started=true;
-      await notes.putSession({id,owner:session.user,name:title,createdAt:now,updatedAt:now,endedAt:now,pageIds:[]});
-      for(const page of pages){
-        session.guard();
-        await notes.addPage(id,{...page});
-      }
-      const state=await reconcile();
-      require(state.result,state.message);
-      return state.result;
-    }};
+    return newNoteDraft(notes,session,title,text,notePages(notes,title,text));
   }
-  return cabinetAction(args,session);
+  return cabinetAction(args,session,env.request);
 }
 
-async function cabinetAction(args,session){
+function newNoteDraft(notes,session,title,text,pages){
+  const id=notes.uid(),now=Date.now();
+  const href='notes.html?s='+encodeURIComponent(id);
+  let started=false;
+  const reconcile=async()=>{
+    // Читаем только ID этого предпросмотра. Повторный вызов не дописывает страницы.
+    (session.readGuard||session.guard)();
+    const saved=await notes.getSession(id);
+    const rows=saved?.owner===session.user?await notes.getPages(id):[];
+    (session.readGuard||session.guard)();
+    const matches=rows.filter(row=>pages.some(page=>page.id===row.id && row.sessionId===id &&
+      row.trainerTitle===title && JSON.stringify(row.objects)===JSON.stringify(page.objects)));
+    if(saved?.name===title && matches.length===pages.length && rows.length===pages.length &&
+      saved.pageIds?.length===pages.length && pages.every((page,i)=>saved.pageIds[i]===page.id))
+      return {result:{message:'Сохранён конспект «'+title+'». Проверено страниц · '+matches.length+'.',href,section:'notes'}};
+    return {partial:matches.length>0,href:saved?.owner===session.user?href:'notes.html',
+      message:'Подтверждено страниц · '+matches.length+' из '+pages.length+'. Откройте конспекты и проверьте результат.'};
+  };
+  return {summary:'Конспект «'+title+'»\n'+text,href,started:()=>started,reconcile,async apply(){
+    await session.check();
+    const existing=await notes.getSession(id);
+    session.guard();
+    require(!started && !existing,'Конспект уже записывался. Проверьте раздел «Конспекты».');
+    started=true;
+    await notes.putSession({id,owner:session.user,name:title,createdAt:now,updatedAt:now,endedAt:now,pageIds:[]});
+    for(const page of pages){
+      session.guard();
+      await notes.addPage(id,{...page});
+    }
+    const state=await reconcile();
+    require(state.result,state.message);
+    return state.result;
+  }};
+}
+
+async function cabinetAction(args,session,request){
   const c=window.CabinetCloud;
   const {kind}=args;
   const student=norm(args.student);
@@ -633,6 +853,20 @@ async function cabinetAction(args,session){
     }};
   }
   const exact=()=>findStudent(args.student,session);
+  if(kind==='student_payments'||kind==='student_rate'){
+    const {paymentAction}=await import('./teacher-reports.js');
+    return paymentAction(args,session,exact,request);
+  }
+  if(kind==='student_recent'||kind==='group_review'){
+    const {reviewPeople}=await import('./teacher-reports.js');
+    if(kind==='student_recent')return reviewPeople(session,[await exact()]);
+    const schedule=await loadScript('schedule-cloud','ScheduleCloud','stage2');
+    const [groups,students]=await Promise.all([schedule.listGroups(),c.listStudents()]);
+    session.guard();
+    const group=exactMatch(groups,val(args.target,'название или ID группы'),'Группа');
+    const people=students.filter(r=>!r.archived_at&&group.members.includes(r.id));
+    return reviewPeople(session,people,group.name);
+  }
   if(kind==='student_read'){
     const person=await exact();
     return {message:[person.name,person.grade && person.grade+' класс',person.exam,
@@ -652,7 +886,8 @@ async function cabinetAction(args,session){
     return {...route('students'),message:group.name+'\n'+lines(group.people,'В группе нет активных учеников.')};
   }
   if(kind==='student_find'){
-    const rows=(await c.listStudents()).filter(r=>!r.archived_at && norm(r.name).includes(student));
+    const {studentMatch}=await import('./teacher-reports.js');
+    const rows=(await c.listStudents()).filter(r=>!r.archived_at && studentMatch(r.name,student));
     session.guard();
     return {...route('students'),message:lines(rows.map(r=>r.name+(r.grade?' · '+r.grade+' класс':'')),'Ученики не найдены.'),
       links:rows.slice(0,10).map(r=>({href:sections.students[1]+'/'+encodeURIComponent(r.id),label:r.name}))};
@@ -694,7 +929,7 @@ async function cabinetAction(args,session){
     return {message:[title,from+' — '+to,summary,buckets].filter(Boolean).join('\n'),
       href:sections.students[1]+'/'+encodeURIComponent(person.id),section:'students'};
   }
-  const extraSchedule=['lesson_next','lesson_templates','lesson_move','lesson_cancel','lesson_repeat'];
+  const extraSchedule=['template_create','template_rename','lesson_next','lesson_templates','lesson_move','lesson_cancel','lesson_repeat'];
   require(['lesson_list','lesson_new','lesson_free',...extraSchedule].includes(kind),'Команда кабинета недоступна.');
   const schedule=await loadScript('schedule-cloud','ScheduleCloud','stage2');
   await session.check();
@@ -758,4 +993,32 @@ async function cabinetAction(args,session){
       require(state.result,state.message);
       return state.result;
   }};
+}
+
+async function localHomework(session,title,blocks,description,check=()=>{}){
+  const creationId=crypto.randomUUID();
+  const hw=await loadScript('lesson-homework','LessonHomework');
+  const id='draft-'+creationId,key=session.user+':'+id,href='works.html#/lesson/'+id;
+  const editor={title,kind:'hw',cur:0,settings:{feedback:'each',attempts:2,view:'one',viewSwitch:true},
+    variants:[{id:null,code:null,num:1,blocks}]};
+  let started=false;
+  const reconcile=async()=>{
+    const saved=await hw.draft(key);
+    (session.readGuard||session.guard)();
+    if(saved?.creationId!==creationId||saved.workId||stable(saved.editor)!==stable(editor))
+      return {message:'Проверьте черновик в редакторе.',href};
+    return {result:{message:'Черновик «'+title+'» сохранён в этом браузере. Без ссылки, назначения и отправки.',
+      href,linkLabel:'Открыть черновик',section:'works'}};
+  };
+  return {summary:'Личный черновик «'+title+'» · '+blocks.length+' заданий. Без выдачи и ссылки.\n'+description,
+    started:()=>started,reconcile,async apply(){
+      await session.check();
+      require(!started,'Черновик уже записывался.');
+      await check();session.guard();
+      started=true;
+      await hw.writeDraft(key,0,{editor,creationId},session.guard);
+      const outcome=await reconcile();
+      require(outcome.result,outcome.message);
+      return outcome.result;
+    }};
 }

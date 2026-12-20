@@ -445,6 +445,11 @@ def run(browser, endpoint):
         trainer=track(ctx.new_page())
         trainer.goto(URL+TRAINER)
         open_popup(trainer,cloud_model)
+        count=len(cloud_requests)
+        trainer.fill('#mai-prompt','Объясни текущее задание')
+        trainer.press('#mai-prompt','Enter')
+        expect(trainer.locator('.mai-assistant').last).to_contain_text('Вставьте условие задания')
+        assert len(cloud_requests)==count
         for mode in ('ask','review','full'):
             verify_note(trainer,'Тренажёр '+mode,mode,True)
         trainer.fill('#mai-prompt','Добавь карточку на доску Личная доска')
@@ -457,6 +462,9 @@ def run(browser, endpoint):
         assert not starts,starts
         trainer.get_by_role('button',name='Закрыть окно',exact=True).click()
         open_popup(trainer,'Qwen4')
+        trainer.fill('#mai-prompt','Объясни текущее задание')
+        trainer.press('#mai-prompt','Enter')
+        expect(trainer.locator('.mai-assistant').last).to_contain_text('Вставьте условие задания')
         verify_note(trainer,'Qwen в тренажёре','review',True)
         assert len(starts)==1,starts
 
@@ -521,7 +529,9 @@ def run(browser, endpoint):
         picker.click()
         popup.locator('#mai-nemotron').press('ArrowRight')
         popup.locator('#mai-nemotron-auto').press('Enter')
-        expect(popup.get_by_role('status')).to_be_visible()
+        # Индикатор загрузки и ошибка используют одну область статуса.
+        expect(popup.get_by_role('status')).to_have_attribute('data-failed','true')
+        expect(popup.locator('#mai-nemotron')).to_be_enabled()
         expect(state).to_contain_text('GigaChat 4')
         expect(prompt).to_have_value('Черновик при переключении')
         expect(board.get_by_text('Первое сообщение в GigaChat',exact=True)).to_be_visible()

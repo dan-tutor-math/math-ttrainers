@@ -6,8 +6,8 @@
   "workers_dev": true,
   "preview_urls": false,
   "durable_objects": {
-    "bindings": [{"name": "BUDGET", "class_name": "AgentBudget"}]
+    "bindings": [{"name": "BUDGET", "class_name": "AgentBudget"}, {"name":"LESSON_DRAFTS","class_name":"LessonDraftQueue"}]
   },
-  "migrations": [{"tag": "v1", "new_sqlite_classes": ["AgentBudget"]}],
+  "migrations": [{"tag": "v1", "new_sqlite_classes": ["AgentBudget"]}, {"tag":"v2","new_sqlite_classes":["LessonDraftQueue"]}],
   "observability": {"enabled": false}
 }

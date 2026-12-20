@@ -30,7 +30,14 @@ def run(browser):
             if 'image' in data:
                 assert variant=='vl' and data['image'].startswith('data:image/jpeg;base64,')
             text='Ответ '+variant+' '+str(len(calls))
+            if 'image' in data and '345–346' in data['messages'][-1]['content']:
+                assert not data['tools']
+                text='345. x + □ = 4\n346. x² = 9'
             item=dict(call=dict(name='clarify',arguments=json.dumps(dict(kind='answer',text=text)))) if data['tools'] else dict(text=text)
+            if 'Создай доску «Фото»' in data['messages'][-1]['content']:
+                item=dict(call=dict(name='new_board',arguments=json.dumps(dict(name='Фото'))))
+            if data['tools'] and data['tools'][0].get('name')=='review_author_cards':
+                item=dict(call=dict(name='review_author_cards',arguments=json.dumps({'items':[{'answer':'3','issue':''}]*2})))
             return route.fulfill(content_type='application/x-ndjson',
                 headers={'X-Mathh-Quota':json.dumps({**quota,'used':len(calls)})},
                 body=json.dumps(item)+'\n'+json.dumps(dict(done=True,model='nemotron'))+'\n')
@@ -128,8 +135,11 @@ def run(browser):
         expect(effort).to_have_attribute('aria-valuetext','Отключено')
         p.keyboard.press('Escape')
         picture=p.locator('#aiModel').screenshot()
-        p.locator('#chatFile').set_input_files(dict(name='PRIVATE_NAME.png',mimeType='image/png',buffer=picture))
+        p.locator('#chatFile').set_input_files([dict(name='PRIVATE_NAME.png',mimeType='image/png',buffer=picture),
+            dict(name='PRIVATE_NAME_2.png',mimeType='image/png',buffer=picture),
+            dict(name='PRIVATE_NAME_3.txt',mimeType='text/plain',buffer='Проверь знак минус'.encode())])
         send('Разбери рисунок','vl','none')
+        assert 'Проверь знак минус' in calls[-1]['messages'][-1]['content'] and not calls[-1]['tools']
 
         p.set_viewport_size(dict(width=1440,height=900))
         choose('Авто')
@@ -200,6 +210,27 @@ def run(browser):
         expect(p.locator('#nemoUsed')).to_have_text('50 из 50')
         assert counter.evaluate("el=>el.style.getPropertyValue('--token-progress')")=='1turn'
         p.keyboard.press('Escape')
+        choose('3.5 Super VL')
+        p.keyboard.press('Escape')
+        p.get_by_role('combobox',name='Режим работы ИИ').select_option('agent')
+        from test_prompt_ai_harness import create
+        editor=create(p,'Фото')
+        p.locator('#chatFile').set_input_files(dict(name='PRIVATE_NAME.png',mimeType='image/png',buffer=picture))
+        p.locator('#question').fill('Из фото сделай карточки №345–346')
+        p.locator('#question').press('Enter')
+        cards=p.locator('#dialogLog .mai-author-cards fieldset')
+        try:expect(cards).to_have_count(2,timeout=11000)
+        except Exception:
+            print(p.locator('#dialogLog').inner_text()[-480:],p.locator('#homeConnect').inner_text(),errors)
+            print([(d['variant'],bool(d.get('image')),len(d.get('tools',[]))) for d in calls])
+            raise
+        expect(cards.first).to_contain_text('□')
+        expect(cards.last).to_contain_text('Фото · №346')
+        prompt=cards.first.locator('textarea').first
+        if not prompt.is_visible():cards.first.locator('summary').click()
+        prompt.fill('Фото · №345\nx + 1 = 4')
+        assert p.locator('#dialogLog .mai-author-cards').count()==1
+        assert not editor.evaluate('getCurrentBoard().objects.length')
         assert not starts and not errors,(starts,errors)
         print(browser.browser_type.name,'OK — подменю, сенсорный ввод, клавиатура, три версии Nemotron и GigaChat',flush=True)
     finally:

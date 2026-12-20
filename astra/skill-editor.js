@@ -1,4 +1,4 @@
-import {describe,orderOf,saveSkill,shelf,simulate,titleOf} from './skills.js';
+import {describe,libraryKey,orderOf,saveSkill,shelf,simulate,titleOf} from './skills.js';
 
 const el=(tag,text='',cls='')=>{
   const n=document.createElement(tag);
@@ -198,6 +198,32 @@ export function mountSkillEditor({session,read,launch,signal}){
           list();
         }));
       }
+      actions.append(button('Удалить навык',()=>{
+        const account=owner;
+        reset('Удалить навык с устройства?');
+        const prompt=el('p','«'+(rule.name||'Без названия')+'» · версий '+entry.versions.length+
+          (entry.draft?' и черновик.':'.')+' Копия в аккаунте и на других устройствах останется. Чтобы обновить копию, сохраните библиотеку в аккаунт отдельно.');
+        const accept=button('Подтвердить удаление',async()=>{
+          await account.check();
+          guard();
+          if(owner!==account||!dialog.open||!content.contains(accept))return;
+          // Между показом имени и подтверждением навык мог измениться
+          // в другой вкладке. Остальную библиотеку берём заново.
+          const current=shelf(account);
+          const matches=current.filter(row=>row.id===entry.id);
+          if(matches.length!==1||matches[0].stamp!==entry.stamp||JSON.stringify(matches[0])!==JSON.stringify(entry))
+            throw Error('Навык изменился. Откройте свежую версию в библиотеке.');
+          const key=libraryKey(account.user);
+          const after=JSON.stringify(current.filter(row=>row.id!==entry.id));
+          localStorage.setItem(key,after);
+          if(localStorage.getItem(key)!==after)throw Error('Проверьте библиотеку навыков на этом устройстве.');
+          list();
+          message.textContent='Навык удалён с этого устройства.';
+        });
+        const cancel=button('Оставить навык',list);
+        content.append(prompt,row(cancel,accept));
+        cancel.focus();
+      }));
       line.append(actions);
       content.append(line);
     }
@@ -347,7 +373,7 @@ export function mountSkillEditor({session,read,launch,signal}){
       reset(title,{entry,values});
       const actions=row(button('К списку',list),saveDraft,probe,confirm);
       actions.classList.add('skill-create-actions');
-      content.append(pair,field('Ваша инструкция',instruction),hint,plan,trial,actions);
+      content.append(pair,field('Ваша инструкция',instruction),hint,plan,diff,trial,actions);
     }else{
       const body=el('div','','skill-columns'),left=el('section','','skill-fields'),right=el('aside');
       const bar=el('header');
@@ -405,5 +431,19 @@ export function mountSkillEditor({session,read,launch,signal}){
     else list();
     dialog.showModal();
   }
-  return {open,close};
+  function refine({id,version}){
+    owner=session();
+    guard();
+    const entry=shelf(owner).find(row=>row.id===id);
+    const active=entry?.versions.find(rule=>rule.version===version);
+    if(!active||entry.active!==version)
+      throw Error('Навык изменился. Проверьте действующую версию в библиотеке.');
+    // Проба относится к конкретной версии. Более свежий черновик не затираем,
+    // его отличия от использованной инструкции видны в редакторе.
+    edit(entry,entry.draft||active);
+    message.textContent='Использована версия '+version+'. '+(entry.draft?
+      'Открыт ваш черновик. Сравните его с действующей версией.':'Изменения вступят в силу после подтверждения.');
+    dialog.showModal();
+  }
+  return {open,close,refine};
 }

@@ -1,3 +1,4 @@
+import {command as draftCommand} from './drafts.mjs';
 import { createServer } from 'node:http';
 import { randomUUID } from 'node:crypto';
 import { readFileSync } from 'node:fs';
@@ -159,7 +160,7 @@ function canRetryVision(response,data){
 }
 
 export function createGateway({authUrl,publicKey,providerKey,origins,ownerId,openrouterKey,budget,
-  plusVibeKey,deepSeekBudget,fetcher=fetch,
+  plusVibeKey,deepSeekBudget,draftQueue,fetcher=fetch,
   log=entry=>console.info(JSON.stringify(entry)),timeoutMs=180000}) {
   const sites = new Set(origins);
   const requests = [];
@@ -174,14 +175,15 @@ export function createGateway({authUrl,publicKey,providerKey,origins,ownerId,ope
   return createServer(async (request,response) => {
     const origin = request.headers.origin;
     if (request.url === '/health' && request.method === 'GET') return reply(response,200,{ok:true});
+    const drafts=request.url==='/v1/drafts'&&!!draftQueue;
     const meter=request.url==='/v1/nemotron/usage';
     const nemo=meter || request.url==='/v1/nemotron';
     const deepSeekUsage=request.url==='/v1/deepseek/usage';
     const deepSeekId=request.url?.startsWith('/v1/')?request.url.slice('/v1/'.length):null;
     const deepSeek=deepSeekModels.has(deepSeekId)?deepSeekId:null;
     const paid=deepSeek==='deepseek-1214';
-    const limit=nemo || paid?4300000:maxBytes;
-    if (request.url !== '/v1/chat' && !nemo && !deepSeek && !deepSeekUsage) return reply(response,404,{error:'Маршрут не найден.'});
+    const limit=drafts?8192:nemo || paid?4300000:maxBytes;
+    if (request.url !== '/v1/chat' && !nemo && !deepSeek && !deepSeekUsage && !drafts) return reply(response,404,{error:'Маршрут не найден.'});
     if (!sites.has(origin)) return reply(response,403,{error:'Этот сайт не подключён к шлюзу Mathh.'});
     response.setHeader('Access-Control-Allow-Origin',origin);
     response.setHeader('Vary','Origin, Accept');
@@ -191,7 +193,7 @@ export function createGateway({authUrl,publicKey,providerKey,origins,ownerId,ope
     }
     if(nemo && !openrouterKey)return reply(response,503,{error:'Nemotron не подключён на сервере.'});
     if(nemo && request.method==='GET')return reply(response,200,{agent:true,stream:true,multiple:true});
-    if (!deepSeek && !deepSeekUsage && request.method === 'GET') return reply(response,200,{agent:true,stream:true});
+    if (!drafts && !deepSeek && !deepSeekUsage && request.method === 'GET') return reply(response,200,{agent:true,stream:true});
     if (request.method !== 'POST') return reply(response,405,{error:'Ожидается запрос чата.'});
     const authorization = request.headers.authorization;
     if (!/^Bearer [\w.-]{20,8192}$/.test(authorization || '')) {
@@ -221,6 +223,23 @@ export function createGateway({authUrl,publicKey,providerKey,origins,ownerId,ope
     const allowed = user?.id && (ownerId ? user.id === ownerId && (owner || teacher) : owner) && (!(nemo || deepSeek || deepSeekUsage) || owner);
     if (!allowed) return reply(response,403,{error:'Облачный ИИ доступен только в аккаунте владельца.'});
 
+    if(drafts){
+      if(!owner)return reply(response,403,{error:'Нужен аккаунт владельца.'});
+      let input;
+      try{
+        let size=0;const chunks=[];
+        for await(const part of request){
+          size+=part.length;
+          if(size>limit)throw Error();
+          chunks.push(part);
+        }
+        input=draftCommand(JSON.parse(Buffer.concat(chunks).toString('utf8')));
+      }catch{return reply(response,400,{error:'Проверьте параметры задания.'});}
+      try{
+        const result=await draftQueue(user.id,input);
+        return reply(response,result.error?409:200,result);
+      }catch{return reply(response,503,{error:'Очередь недоступна. Сверьте список перед повтором.'});}
+    }
     if((deepSeek || deepSeekUsage) && (!plusVibeKey || !deepSeekBudget))
       return reply(response,503,{error:'PlusVibeAPI не подключён на сервере.'});
     if(deepSeekUsage){

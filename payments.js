@@ -363,9 +363,21 @@
   const updatePayment = (id, f) => writePayment(need().from('payments').update(cleanPay(f)).eq('id', id).select(PAY_COLS).single());
   const deletePayment = id => writePayment(need().from('payments').delete().eq('id', id));
   // ставка с даты: та же дата — правим строку (unique student_id + valid_from)
-  async function setRate(studentId, f, existing){
+  async function setRate(studentId, f, existing, inherit){
     const o = { valid_from: f.valid_from, price: Math.max(0, Number(f.price) || 0), group_price: f.group_price === '' || f.group_price == null ? null : Math.max(0, Number(f.group_price) || 0) };
     const same = (existing || []).find(r => r.valid_from === o.valid_from);
+    // Вставка новой цены из чата не должна сбрасывать индивидуальные
+    // месячные условия. Переносим их за одну запись с действующей ставки.
+    if (inherit) {
+      if (same || String(inherit.student_id) !== String(studentId) || !(inherit.valid_from < f.valid_from))
+        throw Error('Проверьте ученика и дату ставки.');
+      for (const key of ['monthly','per_week']) {
+        if (inherit[key] == null) continue;
+        const value = Number(inherit[key]);
+        if (!Number.isFinite(value) || value < 0) throw Error('Проверьте условия оплаты в кабинете.');
+        o[key] = value;
+      }
+    }
     if (same) return run(need().from('student_rates').update(o).eq('id', same.id).select(RATE_COLS).single());
     return run(need().from('student_rates').insert(Object.assign({ student_id: String(studentId) }, o)).select(RATE_COLS).single());
   }

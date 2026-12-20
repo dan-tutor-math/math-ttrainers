@@ -1,14 +1,15 @@
-import {execution} from './harness.js?v=stage2';
+import {quotedBoardText} from './explicit-read.js';
+import {execution} from './harness.js?v=105';
 import {rememberPick,renderPicks} from './selection.js?v=stage2';
 import {historyLine,renderReceipt} from './home-progress.js?v=80';
-import {preflight,verifyOutcome} from './action-contracts.js?v=stage2';
-import {mountSkillEditor} from './skill-editor.js?v=68';
+import {preflight,verifyOutcome} from './action-contracts.js?v=105';
+import {mountSkillEditor} from './skill-editor.js?v=105';
 import {locate} from './skills.js';
 import {startSkill} from './home-skill-run.js';
 import {startHarness} from './home-harness.js?v=95';
 import {lessonPrepRequest,startLessonPrep} from './home-lesson-prep.js?v=93';
-import {platformAction,workspaceTools} from './home-actions.js?v=102';
-import {approvalLevel,approvalSnapshot,boardTasksAuto,addsBoardTasks,requestsBoardPreview,canAutoApply,mountApproval} from './approvals.js?v=93';
+import {platformAction,workspaceTools} from './home-actions.js?v=105';
+import {approvalLevel,approvalSnapshot,boardTasksAuto,addsBoardTasks,requestsBoardPreview,canAutoApply,mountApproval} from './approvals.js?v=105';
 
 const node=(tag,text='',cls='')=>{
   const el=document.createElement(tag);
@@ -25,13 +26,14 @@ const button=(text,fn,primary=false)=>{
 const normal=value=>String(value||'').trim().replace(/^[«"]|[»"]$/g,'').trim()
   .replace(/\s+/g,' ').toLocaleLowerCase('ru').replace(/ё/g,'е');
 export function boardReference(text,task=false){
+  if(quotedBoardText(text))return null;
   const literal=text.match(/(?:^|[^\p{L}])доск[ауеи]\s+[«"]([^»"]+)[»"]/iu);
   if(literal)return {name:normal(literal[1]),literal:true};
   const phrase=text.match(/(?:^|[^\p{L}])[Дд]оск[ауеи]\s+([^,!.?;«»"\n]+)/u)?.[1];
-  if(!phrase)return null;
+  if(!phrase||/^(?:не\s+(?:размещай|добавляй|переноси|выкладывай)(?:те)?|ничего\s+не\s+меняй(?:те)?|текст|надпись|запись|формулу|график|таблицу|фигуру|заголовок|первый лист|второй лист)(?:\s|$)/u.test(phrase.trim()))return null;
   const generic=/^(?:(?:эти|те|все|подобранные)\s+)?(?:задани|карточ|подбор|из\s|для\s|по\s|с\s|номер|№|фипи|[0-9])/iu;
   if(task && !/^[А-ЯЁ]/u.test(phrase.trim()) && generic.test(phrase.trim()))return null;
-  const [name]=phrase.split(/(?:^|\s+)(?:отправ|подбер|перенес|добав|размест|встав|постав|полож|вылож|подготов|дай|возьми|пожалуйста|из |для |по |и |чтобы |с |в |после )\S*/iu,1);
+  const [name]=phrase.split(/(?:^|\s+)(?:найди|проверь|прочитай|покажи|выровняй|замени|построй|отмени|скопируй|отправ|подбер|перенес|добав|размест|встав|постав|полож|вылож|подготов|дай|возьми|пожалуйста|из |для |по |и |чтобы |с |в |после )\S*/iu,1);
   return /^[\p{L}][\p{L}0-9 -]*$/u.test(name.trim())?{name:normal(name),literal:false}:null;
 }
 function nameForm(base,word){
@@ -61,7 +63,7 @@ const safeHref=value=>{
 };
 const same=(a,b)=>a?.id===b?.id && a?.name===b?.name && a?.cloud===b?.cloud;
 
-export function mountWorkspace(form,signal,changed,{detached=false,boardWorkspace=null,onMode=()=>{}}={}) {
+export function mountWorkspace(form,signal,changed,{detached=false,boardWorkspace=null,onMode=()=>{},template=null}={}) {
   const toolbar=node('div','','home-workspace');
   toolbar.hidden=true;
   const mode=node('select');
@@ -107,7 +109,7 @@ export function mountWorkspace(form,signal,changed,{detached=false,boardWorkspac
   }else if(!document.querySelector('link[href*="astra/home.css"]')){
     const styles=document.createElement('link');
     styles.rel='stylesheet';
-    styles.href=new URL('./home.css?v=100',import.meta.url);
+    styles.href=new URL('./home.css?v=105',import.meta.url);
     document.head.append(styles);
   }
   const dialog=node('dialog','','home-target-dialog');
@@ -458,12 +460,40 @@ export function mountWorkspace(form,signal,changed,{detached=false,boardWorkspac
     const {thread}=state;
     if(outcome.target)setTarget(outcome.target,state);
     if(outcome.section && thread)thread.section=outcome.section;
+    if(outcome.pair)turn.printPair=outcome.pair;
+    if(outcome.section==='notes' && outcome.href){
+      const url=new URL(outcome.href,location.href);
+      if(url.pathname.endsWith('/notes.html'))turn.notesPDF=url.searchParams.get('s');
+    }
     turn.outcome={message:outcome.message||'',href:safeHref(outcome.href),linkLabel:outcome.linkLabel,
       section:outcome.section,links:outcome.links?.map(l=>({...l,href:safeHref(l.href)})).filter(l=>l.href)};
     if(turn.trace && output.querySelector('.run-history'))output.querySelector('.home-agent-preview')?.remove();
     else output.replaceChildren();
     renderOutcome(turn,output,state.bank && state.bank===turn.selection);
+    offerTemplate(turn,output);
     changed(thread);
+  }
+  // У загруженной истории не должно появляться новых кнопок действий.
+  function offerTemplate(turn,output){
+    if(turn.skill&&skills&&!turn.stopped&&!turn.error&&!turn.reference){
+      const controls=node('div','','home-agent-buttons');
+      controls.append(button('Уточнить навык',()=>{
+        if(library.disabled||library.hidden||!active.thread?.turns.includes(turn))return;
+        try{skills.refine(turn.skill);}catch(error){showProblem(error);}
+      }));
+      output.prepend(controls);
+      return;
+    }
+    // Только выполненная правка личной доски. Текст учитель проверяет и меняет
+    // отдельно, доступ к доске и параметры выполнения в шаблон не входят.
+    if(!template||turn.reference||turn.stopped||turn.error||turn.file||turn.batch||turn.skillId||
+        !turn.question||turn.question.length>1500||
+        !(turn.outcome?.section==='boards'||turn.trace?.log?.some(row=>
+          row.step==='done'&&row.status==='ok'&&row.command==='new_board'))||
+        !(turn.applied||turn.trace?.saved&&turn.trace?.status==='done'))return;
+    const controls=node('div','','home-agent-buttons');
+    controls.append(button('Сделать шаблон',()=>template(turn)));
+    output.append(controls);
   }
   function renderOutcome(turn,output,editable=false){
     if(turn.batch){
@@ -478,6 +508,38 @@ export function mountWorkspace(form,signal,changed,{detached=false,boardWorkspac
     }
     const value=turn.outcome;
     if(!value)return;
+    if(turn.notesPDF){
+      const controls=node('div','','home-agent-buttons'),status=node('p');
+      status.setAttribute('role','status');
+      const exportButton=button('Скачать конспект в PDF',async()=>{
+        exportButton.disabled=true;
+        const session=live;
+        try{
+          status.textContent='Готовлю PDF…';
+          const {exportNotes}=await import('./notes-pdf.js');
+          const count=await exportNotes(session,turn.notesPDF);
+          status.textContent='PDF собран · страниц '+count+'.';
+        }catch(e){status.textContent=e.message;}
+        finally{exportButton.disabled=false;}
+      });
+      controls.append(exportButton,status);
+      output.append(controls);
+    }
+    if(turn.printPair){
+      const buttons=node('div','','home-agent-buttons'),status=node('p');
+      status.setAttribute('role','status');
+      for(const teacher of [false,true])buttons.append(button(teacher?'Ключи и разборы':'Печать без ответов',async()=>{
+        const session=live;
+        try{
+          status.textContent='Готовлю листы…';
+          const {printPair}=await import('./print-pair.js');
+          await session.check();
+          await printPair(turn.printPair,teacher,()=>session.guard(),workspace);
+          status.textContent='';
+        }catch(e){status.textContent=e.message;}
+      }));
+      output.append(buttons,status);
+    }
     renderPicks(output,turn,editable?{bank:true}:null);
     if(turn.trace?.actions!=null && Array.isArray(turn.trace.log)){
       if(renderReceipt(output,turn.trace,value,safeHref(value.href),detached))return;
@@ -577,9 +639,14 @@ export function mountWorkspace(form,signal,changed,{detached=false,boardWorkspac
     let progressNode=output;
     const progress=message=>{check();progressNode.textContent=message;};
     const choose=async(kind,name)=>{
-      const named=name && normal(text).includes(normal(name))?name:null;
       const ref=kind==='board' && boardReference(text,addsBoardTasks(call));
       const previousTarget=state.target;
+      // При прямой ссылке на выбранную доску ID уже известен. Название,
+      // добавленное моделью от себя, не должно переносить команду в другой материал.
+      if(kind==='board'&&!ref&&previousTarget?.kind==='board'&&
+        /(?:^|\s)на\s+(?:выбранн(?:ой|ую)|текущ(?:ей|ую)|эт(?:ой|у))\s+доск[еу](?=\s|$|[.,])/iu.test(text)&&
+        !/друг|вторую|новую|вместо|кроме|\sне\s+на\s/iu.test(text))name=null;
+      const named=name && normal(text).includes(normal(name))?name:null;
       const taskBoard=kind==='board' && addsBoardTasks(call) && previousTarget?.kind==='board';
       const useReference=ref && (taskBoard || !name || normal(name)===ref.name || boardTitleMatches(name,ref));
       const conflict=taskBoard && (useReference?!boardTitleMatches(state.target.name,ref):
@@ -689,7 +756,7 @@ export function mountWorkspace(form,signal,changed,{detached=false,boardWorkspac
         }catch(e){editable.edit();if(e.name!=='AbortError')error.textContent=e.message;}
         finally{stopClock();if(!automatic && !life.signal.aborted)lock(false,state);}
       };
-      const mayAuto=()=>modeOf()==='agent' && !paused && !changedDestination &&
+      const mayAuto=()=>!turn.file && modeOf()==='agent' && !paused && !changedDestination &&
         !(addsBoardTasks(call) && requestsBoardPreview(text)) && canAutoApply(session,previewApproval,call,false,turn.boardTasksAuto);
       const apply=async(automatic=false)=>{
         if((!automatic && state.busy) || state.pending!==clear)return;
@@ -780,7 +847,7 @@ export function mountWorkspace(form,signal,changed,{detached=false,boardWorkspac
             }catch(e){error.textContent=e.message;}
             finally{stopClock();lock(false,state);}
           },true));
-        }else actions.replaceChildren(action(prepared.prepare?'Проверить карточки':'Подтвердить',
+        }else actions.replaceChildren(action(prepared.prepare?(prepared.reviewLabel||'Проверить карточки'):'Подтвердить',
           prepared.prepare?()=>prepare():()=>apply(),true),skip);
         actions.append(action('Пауза',()=>{paused=true;engine.event('paused','wait');review();}),action('Отмена',dismiss));
         showSkip();

@@ -1,5 +1,6 @@
 import {DurableObject,env,waitUntil} from 'cloudflare:workers';
 import {handleAsNodeRequest} from 'cloudflare:node';
+import {processDrafts} from './drafts.mjs';
 import {createGateway} from './server.mjs';
 
 // Один счётчик на ключ, независимо от числа вкладок, регионов и перезапусков.
@@ -90,7 +91,22 @@ const deepSeekBudget={
     return done;
   }
 };
+// У каждого владельца своя очередь. При сбое alarm() будет вызван повторно.
+export class LessonDraftQueue extends DurableObject {
+  async execute(input){
+    return this.ctx.blockConcurrencyWhile(async()=>{
+      const store=this.ctx.storage;
+      const result=processDrafts(store.kv.get('queue')||[],input,Date.now());
+      if(result.error)return result;
+      if(result.alarm==null)await store.deleteAlarm();else await store.setAlarm(result.alarm);
+      store.kv.put('queue',result.rows);
+      return {jobs:result.output};
+    });
+  }
+  async alarm(){await this.execute({action:'tick'});}
+}
 const gateway=createGateway({
+  draftQueue:(owner,data)=>env.LESSON_DRAFTS.getByName(owner).execute(data),
   authUrl:'https://nctwdjyxlwnsbdkmisje.supabase.co/auth/v1/user',
   publicKey:'sb_publishable_S0ruXCX_UXlIkPAboUlAPg_SYP72WVi',
   origins:['https://dan-tutor-math.github.io'],
@@ -101,7 +117,7 @@ gateway.listen(8080);
 export default {
   fetch(request){
     const {pathname,search}=new URL(request.url);
-    if(search || !['/health','/v1/nemotron','/v1/nemotron/usage',
+    if(search || !['/health','/v1/drafts','/v1/nemotron','/v1/nemotron/usage',
       '/v1/deepseek-0731','/v1/deepseek-1214','/v1/deepseek/usage'].includes(pathname))
       return new Response(null,{status:404});
     return handleAsNodeRequest(8080,request);

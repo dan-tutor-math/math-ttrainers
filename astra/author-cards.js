@@ -74,7 +74,7 @@ export async function authorDraft(session,client,args,progress,guard){
   // Каждое условие решается отдельно от уже предложенного ключа.
   // Порции помещаются в ограничение моста на длину одного сообщения.
   async function review(){
-    if(format.value!=='interactive')return;
+    if(format.value!=='interactive'||args.manualKeys===true)return;
     const missing=[...new Set(rows.map(r=>r.prompt.value.trim()))]
       .filter(prompt=>prompt && prompt.length<=conditionLimit && !recent.has(prompt));
     while(missing.length){
@@ -95,6 +95,7 @@ export async function authorDraft(session,client,args,progress,guard){
 
   const report=element('details');
   report.className='mai-report';
+  if(args.manualKeys)preview.append(element('p','Текст распознан на Mac. Введите и подтвердите ключи вручную или выберите карточки без проверки.'));
   preview.append(report);
   function collect(skip=false){
     let first=null;
@@ -169,6 +170,51 @@ export async function authorDraft(session,client,args,progress,guard){
     }
   });
   format.onchange=()=>{collect();preview.dispatchEvent(new Event('reviewchange'));};
+  const pupil=element('button','Печать условий без ключей');
+  pupil.type='button';
+  const info=element('p');
+  info.setAttribute('role','status');
+  const word=element('button','Word без ключей');
+  word.type='button';
+  pupil.onclick=word.onclick=async event=>{
+    const download=event.currentTarget===word;
+    pupil.disabled=word.disabled=true;
+    let frame;
+    try{
+      guard();
+      const prompts=rows.map(row=>row.prompt.value.trim());
+      if(prompts.some((text,i)=>!text||text.length>conditionLimit||rows[i].issue&&text===rows[i].source))
+        throw Error('Проверьте пустые или сомнительные места в условиях перед печатью.');
+      if(prompts.some(text=>/(?:^|\s)(?:ответ[ыа]?|решение|ключ)\s*[:.\-—]/iu.test(text)))
+        throw Error('В условии может быть ответ или решение. Уберите его перед печатью.');
+      if(download){
+        const {pupilWord}=await import('./material-files.js');
+        await pupilWord(prompts,guard);
+        info.textContent='Условия сохранены в DOCX. Формулы переданы текстом.';
+        return;
+      }
+      // Печатаем отдельный документ без полей ответа, вердиктов и скрытых узлов редактора.
+      frame=element('iframe');frame.title='Задания для ученика';
+      frame.style.cssText='position:fixed;left:-1200px;top:0;width:800px;height:1100px;border:0';
+      preview.ownerDocument.body.append(frame);
+      const doc=frame.contentDocument;
+      doc.title=frame.title;
+      for(const style of preview.ownerDocument.querySelectorAll('link[rel=stylesheet]'))if(style.href.includes('katex'))doc.head.append(style.cloneNode());
+      doc.head.append(element('style','@page{size:A4;margin:16mm}body{color:black;background:white;font:16px/1.5 sans-serif}article{white-space:pre-wrap;overflow-wrap:anywhere;break-inside:avoid;margin:0 0 24mm}'));
+      for(const [i,prompt] of prompts.entries()){
+        const block=element('article');
+        typeset(block,(i+1)+'. '+prompt);
+        doc.body.append(block);
+      }
+      await doc.fonts.ready;guard();
+      info.textContent='';
+      frame.contentWindow.onafterprint=()=>frame.remove();
+      frame.contentWindow.print();
+      setTimeout(()=>frame.remove(),120000);
+    }catch(e){frame?.remove();info.textContent=e.message;}
+    finally{pupil.disabled=word.disabled=false;}
+  };
+  preview.append(pupil,word,info);
   const warnings=()=>preview.dataset.warnings;
   await review();
   collect();
@@ -192,7 +238,7 @@ export async function authorDraft(session,client,args,progress,guard){
         const object=await renderItem(format.value,card,meta);
         items.push({object,...meta});
       }
-      return [{title:titles[format.value],items}];
+      return [{title:titles[format.value],items,space:args.fromFile===true}];
     }catch(error){
       for(const input of inputs)input.disabled=false;
       throw error;

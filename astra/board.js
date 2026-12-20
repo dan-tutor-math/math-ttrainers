@@ -47,7 +47,10 @@ async function create(context,name,session) {
   const before=new Set(liveBoards().map(b=>b.id));
   const btn=document.getElementById('blCreateBoard');
   ensure(btn?.getClientRects().length && !curRealFolderId() && !inTrashView(),'Откройте основной список досок.');
-  btn.click();
+  // Геометрию берём из уже сверенного редактором оригинала, вне аргументов модели.
+  const paper=context.copyPaper;
+  if(paper?.vertical)createBoard(structuredClone(paper.vertical));
+  else btn.click();
   const b=liveBoards().find(b=>!before.has(b.id));
   ensure(b,'Проверьте список перед повтором.');
   context.board={id:b.id,name};
@@ -59,11 +62,56 @@ async function create(context,name,session) {
     ensure(performance.now()<end,'Доска уже создана. Проверьте её в списке перед продолжением.');
   }
   session.guard();
+  if(paper&&!paper.vertical){
+    b.sheetCols=paper.cols;b.sheetRows=paper.rows;b.cellSize=paper.cell;b.pageOrder=paper.order;
+    updateSettingsUI();
+  }
   const field=document.getElementById('bdName');
   field.value=name;
   field.dispatchEvent(new Event('input',{bubbles:true}));
   requireBoard(context);
   return 'Создана личная доска «'+name+'». '+await saved(context,[]);
+}
+// Для каждого масштаба ищем самое узкое разбиение последовательности
+// на колонки. Номера идут сверху вниз, колонки — слева направо.
+function examLayout(items,width,height){
+  const gap=12,n=items.length;
+  function fit(scale){
+    const dp=[{width:0}];
+    for(let to=1;to<=n;to++){
+      let w=0,h=0,best;
+      for(let from=to-1;from>=0;from--){
+        const o=items[from].object;
+        h+=o.h*scale+(to-1===from?0:gap);
+        if(h>height-76)break;
+        w=Math.max(w,o.w*scale);
+        const size=dp[from].width+w+(from?gap:0);
+        if(!best||size<best.width)best={width:size,from,w,h};
+      }
+      if(!best||best.width>width-40)return null;
+      dp.push(best);
+    }
+    const columns=[];
+    for(let end=n;end;end=dp[end].from)columns.unshift({...dp[end],end});
+    return columns;
+  }
+  let lo=15,hi=100,columns,scale;
+  while(lo<=hi){
+    const percent=Math.floor((lo+hi)/2),layout=fit(percent/100);
+    if(layout){columns=layout;scale=percent/100;lo=percent+1;}else hi=percent-1;
+  }
+  ensure(columns,'Вариант слишком велик для этого листа. Увеличьте размер листа. Доска не изменена.');
+  const positions=[];
+  let x=20;
+  for(const {from,end,w,h} of columns){
+    const spacing=gap+Math.min(24,(height-76-h)/Math.max(1,end-from-1));
+    let y=56;
+    for(const {object} of items.slice(from,end)){
+      positions.push({x,y});y+=object.h*scale+spacing;
+    }
+    x+=w+gap;
+  }
+  return {positions,scale};
 }
 function layout(sections,context,mode,anchor) {
   const candidates=nearby(anchor,getCurrentBoard().pageOrder==='v');
@@ -107,6 +155,7 @@ function layout(sections,context,mode,anchor) {
   // На начатом листе ищем свободное место между записями. Вручную
   // выделенная область ограничивает весь набор, выход за неё требует нового выбора.
   const start=at(anchor.col,anchor.row);
+  if(!anchor.area && sections.some(s=>s.space))anchor={...anchor,emptySheet:true};
   if(!anchor.emptySheet && ['author_cards','picked_cards','worksheet'].includes(mode) &&
      (anchor.area || taken(start.x,start.y,width,height))){
     const area=anchor.area||{x:24,y:24,w:width-48,h:height-48};
@@ -175,6 +224,29 @@ function layout(sections,context,mode,anchor) {
     }
   } else for (const s of sections) {
     pageFor(s.title);
+    if(s.space&&!anchor.area){
+      // Для импортированных условий оставляем нижнюю часть каждой области для решения.
+      const unit=height-80;
+      let y=56;
+      for(const it of s.items){
+        const o=it.object,k=Math.min(1,(width-48)/o.w,unit*.68/o.h);
+        o.w*=k;o.h*=k;
+        const area=o.h+Math.min(unit*.32,Math.max(150,o.h));
+        if(y+area>height-20){pageFor(s.title+' · продолжение с №'+it.number);y=56;}
+        put(o,24,y,it);y+=area;
+      }
+      continue;
+    }
+    if(s.exam){
+      const {scale,positions}=examLayout(s.items,width,height);
+      page.exam=s.exam;page.scale=scale;
+      for(const [i,it] of s.items.entries()){
+        const {x,y}=positions[i];
+        it.object.w*=scale;it.object.h*=scale;
+        put(it.object,x,y,it);
+      }
+      continue;
+    }
     if (s.available) {
       Object.assign(page,{available:s.available,omitted:s.omitted,measurements:s.measurements,number:s.number});
       for (const it of s.items) put(it.object,it.x,it.y,it);
@@ -195,7 +267,7 @@ function layout(sections,context,mode,anchor) {
       o.w*=scale; o.h*=scale;
       if (inColumn>=rows || y+o.h>height-20) {x+=maxW+gap;maxW=0;y=56;inColumn=0;}
       if (x+o.w>width-20) {pageFor(s.title+' · продолжение с №'+it.number);x=24;y=56;maxW=0;}
-      if (s.exam) page.exam=s.exam; put(o,x,y,it);
+      put(o,x,y,it);
       maxW=Math.max(maxW,o.w); y+=o.h+20;inColumn++;
     }
   }
@@ -308,7 +380,7 @@ export async function plan(session,context,call,progress,worksheet) {
     const signatures=[];
     for(const o of objects) signatures.push([o.id,await fingerprint(o)]);
     check();
-    const map=(name==='type_sheets'?'Размер заданий '+sheet.size+'%\n':'')+pages.map(p=>labelOf(p)+'  '+p.title+' · '+p.items.length+(p.omitted?.length?' · не поместилось '+p.omitted.length:'')).join('\n');
+    const map=(name==='type_sheets'?'Размер заданий '+sheet.size+'%\n':'')+pages.map(p=>labelOf(p)+'  '+p.title+' · '+p.items.length+(p.scale?' · масштаб '+Math.round(p.scale*100)+'%':'')+(p.omitted?.length?' · не поместилось '+p.omitted.length:'')).join('\n');
     let used=false;
     const cards=name==='picked_cards'?objects.filter(o=>o.task):null;
     const previews=cards && cards.map(o=>new Map([[0,o]]));

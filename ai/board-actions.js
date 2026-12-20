@@ -30,7 +30,7 @@
   // В редакторе первый лист находится в центре полотна, на отметке (0,0).
   // Следующий идёт в направлении печати. Для остальных рядов оставляем
   // координаты, чтобы объекты выше или левее не выдать за первый лист.
-  const center=()=>[Math.floor(SHEET_COLS/2),Math.floor(SHEET_ROWS/2)];
+  const center=()=>typeof verticalLayout==='function'&&verticalLayout()?[0,0]:[Math.floor(SHEET_COLS/2),Math.floor(SHEET_ROWS/2)];
   function sheetAt(x,y){
     const [col,row]=center();
     const dx=Math.floor(x/sheetWpx())-col,dy=Math.floor(y/sheetHpx())-row;
@@ -47,7 +47,7 @@
   }
   const intersects=(b,r,g=0)=>b.minX<r.x+r.w+g-.01 && b.maxX>r.x-g+.01 && b.minY<r.y+r.h+g-.01 && b.maxY>r.y-g+.01;
   function freeSheet(){
-    const boxes=B.objects.map(objectBBox);
+    const boxes=B.objects.filter(o=>o.type!=='vertical-layout').map(objectBBox);
     for(let i=1;i<=100;i++)if(!boxes.some(b=>intersects(b,sheetBounds(i)))) return i;
     fail('Нет свободного листа среди первых 100.');
   }
@@ -210,7 +210,7 @@
       D.access(!open);ctx.guardWrite?.();restoreMenu?.();
       if(undo) {
         if(D.active()?.id!==receipt.boardId||initial!==JSON.stringify([M.account(),M.lesson()])) fail('Изменились доска, аккаунт или урок.');
-        if(ctx.external && !select && (after!==signature(B.objects,affected)||affected.some(id=>taskDrafts.has(id))))fail('После операции были изменения. Проверьте объекты.');
+        if((ctx.external||ctx.strictUndo) && !select && (after!==signature(B.objects,affected)||affected.some(id=>taskDrafts.has(id))))fail('После операции были изменения. Проверьте объекты.');
         applied=false;
       }else{
         used=true;
@@ -243,10 +243,7 @@
       apply(){requireVersion(version);choose(target);return 'Выделение обновлено.';},
       undo(){if(!same(selected(),target))fail('Выделение изменилось.');choose(previous);return 'Выделение восстановлено.';}};
   }
-  async function replace(id,ctx){
-    const before=D.version(), old=byId(idList([id])[0]);
-    if(old.locked||!mayTouch(old)||old.groupId||old.rot||old.css?.quarterTurns||
-       !old.task||old.task.st||taskDrafts.has(id)) fail('Выберите отдельное доступное задание без начатого ответа.');
+  async function replacementCard(old){
     const position=B.objects.indexOf(old);
     const copies=await Promise.all(B.objects.map(o=>D.fetchCard(o.variantBlock)));
     const cards=copies.filter(c=>c&&c.kind!=='note'),card=copies[position],index=cards.indexOf(card)+1;
@@ -255,6 +252,100 @@
     const next=await C.sourceCheck(proposed.cards[index-1]);
     if(taskType(next)!==taskType(card)||cards.some(c=>(next.fipi && next.fipi===c.fipi)||same(next.blocks,c.blocks)))
       fail('Нет свободного задания этого же типа. Изменений нет.');
+    return next;
+  }
+  // Номер карточки считаем только среди заданий на указанном листе, сверху вниз.
+  // Все изменения собираем до pushUndo, чтобы ошибка подбора не оставила полупереноса.
+  async function relocate(args,ctx){
+    const before=D.version(),dest=freeSheet(),area=sheetBounds(dest);
+    const dims=()=>[sheetWpx(),sheetHpx(),B.pageOrder];
+    const layout=dims();
+    let ids=args.ids;
+    if(ids!=null){
+      if(args.page!=null||args.count!=null)fail('Укажите ID или лист и количество.');
+    }else{
+      const from=sheetBounds(args.page);
+      if(!Number.isInteger(args.count)||args.count<1||args.count>20)fail('Укажите количество от 1 до 20.');
+      ids=B.objects.filter(o=>o.task).map(o=>({id:o.id,...objectBBox(o)}))
+        .filter(o=>sheetAt(o.minX,o.minY)===from.sheet)
+        .sort((a,b)=>a.minY-b.minY||a.minX-b.minX).slice(0,args.count).map(o=>o.id);
+      if(ids.length!==args.count)fail('На листе недостаточно карточек.');
+    }
+    const items=idList(ids).map(byId);
+    if(!items.length||items.length>20)fail('Выберите от 1 до 20 заданий.');
+    const pos=args.position;
+    if(pos!=null&&(!Number.isInteger(pos)||pos<1||pos>items.length))fail('Уточните номер замены среди переносимых заданий.');
+    const original=signature(B.objects,ids);
+    function verify(){
+      requireBoard(true);requireVersion(before);ctx.guardWrite?.();
+      if(typeof boardSheetLimits==='function'){
+        const {first,last,top,bottom}=boardSheetLimits();
+        const c=Math.round(area.x/area.w),r=Math.round(area.y/area.h);
+        if(c<first||c>last||r<top||r>bottom)fail('Свободный лист вне границ доски.');
+      }
+      if(items.some(o=>o.locked))fail('Сначала открепите переносимые карточки на доске.');
+      if(!same(layout,dims())||original!==signature(B.objects,ids)||B.objects.some(o=>o.type!=='vertical-layout'&&intersects(objectBBox(o),area))||
+         items.some(o=>byId(o.id)!==o||!o.task||o.task.st||taskDrafts.has(o.id)||!mayTouch(o)||o.locked||
+           o.rot||o.css?.quarterTurns||o.groupId||o.bgOf||!o.points?.length||o.type!=='image'))
+        fail('Нужны отдельные доступные карточки без ответов и свободный лист. Обновите предпросмотр.');
+    }
+    verify();
+    const next=pos?await replacementCard(items[pos-1]):null;
+    verify();
+    const gap=24;
+    let top=area.y+gap;
+    const offsets=items.map(o=>{
+      const bb=objectBBox(o),dx=area.x+gap-bb.minX,dy=top-bb.minY;
+      top+=bb.maxY-bb.minY+gap;
+      if(!(bb.maxX+dx<=area.x+area.w-gap&&top<=area.y+area.h))
+        fail('Карточки не помещаются на один лист. Уменьшите количество.');
+      return {dx,dy};
+    });
+    let entry,after,updated;
+    const label=items.map((o,i)=>(i+1)+'. '+o.id+(i===pos-1?' → '+next.source+' · '+D.selectedText(o,next):'')).join('\n');
+    return {preview:'Доска «'+B.name+'». Перенести на свободный лист '+dest+' и выровнять слева. Заданий — '+items.length+
+      (pos?'. Заменить №'+pos+' тем же типом.':'. Без замены.')+'\n'+label,
+      version:D.version,sensitive:true,affected:()=>updated,
+      async apply(){
+        verify();
+        const replacement=next?(await D.prepare([next],ctx.guardWrite))[0]:null;
+        verify();
+        const changes=items.map((o,i)=>{
+          const {dx,dy}=offsets[i],move=p=>({...p,x:p.x+dx,y:p.y+dy});
+          const value=i===pos-1?replacement:{...o};
+          if(value===replacement){
+            const k=Math.min(1,o.w/value.w,o.h/value.h);
+            if(!(k>=.74))fail('Для замены не хватает места. Изменений нет.');
+            value.w*=k;value.h*=k;
+          }
+          value.points=o.points.map(move);
+          if(o.ctrl)value.ctrl=move(o.ctrl);
+          return value;
+        });
+        updated=[...ids,...(replacement?[replacement.id]:[])];
+        const indices=items.map(o=>B.objects.indexOf(o));
+        const selection=selected().map(id=>id===ids[pos-1]?replacement.id:id);
+        pushUndo({ids});
+        indices.forEach((index,i)=>{B.objects[index]=changes[i];});
+        setSelectionIds(selection);updateContextMenu();D.finish();
+        entry=undoStack.at(-1);after=signature(B.objects,updated);
+        return 'Лист '+dest+'. Перенесено и выровнено заданий — '+ids.length+'.'+(pos?' Заменено №'+pos+' · '+next.source+'.':'');
+      },
+      undo(){
+        requireBoard(true);
+        if(!entry||undoStack.at(-1)!==entry||after!==signature(B.objects,updated)||updated.some(id=>taskDrafts.has(id)))
+          fail('После операции были изменения. Проверьте доску.');
+        doUndo();flushPendingSave();entry=null;
+        if(original!==signature(B.objects,ids))fail('Не удалось подтвердить восстановление карточек.');
+        return 'Карточки восстановлены на исходных местах.';
+      }};
+  }
+  async function replace(id,ctx){
+    const before=D.version(), old=byId(idList([id])[0]);
+    if(old.locked||!mayTouch(old)||old.groupId||old.rot||old.css?.quarterTurns||
+       !old.task||old.task.st||taskDrafts.has(id)) fail('Выберите отдельное доступное задание без начатого ответа.');
+    const next=await replacementCard(old);
+    const card=await D.fetchCard(old.variantBlock);
     requireBoard(true);requireVersion(before);
     let replacement;
     function swap(a,b){
@@ -323,7 +414,7 @@
     if(!Array.isArray(examples)||!Array.isArray(answers)||examples.length!==answers.length||
        !examples.length||examples.length>12)fail('Укажите от 1 до 12 условий и столько же ответов.');
     const sheet=args.sheet??freeSheet(),area=sheetBounds(sheet);
-    if(B.objects.some(o=>intersects(objectBBox(o),area)))fail('Выбранный лист занят. Пропустите sheet для поиска свободного.');
+    if(B.objects.some(o=>o.type!=='vertical-layout'&&intersects(objectBBox(o),area)))fail('Выбранный лист занят. Пропустите sheet для поиска свободного.');
     const cards=examples.map((s,i)=>exercise(s,answers[i],i));
     if(new Set(examples.map(cleanMath)).size!==examples.length)fail('В примерах есть повтор.');
     const image={...C.validate({kind:'manual',blocks:cards.flatMap(c=>c.blocks)}),kind:'note'};
@@ -342,6 +433,33 @@
       },
       undo(){return D.removeBatch(batch.id,batch.ids,batch.signature);}};
   }
+  function drawFigure(kind,ctx){
+    const labels={'tri-iso':'равнобедренный треугольник','tri-eq':'равносторонний треугольник',
+      'tri-right':'прямоугольный треугольник',tri:'треугольник',sq:'квадрат',rect:'прямоугольник',
+      rhomb:'ромб',par:'параллелограмм','trap-iso':'равнобедренную трапецию','trap-right':'прямоугольную трапецию',
+      trap:'трапецию',circle:'окружность',hex:'шестиугольник'};
+    if(!Object.hasOwn(labels,kind)||typeof figCreate!=='function')fail('Уточните вид фигуры.');
+    const before=D.version(),sheet=freeSheet(),area=sheetBounds(sheet);
+    const make=()=>figCreate(kind,{x:area.x+area.w/2,y:area.y+area.h/2},Math.min(400,area.w*.65,area.h*.65));
+    let entry,object,stamp;
+    return {preview:'Доска «'+B.name+'». Построить '+labels[kind]+' на листе '+sheet+'. Вершины и подписи можно менять в редакторе.',
+      version:D.version,affected:()=>[object.id],
+      apply(){
+        requireBoard(true);requireVersion(before);ctx.guardWrite?.();
+        if(sheet!==freeSheet()||!same(area,sheetBounds(sheet)))fail('Лист изменился.');
+        object=make();
+        if(!object?.fig||object.fig.k!==kind)fail('Редактор не создал фигуру.');
+        commitObjects([object]);flushPendingSave();undoCloseOpen();boardsRedraw();
+        if(byId(object.id)!==object)fail('Проверьте добавление фигуры на доске.');
+        entry=undoStack.at(-1);stamp=JSON.stringify(object);
+        return 'На листе '+sheet+' добавлена фигура — '+labels[kind]+'.';
+      },
+      undo(){
+        requireBoard(true);
+        if(!entry||entry!==undoStack.at(-1)||stamp!==JSON.stringify(byId(object.id)))fail('Фигура или доска изменились.');
+        doUndo();flushPendingSave();entry=null;return 'Добавление фигуры отменено.';
+      }};
+  }
   async function extra(type,args,ctx){
     requireBoard(type!=='board_state');
     if(type==='board_state'){
@@ -349,6 +467,8 @@
       return {data,preview:JSON.stringify(data)};
     }
     if(type==='board_select')return changeSelection(args.ids);
+    if(type==='board_figure')return drawFigure(args.shape,ctx);
+    if(type==='board_relocate')return relocate(args,ctx);
     if(type==='board_replace')return replace(args.id,ctx);
     if(type==='board_examples')return examples(args,ctx);
     if(type==='board_fill_answers'||type==='board_check_answers'){

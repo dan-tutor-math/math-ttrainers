@@ -1,3 +1,4 @@
+import {allowRemote} from './routes.js';
 import {bridgeAvailable,externalAgents,openExternalSession} from './external-agent.js?v=101';
 import {identify} from './model-profile.js?v=101';
 // Подключение только по нажатию преподавателя. Фоновая проверка порта
@@ -5,8 +6,8 @@ import {identify} from './model-profile.js?v=101';
 import {addConnectionMenu} from './menu.js?v=101';
 import {shareSheet} from './placement.js?v=95';
 import {boards} from './page.js';
-export {acceptMacInvite} from './nemotron.js?v=98';
-import {nemoChoices,openNemoSession} from './nemotron.js?v=98';
+export {acceptMacInvite} from './nemotron.js?v=105';
+import {nemoChoices,openNemoSession} from './nemotron.js?v=105';
 import {deepSeekLabels,openDeepSeekSession} from './deepseek.js?v=96';
 import {gigaEndpoint,openGigaSession} from './gigachat.js?v=98';
 const hex=bytes=>Array.from(new Uint8Array(bytes),x=>x.toString(16).padStart(2,'0')).join('');
@@ -134,13 +135,14 @@ export async function offer(ticket,small=false){
     if(home || !mountHome || !account)return;
     const token=entry;
     home=mountHome(account,connectHome,cancelHome,()=>entry===token && valid() && !lesson(),
-      {detached,small,hasInvite:!!invite?.secret,cloudAvailable:!!cloudEndpoint(),agentsAvailable:agentsAvailable(),
+      {detached,small,teacherId:user,hasInvite:!!invite?.secret,cloudAvailable:!!cloudEndpoint(),agentsAvailable:agentsAvailable(),
         connectCloud:(model,quota)=>makeCloudSession(true,model,quota)});
     if (detached) home.open();
   }
   const cloudEndpoint=()=>gigaOwner && !small?gigaEndpoint():null;
   async function makeCloudSession(homeContext=false,model,quota){
     const endpoint=cloudEndpoint(),token=entry,who=user,owner=account;
+    allowRemote(owner);
     const external=externalAgents.has(model);
     if(external && (!agentsAvailable() || !token || lesson()))throw Error('Подключите внешнего агента вне урока.');
     if(!external && (!endpoint || !token))throw Error('GigaChat недоступен для этого аккаунта.');
@@ -149,6 +151,7 @@ export async function offer(ticket,small=false){
     const signal=AbortSignal.any([controller.signal,token.signal]);
     const guard=()=>{
       signal.throwIfAborted();
+      allowRemote(owner);
       if(entry!==token || user!==who || !external && !gigaOwner || !valid() || (external || homeContext) && lesson())
         throw Error('Доступ преподавателя к чату завершён.');
     };
@@ -289,7 +292,7 @@ export async function offer(ticket,small=false){
     }
     if(homePage && !mountHome){
       try{
-        ({mountHome}=await import('./home.js?v=102'));
+        ({mountHome}=await import('./home.js?v=105'));
         if (detached) {
           const links=await import('./detached-link.js?v=94');
           joinInvite=links.joinInvite;
@@ -338,7 +341,7 @@ export async function offer(ticket,small=false){
       !window.MathhCatalog && script('subjects-catalog.js'),
       !window.MathhBg && script('bg-style.js?v=94')
     ]);
-    const {mount}=await import('./chat.js?v=102');
+    const {mount}=await import('./chat.js?v=105');
     await session.check();
     if(boards){
       const {setup}=await import('./partner.js?v=stage2');
@@ -386,6 +389,7 @@ export async function offer(ticket,small=false){
     }
     async function post(action,args={},requestSignal){
       if(action!=='close')guard();
+      if(session.info?.cloud&&action!=='close')allowRemote(owner);
       const url=small?'http://127.0.0.1:19898/':'http://127.0.0.1:18642/';
       const response=await fetch(url+action,{
         method:'POST',credentials:'omit',cache:'no-store',redirect:'error',referrerPolicy:'no-referrer',
@@ -400,6 +404,7 @@ export async function offer(ticket,small=false){
       if(!response.ok)throw Error((await response.json()).error || 'Нет подключения к Mac.');
       if(action==='stream')return response;
       const info=await response.json();
+      if(info?.cloud)allowRemote(owner);
       if(['pair','rejoin','check'].includes(action) && (
         typeof info.model!=='string' || !info.model || session.info && info.model!==session.info.model ||
         small && (info.model!=='mlx-community/Qwen3.5-9B-4bit' || info.cloud || info.ready!==true)

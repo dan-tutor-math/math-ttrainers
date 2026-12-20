@@ -30,6 +30,9 @@ def expand(ctx):
     path='astra/harness.js'
     src=(ROOT/path).read_text()
     assert src.count('queryModel([tool],messages')==1
+    # Контроль со всеми командами заведомо шире рабочего шага. Разрешаем
+    # его только в тестовой группе, штатные пределы проверяет harness_contracts.
+    src=src.replace('context:16384,input:65536','context:32768,input:131072')
     src=FULL+src.replace('queryModel([tool],messages','queryModel(await catalogue(tool,text),messages')
     ctx.route(URL+path+'*',lambda r:r.fulfill(content_type='application/javascript',body=src))
 

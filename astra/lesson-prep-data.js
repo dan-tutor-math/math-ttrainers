@@ -1,5 +1,5 @@
-import {fail} from './harness.js?v=stage2';
-import {loadScript} from './home-actions.js?v=stage2';
+import {fail} from './harness.js?v=105';
+import {loadScript} from './home-actions.js?v=105';
 
 const day=new Intl.DateTimeFormat('ru-RU',{dateStyle:'medium'});
 export const lessonDate=lesson=>day.format(lesson.startedAt);
@@ -47,7 +47,7 @@ export async function lessonEvidence(session,person,hw,count){
   const selected=lessons.slice(0,count);
   const byLesson=selected.map(()=>[]);
   const queue=StudentMemory.queue?.().filter(row=>row.student_id===String(person.id))||[];
-  const events=[...new Map([...log,...queue].map(row=>[row.id??JSON.stringify(row),row])).values()];
+  const events=[...new Map([...log,...queue].filter(row=>row.student_id==null||String(row.student_id)===String(person.id)).map(row=>[row.id??JSON.stringify(row),row])).values()];
   for(const row of events){
     if(!['ok','bad'].includes(row.event) || !row.task_key)continue;
     const at=Date.parse(row.at);
@@ -69,6 +69,7 @@ export async function evidenceTopics(hw,evidence){
   const {groupFor}=hw.groups(index);
   const topics=new Map();
   const missing=new Set();
+  const labels=new Map();
   evidence.byLesson.forEach((events,lesson)=>{
     for(const [key,event] of events){
       if(event!=='bad')continue;
@@ -79,13 +80,14 @@ export async function evidenceTopics(hw,evidence){
       }
       const number=Number(/^oge(\d+)$/.exec(group.slug)?.[1]);
       const id=group.slug+':'+group.proto.id;
+      labels.set(key,{name:group.proto.title,id});
       if(!topics.has(id))topics.set(id,{group,number,name:group.proto.title,lessons:new Set(),events:0});
       const topic=topics.get(id);
       topic.lessons.add(lesson);
       topic.events++;
     }
   });
-  return {topics:[...topics.values()],missing:missing.size};
+  return {topics:[...topics.values()],missing:missing.size,labels};
 }
 
 function matchingKey(card,work){

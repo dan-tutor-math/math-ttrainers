@@ -8,21 +8,44 @@
   const match = /^#astra=([a-zA-Z0-9_-]{43})$/.exec(location.hash);
   if (match) history.replaceState(null, '', location.pathname + location.search);
   if (top !== self || !isSecureContext) return;
+  const ref = new URLSearchParams(location.hash.slice(1));
+  if (ref.has('review')) addEventListener('DOMContentLoaded', async () => {
+    await window.boardsBootReady;
+    const {focusReview} = await import('./astra/review-focus.js');
+    if (!await focusReview(ref)) window.showTrainersToast?.('Не удалось сверить запись. Проверьте решение заново.');
+  }, {once:true});
   addEventListener('DOMContentLoaded', async () => {
     await window.boardsBootReady;
     if (window.MathhDemo?.active) return;
-    const {offer} = await import('./astra/connect.js?v=102');
+    const {offer} = await import('./astra/connect.js?v=105');
     offer(match?.[1]);
   }, {once:true});
 })();
 </script>
 <link rel="stylesheet" href="mathh-loading.css">
+<script type="module" src="astra/board-math-edit.js"></script>
+<style>
+#mathhEditSource{box-sizing:border-box;width:min(410px,calc(100vw - 24px));max-height:90dvh;overflow:auto;background:var(--cab-window,var(--card));border:1px solid var(--glass-border);border-radius:16px;padding:18px;color:var(--pencil);font:15px var(--font-ui),sans-serif}
+#mathhEditSource::backdrop{background:#12182255}
+#mathhEditSource form{display:grid;gap:14px;grid-template-columns:minmax(0,1fr)}
+#mathhEditSource form>div{display:flex;gap:10px;justify-content:flex-end}
+#mathhEditSource label{min-width:0;flex:1;font-size:13px}
+#mathhEditSource input{display:block;color:var(--pencil);font-size:16px;margin-top:5px}
+#mathhEditSource .mathh-edit-preview{display:block;text-align:center;overflow:auto;font-size:20px}
+#mathhEditSource canvas{display:block;width:100%;border-radius:8px}
+#mathhEditSource [role=status]{font-size:13px;color:var(--bad,var(--pencil))}
+#mathhEditSource [role=status]:empty{display:none}
+#mathhEditSource button{background:var(--card);color:inherit;font:inherit;border:1px solid var(--glass-border);border-radius:10px;padding:10px 15px;cursor:pointer}
+#mathhEditSource button:last-child{background:var(--lesson-action-bg,var(--ink));color:var(--lesson-action-color,#fff)}
+#mathhEditSource button:disabled{opacity:.5;cursor:default}
+#mathhEditSource :focus-visible{outline:2px solid var(--mathh-accent-text);outline-offset:2px}
+</style>
 <link rel="preload" href="mathh-loading.js" as="script">
 <script src="mathh-demo-session.js"></script>
 <style>
 html[data-mathh-demo] :is(#blSnapshots,#blRebuild,#blImportBoard,#blPanelLink,#bdTrainersLinkBtn){display:none!important;}
 </style>
-<script src="mathh-accent.js?v=102"></script>
+<script src="mathh-accent.js?v=105"></script>
 <script src="mathh-linked-theme.js"></script>
 <script>
 // В классическом кабинете ссылка «Доски» открывает список до чтения его из IndexedDB.
@@ -2393,7 +2416,7 @@ window.__boardViewer = /[?&]s=[^&#]/.test(location.search);</script>
   if (parent !== self && new URLSearchParams(location.search).has('agent_workspace')) {
     try {
       if (parent === top && parent.location.origin === location.origin)
-        await import('./astra/home-board.js?v=95');
+        await import('./astra/home-board.js?v=105');
     } catch (error) {
       console.warn('Не загрузилась рабочая область агента Mathh.', error.message);
     }
@@ -2487,7 +2510,7 @@ window.__boardViewer = /[?&]s=[^&#]/.test(location.search);</script>
 })();
 </script>
 <!-- Сигнал обновления по номеру выпуска из updates.json. -->
-<script src="update-check.js?v=104"></script>
+<script src="update-check.js?v=105"></script>
 <!-- Промпт №17: готовые фигуры — плоские (поля fig у poly/circle), меню и
      панель; тела и 3D-конструктор догружаются из него же по требованию -->
 <script src="board-figures.js"></script>
