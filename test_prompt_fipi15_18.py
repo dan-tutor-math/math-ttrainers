@@ -219,20 +219,101 @@ def test_numbered_generators(browser):
     page.click('.mode-card[data-id="t_hyp"]')
     page.click('#nextTypeBtn')
     check("стрелка типа: номер сменился на №2", page.locator('#taskTitle').inner_text().startswith('№2. '))
-    figures = page.evaluate("""() => {
-      const tasks = FIPI_BANK.tasks.filter(t => t.checked && GEOM_KINDS.byId[t.k].n === 16);
-      return tasks.filter(t => !/class="(?:fipi-fig|geom-figure)"/.test(bankGeometry(GEOM_KINDS.byId[t.k], t).prompt)).map(t => t.fipi);
+    figures = page.evaluate("""async () => {
+      const problems = [], selector = '.fipi-fig, .geom-figure';
+      const catalog = await __trainerCatalog.list();
+      for (const t of FIPI_BANK.tasks) {
+        const k = GEOM_KINDS.byId[t.k];
+        const task = bankGeometry(k, t), box = document.createElement('div');
+        box.innerHTML = task.prompt;
+        const figure = box.querySelector(selector);
+        if (box.querySelectorAll(selector).length !== 1 || (t.img && figure?.getAttribute('src') !== t.img)) {
+          problems.push([t.fipi, 'рисунок в банке']);
+        }
+        if (t.img) continue;
+        // В том числе реальные переходы по каталогу работ и старые снимки.
+        const pos = catalog.find(m => m.id === t.k).fipi.indexOf(t.fipi);
+        const opened = await __trainerCatalog.openAt(t.k, pos);
+        if (!opened.ok || opened.fipi !== t.fipi ||
+            els.questionPromptText.querySelector(selector)?.outerHTML !== figure?.outerHTML) {
+          problems.push([t.fipi, 'открытие задания']);
+        }
+        const old = {...geomTask(k, t.a), fipi:t.fipi, genKind:k.id};
+        for (const mode of [k.id, 'random' + k.n]) {
+          window.__trainerState.apply({picker:false, curMode:mode, curSubMode:'exam', curTask:old});
+          const restored = els.questionPromptText.querySelector(selector);
+          if (!restored || restored.outerHTML !== figure?.outerHTML ||
+              els.questionPromptText.querySelectorAll(selector).length !== 1 ||
+              curTask.correctValue !== task.correctValue || document.documentElement.scrollWidth > innerWidth + 1) {
+            problems.push([t.fipi, 'старый снимок', mode]);
+          } else if (restored instanceof HTMLImageElement) {
+            try { await restored.decode(); } catch { problems.push([t.fipi, 'загрузка рисунка']); }
+          }
+        }
+      }
+      const rhombus = FIPI_BANK.tasks.filter(t => t.k === 'q_rh_tg');
+      const original = rhombus.find(t => t.img).img;
+      for (const t of rhombus) {
+        const box = document.createElement('div');
+        box.innerHTML = bankGeometry(GEOM_KINDS.byId[t.k], t).prompt;
+        if (box.querySelector('img.fipi-fig')?.getAttribute('src') !== original) {
+          problems.push([t.fipi, 'общий чертёж ромба']);
+        }
+      }
+      return problems;
     }""")
-    check("№16: у всех примеров, в том числе из банка, есть рисунок", not figures, str(figures[:5]))
-    restored = page.evaluate("""() => {
-      const t = FIPI_BANK.tasks.find(t => t.k === 'c_rect_sin' && !t.img), k = GEOM_KINDS.byId[t.k];
-      const curTask = { ...geomTask(k, t.a), fipi:t.fipi };
-      window.__trainerState.apply({picker:false, curMode:k.id, curSubMode:'exam', curTask});
-      const image = els.questionPromptText.querySelector('img.fipi-fig');
-      return image?.getAttribute('src') === FIPI_BANK.tasks.find(t => t.k === k.id && t.img).img;
+    check("№15–17: у всех 890 заданий есть чертёж, 58 пропусков восстанавливаются при открытии и из старого снимка", not figures, str(figures[:10]))
+    navigation = page.evaluate("""async () => {
+      els.backBtn.click();
+      document.querySelector('.mode-card[data-id="q_rh_tg"]').click();
+      const visited = new Set(), problems = [];
+      for (let i = 0; i < 10; i++) {
+        visited.add(curTask.fipi);
+        const image = els.questionPromptText.querySelector('img.fipi-fig');
+        if (!image) problems.push(curTask.fipi);
+        else try { await image.decode(); } catch { problems.push(curTask.fipi); }
+        document.querySelector('.tn-pager button[aria-label="Следующий пример"]').click();
+      }
+      return {visited:visited.size, problems};
     }""")
-    check("№16: старый сохранённый пример получает тот же рисунок", restored)
+    check("№17, тип 27: все 10 примеров листаются с загруженным рисунком", navigation == {"visited": 10, "problems": []}, str(navigation))
     check("новые генераторы и номера тем: без ошибок JS", not errors, str(errors[:1]))
+    ctx.close()
+
+
+def test_geometry_cards(browser):
+    ctx, page, errors = new_page(browser, f"{BASE}/oge15_18.html")
+    for script in ('card-render.js', 'lazy-libs.js', 'work-print.js'):
+        page.add_script_tag(url=f"{BASE}/{script}")
+    result = page.evaluate("""async () => {
+      const {cards} = await fetch('cards/oge15_18.json').then(r => r.json());
+      const restored = new Set(FIPI_BANK.tasks.filter(t => !t.img && GEOM_KINDS.byId[t.k].n !== 16).map(t => 'fipi:' + t.fipi));
+      const selected = cards.filter(c => restored.has(c.id));
+      const problems = cards.filter(c => c.figs.length !== 1 || !c.text.includes('[[fig:0]]')).map(c => c.id);
+      await CardRender.ready(selected);
+      for (const card of selected) {
+        const rendered = CardRender.render(card);
+        const figure = rendered.querySelector('.cr-fig img');
+        if (!figure) problems.push(card.id);
+        else try { await figure.decode(); } catch { problems.push(card.id); }
+      }
+      const blocks = selected.map(c => ({type:'card', slug:'oge15_18', card:c.id, task:c.answer,
+        series:{n:c.n, proto:c.proto, fipi:c.id.slice(5)}}));
+      const work = {title:'Геометрия', variants:[{num:1, blocks}]};
+      await WorkPrint.build(work, {tasks:true}, 'portrait');
+      const printed = [...document.querySelectorAll('#wpPrint .cr-fig img')];
+      await Promise.all(printed.map(i => i.decode()));
+      const printedIds = printed.map(i => i.closest('.cr').dataset.card);
+      const pdf = await WorkPrint.pdfFile(work, {tasks:true}, 'portrait', true);
+      return {total:cards.length, restored:selected.length, problems, printed:printedIds.length,
+        same:JSON.stringify(printedIds) === JSON.stringify(selected.map(c => c.id)),
+        pdf:pdf.bytes.length > 0, images:WorkPrint.lastPdf.images,
+        mode:WorkPrint.lastPdf.mode, missing:WorkPrint.lastPdf.missing};
+    }""")
+    check("карточки работ: у всех 1044 рисунок, 29 восстановленных загружаются в работе и PDF",
+          result == {"total":1044, "restored":29, "problems":[], "printed":29,
+                     "same":True, "pdf":True, "images":29, "mode":"vector", "missing":[]}, str(result))
+    check("карточки работ и печать: без ошибок JS", not errors, str(errors[:1]))
     ctx.close()
 
 
@@ -352,6 +433,7 @@ def main():
         test_bank(browser, bank)
         test_picker(browser)
         test_numbered_generators(browser)
+        test_geometry_cards(browser)
         test_flow(browser, bank)
         test_demo_and_legacy(browser)
         test_practice_img_session_phone(browser, bank)

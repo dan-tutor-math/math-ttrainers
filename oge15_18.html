@@ -954,7 +954,8 @@ function generatedGeometry(k){
   return geomTask(k, a, bankFigures.get(figureKey(k.id, a)), GF.schematic(k.id, a));
 }
 function bankGeometry(k, t){
-  if (t.img || k.n !== 16) return geomTask(k, t.a, t.img);
+  if (t.img) return geomTask(k, t.a, t.img);
+  // Если у задания нет своего файла, используем подходящую схему типа.
   return geomTask(k, t.a, bankFigures.get(figureKey(k.id, t.a)), GF.schematic(k.id, t.a));
 }
 function isGridMode(id){
@@ -976,7 +977,7 @@ function gridPrompt(id, prompt, fipi){
 }
 function restoredBankPrompt(mode, task){
   // В сохранённом задании ФИПИ мог остаться старый текст без чертежа.
-  if (mode?.kind?.n !== 16 || !task.fipi || /class="(?:fipi-fig|geom-figure)"/.test(task.prompt)) return gridPrompt(mode?.id, task.prompt, task.fipi);
+  if (!mode?.kind || !task.fipi || /class="(?:fipi-fig|geom-figure)"/.test(task.prompt)) return gridPrompt(mode?.id, task.prompt, task.fipi);
   const t = FIPI_BANK?.tasks.find(t => t.fipi === task.fipi && t.k === mode.id);
   return t ? bankGeometry(mode.kind, t).prompt : task.prompt;
 }
