@@ -1,6 +1,6 @@
 /* Собрано из открытого банка ФИПИ скриптом fipi-pilot/tools/ege_base/export.py. */
 window.EGE_BASE_FIPI.tasks[11] = {
- "groups": [
+ "sections": [
   {
    "id": "solids",
    "title": "Объём составного тела"
@@ -22,11 +22,208 @@ window.EGE_BASE_FIPI.tasks[11] = {
    "title": "Вершины, рёбра и грани"
   }
  ],
+ "groups": [
+  {
+   "id": "solids--34e9103d65",
+   "title": "Объём составной детали по чертежу",
+   "section": "solids"
+  },
+  {
+   "id": "solids--12cbb301d4",
+   "title": "Площадь поверхности ящика без грани",
+   "section": "solids"
+  },
+  {
+   "id": "solids--72962fa3ab",
+   "title": "Погружение детали в бак-призму — по стороне основания",
+   "section": "solids"
+  },
+  {
+   "id": "solids--a894a2b7c2",
+   "title": "Прямоугольный аквариум",
+   "section": "solids"
+  },
+  {
+   "id": "solids--4cede4b2aa",
+   "title": "Цилиндрический бак — объём погружённой детали",
+   "section": "solids"
+  },
+  {
+   "id": "volume--d797a37cc5",
+   "title": "Жидкость в коническом сосуде — долить доверху",
+   "section": "volume"
+  },
+  {
+   "id": "volume--52776d579c",
+   "title": "Жидкость в коническом сосуде — объём жидкости",
+   "section": "volume"
+  },
+  {
+   "id": "volume--3eebba2ca7",
+   "title": "Жидкость в коническом сосуде — объём сосуда",
+   "section": "volume"
+  },
+  {
+   "id": "volume--ce4c7d6957",
+   "title": "Отношение объёмов двух коробок",
+   "section": "volume"
+  },
+  {
+   "id": "volume--e48d48f005",
+   "title": "Отношение объёмов двух кружек",
+   "section": "volume"
+  },
+  {
+   "id": "volume--9da10004d5",
+   "title": "Переливание воды в другой сосуд — уровень жидкости",
+   "section": "volume"
+  },
+  {
+   "id": "volume--a894a2b7c2",
+   "title": "Прямоугольный аквариум",
+   "section": "volume"
+  },
+  {
+   "id": "volume--bd5627de20",
+   "title": "Цилиндрический бак — объём бака",
+   "section": "volume"
+  },
+  {
+   "id": "similarity--83df69ca88",
+   "title": "Высота музейной копии пирамиды",
+   "section": "similarity"
+  },
+  {
+   "id": "similarity--3ecb372ec8",
+   "title": "Для печати на … D -принтере двухцветного конуса… — На каком расстоянии от вершины…",
+   "section": "similarity"
+  },
+  {
+   "id": "surface--bf85d646a1",
+   "title": "Двускатную крышу дома, имеющего в основании прямоугольник… — Найдите, сколько рубероида (в…",
+   "section": "surface"
+  },
+  {
+   "id": "surface--34e9103d65",
+   "title": "Объём составной детали по чертежу",
+   "section": "surface"
+  },
+  {
+   "id": "surface--defc5d9318",
+   "title": "Поверхность трубы",
+   "section": "surface"
+  },
+  {
+   "id": "elements--384980569e",
+   "title": "Сечение многогранника плоскостью — вершины (куб)",
+   "section": "elements"
+  },
+  {
+   "id": "elements--14cf8cf8e3",
+   "title": "Сечение многогранника плоскостью — вершины (призма)",
+   "section": "elements"
+  },
+  {
+   "id": "elements--69a37d6ce7",
+   "title": "Сечение многогранника плоскостью — вершины (треугольная призма)",
+   "section": "elements"
+  },
+  {
+   "id": "elements--9e6cfd5f0e",
+   "title": "Сечение многогранника плоскостью — рёбра (куб)",
+   "section": "elements"
+  },
+  {
+   "id": "elements--879920fa81",
+   "title": "Сечение многогранника плоскостью — рёбра (призма)",
+   "section": "elements"
+  },
+  {
+   "id": "elements--2ccdf3a076",
+   "title": "Сечение многогранника плоскостью — рёбра (треугольная призма)",
+   "section": "elements"
+  },
+  {
+   "id": "elements--897b129635",
+   "title": "Склеенные многогранники — грани (куб)",
+   "section": "elements"
+  },
+  {
+   "id": "elements--c237b13074",
+   "title": "Склеенные многогранники — грани (треугольная призма)",
+   "section": "elements"
+  },
+  {
+   "id": "elements--225cd84b2b",
+   "title": "Склеенные многогранники — грани (шестиугольная призма)",
+   "section": "elements"
+  },
+  {
+   "id": "elements--9013facd2f",
+   "title": "Склеенные многогранники — рёбра (куб)",
+   "section": "elements"
+  },
+  {
+   "id": "elements--d4174609ae",
+   "title": "Склеенные многогранники — рёбра (треугольная призма)",
+   "section": "elements"
+  },
+  {
+   "id": "elements--d4288723ff",
+   "title": "Склеенные многогранники — рёбра (шестиугольная призма)",
+   "section": "elements"
+  },
+  {
+   "id": "elements--8aa7b6df21",
+   "title": "Срезаны вершины многогранника — вершины (куб)",
+   "section": "elements"
+  },
+  {
+   "id": "elements--907db87524",
+   "title": "Срезаны вершины многогранника — вершины (пятиугольная призма)",
+   "section": "elements"
+  },
+  {
+   "id": "elements--20d1bd1c38",
+   "title": "Срезаны вершины многогранника — вершины (треугольная призма)",
+   "section": "elements"
+  },
+  {
+   "id": "elements--12bceefc11",
+   "title": "Срезаны вершины многогранника — грани (куб)",
+   "section": "elements"
+  },
+  {
+   "id": "elements--c51af093c1",
+   "title": "Срезаны вершины многогранника — грани (пятиугольная призма)",
+   "section": "elements"
+  },
+  {
+   "id": "elements--466a1b7c38",
+   "title": "Срезаны вершины многогранника — грани (треугольная призма)",
+   "section": "elements"
+  },
+  {
+   "id": "elements--18d5bc2b35",
+   "title": "Срезаны вершины многогранника — рёбра (куб)",
+   "section": "elements"
+  },
+  {
+   "id": "elements--374374cca4",
+   "title": "Срезаны вершины многогранника — рёбра (пятиугольная призма)",
+   "section": "elements"
+  },
+  {
+   "id": "elements--c4029fb827",
+   "title": "Срезаны вершины многогранника — рёбра (треугольная призма)",
+   "section": "elements"
+  }
+ ],
  "protos": [
   {
    "id": "11.fipi.022493",
    "fipi": "022493",
-   "group": "volume",
+   "group": "volume--d797a37cc5",
    "answer": "76,25",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/022493_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p>В сосуде, имеющем форму конуса, уровень жидкости достигает $\\dfrac{4}{5}$ высоты. Объём жидкости равен 80 мл. Сколько миллилитров жидкости нужно долить, чтобы наполнить сосуд доверху?</p>",
    "steps": [
@@ -40,7 +237,7 @@ window.EGE_BASE_FIPI.tasks[11] = {
   {
    "id": "11.fipi.02985D",
    "fipi": "02985D",
-   "group": "solids",
+   "group": "solids--34e9103d65",
    "answer": "20",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>Деталь имеет форму изображённого на рисунке многогранника (все двугранные углы прямые). Числа <br> на рисунке обозначают длины рёбер в сантиметрах. Найдите объём этой детали. Ответ дайте в кубических сантиметрах.</p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/02985D_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -54,7 +251,7 @@ window.EGE_BASE_FIPI.tasks[11] = {
   {
    "id": "11.fipi.044EC1",
    "fipi": "044EC1",
-   "group": "volume",
+   "group": "volume--ce4c7d6957",
    "answer": "2",
    "text": "<p></p>\n<div class=\"ege-tbl\"><table class=\"ege-table\">\n<tbody>\n<tr>\n<td>\n<p>Даны две коробки, имеющие форму правильной четырёхугольной призмы, стоящей на основании. Первая коробка <br>в четыре с половиной раза выше второй, <br>а вторая в полтора раза шире первой. <br>Во сколько раз объём первой коробки больше объёма второй?</p></td>\n<td>\n<p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/044EC1_1.gif\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p></td></tr></tbody></table></div>\n<p></p>",
    "steps": [
@@ -68,7 +265,7 @@ window.EGE_BASE_FIPI.tasks[11] = {
   {
    "id": "11.fipi.08249D",
    "fipi": "08249D",
-   "group": "elements",
+   "group": "elements--8aa7b6df21",
    "answer": "24",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>От деревянного кубика отпилили все его вершины (см. рисунок). Сколько вершин у получившегося многогранника (невидимые рёбра на рисунке не изображены)?</p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/08249D_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -84,7 +281,7 @@ window.EGE_BASE_FIPI.tasks[11] = {
   {
    "id": "11.fipi.082588",
    "fipi": "082588",
-   "group": "volume",
+   "group": "volume--a894a2b7c2",
    "answer": "96",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>Аквариум имеет форму прямоугольного параллелепипеда <br> с размерами $80\\, \\text{см} \\cdot \\, 30\\, \\text{см} \\cdot 40\\, \\text{см}$. Сколько литров составляет объём аквариума? В одном литре 1000 кубических сантиметров.</p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/082588_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p> <p> </p>",
    "steps": [
@@ -97,7 +294,7 @@ window.EGE_BASE_FIPI.tasks[11] = {
   {
    "id": "11.fipi.086CBA",
    "fipi": "086CBA",
-   "group": "solids",
+   "group": "solids--a894a2b7c2",
    "answer": "64",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>Аквариум имеет форму куба со стороной 40 см. Сколько литров составляет объём аквариума? В одном литре<br> 1000 кубических сантиметров.</p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/086CBA_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -109,7 +306,7 @@ window.EGE_BASE_FIPI.tasks[11] = {
   {
    "id": "11.fipi.089175",
    "fipi": "089175",
-   "group": "volume",
+   "group": "volume--ce4c7d6957",
    "answer": "9",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>Даны две коробки, имеющие форму правильной четырёхугольной призмы, стоящей на основании. Первая коробка <br> в четыре раза ниже второй, а вторая — <br> в полтора раза шире первой. Во сколько раз объём второй коробки больше объёма первой?</p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/089175_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -122,7 +319,7 @@ window.EGE_BASE_FIPI.tasks[11] = {
   {
    "id": "11.fipi.09427A",
    "fipi": "09427A",
-   "group": "volume",
+   "group": "volume--d797a37cc5",
    "answer": "630",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>В сосуде, имеющем форму конуса, уровень жидкости достигает $\\dfrac{1}{2}$ высоты. Объём жидкости равен 90 мл. Сколько миллилитров жидкости нужно долить, чтобы наполнить сосуд доверху?</p> <p> </p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/09427A_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -136,7 +333,7 @@ window.EGE_BASE_FIPI.tasks[11] = {
   {
    "id": "11.fipi.0B333A",
    "fipi": "0B333A",
-   "group": "similarity",
+   "group": "similarity--83df69ca88",
    "answer": "20,8",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>Пирамида Снофру имеет форму правильной четырёхугольной пирамиды, сторона основания которой равна 220 м, а высота — 104 м. Сторона основания точной музейной копии этой пирамиды равна 44 см. Найдите высоту музейной копии. Ответ дайте <br> в сантиметрах.</p> <p> </p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/0B333A_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -151,7 +348,7 @@ window.EGE_BASE_FIPI.tasks[11] = {
   {
    "id": "11.fipi.0B53AE",
    "fipi": "0B53AE",
-   "group": "volume",
+   "group": "volume--9da10004d5",
    "answer": "5",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/0B53AE_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p>Вода в сосуде цилиндрической формы находится на уровне $h =$ 80 см. На каком уровне окажется вода, если её перелить в другой цилиндрический сосуд, у которого радиус основания в четыре раза больше, чем у данного? Ответ дайте в сантиметрах.</p> <p> </p>",
    "steps": [
@@ -164,7 +361,7 @@ window.EGE_BASE_FIPI.tasks[11] = {
   {
    "id": "11.fipi.0C4CBF",
    "fipi": "0C4CBF",
-   "group": "solids",
+   "group": "solids--72962fa3ab",
    "answer": "8000",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/0C4CBF_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p>В бак, имеющий форму правильной четырёхугольной призмы со стороной основания 20 см, налита жидкость. Чтобы измерить объём детали сложной формы, ее полностью погружают в эту жидкость. Найдите объём детали, если после её погружения уровень жидкости в баке поднялся на 20 см. Ответ дайте в кубических сантиметрах.</p> <p> </p>",
    "steps": [
@@ -177,7 +374,7 @@ window.EGE_BASE_FIPI.tasks[11] = {
   {
    "id": "11.fipi.0DC057",
    "fipi": "0DC057",
-   "group": "elements",
+   "group": "elements--384980569e",
    "answer": "10",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>Плоскость, проходящая через точки $A$, $B$ и $C$ (см. рисунок), разбивает куб на два многогранника. Сколько вершин у получившегося многогранника с бо́льшим числом граней?</p> <p> </p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/0DC057_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -192,7 +389,7 @@ window.EGE_BASE_FIPI.tasks[11] = {
   {
    "id": "11.fipi.0E255F",
    "fipi": "0E255F",
-   "group": "solids",
+   "group": "solids--4cede4b2aa",
    "answer": "800",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>В бак цилиндрической формы, площадь основания которого равна 80 квадратным сантиметрам, налита жидкость. Чтобы измерить объём детали сложной формы, её полностью погружают в эту жидкость. Найдите объём детали, если после её погружения уровень жидкости в баке поднялся на 10 см. Ответ дайте в кубических сантиметрах.</p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/0E255F_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> <p> </p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -204,7 +401,7 @@ window.EGE_BASE_FIPI.tasks[11] = {
   {
    "id": "11.fipi.0F6682",
    "fipi": "0F6682",
-   "group": "volume",
+   "group": "volume--3eebba2ca7",
    "answer": "320",
    "text": "<p>В сосуде, имеющем форму конуса, уровень жидкости достигает $\\dfrac{1}{2}$ высоты. Объём жидкости равен 40 мл. Найдите объём сосуда. Ответ дайте в миллилитрах.</p>",
    "steps": [
@@ -217,7 +414,7 @@ window.EGE_BASE_FIPI.tasks[11] = {
   {
    "id": "11.fipi.0F67EF",
    "fipi": "0F67EF",
-   "group": "solids",
+   "group": "solids--34e9103d65",
    "answer": "20",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/0F67EF_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p>Деталь имеет форму изображённого на рисунке многогранника (все двугранные углы прямые). Числа<br> на рисунке обозначают длины рёбер в сантиметрах. Найдите объём этой детали. Ответ дайте в кубических сантиметрах.</p> <p> </p> <p> </p> <p> </p>",
    "steps": [
@@ -232,7 +429,7 @@ window.EGE_BASE_FIPI.tasks[11] = {
   {
    "id": "11.fipi.10802E",
    "fipi": "10802E",
-   "group": "volume",
+   "group": "volume--3eebba2ca7",
    "answer": "240",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>В сосуде, имеющем форму конуса, уровень жидкости достигает $\\dfrac{1}{2}$ высоты. Объём жидкости равен 30 мл. Найдите объём сосуда. Ответ дайте в миллилитрах.</p> <p> </p> <p> </p> <p> </p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/10802E_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -245,7 +442,7 @@ window.EGE_BASE_FIPI.tasks[11] = {
   {
    "id": "11.fipi.10AFC7",
    "fipi": "10AFC7",
-   "group": "similarity",
+   "group": "similarity--83df69ca88",
    "answer": "73,5",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>Пирамида Хеопса имеет форму правильной четырёхугольной пирамиды, сторона основания которой равна 230 м, а высота — 147 м. Сторона основания точной музейной копии этой пирамиды равна 115 см. Найдите высоту музейной копии. Ответ дайте в сантиметрах.</p> <p> </p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/10AFC7_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> <p> </p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -260,7 +457,7 @@ window.EGE_BASE_FIPI.tasks[11] = {
   {
    "id": "11.fipi.11C7E0",
    "fipi": "11C7E0",
-   "group": "solids",
+   "group": "solids--72962fa3ab",
    "answer": "7000",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>В бак, имеющий форму правильной четырёхугольной призмы, налито 10 л воды. После полного погружения <br> в воду детали уровень воды в баке увеличился в 1,7 раза. Найдите объём детали. Ответ дайте в кубических сантиметрах, зная, что в одном литре 1000 кубических сантиметров.</p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/11C7E0_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -274,7 +471,7 @@ window.EGE_BASE_FIPI.tasks[11] = {
   {
    "id": "11.fipi.130AD0",
    "fipi": "130AD0",
-   "group": "volume",
+   "group": "volume--52776d579c",
    "answer": "20",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>В сосуде, имеющем форму конуса, уровень жидкости достигает $\\dfrac{1}{3}$ высоты. Объём сосуда равен 540 мл. Найдите объём налитой жидкости. Ответ дайте <br> в миллилитрах.</p> <p> </p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/130AD0_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -287,7 +484,7 @@ window.EGE_BASE_FIPI.tasks[11] = {
   {
    "id": "11.fipi.1368A6",
    "fipi": "1368A6",
-   "group": "surface",
+   "group": "surface--bf85d646a1",
    "answer": "70",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>Двускатную крышу дома, имеющего в основании прямоугольник (см. рис.), необходимо полностью покрыть рубероидом. Высота крыши равна 3 м, длины стен дома равны 7 м и 8 м. Найдите, сколько рубероида (в квадратных метрах) нужно для покрытия этой крыши, если скаты крыши равны.</p> </td> <td> <p><b><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/1368A6_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></b></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -302,7 +499,7 @@ window.EGE_BASE_FIPI.tasks[11] = {
   {
    "id": "11.fipi.1410F1",
    "fipi": "1410F1",
-   "group": "solids",
+   "group": "solids--72962fa3ab",
    "answer": "6000",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/1410F1_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p>В бак, имеющий форму правильной четырёхугольной призмы со стороной основания 20 см, налита жидкость. Чтобы измерить объём детали сложной формы, её полностью погружают в эту жидкость. Найдите объём детали, если после её погружения уровень жидкости в баке поднялся на 15 см. Ответ дайте в кубических сантиметрах.</p> <p> </p>",
    "steps": [
@@ -315,7 +512,7 @@ window.EGE_BASE_FIPI.tasks[11] = {
   {
    "id": "11.fipi.154E8A",
    "fipi": "154E8A",
-   "group": "volume",
+   "group": "volume--3eebba2ca7",
    "answer": "400",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\">\n<tbody>\n<tr>\n<td>\n<p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/154E8A_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p></td></tr></tbody></table></div>\n<p>В сосуде, имеющем форму конуса, уровень жидкости достигает  $\\dfrac{1}{2}$ высоты. Объём жидкости равен 50 мл. Найдите объём сосуда. Ответ дайте в миллилитрах.</p>\n<p> </p>\n<p> </p>\n<p> </p>",
    "steps": [
@@ -328,7 +525,7 @@ window.EGE_BASE_FIPI.tasks[11] = {
   {
    "id": "11.fipi.16EE9D",
    "fipi": "16EE9D",
-   "group": "solids",
+   "group": "solids--12cbb301d4",
    "answer": "4500",
    "text": "<p>Ящик, имеющий форму куба с ребром 30 см без одной грани, нужно покрасить со всех сторон снаружи. Найдите площадь поверхности, которую необходимо покрасить. Ответ дайте в квадратных сантиметрах.</p> <p> </p>",
    "steps": [
@@ -340,7 +537,7 @@ window.EGE_BASE_FIPI.tasks[11] = {
   {
    "id": "11.fipi.179BCE",
    "fipi": "179BCE",
-   "group": "volume",
+   "group": "volume--e48d48f005",
    "answer": "4",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>Даны две кружки цилиндрической формы. Первая кружка вчетверо выше второй, а вторая — в четыре раза шире первой. Во сколько раз объём первой кружки меньше объёма второй?</p> <p> </p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/179BCE_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -353,7 +550,7 @@ window.EGE_BASE_FIPI.tasks[11] = {
   {
    "id": "11.fipi.18C19C",
    "fipi": "18C19C",
-   "group": "volume",
+   "group": "volume--52776d579c",
    "answer": "30",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>В сосуде, имеющем форму конуса, уровень жидкости достигает $\\dfrac{1}{3}$ высоты. Объём сосуда равен 810 мл. Найдите объём налитой жидкости. Ответ дайте <br> в миллилитрах.</p> <p> </p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/18C19C_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -366,7 +563,7 @@ window.EGE_BASE_FIPI.tasks[11] = {
   {
    "id": "11.fipi.197E18",
    "fipi": "197E18",
-   "group": "similarity",
+   "group": "similarity--83df69ca88",
    "answer": "68",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/197E18_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p>Пирамида Хефрена имеет форму правильной четырёхугольной пирамиды, сторона основания которой равна 210 м, а высота пирамиды равна 136 м. Сторона основания точной музейной копии этой пирамиды равна 105 см. Найдите высоту музейной копии. Ответ дайте <br> в сантиметрах.</p> <p> </p>",
    "steps": [
@@ -381,7 +578,7 @@ window.EGE_BASE_FIPI.tasks[11] = {
   {
    "id": "11.fipi.1A8A12",
    "fipi": "1A8A12",
-   "group": "elements",
+   "group": "elements--9013facd2f",
    "answer": "16",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>К кубу с ребром, равным 1, приклеили правильную четырёхугольную пирамиду со стороной основания, равной 1, так, что квадратные грани совпали. Сколько рёбер <br> у получившегося многогранника (невидимые рёбра <br> на рисунке не изображены)?</p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/1A8A12_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -393,7 +590,7 @@ window.EGE_BASE_FIPI.tasks[11] = {
   {
    "id": "11.fipi.1AAE65",
    "fipi": "1AAE65",
-   "group": "volume",
+   "group": "volume--e48d48f005",
    "answer": "8",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>Даны две кружки цилиндрической формы. Первая кружка вдвое выше второй, а вторая — в четыре раза шире первой. Во сколько раз объём второй кружки больше объёма первой?</p> <p> </p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/1AAE65_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -406,7 +603,7 @@ window.EGE_BASE_FIPI.tasks[11] = {
   {
    "id": "11.fipi.1B4F93",
    "fipi": "1B4F93",
-   "group": "solids",
+   "group": "solids--34e9103d65",
    "answer": "26",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>Деталь имеет форму изображённого на рисунке многогранника (все двугранные углы прямые). Числа на рисунке обозначают длины рёбер <br> в сантиметрах. Найдите объём этой детали. Ответ дайте в кубических сантиметрах.</p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/1B4F93_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -421,7 +618,7 @@ window.EGE_BASE_FIPI.tasks[11] = {
   {
    "id": "11.fipi.1BDCBA",
    "fipi": "1BDCBA",
-   "group": "elements",
+   "group": "elements--c4029fb827",
    "answer": "27",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>От деревянной правильной треугольной призмы отпилили все её вершины (см. рисунок). Сколько рёбер <br> у получившегося многогранника (невидимые рёбра на рисунке не изображены)?</p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/1BDCBA_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -437,7 +634,7 @@ window.EGE_BASE_FIPI.tasks[11] = {
   {
    "id": "11.fipi.1FAD3B",
    "fipi": "1FAD3B",
-   "group": "volume",
+   "group": "volume--d797a37cc5",
    "answer": "3350",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/1FAD3B_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p>В сосуде, имеющем форму конуса, уровень жидкости достигает $\\dfrac{2}{7}$ высоты. Объём жидкости равен 80 мл. Сколько миллилитров жидкости нужно долить, чтобы наполнить сосуд доверху?</p>",
    "steps": [
@@ -451,7 +648,7 @@ window.EGE_BASE_FIPI.tasks[11] = {
   {
    "id": "11.fipi.203913",
    "fipi": "203913",
-   "group": "elements",
+   "group": "elements--897b129635",
    "answer": "9",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>К кубу с ребром, равным 1, приклеили правильную четырёхугольную пирамиду со стороной основания, равной 1, так, что квадратные грани совпали. Сколько граней <br> у получившегося многогранника (невидимые рёбра <br> на рисунке не изображены)?</p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/203913_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -463,7 +660,7 @@ window.EGE_BASE_FIPI.tasks[11] = {
   {
    "id": "11.fipi.203A8E",
    "fipi": "203A8E",
-   "group": "volume",
+   "group": "volume--52776d579c",
    "answer": "200",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>В сосуде, имеющем форму конуса, уровень жидкости достигает $\\dfrac{1}{2}$ высоты. Объём сосуда равен 1600 мл. Найдите объём налитой жидкости. Ответ дайте <br> в миллилитрах.</p> <p> </p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/203A8E_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p> <p> </p>",
    "steps": [
@@ -476,7 +673,7 @@ window.EGE_BASE_FIPI.tasks[11] = {
   {
    "id": "11.fipi.2095F1",
    "fipi": "2095F1",
-   "group": "volume",
+   "group": "volume--52776d579c",
    "answer": "1080",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/2095F1_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p>В сосуде, имеющем форму конуса, уровень жидкости достигает $\\dfrac{6}{7}$ высоты. Объём сосуда равен 1715 мл. Найдите объём налитой жидкости. Ответ дайте <br> в миллилитрах.</p> <p> </p>",
    "steps": [
@@ -489,7 +686,7 @@ window.EGE_BASE_FIPI.tasks[11] = {
   {
    "id": "11.fipi.20DB77",
    "fipi": "20DB77",
-   "group": "similarity",
+   "group": "similarity--83df69ca88",
    "answer": "13",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/20DB77_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p>Пирамида Снофру имеет форму правильной четырёхугольной пирамиды, сторона основания которой равна 220 м, а высота 104 м. Сторона основания точной музейной копии этой пирамиды равна 27,5 см. Найдите высоту музейной копии. Ответ дайте в сантиметрах.</p> <p> </p>",
    "steps": [
@@ -504,7 +701,7 @@ window.EGE_BASE_FIPI.tasks[11] = {
   {
    "id": "11.fipi.20EA4F",
    "fipi": "20EA4F",
-   "group": "volume",
+   "group": "volume--3eebba2ca7",
    "answer": "1000",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\">\n<tbody>\n<tr>\n<td>\n<p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/20EA4F_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p></td></tr></tbody></table></div>\n<p>В сосуде, имеющем форму конуса, уровень жидкости достигает  $\\dfrac{1}{5}$ высоты. Объём жидкости равен 8 мл. Найдите объём сосуда. Ответ дайте в миллилитрах.</p>\n<p> </p>\n<p> </p>\n<p> </p>",
    "steps": [
@@ -517,7 +714,7 @@ window.EGE_BASE_FIPI.tasks[11] = {
   {
    "id": "11.fipi.2141C0",
    "fipi": "2141C0",
-   "group": "volume",
+   "group": "volume--d797a37cc5",
    "answer": "348,75",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/2141C0_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p>В сосуде, имеющем форму конуса, уровень жидкости достигает $\\dfrac{4}{7}$ высоты. Объём жидкости равен 80 мл. Сколько миллилитров жидкости нужно долить, чтобы наполнить сосуд доверху?</p>",
    "steps": [
@@ -531,7 +728,7 @@ window.EGE_BASE_FIPI.tasks[11] = {
   {
    "id": "11.fipi.214D01",
    "fipi": "214D01",
-   "group": "volume",
+   "group": "volume--d797a37cc5",
    "answer": "3160",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/214D01_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p>В сосуде, имеющем форму конуса, уровень жидкости достигает $\\dfrac{3}{7}$ высоты. Объём жидкости равен 270 мл. Сколько миллилитров жидкости нужно долить, чтобы наполнить сосуд доверху?</p>",
    "steps": [
@@ -545,7 +742,7 @@ window.EGE_BASE_FIPI.tasks[11] = {
   {
    "id": "11.fipi.220C18",
    "fipi": "220C18",
-   "group": "volume",
+   "group": "volume--d797a37cc5",
    "answer": "260",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>В сосуде, имеющем форму конуса, уровень жидкости достигает $\\dfrac{1}{3}$ высоты. Объём жидкости равен 10 мл. Сколько миллилитров жидкости нужно долить, чтобы наполнить сосуд доверху?</p> <p> </p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/220C18_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -559,7 +756,7 @@ window.EGE_BASE_FIPI.tasks[11] = {
   {
    "id": "11.fipi.22A380",
    "fipi": "22A380",
-   "group": "volume",
+   "group": "volume--d797a37cc5",
    "answer": "210",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>В сосуде, имеющем форму конуса, уровень жидкости достигает $\\dfrac{1}{2}$ высоты. Объём жидкости равен 30 мл. Сколько миллилитров жидкости нужно долить, чтобы наполнить сосуд доверху?</p> <p> </p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/22A380_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -573,7 +770,7 @@ window.EGE_BASE_FIPI.tasks[11] = {
   {
    "id": "11.fipi.2402E7",
    "fipi": "2402E7",
-   "group": "volume",
+   "group": "volume--52776d579c",
    "answer": "202,5",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/2402E7_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p>В сосуде, имеющем форму конуса, уровень жидкости достигает $\\dfrac{1}{2}$ высоты. Объём сосуда равен 1620 мл. Найдите объём налитой жидкости. Ответ дайте <br> в миллилитрах.</p> <p> </p>",
    "steps": [
@@ -586,7 +783,7 @@ window.EGE_BASE_FIPI.tasks[11] = {
   {
    "id": "11.fipi.2422CC",
    "fipi": "2422CC",
-   "group": "surface",
+   "group": "surface--34e9103d65",
    "answer": "70",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/2422CC_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p>Деталь имеет форму изображённого на рисунке многогранника (все двугранные углы прямые). Числа на рисунке обозначают длины рёбер <br> в сантиметрах. Найдите площадь поверхности этой детали. Ответ дайте в квадратных сантиметрах.</p> <p> </p> <p> </p>",
    "steps": [
@@ -607,7 +804,7 @@ window.EGE_BASE_FIPI.tasks[11] = {
   {
    "id": "11.fipi.29D163",
    "fipi": "29D163",
-   "group": "volume",
+   "group": "volume--52776d579c",
    "answer": "130",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/29D163_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p>В сосуде, имеющем форму конуса, уровень жидкости достигает $\\dfrac{1}{2}$ высоты. Объём сосуда равен 1040 мл. Найдите объём налитой жидкости. Ответ дайте <br> в миллилитрах.</p> <p> </p>",
    "steps": [
@@ -620,7 +817,7 @@ window.EGE_BASE_FIPI.tasks[11] = {
   {
    "id": "11.fipi.29E4A5",
    "fipi": "29E4A5",
-   "group": "elements",
+   "group": "elements--d4288723ff",
    "answer": "24",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>К правильной шестиугольной призме со стороной основания, равной 1, приклеили правильную шестиугольную пирамиду со стороной основания, равной 1, так, что основания совпали. Сколько рёбер <br> у получившегося многогранника (невидимые рёбра <br> на рисунке не изображены)?</p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/29E4A5_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -632,7 +829,7 @@ window.EGE_BASE_FIPI.tasks[11] = {
   {
    "id": "11.fipi.2CCD30",
    "fipi": "2CCD30",
-   "group": "solids",
+   "group": "solids--72962fa3ab",
    "answer": "6000",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>В бак, имеющий форму правильной четырёхугольной призмы, налито 12 л воды. После полного погружения <br> в воду детали уровень воды в баке увеличился в 1,5 раза. Найдите объём детали. Ответ дайте в кубических сантиметрах, зная, что в одном литре 1000 кубических сантиметров.</p> <p> </p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/2CCD30_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -646,7 +843,7 @@ window.EGE_BASE_FIPI.tasks[11] = {
   {
    "id": "11.fipi.2D3EB2",
    "fipi": "2D3EB2",
-   "group": "similarity",
+   "group": "similarity--83df69ca88",
    "answer": "52",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/2D3EB2_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p>Пирамида Снофру имеет форму правильной четырёхугольной пирамиды, сторона основания которой равна 220 м, а высота пирамиды равна 104 м. Сторона основания точной музейной копии этой пирамиды равна 110 см. Найдите высоту музейной копии. Ответ дайте <br> в сантиметрах.</p> <p> </p>",
    "steps": [
@@ -661,7 +858,7 @@ window.EGE_BASE_FIPI.tasks[11] = {
   {
    "id": "11.fipi.2D7A61",
    "fipi": "2D7A61",
-   "group": "solids",
+   "group": "solids--34e9103d65",
    "answer": "28",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>Деталь имеет форму изображённого на рисунке многогранника (все двугранные углы прямые). Числа на рисунке обозначают длины рёбер в сантиметрах. Найдите объём этой детали. Ответ дайте в кубических сантиметрах.</p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/2D7A61_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> <p> </p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -676,7 +873,7 @@ window.EGE_BASE_FIPI.tasks[11] = {
   {
    "id": "11.fipi.2DE929",
    "fipi": "2DE929",
-   "group": "solids",
+   "group": "solids--72962fa3ab",
    "answer": "2000",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/2DE929_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p>В бак, имеющий форму правильной четырёхугольной призмы, налито 10 л воды. После полного погружения <br> в воду детали уровень воды в баке увеличился в 1,2 раза. Найдите объём детали. Ответ дайте в кубических сантиметрах, зная, что в одном литре 1000 кубических сантиметров.</p> <p> </p>",
    "steps": [
@@ -690,7 +887,7 @@ window.EGE_BASE_FIPI.tasks[11] = {
   {
    "id": "11.fipi.2F6239",
    "fipi": "2F6239",
-   "group": "volume",
+   "group": "volume--3eebba2ca7",
    "answer": "343",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\">\n<tbody>\n<tr>\n<td>\n<p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/2F6239_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p></td></tr></tbody></table></div>\n<p>В сосуде, имеющем форму конуса, уровень жидкости достигает  $\\dfrac{6}{7}$ высоты. Объём жидкости равен 216 мл. Найдите объём сосуда. Ответ дайте в миллилитрах.</p>\n<p> </p>\n<p> </p>\n<p> </p>",
    "steps": [
@@ -703,7 +900,7 @@ window.EGE_BASE_FIPI.tasks[11] = {
   {
    "id": "11.fipi.2F90EA",
    "fipi": "2F90EA",
-   "group": "volume",
+   "group": "volume--d797a37cc5",
    "answer": "140",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>В сосуде, имеющем форму конуса, уровень жидкости достигает $\\dfrac{1}{2}$ высоты. Объём жидкости равен 20 мл. Сколько миллилитров жидкости нужно долить, чтобы наполнить сосуд доверху?</p> <p> </p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/2F90EA_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -717,7 +914,7 @@ window.EGE_BASE_FIPI.tasks[11] = {
   {
    "id": "11.fipi.2FB77B",
    "fipi": "2FB77B",
-   "group": "solids",
+   "group": "solids--72962fa3ab",
    "answer": "6000",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>В бак, имеющий форму правильной четырёхугольной призмы, налито 10 л воды. После полного погружения в воду детали уровень воды в баке увеличился в 1,6 раза. Найдите объём детали. Ответ дайте в кубических сантиметрах, зная,<br> что в одном литре 1000 кубических сантиметров.</p> <p> </p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/2FB77B_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div>  <p> </p>",
    "steps": [
@@ -731,7 +928,7 @@ window.EGE_BASE_FIPI.tasks[11] = {
   {
    "id": "11.fipi.30CAAC",
    "fipi": "30CAAC",
-   "group": "volume",
+   "group": "volume--9da10004d5",
    "answer": "10",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>Вода в сосуде цилиндрической формы находится <br> на уровне $h =$ 40 см. На каком уровне окажется вода, если её перелить в другой цилиндрический сосуд, <br> у которого радиус основания вдвое больше, <br> чем у данного? Ответ дайте в сантиметрах.</p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/30CAAC_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -744,7 +941,7 @@ window.EGE_BASE_FIPI.tasks[11] = {
   {
    "id": "11.fipi.319847",
    "fipi": "319847",
-   "group": "volume",
+   "group": "volume--d797a37cc5",
    "answer": "1675",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/319847_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p>В сосуде, имеющем форму конуса, уровень жидкости достигает $\\dfrac{2}{7}$ высоты. Объём жидкости равен 40 мл. Сколько миллилитров жидкости нужно долить, чтобы наполнить сосуд доверху?</p>",
    "steps": [
@@ -758,7 +955,7 @@ window.EGE_BASE_FIPI.tasks[11] = {
   {
    "id": "11.fipi.33AB15",
    "fipi": "33AB15",
-   "group": "volume",
+   "group": "volume--d797a37cc5",
    "answer": "6300",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/33AB15_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p>В сосуде, имеющем форму конуса, уровень жидкости достигает $\\dfrac{1}{4}$ высоты. Объём жидкости равен 100 мл. Сколько миллилитров жидкости нужно долить, чтобы наполнить сосуд доверху?</p>",
    "steps": [
@@ -772,7 +969,7 @@ window.EGE_BASE_FIPI.tasks[11] = {
   {
    "id": "11.fipi.34A909",
    "fipi": "34A909",
-   "group": "volume",
+   "group": "volume--9da10004d5",
    "answer": "30",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>Вода в сосуде, имеющем форму правильной четырёхугольной призмы, находится на уровне $h =$ 120 см. На каком уровне окажется вода, если её перелить <br> в другой сосуд, имеющий форму правильной четырёхугольной призмы, у которого сторона основания вдвое больше, чем у данного? Ответ дайте в сантиметрах.</p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/34A909_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -785,7 +982,7 @@ window.EGE_BASE_FIPI.tasks[11] = {
   {
    "id": "11.fipi.358BBC",
    "fipi": "358BBC",
-   "group": "similarity",
+   "group": "similarity--83df69ca88",
    "answer": "10,4",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>Пирамида Снофру имеет форму правильной четырехугольной пирамиды, сторона основания которой равна 220 м, а высота — 104 м. Сторона основания точной музейной копии этой пирамиды равна 22 см. Найдите высоту музейной копии. Ответ дайте в сантиметрах.</p> <p> </p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/358BBC_1.gif\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -800,7 +997,7 @@ window.EGE_BASE_FIPI.tasks[11] = {
   {
    "id": "11.fipi.38C38E",
    "fipi": "38C38E",
-   "group": "volume",
+   "group": "volume--ce4c7d6957",
    "answer": "2",
    "text": "<p> </p> <div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>Даны две коробки, имеющие форму правильной четырёхугольной призмы, стоящей на основании. Первая коробка <br> в четыре с половиной раза ниже второй, <br> а вторая втрое у́же первой. Во сколько <br> раз объём первой коробки больше объёма второй коробки?</p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/38C38E_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -814,7 +1011,7 @@ window.EGE_BASE_FIPI.tasks[11] = {
   {
    "id": "11.fipi.3A0E06",
    "fipi": "3A0E06",
-   "group": "volume",
+   "group": "volume--9da10004d5",
    "answer": "20",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>Вода в сосуде цилиндрической формы находится <br> на уровне $h =$ 80 см. На каком уровне окажется вода, если её перелить в другой цилиндрический сосуд, <br> у которого радиус основания в два раза больше, <br> чем у данного? Ответ дайте в сантиметрах.</p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/3A0E06_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -827,7 +1024,7 @@ window.EGE_BASE_FIPI.tasks[11] = {
   {
    "id": "11.fipi.3A2891",
    "fipi": "3A2891",
-   "group": "volume",
+   "group": "volume--d797a37cc5",
    "answer": "5040",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/3A2891_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p>В сосуде, имеющем форму конуса, уровень жидкости достигает $\\dfrac{1}{4}$ высоты. Объём жидкости равен 80 мл. Сколько миллилитров жидкости нужно долить, чтобы наполнить сосуд доверху?</p>",
    "steps": [
@@ -841,7 +1038,7 @@ window.EGE_BASE_FIPI.tasks[11] = {
   {
    "id": "11.fipi.3A9E11",
    "fipi": "3A9E11",
-   "group": "surface",
+   "group": "surface--bf85d646a1",
    "answer": "80",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>Двускатную крышу дома, имеющего в основании прямоугольник (см. рис.), необходимо полностью покрыть рубероидом. Высота крыши равна 4 м, длины стен дома равны 6 м и 8 м. Найдите, сколько рубероида (в квадратных метрах) нужно для покрытия этой крыши, если скаты крыши равны.</p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/3A9E11_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -856,7 +1053,7 @@ window.EGE_BASE_FIPI.tasks[11] = {
   {
    "id": "11.fipi.3AEB5C",
    "fipi": "3AEB5C",
-   "group": "surface",
+   "group": "surface--34e9103d65",
    "answer": "50",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/3AEB5C_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p>Деталь имеет форму изображённого <br> на рисунке многогранника (все двугранные углы прямые). Числа на рисунке обозначают длины рёбер (в сантиметрах). Найдите площадь поверхности этой детали. Ответ дайте в квадратных сантиметрах.</p> <p> </p> <p> </p> <p> </p>",
    "steps": [
@@ -877,7 +1074,7 @@ window.EGE_BASE_FIPI.tasks[11] = {
   {
    "id": "11.fipi.3AEFDC",
    "fipi": "3AEFDC",
-   "group": "solids",
+   "group": "solids--4cede4b2aa",
    "answer": "3000",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/3AEFDC_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p>В бак, имеющий форму цилиндра, налито 5 л воды. После полного погружения в воду детали уровень воды <br> в баке увеличился в 1,6 раза. Найдите объём детали. Ответ дайте в кубических сантиметрах, зная, что в одном литре<br> 1000 кубических сантиметров.</p> <p> </p>",
    "steps": [
@@ -891,7 +1088,7 @@ window.EGE_BASE_FIPI.tasks[11] = {
   {
    "id": "11.fipi.3BB49B",
    "fipi": "3BB49B",
-   "group": "solids",
+   "group": "solids--4cede4b2aa",
    "answer": "4000",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/3BB49B_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p>В бак, имеющий форму цилиндра, налито 10 л воды. После полного погружения в воду детали уровень воды <br> в баке увеличился в 1,4 раза. Найдите объём детали. Ответ дайте в кубических сантиметрах, зная, что в одном литре<br> 1000 кубических сантиметров.</p> <p> </p>",
    "steps": [
@@ -905,7 +1102,7 @@ window.EGE_BASE_FIPI.tasks[11] = {
   {
    "id": "11.fipi.3BD62B",
    "fipi": "3BD62B",
-   "group": "volume",
+   "group": "volume--9da10004d5",
    "answer": "10",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>Вода в сосуде, имеющем форму правильной четырёхугольной призмы, находится на уровне $h =$ 90 см. На каком уровне окажется вода, если её перелить <br> в другой сосуд, имеющий форму правильной четырёхугольной призмы, у которого сторона основания втрое больше, чем у данного? Ответ дайте <br> в сантиметрах.</p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/3BD62B_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -918,7 +1115,7 @@ window.EGE_BASE_FIPI.tasks[11] = {
   {
    "id": "11.fipi.3C4615",
    "fipi": "3C4615",
-   "group": "volume",
+   "group": "volume--ce4c7d6957",
    "answer": "8",
    "text": "<p></p>\n<div class=\"ege-tbl\"><table class=\"ege-table\">\n<tbody>\n<tr>\n<td>\n<p>Даны две коробки, имеющие форму правильной четырёхугольной призмы, стоящей на основании. Первая коробка вдвое выше второй, а вторая в четыре раза шире первой. Во сколько раз объём второй коробки больше объёма первой?</p></td>\n<td>\n<p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/3C4615_1.gif\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p></td></tr></tbody></table></div>\n<p></p>",
    "steps": [
@@ -931,7 +1128,7 @@ window.EGE_BASE_FIPI.tasks[11] = {
   {
    "id": "11.fipi.3DA6BB",
    "fipi": "3DA6BB",
-   "group": "volume",
+   "group": "volume--3eebba2ca7",
    "answer": "400",
    "text": "<p>В сосуде, имеющем форму конуса с вершиной внизу, уровень жидкости параллелен плоскости основания конуса и достигает $\\dfrac{1}{2}$ высоты. Объём жидкости равен 50 мл. Найдите объём сосуда. Ответ дайте в миллилитрах.</p>",
    "steps": [
@@ -944,7 +1141,7 @@ window.EGE_BASE_FIPI.tasks[11] = {
   {
    "id": "11.fipi.3DC217",
    "fipi": "3DC217",
-   "group": "solids",
+   "group": "solids--12cbb301d4",
    "answer": "500",
    "text": "<p>Ящик, имеющий форму куба с ребром 10 см без одной грани, нужно покрасить со всех сторон снаружи. Найдите площадь поверхности, которую необходимо покрасить. Ответ дайте в квадратных сантиметрах.</p>",
    "steps": [
@@ -956,7 +1153,7 @@ window.EGE_BASE_FIPI.tasks[11] = {
   {
    "id": "11.fipi.3E3826",
    "fipi": "3E3826",
-   "group": "solids",
+   "group": "solids--72962fa3ab",
    "answer": "18000",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/3E3826_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p>В бак, имеющий форму правильной четырёхугольной призмы со стороной основания 60 см, налита жидкость. Чтобы измерить объём детали сложной формы, её полностью погружают в эту жидкость. Найдите объём детали, если после её погружения уровень жидкости в баке поднялся на 5 см. Ответ дайте в кубических сантиметрах.</p> <p> </p>",
    "steps": [
@@ -969,7 +1166,7 @@ window.EGE_BASE_FIPI.tasks[11] = {
   {
    "id": "11.fipi.40EDBF",
    "fipi": "40EDBF",
-   "group": "solids",
+   "group": "solids--34e9103d65",
    "answer": "24",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/40EDBF_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p>Деталь имеет форму изображённого на рисунке многогранника (все двугранные углы прямые). Числа <br> на рисунке обозначают длины рёбер в сантиметрах. Найдите объём этой детали. Ответ дайте в кубических сантиметрах.</p> <p> </p> <p> </p>",
    "steps": [
@@ -984,7 +1181,7 @@ window.EGE_BASE_FIPI.tasks[11] = {
   {
    "id": "11.fipi.41B6C2",
    "fipi": "41B6C2",
-   "group": "elements",
+   "group": "elements--2ccdf3a076",
    "answer": "5",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/41B6C2_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p>Плоскость, проходящая через точки $A$, $B$ и $C$ (см. рисунок), разбивает правильную треугольную призму на два многогранника. Сколько граней <br> у получившегося многогранника с меньшим числом рёбер?</p> <p> </p>",
    "steps": [
@@ -999,7 +1196,7 @@ window.EGE_BASE_FIPI.tasks[11] = {
   {
    "id": "11.fipi.450281",
    "fipi": "450281",
-   "group": "solids",
+   "group": "solids--34e9103d65",
    "answer": "21",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>Деталь имеет форму изображённого на рисунке многогранника (все двугранные углы прямые). Числа <br> на рисунке обозначают длины рёбер в сантиметрах. Найдите объём этой детали. Ответ дайте в кубических сантиметрах.</p> <p> </p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/450281_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -1014,7 +1211,7 @@ window.EGE_BASE_FIPI.tasks[11] = {
   {
    "id": "11.fipi.459505",
    "fipi": "459505",
-   "group": "solids",
+   "group": "solids--72962fa3ab",
    "answer": "3000",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>В бак, имеющий форму правильной четырёхугольной призмы со стороной основания 10 см, налита жидкость. Чтобы измерить объём детали сложной формы, её полностью погружают в эту жидкость. Найдите объём детали, если после её погружения уровень жидкости в баке поднялся на 30 см. Ответ дайте в кубических сантиметрах.</p> <p> </p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/459505_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -1027,7 +1224,7 @@ window.EGE_BASE_FIPI.tasks[11] = {
   {
    "id": "11.fipi.45B0A7",
    "fipi": "45B0A7",
-   "group": "volume",
+   "group": "volume--52776d579c",
    "answer": "6,4",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/45B0A7_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p>В сосуде, имеющем форму конуса, уровень жидкости достигает $\\dfrac{1}{5}$ высоты. Объём сосуда равен 800 мл. Найдите объём налитой жидкости. Ответ дайте <br> в миллилитрах.</p> <p> </p>",
    "steps": [
@@ -1040,7 +1237,7 @@ window.EGE_BASE_FIPI.tasks[11] = {
   {
    "id": "11.fipi.4680B2",
    "fipi": "4680B2",
-   "group": "volume",
+   "group": "volume--e48d48f005",
    "answer": "9",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>Даны две кружки цилиндрической формы. Первая кружка в четыре раза ниже второй,<br> а вторая в полтора раза шире первой. <br> Во сколько раз объём первой кружки меньше объёма второй?</p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/4680B2_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -1053,7 +1250,7 @@ window.EGE_BASE_FIPI.tasks[11] = {
   {
    "id": "11.fipi.471700",
    "fipi": "471700",
-   "group": "similarity",
+   "group": "similarity--83df69ca88",
    "answer": "6,8",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\">\n<tbody>\n<tr>\n<td>\n<p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/471700_1.gif\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p></td></tr></tbody></table></div>\n<p>Пирамида Хефрена имеет форму правильной четырехугольной пирамиды, сторона основания которой равна 210 м, а высота — 136 м. Сторона основания точной музейной копии этой пирамиды равна 10,5 см. Найдите высоту музейной копии. Ответ дайте в сантиметрах.</p>\n<p> </p>",
    "steps": [
@@ -1068,7 +1265,7 @@ window.EGE_BASE_FIPI.tasks[11] = {
   {
    "id": "11.fipi.47E76A",
    "fipi": "47E76A",
-   "group": "volume",
+   "group": "volume--e48d48f005",
    "answer": "6",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/47E76A_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p>Даны две кружки цилиндрической формы. Первая кружка в полтора раза ниже второй, а вторая в три раза у́же первой. Во сколько раз объём первой кружки больше объёма второй?</p>",
    "steps": [
@@ -1082,7 +1279,7 @@ window.EGE_BASE_FIPI.tasks[11] = {
   {
    "id": "11.fipi.491685",
    "fipi": "491685",
-   "group": "surface",
+   "group": "surface--34e9103d65",
    "answer": "56",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/491685_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p>Деталь имеет форму изображённого на рисунке многогранника (все двугранные углы прямые). Цифры на рисунке обозначают длины рёбер в сантиметрах. Найдите площадь поверхности этой детали. Ответ дайте в квадратных сантиметрах.</p> <p> </p> <p> </p> <p> </p>",
    "steps": [
@@ -1103,7 +1300,7 @@ window.EGE_BASE_FIPI.tasks[11] = {
   {
    "id": "11.fipi.4A9AC1",
    "fipi": "4A9AC1",
-   "group": "volume",
+   "group": "volume--52776d579c",
    "answer": "1024",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/4A9AC1_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p>В сосуде, имеющем форму конуса, уровень жидкости достигает $\\dfrac{4}{5}$ высоты. Объём сосуда равен 2000 мл. Найдите объём налитой жидкости. Ответ дайте <br> в миллилитрах.</p> <p> </p>",
    "steps": [
@@ -1116,7 +1313,7 @@ window.EGE_BASE_FIPI.tasks[11] = {
   {
    "id": "11.fipi.4C65B7",
    "fipi": "4C65B7",
-   "group": "volume",
+   "group": "volume--52776d579c",
    "answer": "768",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/4C65B7_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p>В сосуде, имеющем форму конуса, уровень жидкости достигает $\\dfrac{4}{5}$ высоты. Объём сосуда равен 1500 мл. Найдите объём налитой жидкости. Ответ дайте <br> в миллилитрах.</p> <p> </p>",
    "steps": [
@@ -1129,7 +1326,7 @@ window.EGE_BASE_FIPI.tasks[11] = {
   {
    "id": "11.fipi.4C7A9B",
    "fipi": "4C7A9B",
-   "group": "volume",
+   "group": "volume--bd5627de20",
    "answer": "7",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>Высота бака цилиндрической формы равна 50 см, а площадь его основания равна 140 квадратным сантиметрам. Чему равен объём этого бака (в литрах)? В одном литре 1000 кубических сантиметров.</p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/4C7A9B_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -1141,7 +1338,7 @@ window.EGE_BASE_FIPI.tasks[11] = {
   {
    "id": "11.fipi.4CFDD7",
    "fipi": "4CFDD7",
-   "group": "elements",
+   "group": "elements--14cf8cf8e3",
    "answer": "6",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>Плоскость, проходящая через точки $A$, $B$ и $C$ (см. рисунок), разбивает тетраэдр на два многогранника. Сколько вершин у получившегося многогранника с бо́льшим числом граней?</p> <p> </p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/4CFDD7_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -1153,7 +1350,7 @@ window.EGE_BASE_FIPI.tasks[11] = {
   {
    "id": "11.fipi.4D7536",
    "fipi": "4D7536",
-   "group": "elements",
+   "group": "elements--69a37d6ce7",
    "answer": "12",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>Плоскость, проходящая через точки $A$, $B$ и $C$ (см. рисунок), разбивает правильную треугольную призму на два многогранника. Сколько рёбер у получившегося многогранника с бо́льшим числом вершин?</p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/4D7536_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -1168,7 +1365,7 @@ window.EGE_BASE_FIPI.tasks[11] = {
   {
    "id": "11.fipi.4D842F",
    "fipi": "4D842F",
-   "group": "volume",
+   "group": "volume--e48d48f005",
    "answer": "2",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/4D842F_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p>Даны две кружки цилиндрической формы. Первая кружка в четыре с половиной раза выше второй,<br> а вторая — втрое шире первой. Во сколько раз объём первой кружки меньше объёма второй?</p> <p> </p>",
    "steps": [
@@ -1181,7 +1378,7 @@ window.EGE_BASE_FIPI.tasks[11] = {
   {
    "id": "11.fipi.4E012E",
    "fipi": "4E012E",
-   "group": "volume",
+   "group": "volume--52776d579c",
    "answer": "120",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/4E012E_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p>В сосуде, имеющем форму конуса, уровень жидкости достигает $\\dfrac{1}{2}$ высоты. Объём сосуда равен 960 мл. Найдите объём налитой жидкости. Ответ дайте <br> в миллилитрах.</p> <p> </p>",
    "steps": [
@@ -1194,7 +1391,7 @@ window.EGE_BASE_FIPI.tasks[11] = {
   {
    "id": "11.fipi.4FA3F3",
    "fipi": "4FA3F3",
-   "group": "surface",
+   "group": "surface--34e9103d65",
    "answer": "146",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/4FA3F3_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p>Деталь имеет форму изображённого на рисунке многогранника (все двугранные углы прямые). Цифры на рисунке обозначают длины рёбер в сантиметрах. Найдите площадь поверхности этой детали. Ответ дайте в квадратных сантиметрах.</p> <p> </p> <p> </p> <p> </p> <p> </p>",
    "steps": [
@@ -1215,7 +1412,7 @@ window.EGE_BASE_FIPI.tasks[11] = {
   {
    "id": "11.fipi.4FE96F",
    "fipi": "4FE96F",
-   "group": "volume",
+   "group": "volume--e48d48f005",
    "answer": "9",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/4FE96F_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p>Даны две кружки цилиндрической формы. Первая кружка в четыре раза выше второй, а вторая — в полтора раза у́же первой. Во сколько раз объём первой кружки больше объёма второй?</p>",
    "steps": [
@@ -1229,7 +1426,7 @@ window.EGE_BASE_FIPI.tasks[11] = {
   {
    "id": "11.fipi.51D555",
    "fipi": "51D555",
-   "group": "volume",
+   "group": "volume--3eebba2ca7",
    "answer": "120",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\">\n<tbody>\n<tr>\n<td>\n<p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/51D555_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p></td></tr></tbody></table></div>\n<p>В сосуде, имеющем форму конуса, уровень жидкости достигает  $\\dfrac{1}{2}$ высоты. Объём жидкости равен 15 мл. Найдите объём сосуда. Ответ дайте в миллилитрах.</p>\n<p> </p>\n<p> </p>\n<p> </p>",
    "steps": [
@@ -1242,7 +1439,7 @@ window.EGE_BASE_FIPI.tasks[11] = {
   {
    "id": "11.fipi.5251BA",
    "fipi": "5251BA",
-   "group": "volume",
+   "group": "volume--ce4c7d6957",
    "answer": "9",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>Даны две коробки, имеющие форму правильной четырёхугольной призмы, стоящей на основании. Первая коробка в четыре раза выше второй, а вторая в полтора раза у́же первой. Во сколько раз объём второй коробки меньше объёма первой?</p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/5251BA_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> <p> </p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -1256,7 +1453,7 @@ window.EGE_BASE_FIPI.tasks[11] = {
   {
    "id": "11.fipi.528386",
    "fipi": "528386",
-   "group": "volume",
+   "group": "volume--3eebba2ca7",
    "answer": "312,5",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\">\r\n<tbody>\r\n<tr>\r\n<td>\r\n<p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/528386_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p></td></tr></tbody></table></div>\r\n<p>В сосуде, имеющем форму конуса, уровень жидкости достигает  $\\dfrac{4}{5}$ высоты. Объём жидкости равен 160 мл. Найдите объём сосуда. Ответ дайте в миллилитрах.</p>\r\n<p> </p>\r\n<p> </p>\r\n<p> </p>",
    "steps": [
@@ -1269,7 +1466,7 @@ window.EGE_BASE_FIPI.tasks[11] = {
   {
    "id": "11.fipi.532F1F",
    "fipi": "532F1F",
-   "group": "volume",
+   "group": "volume--3eebba2ca7",
    "answer": "800",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\">\n<tbody>\n<tr>\n<td>\n<p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/532F1F_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p></td></tr></tbody></table></div>\n<p>В сосуде, имеющем форму конуса, уровень жидкости достигает  $\\dfrac{1}{2}$ высоты. Объём жидкости равен 100 мл. Найдите объём сосуда. Ответ дайте в миллилитрах.</p>\n<p> </p>\n<p> </p>\n<p> </p>",
    "steps": [
@@ -1282,7 +1479,7 @@ window.EGE_BASE_FIPI.tasks[11] = {
   {
    "id": "11.fipi.5331A6",
    "fipi": "5331A6",
-   "group": "solids",
+   "group": "solids--12cbb301d4",
    "answer": "2000",
    "text": "<p>Ящик, имеющий форму куба с ребром 20 см без одной грани, нужно покрасить со всех сторон снаружи. Найдите площадь поверхности, которую необходимо покрасить. Ответ дайте в квадратных сантиметрах.</p> <p> </p>",
    "steps": [
@@ -1294,7 +1491,7 @@ window.EGE_BASE_FIPI.tasks[11] = {
   {
    "id": "11.fipi.544AAE",
    "fipi": "544AAE",
-   "group": "volume",
+   "group": "volume--3eebba2ca7",
    "answer": "810",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/544AAE_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p>В сосуде, имеющем форму конуса, уровень жидкости достигает $\\dfrac{1}{3}$ высоты. Объём жидкости равен 30 мл. Найдите объём сосуда. Ответ дайте в миллилитрах.</p> <p> </p> <p> </p> <p> </p>",
    "steps": [
@@ -1307,7 +1504,7 @@ window.EGE_BASE_FIPI.tasks[11] = {
   {
    "id": "11.fipi.545850",
    "fipi": "545850",
-   "group": "volume",
+   "group": "volume--3eebba2ca7",
    "answer": "270",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/545850_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div>  <p>В сосуде, имеющем форму конуса, уровень жидкости достигает $\\dfrac{1}{3}$ высоты. Объём жидкости равен 10 мл. Найдите объём сосуда. Ответ дайте в миллилитрах.</p> <p> </p>",
    "steps": [
@@ -1320,7 +1517,7 @@ window.EGE_BASE_FIPI.tasks[11] = {
   {
    "id": "11.fipi.54764A",
    "fipi": "54764A",
-   "group": "elements",
+   "group": "elements--20d1bd1c38",
    "answer": "18",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>От деревянной правильной треугольной призмы отпилили все её вершины (см. рисунок). Сколько вершин<br> у получившегося многогранника (невидимые рёбра на рисунке не изображены)?</p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/54764A_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div> </p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -1336,7 +1533,7 @@ window.EGE_BASE_FIPI.tasks[11] = {
   {
    "id": "11.fipi.54CBC1",
    "fipi": "54CBC1",
-   "group": "volume",
+   "group": "volume--9da10004d5",
    "answer": "5",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>Вода в сосуде, имеющем форму правильной четырёхугольной призмы, находится на уровне $h =$ 45 см. На каком уровне окажется вода, если её перелить <br> в другой сосуд, имеющий форму правильной четырёхугольной призмы, у которого сторона основания втрое больше, чем у данного? Ответ дайте в сантиметрах.</p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/54CBC1_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -1349,7 +1546,7 @@ window.EGE_BASE_FIPI.tasks[11] = {
   {
    "id": "11.fipi.550F34",
    "fipi": "550F34",
-   "group": "volume",
+   "group": "volume--d797a37cc5",
    "answer": "2860",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/550F34_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p>В сосуде, имеющем форму конуса, уровень жидкости достигает $\\dfrac{1}{3}$ высоты. Объём жидкости равен 110 мл. Сколько миллилитров жидкости нужно долить, чтобы наполнить сосуд доверху?</p>",
    "steps": [
@@ -1363,7 +1560,7 @@ window.EGE_BASE_FIPI.tasks[11] = {
   {
    "id": "11.fipi.55EC4E",
    "fipi": "55EC4E",
-   "group": "similarity",
+   "group": "similarity--83df69ca88",
    "answer": "26",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\">\n<tbody>\n<tr>\n<td>\n<p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/55EC4E_1.gif\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p></td></tr></tbody></table></div>\n<p>Пирамида Снофру имеет форму правильной четырехугольной пирамиды, сторона основания которой равна 220 м, а высота — 104 м. Сторона основания точной музейной копии этой пирамиды равна 55 см. Найдите высоту музейной копии. Ответ дайте в сантиметрах.</p>\n<p> </p>",
    "steps": [
@@ -1378,7 +1575,7 @@ window.EGE_BASE_FIPI.tasks[11] = {
   {
    "id": "11.fipi.578969",
    "fipi": "578969",
-   "group": "similarity",
+   "group": "similarity--3ecb372ec8",
    "answer": "3",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>Для печати на 3D-принтере двухцветного конуса используются три параметра: радиус основания, угол наклона образующей к основанию и точка смены цвета на образующей. В программу введены: радиус 3 см, <br> угол $60^\\circ$, точка смены цвета — середина образующей. <br> На каком расстоянии от вершины конуса будет отмечена точка смены цвета? Ответ дайте в сантиметрах.</p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/578969_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -1392,7 +1589,7 @@ window.EGE_BASE_FIPI.tasks[11] = {
   {
    "id": "11.fipi.57A431",
    "fipi": "57A431",
-   "group": "solids",
+   "group": "solids--72962fa3ab",
    "answer": "24500",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/57A431_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p>В бак, имеющий форму правильной четырёхугольной призмы со стороной основания 70 см, налита жидкость. Чтобы измерить объём детали сложной формы, её полностью погружают в эту жидкость. Найдите объём детали, если после её погружения уровень жидкости в баке поднялся на 5 см. Ответ дайте в кубических сантиметрах.</p> <p> </p>",
    "steps": [
@@ -1405,7 +1602,7 @@ window.EGE_BASE_FIPI.tasks[11] = {
   {
    "id": "11.fipi.58F6A8",
    "fipi": "58F6A8",
-   "group": "solids",
+   "group": "solids--72962fa3ab",
    "answer": "8000",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/58F6A8_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p>В бак, имеющий форму правильной четырёхугольной <br> призмы, налито 5 л воды. После полного погружения <br> в воду детали уровень воды в баке увеличился в 2,6 раза. Найдите объём детали. Ответ дайте в кубических сантиметрах, зная, что в одном литре 1000 кубических сантиметров.</p> <p> </p>",
    "steps": [
@@ -1419,7 +1616,7 @@ window.EGE_BASE_FIPI.tasks[11] = {
   {
    "id": "11.fipi.59D012",
    "fipi": "59D012",
-   "group": "volume",
+   "group": "volume--3eebba2ca7",
    "answer": "2160",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\">\n<tbody>\n<tr>\n<td>\n<p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/59D012_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p></td></tr></tbody></table></div>\n<p>В сосуде, имеющем форму конуса, уровень жидкости достигает  $\\dfrac{1}{6}$ высоты. Объём жидкости равен 10 мл. Найдите объём сосуда. Ответ дайте в миллилитрах.</p>\n<p> </p>\n<p> </p>\n<p> </p>",
    "steps": [
@@ -1432,7 +1629,7 @@ window.EGE_BASE_FIPI.tasks[11] = {
   {
    "id": "11.fipi.5B347D",
    "fipi": "5B347D",
-   "group": "solids",
+   "group": "solids--72962fa3ab",
    "answer": "4500",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/5B347D_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p>В бак, имеющий форму правильной четырёхугольной призмы со стороной основания 30 см, налита жидкость. Чтобы измерить объём детали сложной формы, её полностью погружают в эту жидкость. Найдите объём детали, если после её погружения уровень жидкости в баке поднялся на 5 см. Ответ дайте в кубических сантиметрах.</p> <p> </p>",
    "steps": [
@@ -1445,7 +1642,7 @@ window.EGE_BASE_FIPI.tasks[11] = {
   {
    "id": "11.fipi.5BAF16",
    "fipi": "5BAF16",
-   "group": "volume",
+   "group": "volume--9da10004d5",
    "answer": "5",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/5BAF16_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p>Вода в сосуде цилиндрической формы находится <br> на уровне $h =$ 20 см. На каком уровне окажется вода, если её перелить в другой цилиндрический сосуд, <br> у которого радиус основания вдвое больше, <br> чем у данного? Ответ дайте в сантиметрах.</p> <p> </p>",
    "steps": [
@@ -1458,7 +1655,7 @@ window.EGE_BASE_FIPI.tasks[11] = {
   {
    "id": "11.fipi.5CEF05",
    "fipi": "5CEF05",
-   "group": "volume",
+   "group": "volume--a894a2b7c2",
    "answer": "72",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>Аквариум имеет форму прямоугольного параллелепипеда <br> с размерами $60\\, \\text{см} \\cdot \\, 30\\, \\text{см} \\cdot 40\\, \\text{см}$. Сколько литров составляет объём аквариума? В одном литре 1000 кубических сантиметров.</p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/5CEF05_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p> <p> </p>",
    "steps": [
@@ -1471,7 +1668,7 @@ window.EGE_BASE_FIPI.tasks[11] = {
   {
    "id": "11.fipi.5E6B57",
    "fipi": "5E6B57",
-   "group": "volume",
+   "group": "volume--52776d579c",
    "answer": "105",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/5E6B57_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p>В сосуде, имеющем форму конуса, уровень жидкости достигает $\\dfrac{1}{4}$ высоты. Объём сосуда равен 6720 мл. Найдите объём налитой жидкости. Ответ дайте <br> в миллилитрах.</p> <p> </p>",
    "steps": [
@@ -1484,7 +1681,7 @@ window.EGE_BASE_FIPI.tasks[11] = {
   {
    "id": "11.fipi.5EC733",
    "fipi": "5EC733",
-   "group": "volume",
+   "group": "volume--9da10004d5",
    "answer": "90",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/5EC733_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p>Вода в сосуде цилиндрической формы находится на уровне $h =$ 40 см. На каком уровне окажется вода, если её перелить в другой цилиндрический сосуд, у которого радиус основания в полтора раза меньше, чем у данного? Ответ дайте в сантиметрах.</p> <p> </p>",
    "steps": [
@@ -1497,7 +1694,7 @@ window.EGE_BASE_FIPI.tasks[11] = {
   {
    "id": "11.fipi.5F3B21",
    "fipi": "5F3B21",
-   "group": "volume",
+   "group": "volume--9da10004d5",
    "answer": "8",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>Вода в сосуде цилиндрической формы находится <br> на уровне $h =$ 50 см. На каком уровне окажется вода, <br> если её перелить в другой цилиндрический сосуд, <br> у которого радиус основания в два с половиной раза больше, чем у данного? Ответ дайте в сантиметрах.</p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/5F3B21_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -1510,7 +1707,7 @@ window.EGE_BASE_FIPI.tasks[11] = {
   {
    "id": "11.fipi.5F6D77",
    "fipi": "5F6D77",
-   "group": "volume",
+   "group": "volume--d797a37cc5",
    "answer": "3380",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/5F6D77_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p>В сосуде, имеющем форму конуса, уровень жидкости достигает $\\dfrac{1}{3}$ высоты. Объём жидкости равен 130 мл. Сколько миллилитров жидкости нужно долить, чтобы наполнить сосуд доверху?</p>",
    "steps": [
@@ -1524,7 +1721,7 @@ window.EGE_BASE_FIPI.tasks[11] = {
   {
    "id": "11.fipi.618B41",
    "fipi": "618B41",
-   "group": "solids",
+   "group": "solids--72962fa3ab",
    "answer": "36000",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/618B41_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p>В бак, имеющий форму правильной четырёхугольной призмы со стороной основания 60 см, налита жидкость. Чтобы измерить объём детали сложной формы, её полностью погружают в эту жидкость. Найдите объём детали, если после её погружения уровень жидкости в баке поднялся на 10 см. Ответ дайте в кубических сантиметрах.</p> <p> </p>",
    "steps": [
@@ -1537,7 +1734,7 @@ window.EGE_BASE_FIPI.tasks[11] = {
   {
    "id": "11.fipi.61A985",
    "fipi": "61A985",
-   "group": "volume",
+   "group": "volume--52776d579c",
    "answer": "945",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>В сосуде, имеющем форму конуса, уровень жидкости достигает $\\dfrac{3}{4}$ высоты. Объём сосуда равен равен 2240 мл. Найдите объём налитой жидкости. Ответ дайте <br> в миллилитрах.</p> <p> </p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/61A985_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -1550,7 +1747,7 @@ window.EGE_BASE_FIPI.tasks[11] = {
   {
    "id": "11.fipi.620DBA",
    "fipi": "620DBA",
-   "group": "surface",
+   "group": "surface--34e9103d65",
    "answer": "72",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/620DBA_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p>Деталь имеет форму изображённого на рисунке многогранника (все двугранные углы прямые). Цифры на рисунке обозначают длины рёбер в сантиметрах. Найдите площадь поверхности этой детали. Ответ дайте в квадратных сантиметрах.</p> <p> </p> <p> </p> <p> </p> <p> </p>",
    "steps": [
@@ -1571,7 +1768,7 @@ window.EGE_BASE_FIPI.tasks[11] = {
   {
    "id": "11.fipi.63EA52",
    "fipi": "63EA52",
-   "group": "volume",
+   "group": "volume--3eebba2ca7",
    "answer": "1920",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/63EA52_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p>В сосуде, имеющем форму конуса, уровень жидкости достигает $\\dfrac{1}{4}$ высоты. Объём жидкости равен 30 мл. Найдите объём сосуда. Ответ дайте в миллилитрах.</p> <p> </p> <p> </p> <p> </p>",
    "steps": [
@@ -1584,7 +1781,7 @@ window.EGE_BASE_FIPI.tasks[11] = {
   {
    "id": "11.fipi.64D1EE",
    "fipi": "64D1EE",
-   "group": "volume",
+   "group": "volume--d797a37cc5",
    "answer": "1330",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/64D1EE_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p>В сосуде, имеющем форму конуса, уровень жидкости достигает $\\dfrac{1}{2}$ высоты. Объём жидкости равен 190 мл. Сколько миллилитров жидкости нужно долить, чтобы наполнить сосуд доверху?</p>",
    "steps": [
@@ -1598,7 +1795,7 @@ window.EGE_BASE_FIPI.tasks[11] = {
   {
    "id": "11.fipi.6535FA",
    "fipi": "6535FA",
-   "group": "volume",
+   "group": "volume--d797a37cc5",
    "answer": "427,5",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/6535FA_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p>В сосуде, имеющем форму конуса, уровень жидкости достигает $\\dfrac{2}{3}$ высоты. Объём жидкости равен 180 мл. Сколько миллилитров жидкости нужно долить, чтобы наполнить сосуд доверху?</p>",
    "steps": [
@@ -1612,7 +1809,7 @@ window.EGE_BASE_FIPI.tasks[11] = {
   {
    "id": "11.fipi.68B200",
    "fipi": "68B200",
-   "group": "volume",
+   "group": "volume--a894a2b7c2",
    "answer": "60",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>Аквариум имеет форму прямоугольного параллелепипеда <br> с размерами $60\\, \\text{см} \\cdot \\, 20\\, \\text{см} \\cdot 50\\, \\text{см}$. Сколько литров составляет объём аквариума? В одном литре 1000 кубических сантиметров.</p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/68B200_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -1625,7 +1822,7 @@ window.EGE_BASE_FIPI.tasks[11] = {
   {
    "id": "11.fipi.6922DE",
    "fipi": "6922DE",
-   "group": "volume",
+   "group": "volume--52776d579c",
    "answer": "7,5",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/6922DE_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p>В сосуде, имеющем форму конуса, уровень жидкости достигает $\\dfrac{1}{6}$ высоты. Объём сосуда равен 1620 мл. Найдите объём налитой жидкости. Ответ дайте <br> в миллилитрах.</p> <p> </p>",
    "steps": [
@@ -1638,7 +1835,7 @@ window.EGE_BASE_FIPI.tasks[11] = {
   {
    "id": "11.fipi.6A8E45",
    "fipi": "6A8E45",
-   "group": "volume",
+   "group": "volume--9da10004d5",
    "answer": "40",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/6A8E45_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p>Вода в сосуде цилиндрической формы находится на уровне $h =$ 10 см. На каком уровне окажется вода, если её перелить в другой цилиндрический сосуд, у которого радиус основания вдвое меньше, чем у данного? Ответ дайте <br> в сантиметрах.</p> <p> </p>",
    "steps": [
@@ -1651,7 +1848,7 @@ window.EGE_BASE_FIPI.tasks[11] = {
   {
    "id": "11.fipi.6AE165",
    "fipi": "6AE165",
-   "group": "solids",
+   "group": "solids--72962fa3ab",
    "answer": "8000",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>В бак, имеющий форму правильной четырёхугольной призмы со стороной основания 40 см, налита жидкость. Чтобы измерить объём детали сложной формы, её полностью погружают в эту жидкость. Найдите объём детали, если после её погружения уровень жидкости в баке поднялся на 5 см. Ответ дайте в кубических сантиметрах.</p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/6AE165_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -1664,7 +1861,7 @@ window.EGE_BASE_FIPI.tasks[11] = {
   {
    "id": "11.fipi.6BC33A",
    "fipi": "6BC33A",
-   "group": "similarity",
+   "group": "similarity--83df69ca88",
    "answer": "13,6",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\">\n<tbody>\n<tr>\n<td>\n<p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/6BC33A_1.gif\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p></td></tr></tbody></table></div>\n<p>Пирамида Хефрена имеет форму правильной четырехугольной пирамиды, сторона основания которой равна 210 м, а высота — 136 м. Сторона основания точной музейной копии этой пирамиды равна 21 см. Найдите высоту музейной копии. Ответ дайте в сантиметрах.</p>\n<p> </p>",
    "steps": [
@@ -1679,7 +1876,7 @@ window.EGE_BASE_FIPI.tasks[11] = {
   {
    "id": "11.fipi.6BE847",
    "fipi": "6BE847",
-   "group": "similarity",
+   "group": "similarity--83df69ca88",
    "answer": "27,2",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\">\n<tbody>\n<tr>\n<td>\n<p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/6BE847_1.gif\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p></td></tr></tbody></table></div>\n<p>Пирамида Хефрена имеет форму правильной четырехугольной пирамиды, сторона основания которой равна 210 м, а высота — 136 м. Сторона основания точной музейной копии этой пирамиды равна 42 см. Найдите высоту музейной копии. Ответ дайте в сантиметрах.</p>\n<p> </p>",
    "steps": [
@@ -1694,7 +1891,7 @@ window.EGE_BASE_FIPI.tasks[11] = {
   {
    "id": "11.fipi.6CF303",
    "fipi": "6CF303",
-   "group": "volume",
+   "group": "volume--3eebba2ca7",
    "answer": "320",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\">\n<tbody>\n<tr>\n<td>\n<p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/6CF303_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p></td></tr></tbody></table></div>\n<p>В сосуде, имеющем форму конуса, уровень жидкости достигает  $\\dfrac{1}{2}$ высоты. Объём жидкости равен 40 мл. Найдите объём сосуда. Ответ дайте в миллилитрах.</p>\n<p> </p>\n<p> </p>\n<p> </p>",
    "steps": [
@@ -1707,7 +1904,7 @@ window.EGE_BASE_FIPI.tasks[11] = {
   {
    "id": "11.fipi.6DF52F",
    "fipi": "6DF52F",
-   "group": "surface",
+   "group": "surface--34e9103d65",
    "answer": "108",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/6DF52F_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p>Деталь имеет форму изображённого на рисунке многогранника (все двугранные углы прямые). Числа <br> на рисунке обозначают длины рёбер (в сантиметрах). Найдите площадь поверхности этой детали. Ответ дайте в квадратных сантиметрах.</p> <p> </p> <p> </p>",
    "steps": [
@@ -1728,7 +1925,7 @@ window.EGE_BASE_FIPI.tasks[11] = {
   {
    "id": "11.fipi.6DFA6D",
    "fipi": "6DFA6D",
-   "group": "solids",
+   "group": "solids--4cede4b2aa",
    "answer": "800",
    "text": "<p> </p> <div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>В бак цилиндрической формы, площадь основания которого равна 80 квадратным сантиметрам, налита жидкость. Чтобы измерить объём детали сложной формы, её полностью погружают в эту жидкость. Найдите объём детали, если после её погружения уровень жидкости в баке поднялся на 10 см. Ответ дайте в кубических сантиметрах.</p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/6DFA6D_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -1740,7 +1937,7 @@ window.EGE_BASE_FIPI.tasks[11] = {
   {
    "id": "11.fipi.6E952C",
    "fipi": "6E952C",
-   "group": "surface",
+   "group": "surface--34e9103d65",
    "answer": "92",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/6E952C_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p>Деталь имеет форму изображённого на рисунке многогранника (все двугранные углы прямые). Числа на рисунке обозначают длины рёбер <br> в сантиметрах. Найдите площадь поверхности этой детали. Ответ дайте в квадратных сантиметрах.</p> <p> </p> <p> </p>",
    "steps": [
@@ -1761,7 +1958,7 @@ window.EGE_BASE_FIPI.tasks[11] = {
   {
    "id": "11.fipi.6EE65F",
    "fipi": "6EE65F",
-   "group": "similarity",
+   "group": "similarity--83df69ca88",
    "answer": "34",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\">\n<tbody>\n<tr>\n<td>\n<p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/6EE65F_1.gif\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p></td></tr></tbody></table></div>\n<p>Пирамида Хефрена имеет форму правильной четырехугольной пирамиды, сторона основания которой равна 210 м, а высота — 136 м. Сторона основания точной музейной копии этой пирамиды равна 52,5 см. Найдите высоту музейной копии. Ответ дайте в сантиметрах.</p>\n<p> </p>",
    "steps": [
@@ -1776,7 +1973,7 @@ window.EGE_BASE_FIPI.tasks[11] = {
   {
    "id": "11.fipi.6FEDCD",
    "fipi": "6FEDCD",
-   "group": "solids",
+   "group": "solids--72962fa3ab",
    "answer": "9000",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>В бак, имеющий форму правильной четырёхугольной призмы со стороной основания, равной 30 см, налита жидкость. Чтобы измерить объём детали сложной формы, её полностью погружают в эту жидкость. Найдите объём детали, если после её погружения уровень жидкости в баке поднялся на 10 см. Ответ дайте в кубических сантиметрах.<b></b></p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/6FEDCD_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div><b></b></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -1789,7 +1986,7 @@ window.EGE_BASE_FIPI.tasks[11] = {
   {
    "id": "11.fipi.718BAA",
    "fipi": "718BAA",
-   "group": "solids",
+   "group": "solids--72962fa3ab",
    "answer": "40500",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/718BAA_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p>В бак, имеющий форму правильной четырёхугольной призмы со стороной основания 90 см, налита жидкость. Чтобы измерить объём детали сложной формы, её полностью погружают в эту жидкость. Найдите объём детали, если после её погружения уровень жидкости в баке поднялся на 5 см. Ответ дайте в кубических сантиметрах.</p> <p> </p>",
    "steps": [
@@ -1802,7 +1999,7 @@ window.EGE_BASE_FIPI.tasks[11] = {
   {
    "id": "11.fipi.721742",
    "fipi": "721742",
-   "group": "volume",
+   "group": "volume--52776d579c",
    "answer": "80",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/721742_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p>В сосуде, имеющем форму конуса, уровень жидкости достигает $\\dfrac{1}{2}$ высоты. Объём сосуда равен 640 мл. Найдите объём налитой жидкости. Ответ дайте <br> в миллилитрах.</p> <p> </p>",
    "steps": [
@@ -1815,7 +2012,7 @@ window.EGE_BASE_FIPI.tasks[11] = {
   {
    "id": "11.fipi.72E8B5",
    "fipi": "72E8B5",
-   "group": "volume",
+   "group": "volume--bd5627de20",
    "answer": "6",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>Высота бака цилиндрической формы равна 40 см, а площадь его основания равна 150 квадратным сантиметрам. Чему равен объём этого бака (в литрах)? В одном литре 1000 кубических сантиметров.</p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/72E8B5_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -1827,7 +2024,7 @@ window.EGE_BASE_FIPI.tasks[11] = {
   {
    "id": "11.fipi.7361B5",
    "fipi": "7361B5",
-   "group": "solids",
+   "group": "solids--4cede4b2aa",
    "answer": "6000",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>В бак, имеющий форму цилиндра, налито 10 л воды. После полного погружения в воду детали уровень воды <br> в баке увеличился в 1,6 раза. Найдите объём детали. Ответ дайте в кубических сантиметрах, зная, что в одном литре<br> 1000 кубических сантиметров.</p> <p> </p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/7361B5_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -1841,7 +2038,7 @@ window.EGE_BASE_FIPI.tasks[11] = {
   {
    "id": "11.fipi.7423F8",
    "fipi": "7423F8",
-   "group": "volume",
+   "group": "volume--52776d579c",
    "answer": "10",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/7423F8_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p>В сосуде, имеющем форму конуса, уровень жидкости достигает $\\dfrac{1}{3}$ высоты. Объём сосуда равен 270 мл. Найдите объём налитой жидкости. Ответ дайте <br> в миллилитрах.</p> <p> </p>",
    "steps": [
@@ -1854,7 +2051,7 @@ window.EGE_BASE_FIPI.tasks[11] = {
   {
    "id": "11.fipi.7619BB",
    "fipi": "7619BB",
-   "group": "solids",
+   "group": "solids--72962fa3ab",
    "answer": "49000",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/7619BB_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div>  <p>В бак, имеющий форму правильной четырёхугольной призмы со стороной основания 70 см, налита жидкость. Чтобы измерить объём детали сложной формы, её полностью погружают в эту жидкость. Найдите объём детали, если после её погружения уровень жидкости в баке поднялся на 10 см. Ответ дайте в кубических сантиметрах.</p> <p> </p>",
    "steps": [
@@ -1867,7 +2064,7 @@ window.EGE_BASE_FIPI.tasks[11] = {
   {
    "id": "11.fipi.7629FD",
    "fipi": "7629FD",
-   "group": "volume",
+   "group": "volume--52776d579c",
    "answer": "175",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/7629FD_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p>В сосуде, имеющем форму конуса, уровень жидкости достигает $\\dfrac{1}{2}$ высоты. Объём сосуда равен 1400 мл. Найдите объём налитой жидкости. Ответ дайте <br> в миллилитрах.</p> <p> </p>",
    "steps": [
@@ -1880,7 +2077,7 @@ window.EGE_BASE_FIPI.tasks[11] = {
   {
    "id": "11.fipi.77453E",
    "fipi": "77453E",
-   "group": "volume",
+   "group": "volume--9da10004d5",
    "answer": "20",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>Вода в сосуде, имеющем форму правильной четырёхугольной призмы, находится на уровне $h =$ 80 см. На каком уровне окажется вода, если её перелить <br> в другой сосуд, имеющий форму правильной четырёхугольной призмы, у которого сторона основания вдвое больше, чем у данного? Ответ дайте <br> в сантиметрах.</p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/77453E_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -1893,7 +2090,7 @@ window.EGE_BASE_FIPI.tasks[11] = {
   {
    "id": "11.fipi.77C1DF",
    "fipi": "77C1DF",
-   "group": "surface",
+   "group": "surface--34e9103d65",
    "answer": "42",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/77C1DF_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p>Деталь имеет форму изображённого на рисунке многогранника (все двугранные углы прямые). Числа на рисунке обозначают длины рёбер<br> (в сантиметрах). Найдите площадь поверхности этой детали. Ответ дайте в квадратных сантиметрах.</p> <p> </p> <p> </p> <p> </p> <p> </p>",
    "steps": [
@@ -1914,7 +2111,7 @@ window.EGE_BASE_FIPI.tasks[11] = {
   {
    "id": "11.fipi.786466",
    "fipi": "786466",
-   "group": "solids",
+   "group": "solids--72962fa3ab",
    "answer": "16000",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>В бак, имеющий форму правильной четырёхугольной призмы со стороной основания 40 см, налита жидкость. Чтобы измерить объём детали сложной формы, её полностью погружают в эту жидкость. Найдите объём детали, если после её погружения уровень жидкости в баке поднялся на 10 см. Ответ дайте в кубических сантиметрах.</p> <p> </p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/786466_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -1927,7 +2124,7 @@ window.EGE_BASE_FIPI.tasks[11] = {
   {
    "id": "11.fipi.78B907",
    "fipi": "78B907",
-   "group": "volume",
+   "group": "volume--9da10004d5",
    "answer": "10",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>Вода в сосуде, имеющем форму правильной четырёхугольной призмы, находится на уровне $h =$ 40 см. На каком уровне окажется вода, если её перелить <br> в другой сосуд, имеющий форму правильной четырёхугольной призмы, у которого сторона основания вдвое больше, чем у данного? Ответ дайте в сантиметрах.</p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/78B907_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -1940,7 +2137,7 @@ window.EGE_BASE_FIPI.tasks[11] = {
   {
    "id": "11.fipi.7975DD",
    "fipi": "7975DD",
-   "group": "volume",
+   "group": "volume--e48d48f005",
    "answer": "2",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/7975DD_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p>Даны две кружки цилиндрической формы. Первая кружка в четыре с половиной раза выше второй,<br> а вторая в полтора раза шире первой. Во сколько раз объём первой кружки больше объёма второй?</p> <p> </p>",
    "steps": [
@@ -1954,7 +2151,7 @@ window.EGE_BASE_FIPI.tasks[11] = {
   {
    "id": "11.fipi.7C3E87",
    "fipi": "7C3E87",
-   "group": "volume",
+   "group": "volume--9da10004d5",
    "answer": "20",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>Вода в сосуде, имеющем форму правильной четырёхугольной призмы, находится на уровне $h =$ 180 см. На каком уровне окажется вода, если её перелить <br> в другой сосуд, имеющий форму правильной четырёхугольной призмы, у которого сторона основания втрое больше, чем у данного? Ответ дайте в сантиметрах.</p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/7C3E87_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -1967,7 +2164,7 @@ window.EGE_BASE_FIPI.tasks[11] = {
   {
    "id": "11.fipi.7CC783",
    "fipi": "7CC783",
-   "group": "elements",
+   "group": "elements--c237b13074",
    "answer": "7",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>К правильной треугольной призме со стороной основания, равной 1, приклеили правильную треугольную пирамиду <br> со стороной основания, равной 1, так, что основания совпали. Сколько граней у получившегося многогранника (невидимые рёбра на рисунке не изображены)?</p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/7CC783_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -1979,7 +2176,7 @@ window.EGE_BASE_FIPI.tasks[11] = {
   {
    "id": "11.fipi.7E9219",
    "fipi": "7E9219",
-   "group": "volume",
+   "group": "volume--e48d48f005",
    "answer": "2",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>Даны две кружки цилиндрической формы. Первая кружка в четыре с половиной раза выше второй,<br> а вторая в полтора раза шире первой. Во сколько раз объём второй кружки меньше объёма первой?</p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/7E9219_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -1993,7 +2190,7 @@ window.EGE_BASE_FIPI.tasks[11] = {
   {
    "id": "11.fipi.7F3417",
    "fipi": "7F3417",
-   "group": "solids",
+   "group": "solids--72962fa3ab",
    "answer": "24000",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/7F3417_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p>В бак, имеющий форму правильной четырёхугольной призмы со стороной основания 40 см, налита жидкость. Чтобы измерить объём детали сложной формы, её полностью погружают в эту жидкость. Найдите объём детали, если после её погружения уровень жидкости в баке поднялся на 15 см. Ответ дайте в кубических сантиметрах.</p> <p> </p>",
    "steps": [
@@ -2006,7 +2203,7 @@ window.EGE_BASE_FIPI.tasks[11] = {
   {
    "id": "11.fipi.810057",
    "fipi": "810057",
-   "group": "volume",
+   "group": "volume--9da10004d5",
    "answer": "15",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>Вода в сосуде цилиндрической формы находится <br> на уровне $h =$ 60 см. На каком уровне окажется вода, если её перелить в другой цилиндрический сосуд, <br> у которого радиус основания вдвое больше, <br> чем у данного? Ответ дайте в сантиметрах.</p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/810057_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -2019,7 +2216,7 @@ window.EGE_BASE_FIPI.tasks[11] = {
   {
    "id": "11.fipi.83CA60",
    "fipi": "83CA60",
-   "group": "volume",
+   "group": "volume--3eebba2ca7",
    "answer": "750",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/83CA60_1.gif\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p>В сосуде, имеющем форму конуса, уровень жидкости достигает $\\dfrac{1}{5}$ высоты. Объём жидкости равен 6 мл. Найдите объём сосуда. Ответ дайте в миллилитрах.</p> <p> </p> <p> </p> <p> </p>",
    "steps": [
@@ -2032,7 +2229,7 @@ window.EGE_BASE_FIPI.tasks[11] = {
   {
    "id": "11.fipi.850DF9",
    "fipi": "850DF9",
-   "group": "volume",
+   "group": "volume--9da10004d5",
    "answer": "40",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>Вода в сосуде цилиндрической формы находится <br> на уровне $h =$ 90 см. На каком уровне окажется вода, если её перелить в другой цилиндрический сосуд, <br> у которого радиус основания в полтора раза больше, <br> чем у данного? Ответ дайте в сантиметрах.</p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/850DF9_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -2045,7 +2242,7 @@ window.EGE_BASE_FIPI.tasks[11] = {
   {
    "id": "11.fipi.851010",
    "fipi": "851010",
-   "group": "elements",
+   "group": "elements--225cd84b2b",
    "answer": "13",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>К правильной шестиугольной призме со стороной основания, равной 1, приклеили правильную шестиугольную пирамиду со стороной основания, равной 1, так, что основания совпали. Сколько граней <br> у получившегося многогранника (невидимые рёбра <br> на рисунке не изображены)?</p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/851010_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -2057,7 +2254,7 @@ window.EGE_BASE_FIPI.tasks[11] = {
   {
    "id": "11.fipi.8616FA",
    "fipi": "8616FA",
-   "group": "volume",
+   "group": "volume--9da10004d5",
    "answer": "40",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>Вода в сосуде, имеющем форму правильной четырёхугольной призмы, находится на уровне $h =$ 160 см. На каком уровне окажется вода, если её перелить <br> в другой сосуд, имеющий форму правильной четырёхугольной призмы, у которого сторона основания вдвое больше, чем у данного? Ответ дайте в сантиметрах.</p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/8616FA_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -2070,7 +2267,7 @@ window.EGE_BASE_FIPI.tasks[11] = {
   {
    "id": "11.fipi.86869F",
    "fipi": "86869F",
-   "group": "solids",
+   "group": "solids--34e9103d65",
    "answer": "16",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/86869F_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p>Деталь имеет форму изображённого на рисунке многогранника (все двугранные углы прямые). Числа на рисунке обозначают длины рёбер <br> в сантиметрах. Найдите объём этой детали. Ответ дайте в кубических сантиметрах.</p> <p> </p>",
    "steps": [
@@ -2085,7 +2282,7 @@ window.EGE_BASE_FIPI.tasks[11] = {
   {
    "id": "11.fipi.86C387",
    "fipi": "86C387",
-   "group": "volume",
+   "group": "volume--d797a37cc5",
    "answer": "420",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/86C387_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p>В сосуде, имеющем форму конуса, уровень жидкости достигает $\\dfrac{1}{2}$ высоты. Объём жидкости равен 60 мл. Сколько миллилитров жидкости нужно долить, чтобы наполнить сосуд доверху?</p>",
    "steps": [
@@ -2099,7 +2296,7 @@ window.EGE_BASE_FIPI.tasks[11] = {
   {
    "id": "11.fipi.8895C8",
    "fipi": "8895C8",
-   "group": "volume",
+   "group": "volume--9da10004d5",
    "answer": "90",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>Вода в сосуде, имеющем форму правильной четырёхугольной призмы, находится на уровне $h =$ 10 см. На каком уровне окажется вода, если её перелить <br> в другой сосуд, имеющий форму правильной четырёхугольной призмы, у которого сторона основания втрое меньше, чем у данного? Ответ дайте в сантиметрах.</p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/8895C8_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -2112,7 +2309,7 @@ window.EGE_BASE_FIPI.tasks[11] = {
   {
    "id": "11.fipi.88D3C3",
    "fipi": "88D3C3",
-   "group": "volume",
+   "group": "volume--ce4c7d6957",
    "answer": "4",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>Даны две коробки, имеющие форму правильной четырёхугольной призмы, стоящей на основании. Первая коробка вчетверо выше второй, а вторая — в четыре раза шире первой. Во сколько раз объём второй коробки больше объёма первой коробки?</p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/88D3C3_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -2125,7 +2322,7 @@ window.EGE_BASE_FIPI.tasks[11] = {
   {
    "id": "11.fipi.8CB61D",
    "fipi": "8CB61D",
-   "group": "solids",
+   "group": "solids--72962fa3ab",
    "answer": "7000",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/8CB61D_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p>В бак, имеющий форму правильной четырёхугольной <br> призмы, налито 5 л воды. После полного погружения <br> в воду детали уровень воды в баке увеличился в 2,4 раза. Найдите объём детали. Ответ дайте в кубических сантиметрах, зная, что в одном литре 1000 кубических сантиметров.</p> <p> </p>",
    "steps": [
@@ -2139,7 +2336,7 @@ window.EGE_BASE_FIPI.tasks[11] = {
   {
    "id": "11.fipi.8F48C7",
    "fipi": "8F48C7",
-   "group": "similarity",
+   "group": "similarity--83df69ca88",
    "answer": "29,4",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\">\n<tbody>\n<tr>\n<td>\n<p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/8F48C7_1.gif\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p></td></tr></tbody></table></div>\n<p>Пирамида Хеопса имеет форму правильной четырехугольной пирамиды, сторона основания которой равна 230 м, а высота — 147 м. Сторона основания точной музейной копии этой пирамиды равна 46 см. Найдите высоту музейной копии. Ответ дайте в сантиметрах.</p>\n<p> </p>",
    "steps": [
@@ -2154,7 +2351,7 @@ window.EGE_BASE_FIPI.tasks[11] = {
   {
    "id": "11.fipi.9328F3",
    "fipi": "9328F3",
-   "group": "solids",
+   "group": "solids--4cede4b2aa",
    "answer": "900",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>В бак цилиндрической формы, площадь основания которого равна 90 квадратным сантиметрам, налита жидкость. Чтобы измерить объём детали сложной формы, её полностью погружают в эту жидкость. Найдите объём детали, если после её погружения уровень жидкости в баке поднялся на 10 см. Ответ дайте в кубических сантиметрах.</p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/9328F3_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -2166,7 +2363,7 @@ window.EGE_BASE_FIPI.tasks[11] = {
   {
    "id": "11.fipi.950DA8",
    "fipi": "950DA8",
-   "group": "solids",
+   "group": "solids--72962fa3ab",
    "answer": "36000",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>В бак, имеющий форму правильной четырёхугольной призмы со стороной основания, равной 60 см, налита жидкость. Чтобы измерить объём детали сложной формы, её полностью погружают в эту жидкость. Найдите объём детали, если после её погружения уровень жидкости в баке поднялся на 10 см. Ответ дайте в кубических сантиметрах.<b></b></p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/950DA8_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div><b></b></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -2179,7 +2376,7 @@ window.EGE_BASE_FIPI.tasks[11] = {
   {
    "id": "11.fipi.95394F",
    "fipi": "95394F",
-   "group": "volume",
+   "group": "volume--d797a37cc5",
    "answer": "490",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/95394F_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p>В сосуде, имеющем форму конуса, уровень жидкости достигает $\\dfrac{1}{2}$ высоты. Объём жидкости равен 70 мл. Сколько миллилитров жидкости нужно долить, чтобы наполнить сосуд доверху?</p>",
    "steps": [
@@ -2193,7 +2390,7 @@ window.EGE_BASE_FIPI.tasks[11] = {
   {
    "id": "11.fipi.96B43A",
    "fipi": "96B43A",
-   "group": "elements",
+   "group": "elements--9e6cfd5f0e",
    "answer": "7",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>Плоскость, проходящая через точки $A$, $B$ и $C$ (см. рисунок), разбивает куб на два многогранника. Сколько граней у получившегося многогранника <br> с бо́льшим числом рёбер?</p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/96B43A_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -2208,7 +2405,7 @@ window.EGE_BASE_FIPI.tasks[11] = {
   {
    "id": "11.fipi.98011F",
    "fipi": "98011F",
-   "group": "solids",
+   "group": "solids--72962fa3ab",
    "answer": "8000",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>В бак, имеющий форму правильной четырёхугольной призмы со стороной основания, равной 20 см, налита жидкость. Чтобы измерить объём детали сложной формы, её полностью погружают в эту жидкость. Найдите объём детали, если после её погружения уровень жидкости в баке поднялся на 20 см. Ответ дайте в кубических сантиметрах.</p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/98011F_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -2221,7 +2418,7 @@ window.EGE_BASE_FIPI.tasks[11] = {
   {
    "id": "11.fipi.98194E",
    "fipi": "98194E",
-   "group": "volume",
+   "group": "volume--9da10004d5",
    "answer": "25",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>Вода в сосуде, имеющем форму правильной четырёхугольной призмы, находится на уровне $h =$ 100 см. На каком уровне окажется вода, если её перелить <br> в другой сосуд, имеющий форму правильной четырёхугольной призмы, у которого сторона основания вдвое больше, чем у данного? Ответ дайте <br> в сантиметрах.</p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/98194E_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -2234,7 +2431,7 @@ window.EGE_BASE_FIPI.tasks[11] = {
   {
    "id": "11.fipi.9A84DD",
    "fipi": "9A84DD",
-   "group": "solids",
+   "group": "solids--72962fa3ab",
    "answer": "2000",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>В бак, имеющий форму правильной четырёхугольной призмы, налито 5 л воды. После полного погружения <br> в воду детали уровень воды в баке увеличился в 1,4 раза. Найдите объём детали. Ответ дайте в кубических сантиметрах, зная, что в одном литре 1000 кубических сантиметров.</p> <p> </p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/9A84DD_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -2248,7 +2445,7 @@ window.EGE_BASE_FIPI.tasks[11] = {
   {
    "id": "11.fipi.9E9B5A",
    "fipi": "9E9B5A",
-   "group": "volume",
+   "group": "volume--3eebba2ca7",
    "answer": "280",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\">\n<tbody>\n<tr>\n<td>\n<p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/9E9B5A_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p></td></tr></tbody></table></div>\n<p>В сосуде, имеющем форму конуса, уровень жидкости достигает  $\\dfrac{1}{2}$ высоты. Объём жидкости равен 35 мл. Найдите объём сосуда. Ответ дайте в миллилитрах.</p>\n<p> </p>\n<p> </p>\n<p> </p>",
    "steps": [
@@ -2261,7 +2458,7 @@ window.EGE_BASE_FIPI.tasks[11] = {
   {
    "id": "11.fipi.A1E8E6",
    "fipi": "A1E8E6",
-   "group": "solids",
+   "group": "solids--4cede4b2aa",
    "answer": "700",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>В бак цилиндрической формы, площадь основания которого равна 70 квадратным сантиметрам, налита жидкость. Чтобы измерить объём детали сложной формы, её полностью погружают в эту жидкость. Найдите объём детали, если после её погружения уровень жидкости в баке поднялся на 10 см. Ответ дайте в кубических сантиметрах.</p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/A1E8E6_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -2273,7 +2470,7 @@ window.EGE_BASE_FIPI.tasks[11] = {
   {
    "id": "11.fipi.A1EBD9",
    "fipi": "A1EBD9",
-   "group": "solids",
+   "group": "solids--4cede4b2aa",
    "answer": "3000",
    "text": "<p>В бак, имеющий форму цилиндра, налито 5 л воды. После полного погружения в воду детали уровень воды в баке увеличился в 1,6 раза. Найдите объём детали. Ответ дайте в кубических сантиметрах, зная, <br> что в одном литре 1000 кубических сантиметров.</p> <p> </p>",
    "steps": [
@@ -2287,7 +2484,7 @@ window.EGE_BASE_FIPI.tasks[11] = {
   {
    "id": "11.fipi.A40686",
    "fipi": "A40686",
-   "group": "elements",
+   "group": "elements--d4174609ae",
    "answer": "12",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>К правильной треугольной призме со стороной основания, равной 1, приклеили правильную треугольную пирамиду <br> со стороной основания, равной 1, так, что основания совпали. Сколько рёбер у получившегося многогранника (невидимые рёбра на рисунке не изображены)?</p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/A40686_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> <p> </p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -2299,7 +2496,7 @@ window.EGE_BASE_FIPI.tasks[11] = {
   {
    "id": "11.fipi.A4660E",
    "fipi": "A4660E",
-   "group": "elements",
+   "group": "elements--14cf8cf8e3",
    "answer": "9",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>Плоскость, проходящая через точки $A$, $B$ и $C$ (см. рисунок), разбивает тетраэдр на два многогранника. Сколько рёбер у получившегося многогранника с бо́льшим числом вершин?</p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/A4660E_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> <p> </p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -2311,7 +2508,7 @@ window.EGE_BASE_FIPI.tasks[11] = {
   {
    "id": "11.fipi.A613C9",
    "fipi": "A613C9",
-   "group": "solids",
+   "group": "solids--4cede4b2aa",
    "answer": "2000",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>В бак, имеющий форму цилиндра, налито 5 л воды. После полного погружения в воду детали уровень воды <br> в баке увеличился в 1,4 раза. Найдите объём детали. Ответ дайте в кубических сантиметрах, зная, что в одном литре<br> 1000 кубических сантиметров.</p> <p> </p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/A613C9_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div>  <p> </p>",
    "steps": [
@@ -2325,7 +2522,7 @@ window.EGE_BASE_FIPI.tasks[11] = {
   {
    "id": "11.fipi.A6BEB4",
    "fipi": "A6BEB4",
-   "group": "solids",
+   "group": "solids--72962fa3ab",
    "answer": "32000",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/A6BEB4_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p>В бак, имеющий форму правильной четырёхугольной призмы со стороной основания 80 см, налита жидкость. Чтобы измерить объём детали сложной формы, её полностью погружают в эту жидкость. Найдите объём детали, если после её погружения уровень жидкости в баке поднялся на 5 см. Ответ дайте в кубических сантиметрах.</p> <p> </p>",
    "steps": [
@@ -2338,7 +2535,7 @@ window.EGE_BASE_FIPI.tasks[11] = {
   {
    "id": "11.fipi.A8598C",
    "fipi": "A8598C",
-   "group": "elements",
+   "group": "elements--879920fa81",
    "answer": "5",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>Плоскость, проходящая через точки $A$, $B$ и $C$ (см. рисунок), разбивает тетраэдр на два многогранника. Сколько граней у получившегося многогранника с бо́льшим числом рёбер?</p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/A8598C_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> <p> </p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -2350,7 +2547,7 @@ window.EGE_BASE_FIPI.tasks[11] = {
   {
    "id": "11.fipi.AB4618",
    "fipi": "AB4618",
-   "group": "surface",
+   "group": "surface--defc5d9318",
    "answer": "6800",
    "text": "<p>Прямолинейный участок длиной 4 м трубы, имеющей в сечении окружность, необходимо покрасить снаружи (торцы трубы открыты, их красить не нужно). Найдите площадь поверхности, которую необходимо покрасить, если длина внешней окружности трубы равна 17 см. Ответ дайте в квадратных сантиметрах.</p>",
    "steps": [
@@ -2363,7 +2560,7 @@ window.EGE_BASE_FIPI.tasks[11] = {
   {
    "id": "11.fipi.AE99C1",
    "fipi": "AE99C1",
-   "group": "volume",
+   "group": "volume--ce4c7d6957",
    "answer": "6",
    "text": "<p></p>\n<div class=\"ege-tbl\"><table class=\"ege-table\">\n<tbody>\n<tr>\n<td>\n<p>Даны две коробки, имеющие форму правильной четырёхугольной призмы, стоящей на основании. Первая коробка <br>в полтора раза ниже второй, а вторая вдвое шире первой. Во сколько раз объём второй коробки больше объёма первой?</p></td>\n<td>\n<p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/AE99C1_1.gif\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p></td></tr></tbody></table></div>\n<p></p>",
    "steps": [
@@ -2376,7 +2573,7 @@ window.EGE_BASE_FIPI.tasks[11] = {
   {
    "id": "11.fipi.B34014",
    "fipi": "B34014",
-   "group": "solids",
+   "group": "solids--12cbb301d4",
    "answer": "8000",
    "text": "<p>Ящик, имеющий форму куба с ребром 40 см без одной грани, нужно покрасить снаружи со всех сторон. Найдите площадь поверхности, которую необходимо покрасить. Ответ дайте в квадратных сантиметрах.</p>",
    "steps": [
@@ -2388,7 +2585,7 @@ window.EGE_BASE_FIPI.tasks[11] = {
   {
    "id": "11.fipi.B3997B",
    "fipi": "B3997B",
-   "group": "solids",
+   "group": "solids--72962fa3ab",
    "answer": "81000",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/B3997B_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p>В бак, имеющий форму правильной четырёхугольной призмы со стороной основания 90 см, налита жидкость. Чтобы измерить объём детали сложной формы, её полностью погружают в эту жидкость. Найдите объём детали, если после её погружения уровень жидкости в баке поднялся на 10 см. Ответ дайте в кубических сантиметрах.</p> <p> </p>",
    "steps": [
@@ -2401,7 +2598,7 @@ window.EGE_BASE_FIPI.tasks[11] = {
   {
    "id": "11.fipi.B3B9FE",
    "fipi": "B3B9FE",
-   "group": "volume",
+   "group": "volume--52776d579c",
    "answer": "15",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>В сосуде, имеющем форму конуса, уровень жидкости достигает $\\dfrac{1}{2}$ высоты. Объём сосуда равен 120 мл. Найдите объём налитой жидкости. Ответ дайте <br> в миллилитрах.</p> <p> </p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/B3B9FE_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -2414,7 +2611,7 @@ window.EGE_BASE_FIPI.tasks[11] = {
   {
    "id": "11.fipi.B63574",
    "fipi": "B63574",
-   "group": "solids",
+   "group": "solids--72962fa3ab",
    "answer": "8000",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>В бак, имеющий форму правильной четырёхугольной призмы со стороной основания 20 см, налита жидкость. Чтобы измерить объём детали сложной формы, её полностью погружают в эту жидкость. Найдите объём детали, если после её погружения уровень жидкости в баке поднялся на 20 см. Ответ дайте в кубических сантиметрах.</p> <p> </p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/B63574_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p> <p> </p>",
    "steps": [
@@ -2427,7 +2624,7 @@ window.EGE_BASE_FIPI.tasks[11] = {
   {
    "id": "11.fipi.B7394B",
    "fipi": "B7394B",
-   "group": "solids",
+   "group": "solids--4cede4b2aa",
    "answer": "2000",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/B7394B_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p>В бак, имеющий форму цилиндра, налито 4 л воды. После полного погружения в воду детали уровень воды <br> в баке увеличился в 1,5 раза. Найдите объём детали. Ответ дайте в кубических сантиметрах, зная, что в одном литре<br> 1000 кубических сантиметров.</p> <p> </p>",
    "steps": [
@@ -2441,7 +2638,7 @@ window.EGE_BASE_FIPI.tasks[11] = {
   {
    "id": "11.fipi.B99FDB",
    "fipi": "B99FDB",
-   "group": "volume",
+   "group": "volume--d797a37cc5",
    "answer": "142,5",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/B99FDB_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p>В сосуде, имеющем форму конуса, уровень жидкости достигает $\\dfrac{2}{3}$ высоты. Объём жидкости равен 60 мл. Сколько миллилитров жидкости нужно долить, чтобы наполнить сосуд доверху?</p>",
    "steps": [
@@ -2455,7 +2652,7 @@ window.EGE_BASE_FIPI.tasks[11] = {
   {
    "id": "11.fipi.BB13E3",
    "fipi": "BB13E3",
-   "group": "solids",
+   "group": "solids--4cede4b2aa",
    "answer": "3000",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/BB13E3_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p>В бак, имеющий форму цилиндра, налито 15 л воды. После полного погружения в воду детали уровень воды <br> в баке увеличился в 1,2 раза. Найдите объём детали. Ответ дайте в кубических сантиметрах, зная, что в одном литре<br> 1000 кубических сантиметров.</p> <p> </p>",
    "steps": [
@@ -2469,7 +2666,7 @@ window.EGE_BASE_FIPI.tasks[11] = {
   {
    "id": "11.fipi.BB1E41",
    "fipi": "BB1E41",
-   "group": "solids",
+   "group": "solids--72962fa3ab",
    "answer": "16000",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>В бак, имеющий форму правильной четырёхугольной призмы со стороной основания, равной 40 см, налита жидкость. Чтобы измерить объём детали сложной формы, её полностью погружают в эту жидкость. Найдите объём детали, если после её погружения уровень жидкости в баке поднялся на 10 см. Ответ дайте в кубических сантиметрах.</p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/BB1E41_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -2482,7 +2679,7 @@ window.EGE_BASE_FIPI.tasks[11] = {
   {
    "id": "11.fipi.BC1B05",
    "fipi": "BC1B05",
-   "group": "volume",
+   "group": "volume--3eebba2ca7",
    "answer": "1250",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\">\n<tbody>\n<tr>\n<td>\n<p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/BC1B05_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p></td></tr></tbody></table></div>\n<p>В сосуде, имеющем форму конуса, уровень жидкости достигает  $\\dfrac{2}{5}$ высоты. Объём жидкости равен 80 мл. Найдите объём сосуда. Ответ дайте в миллилитрах.</p>\n<p> </p>\n<p> </p>\n<p> </p>",
    "steps": [
@@ -2495,7 +2692,7 @@ window.EGE_BASE_FIPI.tasks[11] = {
   {
    "id": "11.fipi.BEFE3D",
    "fipi": "BEFE3D",
-   "group": "solids",
+   "group": "solids--72962fa3ab",
    "answer": "9000",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/BEFE3D_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p>В бак, имеющий форму правильной четырёхугольной призмы со стороной основания 30 см, налита жидкость. Чтобы измерить объём детали сложной формы, её полностью погружают в эту жидкость. Найдите объём детали, если после её погружения уровень жидкости в баке поднялся на 10 см. Ответ дайте в кубических сантиметрах.</p> <p> </p>",
    "steps": [
@@ -2508,7 +2705,7 @@ window.EGE_BASE_FIPI.tasks[11] = {
   {
    "id": "11.fipi.BF7455",
    "fipi": "BF7455",
-   "group": "volume",
+   "group": "volume--9da10004d5",
    "answer": "80",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>Вода в сосуде, имеющем форму правильной четырёхугольной призмы, находится на уровне $h =$ 20 см. На каком уровне окажется вода, если её перелить <br> в другой сосуд, имеющий форму правильной четырёхугольной призмы, у которого сторона основания вдвое меньше, чем у данного? Ответ дайте <br> в сантиметрах.</p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/BF7455_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -2521,7 +2718,7 @@ window.EGE_BASE_FIPI.tasks[11] = {
   {
    "id": "11.fipi.C15157",
    "fipi": "C15157",
-   "group": "solids",
+   "group": "solids--34e9103d65",
    "answer": "15",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>Деталь имеет форму изображённого на рисунке многогранника (все двугранные углы прямые). Числа на рисунке обозначают длины рёбер <br> в сантиметрах. Найдите объём этой детали. Ответ дайте в кубических сантиметрах.</p> <p> </p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/C15157_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -2536,7 +2733,7 @@ window.EGE_BASE_FIPI.tasks[11] = {
   {
    "id": "11.fipi.C1551D",
    "fipi": "C1551D",
-   "group": "solids",
+   "group": "solids--72962fa3ab",
    "answer": "8000",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>В бак, имеющий форму правильной четырёхугольной призмы со стороной основания, равной 40 см, налита жидкость. Чтобы измерить объём детали сложной формы, её полностью погружают в эту жидкость. Найдите объём детали, если после её погружения уровень жидкости в баке поднялся на 5 см. Ответ дайте в кубических сантиметрах.</p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/C1551D_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -2549,7 +2746,7 @@ window.EGE_BASE_FIPI.tasks[11] = {
   {
    "id": "11.fipi.C15DDC",
    "fipi": "C15DDC",
-   "group": "solids",
+   "group": "solids--4cede4b2aa",
    "answer": "600",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>В бак цилиндрической формы, площадь основания которого равна 60 квадратным сантиметрам, налита жидкость. Чтобы измерить объём детали сложной формы, её полностью погружают в эту жидкость. Найдите объём детали, если после её погружения уровень жидкости в баке поднялся на 10 см. Ответ дайте в кубических сантиметрах.</p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/C15DDC_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -2561,7 +2758,7 @@ window.EGE_BASE_FIPI.tasks[11] = {
   {
    "id": "11.fipi.C1793C",
    "fipi": "C1793C",
-   "group": "solids",
+   "group": "solids--72962fa3ab",
    "answer": "38400",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\">\n<tbody>\n<tr>\n<td>\n<p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/C1793C_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p></td></tr></tbody></table></div>\n<p>В бак, имеющий форму правильной четырёхугольной призмы со стороной основания 80 см, налита жидкость. Чтобы измерить объём детали сложной формы, ее полностью погружают в эту жидкость. Найдите объём детали, если после её погружения уровень жидкости в баке поднялся на 6 см. Ответ дайте в кубических сантиметрах.</p>",
    "steps": [
@@ -2574,7 +2771,7 @@ window.EGE_BASE_FIPI.tasks[11] = {
   {
    "id": "11.fipi.C22BE9",
    "fipi": "C22BE9",
-   "group": "volume",
+   "group": "volume--3eebba2ca7",
    "answer": "540",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/C22BE9_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div>  <p>В сосуде, имеющем форму конуса, уровень жидкости достигает $\\dfrac{1}{3}$ высоты. Объём жидкости равен 20 мл. Найдите объём сосуда. Ответ дайте в миллилитрах.</p> <p> </p>",
    "steps": [
@@ -2587,7 +2784,7 @@ window.EGE_BASE_FIPI.tasks[11] = {
   {
    "id": "11.fipi.C235CF",
    "fipi": "C235CF",
-   "group": "solids",
+   "group": "solids--72962fa3ab",
    "answer": "5000",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/C235CF_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p>В бак, имеющий форму правильной четырёхугольной призмы, налито 5 л воды. После полного погружения в воду детали уровень воды в баке увеличился в 2 раза. Найдите объём детали. Ответ дайте в кубических сантиметрах, зная, что <br> в одном литре 1000 кубических сантиметров.</p> <p> </p>",
    "steps": [
@@ -2601,7 +2798,7 @@ window.EGE_BASE_FIPI.tasks[11] = {
   {
    "id": "11.fipi.C305E1",
    "fipi": "C305E1",
-   "group": "volume",
+   "group": "volume--d797a37cc5",
    "answer": "380",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/C305E1_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p>В сосуде, имеющем форму конуса, уровень жидкости достигает $\\dfrac{2}{3}$ высоты. Объём жидкости равен 160 мл. Сколько миллилитров жидкости нужно долить, чтобы наполнить сосуд доверху?</p>",
    "steps": [
@@ -2615,7 +2812,7 @@ window.EGE_BASE_FIPI.tasks[11] = {
   {
    "id": "11.fipi.C4BD11",
    "fipi": "C4BD11",
-   "group": "volume",
+   "group": "volume--3eebba2ca7",
    "answer": "200",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>В сосуде, имеющем форму конуса, уровень жидкости достигает $\\dfrac{1}{2}$ высоты. Объём жидкости равен 25 мл. Найдите объём сосуда. Ответ дайте в миллилитрах.</p> <p> </p> <p> </p> <p> </p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/C4BD11_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -2628,7 +2825,7 @@ window.EGE_BASE_FIPI.tasks[11] = {
   {
    "id": "11.fipi.C504A8",
    "fipi": "C504A8",
-   "group": "solids",
+   "group": "solids--72962fa3ab",
    "answer": "14000",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/C504A8_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p>В бак, имеющий форму правильной четырёхугольной призмы, налито 7 л воды. После полного погружения в воду детали уровень воды в баке увеличился в 3 раза. Найдите объём детали. Ответ дайте в кубических сантиметрах, зная, что <br> в одном литре 1000 кубических сантиметров.</p> <p> </p>",
    "steps": [
@@ -2642,7 +2839,7 @@ window.EGE_BASE_FIPI.tasks[11] = {
   {
    "id": "11.fipi.C81BF6",
    "fipi": "C81BF6",
-   "group": "elements",
+   "group": "elements--c51af093c1",
    "answer": "17",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/C81BF6_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p>От деревянной правильной пятиугольной призмы отпилили все её вершины (см. рис.). Сколько граней у получившегося многогранника (невидимые рёбра на рисунке не изображены)?</p> <p> </p>",
    "steps": [
@@ -2658,7 +2855,7 @@ window.EGE_BASE_FIPI.tasks[11] = {
   {
    "id": "11.fipi.C91DAE",
    "fipi": "C91DAE",
-   "group": "volume",
+   "group": "volume--e48d48f005",
    "answer": "6",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>Даны две кружки цилиндрической формы. Первая кружка в полтора раза ниже второй,<br> а вторая вдвое шире первой. Во сколько раз объём второй кружки больше объёма первой?</p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/C91DAE_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -2671,7 +2868,7 @@ window.EGE_BASE_FIPI.tasks[11] = {
   {
    "id": "11.fipi.C9A898",
    "fipi": "C9A898",
-   "group": "volume",
+   "group": "volume--e48d48f005",
    "answer": "6",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/C9A898_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p>Даны две кружки цилиндрической формы. Первая кружка в полтора раза ниже второй, <br> а вторая — вдвое шире первой. Во сколько раз объём первой кружки меньше объёма второй?</p> <p> </p>",
    "steps": [
@@ -2684,7 +2881,7 @@ window.EGE_BASE_FIPI.tasks[11] = {
   {
    "id": "11.fipi.CACC2A",
    "fipi": "CACC2A",
-   "group": "volume",
+   "group": "volume--bd5627de20",
    "answer": "7",
    "text": "<p>Высота бака цилиндрической формы равна 50 см, а площадь его основания равна 140 квадратным сантиметрам. Чему равен объём этого бака (в литрах)? В одном литре 1000 кубических сантиметров.</p>",
    "steps": [
@@ -2696,7 +2893,7 @@ window.EGE_BASE_FIPI.tasks[11] = {
   {
    "id": "11.fipi.CC863D",
    "fipi": "CC863D",
-   "group": "volume",
+   "group": "volume--9da10004d5",
    "answer": "90",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>Вода в сосуде цилиндрической формы находится <br> на уровне $h =$ 10 см. На каком уровне окажется вода, если её перелить в другой цилиндрический сосуд, <br> у которого радиус основания втрое меньше, <br> чем у данного? Ответ дайте в сантиметрах.</p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/CC863D_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -2709,7 +2906,7 @@ window.EGE_BASE_FIPI.tasks[11] = {
   {
    "id": "11.fipi.CD8CFE",
    "fipi": "CD8CFE",
-   "group": "volume",
+   "group": "volume--a894a2b7c2",
    "answer": "80",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>Аквариум имеет форму прямоугольного параллелепипеда <br> с размерами $50\\, \\text{см} \\cdot \\, 40\\, \\text{см} \\cdot 40\\, \\text{см}$. Сколько литров составляет объём аквариума? В одном литре 1000 кубических сантиметров.</p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/CD8CFE_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -2722,7 +2919,7 @@ window.EGE_BASE_FIPI.tasks[11] = {
   {
    "id": "11.fipi.CE7CE1",
    "fipi": "CE7CE1",
-   "group": "volume",
+   "group": "volume--3eebba2ca7",
    "answer": "440",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\">\n<tbody>\n<tr>\n<td>\n<p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/CE7CE1_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p></td></tr></tbody></table></div>\n<p>В сосуде, имеющем форму конуса, уровень жидкости достигает  $\\dfrac{1}{2}$ высоты. Объём жидкости равен 55 мл. Найдите объём сосуда. Ответ дайте в миллилитрах.</p>\n<p> </p>\n<p> </p>\n<p> </p>",
    "steps": [
@@ -2735,7 +2932,7 @@ window.EGE_BASE_FIPI.tasks[11] = {
   {
    "id": "11.fipi.CF9AD3",
    "fipi": "CF9AD3",
-   "group": "solids",
+   "group": "solids--4cede4b2aa",
    "answer": "6000",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>В бак, имеющий форму цилиндра, налито 10 л воды. После полного погружения в воду детали уровень воды в баке поднялся в 1,6 раза. Найдите объём детали. Ответ дайте в кубических сантиметрах, зная, что в одном литре<br> 1000 кубических сантиметров.</p> <p> </p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/CF9AD3_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div>",
    "steps": [
@@ -2749,7 +2946,7 @@ window.EGE_BASE_FIPI.tasks[11] = {
   {
    "id": "11.fipi.D16774",
    "fipi": "D16774",
-   "group": "similarity",
+   "group": "similarity--83df69ca88",
    "answer": "5,2",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>Пирамида Снофру имеет форму правильной четырёхугольной пирамиды, сторона основания которой равна 220 м, а высота 104 м. Сторона основания точной музейной копии этой пирамиды равна 11 см. Найдите высоту музейной копии. Ответ дайте в сантиметрах.</p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/D16774_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -2764,7 +2961,7 @@ window.EGE_BASE_FIPI.tasks[11] = {
   {
    "id": "11.fipi.D21FFF",
    "fipi": "D21FFF",
-   "group": "solids",
+   "group": "solids--4cede4b2aa",
    "answer": "2000",
    "text": "<p>В бак, имеющий форму цилиндра, стоящего на основании, налито 5 л воды. После полного погружения в воду детали уровень воды в баке увеличился <br> в 1,4 раза. Найдите объём детали. Ответ дайте в кубических сантиметрах, зная, что в одном литре 1000 кубических сантиметров.</p> <p> </p>",
    "steps": [
@@ -2778,7 +2975,7 @@ window.EGE_BASE_FIPI.tasks[11] = {
   {
    "id": "11.fipi.D3199B",
    "fipi": "D3199B",
-   "group": "volume",
+   "group": "volume--bd5627de20",
    "answer": "8",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>Высота бака цилиндрической формы равна 50 см, а площадь его основания равна 160 квадратным сантиметрам. Чему равен объём этого бака (в литрах)? В одном литре 1000 кубических сантиметров.</p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/D3199B_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -2790,7 +2987,7 @@ window.EGE_BASE_FIPI.tasks[11] = {
   {
    "id": "11.fipi.D324CE",
    "fipi": "D324CE",
-   "group": "volume",
+   "group": "volume--9da10004d5",
    "answer": "10",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>Вода в сосуде цилиндрической формы находится <br> на уровне $h =$ 90 см. На каком уровне окажется вода, если её перелить в другой цилиндрический сосуд, <br> у которого радиус основания втрое больше, <br> чем у данного? Ответ дайте в сантиметрах.</p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/D324CE_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -2803,7 +3000,7 @@ window.EGE_BASE_FIPI.tasks[11] = {
   {
    "id": "11.fipi.D3CDD8",
    "fipi": "D3CDD8",
-   "group": "solids",
+   "group": "solids--4cede4b2aa",
    "answer": "1000",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\">\n<tbody>\n<tr>\n<td>\n<p>В бак, имеющий форму цилиндра, налито 5 л воды. После полного погружения в воду детали уровень воды в баке поднялся в 1,2 раза. Найдите объём детали. Ответ дайте в кубических сантиметрах, зная, что в одном литре 1000 кубических сантиметров.</p>\n<p> </p></td>\n<td>\n<p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/D3CDD8_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p></td></tr></tbody></table></div>\n<p> </p>",
    "steps": [
@@ -2817,7 +3014,7 @@ window.EGE_BASE_FIPI.tasks[11] = {
   {
    "id": "11.fipi.D58E2A",
    "fipi": "D58E2A",
-   "group": "similarity",
+   "group": "similarity--83df69ca88",
    "answer": "14,7",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>Пирамида Хеопса имеет форму правильной четырёхугольной пирамиды, сторона основания которой равна 230 м, а высота 147 м. Сторона основания точной музейной копии этой пирамиды равна 23 см. Найдите высоту музейной копии. Ответ дайте в сантиметрах.</p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/D58E2A_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -2832,7 +3029,7 @@ window.EGE_BASE_FIPI.tasks[11] = {
   {
    "id": "11.fipi.D8089D",
    "fipi": "D8089D",
-   "group": "solids",
+   "group": "solids--72962fa3ab",
    "answer": "4000",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>В бак, имеющий форму правильной четырёхугольной призмы со стороной основания 20 см, налита жидкость. Чтобы измерить объём детали сложной формы, <br> её полностью погружают в эту жидкость. Найдите объём детали, если после её погружения уровень жидкости в баке поднялся на 10 см. Ответ дайте в кубических сантиметрах.</p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/D8089D_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -2845,7 +3042,7 @@ window.EGE_BASE_FIPI.tasks[11] = {
   {
    "id": "11.fipi.D80F85",
    "fipi": "D80F85",
-   "group": "elements",
+   "group": "elements--384980569e",
    "answer": "9",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>Плоскость, проходящая через точки $A$, $B$ и $C$ (см. рисунок), разбивает куб на два многогранника. Сколько рёбер у получившегося многогранника <br> с меньшим числом вершин?</p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/D80F85_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -2860,7 +3057,7 @@ window.EGE_BASE_FIPI.tasks[11] = {
   {
    "id": "11.fipi.D9E5CF",
    "fipi": "D9E5CF",
-   "group": "surface",
+   "group": "surface--34e9103d65",
    "answer": "178",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/D9E5CF_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p>Деталь имеет форму изображённого на рисунке многогранника (все двугранные углы прямые). Цифры на рисунке обозначают длины рёбер в сантиметрах. Найдите площадь поверхности этой детали. Ответ дайте в квадратных сантиметрах.</p> <p> </p> <p> </p> <p> </p>",
    "steps": [
@@ -2881,7 +3078,7 @@ window.EGE_BASE_FIPI.tasks[11] = {
   {
    "id": "11.fipi.DA0461",
    "fipi": "DA0461",
-   "group": "volume",
+   "group": "volume--e48d48f005",
    "answer": "6",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/DA0461_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p>Даны две кружки цилиндрической формы. Первая кружка в полтора раза выше второй, а вторая втрое шире первой. Во сколько раз объём первой кружки меньше объёма второй?</p> <p> </p>",
    "steps": [
@@ -2894,7 +3091,7 @@ window.EGE_BASE_FIPI.tasks[11] = {
   {
    "id": "11.fipi.DA70C8",
    "fipi": "DA70C8",
-   "group": "solids",
+   "group": "solids--34e9103d65",
    "answer": "21",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>Деталь имеет форму изображённого на рисунке многогранника (все двугранные углы прямые). Числа на рисунке обозначают длины рёбер в сантиметрах. Найдите объём этой детали. Ответ дайте в кубических сантиметрах.</p> <p> </p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/DA70C8_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -2909,7 +3106,7 @@ window.EGE_BASE_FIPI.tasks[11] = {
   {
    "id": "11.fipi.DA95BC",
    "fipi": "DA95BC",
-   "group": "volume",
+   "group": "volume--52776d579c",
    "answer": "16",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/DA95BC_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p>В сосуде, имеющем форму конуса, уровень жидкости достигает $\\dfrac{2}{5}$ высоты. Объём сосуда равен 250 мл. Найдите объём налитой жидкости. Ответ дайте <br> в миллилитрах.</p> <p> </p>",
    "steps": [
@@ -2922,7 +3119,7 @@ window.EGE_BASE_FIPI.tasks[11] = {
   {
    "id": "11.fipi.DAF0CB",
    "fipi": "DAF0CB",
-   "group": "solids",
+   "group": "solids--72962fa3ab",
    "answer": "3000",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/DAF0CB_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p>В бак, имеющий форму правильной четырёхугольной <br> призмы, налито 10 л воды. После полного погружения <br> в воду детали уровень воды в баке увеличился в 1,3 раза. Найдите объём детали. Ответ дайте в кубических сантиметрах, зная, что в одном литре 1000 кубических сантиметров.</p> <p> </p>",
    "steps": [
@@ -2936,7 +3133,7 @@ window.EGE_BASE_FIPI.tasks[11] = {
   {
    "id": "11.fipi.E262D7",
    "fipi": "E262D7",
-   "group": "solids",
+   "group": "solids--4cede4b2aa",
    "answer": "1200",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>В бак цилиндрической формы, площадь основания которого равна 80 квадратным сантиметрам, налита жидкость. Чтобы измерить объём детали сложной формы, её полностью погружают в эту жидкость. Найдите объём детали, если после её погружения уровень жидкости в баке поднялся на 15 см. Ответ дайте в кубических сантиметрах.</p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/E262D7_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> <p> </p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -2948,7 +3145,7 @@ window.EGE_BASE_FIPI.tasks[11] = {
   {
    "id": "11.fipi.E59FA5",
    "fipi": "E59FA5",
-   "group": "volume",
+   "group": "volume--e48d48f005",
    "answer": "2",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/E59FA5_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p>Даны две кружки цилиндрической формы. Первая кружка в четыре с половиной раза ниже второй,<br> а вторая втрое уже первой. Во сколько раз объём первой кружки больше объёма второй?</p> <p> </p>",
    "steps": [
@@ -2962,7 +3159,7 @@ window.EGE_BASE_FIPI.tasks[11] = {
   {
    "id": "11.fipi.E69FA0",
    "fipi": "E69FA0",
-   "group": "volume",
+   "group": "volume--3eebba2ca7",
    "answer": "640",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>В сосуде, имеющем форму конуса, уровень жидкости достигает $\\dfrac{3}{4}$ высоты. Объём жидкости равен 270 мл. Найдите объём сосуда. Ответ дайте в миллилитрах.</p> <p> </p> <p> </p> <p> </p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/E69FA0_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -2975,7 +3172,7 @@ window.EGE_BASE_FIPI.tasks[11] = {
   {
    "id": "11.fipi.E77060",
    "fipi": "E77060",
-   "group": "solids",
+   "group": "solids--4cede4b2aa",
    "answer": "1000",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>В бак, имеющий форму цилиндра, налито 5 л воды. После полного погружения в воду детали уровень воды <br> в баке увеличился в 1,2 раза. Найдите объём детали. Ответ дайте в кубических сантиметрах, зная, что в одном литре<br> 1000 кубических сантиметров.</p> <p> </p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/E77060_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -2989,7 +3186,7 @@ window.EGE_BASE_FIPI.tasks[11] = {
   {
    "id": "11.fipi.E9D7FC",
    "fipi": "E9D7FC",
-   "group": "elements",
+   "group": "elements--69a37d6ce7",
    "answer": "6",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>Плоскость, проходящая через точки $A$, $B$ и $C$ (см. рисунок), разбивает правильную треугольную призму на два многогранника. Сколько вершин у получившегося многогранника с меньшим числом граней?</p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/E9D7FC_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -3004,7 +3201,7 @@ window.EGE_BASE_FIPI.tasks[11] = {
   {
    "id": "11.fipi.EA2B38",
    "fipi": "EA2B38",
-   "group": "elements",
+   "group": "elements--907db87524",
    "answer": "30",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>От деревянной правильной пятиугольной призмы отпилили все её вершины (см. рис.). Сколько вершин у получившегося многогранника (невидимые рёбра на рисунке не изображены)?</p> <p> </p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/EA2B38_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -3020,7 +3217,7 @@ window.EGE_BASE_FIPI.tasks[11] = {
   {
    "id": "11.fipi.EAF003",
    "fipi": "EAF003",
-   "group": "solids",
+   "group": "solids--72962fa3ab",
    "answer": "4000",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/EAF003_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p>В бак, имеющий форму правильной четырёхугольной призмы, налито 8 л воды. После полного погружения в воду детали уровень воды в баке увеличился в 1,5 раза. Найдите объём детали. Ответ дайте в кубических сантиметрах, зная,<br> что в одном литре 1000 кубических сантиметров.</p> <p> </p>",
    "steps": [
@@ -3034,7 +3231,7 @@ window.EGE_BASE_FIPI.tasks[11] = {
   {
    "id": "11.fipi.EB6C47",
    "fipi": "EB6C47",
-   "group": "elements",
+   "group": "elements--374374cca4",
    "answer": "45",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/EB6C47_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p>От деревянной правильной пятиугольной призмы отпилили все её вершины (см. рис.). Сколько рёбер у получившегося многогранника (невидимые рёбра на рисунке не изображены)?</p> <p> </p>",
    "steps": [
@@ -3050,7 +3247,7 @@ window.EGE_BASE_FIPI.tasks[11] = {
   {
    "id": "11.fipi.EC3435",
    "fipi": "EC3435",
-   "group": "volume",
+   "group": "volume--52776d579c",
    "answer": "210",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/EC3435_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p>В сосуде, имеющем форму конуса, уровень жидкости достигает $\\dfrac{1}{2}$ высоты. Объём сосуда равен 1680 мл. Найдите объём налитой жидкости. Ответ дайте <br> в миллилитрах.</p> <p> </p>",
    "steps": [
@@ -3063,7 +3260,7 @@ window.EGE_BASE_FIPI.tasks[11] = {
   {
    "id": "11.fipi.ECBCF1",
    "fipi": "ECBCF1",
-   "group": "solids",
+   "group": "solids--72962fa3ab",
    "answer": "12500",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/ECBCF1_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p>В бак, имеющий форму правильной четырёхугольной призмы со стороной основания 50 см, налита жидкость. Чтобы измерить объём детали сложной формы, её полностью погружают в эту жидкость. Найдите объём детали, если после её погружения уровень жидкости в баке поднялся на 5 см. Ответ дайте в кубических сантиметрах.</p> <p> </p>",
    "steps": [
@@ -3076,7 +3273,7 @@ window.EGE_BASE_FIPI.tasks[11] = {
   {
    "id": "11.fipi.ED13DB",
    "fipi": "ED13DB",
-   "group": "volume",
+   "group": "volume--9da10004d5",
    "answer": "80",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>Вода в сосуде цилиндрической формы находится на уровне $h =$20 см. На каком уровне окажется вода, если её перелить в другой цилиндрический сосуд, у которого радиус основания вдвое меньше, чем у данного? Ответ дайте <br> в сантиметрах.</p> <p> </p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/ED13DB_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> <p> </p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -3089,7 +3286,7 @@ window.EGE_BASE_FIPI.tasks[11] = {
   {
    "id": "11.fipi.EE651B",
    "fipi": "EE651B",
-   "group": "solids",
+   "group": "solids--34e9103d65",
    "answer": "9",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>Деталь имеет форму изображённого на рисунке многогранника (все двугранные углы прямые). Числа<br> на рисунке обозначают длины рёбер в сантиметрах. Найдите объём этой детали. Ответ дайте в кубических сантиметрах.</p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/EE651B_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -3104,7 +3301,7 @@ window.EGE_BASE_FIPI.tasks[11] = {
   {
    "id": "11.fipi.EE7CA5",
    "fipi": "EE7CA5",
-   "group": "solids",
+   "group": "solids--72962fa3ab",
    "answer": "2000",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/EE7CA5_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p>В бак, имеющий форму правильной четырёхугольной призмы со стороной основания 20 см, налита жидкость. Чтобы измерить объём детали сложной формы, ее полностью погружают в эту жидкость. Найдите объём детали, если после её погружения уровень жидкости в баке поднялся на 5 см. Ответ дайте в кубических сантиметрах.</p> <p> </p>",
    "steps": [
@@ -3117,7 +3314,7 @@ window.EGE_BASE_FIPI.tasks[11] = {
   {
    "id": "11.fipi.EEA764",
    "fipi": "EEA764",
-   "group": "elements",
+   "group": "elements--466a1b7c38",
    "answer": "11",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>От деревянной правильной треугольной призмы отпилили все её вершины (см. рисунок). Сколько граней <br> у получившегося многогранника (невидимые рёбра на рисунке не изображены)?</p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/EEA764_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -3133,7 +3330,7 @@ window.EGE_BASE_FIPI.tasks[11] = {
   {
    "id": "11.fipi.EF6B3D",
    "fipi": "EF6B3D",
-   "group": "solids",
+   "group": "solids--4cede4b2aa",
    "answer": "7000",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/EF6B3D_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p>В бак, имеющий форму цилиндра, налито 10 л воды. После полного погружения в воду детали уровень воды <br> в баке увеличился в 1,7 раза. Найдите объём детали. Ответ дайте в кубических сантиметрах, зная, что в одном литре<br> 1000 кубических сантиметров.</p> <p> </p>",
    "steps": [
@@ -3147,7 +3344,7 @@ window.EGE_BASE_FIPI.tasks[11] = {
   {
    "id": "11.fipi.EF71A0",
    "fipi": "EF71A0",
-   "group": "volume",
+   "group": "volume--52776d579c",
    "answer": "135",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/EF71A0_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p>В сосуде, имеющем форму конуса, уровень жидкости достигает $\\dfrac{1}{2}$ высоты. Объём сосуда равен 1080 мл. Найдите объём налитой жидкости. Ответ дайте <br> в миллилитрах.</p> <p> </p>",
    "steps": [
@@ -3160,7 +3357,7 @@ window.EGE_BASE_FIPI.tasks[11] = {
   {
    "id": "11.fipi.F0C5E1",
    "fipi": "F0C5E1",
-   "group": "similarity",
+   "group": "similarity--83df69ca88",
    "answer": "2,6",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\">\n<tbody>\n<tr>\n<td>\n<p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/F0C5E1_1.gif\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p></td></tr></tbody></table></div>\n<p>Пирамида Снофру имеет форму правильной четырехугольной пирамиды, сторона основания которой равна 220 м, а высота — 104 м. Сторона основания точной музейной копии этой пирамиды равна 5,5 см. Найдите высоту музейной копии. Ответ дайте в сантиметрах.</p>\n<p> </p>",
    "steps": [
@@ -3175,7 +3372,7 @@ window.EGE_BASE_FIPI.tasks[11] = {
   {
    "id": "11.fipi.F1F199",
    "fipi": "F1F199",
-   "group": "volume",
+   "group": "volume--ce4c7d6957",
    "answer": "2",
    "text": "<p></p>\n<div class=\"ege-tbl\"><table class=\"ege-table\">\n<tbody>\n<tr>\n<td>\n<p>Даны две коробки, имеющие форму правильной четырёхугольной призмы, стоящей на основании. Первая коробка <br>в четыре с половиной раза выше второй, <br>а вторая втрое шире первой. Во сколько раз объём первой коробки меньше объёма второй?</p></td>\n<td>\n<p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/F1F199_1.gif\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p></td></tr></tbody></table></div>\n<p></p>",
    "steps": [
@@ -3188,7 +3385,7 @@ window.EGE_BASE_FIPI.tasks[11] = {
   {
    "id": "11.fipi.F25E8C",
    "fipi": "F25E8C",
-   "group": "volume",
+   "group": "volume--d797a37cc5",
    "answer": "520",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>В сосуде, имеющем форму конуса, уровень жидкости достигает $\\dfrac{1}{3}$ высоты. Объём жидкости равен 20 мл. Сколько миллилитров жидкости нужно долить, чтобы наполнить сосуд доверху?</p> <p> </p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/F25E8C_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -3202,7 +3399,7 @@ window.EGE_BASE_FIPI.tasks[11] = {
   {
    "id": "11.fipi.F2FD33",
    "fipi": "F2FD33",
-   "group": "volume",
+   "group": "volume--ce4c7d6957",
    "answer": "1,6",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>Даны две коробки, имеющие форму правильной четырёхугольной призмы, стоящей на основании. Первая коробка <br> в два с половиной раза выше второй, а вторая вдвое шире первой. Во сколько раз объём второй коробки больше объёма первой?</p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/F2FD33_1.gif\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> <p> </p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -3215,7 +3412,7 @@ window.EGE_BASE_FIPI.tasks[11] = {
   {
    "id": "11.fipi.F4BE5A",
    "fipi": "F4BE5A",
-   "group": "volume",
+   "group": "volume--3eebba2ca7",
    "answer": "600",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\">\n<tbody>\n<tr>\n<td>\n<p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/F4BE5A_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p></td></tr></tbody></table></div>\n<p>В сосуде, имеющем форму конуса, уровень жидкости достигает  $\\dfrac{1}{2}$ высоты. Объём жидкости равен 75 мл. Найдите объём сосуда. Ответ дайте в миллилитрах.</p>\n<p> </p>\n<p> </p>\n<p> </p>",
    "steps": [
@@ -3228,7 +3425,7 @@ window.EGE_BASE_FIPI.tasks[11] = {
   {
    "id": "11.fipi.F4E4F0",
    "fipi": "F4E4F0",
-   "group": "solids",
+   "group": "solids--72962fa3ab",
    "answer": "4000",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>В бак, имеющий форму правильной четырёхугольной призмы, налито 5 л воды. После полного погружения в воду детали уровень воды в баке увеличился в 1,8 раза. Найдите объём детали. Ответ дайте в кубических сантиметрах, зная, что в одном литре 1000 кубических сантиметров.</p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/F4E4F0_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -3242,7 +3439,7 @@ window.EGE_BASE_FIPI.tasks[11] = {
   {
    "id": "11.fipi.F5C09A",
    "fipi": "F5C09A",
-   "group": "elements",
+   "group": "elements--12bceefc11",
    "answer": "14",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>От деревянного кубика отпилили все его вершины (см. рис.). Сколько граней у получившегося многогранника (невидимые рёбра на рисунке не изображены)?</p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/F5C09A_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -3258,7 +3455,7 @@ window.EGE_BASE_FIPI.tasks[11] = {
   {
    "id": "11.fipi.F68D58",
    "fipi": "F68D58",
-   "group": "volume",
+   "group": "volume--ce4c7d6957",
    "answer": "6",
    "text": "<p> </p> <div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>Даны две коробки, имеющие форму правильной четырёхугольной призмы, стоящей на основании. Первая коробка <br> в полтора раза выше второй, а вторая втрое шире первой. Во сколько раз объём первой коробки меньше объёма второй коробки?</p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/F68D58_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -3271,7 +3468,7 @@ window.EGE_BASE_FIPI.tasks[11] = {
   {
    "id": "11.fipi.F80F13",
    "fipi": "F80F13",
-   "group": "volume",
+   "group": "volume--3eebba2ca7",
    "answer": "625",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\">\n<tbody>\n<tr>\n<td>\n<p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/F80F13_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p></td></tr></tbody></table></div>\n<p>В сосуде, имеющем форму конуса, уровень жидкости достигает  $\\dfrac{4}{5}$ высоты. Объём жидкости равен 320 мл. Найдите объём сосуда. Ответ дайте в миллилитрах.</p>\n<p> </p>\n<p> </p>\n<p> </p>",
    "steps": [
@@ -3284,7 +3481,7 @@ window.EGE_BASE_FIPI.tasks[11] = {
   {
    "id": "11.fipi.FA53EE",
    "fipi": "FA53EE",
-   "group": "surface",
+   "group": "surface--34e9103d65",
    "answer": "60",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/FA53EE_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p>Деталь имеет форму изображённого на рисунке многогранника (все двугранные углы прямые). Числа на рисунке обозначают длины рёбер <br> в сантиметрах. Найдите площадь поверхности этой детали. <br> Ответ дайте в квадратных сантиметрах.</p> <p> </p> <p> </p>",
    "steps": [
@@ -3305,7 +3502,7 @@ window.EGE_BASE_FIPI.tasks[11] = {
   {
    "id": "11.fipi.FA5AD0",
    "fipi": "FA5AD0",
-   "group": "volume",
+   "group": "volume--9da10004d5",
    "answer": "45",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/FA5AD0_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p>Вода в сосуде цилиндрической формы находится на уровне $h =$ 20 см. На каком уровне окажется вода, если её перелить в другой цилиндрический сосуд, у которого радиус основания в полтора раза меньше, чем у данного? Ответ дайте в сантиметрах.</p> <p> </p>",
    "steps": [
@@ -3318,7 +3515,7 @@ window.EGE_BASE_FIPI.tasks[11] = {
   {
    "id": "11.fipi.FAB38C",
    "fipi": "FAB38C",
-   "group": "elements",
+   "group": "elements--18d5bc2b35",
    "answer": "36",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>От деревянного кубика отпилили все его вершины (см. рис.). Сколько рёбер у получившегося многогранника (невидимые рёбра на рисунке не изображены)?</p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/FAB38C_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -3334,7 +3531,7 @@ window.EGE_BASE_FIPI.tasks[11] = {
   {
    "id": "11.fipi.FB2C42",
    "fipi": "FB2C42",
-   "group": "similarity",
+   "group": "similarity--3ecb372ec8",
    "answer": "4",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>Для печати на 3D-принтере двухцветного конуса используются три параметра: радиус основания, угол наклона образующей к основанию и точка смены цвета на образующей. В программу введены: радиус 4 см, <br> угол $60^\\circ$, точка смены цвета — середина образующей. <br> На каком расстоянии от вершины конуса будет отмечена точка смены цвета? Ответ дайте в сантиметрах. </p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/FB2C42_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -3348,7 +3545,7 @@ window.EGE_BASE_FIPI.tasks[11] = {
   {
    "id": "11.fipi.FB4719",
    "fipi": "FB4719",
-   "group": "volume",
+   "group": "volume--bd5627de20",
    "answer": "9",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>Высота бака цилиндрической формы равна 60 см, а площадь его основания равна 150 квадратным сантиметрам. Чему равен объём этого бака (в литрах)? В одном литре 1000 кубических сантиметров.</p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/FB4719_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -3360,7 +3557,7 @@ window.EGE_BASE_FIPI.tasks[11] = {
   {
    "id": "11.fipi.FEA675",
    "fipi": "FEA675",
-   "group": "volume",
+   "group": "volume--a894a2b7c2",
    "answer": "84",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>Аквариум имеет форму прямоугольного параллелепипеда <br> с размерами $70\\, \\text{см} \\cdot \\, 20\\, \\text{см} \\cdot 60\\, \\text{см}$. Сколько литров составляет объём аквариума? В одном литре 1000 кубических сантиметров.</p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/FEA675_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -3373,7 +3570,7 @@ window.EGE_BASE_FIPI.tasks[11] = {
   {
    "id": "11.fipi.FEA9F4",
    "fipi": "FEA9F4",
-   "group": "volume",
+   "group": "volume--ce4c7d6957",
    "answer": "6",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>Даны две коробки, имеющие форму правильной четырёхугольной призмы, стоящей на основании. Первая коробка <br> в полтора раза ниже второй, а вторая в два раза шире первой. Во сколько раз объём первой коробки меньше объёма второй?</p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/FEA9F4_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [

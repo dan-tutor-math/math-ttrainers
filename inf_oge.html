@@ -261,6 +261,14 @@ h1{font-family:var(--font-ui);font-weight:700;letter-spacing:-.02em;font-size:cl
 .mode-card[data-gid] .mtitle{flex:0 1 auto;max-width:100%}
 .proto-section{font-family:var(--font-ui);font-weight:700;font-size:13px;color:var(--muted-3);margin:16px 2px 2px;}
 .proto-section:first-child{margin-top:4px}
+/* Основной тип — отдельный блок подтипов, как группы номеров в ОГЭ №15–18. */
+.proto-method{min-width:0;}
+.proto-method + .proto-method{margin-top:16px;}
+.proto-method .group-title{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 12px;line-height:1.35;margin:0 2px 8px;}
+.proto-method-count{font-family:var(--font-ui);font-weight:500;font-size:12px;color:var(--muted-3);letter-spacing:normal;text-transform:none;}
+.proto-method .modes{margin-bottom:0;}
+.proto-method .mode-card .mtitle{flex:1 1 200px;min-width:0;max-width:100%;overflow-wrap:anywhere;}
+.proto-method .mode-card .mpeek{flex:1 1 100%;overflow-wrap:anywhere;}
 /* подпись источника под условием — как в ОГЭ №19; внутри #egeQuestion,
    поэтому едет и в «Подборку», и на доску */
 .ege-source{font-family:var(--font-ui);font-weight:500;font-size:12.5px;color:var(--muted-3);margin:10px 0 0;}
@@ -980,11 +988,16 @@ window.__fipiBusy = () => Object.keys(fipiState).some(n => fipiState[n] === 'loa
 // возвращает массив заданий из t.protos по protoId
 function catalogTasks(t, protoId) {
   const protosList = t.protos || [];
-  if (protoId === 'loose') {
-    return protosList.filter(p => !p.group);
-  } else {
-    return protosList.filter(p => p.group === protoId);
+  if (protoId === 'loose') return protosList.filter(p => !p.group);
+  // В базе старый адрес темы задаёт прежний порядок карточек. Новые типы
+  // имеют префикс этой темы, поэтому сохранённые работы не меняют условие.
+  if (EXAM.slug === 'ege_base' && protoId === '__all_fipi') {
+    return protosList.filter(p => p.fipi);
   }
+  if (EXAM.slug === 'ege_base' && (t.sections || []).some(s => s.id === protoId)) {
+    return protosList.filter(p => p.group && p.group.startsWith(protoId + '--'));
+  }
+  return protosList.filter(p => p.group === protoId);
 }
 
 // возвращает массив прототипов в формате catalog
@@ -1061,8 +1074,8 @@ window.__trainerCatalog = {
 
         const groups = t.groups || [];
 
-        // если protoId не 'loose' и группы с таким id нет в t.groups — unknown
-        if (protoId !== 'loose' && !groups.find(g => g.id === protoId)) {
+        const isBaseAlias = EXAM.slug === 'ege_base' && (protoId === '__all_fipi' || (t.sections || []).some(s => s.id === protoId));
+        if (protoId !== 'loose' && !isBaseAlias && !groups.find(g => g.id === protoId)) {
           resolve({ ok: false, reason: 'unknown' });
           return;
         }
@@ -1665,6 +1678,8 @@ function protoPeek(p){
     .replace(/\$\$([\s\S]+?)\$\$/g, (m, f) => '$' + f + '$')
     .replace(/\[\[fig:[\w.-]+\]\]/g, '')
     .replace(/<br\s*\/?>/gi, ' ')
+    // В превью таблицы соседние ячейки должны остаться отдельными словами.
+    .replace(/<\/(?:td|th|tr|p|div)>/gi, ' ')
     .replace(/<[^>]+>/g, '')
     .replace(/\s+/g, ' ')
     .trim();
@@ -1780,20 +1795,35 @@ function splitPicker(){
     emptyOurs: 'Своих прототипов к этому номеру пока нет — только задания ФИПИ.',
   });
 }
+// Один основной тип = один заголовок и свой список карточек подтипов.
+function renderMethodBlock(id, title, tasks, types, cards){
+  const taskCount = tasks + ' ' + plural(tasks, 'задание', 'задания', 'заданий');
+  const typeCount = types ? ' · ' + types + ' ' + plural(types, 'подтип', 'подтипа', 'подтипов') : '';
+  return `<section class="proto-method" data-method="${id || 'other'}" aria-labelledby="method-${id || 'other'}">
+    <h2 class="group-title" id="method-${id || 'other'}">${rich(title)} <span class="proto-method-count">${taskCount}${typeCount}</span></h2>
+    <div class="modes">${cards}</div>
+  </section>`;
+}
 function renderGroupedPicker(list){
   const t = task(S.n);
   const loose = list.filter(p => !p.group);
+  const methodPicker = EXAM.methodPicker && t.sections?.length;
+  const methodBlocks = new Map();
   let html = loose.map((p, i) => `
     <div class="mode-card" data-pid="${p.id}"${fipiAttr([p])}>
       <div class="mtitle">${p.title ? p.title : 'Прототип ' + (i + 1)}</div>
       ${pickerSolved(p) ? '<div class="mdone">✓ решено</div>' : ''}
       <div class="mpeek">${protoPeek(p)}</div>
     </div>`).join('');
+  if (methodPicker && loose.length) {
+    // Задания из демоверсии по-прежнему открываются по одному, как и раньше.
+    html = renderMethodBlock('demo', 'Прототипы демоверсии', loose.length, 0, html);
+  }
   let section = null;
   groupsOf(S.n).forEach(g => {
     const items = list.filter(p => p.group === g.id);
     if (!items.length) return;
-    if (g.section !== section) {
+    if (!methodPicker && g.section !== section) {
       section = g.section;
       const sec = (t.sections || []).find(x => x.id === section);
       if (sec) html += '<div class="proto-section">' + sec.title + '</div>';
@@ -1802,13 +1832,25 @@ function renderGroupedPicker(list){
     const done = progress ? 0 : items.filter(pickerSolved).length;
     const count = progress ? progress.label : done ? '✓ ' + done + ' из ' + items.length
       : items.length + ' ' + plural(items.length, 'задание', 'задания', 'заданий');
-    html += `
+    const card = `
     <div class="mode-card" data-gid="${g.id}"${fipiAttr(items)}>
       <div class="mtitle">${rich(g.title)}</div>
       <div class="${progress?.allDone || done ? 'mdone' : 'mcount'}">${window.TaskCaptions?.labelHTML(count) ?? count}</div>
       <div class="mpeek">${protoPeek(items[0])}</div>
     </div>`;
+    if (methodPicker) {
+      let block = methodBlocks.get(g.section);
+      if (!block) {
+        block = { title: t.sections.find(s => s.id === g.section)?.title || 'Другие задания', count: 0, cards: [] };
+        methodBlocks.set(g.section, block);
+      }
+      block.count += items.length;
+      block.cards.push(card);
+    } else html += card;
   });
+  if (methodPicker) for (const [id, block] of methodBlocks) {
+    html += renderMethodBlock(id, block.title, block.count, block.cards.length, block.cards.join(''));
+  }
   els.protoList.innerHTML = html;
   els.protoList.querySelectorAll('.mode-card').forEach(card => {
     card.onclick = guard('switchTask', () => {

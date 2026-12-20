@@ -1,6 +1,6 @@
 /* Собрано из открытого банка ФИПИ скриптом fipi-pilot/tools/ege_base/export.py. */
 window.EGE_BASE_FIPI.tasks[16] = {
- "groups": [
+ "sections": [
   {
    "id": "powers",
    "title": "Степени"
@@ -18,11 +18,123 @@ window.EGE_BASE_FIPI.tasks[16] = {
    "title": "Тригонометрия"
   }
  ],
+ "groups": [
+  {
+   "id": "powers--e0e5f1fdaa",
+   "title": "Возведение степени в степень",
+   "section": "powers"
+  },
+  {
+   "id": "powers--0e66b49d04",
+   "title": "Вычисления со скобками и степенями (формула на рисунке)",
+   "section": "powers"
+  },
+  {
+   "id": "powers--3c064396fa",
+   "title": "Произведение степеней",
+   "section": "powers"
+  },
+  {
+   "id": "powers--b1c428cd7c",
+   "title": "Стандартный вид числа — деление",
+   "section": "powers"
+  },
+  {
+   "id": "powers--2b04a60e2c",
+   "title": "Стандартный вид числа — умножение",
+   "section": "powers"
+  },
+  {
+   "id": "powers--1180037d58",
+   "title": "Частное степеней с одинаковыми основаниями и произведением",
+   "section": "powers"
+  },
+  {
+   "id": "powers--76d26d1d02",
+   "title": "Частное степеней с разными основаниями",
+   "section": "powers"
+  },
+  {
+   "id": "powers--65c501b17c",
+   "title": "Частное степеней с разными основаниями и произведением",
+   "section": "powers"
+  },
+  {
+   "id": "roots--421bed994c",
+   "title": "Корень и степень",
+   "section": "roots"
+  },
+  {
+   "id": "roots--32eef58dcd",
+   "title": "Корни — формула разности квадратов",
+   "section": "roots"
+  },
+  {
+   "id": "roots--5c6aaa595c",
+   "title": "Произведение квадратных корней",
+   "section": "roots"
+  },
+  {
+   "id": "roots--89887c7650",
+   "title": "Сумма и разность выражений с корнями",
+   "section": "roots"
+  },
+  {
+   "id": "roots--7f99b09cc4",
+   "title": "Частное квадратных корней",
+   "section": "roots"
+  },
+  {
+   "id": "logs--48bbf84651",
+   "title": "Вычисление логарифма",
+   "section": "logs"
+  },
+  {
+   "id": "logs--6f132def33",
+   "title": "Логарифм логарифма",
+   "section": "logs"
+  },
+  {
+   "id": "logs--236ba03f89",
+   "title": "Разность логарифмов",
+   "section": "logs"
+  },
+  {
+   "id": "logs--0f372f3073",
+   "title": "Степень с логарифмом в показателе",
+   "section": "logs"
+  },
+  {
+   "id": "logs--6e82e0fc45",
+   "title": "Сумма логарифмов",
+   "section": "logs"
+  },
+  {
+   "id": "trig--c52439c0c7",
+   "title": "Косинус — значение функции",
+   "section": "trig"
+  },
+  {
+   "id": "trig--1acbc23f9e",
+   "title": "Синус и косинус — выражение с несколькими действиями",
+   "section": "trig"
+  },
+  {
+   "id": "trig--66a5fc75bd",
+   "title": "Синус — значение функции",
+   "section": "trig"
+  },
+  {
+   "id": "trig--a44f415400",
+   "title": "Тангенс — значение функции",
+   "section": "trig"
+  }
+ ],
  "protos": [
   {
    "id": "16.fipi.0016AF",
    "fipi": "0016AF",
-   "group": "powers",
+   "group": "powers--b1c428cd7c",
    "answer": "300",
    "text": "<p>Найдите значение выражения $\\dfrac{2{,}1 \\cdot {10}^{2}}{7 \\cdot {10}^{-1}}\\,$.</p>",
    "steps": [
@@ -36,7 +148,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.004F58",
    "fipi": "004F58",
-   "group": "powers",
+   "group": "powers--e0e5f1fdaa",
    "answer": "9",
    "text": "<p>Найдите значение выражения $\\dfrac{{({3}^{-4})}^{2}}{{3}^{-10}}$.</p>",
    "steps": [
@@ -48,7 +160,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.010A54",
    "fipi": "010A54",
-   "group": "powers",
+   "group": "powers--1180037d58",
    "answer": "6",
    "text": "<p>Найдите значение выражения ${6}^{-4} \\cdot \\dfrac{{6}^{3}}{{6}^{-2}}$.</p>",
    "steps": [
@@ -61,7 +173,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.0124E0",
    "fipi": "0124E0",
-   "group": "trig",
+   "group": "trig--1acbc23f9e",
    "answer": "1",
    "text": "<p>Найдите значение выражения $\\operatorname{tg} 42^\\circ \\cdot \\operatorname{ctg} 42^\\circ$. </p>",
    "steps": [
@@ -74,7 +186,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.017880",
    "fipi": "017880",
-   "group": "trig",
+   "group": "trig--c52439c0c7",
    "answer": "21",
    "text": "<p>Найдите значение выражения $14\\sqrt{3}\\cos 750^\\circ$.</p>",
    "steps": [
@@ -86,7 +198,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.01AC18",
    "fipi": "01AC18",
-   "group": "powers",
+   "group": "powers--1180037d58",
    "answer": "25",
    "text": "<p>Найдите значение выражения $\\dfrac{{5}^{-6} \\cdot {5}^{3}}{{5}^{-5}}\\,$.</p>",
    "steps": [
@@ -99,7 +211,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.01C1D8",
    "fipi": "01C1D8",
-   "group": "powers",
+   "group": "powers--e0e5f1fdaa",
    "answer": "160",
    "text": "<p>Найдите значение выражения ${(0{,}01)}^{2} \\cdot {10}^{5}:{4}^{-2}$.</p>",
    "steps": [
@@ -113,7 +225,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.02B74A",
    "fipi": "02B74A",
-   "group": "roots",
+   "group": "roots--7f99b09cc4",
    "answer": "21",
    "text": "<p>Найдите значение выражения  $\\dfrac{7}{3}\\sqrt{27} \\cdot \\sqrt{3}$.</p>",
    "steps": [
@@ -126,7 +238,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.02C079",
    "fipi": "02C079",
-   "group": "powers",
+   "group": "powers--65c501b17c",
    "answer": "2",
    "text": "<p>Найдите значение выражения $\\dfrac{{18}^{11}}{{3}^{12} \\cdot {6}^{10}}$.</p>",
    "steps": [
@@ -140,7 +252,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.03602D",
    "fipi": "03602D",
-   "group": "logs",
+   "group": "logs--6e82e0fc45",
    "answer": "2",
    "text": "<p>Найдите значение выражения  $\\log_{5} 2{,}5 + \\log_{5} 10$.</p>",
    "steps": [
@@ -152,7 +264,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.038B98",
    "fipi": "038B98",
-   "group": "powers",
+   "group": "powers--76d26d1d02",
    "answer": "216",
    "text": "<p>Найдите значение выражения  $\\dfrac{{36}^{5}}{{6}^{7}}$.</p>",
    "steps": [
@@ -164,7 +276,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.03B2A6",
    "fipi": "03B2A6",
-   "group": "roots",
+   "group": "roots--32eef58dcd",
    "answer": "8",
    "text": "<p>Найдите значение выражения  $(3\\sqrt{2} - \\sqrt{10})(3\\sqrt{2} + \\sqrt{10})$.</p>",
    "steps": [
@@ -176,7 +288,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.03C0DA",
    "fipi": "03C0DA",
-   "group": "trig",
+   "group": "trig--c52439c0c7",
    "answer": "30",
    "text": "<p>Найдите значение выражения  $20\\sqrt{3}\\cos 390^\\circ$.</p>",
    "steps": [
@@ -188,7 +300,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.04D2D0",
    "fipi": "04D2D0",
-   "group": "roots",
+   "group": "roots--32eef58dcd",
    "answer": "6",
    "text": "<p>Найдите значение выражения $(2\\sqrt{5} - \\sqrt{14})(2\\sqrt{5} + \\sqrt{14})$.</p>",
    "steps": [
@@ -200,7 +312,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.05471B",
    "fipi": "05471B",
-   "group": "powers",
+   "group": "powers--65c501b17c",
    "answer": "500",
    "text": "<p>Найдите значение выражения $\\dfrac{{10}^{11} \\cdot {5}^{10}}{{50}^{9}}$.</p>",
    "steps": [
@@ -214,7 +326,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.055A4A",
    "fipi": "055A4A",
-   "group": "powers",
+   "group": "powers--3c064396fa",
    "answer": "90",
    "text": "<p>Найдите значение выражения $2 \\cdot {3}^{3} + 4 \\cdot {3}^{2}$.</p>",
    "steps": [
@@ -228,7 +340,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.057496",
    "fipi": "057496",
-   "group": "roots",
+   "group": "roots--7f99b09cc4",
    "answer": "35",
    "text": "<p>Найдите значение выражения $\\dfrac{7\\sqrt{50}}{\\sqrt{2}}$. </p>",
    "steps": [
@@ -241,7 +353,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.05C350",
    "fipi": "05C350",
-   "group": "powers",
+   "group": "powers--2b04a60e2c",
    "answer": "7980",
    "text": "<p>Найдите значение выражения $7 \\cdot {10}^{3} + 9 \\cdot {10}^{2} + 8 \\cdot {10}^{1}$.</p>",
    "steps": [
@@ -258,7 +370,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.05C763",
    "fipi": "05C763",
-   "group": "powers",
+   "group": "powers--65c501b17c",
    "answer": "80",
    "text": "<p>Найдите значение выражения $\\dfrac{{4}^{14} \\cdot {5}^{13}}{{20}^{12}}$.</p>",
    "steps": [
@@ -272,7 +384,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.063332",
    "fipi": "063332",
-   "group": "trig",
+   "group": "trig--1acbc23f9e",
    "answer": "1",
    "text": "<p>Найдите значение выражения  $\\operatorname{tg} 54^\\circ \\cdot \\operatorname{ctg} 54^\\circ$.</p>",
    "steps": [
@@ -285,7 +397,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.080474",
    "fipi": "080474",
-   "group": "powers",
+   "group": "powers--0e66b49d04",
    "answer": "14",
    "text": "<p>Найдите значение выражения <div class=\"ege-fig\"><img src=\"ege-base-fipi-img/080474_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p>",
    "steps": [
@@ -295,7 +407,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.081684",
    "fipi": "081684",
-   "group": "powers",
+   "group": "powers--2b04a60e2c",
    "answer": "0,54",
    "text": "<p>Найдите значение выражения $(3 \\cdot {10}^{2}) \\cdot (1{,}8 \\cdot {10}^{-3})$.</p>",
    "steps": [
@@ -309,7 +421,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.092C40",
    "fipi": "092C40",
-   "group": "roots",
+   "group": "roots--89887c7650",
    "answer": "6",
    "text": "<p>Найдите значение выражения $(\\sqrt{24} - \\sqrt{6}) \\cdot \\sqrt{6}$.</p>",
    "steps": [
@@ -321,7 +433,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.094B43",
    "fipi": "094B43",
-   "group": "logs",
+   "group": "logs--236ba03f89",
    "answer": "2",
    "text": "<p>Найдите значение выражения  $\\log_{2} 16 - \\log_{2} 4$.</p>",
    "steps": [
@@ -334,7 +446,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.0A0136",
    "fipi": "0A0136",
-   "group": "powers",
+   "group": "powers--e0e5f1fdaa",
    "answer": "9100",
    "text": "<p>Найдите значение выражения  ${(-10)}^{4} + {(-10)}^{3} + {(-10)}^{2}$.</p>",
    "steps": [
@@ -348,7 +460,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.0A0486",
    "fipi": "0A0486",
-   "group": "roots",
+   "group": "roots--7f99b09cc4",
    "answer": "24",
    "text": "<p>Найдите значение выражения  $\\dfrac{8}{3}\\sqrt{27} \\cdot \\sqrt{3}$.</p>",
    "steps": [
@@ -361,7 +473,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.0A3D9C",
    "fipi": "0A3D9C",
-   "group": "powers",
+   "group": "powers--76d26d1d02",
    "answer": "8",
    "text": "<p>Найдите значение выражения $\\dfrac{{8}^{5}}{{2}^{8}}:{4}^{2}$.</p>",
    "steps": [
@@ -375,7 +487,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.0A4BBC",
    "fipi": "0A4BBC",
-   "group": "roots",
+   "group": "roots--32eef58dcd",
    "answer": "13",
    "text": "<p>Найдите значение выражения $(3\\sqrt{2} - \\sqrt{5})(3\\sqrt{2} + \\sqrt{5})$.</p>",
    "steps": [
@@ -387,7 +499,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.0A5277",
    "fipi": "0A5277",
-   "group": "powers",
+   "group": "powers--2b04a60e2c",
    "answer": "0,584",
    "text": "<p>Найдите значение выражения $4 \\cdot {10}^{-3} + 5 \\cdot {10}^{-1} + 8 \\cdot {10}^{-2}$.</p>",
    "steps": [
@@ -402,7 +514,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.0AB31C",
    "fipi": "0AB31C",
-   "group": "powers",
+   "group": "powers--2b04a60e2c",
    "answer": "350,4",
    "text": "<p>Найдите значение выражения  $4 \\cdot {10}^{- 1} + 5 \\cdot {10}^{1} + 3 \\cdot {10}^{2}$.</p>",
    "steps": [
@@ -419,7 +531,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.0B1B69",
    "fipi": "0B1B69",
-   "group": "roots",
+   "group": "roots--32eef58dcd",
    "answer": "8",
    "text": "<p>Найдите значение выражения $(\\sqrt{11} - \\sqrt{3})(\\sqrt{11} + \\sqrt{3})$.</p>",
    "steps": [
@@ -430,7 +542,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.0B312C",
    "fipi": "0B312C",
-   "group": "powers",
+   "group": "powers--2b04a60e2c",
    "answer": "0,0088",
    "text": "<p>Найдите значение выражения $(4 \\cdot {10}^{-6}) \\cdot (2{,}2 \\cdot {10}^{3})$.</p>",
    "steps": [
@@ -444,7 +556,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.0B7C16",
    "fipi": "0B7C16",
-   "group": "roots",
+   "group": "roots--32eef58dcd",
    "answer": "175",
    "text": "<p>Найдите значение выражения $(4\\sqrt{11} - 1)(4\\sqrt{11} + 1)\\,$.</p>",
    "steps": [
@@ -456,7 +568,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.0B7CFF",
    "fipi": "0B7CFF",
-   "group": "roots",
+   "group": "roots--32eef58dcd",
    "answer": "1",
    "text": "<p>Найдите значение выражения  $(\\sqrt{13} - 2\\sqrt{3})(\\sqrt{13} + 2\\sqrt{3})$.</p>",
    "steps": [
@@ -466,7 +578,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.0C38DA",
    "fipi": "0C38DA",
-   "group": "roots",
+   "group": "roots--5c6aaa595c",
    "answer": "8",
    "text": "<p>Найдите значение выражения $\\sqrt{10} \\cdot \\sqrt{6{,}4}$. </p>",
    "steps": [
@@ -477,7 +589,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.0CAAEE",
    "fipi": "0CAAEE",
-   "group": "powers",
+   "group": "powers--2b04a60e2c",
    "answer": "250",
    "text": "<p>Найдите значение выражения $38 \\cdot 10 - 1{,}3 \\cdot {10}^{2}$.</p>",
    "steps": [
@@ -490,7 +602,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.0D3EBC",
    "fipi": "0D3EBC",
-   "group": "roots",
+   "group": "roots--5c6aaa595c",
    "answer": "12",
    "text": "<p>Найдите значение выражения $\\sqrt{24} \\cdot \\sqrt{6}$.</p> <p> </p>",
    "steps": [
@@ -501,7 +613,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.0D418C",
    "fipi": "0D418C",
-   "group": "roots",
+   "group": "roots--89887c7650",
    "answer": "10",
    "text": "<p>Найдите значение выражения $(\\sqrt{45} - \\sqrt{5}) \\cdot \\sqrt{5}$. </p>",
    "steps": [
@@ -513,7 +625,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.0E8BA9",
    "fipi": "0E8BA9",
-   "group": "logs",
+   "group": "logs--6e82e0fc45",
    "answer": "3",
    "text": "<p>Найдите значение выражения $\\log_{10} 8 + \\log_{10} 125$.</p> <p> </p>",
    "steps": [
@@ -525,7 +637,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.0EB2E5",
    "fipi": "0EB2E5",
-   "group": "powers",
+   "group": "powers--2b04a60e2c",
    "answer": "2,2",
    "text": "<p>Найдите значение выражения $(2 \\cdot {10}^{2}) \\cdot (1{,}1 \\cdot {10}^{-2})$.</p>",
    "steps": [
@@ -539,7 +651,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.0ECC3E",
    "fipi": "0ECC3E",
-   "group": "powers",
+   "group": "powers--1180037d58",
    "answer": "4",
    "text": "<p>Найдите значение выражения ${2}^{6} \\cdot \\dfrac{{2}^{-2}}{{2}^{2}}$. </p>",
    "steps": [
@@ -552,7 +664,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.0F5860",
    "fipi": "0F5860",
-   "group": "powers",
+   "group": "powers--1180037d58",
    "answer": "49",
    "text": "<p>Найдите значение выражения $\\dfrac{{7}^{-9} \\cdot {7}^{3}}{{7}^{-8}}$. </p>",
    "steps": [
@@ -565,7 +677,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.0F8123",
    "fipi": "0F8123",
-   "group": "powers",
+   "group": "powers--0e66b49d04",
    "answer": "0,25",
    "text": "<p>Найдите значение выражения <div class=\"ege-fig\"><img src=\"ege-base-fipi-img/0F8123_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div>.</p>",
    "steps": [
@@ -575,7 +687,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.0F8386",
    "fipi": "0F8386",
-   "group": "powers",
+   "group": "powers--2b04a60e2c",
    "answer": "370,8",
    "text": "<p>Найдите значение выражения  $7 \\cdot {10}^{1} + 3 \\cdot {10}^{2} + 8 \\cdot {10}^{- 1}$.</p>",
    "steps": [
@@ -592,7 +704,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.0FABAB",
    "fipi": "0FABAB",
-   "group": "logs",
+   "group": "logs--6f132def33",
    "answer": "1",
    "text": "<p>Найдите значение выражения  $\\log_{2} (\\log_{4} 16)$.</p>\n<p> </p>",
    "steps": [
@@ -603,7 +715,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.0FD38A",
    "fipi": "0FD38A",
-   "group": "powers",
+   "group": "powers--b1c428cd7c",
    "answer": "300",
    "text": "<p>Найдите значение выражения $\\dfrac{2{,}4 \\cdot {10}^{2}}{8 \\cdot {10}^{-1}}$.</p>",
    "steps": [
@@ -617,7 +729,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.0FF084",
    "fipi": "0FF084",
-   "group": "roots",
+   "group": "roots--7f99b09cc4",
    "answer": "9",
    "text": "<p>Найдите значение выражения $\\dfrac{\\sqrt{162}}{\\sqrt{2}}$.</p>",
    "steps": [
@@ -629,7 +741,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.108685",
    "fipi": "108685",
-   "group": "powers",
+   "group": "powers--76d26d1d02",
    "answer": "2",
    "text": "<p>Найдите значение выражения $\\dfrac{{8}^{3}}{{4}^{3}}:{2}^{2}$.</p>",
    "steps": [
@@ -643,7 +755,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.10AC2B",
    "fipi": "10AC2B",
-   "group": "roots",
+   "group": "roots--7f99b09cc4",
    "answer": "1",
    "text": "<p>Найдите значение выражения  $\\dfrac{\\sqrt{2 \\cdot 55}}{\\sqrt{22 \\cdot 5}}$.</p>",
    "steps": [
@@ -656,7 +768,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.111D6D",
    "fipi": "111D6D",
-   "group": "roots",
+   "group": "roots--421bed994c",
    "answer": "4,5",
    "text": "<p>Найдите значение выражения $\\dfrac{54}{{(2\\sqrt{3})}^{2}}$.</p>",
    "steps": [
@@ -668,7 +780,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.113822",
    "fipi": "113822",
-   "group": "powers",
+   "group": "powers--1180037d58",
    "answer": "4",
    "text": "<p>Найдите значение выражения ${4}^{-3} \\cdot \\dfrac{{4}^{6}}{{4}^{2}}\\,$.</p>",
    "steps": [
@@ -681,7 +793,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.116188",
    "fipi": "116188",
-   "group": "trig",
+   "group": "trig--c52439c0c7",
    "answer": "0,1",
    "text": "<p>Найдите $\\cos \\alpha$, если $\\sin \\alpha = \\dfrac{3\\sqrt{11}}{10}$ и $0^\\circ\\lt\\alpha \\lt90^\\circ$.</p>",
    "steps": [
@@ -693,7 +805,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.121F0E",
    "fipi": "121F0E",
-   "group": "logs",
+   "group": "logs--6e82e0fc45",
    "answer": "3",
    "text": "<p>Найдите значение выражения $\\log_{2} (\\log_{3} 9 + 6)$. </p>",
    "steps": [
@@ -705,7 +817,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.122504",
    "fipi": "122504",
-   "group": "powers",
+   "group": "powers--65c501b17c",
    "answer": "28",
    "text": "<p>Найдите значение выражения $\\dfrac{{14}^{9}}{{2}^{7} \\cdot {7}^{8}}$.</p>",
    "steps": [
@@ -719,7 +831,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.129451",
    "fipi": "129451",
-   "group": "trig",
+   "group": "trig--a44f415400",
    "answer": "-0,6",
    "text": "<p>Найдите $\\operatorname{tg} \\alpha$, если $\\cos \\alpha = - \\dfrac{5}{\\sqrt{34}}$ и $90^\\circ\\lt\\alpha \\lt180^\\circ$.</p>",
    "steps": [
@@ -733,7 +845,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.12B2C8",
    "fipi": "12B2C8",
-   "group": "trig",
+   "group": "trig--66a5fc75bd",
    "answer": "0,4",
    "text": "<p>Найдите $\\sin \\alpha$, если $\\cos \\alpha = - \\dfrac{\\sqrt{21}}{5}$ и $90^\\circ\\lt\\alpha \\lt180^\\circ$.</p>",
    "steps": [
@@ -745,7 +857,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.13494A",
    "fipi": "13494A",
-   "group": "logs",
+   "group": "logs--6e82e0fc45",
    "answer": "3",
    "text": "<p>Найдите значение выражения $\\log_{6} 4{,}5 + \\log_{6} 48$.</p>",
    "steps": [
@@ -757,7 +869,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.1391A1",
    "fipi": "1391A1",
-   "group": "powers",
+   "group": "powers--2b04a60e2c",
    "answer": "7230",
    "text": "<p>Найдите значение выражения $7 \\cdot {10}^{3} + 2 \\cdot {10}^{2} + 3 \\cdot {10}^{1}$.</p>",
    "steps": [
@@ -774,7 +886,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.13B72D",
    "fipi": "13B72D",
-   "group": "roots",
+   "group": "roots--7f99b09cc4",
    "answer": "1",
    "text": "<p>Найдите значение выражения  $\\dfrac{\\sqrt{7 \\cdot 22}}{\\sqrt{11 \\cdot 14}}$.</p>",
    "steps": [
@@ -787,7 +899,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.14A5B6",
    "fipi": "14A5B6",
-   "group": "powers",
+   "group": "powers--65c501b17c",
    "answer": "24",
    "text": "<p>Найдите значение выражения $\\dfrac{{2}^{11} \\cdot {6}^{10}}{{12}^{9}}$.</p>",
    "steps": [
@@ -801,7 +913,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.14F2D9",
    "fipi": "14F2D9",
-   "group": "logs",
+   "group": "logs--6e82e0fc45",
    "answer": "3",
    "text": "<p>Найдите значение выражения $\\log_{4} 2 + \\log_{4} 32$.</p>",
    "steps": [
@@ -813,7 +925,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.150E21",
    "fipi": "150E21",
-   "group": "roots",
+   "group": "roots--7f99b09cc4",
    "answer": "1",
    "text": "<p>Найдите значение выражения  $\\dfrac{\\sqrt{245}}{7\\sqrt{5}}$.</p>",
    "steps": [
@@ -825,7 +937,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.15571A",
    "fipi": "15571A",
-   "group": "powers",
+   "group": "powers--65c501b17c",
    "answer": "3",
    "text": "<p>Найдите значение выражения $\\dfrac{{2}^{4} \\cdot {6}^{6}}{{12}^{5}}$.</p>",
    "steps": [
@@ -839,7 +951,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.16230C",
    "fipi": "16230C",
-   "group": "powers",
+   "group": "powers--2b04a60e2c",
    "answer": "9880",
    "text": "<p>Найдите значение выражения $9{,}5 \\cdot {10}^{3} + 3{,}8 \\cdot {10}^{2}$.</p>",
    "steps": [
@@ -853,7 +965,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.1627D0",
    "fipi": "1627D0",
-   "group": "logs",
+   "group": "logs--48bbf84651",
    "answer": "10",
    "text": "<p>Найдите значение выражения $\\log_{\\sqrt{2}} {2}^{5}$. </p>",
    "steps": [
@@ -864,7 +976,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.166736",
    "fipi": "166736",
-   "group": "powers",
+   "group": "powers--1180037d58",
    "answer": "9",
    "text": "<p>Найдите значение выражения $\\dfrac{{3}^{-5} \\cdot {3}^{9}}{{3}^{2}}$.</p>",
    "steps": [
@@ -877,7 +989,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.174EAE",
    "fipi": "174EAE",
-   "group": "logs",
+   "group": "logs--236ba03f89",
    "answer": "3",
    "text": "<p>Найдите значение выражения $\\log_{3} 351 - \\log_{3} 13$. </p>",
    "steps": [
@@ -889,7 +1001,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.175E1B",
    "fipi": "175E1B",
-   "group": "powers",
+   "group": "powers--65c501b17c",
    "answer": "108",
    "text": "<p>Найдите значение выражения $\\dfrac{{6}^{20} \\cdot {3}^{19}}{{18}^{18}}$.</p>",
    "steps": [
@@ -903,7 +1015,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.1883CE",
    "fipi": "1883CE",
-   "group": "logs",
+   "group": "logs--236ba03f89",
    "answer": "2",
    "text": "<p>Найдите значение выражения $\\log_{5} 150 - \\log_{5} 6$.</p>",
    "steps": [
@@ -915,7 +1027,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.188CF8",
    "fipi": "188CF8",
-   "group": "powers",
+   "group": "powers--2b04a60e2c",
    "answer": "0,092",
    "text": "<p>Найдите значение выражения $(4 \\cdot {10}^{5}) \\cdot (2{,}3 \\cdot {10}^{-7})$.</p>",
    "steps": [
@@ -929,7 +1041,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.194682",
    "fipi": "194682",
-   "group": "powers",
+   "group": "powers--2b04a60e2c",
    "answer": "30,24",
    "text": "<p>Найдите значение выражения  $3 \\cdot {10}^{1} + 4 \\cdot {10}^{- 2} + 2 \\cdot {10}^{- 1}$.</p>",
    "steps": [
@@ -945,7 +1057,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.1A6637",
    "fipi": "1A6637",
-   "group": "powers",
+   "group": "powers--e0e5f1fdaa",
    "answer": "10090",
    "text": "<p>Найдите значение выражения  ${(-10)}^{4} + {(-10)}^{2} + {(-10)}^{1}$.</p>",
    "steps": [
@@ -959,7 +1071,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.1A7F76",
    "fipi": "1A7F76",
-   "group": "powers",
+   "group": "powers--b1c428cd7c",
    "answer": "300",
    "text": "<p>Найдите значение выражения $\\dfrac{1{,}5 \\cdot {10}^{2}}{5 \\cdot {10}^{-1}}$.</p>",
    "steps": [
@@ -973,7 +1085,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.1C2CB9",
    "fipi": "1C2CB9",
-   "group": "logs",
+   "group": "logs--6e82e0fc45",
    "answer": "2",
    "text": "<p>Найдите значение выражения $\\log_{2} (\\log_{3} 9 + 2)$. </p> <p> </p>",
    "steps": [
@@ -985,7 +1097,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.1C3FF6",
    "fipi": "1C3FF6",
-   "group": "trig",
+   "group": "trig--a44f415400",
    "answer": "-150",
    "text": "<p>Найдите значение выражения  $-50\\sqrt{3}\\operatorname{tg} 420^\\circ$.</p>",
    "steps": [
@@ -997,7 +1109,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.1C5EAB",
    "fipi": "1C5EAB",
-   "group": "roots",
+   "group": "roots--421bed994c",
    "answer": "1,5",
    "text": "<p>Найдите значение выражения $\\dfrac{36}{{\\left(2\\sqrt{6}\\right)}^{2}}$.</p>",
    "steps": [
@@ -1009,7 +1121,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.1C616C",
    "fipi": "1C616C",
-   "group": "powers",
+   "group": "powers--e0e5f1fdaa",
    "answer": "25",
    "text": "<p>Найдите значение выражения $\\dfrac{{({5}^{-4})}^{2}}{{5}^{-10}}$.</p>",
    "steps": [
@@ -1021,7 +1133,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.1C6587",
    "fipi": "1C6587",
-   "group": "powers",
+   "group": "powers--e0e5f1fdaa",
    "answer": "80",
    "text": "<p>Найдите значение выражения ${(0{,}1)}^{3} \\cdot {10}^{4}\\, :{2}^{-3}$.</p>",
    "steps": [
@@ -1035,7 +1147,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.1CA948",
    "fipi": "1CA948",
-   "group": "powers",
+   "group": "powers--e0e5f1fdaa",
    "answer": "-899",
    "text": "<p>Найдите значение выражения  ${(-10)}^{3} + {(-10)}^{2} + {(-10)}^{0}$.</p>",
    "steps": [
@@ -1049,7 +1161,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.1CBCA7",
    "fipi": "1CBCA7",
-   "group": "roots",
+   "group": "roots--7f99b09cc4",
    "answer": "1",
    "text": "<p>Найдите значение выражения $\\dfrac{\\sqrt{7 \\cdot 33}}{\\sqrt{11 \\cdot 21}}$.</p>",
    "steps": [
@@ -1062,7 +1174,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.1D1BC3",
    "fipi": "1D1BC3",
-   "group": "powers",
+   "group": "powers--2b04a60e2c",
    "answer": "4010",
    "text": "<p>Найдите значение выражения $2{,}1 \\cdot {10}^{2} + 3{,}8 \\cdot {10}^{3}$.</p>",
    "steps": [
@@ -1076,7 +1188,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.1D47C2",
    "fipi": "1D47C2",
-   "group": "roots",
+   "group": "roots--7f99b09cc4",
    "answer": "8",
    "text": "<p>Найдите значение выражения $\\dfrac{\\sqrt{128}}{\\sqrt{2}}$.</p>",
    "steps": [
@@ -1088,7 +1200,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.1D63D7",
    "fipi": "1D63D7",
-   "group": "logs",
+   "group": "logs--6e82e0fc45",
    "answer": "3",
    "text": "<p>Найдите значение выражения  $\\log_{7} 9{,}8 + \\log_{7} 35$.</p>",
    "steps": [
@@ -1100,7 +1212,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.1DCF86",
    "fipi": "1DCF86",
-   "group": "roots",
+   "group": "roots--32eef58dcd",
    "answer": "-4",
    "text": "<p>Найдите значение выражения  $(\\sqrt{14} - 3\\sqrt{2})(\\sqrt{14} + 3\\sqrt{2})$.</p>",
    "steps": [
@@ -1110,7 +1222,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.1E158B",
    "fipi": "1E158B",
-   "group": "logs",
+   "group": "logs--0f372f3073",
    "answer": "24",
    "text": "<p>Найдите значение выражения ${6}^{{1 + \\log}_{6}4}$.</p>",
    "steps": [
@@ -1122,7 +1234,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.1E7825",
    "fipi": "1E7825",
-   "group": "logs",
+   "group": "logs--236ba03f89",
    "answer": "2",
    "text": "<p>Найдите значение выражения $\\log_{2} 12 - \\log_{2} 3$. </p>",
    "steps": [
@@ -1134,7 +1246,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.1EBDFD",
    "fipi": "1EBDFD",
-   "group": "logs",
+   "group": "logs--0f372f3073",
    "answer": "8",
    "text": "<p>Найдите значение выражения ${6}^{3\\log_{6} 2}$.</p>",
    "steps": [
@@ -1146,7 +1258,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.1F905D",
    "fipi": "1F905D",
-   "group": "logs",
+   "group": "logs--236ba03f89",
    "answer": "6",
    "text": "<p>Найдите значение выражения $\\log_{2} 256 - \\log_{2} 4$.</p>",
    "steps": [
@@ -1159,7 +1271,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.204CE2",
    "fipi": "204CE2",
-   "group": "powers",
+   "group": "powers--76d26d1d02",
    "answer": "512",
    "text": "<p>Найдите значение выражения  $\\dfrac{{4}^{10}}{{2}^{11}}$.</p>",
    "steps": [
@@ -1171,7 +1283,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.20D512",
    "fipi": "20D512",
-   "group": "powers",
+   "group": "powers--1180037d58",
    "answer": "2",
    "text": "<p>Найдите значение выражения $\\dfrac{{2}^{7}}{{2}^{5} \\cdot 2}$.</p>",
    "steps": [
@@ -1184,7 +1296,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.2133F2",
    "fipi": "2133F2",
-   "group": "logs",
+   "group": "logs--6f132def33",
    "answer": "1",
    "text": "<p>Найдите значение выражения $\\log_{2} (\\log_{5} 25)$.</p>",
    "steps": [
@@ -1195,7 +1307,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.2141D5",
    "fipi": "2141D5",
-   "group": "trig",
+   "group": "trig--66a5fc75bd",
    "answer": "0,75",
    "text": "<p>Найдите $\\sin \\alpha$, если $\\cos \\alpha = \\dfrac{\\sqrt{7}}{4}$ и $0^\\circ\\lt\\alpha \\lt90^\\circ$.</p>",
    "steps": [
@@ -1207,7 +1319,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.21CC92",
    "fipi": "21CC92",
-   "group": "logs",
+   "group": "logs--6e82e0fc45",
    "answer": "2",
    "text": "<p>Найдите значение выражения  $\\log_{6} 3 + \\log_{6} 12$.</p>\n<p> </p>",
    "steps": [
@@ -1219,7 +1331,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.223F91",
    "fipi": "223F91",
-   "group": "powers",
+   "group": "powers--2b04a60e2c",
    "answer": "7930",
    "text": "<p>Найдите значение выражения $7 \\cdot {10}^{3} + 9 \\cdot {10}^{2} + 3 \\cdot {10}^{1}$.</p>",
    "steps": [
@@ -1236,7 +1348,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.22D72D",
    "fipi": "22D72D",
-   "group": "logs",
+   "group": "logs--0f372f3073",
    "answer": "112",
    "text": "<p>Найдите значение выражения ${2}^{{4 + \\log}_{2}7}$.</p>",
    "steps": [
@@ -1248,7 +1360,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.231964",
    "fipi": "231964",
-   "group": "logs",
+   "group": "logs--0f372f3073",
    "answer": "8",
    "text": "<p>Найдите значение выражения  ${4}^{3\\log_{4} 2}$.</p>",
    "steps": [
@@ -1260,7 +1372,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.2380AC",
    "fipi": "2380AC",
-   "group": "powers",
+   "group": "powers--2b04a60e2c",
    "answer": "600000",
    "text": "<p>Найдите значение выражения $(7{,}2 \\cdot {10}^{2}):(1{,}2 \\cdot {10}^{-3})$.</p> <p> </p>",
    "steps": [
@@ -1274,7 +1386,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.239C61",
    "fipi": "239C61",
-   "group": "powers",
+   "group": "powers--1180037d58",
    "answer": "16",
    "text": "<p>Найдите значение выражения $\\dfrac{{2}^{- 8} \\cdot {2}^{6}}{{2}^{- 6}}$. </p>",
    "steps": [
@@ -1287,7 +1399,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.243E99",
    "fipi": "243E99",
-   "group": "logs",
+   "group": "logs--0f372f3073",
    "answer": "1,75",
    "text": "<p>Найдите значение выражения ${2}^{\\log_{2} 7 - 2}$. </p>",
    "steps": [
@@ -1300,7 +1412,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.250EA4",
    "fipi": "250EA4",
-   "group": "powers",
+   "group": "powers--e0e5f1fdaa",
    "answer": "-100900",
    "text": "<p>Найдите значение выражения  ${(-10)}^{5} + {(-10)}^{3} + {(-10)}^{2}$.</p>",
    "steps": [
@@ -1314,7 +1426,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.252B1A",
    "fipi": "252B1A",
-   "group": "roots",
+   "group": "roots--89887c7650",
    "answer": "11",
    "text": "<p>Найдите значение выражения $(\\sqrt{44} - \\sqrt{11}) \\cdot \\sqrt{11}\\,$.</p> <p> </p>",
    "steps": [
@@ -1326,7 +1438,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.2552BE",
    "fipi": "2552BE",
-   "group": "powers",
+   "group": "powers--2b04a60e2c",
    "answer": "4780",
    "text": "<p>Найдите значение выражения $4 \\cdot {10}^{3} + 7 \\cdot {10}^{2} + 8 \\cdot {10}^{1}$.</p>",
    "steps": [
@@ -1343,7 +1455,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.26231B",
    "fipi": "26231B",
-   "group": "roots",
+   "group": "roots--32eef58dcd",
    "answer": "1",
    "text": "<p>Найдите значение выражения $(\\sqrt{17} + 4)(\\sqrt{17} - 4)$. </p>",
    "steps": [
@@ -1355,7 +1467,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.264E17",
    "fipi": "264E17",
-   "group": "logs",
+   "group": "logs--236ba03f89",
    "answer": "2",
    "text": "<p>Найдите значение выражения $\\log_{5} 125 - \\log_{5} 5$.</p>",
    "steps": [
@@ -1368,7 +1480,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.268397",
    "fipi": "268397",
-   "group": "powers",
+   "group": "powers--2b04a60e2c",
    "answer": "6,3",
    "text": "<p>Найдите значение выражения $(3 \\cdot {10}^{-3}) \\cdot (2{,}1 \\cdot {10}^{3})$.</p>",
    "steps": [
@@ -1382,7 +1494,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.26C510",
    "fipi": "26C510",
-   "group": "logs",
+   "group": "logs--0f372f3073",
    "answer": "343",
    "text": "<p>Найдите значение выражения  ${2}^{3\\log_{2} 7}$.</p>",
    "steps": [
@@ -1394,7 +1506,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.27F244",
    "fipi": "27F244",
-   "group": "logs",
+   "group": "logs--48bbf84651",
    "answer": "8",
    "text": "<p>Найдите значение выражения $\\log_{\\sqrt{3}} ({3}^{4})$. </p>",
    "steps": [
@@ -1405,7 +1517,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.2827EF",
    "fipi": "2827EF",
-   "group": "powers",
+   "group": "powers--2b04a60e2c",
    "answer": "560,9",
    "text": "<p>Найдите значение выражения  $9 \\cdot {10}^{- 1} + 6 \\cdot {10}^{1} + 5 \\cdot {10}^{2}$.</p>",
    "steps": [
@@ -1422,7 +1534,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.287922",
    "fipi": "287922",
-   "group": "roots",
+   "group": "roots--32eef58dcd",
    "answer": "21",
    "text": "<p>Найдите значение выражения $(\\sqrt{22} - 1)(\\sqrt{22} + 1)$.</p>",
    "steps": [
@@ -1434,7 +1546,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.294C6A",
    "fipi": "294C6A",
-   "group": "powers",
+   "group": "powers--2b04a60e2c",
    "answer": "0,784",
    "text": "<p>Найдите значение выражения $4 \\cdot {10}^{-3} + 8 \\cdot {10}^{-2} + 7 \\cdot {10}^{-1}$.</p>",
    "steps": [
@@ -1449,7 +1561,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.295010",
    "fipi": "295010",
-   "group": "roots",
+   "group": "roots--7f99b09cc4",
    "answer": "30",
    "text": "<p>Найдите значение выражения $\\dfrac{5}{3}\\sqrt{6} \\cdot \\sqrt{54}$.</p>",
    "steps": [
@@ -1461,7 +1573,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.295513",
    "fipi": "295513",
-   "group": "logs",
+   "group": "logs--48bbf84651",
    "answer": "2",
    "text": "<p>Найдите значение выражения  $\\log_{\\sqrt{13}} 13$.</p>",
    "steps": [
@@ -1471,7 +1583,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.29C9D8",
    "fipi": "29C9D8",
-   "group": "powers",
+   "group": "powers--1180037d58",
    "answer": "16",
    "text": "<p>Найдите значение выражения $\\dfrac{{4}^{3}}{{4}^{5} \\cdot {4}^{-4}}$.</p>",
    "steps": [
@@ -1484,7 +1596,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.29DDFE",
    "fipi": "29DDFE",
-   "group": "roots",
+   "group": "roots--32eef58dcd",
    "answer": "13",
    "text": "<p>Найдите значение выражения $(\\sqrt{15} - \\sqrt{2})(\\sqrt{15} + \\sqrt{2})\\,$.</p> <p> </p>",
    "steps": [
@@ -1495,7 +1607,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.2A874B",
    "fipi": "2A874B",
-   "group": "powers",
+   "group": "powers--e0e5f1fdaa",
    "answer": "125",
    "text": "<p>Найдите значение выражения $\\dfrac{{({5}^{- 3})}^{2}}{{5}^{- 9}}$. </p>",
    "steps": [
@@ -1507,7 +1619,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.2BC6DD",
    "fipi": "2BC6DD",
-   "group": "logs",
+   "group": "logs--6e82e0fc45",
    "answer": "3",
    "text": "<p>Найдите значение выражения  $\\log_{7} 4{,}9 + \\log_{7} 70$.</p>",
    "steps": [
@@ -1519,7 +1631,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.2D268A",
    "fipi": "2D268A",
-   "group": "logs",
+   "group": "logs--6f132def33",
    "answer": "1",
    "text": "<p>Найдите значение выражения  $\\log_{2} (\\log_{9} 81)$.</p>\n<p> </p>",
    "steps": [
@@ -1530,7 +1642,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.2D4008",
    "fipi": "2D4008",
-   "group": "powers",
+   "group": "powers--65c501b17c",
    "answer": "63",
    "text": "<p>Найдите значение выражения $\\dfrac{{21}^{6}}{{3}^{4} \\cdot {7}^{5}}$. </p>",
    "steps": [
@@ -1544,7 +1656,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.2D4D4C",
    "fipi": "2D4D4C",
-   "group": "powers",
+   "group": "powers--2b04a60e2c",
    "answer": "0,916",
    "text": "<p>Найдите значение выражения $7{,}6 \\cdot {10}^{-2} + 8{,}4 \\cdot {10}^{-1}$.</p>",
    "steps": [
@@ -1557,7 +1669,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.2D55C7",
    "fipi": "2D55C7",
-   "group": "trig",
+   "group": "trig--66a5fc75bd",
    "answer": "0,3",
    "text": "<p>Найдите $\\sin \\alpha \\,$, если $\\cos \\alpha = \\dfrac{\\sqrt{91}}{10}$ и $0^\\circ\\lt\\alpha \\lt90^\\circ$.</p>",
    "steps": [
@@ -1569,7 +1681,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.2D7AB5",
    "fipi": "2D7AB5",
-   "group": "powers",
+   "group": "powers--76d26d1d02",
    "answer": "16",
    "text": "<p>Найдите значение выражения $\\dfrac{{4}^{7}}{{2}^{7}}:{2}^{3}$.</p>",
    "steps": [
@@ -1583,7 +1695,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.2E8841",
    "fipi": "2E8841",
-   "group": "roots",
+   "group": "roots--32eef58dcd",
    "answer": "-7",
    "text": "<p>Найдите значение выражения  $(\\sqrt{5} - 2\\sqrt{3})(\\sqrt{5} + 2\\sqrt{3})$.</p>",
    "steps": [
@@ -1593,7 +1705,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.2EB777",
    "fipi": "2EB777",
-   "group": "powers",
+   "group": "powers--76d26d1d02",
    "answer": "256",
    "text": "<p>Найдите значение выражения  $\\dfrac{{4}^{13}}{{64}^{3}}$.</p>",
    "steps": [
@@ -1605,7 +1717,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.2EC44C",
    "fipi": "2EC44C",
-   "group": "trig",
+   "group": "trig--66a5fc75bd",
    "answer": "9",
    "text": "<p>Найдите значение выражения $6\\sqrt{3}\\sin 420^\\circ$. </p>",
    "steps": [
@@ -1617,7 +1729,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.2F4985",
    "fipi": "2F4985",
-   "group": "roots",
+   "group": "roots--421bed994c",
    "answer": "0,4",
    "text": "<p>Найдите значение выражения $\\dfrac{18}{{(3\\sqrt{5})}^{2}}\\,$. </p>",
    "steps": [
@@ -1629,7 +1741,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.30A33A",
    "fipi": "30A33A",
-   "group": "roots",
+   "group": "roots--5c6aaa595c",
    "answer": "8",
    "text": "<p>Найдите значение выражения $\\sqrt{20} \\cdot \\sqrt{3{,}2}\\,$.</p>",
    "steps": [
@@ -1641,7 +1753,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.317E63",
    "fipi": "317E63",
-   "group": "powers",
+   "group": "powers--b1c428cd7c",
    "answer": "4000",
    "text": "<p>Найдите значение выражения $\\dfrac{1{,}6 \\cdot {10}^{2}}{4 \\cdot {10}^{-2}}$.</p>",
    "steps": [
@@ -1655,7 +1767,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.334773",
    "fipi": "334773",
-   "group": "powers",
+   "group": "powers--76d26d1d02",
    "answer": "8",
    "text": "<p>Найдите значение выражения $\\dfrac{{8}^{13}}{{64}^{6}}$.</p>",
    "steps": [
@@ -1667,7 +1779,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.33D79B",
    "fipi": "33D79B",
-   "group": "powers",
+   "group": "powers--2b04a60e2c",
    "answer": "90,23",
    "text": "<p>Найдите значение выражения  $3 \\cdot {10}^{- 2} + 9 \\cdot {10}^{1} + 2 \\cdot {10}^{- 1}$.</p>",
    "steps": [
@@ -1683,7 +1795,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.3404ED",
    "fipi": "3404ED",
-   "group": "roots",
+   "group": "roots--89887c7650",
    "answer": "4",
    "text": "<p>Найдите значение выражения $(\\sqrt{18} - \\sqrt{2}) \\cdot \\sqrt{2}$.</p>",
    "steps": [
@@ -1695,7 +1807,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.348269",
    "fipi": "348269",
-   "group": "powers",
+   "group": "powers--76d26d1d02",
    "answer": "2",
    "text": "<p>Найдите значение выражения $\\dfrac{{4}^{3}}{{2}^{5}}$.</p>",
    "steps": [
@@ -1707,7 +1819,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.34A375",
    "fipi": "34A375",
-   "group": "powers",
+   "group": "powers--2b04a60e2c",
    "answer": "40000",
    "text": "<p>Найдите значение выражения $(5{,}2 \\cdot {10}^{2}):(1{,}3 \\cdot {10}^{-2})$.</p> <p> </p>",
    "steps": [
@@ -1721,7 +1833,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.34A64F",
    "fipi": "34A64F",
-   "group": "roots",
+   "group": "roots--32eef58dcd",
    "answer": "10",
    "text": "<p>Найдите значение выражения $(\\sqrt{15} - \\sqrt{5})(\\sqrt{15} + \\sqrt{5})$.</p>",
    "steps": [
@@ -1732,7 +1844,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.34C48D",
    "fipi": "34C48D",
-   "group": "powers",
+   "group": "powers--1180037d58",
    "answer": "36",
    "text": "<p>Найдите значение выражения $\\dfrac{{6}^{-3} \\cdot {6}^{7}}{{6}^{2}}$. </p>",
    "steps": [
@@ -1745,7 +1857,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.34EA74",
    "fipi": "34EA74",
-   "group": "powers",
+   "group": "powers--1180037d58",
    "answer": "8",
    "text": "<p>Найдите значение выражения  $\\dfrac{{2}^{6}}{{2}^{4} \\cdot {2}^{-1}}$. </p>",
    "steps": [
@@ -1758,7 +1870,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.3516D2",
    "fipi": "3516D2",
-   "group": "roots",
+   "group": "roots--32eef58dcd",
    "answer": "4",
    "text": "<p>Найдите значение выражения $(2\\sqrt{10} - 6)(2\\sqrt{10} + 6)$. </p>",
    "steps": [
@@ -1770,7 +1882,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.355137",
    "fipi": "355137",
-   "group": "logs",
+   "group": "logs--236ba03f89",
    "answer": "5",
    "text": "<p>Найдите значение выражения $\\log_{2} 224 - \\log_{2} 7$. </p>",
    "steps": [
@@ -1782,7 +1894,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.356588",
    "fipi": "356588",
-   "group": "powers",
+   "group": "powers--2b04a60e2c",
    "answer": "0,091",
    "text": "<p>Найдите значение выражения $(7 \\cdot {10}^{5}) \\cdot (1{,}3 \\cdot {10}^{-7})$.</p>",
    "steps": [
@@ -1796,7 +1908,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.35B804",
    "fipi": "35B804",
-   "group": "powers",
+   "group": "powers--65c501b17c",
    "answer": "20",
    "text": "<p>Найдите значение выражения $\\dfrac{{2}^{7} \\cdot {5}^{6}}{{10}^{5}}$.</p>",
    "steps": [
@@ -1810,7 +1922,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.36F589",
    "fipi": "36F589",
-   "group": "logs",
+   "group": "logs--236ba03f89",
    "answer": "3",
    "text": "<p>Найдите значение выражения $\\log_{3} 54 - \\log_{3} 2$.</p>",
    "steps": [
@@ -1822,7 +1934,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.3713AC",
    "fipi": "3713AC",
-   "group": "roots",
+   "group": "roots--5c6aaa595c",
    "answer": "33",
    "text": "<p>Найдите значение выражения  $\\sqrt{99} \\cdot \\sqrt{11}$.</p>\n<p> </p>",
    "steps": [
@@ -1833,7 +1945,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.37D9B1",
    "fipi": "37D9B1",
-   "group": "roots",
+   "group": "roots--421bed994c",
    "answer": "12",
    "text": "<p>Найдите значение выражения $\\sqrt{{4}^{2} \\cdot {3}^{2}}$. </p> <p> </p>",
    "steps": [
@@ -1846,7 +1958,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.37F026",
    "fipi": "37F026",
-   "group": "powers",
+   "group": "powers--2b04a60e2c",
    "answer": "9350",
    "text": "<p>Найдите значение выражения $8{,}8 \\cdot {10}^{3} + 5{,}5 \\cdot {10}^{2}$.</p>",
    "steps": [
@@ -1860,7 +1972,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.39AF58",
    "fipi": "39AF58",
-   "group": "roots",
+   "group": "roots--421bed994c",
    "answer": "15",
    "text": "<p>Найдите значение выражения $\\sqrt{{5}^{2} \\cdot {3}^{2}}$.</p> <p> </p>",
    "steps": [
@@ -1873,7 +1985,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.3C2B34",
    "fipi": "3C2B34",
-   "group": "logs",
+   "group": "logs--6e82e0fc45",
    "answer": "1",
    "text": "<p>Найдите значение выражения $\\log_{20} 2 + \\log_{20} 10$. </p> <p> </p>",
    "steps": [
@@ -1885,7 +1997,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.3C42BD",
    "fipi": "3C42BD",
-   "group": "powers",
+   "group": "powers--65c501b17c",
    "answer": "9",
    "text": "<p>Найдите значение выражения $\\dfrac{{6}^{24} \\cdot {4}^{21}}{{24}^{22}}$.</p>",
    "steps": [
@@ -1899,7 +2011,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.3CD8D7",
    "fipi": "3CD8D7",
-   "group": "logs",
+   "group": "logs--6e82e0fc45",
    "answer": "2",
    "text": "<p>Найдите значение выражения  $\\log_{5} 0{,}2 + \\log_{5} 125$.</p>",
    "steps": [
@@ -1911,7 +2023,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.3D42FB",
    "fipi": "3D42FB",
-   "group": "powers",
+   "group": "powers--2b04a60e2c",
    "answer": "8010",
    "text": "<p>Найдите значение выражения $7{,}8 \\cdot {10}^{3} + 2{,}1 \\cdot {10}^{2}$.</p>",
    "steps": [
@@ -1925,7 +2037,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.3D7148",
    "fipi": "3D7148",
-   "group": "powers",
+   "group": "powers--3c064396fa",
    "answer": "88",
    "text": "<p>Найдите значение выражения $4 \\cdot {2}^{4} + 3 \\cdot {2}^{3}$.</p>",
    "steps": [
@@ -1939,7 +2051,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.3D7F7C",
    "fipi": "3D7F7C",
-   "group": "roots",
+   "group": "roots--7f99b09cc4",
    "answer": "15",
    "text": "<p>Найдите значение выражения $\\dfrac{3}{2}\\sqrt{20} \\cdot \\sqrt{5}$. </p>",
    "steps": [
@@ -1952,7 +2064,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.3DEA73",
    "fipi": "3DEA73",
-   "group": "powers",
+   "group": "powers--e0e5f1fdaa",
    "answer": "9001",
    "text": "<p>Найдите значение выражения  ${(-10)}^{4} + {(-10)}^{3} + {(-10)}^{0}$.</p>",
    "steps": [
@@ -1966,7 +2078,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.3E5613",
    "fipi": "3E5613",
-   "group": "powers",
+   "group": "powers--65c501b17c",
    "answer": "3",
    "text": "<p>Найдите значение выражения $\\dfrac{{9}^{10} \\cdot {3}^{2}}{{27}^{7}}$.</p>",
    "steps": [
@@ -1980,7 +2092,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.3E6822",
    "fipi": "3E6822",
-   "group": "roots",
+   "group": "roots--5c6aaa595c",
    "answer": "9",
    "text": "<p>Найдите значение выражения  $\\sqrt{54} \\cdot \\sqrt{1{,}5}$.</p>",
    "steps": [
@@ -1992,7 +2104,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.3F2A9B",
    "fipi": "3F2A9B",
-   "group": "trig",
+   "group": "trig--c52439c0c7",
    "answer": "0,75",
    "text": "<p>Найдите $\\cos \\alpha$, если $\\sin \\alpha = -\\dfrac{\\sqrt{7}}{4}$ и $270^\\circ\\lt\\alpha \\lt360^\\circ$.</p>",
    "steps": [
@@ -2004,7 +2116,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.3F9420",
    "fipi": "3F9420",
-   "group": "powers",
+   "group": "powers--1180037d58",
    "answer": "3",
    "text": "<p>Найдите значение выражения $\\dfrac{{3}^{5}}{{3}^{3} \\cdot 3}$.</p>",
    "steps": [
@@ -2017,7 +2129,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.3FBDB2",
    "fipi": "3FBDB2",
-   "group": "logs",
+   "group": "logs--0f372f3073",
    "answer": "96",
    "text": "<p>Найдите значение выражения ${2}^{{5 + \\log}_{2}3}$.</p>",
    "steps": [
@@ -2029,7 +2141,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.4054F9",
    "fipi": "4054F9",
-   "group": "powers",
+   "group": "powers--1180037d58",
    "answer": "16",
    "text": "<p>Найдите значение выражения $\\dfrac{{4}^{4}}{{4}^{5} \\cdot {4}^{-3}}$.</p>",
    "steps": [
@@ -2042,7 +2154,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.40E3F1",
    "fipi": "40E3F1",
-   "group": "powers",
+   "group": "powers--2b04a60e2c",
    "answer": "9450",
    "text": "<p>Найдите значение выражения $8{,}7 \\cdot {10}^{3} + 7{,}5 \\cdot {10}^{2}$.</p>",
    "steps": [
@@ -2056,7 +2168,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.411A27",
    "fipi": "411A27",
-   "group": "powers",
+   "group": "powers--2b04a60e2c",
    "answer": "330",
    "text": "<p>Найдите значение выражения $45 \\cdot 10 - 1{,}2 \\cdot {10}^{2}$.</p>",
    "steps": [
@@ -2069,7 +2181,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.412919",
    "fipi": "412919",
-   "group": "roots",
+   "group": "roots--32eef58dcd",
    "answer": "-1",
    "text": "<p>Найдите значение выражения  $(\\sqrt{17} - 3\\sqrt{2})(\\sqrt{17} + 3\\sqrt{2})$.</p>",
    "steps": [
@@ -2079,7 +2191,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.41C882",
    "fipi": "41C882",
-   "group": "powers",
+   "group": "powers--1180037d58",
    "answer": "256",
    "text": "<p>Найдите значение выражения  $\\dfrac{{2}^{- 6} \\cdot {2}^{6}}{{2}^{- 8}}$.</p>",
    "steps": [
@@ -2092,7 +2204,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.41E3F5",
    "fipi": "41E3F5",
-   "group": "roots",
+   "group": "roots--7f99b09cc4",
    "answer": "5",
    "text": "<p>Найдите значение выражения $\\dfrac{\\sqrt{175}}{\\sqrt{7}}$.</p>",
    "steps": [
@@ -2104,7 +2216,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.420E00",
    "fipi": "420E00",
-   "group": "powers",
+   "group": "powers--0e66b49d04",
    "answer": "56",
    "text": "<p>Найдите значение выражения <sub><img src=\"ege-base-fipi-img/420E00_1.gif\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></sub> </p>",
    "steps": [
@@ -2114,7 +2226,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.4253D8",
    "fipi": "4253D8",
-   "group": "powers",
+   "group": "powers--b1c428cd7c",
    "answer": "0,0002",
    "text": "<p>Найдите значение выражения $\\dfrac{0{,}8 \\cdot {10}^{-1}}{4 \\cdot {10}^{2}}$.</p>",
    "steps": [
@@ -2128,7 +2240,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.42BCA0",
    "fipi": "42BCA0",
-   "group": "roots",
+   "group": "roots--7f99b09cc4",
    "answer": "25",
    "text": "<p>Найдите значение выражения $\\dfrac{5}{3}\\sqrt{75} \\cdot \\sqrt{3}$.</p>",
    "steps": [
@@ -2141,7 +2253,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.42C4B6",
    "fipi": "42C4B6",
-   "group": "powers",
+   "group": "powers--1180037d58",
    "answer": "49",
    "text": "<p>Найдите значение выражения $\\dfrac{{7}^{9}}{{7}^{10} \\cdot {7}^{-3}}\\,$.</p>",
    "steps": [
@@ -2154,7 +2266,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.42E434",
    "fipi": "42E434",
-   "group": "roots",
+   "group": "roots--32eef58dcd",
    "answer": "-2",
    "text": "<p>Найдите значение выражения  $(\\sqrt{10} - 2\\sqrt{3})(\\sqrt{10} + 2\\sqrt{3})$.</p>",
    "steps": [
@@ -2164,7 +2276,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.431CD3",
    "fipi": "431CD3",
-   "group": "trig",
+   "group": "trig--a44f415400",
    "answer": "9",
    "text": "<p>Найдите значение выражения  $3\\sqrt{3}\\operatorname{tg} 1140^\\circ$.</p>",
    "steps": [
@@ -2176,7 +2288,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.43E57B",
    "fipi": "43E57B",
-   "group": "powers",
+   "group": "powers--65c501b17c",
    "answer": "128",
    "text": "<p>Найдите значение выражения $\\dfrac{{8}^{8} \\cdot {4}^{9}}{{32}^{7}}$.</p>",
    "steps": [
@@ -2190,7 +2302,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.442D2B",
    "fipi": "442D2B",
-   "group": "powers",
+   "group": "powers--2b04a60e2c",
    "answer": "9000",
    "text": "<p>Найдите значение выражения $(6 \\cdot {10}^{-1}) \\cdot (1{,}5 \\cdot {10}^{4})$.</p>",
    "steps": [
@@ -2203,7 +2315,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.44D459",
    "fipi": "44D459",
-   "group": "roots",
+   "group": "roots--421bed994c",
    "answer": "24",
    "text": "<p>Найдите значение выражения $\\sqrt{{2}^{6} \\cdot {3}^{2}}$.</p> <p> </p>",
    "steps": [
@@ -2216,7 +2328,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.450730",
    "fipi": "450730",
-   "group": "logs",
+   "group": "logs--0f372f3073",
    "answer": "4",
    "text": "<p>Найдите значение выражения $\\dfrac{\\log_{7} ({11}^{8})}{2\\log_{7} 11}$. </p>",
    "steps": [
@@ -2231,7 +2343,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.46393C",
    "fipi": "46393C",
-   "group": "powers",
+   "group": "powers--e0e5f1fdaa",
    "answer": "100",
    "text": "<p>Найдите значение выражения $\\dfrac{{(0{,}1)}^{2}}{{10}^{-2}} \\cdot {10}^{2}$.</p>",
    "steps": [
@@ -2245,7 +2357,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.465DA6",
    "fipi": "465DA6",
-   "group": "logs",
+   "group": "logs--236ba03f89",
    "answer": "2",
    "text": "<p>Найдите значение выражения $\\log_{7} 588 - \\log_{7} 12$. </p>",
    "steps": [
@@ -2257,7 +2369,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.466FDC",
    "fipi": "466FDC",
-   "group": "roots",
+   "group": "roots--421bed994c",
    "answer": "8",
    "text": "<p>Найдите значение выражения $\\dfrac{{(8\\sqrt{2})}^{2}}{16}$.</p>",
    "steps": [
@@ -2268,7 +2380,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.4683E6",
    "fipi": "4683E6",
-   "group": "roots",
+   "group": "roots--32eef58dcd",
    "answer": "43",
    "text": "<p>Найдите значение выражения $(2\\sqrt{11} - 1)(2\\sqrt{11} + 1)\\,$.</p>",
    "steps": [
@@ -2280,7 +2392,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.46F0CE",
    "fipi": "46F0CE",
-   "group": "logs",
+   "group": "logs--0f372f3073",
    "answer": "432",
    "text": "<p>Найдите значение выражения ${6}^{{3 + \\log}_{6}2}$.</p>",
    "steps": [
@@ -2292,7 +2404,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.47DD86",
    "fipi": "47DD86",
-   "group": "logs",
+   "group": "logs--236ba03f89",
    "answer": "1",
    "text": "<p>Найдите значение выражения $\\log_{3} (\\log_{2} 16 - 1)$. </p> <p> </p>",
    "steps": [
@@ -2304,7 +2416,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.482D11",
    "fipi": "482D11",
-   "group": "roots",
+   "group": "roots--5c6aaa595c",
    "answer": "7",
    "text": "<p>Найдите значение выражения  $\\sqrt{3{,}5} \\cdot \\sqrt{14}$.</p>",
    "steps": [
@@ -2315,7 +2427,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.489510",
    "fipi": "489510",
-   "group": "powers",
+   "group": "powers--e0e5f1fdaa",
    "answer": "9",
    "text": "<p>Найдите значение выражения $\\dfrac{{({3}^{-3})}^{2}}{{3}^{-8}}$.</p>",
    "steps": [
@@ -2327,7 +2439,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.48E232",
    "fipi": "48E232",
-   "group": "roots",
+   "group": "roots--7f99b09cc4",
    "answer": "0,4",
    "text": "<p>Найдите значение выражения  $\\dfrac{\\sqrt{32}}{5\\sqrt{8}}$.</p>",
    "steps": [
@@ -2342,7 +2454,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.49E890",
    "fipi": "49E890",
-   "group": "trig",
+   "group": "trig--66a5fc75bd",
    "answer": "11",
    "text": "<p>Найдите значение выражения $22\\sin 390^\\circ$. </p>",
    "steps": [
@@ -2354,7 +2466,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.4A04DE",
    "fipi": "4A04DE",
-   "group": "logs",
+   "group": "logs--236ba03f89",
    "answer": "3",
    "text": "<p>Найдите значение выражения $\\log_{2} 88 - \\log_{2} 11$. </p>",
    "steps": [
@@ -2366,7 +2478,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.4A2277",
    "fipi": "4A2277",
-   "group": "powers",
+   "group": "powers--0e66b49d04",
    "answer": "10",
    "text": "<p>Найдите значение выражения <sub><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/4A2277_1.gif\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></sub></p>",
    "steps": [
@@ -2376,7 +2488,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.4B1F35",
    "fipi": "4B1F35",
-   "group": "roots",
+   "group": "roots--7f99b09cc4",
    "answer": "28",
    "text": "<p>Найдите значение выражения  $\\dfrac{7\\sqrt{112}}{\\sqrt{7}}$.</p>",
    "steps": [
@@ -2389,7 +2501,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.4B36D7",
    "fipi": "4B36D7",
-   "group": "roots",
+   "group": "roots--32eef58dcd",
    "answer": "11",
    "text": "<p>Найдите значение выражения $(\\sqrt{13} - \\sqrt{2})(\\sqrt{13} + \\sqrt{2})\\,$. </p> <p> </p>",
    "steps": [
@@ -2400,7 +2512,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.4C1626",
    "fipi": "4C1626",
-   "group": "powers",
+   "group": "powers--2b04a60e2c",
    "answer": "4560",
    "text": "<p>Найдите значение выражения $4 \\cdot {10}^{3} + 5 \\cdot {10}^{2} + 6 \\cdot {10}^{1}$.</p>",
    "steps": [
@@ -2417,7 +2529,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.4C4808",
    "fipi": "4C4808",
-   "group": "roots",
+   "group": "roots--89887c7650",
    "answer": "7",
    "text": "<p>Найдите значение выражения $(\\sqrt{28} - \\sqrt{7}) \\cdot \\sqrt{7}$.</p> <p> </p>",
    "steps": [
@@ -2429,7 +2541,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.4C7DD4",
    "fipi": "4C7DD4",
-   "group": "roots",
+   "group": "roots--7f99b09cc4",
    "answer": "2",
    "text": "<p>Найдите значение выражения $\\dfrac{\\sqrt{12}}{\\sqrt{3}}$.</p>",
    "steps": [
@@ -2441,7 +2553,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.4C7E0E",
    "fipi": "4C7E0E",
-   "group": "logs",
+   "group": "logs--6e82e0fc45",
    "answer": "2",
    "text": "<p>Найдите значение выражения  $\\log_{3} 0{,}3 + \\log_{3} 30$.</p>",
    "steps": [
@@ -2453,7 +2565,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.4C8817",
    "fipi": "4C8817",
-   "group": "roots",
+   "group": "roots--7f99b09cc4",
    "answer": "1,8",
    "text": "<p>Найдите значение выражения  $\\dfrac{\\sqrt{405}}{5\\sqrt{5}}$.</p>",
    "steps": [
@@ -2466,7 +2578,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.4DB20B",
    "fipi": "4DB20B",
-   "group": "logs",
+   "group": "logs--48bbf84651",
    "answer": "4",
    "text": "<p>Найдите значение выражения $\\log_{\\sqrt{11}} \\left({11}^{2}\\right)$. </p>",
    "steps": [
@@ -2477,7 +2589,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.4F4827",
    "fipi": "4F4827",
-   "group": "powers",
+   "group": "powers--2b04a60e2c",
    "answer": "8,8",
    "text": "<p>Найдите значение выражения $(8 \\cdot {10}^{4}) \\cdot (1{,}1 \\cdot {10}^{-4})$.</p>",
    "steps": [
@@ -2491,7 +2603,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.4F5FEB",
    "fipi": "4F5FEB",
-   "group": "powers",
+   "group": "powers--65c501b17c",
    "answer": "2",
    "text": "<p>Найдите значение выражения $\\dfrac{{4}^{12} \\cdot {2}^{7}}{{8}^{10}}$.</p>",
    "steps": [
@@ -2505,7 +2617,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.4FD2C5",
    "fipi": "4FD2C5",
-   "group": "roots",
+   "group": "roots--32eef58dcd",
    "answer": "11",
    "text": "<p>Найдите значение выражения $(\\sqrt{17} - \\sqrt{6})(\\sqrt{17} + \\sqrt{6})$.</p> <p> </p>",
    "steps": [
@@ -2516,7 +2628,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.503B63",
    "fipi": "503B63",
-   "group": "powers",
+   "group": "powers--e0e5f1fdaa",
    "answer": "100",
    "text": "<p>Найдите значение выражения $\\dfrac{{(0{,}1)}^{2}}{{10}^{-2}} \\cdot {10}^{2}$.</p>",
    "steps": [
@@ -2530,7 +2642,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.507D99",
    "fipi": "507D99",
-   "group": "roots",
+   "group": "roots--7f99b09cc4",
    "answer": "1",
    "text": "<p>Найдите значение выражения $\\dfrac{\\sqrt{28}}{2\\sqrt{7}}$.</p>",
    "steps": [
@@ -2542,7 +2654,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.509479",
    "fipi": "509479",
-   "group": "roots",
+   "group": "roots--7f99b09cc4",
    "answer": "1",
    "text": "<p>Найдите значение выражения  $\\dfrac{\\sqrt{6 \\cdot 11}}{\\sqrt{3 \\cdot 22}}$.</p>",
    "steps": [
@@ -2555,7 +2667,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.50BBD8",
    "fipi": "50BBD8",
-   "group": "powers",
+   "group": "powers--e0e5f1fdaa",
    "answer": "100",
    "text": "<p>Найдите значение выражения $\\dfrac{{(0{,}01)}^{2}}{{10}^{-2}} \\cdot {10}^{4}$. </p>",
    "steps": [
@@ -2569,7 +2681,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.50F1E1",
    "fipi": "50F1E1",
-   "group": "roots",
+   "group": "roots--7f99b09cc4",
    "answer": "7",
    "text": "<p>Найдите значение выражения $\\dfrac{\\sqrt{147}}{\\sqrt{3}}$.</p>",
    "steps": [
@@ -2581,7 +2693,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.513383",
    "fipi": "513383",
-   "group": "logs",
+   "group": "logs--236ba03f89",
    "answer": "5",
    "text": "<p>Найдите значение выражения $\\log_{2} 128 - \\log_{2} 4$.</p>",
    "steps": [
@@ -2594,7 +2706,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.514271",
    "fipi": "514271",
-   "group": "roots",
+   "group": "roots--5c6aaa595c",
    "answer": "8",
    "text": "<p>Найдите значение выражения $\\sqrt{1{,}6} \\cdot \\sqrt{40}$. </p>",
    "steps": [
@@ -2606,7 +2718,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.51CA32",
    "fipi": "51CA32",
-   "group": "logs",
+   "group": "logs--6e82e0fc45",
    "answer": "2",
    "text": "<p>Найдите значение выражения $\\log_{3} 1{,}8 + \\log_{3} 5$. </p>",
    "steps": [
@@ -2618,7 +2730,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.5259BC",
    "fipi": "5259BC",
-   "group": "roots",
+   "group": "roots--89887c7650",
    "answer": "14",
    "text": "<p>Найдите значение выражения $(\\sqrt{63} - \\sqrt{7}) \\cdot \\sqrt{7}$.</p>",
    "steps": [
@@ -2630,7 +2742,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.528513",
    "fipi": "528513",
-   "group": "trig",
+   "group": "trig--66a5fc75bd",
    "answer": "60",
    "text": "<p>Найдите значение выражения  $40\\sqrt{3}\\sin 780^\\circ$.</p>",
    "steps": [
@@ -2642,7 +2754,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.5288A0",
    "fipi": "5288A0",
-   "group": "roots",
+   "group": "roots--7f99b09cc4",
    "answer": "12",
    "text": "<p>Найдите значение выражения  $\\dfrac{2}{5}\\sqrt{90} \\cdot \\sqrt{10}$.</p>",
    "steps": [
@@ -2655,7 +2767,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.52ADD6",
    "fipi": "52ADD6",
-   "group": "powers",
+   "group": "powers--1180037d58",
    "answer": "9",
    "text": "<p>Найдите значение выражения ${3}^{-2} \\cdot \\dfrac{{3}^{6}}{{3}^{2}}\\,$.</p>",
    "steps": [
@@ -2668,7 +2780,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.52B3C4",
    "fipi": "52B3C4",
-   "group": "powers",
+   "group": "powers--65c501b17c",
    "answer": "4",
    "text": "<p>Найдите значение выражения $\\dfrac{{8}^{15} \\cdot {2}^{13}}{{16}^{14}}$.</p>",
    "steps": [
@@ -2682,7 +2794,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.52D4FD",
    "fipi": "52D4FD",
-   "group": "powers",
+   "group": "powers--2b04a60e2c",
    "answer": "90",
    "text": "<p>Найдите значение выражения $(5 \\cdot {10}^{3}) \\cdot (1{,}8 \\cdot {10}^{-2})$.</p>",
    "steps": [
@@ -2695,7 +2807,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.532A7C764F85B0F54D2C21D8EBD52A1E",
    "fipi": "532A7C764F85B0F54D2C21D8EBD52A1E",
-   "group": "trig",
+   "group": "trig--1acbc23f9e",
    "answer": "1",
    "text": "<p>Найдите значение выражения  $\\operatorname{tg} 80^\\circ \\cdot \\operatorname{ctg} 80^\\circ$.</p>",
    "steps": [
@@ -2707,7 +2819,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.537E6E",
    "fipi": "537E6E",
-   "group": "roots",
+   "group": "roots--7f99b09cc4",
    "answer": "7",
    "text": "<p>Найдите значение выражения  $\\dfrac{\\sqrt{98}}{\\sqrt{2}}$.</p>",
    "steps": [
@@ -2719,7 +2831,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.553181",
    "fipi": "553181",
-   "group": "logs",
+   "group": "logs--236ba03f89",
    "answer": "2",
    "text": "<p>Найдите значение выражения $\\log_{5} 50 - \\log_{5} 2$. </p>",
    "steps": [
@@ -2731,7 +2843,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.5580D4",
    "fipi": "5580D4",
-   "group": "roots",
+   "group": "roots--7f99b09cc4",
    "answer": "2",
    "text": "<p>Найдите значение выражения  $\\dfrac{\\sqrt{8}}{\\sqrt{2}}$.</p>",
    "steps": [
@@ -2743,7 +2855,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.558EBD",
    "fipi": "558EBD",
-   "group": "powers",
+   "group": "powers--e0e5f1fdaa",
    "answer": "343",
    "text": "<p>Найдите значение выражения $\\dfrac{{({7}^{- 3})}^{2}}{{7}^{- 9}}$.</p>",
    "steps": [
@@ -2755,7 +2867,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.559E57",
    "fipi": "559E57",
-   "group": "roots",
+   "group": "roots--7f99b09cc4",
    "answer": "10",
    "text": "<p>Найдите значение выражения  $\\dfrac{5}{6}\\sqrt{24} \\cdot \\sqrt{6}$.</p>",
    "steps": [
@@ -2768,7 +2880,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.55E636",
    "fipi": "55E636",
-   "group": "powers",
+   "group": "powers--1180037d58",
    "answer": "16",
    "text": "<p>Найдите значение выражения $\\dfrac{{4}^{3}}{{4}^{2} \\cdot {4}^{-1}}$.</p>",
    "steps": [
@@ -2781,7 +2893,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.5600B0",
    "fipi": "5600B0",
-   "group": "logs",
+   "group": "logs--236ba03f89",
    "answer": "4",
    "text": "<p>Найдите значение выражения $\\log_{4} 512 - \\log_{4} 2$.</p>",
    "steps": [
@@ -2794,7 +2906,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.57D305",
    "fipi": "57D305",
-   "group": "powers",
+   "group": "powers--65c501b17c",
    "answer": "40",
    "text": "<p>Найдите значение выражения $\\dfrac{{5}^{14} \\cdot {2}^{16}}{{10}^{13}}$.</p>",
    "steps": [
@@ -2808,7 +2920,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.580021",
    "fipi": "580021",
-   "group": "roots",
+   "group": "roots--32eef58dcd",
    "answer": "15",
    "text": "<p>Найдите значение выражения $(\\sqrt{19} + 2)(\\sqrt{19} - 2)$.</p>",
    "steps": [
@@ -2820,7 +2932,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.5836B1",
    "fipi": "5836B1",
-   "group": "roots",
+   "group": "roots--7f99b09cc4",
    "answer": "15",
    "text": "<p>Найдите значение выражения  $\\dfrac{5\\sqrt{27}}{\\sqrt{3}}$.</p>",
    "steps": [
@@ -2833,7 +2945,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.583F84",
    "fipi": "583F84",
-   "group": "trig",
+   "group": "trig--1acbc23f9e",
    "answer": "1",
    "text": "<p>Найдите значение выражения  $\\operatorname{tg} 9^\\circ \\cdot \\operatorname{ctg} 9^\\circ$.</p>",
    "steps": [
@@ -2846,7 +2958,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.58A885",
    "fipi": "58A885",
-   "group": "powers",
+   "group": "powers--65c501b17c",
    "answer": "48",
    "text": "<p>Найдите значение выражения $\\dfrac{{12}^{8}}{{3}^{7} \\cdot {4}^{6}}$. </p>",
    "steps": [
@@ -2860,7 +2972,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.58C60D",
    "fipi": "58C60D",
-   "group": "logs",
+   "group": "logs--0f372f3073",
    "answer": "81",
    "text": "<p>Найдите значение выражения  ${7}^{4\\log_{7} 3}$.</p>",
    "steps": [
@@ -2872,7 +2984,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.591AD5",
    "fipi": "591AD5",
-   "group": "roots",
+   "group": "roots--32eef58dcd",
    "answer": "18",
    "text": "<p>Найдите значение выражения  $(4\\sqrt{2} - \\sqrt{14})(4\\sqrt{2} + \\sqrt{14})$.</p>",
    "steps": [
@@ -2884,7 +2996,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.59B02B",
    "fipi": "59B02B",
-   "group": "powers",
+   "group": "powers--65c501b17c",
    "answer": "4",
    "text": "<p>Найдите значение выражения $\\dfrac{{3}^{5} \\cdot {4}^{6}}{{12}^{5}}$.</p>",
    "steps": [
@@ -2898,7 +3010,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.59B152",
    "fipi": "59B152",
-   "group": "trig",
+   "group": "trig--66a5fc75bd",
    "answer": "0,25",
    "text": "<p>Найдите $\\sin \\alpha$, если $\\cos \\alpha = -\\dfrac{\\sqrt{15}}{4}$ и $90^\\circ\\lt\\alpha \\lt180^\\circ$.</p>",
    "steps": [
@@ -2910,7 +3022,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.5A087E",
    "fipi": "5A087E",
-   "group": "roots",
+   "group": "roots--421bed994c",
    "answer": "3,5",
    "text": "<p>Найдите значение выражения $\\dfrac{{(7\\sqrt{2})}^{2}}{28}\\,$.</p>",
    "steps": [
@@ -2922,7 +3034,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.5A3149",
    "fipi": "5A3149",
-   "group": "roots",
+   "group": "roots--5c6aaa595c",
    "answer": "21",
    "text": "<p>Найдите значение выражения $\\sqrt{63} \\cdot \\sqrt{7}$.</p> <p> </p>",
    "steps": [
@@ -2933,7 +3045,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.5A5D7F",
    "fipi": "5A5D7F",
-   "group": "powers",
+   "group": "powers--e0e5f1fdaa",
    "answer": "1000",
    "text": "<p>Найдите значение выражения $\\dfrac{{(0{,}01)}^{3}}{{10}^{-5}} \\cdot {10}^{4}$. </p>",
    "steps": [
@@ -2947,7 +3059,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.5A8A57",
    "fipi": "5A8A57",
-   "group": "powers",
+   "group": "powers--76d26d1d02",
    "answer": "81",
    "text": "<p>Найдите значение выражения  $\\dfrac{{81}^{3}}{{9}^{4}}$.</p>",
    "steps": [
@@ -2959,7 +3071,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.5A8E83",
    "fipi": "5A8E83",
-   "group": "powers",
+   "group": "powers--e0e5f1fdaa",
    "answer": "64",
    "text": "<p>Найдите значение выражения $\\dfrac{{({8}^{-4})}^{2}}{{8}^{-10}}\\,$.</p>",
    "steps": [
@@ -2971,7 +3083,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.5B111B",
    "fipi": "5B111B",
-   "group": "logs",
+   "group": "logs--0f372f3073",
    "answer": "2",
    "text": "<p>Найдите значение выражения $\\dfrac{\\log_{7} ({4}^{6})}{3\\log_{7} 4}$. </p>",
    "steps": [
@@ -2986,7 +3098,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.5C3BD8",
    "fipi": "5C3BD8",
-   "group": "powers",
+   "group": "powers--b1c428cd7c",
    "answer": "5000",
    "text": "<p>Найдите значение выражения $\\dfrac{4{,}5 \\cdot {10}^{2}}{9 \\cdot {10}^{-2}}$.</p>",
    "steps": [
@@ -3000,7 +3112,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.5D98A4",
    "fipi": "5D98A4",
-   "group": "roots",
+   "group": "roots--421bed994c",
    "answer": "10",
    "text": "<p>Найдите значение выражения $\\sqrt{{5}^{2} \\cdot {2}^{2}}$. </p> <p> </p>",
    "steps": [
@@ -3013,7 +3125,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.5E0835",
    "fipi": "5E0835",
-   "group": "powers",
+   "group": "powers--2b04a60e2c",
    "answer": "350,6",
    "text": "<p>Найдите значение выражения  $6 \\cdot {10}^{- 1} + 3 \\cdot {10}^{2} + 5 \\cdot {10}^{1}$.</p>",
    "steps": [
@@ -3030,7 +3142,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.5E5167",
    "fipi": "5E5167",
-   "group": "roots",
+   "group": "roots--89887c7650",
    "answer": "10",
    "text": "<p>Найдите значение выражения $(\\sqrt{45} - \\sqrt{5}) \\cdot \\sqrt{5}$.</p>",
    "steps": [
@@ -3042,7 +3154,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.5E528B",
    "fipi": "5E528B",
-   "group": "powers",
+   "group": "powers--2b04a60e2c",
    "answer": "280",
    "text": "<p>Найдите значение выражения $(2 \\cdot {10}^{-1}) \\cdot (1{,}4 \\cdot {10}^{3})$. </p>",
    "steps": [
@@ -3055,7 +3167,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.5FEF65",
    "fipi": "5FEF65",
-   "group": "roots",
+   "group": "roots--7f99b09cc4",
    "answer": "3",
    "text": "<p>Найдите значение выражения $\\dfrac{3 \\cdot \\sqrt{5 \\cdot 6}}{\\sqrt{2 \\cdot 15}}$.</p>",
    "steps": [
@@ -3068,7 +3180,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.6015B9",
    "fipi": "6015B9",
-   "group": "roots",
+   "group": "roots--7f99b09cc4",
    "answer": "3",
    "text": "<p>Найдите значение выражения $\\dfrac{\\sqrt{252}}{2\\sqrt{7}}$.</p>",
    "steps": [
@@ -3080,7 +3192,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.60515F",
    "fipi": "60515F",
-   "group": "powers",
+   "group": "powers--2b04a60e2c",
    "answer": "7650",
    "text": "<p>Найдите значение выражения $9{,}5 \\cdot {10}^{2} + 6{,}7 \\cdot {10}^{3}$.</p>",
    "steps": [
@@ -3094,7 +3206,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.607623",
    "fipi": "607623",
-   "group": "powers",
+   "group": "powers--2b04a60e2c",
    "answer": "0,257",
    "text": "<p>Найдите значение выражения $2{,}3 \\cdot {10}^{-1} + 2{,}7 \\cdot {10}^{-2}$.</p>",
    "steps": [
@@ -3107,7 +3219,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.607744",
    "fipi": "607744",
-   "group": "roots",
+   "group": "roots--7f99b09cc4",
    "answer": "9",
    "text": "<p>Найдите значение выражения  $\\dfrac{\\sqrt{648}}{\\sqrt{8}}$.</p>",
    "steps": [
@@ -3120,7 +3232,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.615103",
    "fipi": "615103",
-   "group": "powers",
+   "group": "powers--e0e5f1fdaa",
    "answer": "9",
    "text": "<p>Найдите значение выражения $\\dfrac{{3}^{-13}}{{({3}^{5})}^{-3}}\\,$. </p>",
    "steps": [
@@ -3132,7 +3244,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.61ED0A",
    "fipi": "61ED0A",
-   "group": "roots",
+   "group": "roots--32eef58dcd",
    "answer": "-12",
    "text": "<p>Найдите значение выражения $\\left(\\sqrt{6} - 3\\sqrt{2}\\right)\\left(\\sqrt{6} + 3\\sqrt{2}\\right)$. </p>",
    "steps": [
@@ -3142,7 +3254,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.62B3B1",
    "fipi": "62B3B1",
-   "group": "roots",
+   "group": "roots--7f99b09cc4",
    "answer": "3",
    "text": "<p>Найдите значение выражения $\\dfrac{\\sqrt{54}}{\\sqrt{6}}$. </p>",
    "steps": [
@@ -3154,7 +3266,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.6339D3",
    "fipi": "6339D3",
-   "group": "powers",
+   "group": "powers--b1c428cd7c",
    "answer": "2000",
    "text": "<p>Найдите значение выражения $\\dfrac{1{,}4 \\cdot {10}^{3}}{7 \\cdot {10}^{-1}}$.</p>",
    "steps": [
@@ -3168,7 +3280,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.63874F",
    "fipi": "63874F",
-   "group": "trig",
+   "group": "trig--a44f415400",
    "answer": "2",
    "text": "<p>Найдите $\\operatorname{tg} \\alpha$, если $\\sin \\alpha = - \\dfrac{2}{\\sqrt{5}}$ и $180^\\circ\\lt\\alpha \\lt270^\\circ$.</p>",
    "steps": [
@@ -3182,7 +3294,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.63CC8B",
    "fipi": "63CC8B",
-   "group": "logs",
+   "group": "logs--6f132def33",
    "answer": "1",
    "text": "<p>Найдите значение выражения $\\log_{3} (\\log_{3} 27)$. </p> <p> </p>",
    "steps": [
@@ -3193,7 +3305,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.643331",
    "fipi": "643331",
-   "group": "powers",
+   "group": "powers--2b04a60e2c",
    "answer": "0,529",
    "text": "<p>Найдите значение выражения $7{,}9 \\cdot {10}^{-2} + 4{,}5 \\cdot {10}^{-1}$.</p>",
    "steps": [
@@ -3206,7 +3318,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.6532E0",
    "fipi": "6532E0",
-   "group": "powers",
+   "group": "powers--e0e5f1fdaa",
    "answer": "36",
    "text": "<p>Найдите значение выражения $\\dfrac{{({6}^{-3})}^{2}}{{6}^{-8}}\\,$.</p>",
    "steps": [
@@ -3218,7 +3330,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.65DBB5",
    "fipi": "65DBB5",
-   "group": "powers",
+   "group": "powers--65c501b17c",
    "answer": "27",
    "text": "<p>Найдите значение выражения $\\dfrac{{4}^{7} \\cdot {12}^{13}}{{48}^{10}}$.</p>",
    "steps": [
@@ -3232,7 +3344,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.65ECD4",
    "fipi": "65ECD4",
-   "group": "powers",
+   "group": "powers--e0e5f1fdaa",
    "answer": "9001",
    "text": "<p>Найдите значение выражения  ${(-10)}^{4} + {(-10)}^{3} + {(-10)}^{0}$.</p>",
    "steps": [
@@ -3246,7 +3358,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.667B20",
    "fipi": "667B20",
-   "group": "powers",
+   "group": "powers--2b04a60e2c",
    "answer": "300000",
    "text": "<p>Найдите значение выражения $(5{,}7 \\cdot {10}^{3}):(1{,}9 \\cdot {10}^{-2})$.</p> <p> </p>",
    "steps": [
@@ -3260,7 +3372,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.66B0F5",
    "fipi": "66B0F5",
-   "group": "roots",
+   "group": "roots--7f99b09cc4",
    "answer": "8",
    "text": "<p>Найдите значение выражения $\\dfrac{\\sqrt{384}}{\\sqrt{6}}\\,$.</p>",
    "steps": [
@@ -3272,7 +3384,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.679532",
    "fipi": "679532",
-   "group": "powers",
+   "group": "powers--e0e5f1fdaa",
    "answer": "160",
    "text": "<p>Найдите значение выражения  ${(0{,}01)}^{2} \\cdot {10}^{5}:{4}^{-2}$. </p>",
    "steps": [
@@ -3286,7 +3398,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.67D380",
    "fipi": "67D380",
-   "group": "powers",
+   "group": "powers--65c501b17c",
    "answer": "1,5",
    "text": "<p>Найдите значение выражения $\\dfrac{{12}^{12}}{{2}^{14} \\cdot {6}^{11}}$. </p>",
    "steps": [
@@ -3301,7 +3413,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.685D1D",
    "fipi": "685D1D",
-   "group": "logs",
+   "group": "logs--236ba03f89",
    "answer": "3",
    "text": "<p>Найдите значение выражения $\\log_{2} 24 - \\log_{2} 3$. </p>",
    "steps": [
@@ -3313,7 +3425,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.68A03B",
    "fipi": "68A03B",
-   "group": "logs",
+   "group": "logs--6e82e0fc45",
    "answer": "3",
    "text": "<p>Найдите значение выражения $\\log_{6} 27 + \\log_{6} 8$. </p> <p> </p>",
    "steps": [
@@ -3325,7 +3437,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.6932D8",
    "fipi": "6932D8",
-   "group": "roots",
+   "group": "roots--5c6aaa595c",
    "answer": "15",
    "text": "<p>Найдите значение выражения $\\sqrt{75} \\cdot \\sqrt{3}$.</p> <p> </p>",
    "steps": [
@@ -3336,7 +3448,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.6937D2",
    "fipi": "6937D2",
-   "group": "roots",
+   "group": "roots--7f99b09cc4",
    "answer": "0,75",
    "text": "<p>Найдите значение выражения  $\\dfrac{\\sqrt{45}}{4\\sqrt{5}}$.</p>",
    "steps": [
@@ -3349,7 +3461,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.694731",
    "fipi": "694731",
-   "group": "logs",
+   "group": "logs--6e82e0fc45",
    "answer": "5",
    "text": "<p>Найдите значение выражения $\\log_{3} 1{,}8 + \\log_{3} 135$. </p>",
    "steps": [
@@ -3361,7 +3473,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.698DA1",
    "fipi": "698DA1",
-   "group": "roots",
+   "group": "roots--421bed994c",
    "answer": "0,15",
    "text": "<p>Найдите значение выражения $\\dfrac{24}{{(4\\sqrt{10})}^{2}}$.</p>",
    "steps": [
@@ -3373,7 +3485,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.6AAEFC",
    "fipi": "6AAEFC",
-   "group": "roots",
+   "group": "roots--421bed994c",
    "answer": "2",
    "text": "<p>Найдите значение выражения $\\dfrac{{(4\\sqrt{2})}^{2}}{16}$.</p>",
    "steps": [
@@ -3384,7 +3496,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.6ABF2E",
    "fipi": "6ABF2E",
-   "group": "powers",
+   "group": "powers--e0e5f1fdaa",
    "answer": "27",
    "text": "<p>Найдите значение выражения $\\dfrac{{({3}^{- 3})}^{2}}{{3}^{- 9}}$.</p>",
    "steps": [
@@ -3396,7 +3508,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.6C1052",
    "fipi": "6C1052",
-   "group": "powers",
+   "group": "powers--b1c428cd7c",
    "answer": "3000",
    "text": "<p>Найдите значение выражения $\\dfrac{1{,}2 \\cdot {10}^{3}}{4 \\cdot {10}^{-1}}$.</p>",
    "steps": [
@@ -3410,7 +3522,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.6D4609",
    "fipi": "6D4609",
-   "group": "logs",
+   "group": "logs--0f372f3073",
    "answer": "16",
    "text": "<p>Найдите значение выражения  ${7}^{2\\log_{7} 4}$.</p>",
    "steps": [
@@ -3422,7 +3534,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.6E1BD5",
    "fipi": "6E1BD5",
-   "group": "logs",
+   "group": "logs--0f372f3073",
    "answer": "49",
    "text": "<p>Найдите значение выражения ${5}^{2\\log_{5} 7}$. </p>",
    "steps": [
@@ -3434,7 +3546,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.6E7A6F",
    "fipi": "6E7A6F",
-   "group": "roots",
+   "group": "roots--7f99b09cc4",
    "answer": "24",
    "text": "<p>Найдите значение выражения  $\\dfrac{4}{5}\\sqrt{90} \\cdot \\sqrt{10}$.</p>",
    "steps": [
@@ -3447,7 +3559,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.6F1974",
    "fipi": "6F1974",
-   "group": "powers",
+   "group": "powers--76d26d1d02",
    "answer": "1",
    "text": "<p>Найдите значение выражения $\\dfrac{{8}^{2}}{{2}^{2}}:{2}^{4}$.</p> <p> </p>",
    "steps": [
@@ -3461,7 +3573,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.6F7CFE",
    "fipi": "6F7CFE",
-   "group": "roots",
+   "group": "roots--5c6aaa595c",
    "answer": "6",
    "text": "<p>Найдите значение выражения $\\sqrt{1{,}2} \\cdot \\sqrt{30}$.</p>",
    "steps": [
@@ -3472,7 +3584,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.6FF379",
    "fipi": "6FF379",
-   "group": "powers",
+   "group": "powers--b1c428cd7c",
    "answer": "2000",
    "text": "<p>Найдите значение выражения $\\dfrac{1{,}2 \\cdot {10}^{2}}{6 \\cdot {10}^{-2}}$.</p>",
    "steps": [
@@ -3486,7 +3598,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.70117B",
    "fipi": "70117B",
-   "group": "roots",
+   "group": "roots--5c6aaa595c",
    "answer": "9",
    "text": "<p>Найдите значение выражения  $\\sqrt{6} \\cdot \\sqrt{13{,}5}$.</p>",
    "steps": [
@@ -3497,7 +3609,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.702853",
    "fipi": "702853",
-   "group": "roots",
+   "group": "roots--421bed994c",
    "answer": "0,5",
    "text": "<p>Найдите значение выражения $\\dfrac{6}{{\\left(2\\sqrt{3}\\right)}^{2}}$.</p>",
    "steps": [
@@ -3509,7 +3621,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.7028BA",
    "fipi": "7028BA",
-   "group": "powers",
+   "group": "powers--1180037d58",
    "answer": "81",
    "text": "<p>Найдите значение выражения $\\dfrac{{3}^{- 9} \\cdot {3}^{3}}{{3}^{- 10}}$. </p>",
    "steps": [
@@ -3522,7 +3634,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.70A125",
    "fipi": "70A125",
-   "group": "powers",
+   "group": "powers--1180037d58",
    "answer": "256",
    "text": "<p>Найдите значение выражения $\\dfrac{{4}^{- 6} \\cdot {4}^{3}}{{4}^{- 7}}$.</p>",
    "steps": [
@@ -3535,7 +3647,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.7216C5",
    "fipi": "7216C5",
-   "group": "powers",
+   "group": "powers--76d26d1d02",
    "answer": "4",
    "text": "<p>Найдите значение выражения  $\\dfrac{{8}^{3}}{{2}^{3}}:{4}^{2}$. </p>",
    "steps": [
@@ -3549,7 +3661,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.72ACA3",
    "fipi": "72ACA3",
-   "group": "trig",
+   "group": "trig--a44f415400",
    "answer": "-0,2",
    "text": "<p>Найдите $\\operatorname{tg} \\alpha$, если $\\sin \\alpha = \\dfrac{1}{\\sqrt{26}}$ и $90^\\circ\\lt\\alpha \\lt180^\\circ$.</p>",
    "steps": [
@@ -3563,7 +3675,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.72F32E",
    "fipi": "72F32E",
-   "group": "roots",
+   "group": "roots--7f99b09cc4",
    "answer": "1",
    "text": "<p>Найдите значение выражения $\\dfrac{\\sqrt{11 \\cdot 35}}{\\sqrt{7 \\cdot 55}}$.</p>",
    "steps": [
@@ -3576,7 +3688,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.753212",
    "fipi": "753212",
-   "group": "powers",
+   "group": "powers--2b04a60e2c",
    "answer": "240",
    "text": "<p>Найдите значение выражения $39 \\cdot 10 - 1{,}5 \\cdot {10}^{2}$.</p>",
    "steps": [
@@ -3589,7 +3701,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.757A87",
    "fipi": "757A87",
-   "group": "powers",
+   "group": "powers--65c501b17c",
    "answer": "4",
    "text": "<p>Найдите значение выражения $\\dfrac{{18}^{22}}{{3}^{24} \\cdot {6}^{20}}$.</p>",
    "steps": [
@@ -3603,7 +3715,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.7593FC",
    "fipi": "7593FC",
-   "group": "powers",
+   "group": "powers--2b04a60e2c",
    "answer": "0,9",
    "text": "<p>Найдите значение выражения $(5 \\cdot {10}^{-3}) \\cdot (1{,}8 \\cdot {10}^{2})$.</p>",
    "steps": [
@@ -3617,7 +3729,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.75B2FE",
    "fipi": "75B2FE",
-   "group": "logs",
+   "group": "logs--6e82e0fc45",
    "answer": "2",
    "text": "<p>Найдите значение выражения $\\log_{7} 0{,}5 + \\log_{7} 98$. </p>",
    "steps": [
@@ -3629,7 +3741,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.75CEA4",
    "fipi": "75CEA4",
-   "group": "powers",
+   "group": "powers--2b04a60e2c",
    "answer": "830,2",
    "text": "<p>Найдите значение выражения  $3 \\cdot {10}^{1} + 8 \\cdot {10}^{2} + 2 \\cdot {10}^{- 1}$.</p>",
    "steps": [
@@ -3646,7 +3758,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.75DF0B",
    "fipi": "75DF0B",
-   "group": "powers",
+   "group": "powers--2b04a60e2c",
    "answer": "0,56",
    "text": "<p>Найдите значение выражения $(4 \\cdot {10}^{-6}) \\cdot (1{,}4 \\cdot {10}^{5})$.</p>",
    "steps": [
@@ -3660,7 +3772,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.76BE3B",
    "fipi": "76BE3B",
-   "group": "powers",
+   "group": "powers--2b04a60e2c",
    "answer": "0,0055",
    "text": "<p>Найдите значение выражения $(5 \\cdot {10}^{-5}) \\cdot (1{,}1 \\cdot {10}^{2})$.</p>",
    "steps": [
@@ -3674,7 +3786,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.76D122",
    "fipi": "76D122",
-   "group": "roots",
+   "group": "roots--7f99b09cc4",
    "answer": "20",
    "text": "<p>Найдите значение выражения $\\dfrac{4\\sqrt{75}}{\\sqrt{3}}$. </p>",
    "steps": [
@@ -3687,7 +3799,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.76DBC8",
    "fipi": "76DBC8",
-   "group": "logs",
+   "group": "logs--0f372f3073",
    "answer": "625",
    "text": "<p>Найдите значение выражения  ${7}^{4\\log_{7} 5}$.</p>",
    "steps": [
@@ -3699,7 +3811,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.76FF71",
    "fipi": "76FF71",
-   "group": "powers",
+   "group": "powers--2b04a60e2c",
    "answer": "40000",
    "text": "<p>Найдите значение выражения $(5{,}2 \\cdot {10}^{2}):(1{,}3 \\cdot {10}^{-2})$.</p> <p> </p>",
    "steps": [
@@ -3713,7 +3825,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.770850",
    "fipi": "770850",
-   "group": "roots",
+   "group": "roots--421bed994c",
    "answer": "1,6",
    "text": "<p>Найдите значение выражения $\\dfrac{{(4\\sqrt{3})}^{2}}{30}$.</p>",
    "steps": [
@@ -3725,7 +3837,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.772514",
    "fipi": "772514",
-   "group": "logs",
+   "group": "logs--236ba03f89",
    "answer": "3",
    "text": "<p>Найдите значение выражения  $\\log_{4} 320 - \\log_{4} 5$.</p>",
    "steps": [
@@ -3738,7 +3850,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.78720B",
    "fipi": "78720B",
-   "group": "roots",
+   "group": "roots--5c6aaa595c",
    "answer": "9",
    "text": "<p>Найдите значение выражения  $\\sqrt{18} \\cdot \\sqrt{4{,}5}$.</p>",
    "steps": [
@@ -3750,7 +3862,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.794E81",
    "fipi": "794E81",
-   "group": "powers",
+   "group": "powers--1180037d58",
    "answer": "243",
    "text": "<p>Найдите значение выражения  $\\dfrac{{3}^{- 5} \\cdot {3}^{4}}{{3}^{- 6}}$.</p>",
    "steps": [
@@ -3763,7 +3875,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.797D8A",
    "fipi": "797D8A",
-   "group": "logs",
+   "group": "logs--6e82e0fc45",
    "answer": "4",
    "text": "<p>Найдите значение выражения $\\log_{6} 18 + \\log_{6} 72$.</p> <p> </p>",
    "steps": [
@@ -3775,7 +3887,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.79EDF2",
    "fipi": "79EDF2",
-   "group": "powers",
+   "group": "powers--b1c428cd7c",
    "answer": "400",
    "text": "<p>Найдите значение выражения $\\dfrac{2{,}4 \\cdot {10}^{2}}{6 \\cdot {10}^{-1}}\\,$.</p>",
    "steps": [
@@ -3789,7 +3901,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.7A072B",
    "fipi": "7A072B",
-   "group": "roots",
+   "group": "roots--7f99b09cc4",
    "answer": "6",
    "text": "<p>Найдите значение выражения $\\dfrac{\\sqrt{27} \\cdot \\sqrt{8}}{\\sqrt{6}}$.</p>",
    "steps": [
@@ -3803,7 +3915,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.7A83A9",
    "fipi": "7A83A9",
-   "group": "powers",
+   "group": "powers--65c501b17c",
    "answer": "72",
    "text": "<p>Найдите значение выражения $\\dfrac{{8}^{10} \\cdot {3}^{11}}{{24}^{9}}$.</p>",
    "steps": [
@@ -3817,7 +3929,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.7AC7F4",
    "fipi": "7AC7F4",
-   "group": "roots",
+   "group": "roots--32eef58dcd",
    "answer": "9",
    "text": "<p>Найдите значение выражения  $(2\\sqrt{5} - \\sqrt{11})(2\\sqrt{5} + \\sqrt{11})$.</p>",
    "steps": [
@@ -3829,7 +3941,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.7B444F",
    "fipi": "7B444F",
-   "group": "roots",
+   "group": "roots--7f99b09cc4",
    "answer": "7",
    "text": "<p>Найдите значение выражения $\\dfrac{\\sqrt{392}}{\\sqrt{8}}\\,$.</p>",
    "steps": [
@@ -3842,7 +3954,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.7C476B",
    "fipi": "7C476B",
-   "group": "powers",
+   "group": "powers--2b04a60e2c",
    "answer": "360,5",
    "text": "<p>Найдите значение выражения  $6 \\cdot {10}^{1} + 5 \\cdot {10}^{- 1} + 3 \\cdot {10}^{2}$.</p>",
    "steps": [
@@ -3859,7 +3971,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.7C59C9",
    "fipi": "7C59C9",
-   "group": "logs",
+   "group": "logs--0f372f3073",
    "answer": "32",
    "text": "<p>Найдите значение выражения ${7}^{5\\log_{7} 2}$. </p>",
    "steps": [
@@ -3871,7 +3983,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.7D3D14",
    "fipi": "7D3D14",
-   "group": "powers",
+   "group": "powers--1180037d58",
    "answer": "243",
    "text": "<p>Найдите значение выражения  $\\dfrac{{3}^{- 4} \\cdot {3}^{2}}{{3}^{- 7}}$.</p>",
    "steps": [
@@ -3884,7 +3996,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.7D6578",
    "fipi": "7D6578",
-   "group": "roots",
+   "group": "roots--32eef58dcd",
    "answer": "-10",
    "text": "<p>Найдите значение выражения  $(\\sqrt{2} - 2\\sqrt{3})(\\sqrt{2} + 2\\sqrt{3})$.</p>",
    "steps": [
@@ -3894,7 +4006,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.7F4FD0",
    "fipi": "7F4FD0",
-   "group": "powers",
+   "group": "powers--2b04a60e2c",
    "answer": "9600",
    "text": "<p>Найдите значение выражения $(4 \\cdot {10}^{4}) \\cdot (2{,}4 \\cdot {10}^{-1})$. </p>",
    "steps": [
@@ -3907,7 +4019,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.801C59",
    "fipi": "801C59",
-   "group": "roots",
+   "group": "roots--32eef58dcd",
    "answer": "83",
    "text": "<p>Найдите значение выражения $(3\\sqrt{11} - 4)(3\\sqrt{11} + 4)\\,$.</p>",
    "steps": [
@@ -3919,7 +4031,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.8042C9",
    "fipi": "8042C9",
-   "group": "powers",
+   "group": "powers--76d26d1d02",
    "answer": "49",
    "text": "<p>Найдите значение выражения  $\\dfrac{{49}^{2}}{{7}^{2}}$.</p>",
    "steps": [
@@ -3931,7 +4043,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.806AA5",
    "fipi": "806AA5",
-   "group": "logs",
+   "group": "logs--236ba03f89",
    "answer": "2",
    "text": "<p>Найдите значение выражения  $\\log_{3} 117 - \\log_{3} 13$.</p>",
    "steps": [
@@ -3943,7 +4055,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.807906",
    "fipi": "807906",
-   "group": "logs",
+   "group": "logs--0f372f3073",
    "answer": "0,25",
    "text": "<p>Найдите значение выражения  ${7}^{- 2\\log_{7} 2}$.</p>",
    "steps": [
@@ -3956,7 +4068,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.80DB83",
    "fipi": "80DB83",
-   "group": "trig",
+   "group": "trig--66a5fc75bd",
    "answer": "0,4",
    "text": "<p>Найдите $\\sin \\alpha \\,$, если $\\cos \\alpha = \\dfrac{\\sqrt{21}}{5}$ и $0^\\circ\\lt\\alpha \\lt90^\\circ$.</p>",
    "steps": [
@@ -3968,7 +4080,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.812554",
    "fipi": "812554",
-   "group": "powers",
+   "group": "powers--76d26d1d02",
    "answer": "4",
    "text": "<p>Найдите значение выражения $\\dfrac{{2}^{12}}{{4}^{2}}:{8}^{2}$.</p>",
    "steps": [
@@ -3982,7 +4094,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.82409E",
    "fipi": "82409E",
-   "group": "powers",
+   "group": "powers--76d26d1d02",
    "answer": "3",
    "text": "<p>Найдите значение выражения $\\dfrac{{9}^{8}}{{3}^{9}}:{27}^{2}$.</p>",
    "steps": [
@@ -3996,7 +4108,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.825EFC",
    "fipi": "825EFC",
-   "group": "powers",
+   "group": "powers--0e66b49d04",
    "answer": "1",
    "text": "<p>Найдите значение выражения <sub><img src=\"ege-base-fipi-img/825EFC_1.gif\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></sub></p>",
    "steps": [
@@ -4006,7 +4118,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.8291C0",
    "fipi": "8291C0",
-   "group": "roots",
+   "group": "roots--32eef58dcd",
    "answer": "5",
    "text": "<p>Найдите значение выражения  $(\\sqrt{17} - 2\\sqrt{3})(\\sqrt{17} + 2\\sqrt{3})$.</p>",
    "steps": [
@@ -4016,7 +4128,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.833113",
    "fipi": "833113",
-   "group": "powers",
+   "group": "powers--1180037d58",
    "answer": "9",
    "text": "<p>Найдите значение выражения ${3}^{-4} \\cdot \\dfrac{{3}^{3}}{{3}^{-3}}$. </p>",
    "steps": [
@@ -4029,7 +4141,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.846A96",
    "fipi": "846A96",
-   "group": "logs",
+   "group": "logs--0f372f3073",
    "answer": "180",
    "text": "<p>Найдите значение выражения ${6}^{{2 + \\log}_{6}5}$. </p>",
    "steps": [
@@ -4041,7 +4153,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.863C90",
    "fipi": "863C90",
-   "group": "powers",
+   "group": "powers--65c501b17c",
    "answer": "5",
    "text": "<p>Найдите значение выражения $\\dfrac{{3}^{4} \\cdot {5}^{5}}{{15}^{4}}$.</p>",
    "steps": [
@@ -4055,7 +4167,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.867C66",
    "fipi": "867C66",
-   "group": "logs",
+   "group": "logs--236ba03f89",
    "answer": "4",
    "text": "<p>Найдите значение выражения $\\log_{2} 80 - \\log_{2} 5$. </p>",
    "steps": [
@@ -4067,7 +4179,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.86929E",
    "fipi": "86929E",
-   "group": "roots",
+   "group": "roots--421bed994c",
    "answer": "2,5",
    "text": "<p>Найдите значение выражения $\\dfrac{{(4\\sqrt{5})}^{2}}{32}\\,$.</p>",
    "steps": [
@@ -4079,7 +4191,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.86C8CA",
    "fipi": "86C8CA",
-   "group": "powers",
+   "group": "powers--2b04a60e2c",
    "answer": "6340",
    "text": "<p>Найдите значение выражения $9{,}4 \\cdot {10}^{2} + 5{,}4 \\cdot {10}^{3}$.</p>",
    "steps": [
@@ -4093,7 +4205,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.86FA83",
    "fipi": "86FA83",
-   "group": "logs",
+   "group": "logs--6e82e0fc45",
    "answer": "2",
    "text": "<p>Найдите значение выражения $\\log_{15} 5 + \\log_{15} 45$.</p> <p> </p>",
    "steps": [
@@ -4105,7 +4217,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.87F9AF",
    "fipi": "87F9AF",
-   "group": "logs",
+   "group": "logs--0f372f3073",
    "answer": "9",
    "text": "<p>Найдите значение выражения ${7}^{2\\log_{7} 3}$.</p>",
    "steps": [
@@ -4117,7 +4229,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.8848C8",
    "fipi": "8848C8",
-   "group": "powers",
+   "group": "powers--e0e5f1fdaa",
    "answer": "81",
    "text": "<p>Найдите значение выражения $\\dfrac{{({9}^{-3})}^{2}}{{9}^{-8}}$.</p>",
    "steps": [
@@ -4129,7 +4241,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.894299",
    "fipi": "894299",
-   "group": "powers",
+   "group": "powers--b1c428cd7c",
    "answer": "3000",
    "text": "<p>Найдите значение выражения $\\dfrac{2{,}7 \\cdot {10}^{2}}{9 \\cdot {10}^{-2}}$.</p>",
    "steps": [
@@ -4143,7 +4255,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.8982AA",
    "fipi": "8982AA",
-   "group": "logs",
+   "group": "logs--6e82e0fc45",
    "answer": "3",
    "text": "<p>Найдите значение выражения  $\\log_{4} 12{,}8 + \\log_{4} 5$.</p>",
    "steps": [
@@ -4155,7 +4267,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.89A959",
    "fipi": "89A959",
-   "group": "logs",
+   "group": "logs--6e82e0fc45",
    "answer": "2",
    "text": "<p>Найдите значение выражения  $\\log_{2} 0{,}2 + \\log_{2} 20$.</p>",
    "steps": [
@@ -4167,7 +4279,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.89DA1E",
    "fipi": "89DA1E",
-   "group": "powers",
+   "group": "powers--0e66b49d04",
    "answer": "15",
    "text": "<p>Найдите значение выражения <sub><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/89DA1E_1.gif\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></sub></p>",
    "steps": [
@@ -4177,7 +4289,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.8A1A71",
    "fipi": "8A1A71",
-   "group": "roots",
+   "group": "roots--32eef58dcd",
    "answer": "15",
    "text": "<p>Найдите значение выражения  $(4\\sqrt{2} - \\sqrt{17})(4\\sqrt{2} + \\sqrt{17})$.</p>",
    "steps": [
@@ -4189,7 +4301,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.8A71A0",
    "fipi": "8A71A0",
-   "group": "powers",
+   "group": "powers--76d26d1d02",
    "answer": "64",
    "text": "<p>Найдите значение выражения  $\\dfrac{{4}^{12}}{{64}^{3}}$.</p>",
    "steps": [
@@ -4201,7 +4313,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.8A9A85",
    "fipi": "8A9A85",
-   "group": "powers",
+   "group": "powers--1180037d58",
    "answer": "49",
    "text": "<p>Найдите значение выражения ${7}^{-3} \\cdot \\dfrac{{7}^{4}}{{7}^{-1}}$. </p>",
    "steps": [
@@ -4214,7 +4326,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.8AA9EF",
    "fipi": "8AA9EF",
-   "group": "powers",
+   "group": "powers--b1c428cd7c",
    "answer": "3000",
    "text": "<p>Найдите значение выражения $\\dfrac{1{,}2 \\cdot {10}^{2}}{4 \\cdot {10}^{-2}}$.</p>",
    "steps": [
@@ -4228,7 +4340,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.8AD612",
    "fipi": "8AD612",
-   "group": "powers",
+   "group": "powers--1180037d58",
    "answer": "81",
    "text": "<p>Найдите значение выражения $\\dfrac{{3}^{- 7} \\cdot {3}^{2}}{{3}^{- 9}}$. </p>",
    "steps": [
@@ -4241,7 +4353,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.8B445D",
    "fipi": "8B445D",
-   "group": "logs",
+   "group": "logs--6e82e0fc45",
    "answer": "4",
    "text": "<p>Найдите значение выражения $\\log_{2} 0{,}2 + \\log_{2} 80$. </p>",
    "steps": [
@@ -4253,7 +4365,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.8B8A15",
    "fipi": "8B8A15",
-   "group": "logs",
+   "group": "logs--236ba03f89",
    "answer": "7",
    "text": "<p>Найдите значение выражения $\\log_{2} 640 - \\log_{2} 5$.</p>",
    "steps": [
@@ -4265,7 +4377,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.8BD31F",
    "fipi": "8BD31F",
-   "group": "powers",
+   "group": "powers--e0e5f1fdaa",
    "answer": "81",
    "text": "<p>Найдите значение выражения $\\dfrac{{({9}^{-4})}^{2}}{{9}^{-10}}$.</p>",
    "steps": [
@@ -4277,7 +4389,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.8BFA2E",
    "fipi": "8BFA2E",
-   "group": "trig",
+   "group": "trig--a44f415400",
    "answer": "20",
    "text": "<p>Найдите значение выражения  $20\\sqrt{3}\\operatorname{tg} 390^\\circ$.</p>",
    "steps": [
@@ -4289,7 +4401,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.8D1E24",
    "fipi": "8D1E24",
-   "group": "powers",
+   "group": "powers--2b04a60e2c",
    "answer": "0,62",
    "text": "<p>Найдите значение выражения $(2 \\cdot {10}^{3}) \\cdot (3{,}1 \\cdot {10}^{-4})$.</p>",
    "steps": [
@@ -4303,7 +4415,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.8D3CD7",
    "fipi": "8D3CD7",
-   "group": "roots",
+   "group": "roots--5c6aaa595c",
    "answer": "8",
    "text": "<p>Найдите значение выражения  $\\sqrt{40} \\cdot \\sqrt{1{,}6}$.</p>",
    "steps": [
@@ -4315,7 +4427,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.8D6AA4",
    "fipi": "8D6AA4",
-   "group": "roots",
+   "group": "roots--32eef58dcd",
    "answer": "515",
    "text": "<p>Найдите значение выражения $(6\\sqrt{15} + 5)(6\\sqrt{15} - 5)$.</p>",
    "steps": [
@@ -4327,7 +4439,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.8E446F",
    "fipi": "8E446F",
-   "group": "roots",
+   "group": "roots--32eef58dcd",
    "answer": "8",
    "text": "<p>Найдите значение выражения $(\\sqrt{17} - 3)(\\sqrt{17} + 3)$. </p>",
    "steps": [
@@ -4339,7 +4451,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.8E4F21",
    "fipi": "8E4F21",
-   "group": "roots",
+   "group": "roots--32eef58dcd",
    "answer": "15",
    "text": "<p>Найдите значение выражения $(\\sqrt{17} - \\sqrt{2})(\\sqrt{17} + \\sqrt{2})$.</p>",
    "steps": [
@@ -4350,7 +4462,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.8EC44D",
    "fipi": "8EC44D",
-   "group": "logs",
+   "group": "logs--0f372f3073",
    "answer": "3",
    "text": "<p>Найдите значение выражения $\\dfrac{\\log_{5} ({11}^{6})}{2\\log_{5} 11}$. </p> <p> </p>",
    "steps": [
@@ -4365,7 +4477,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.8F516C",
    "fipi": "8F516C",
-   "group": "roots",
+   "group": "roots--7f99b09cc4",
    "answer": "1",
    "text": "<p>Найдите значение выражения  $\\dfrac{\\sqrt{6 \\cdot 7}}{\\sqrt{2 \\cdot 21}}$.</p>",
    "steps": [
@@ -4378,7 +4490,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.902839",
    "fipi": "902839",
-   "group": "powers",
+   "group": "powers--2b04a60e2c",
    "answer": "0,0075",
    "text": "<p>Найдите значение выражения $(3 \\cdot {10}^{-5}) \\cdot (2{,}5 \\cdot {10}^{2})$.</p>",
    "steps": [
@@ -4392,7 +4504,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.90DE5C",
    "fipi": "90DE5C",
-   "group": "roots",
+   "group": "roots--7f99b09cc4",
    "answer": "12",
    "text": "<p>Найдите значение выражения $\\dfrac{3}{2}\\sqrt{2} \\cdot \\sqrt{32}$. </p>",
    "steps": [
@@ -4404,7 +4516,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.90EA43",
    "fipi": "90EA43",
-   "group": "roots",
+   "group": "roots--32eef58dcd",
    "answer": "44",
    "text": "<p>Найдите значение выражения  $(5\\sqrt{2} - \\sqrt{6})(5\\sqrt{2} + \\sqrt{6})$.</p>",
    "steps": [
@@ -4416,7 +4528,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.911F87",
    "fipi": "911F87",
-   "group": "powers",
+   "group": "powers--e0e5f1fdaa",
    "answer": "1000",
    "text": "<p>Найдите значение выражения $\\dfrac{{(0{,}1)}^{2}}{{10}^{-3}} \\cdot {10}^{2}$.</p>",
    "steps": [
@@ -4430,7 +4542,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.916AE9",
    "fipi": "916AE9",
-   "group": "powers",
+   "group": "powers--e0e5f1fdaa",
    "answer": "36",
    "text": "<p>Найдите значение выражения $\\dfrac{{({6}^{- 3})}^{2}}{{6}^{- 8}}$. </p>",
    "steps": [
@@ -4442,7 +4554,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.916F86",
    "fipi": "916F86",
-   "group": "powers",
+   "group": "powers--1180037d58",
    "answer": "6",
    "text": "<p>Найдите значение выражения ${6}^{-3} \\cdot \\dfrac{{6}^{6}}{{6}^{2}}\\,$.</p>",
    "steps": [
@@ -4455,7 +4567,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.91B0FF",
    "fipi": "91B0FF",
-   "group": "logs",
+   "group": "logs--0f372f3073",
    "answer": "5",
    "text": "<p>Найдите значение выражения $\\dfrac{\\log_{5} ({11}^{15})}{3\\log_{5} 11}$. </p>",
    "steps": [
@@ -4470,7 +4582,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.91C97A",
    "fipi": "91C97A",
-   "group": "roots",
+   "group": "roots--5c6aaa595c",
    "answer": "6",
    "text": "<p>Найдите значение выражения $\\sqrt{10} \\cdot \\sqrt{3{,}6}$. </p>",
    "steps": [
@@ -4481,7 +4593,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.91F3BF",
    "fipi": "91F3BF",
-   "group": "powers",
+   "group": "powers--e0e5f1fdaa",
    "answer": "16",
    "text": "<p>Найдите значение выражения $\\dfrac{{({4}^{-4})}^{2}}{{4}^{-10}}\\,$.</p>",
    "steps": [
@@ -4493,7 +4605,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.930328",
    "fipi": "930328",
-   "group": "logs",
+   "group": "logs--0f372f3073",
    "answer": "15",
    "text": "<p>Найдите значение выражения ${3}^{{1 + \\log}_{3}5}$.</p>",
    "steps": [
@@ -4505,7 +4617,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.93AF9E",
    "fipi": "93AF9E",
-   "group": "powers",
+   "group": "powers--1180037d58",
    "answer": "625",
    "text": "<p>Найдите значение выражения  $\\dfrac{{5}^{- 10} \\cdot {5}^{5}}{{5}^{- 9}}$.</p>",
    "steps": [
@@ -4518,7 +4630,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.93CEA8",
    "fipi": "93CEA8",
-   "group": "powers",
+   "group": "powers--e0e5f1fdaa",
    "answer": "-89900",
    "text": "<p>Найдите значение выражения  ${(-10)}^{5} + {(-10)}^{4} + {(-10)}^{2}$.</p>",
    "steps": [
@@ -4532,7 +4644,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.93EA50",
    "fipi": "93EA50",
-   "group": "powers",
+   "group": "powers--2b04a60e2c",
    "answer": "350",
    "text": "<p>Найдите значение выражения $57 \\cdot 10 - 2{,}2 \\cdot {10}^{2}$.</p>",
    "steps": [
@@ -4545,7 +4657,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.9560D5",
    "fipi": "9560D5",
-   "group": "roots",
+   "group": "roots--5c6aaa595c",
    "answer": "7",
    "text": "<p>Найдите значение выражения  $\\sqrt{14} \\cdot \\sqrt{3{,}5}$.</p>",
    "steps": [
@@ -4556,7 +4668,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.96AF8D",
    "fipi": "96AF8D",
-   "group": "logs",
+   "group": "logs--6f132def33",
    "answer": "1",
    "text": "<p>Найдите значение выражения $\\log_{3} (\\log_{3} 27)$.</p> <p> </p>",
    "steps": [
@@ -4567,7 +4679,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.985CEA",
    "fipi": "985CEA",
-   "group": "roots",
+   "group": "roots--7f99b09cc4",
    "answer": "0,25",
    "text": "<p>Найдите значение выражения  $\\dfrac{\\sqrt{20}}{8\\sqrt{5}}$.</p>",
    "steps": [
@@ -4580,7 +4692,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.98C416",
    "fipi": "98C416",
-   "group": "powers",
+   "group": "powers--2b04a60e2c",
    "answer": "850",
    "text": "<p>Найдите значение выражения $(5 \\cdot {10}^{5}) \\cdot (1{,}7 \\cdot {10}^{-3})$. </p>",
    "steps": [
@@ -4593,7 +4705,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.99075A",
    "fipi": "99075A",
-   "group": "roots",
+   "group": "roots--421bed994c",
    "answer": "6",
    "text": "<p>Найдите значение выражения  $\\sqrt{{6}^{2} \\cdot {5}^{0}}$.</p>\n<p> </p>",
    "steps": [
@@ -4606,7 +4718,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.990C29",
    "fipi": "990C29",
-   "group": "powers",
+   "group": "powers--e0e5f1fdaa",
    "answer": "81",
    "text": "<p>Найдите значение выражения  $\\dfrac{{({3}^{- 3})}^{2}}{{3}^{- 10}}$.</p>",
    "steps": [
@@ -4618,7 +4730,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.994A85",
    "fipi": "994A85",
-   "group": "logs",
+   "group": "logs--0f372f3073",
    "answer": "10",
    "text": "<p>Найдите значение выражения ${5}^{1 + \\log_{5} 2}$.</p>",
    "steps": [
@@ -4630,7 +4742,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.9A0136",
    "fipi": "9A0136",
-   "group": "powers",
+   "group": "powers--1180037d58",
    "answer": "25",
    "text": "<p>Найдите значение выражения $\\dfrac{{5}^{5}}{{5}^{4} \\cdot {5}^{-1}}$.</p>",
    "steps": [
@@ -4643,7 +4755,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.9A8934",
    "fipi": "9A8934",
-   "group": "powers",
+   "group": "powers--65c501b17c",
    "answer": "80",
    "text": "<p>Найдите значение выражения $\\dfrac{{5}^{8} \\cdot {2}^{11}}{{10}^{7}}$.</p>",
    "steps": [
@@ -4657,7 +4769,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.9AC16B",
    "fipi": "9AC16B",
-   "group": "powers",
+   "group": "powers--3c064396fa",
    "answer": "325",
    "text": "<p>Найдите значение выражения $2 \\cdot {5}^{3} + 3 \\cdot {5}^{2}$.</p>",
    "steps": [
@@ -4671,7 +4783,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.9B531B",
    "fipi": "9B531B",
-   "group": "logs",
+   "group": "logs--0f372f3073",
    "answer": "36",
    "text": "<p>Найдите значение выражения  ${3}^{2\\log_{3} 6}$.</p>",
    "steps": [
@@ -4683,7 +4795,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.9B5C8F",
    "fipi": "9B5C8F",
-   "group": "roots",
+   "group": "roots--89887c7650",
    "answer": "6",
    "text": "<p>Найдите значение выражения $(\\sqrt{27} - \\sqrt{3}) \\cdot \\sqrt{3}$. </p>",
    "steps": [
@@ -4695,7 +4807,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.9B9AA7",
    "fipi": "9B9AA7",
-   "group": "roots",
+   "group": "roots--7f99b09cc4",
    "answer": "28",
    "text": "<p>Найдите значение выражения $\\dfrac{4\\sqrt{98}}{\\sqrt{2}}$. </p>",
    "steps": [
@@ -4708,7 +4820,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.9C2C58",
    "fipi": "9C2C58",
-   "group": "roots",
+   "group": "roots--32eef58dcd",
    "answer": "863",
    "text": "<p>Найдите значение выражения $(12\\sqrt{6} - 1)(12\\sqrt{6} + 1)$.</p>",
    "steps": [
@@ -4720,7 +4832,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.9C5585",
    "fipi": "9C5585",
-   "group": "logs",
+   "group": "logs--48bbf84651",
    "answer": "3",
    "text": "<p>Найдите значение выражения $\\log_{\\sqrt{4}} 8$.</p>",
    "steps": [
@@ -4731,7 +4843,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.9CCF6E",
    "fipi": "9CCF6E",
-   "group": "roots",
+   "group": "roots--7f99b09cc4",
    "answer": "4",
    "text": "<p>Найдите значение выражения $\\dfrac{\\sqrt{48}}{\\sqrt{3}}$.</p>",
    "steps": [
@@ -4743,7 +4855,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.9D2209",
    "fipi": "9D2209",
-   "group": "logs",
+   "group": "logs--236ba03f89",
    "answer": "4",
    "text": "<p>Найдите значение выражения $\\log_{2} 48 - \\log_{2} 3$. </p>",
    "steps": [
@@ -4755,7 +4867,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.9D3EDB",
    "fipi": "9D3EDB",
-   "group": "powers",
+   "group": "powers--e0e5f1fdaa",
    "answer": "4",
    "text": "<p>Найдите значение выражения  $\\dfrac{{({2}^{- 3})}^{2}}{{2}^{- 8}}$.</p>",
    "steps": [
@@ -4767,7 +4879,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.9DC014",
    "fipi": "9DC014",
-   "group": "trig",
+   "group": "trig--1acbc23f9e",
    "answer": "1",
    "text": "<p>Найдите значение выражения  $\\operatorname{tg} 21^\\circ \\cdot \\operatorname{ctg} 21^\\circ$.</p>",
    "steps": [
@@ -4780,7 +4892,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.9E9B3C",
    "fipi": "9E9B3C",
-   "group": "logs",
+   "group": "logs--0f372f3073",
    "answer": "243",
    "text": "<p>Найдите значение выражения ${6}^{5\\log_{6} 3}$.</p>",
    "steps": [
@@ -4792,7 +4904,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.9EFEF0",
    "fipi": "9EFEF0",
-   "group": "roots",
+   "group": "roots--421bed994c",
    "answer": "18",
    "text": "<p>Найдите значение выражения $\\sqrt{{2}^{2} \\cdot {3}^{4}}$.</p> <p> </p>",
    "steps": [
@@ -4805,7 +4917,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.9F95FD",
    "fipi": "9F95FD",
-   "group": "powers",
+   "group": "powers--1180037d58",
    "answer": "49",
    "text": "<p>Найдите значение выражения $\\dfrac{{7}^{3}}{{7}^{5} \\cdot {7}^{-4}}$.</p>",
    "steps": [
@@ -4818,7 +4930,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.A05B24",
    "fipi": "A05B24",
-   "group": "logs",
+   "group": "logs--0f372f3073",
    "answer": "0,04",
    "text": "<p>Найдите значение выражения  ${4}^{- 2\\log_{4} 5}$.</p>",
    "steps": [
@@ -4831,7 +4943,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.A08871",
    "fipi": "A08871",
-   "group": "logs",
+   "group": "logs--6e82e0fc45",
    "answer": "2",
    "text": "<p>Найдите значение выражения $\\log_{6} 0{,}8 + \\log_{6} 45$. </p>",
    "steps": [
@@ -4843,7 +4955,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.A0A166",
    "fipi": "A0A166",
-   "group": "trig",
+   "group": "trig--1acbc23f9e",
    "answer": "1",
    "text": "<p>Найдите значение выражения  $\\operatorname{tg} 33^\\circ \\cdot \\operatorname{ctg} 33^\\circ$.</p>",
    "steps": [
@@ -4856,7 +4968,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.A0B17F",
    "fipi": "A0B17F",
-   "group": "roots",
+   "group": "roots--7f99b09cc4",
    "answer": "72",
    "text": "<p>Найдите значение выражения  $\\dfrac{8\\sqrt{243}}{\\sqrt{3}}$.</p>",
    "steps": [
@@ -4869,7 +4981,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.A0BDA1",
    "fipi": "A0BDA1",
-   "group": "powers",
+   "group": "powers--2b04a60e2c",
    "answer": "0,462",
    "text": "<p>Найдите значение выражения $4{,}2 \\cdot {10}^{-2} + 4{,}2 \\cdot {10}^{-1}$.</p>",
    "steps": [
@@ -4882,7 +4994,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.A1BC38",
    "fipi": "A1BC38",
-   "group": "powers",
+   "group": "powers--2b04a60e2c",
    "answer": "3000000",
    "text": "<p>Найдите значение выражения $(5{,}1 \\cdot {10}^{3}):(1{,}7 \\cdot {10}^{-3})$.</p> <p> </p>",
    "steps": [
@@ -4896,7 +5008,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.A2D41C",
    "fipi": "A2D41C",
-   "group": "roots",
+   "group": "roots--32eef58dcd",
    "answer": "6",
    "text": "<p>Найдите значение выражения $(\\sqrt{11} - \\sqrt{5})(\\sqrt{11} + \\sqrt{5})$.</p>",
    "steps": [
@@ -4907,7 +5019,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.A2E2FD",
    "fipi": "A2E2FD",
-   "group": "powers",
+   "group": "powers--65c501b17c",
    "answer": "28",
    "text": "<p>Найдите значение выражения $\\dfrac{{14}^{9}}{{2}^{7} \\cdot {7}^{8}}$.</p>",
    "steps": [
@@ -4921,7 +5033,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.A4D6A1",
    "fipi": "A4D6A1",
-   "group": "logs",
+   "group": "logs--6f132def33",
    "answer": "1",
    "text": "<p>Найдите значение выражения $\\log_{3} (\\log_{5} 125)$. </p> <p> </p>",
    "steps": [
@@ -4932,7 +5044,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.A51431",
    "fipi": "A51431",
-   "group": "logs",
+   "group": "logs--236ba03f89",
    "answer": "4",
    "text": "<p>Найдите значение выражения $\\log_{3} 729 - \\log_{3} 9$.</p>",
    "steps": [
@@ -4945,7 +5057,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.A57CDC",
    "fipi": "A57CDC",
-   "group": "logs",
+   "group": "logs--48bbf84651",
    "answer": "7",
    "text": "<p>Найдите значение выражения $\\log_{\\sqrt[7]{11}} 11$. </p>",
    "steps": [
@@ -4955,7 +5067,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.A6B965",
    "fipi": "A6B965",
-   "group": "powers",
+   "group": "powers--b1c428cd7c",
    "answer": "0,0004",
    "text": "<p>Найдите значение выражения $\\dfrac{1{,}6 \\cdot {10}^{-1}}{4 \\cdot {10}^{2}}$.</p>",
    "steps": [
@@ -4969,7 +5081,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.A6C297",
    "fipi": "A6C297",
-   "group": "powers",
+   "group": "powers--e0e5f1fdaa",
    "answer": "625",
    "text": "<p>Найдите значение выражения  $\\dfrac{{({5}^{- 3})}^{2}}{{5}^{- 10}}$.</p>",
    "steps": [
@@ -4981,7 +5093,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.A6D2CA",
    "fipi": "A6D2CA",
-   "group": "logs",
+   "group": "logs--0f372f3073",
    "answer": "32",
    "text": "<p>Найдите значение выражения  ${4}^{5\\log_{4} 2}$.</p>",
    "steps": [
@@ -4993,7 +5105,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.A70475",
    "fipi": "A70475",
-   "group": "powers",
+   "group": "powers--2b04a60e2c",
    "answer": "9620",
    "text": "<p>Найдите значение выражения $9{,}4 \\cdot {10}^{3} + 2{,}2 \\cdot {10}^{2}$.</p>",
    "steps": [
@@ -5007,7 +5119,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.A72CB7",
    "fipi": "A72CB7",
-   "group": "roots",
+   "group": "roots--5c6aaa595c",
    "answer": "10",
    "text": "<p>Найдите значение выражения  $\\sqrt{50} \\cdot \\sqrt{2}$.</p>\n<p> </p>",
    "steps": [
@@ -5018,7 +5130,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.A76624",
    "fipi": "A76624",
-   "group": "roots",
+   "group": "roots--7f99b09cc4",
    "answer": "24",
    "text": "<p>Найдите значение выражения  $\\dfrac{4}{5}\\sqrt{60} \\cdot \\sqrt{15}$.</p>",
    "steps": [
@@ -5031,7 +5143,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.A867B5",
    "fipi": "A867B5",
-   "group": "powers",
+   "group": "powers--e0e5f1fdaa",
    "answer": "16",
    "text": "<p>Найдите значение выражения $\\dfrac{{({4}^{- 3})}^{2}}{{4}^{- 8}}$. </p>",
    "steps": [
@@ -5043,7 +5155,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.A89901",
    "fipi": "A89901",
-   "group": "roots",
+   "group": "roots--32eef58dcd",
    "answer": "245",
    "text": "<p>Найдите значение выражения $(7\\sqrt{6} + 7)(7\\sqrt{6} - 7)$.</p>",
    "steps": [
@@ -5055,7 +5167,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.A8C717",
    "fipi": "A8C717",
-   "group": "powers",
+   "group": "powers--2b04a60e2c",
    "answer": "6340",
    "text": "<p>Найдите значение выражения $9{,}4 \\cdot {10}^{2} + 5{,}4 \\cdot {10}^{3}$.</p>",
    "steps": [
@@ -5069,7 +5181,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.A92FA2",
    "fipi": "A92FA2",
-   "group": "roots",
+   "group": "roots--421bed994c",
    "answer": "24",
    "text": "<p>Найдите значение выражения $\\sqrt{{2}^{6} \\cdot {3}^{2}}$.</p> <p> </p>",
    "steps": [
@@ -5082,7 +5194,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.A96129",
    "fipi": "A96129",
-   "group": "powers",
+   "group": "powers--76d26d1d02",
    "answer": "16",
    "text": "<p>Найдите значение выражения  $\\dfrac{{4}^{8}}{{64}^{2}}$.</p>",
    "steps": [
@@ -5094,7 +5206,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.AA4112",
    "fipi": "AA4112",
-   "group": "powers",
+   "group": "powers--e0e5f1fdaa",
    "answer": "10",
    "text": "<p>Найдите значение выражения $\\dfrac{{(0{,}1)}^{3}}{{10}^{-2}} \\cdot {10}^{2}$.</p>",
    "steps": [
@@ -5108,7 +5220,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.AA8759",
    "fipi": "AA8759",
-   "group": "roots",
+   "group": "roots--421bed994c",
    "answer": "0,75",
    "text": "<p>Найдите значение выражения $\\dfrac{39}{{(2\\sqrt{13})}^{2}}$.</p>",
    "steps": [
@@ -5120,7 +5232,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.AB04BA",
    "fipi": "AB04BA",
-   "group": "roots",
+   "group": "roots--7f99b09cc4",
    "answer": "2",
    "text": "<p>Найдите значение выражения $\\dfrac{2 \\cdot \\sqrt{15 \\cdot 7}}{\\sqrt{5 \\cdot 21}}$.</p>",
    "steps": [
@@ -5133,7 +5245,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.AB0EFA",
    "fipi": "AB0EFA",
-   "group": "powers",
+   "group": "powers--e0e5f1fdaa",
    "answer": "9",
    "text": "<p>Найдите значение выражения ${(0{,}01)}^{2} \\cdot {10}^{4}:{3}^{-2}$.</p>",
    "steps": [
@@ -5147,7 +5259,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.AB5903",
    "fipi": "AB5903",
-   "group": "powers",
+   "group": "powers--2b04a60e2c",
    "answer": "9120",
    "text": "<p>Найдите значение выражения $8{,}3 \\cdot {10}^{3} + 8{,}2 \\cdot {10}^{2}$.</p>",
    "steps": [
@@ -5161,7 +5273,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.AB626E",
    "fipi": "AB626E",
-   "group": "logs",
+   "group": "logs--6e82e0fc45",
    "answer": "3",
    "text": "<p>Найдите значение выражения $\\log_{5} 2{,}5 + \\log_{5} 50$.</p>",
    "steps": [
@@ -5173,7 +5285,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.AC3BC7",
    "fipi": "AC3BC7",
-   "group": "roots",
+   "group": "roots--7f99b09cc4",
    "answer": "4",
    "text": "<p>Найдите значение выражения $\\dfrac{\\sqrt{32}}{\\sqrt{2}}$. </p>",
    "steps": [
@@ -5185,7 +5297,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.ACD5EE",
    "fipi": "ACD5EE",
-   "group": "trig",
+   "group": "trig--66a5fc75bd",
    "answer": "13",
    "text": "<p>Найдите значение выражения  $26\\sin 750^\\circ$.</p>",
    "steps": [
@@ -5197,7 +5309,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.AD2289",
    "fipi": "AD2289",
-   "group": "trig",
+   "group": "trig--c52439c0c7",
    "answer": "21",
    "text": "<p>Найдите значение выражения $42\\cos 420^\\circ$.</p>",
    "steps": [
@@ -5209,7 +5321,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.AD27C8",
    "fipi": "AD27C8",
-   "group": "roots",
+   "group": "roots--7f99b09cc4",
    "answer": "32",
    "text": "<p>Найдите значение выражения  $\\dfrac{8}{3}\\sqrt{72} \\cdot \\sqrt{2}$.</p>",
    "steps": [
@@ -5222,7 +5334,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.AD35DC",
    "fipi": "AD35DC",
-   "group": "logs",
+   "group": "logs--6e82e0fc45",
    "answer": "5",
    "text": "<p>Найдите значение выражения $\\log_{3} 40{,}5 + \\log_{3} 6$.</p>",
    "steps": [
@@ -5234,7 +5346,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.AE3E47",
    "fipi": "AE3E47",
-   "group": "logs",
+   "group": "logs--0f372f3073",
    "answer": "49",
    "text": "<p>Найдите значение выражения ${3}^{2\\log_{3} 7}$.</p>",
    "steps": [
@@ -5246,7 +5358,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.AE7CF6",
    "fipi": "AE7CF6",
-   "group": "trig",
+   "group": "trig--a44f415400",
    "answer": "25",
    "text": "<p>Найдите значение выражения  $25\\operatorname{tg} 405^\\circ$.</p>",
    "steps": [
@@ -5258,7 +5370,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.AF2F6D",
    "fipi": "AF2F6D",
-   "group": "roots",
+   "group": "roots--5c6aaa595c",
    "answer": "6",
    "text": "<p>Найдите значение выражения $\\sqrt{20} \\cdot \\sqrt{1{,}8}$. </p>",
    "steps": [
@@ -5270,7 +5382,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.B00974",
    "fipi": "B00974",
-   "group": "roots",
+   "group": "roots--5c6aaa595c",
    "answer": "5",
    "text": "<p>Найдите значение выражения $\\sqrt{10} \\cdot \\sqrt{2{,}5}$. </p>",
    "steps": [
@@ -5281,7 +5393,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.B01F5F",
    "fipi": "B01F5F",
-   "group": "roots",
+   "group": "roots--421bed994c",
    "answer": "36",
    "text": "<p>Найдите значение выражения  $\\sqrt{{4}^{2} \\cdot {3}^{4}}$.</p>\n<p> </p>",
    "steps": [
@@ -5294,7 +5406,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.B0250E",
    "fipi": "B0250E",
-   "group": "roots",
+   "group": "roots--32eef58dcd",
    "answer": "12",
    "text": "<p>Найдите значение выражения $(\\sqrt{17} - \\sqrt{5})(\\sqrt{17} + \\sqrt{5})$. </p> <p> </p>",
    "steps": [
@@ -5305,7 +5417,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.B0AC09",
    "fipi": "B0AC09",
-   "group": "logs",
+   "group": "logs--236ba03f89",
    "answer": "5",
    "text": "<p>Найдите значение выражения $\\log_{2} 96 - \\log_{2} 3$. </p>",
    "steps": [
@@ -5317,7 +5429,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.B0B1E7",
    "fipi": "B0B1E7",
-   "group": "roots",
+   "group": "roots--5c6aaa595c",
    "answer": "6",
    "text": "<p>Найдите значение выражения $\\sqrt{18} \\cdot \\sqrt{2}$. </p> <p> </p>",
    "steps": [
@@ -5328,7 +5440,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.B0EC3A",
    "fipi": "B0EC3A",
-   "group": "powers",
+   "group": "powers--2b04a60e2c",
    "answer": "60,78",
    "text": "<p>Найдите значение выражения  $8 \\cdot {10}^{- 2} + 7 \\cdot {10}^{- 1} + 6 \\cdot {10}^{1}$.</p>",
    "steps": [
@@ -5344,7 +5456,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.B12654",
    "fipi": "B12654",
-   "group": "powers",
+   "group": "powers--2b04a60e2c",
    "answer": "4840",
    "text": "<p>Найдите значение выражения $4{,}6 \\cdot {10}^{3} + 2{,}4 \\cdot {10}^{2}$.</p>",
    "steps": [
@@ -5358,7 +5470,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.B20DBD",
    "fipi": "B20DBD",
-   "group": "roots",
+   "group": "roots--7f99b09cc4",
    "answer": "42",
    "text": "<p>Найдите значение выражения  $\\dfrac{7}{3}\\sqrt{6} \\cdot \\sqrt{54}$.</p>",
    "steps": [
@@ -5370,7 +5482,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.B21E73",
    "fipi": "B21E73",
-   "group": "powers",
+   "group": "powers--e0e5f1fdaa",
    "answer": "900",
    "text": "<p>Найдите значение выражения ${(0{,}1)}^{2} \\cdot {10}^{4} \\cdot {3}^{2}$.</p>",
    "steps": [
@@ -5384,7 +5496,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.B24087",
    "fipi": "B24087",
-   "group": "roots",
+   "group": "roots--7f99b09cc4",
    "answer": "32",
    "text": "<p>Найдите значение выражения  $\\dfrac{8}{5}\\sqrt{5} \\cdot \\sqrt{80}$.</p>",
    "steps": [
@@ -5396,7 +5508,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.B278BE",
    "fipi": "B278BE",
-   "group": "roots",
+   "group": "roots--5c6aaa595c",
    "answer": "6",
    "text": "<p>Найдите значение выражения  $\\sqrt{3{,}6} \\cdot \\sqrt{10}$.</p>",
    "steps": [
@@ -5407,7 +5519,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.B2914C",
    "fipi": "B2914C",
-   "group": "trig",
+   "group": "trig--1acbc23f9e",
    "answer": "1",
    "text": "<p>Найдите значение выражения $\\operatorname{tg} 13^\\circ \\cdot \\operatorname{ctg} 13^\\circ$. </p>",
    "steps": [
@@ -5418,7 +5530,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.B2E393",
    "fipi": "B2E393",
-   "group": "powers",
+   "group": "powers--1180037d58",
    "answer": "4",
    "text": "<p>Найдите значение выражения ${4}^{-5} \\cdot \\dfrac{{4}^{2}}{{4}^{-4}}$. </p>",
    "steps": [
@@ -5431,7 +5543,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.B38FFD",
    "fipi": "B38FFD",
-   "group": "logs",
+   "group": "logs--6e82e0fc45",
    "answer": "3",
    "text": "<p>Найдите значение выражения $\\log_{4} 1{,}6 + \\log_{4} 40$.</p>",
    "steps": [
@@ -5443,7 +5555,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.B6046A",
    "fipi": "B6046A",
-   "group": "roots",
+   "group": "roots--32eef58dcd",
    "answer": "-11",
    "text": "<p>Найдите значение выражения $(\\sqrt{7} - 3\\sqrt{2})(\\sqrt{7} + 3\\sqrt{2})$. </p>",
    "steps": [
@@ -5453,7 +5565,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.B61E03",
    "fipi": "B61E03",
-   "group": "roots",
+   "group": "roots--5c6aaa595c",
    "answer": "10",
    "text": "<p>Найдите значение выражения $\\sqrt{20} \\cdot \\sqrt{5}$.</p> <p> </p>",
    "steps": [
@@ -5464,7 +5576,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.B6E36D",
    "fipi": "B6E36D",
-   "group": "powers",
+   "group": "powers--b1c428cd7c",
    "answer": "4000",
    "text": "<p>Найдите значение выражения $\\dfrac{3{,}6 \\cdot {10}^{3}}{9 \\cdot {10}^{-1}}$.</p>",
    "steps": [
@@ -5478,7 +5590,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.B787FB",
    "fipi": "B787FB",
-   "group": "trig",
+   "group": "trig--c52439c0c7",
    "answer": "0,4",
    "text": "<p>Найдите $\\cos \\alpha$, если $\\sin \\alpha = \\dfrac{\\sqrt{21}}{5}$ и $0^\\circ\\lt\\alpha \\lt90^\\circ$. </p>",
    "steps": [
@@ -5490,7 +5602,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.B78FC7",
    "fipi": "B78FC7",
-   "group": "powers",
+   "group": "powers--2b04a60e2c",
    "answer": "3,6",
    "text": "<p>Найдите значение выражения $(2 \\cdot {10}^{-2}) \\cdot (1{,}8 \\cdot {10}^{2})$.</p>",
    "steps": [
@@ -5504,7 +5616,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.B7A42C",
    "fipi": "B7A42C",
-   "group": "powers",
+   "group": "powers--b1c428cd7c",
    "answer": "2000",
    "text": "<p>Найдите значение выражения $\\dfrac{0{,}6 \\cdot {10}^{2}}{3 \\cdot {10}^{-2}}$.</p>",
    "steps": [
@@ -5518,7 +5630,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.B84143",
    "fipi": "B84143",
-   "group": "trig",
+   "group": "trig--a44f415400",
    "answer": "-4",
    "text": "<p>Найдите $\\operatorname{tg} \\alpha$, если $\\cos \\alpha = \\dfrac{1}{\\sqrt{17}}$ и $270^\\circ\\lt\\alpha \\lt360^\\circ$.</p>",
    "steps": [
@@ -5532,7 +5644,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.B85CE3",
    "fipi": "B85CE3",
-   "group": "trig",
+   "group": "trig--1acbc23f9e",
    "answer": "1",
    "text": "<p>Найдите значение выражения  $\\operatorname{tg} 87^\\circ \\cdot \\operatorname{ctg} 87^\\circ$.</p>",
    "steps": [
@@ -5545,7 +5657,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.B86518",
    "fipi": "B86518",
-   "group": "roots",
+   "group": "roots--7f99b09cc4",
    "answer": "9",
    "text": "<p>Найдите значение выражения  $\\dfrac{\\sqrt{486}}{\\sqrt{6}}$.</p>",
    "steps": [
@@ -5557,7 +5669,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.B903AA",
    "fipi": "B903AA",
-   "group": "logs",
+   "group": "logs--236ba03f89",
    "answer": "3",
    "text": "<p>Найдите значение выражения $\\log_{3} 54 - \\log_{3} 2$.</p>",
    "steps": [
@@ -5569,7 +5681,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.B90DD2",
    "fipi": "B90DD2",
-   "group": "roots",
+   "group": "roots--89887c7650",
    "answer": "6",
    "text": "<p>Найдите значение выражения $(\\sqrt{32} - \\sqrt{2}) \\cdot \\sqrt{2}$.</p> <p> </p>",
    "steps": [
@@ -5581,7 +5693,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.B9AF9B",
    "fipi": "B9AF9B",
-   "group": "roots",
+   "group": "roots--5c6aaa595c",
    "answer": "4",
    "text": "<p>Найдите значение выражения  $\\sqrt{10} \\cdot \\sqrt{1{,}6}$.</p>",
    "steps": [
@@ -5592,7 +5704,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.BA9184",
    "fipi": "BA9184",
-   "group": "trig",
+   "group": "trig--66a5fc75bd",
    "answer": "0,2",
    "text": "<p>Найдите $\\sin \\alpha$, если $\\cos \\alpha = -\\dfrac{2\\sqrt{6}}{5}$ и $90^\\circ\\lt\\alpha \\lt180^\\circ$.</p>",
    "steps": [
@@ -5604,7 +5716,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.BB0DD1",
    "fipi": "BB0DD1",
-   "group": "roots",
+   "group": "roots--7f99b09cc4",
    "answer": "24",
    "text": "<p>Найдите значение выражения  $\\dfrac{6\\sqrt{96}}{\\sqrt{6}}$.</p>",
    "steps": [
@@ -5617,7 +5729,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.BC29C8",
    "fipi": "BC29C8",
-   "group": "roots",
+   "group": "roots--421bed994c",
    "answer": "4",
    "text": "<p>Найдите значение выражения $\\dfrac{{(8\\sqrt{3})}^{2}}{48}$.</p>",
    "steps": [
@@ -5628,7 +5740,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.BC3200",
    "fipi": "BC3200",
-   "group": "trig",
+   "group": "trig--66a5fc75bd",
    "answer": "15",
    "text": "<p>Найдите значение выражения $15\\sin 450^\\circ$.</p>",
    "steps": [
@@ -5640,7 +5752,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.BCD442",
    "fipi": "BCD442",
-   "group": "logs",
+   "group": "logs--0f372f3073",
    "answer": "4,25",
    "text": "<p>Найдите значение выражения ${2}^{\\log_{2} 17 - 2}$. </p>",
    "steps": [
@@ -5653,7 +5765,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.BCE62B",
    "fipi": "BCE62B",
-   "group": "powers",
+   "group": "powers--e0e5f1fdaa",
    "answer": "7",
    "text": "<p>Найдите значение выражения $\\dfrac{{7}^{-3}}{{({7}^{2})}^{-2}}\\,$.</p>",
    "steps": [
@@ -5665,7 +5777,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.BD2CDA",
    "fipi": "BD2CDA",
-   "group": "logs",
+   "group": "logs--48bbf84651",
    "answer": "4",
    "text": "<p>Найдите значение выражения $\\log_{\\sqrt{2}} ({2}^{2})$. </p>",
    "steps": [
@@ -5676,7 +5788,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.BE2A16",
    "fipi": "BE2A16",
-   "group": "roots",
+   "group": "roots--5c6aaa595c",
    "answer": "14",
    "text": "<p>Найдите значение выражения $\\sqrt{28} \\cdot \\sqrt{7}$.</p> <p> </p>",
    "steps": [
@@ -5687,7 +5799,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.BE4C1F",
    "fipi": "BE4C1F",
-   "group": "logs",
+   "group": "logs--0f372f3073",
    "answer": "36",
    "text": "<p>Найдите значение выражения  ${5}^{2\\log_{5} 6}$.</p>",
    "steps": [
@@ -5699,7 +5811,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.BE89C0",
    "fipi": "BE89C0",
-   "group": "logs",
+   "group": "logs--236ba03f89",
    "answer": "4",
    "text": "<p>Найдите значение выражения  $\\log_{2} 64 - \\log_{2} 4$.</p>",
    "steps": [
@@ -5712,7 +5824,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.BEF032",
    "fipi": "BEF032",
-   "group": "logs",
+   "group": "logs--48bbf84651",
    "answer": "12",
    "text": "<p>Найдите значение выражения $\\log_{\\sqrt{5}} \\left({5}^{6}\\right)$. </p>",
    "steps": [
@@ -5723,7 +5835,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.BF7703",
    "fipi": "BF7703",
-   "group": "powers",
+   "group": "powers--76d26d1d02",
    "answer": "8",
    "text": "<p>Найдите значение выражения  $\\dfrac{{4}^{8}}{{2}^{13}}$.</p>",
    "steps": [
@@ -5735,7 +5847,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.BFD120",
    "fipi": "BFD120",
-   "group": "roots",
+   "group": "roots--421bed994c",
    "answer": "7,5",
    "text": "<p>Найдите значение выражения $\\dfrac{{(6\\sqrt{5})}^{2}}{24}$.</p>",
    "steps": [
@@ -5747,7 +5859,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.C0A6ED",
    "fipi": "C0A6ED",
-   "group": "roots",
+   "group": "roots--32eef58dcd",
    "answer": "9",
    "text": "<p>Найдите значение выражения $(\\sqrt{11} - \\sqrt{2})(\\sqrt{11} + \\sqrt{2})$. </p>",
    "steps": [
@@ -5758,7 +5870,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.C0DDC4",
    "fipi": "C0DDC4",
-   "group": "logs",
+   "group": "logs--236ba03f89",
    "answer": "4",
    "text": "<p>Найдите значение выражения $\\log_{2} 112 - \\log_{2} 7$. </p>",
    "steps": [
@@ -5770,7 +5882,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.C1C2A3",
    "fipi": "C1C2A3",
-   "group": "logs",
+   "group": "logs--0f372f3073",
    "answer": "6",
    "text": "<p>Найдите значение выражения ${2}^{{1 + \\log}_{2}3}$.</p>",
    "steps": [
@@ -5782,7 +5894,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.C1C74D",
    "fipi": "C1C74D",
-   "group": "logs",
+   "group": "logs--0f372f3073",
    "answer": "42",
    "text": "<p>Найдите значение выражения ${7}^{{1 + \\log}_{7}6}$.</p>",
    "steps": [
@@ -5794,7 +5906,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.C252E5",
    "fipi": "C252E5",
-   "group": "powers",
+   "group": "powers--e0e5f1fdaa",
    "answer": "16",
    "text": "<p>Найдите значение выражения  $\\dfrac{{({2}^{- 3})}^{2}}{{2}^{- 10}}$.</p>",
    "steps": [
@@ -5806,7 +5918,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.C2B2FD",
    "fipi": "C2B2FD",
-   "group": "roots",
+   "group": "roots--7f99b09cc4",
    "answer": "18",
    "text": "<p>Найдите значение выражения  $\\dfrac{3}{2}\\sqrt{72} \\cdot \\sqrt{2}$.</p>",
    "steps": [
@@ -5819,7 +5931,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.C351CD",
    "fipi": "C351CD",
-   "group": "roots",
+   "group": "roots--7f99b09cc4",
    "answer": "6",
    "text": "<p>Найдите значение выражения $\\dfrac{\\sqrt{180}}{\\sqrt{5}}$.</p>",
    "steps": [
@@ -5831,7 +5943,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.C43E8D",
    "fipi": "C43E8D",
-   "group": "powers",
+   "group": "powers--2b04a60e2c",
    "answer": "7650",
    "text": "<p>Найдите значение выражения $9{,}5 \\cdot {10}^{2} + 6{,}7 \\cdot {10}^{3}$.</p>",
    "steps": [
@@ -5845,7 +5957,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.C45E5A",
    "fipi": "C45E5A",
-   "group": "roots",
+   "group": "roots--7f99b09cc4",
    "answer": "35",
    "text": "<p>Найдите значение выражения  $\\dfrac{7\\sqrt{175}}{\\sqrt{7}}$.</p>",
    "steps": [
@@ -5858,7 +5970,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.C4CB15",
    "fipi": "C4CB15",
-   "group": "powers",
+   "group": "powers--2b04a60e2c",
    "answer": "90",
    "text": "<p>Найдите значение выражения $(6 \\cdot {10}^{2}).(1{,}5 \\cdot {10}^{-1})$.</p>",
    "steps": [
@@ -5868,7 +5980,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.C4D6EB",
    "fipi": "C4D6EB",
-   "group": "powers",
+   "group": "powers--b1c428cd7c",
    "answer": "5000",
    "text": "<p>Найдите значение выражения $\\dfrac{2{,}5 \\cdot {10}^{2}}{5 \\cdot {10}^{-2}}$.</p>",
    "steps": [
@@ -5882,7 +5994,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.C53807",
    "fipi": "C53807",
-   "group": "powers",
+   "group": "powers--65c501b17c",
    "answer": "0,75",
    "text": "<p>Найдите значение выражения $\\dfrac{{48}^{13}}{{8}^{14} \\cdot {6}^{12}}$.</p>",
    "steps": [
@@ -5897,7 +6009,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.C58700",
    "fipi": "C58700",
-   "group": "logs",
+   "group": "logs--0f372f3073",
    "answer": "150",
    "text": "<p>Найдите значение выражения ${5}^{{2 + \\log}_{5}6}$.</p>",
    "steps": [
@@ -5909,7 +6021,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.C596D0",
    "fipi": "C596D0",
-   "group": "trig",
+   "group": "trig--c52439c0c7",
    "answer": "-9",
    "text": "<p>Найдите значение выражения  $-18\\cos 780^\\circ$.</p>",
    "steps": [
@@ -5921,7 +6033,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.C5B202",
    "fipi": "C5B202",
-   "group": "logs",
+   "group": "logs--0f372f3073",
    "answer": "0,75",
    "text": "<p>Найдите значение выражения ${2}^{\\log_{2} 6 - 3}$.</p>",
    "steps": [
@@ -5934,7 +6046,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.C6291A",
    "fipi": "C6291A",
-   "group": "logs",
+   "group": "logs--0f372f3073",
    "answer": "750",
    "text": "<p>Найдите значение выражения ${5}^{{3 + \\log}_{5}6}$.</p>",
    "steps": [
@@ -5946,7 +6058,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.C6B51C",
    "fipi": "C6B51C",
-   "group": "roots",
+   "group": "roots--32eef58dcd",
    "answer": "-9",
    "text": "<p>Найдите значение выражения $(\\sqrt{23} - 4\\sqrt{2})(\\sqrt{23} + 4\\sqrt{2})$. </p>",
    "steps": [
@@ -5956,7 +6068,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.C6CB7D",
    "fipi": "C6CB7D",
-   "group": "powers",
+   "group": "powers--1180037d58",
    "answer": "9",
    "text": "<p>Найдите значение выражения $\\dfrac{{3}^{-10} \\cdot {3}^{5}}{{3}^{-7}}\\,$.</p>",
    "steps": [
@@ -5969,7 +6081,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.C6D20B",
    "fipi": "C6D20B",
-   "group": "powers",
+   "group": "powers--0e66b49d04",
    "answer": "21",
    "text": "<p>Найдите значение выражения <sub><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/C6D20B_1.gif\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></sub></p>",
    "steps": [
@@ -5979,7 +6091,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.C6EC2F",
    "fipi": "C6EC2F",
-   "group": "roots",
+   "group": "roots--32eef58dcd",
    "answer": "668",
    "text": "<p>Найдите значение выражения $(6\\sqrt{19} + 4)(6\\sqrt{19} - 4)$.</p>",
    "steps": [
@@ -5991,7 +6103,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.C6ECC3",
    "fipi": "C6ECC3",
-   "group": "trig",
+   "group": "trig--c52439c0c7",
    "answer": "0,25",
    "text": "<p>Найдите $\\cos \\alpha$, если $\\sin \\alpha = -\\dfrac{\\sqrt{15}}{4}$ и $270^\\circ\\lt\\alpha \\lt360^\\circ$.</p>",
    "steps": [
@@ -6003,7 +6115,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.C6EF29",
    "fipi": "C6EF29",
-   "group": "powers",
+   "group": "powers--b1c428cd7c",
    "answer": "4000",
    "text": "<p>Найдите значение выражения $\\dfrac{1{,}6 \\cdot {10}^{3}}{4 \\cdot {10}^{-1}}$.</p>",
    "steps": [
@@ -6017,7 +6129,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.C7427B",
    "fipi": "C7427B",
-   "group": "logs",
+   "group": "logs--6f132def33",
    "answer": "2",
    "text": "<p>Найдите значение выражения $\\log_{2} (\\log_{3} 81)$. </p> <p> </p>",
    "steps": [
@@ -6028,7 +6140,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.C7B6E6",
    "fipi": "C7B6E6",
-   "group": "roots",
+   "group": "roots--7f99b09cc4",
    "answer": "5",
    "text": "<p>Найдите значение выражения $\\dfrac{\\sqrt{150}}{\\sqrt{6}}$. </p>",
    "steps": [
@@ -6040,7 +6152,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.C81F12",
    "fipi": "C81F12",
-   "group": "roots",
+   "group": "roots--421bed994c",
    "answer": "1,5",
    "text": "<p>Найдите значение выражения $\\dfrac{{(4\\sqrt{6})}^{2}}{64}$.</p>",
    "steps": [
@@ -6052,7 +6164,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.C820E8",
    "fipi": "C820E8",
-   "group": "roots",
+   "group": "roots--5c6aaa595c",
    "answer": "7",
    "text": "<p>Найдите значение выражения $\\sqrt{10} \\cdot \\sqrt{4{,}9}$. </p>",
    "steps": [
@@ -6063,7 +6175,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.C94E59",
    "fipi": "C94E59",
-   "group": "roots",
+   "group": "roots--7f99b09cc4",
    "answer": "30",
    "text": "<p>Найдите значение выражения  $\\dfrac{5}{7}\\sqrt{18} \\cdot \\sqrt{98}$.</p>",
    "steps": [
@@ -6077,7 +6189,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.C9BB96",
    "fipi": "C9BB96",
-   "group": "roots",
+   "group": "roots--421bed994c",
    "answer": "12",
    "text": "<p>Найдите значение выражения $\\sqrt{{2}^{4} \\cdot {3}^{2}}$.</p>",
    "steps": [
@@ -6090,7 +6202,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.CAC962",
    "fipi": "CAC962",
-   "group": "powers",
+   "group": "powers--3c064396fa",
    "answer": "704",
    "text": "<p>Найдите значение выражения $3 \\cdot {4}^{3} + 2 \\cdot {4}^{4}$.</p>",
    "steps": [
@@ -6104,7 +6216,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.CADB73",
    "fipi": "CADB73",
-   "group": "powers",
+   "group": "powers--2b04a60e2c",
    "answer": "840",
    "text": "<p>Найдите значение выражения $(3 \\cdot {10}^{5}) \\cdot (2{,}8 \\cdot {10}^{-3})$. </p>",
    "steps": [
@@ -6117,7 +6229,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.CAE21E",
    "fipi": "CAE21E",
-   "group": "logs",
+   "group": "logs--0f372f3073",
    "answer": "5",
    "text": "<p>Найдите значение выражения $\\dfrac{\\log_{5} ({11}^{15})}{3\\log_{5} 11}$.</p>",
    "steps": [
@@ -6132,7 +6244,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.CB0A1C",
    "fipi": "CB0A1C",
-   "group": "trig",
+   "group": "trig--c52439c0c7",
    "answer": "-37",
    "text": "<p>Найдите значение выражения  $37\\cos 540^\\circ$.</p>",
    "steps": [
@@ -6144,7 +6256,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.CB127A",
    "fipi": "CB127A",
-   "group": "logs",
+   "group": "logs--6e82e0fc45",
    "answer": "5",
    "text": "<p>Найдите значение выражения  $\\log_{3} 0{,}6 + \\log_{3} 405$.</p>",
    "steps": [
@@ -6156,7 +6268,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.CB331D",
    "fipi": "CB331D",
-   "group": "roots",
+   "group": "roots--32eef58dcd",
    "answer": "348",
    "text": "<p>Найдите значение выражения $(8\\sqrt{6} + 6)(8\\sqrt{6} - 6)$.</p>",
    "steps": [
@@ -6168,7 +6280,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.CC9C26",
    "fipi": "CC9C26",
-   "group": "powers",
+   "group": "powers--1180037d58",
    "answer": "25",
    "text": "<p>Найдите значение выражения ${5}^{-1} \\cdot \\dfrac{{5}^{6}}{{5}^{3}}\\,$.</p>",
    "steps": [
@@ -6181,7 +6293,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.CCB1C0",
    "fipi": "CCB1C0",
-   "group": "powers",
+   "group": "powers--2b04a60e2c",
    "answer": "4260",
    "text": "<p>Найдите значение выражения $4{,}6 \\cdot {10}^{2} + 3{,}8 \\cdot {10}^{3}$.</p>",
    "steps": [
@@ -6195,7 +6307,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.CCDEC4",
    "fipi": "CCDEC4",
-   "group": "roots",
+   "group": "roots--32eef58dcd",
    "answer": "25",
    "text": "<p>Найдите значение выражения $\\left(4\\sqrt{2} - \\sqrt{7}\\right)\\left(4\\sqrt{2} + \\sqrt{7}\\right)$. </p>",
    "steps": [
@@ -6207,7 +6319,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.CCEDA8",
    "fipi": "CCEDA8",
-   "group": "powers",
+   "group": "powers--76d26d1d02",
    "answer": "2",
    "text": "<p>Найдите значение выражения  $\\dfrac{{8}^{5}}{{2}^{14}}$.</p>",
    "steps": [
@@ -6219,7 +6331,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.CCFECC",
    "fipi": "CCFECC",
-   "group": "powers",
+   "group": "powers--1180037d58",
    "answer": "256",
    "text": "<p>Найдите значение выражения  $\\dfrac{{2}^{- 5} \\cdot {2}^{9}}{{2}^{- 4}}$.</p>",
    "steps": [
@@ -6232,7 +6344,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.CD3171",
    "fipi": "CD3171",
-   "group": "logs",
+   "group": "logs--236ba03f89",
    "answer": "4",
    "text": "<p>Найдите значение выражения $\\log_{3} 972 - \\log_{3} 12$.</p>",
    "steps": [
@@ -6245,7 +6357,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.CEA2B1",
    "fipi": "CEA2B1",
-   "group": "powers",
+   "group": "powers--e0e5f1fdaa",
    "answer": "4",
    "text": "<p>Найдите значение выражения $\\dfrac{{({2}^{-4})}^{2}}{{2}^{-10}}$.</p>",
    "steps": [
@@ -6257,7 +6369,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.CF14AA",
    "fipi": "CF14AA",
-   "group": "trig",
+   "group": "trig--66a5fc75bd",
    "answer": "-0,25",
    "text": "<p>Найдите $\\sin \\alpha$, если $\\cos \\alpha = - \\dfrac{\\sqrt{15}}{4}$ и $180^\\circ\\lt\\alpha \\lt270^\\circ$.</p>",
    "steps": [
@@ -6269,7 +6381,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.CF17B1",
    "fipi": "CF17B1",
-   "group": "powers",
+   "group": "powers--76d26d1d02",
    "answer": "3",
    "text": "<p>Найдите значение выражения $\\dfrac{{3}^{10}}{{27}^{3}}$.</p>",
    "steps": [
@@ -6281,7 +6393,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.CF636F",
    "fipi": "CF636F",
-   "group": "powers",
+   "group": "powers--65c501b17c",
    "answer": "45",
    "text": "<p>Найдите значение выражения $\\dfrac{{15}^{7}}{{3}^{5} \\cdot {5}^{6}}$. </p>",
    "steps": [
@@ -6295,7 +6407,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.CF7780",
    "fipi": "CF7780",
-   "group": "roots",
+   "group": "roots--32eef58dcd",
    "answer": "-8",
    "text": "<p>Найдите значение выражения $(2\\sqrt{2} - 4)(2\\sqrt{2} + 4)$.</p>",
    "steps": [
@@ -6307,7 +6419,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.CFD163",
    "fipi": "CFD163",
-   "group": "logs",
+   "group": "logs--6f132def33",
    "answer": "1",
    "text": "<p>Найдите значение выражения $\\log_{4} (\\log_{2} 16)$.</p> <p> </p>",
    "steps": [
@@ -6318,7 +6430,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.D070BB",
    "fipi": "D070BB",
-   "group": "logs",
+   "group": "logs--0f372f3073",
    "answer": "3",
    "text": "<p>Найдите значение выражения $\\dfrac{\\log_{7} ({11}^{6})}{2\\log_{7} 11}$. </p> <p> </p>",
    "steps": [
@@ -6333,7 +6445,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.D097B6",
    "fipi": "D097B6",
-   "group": "powers",
+   "group": "powers--76d26d1d02",
    "answer": "64",
    "text": "<p>Найдите значение выражения  $\\dfrac{{64}^{2}}{{4}^{3}}$.</p>",
    "steps": [
@@ -6345,7 +6457,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.D1360A",
    "fipi": "D1360A",
-   "group": "powers",
+   "group": "powers--1180037d58",
    "answer": "12",
    "text": "<p>Найдите значение выражения $\\dfrac{{12}^{4}}{{12}^{5} \\cdot {12}^{-2}}$.</p>",
    "steps": [
@@ -6358,7 +6470,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.D1A65F",
    "fipi": "D1A65F",
-   "group": "powers",
+   "group": "powers--2b04a60e2c",
    "answer": "0,066",
    "text": "<p>Найдите значение выражения $(6 \\cdot {10}^{-6}) \\cdot (1{,}1 \\cdot {10}^{4})$.</p>",
    "steps": [
@@ -6372,7 +6484,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.D1D604",
    "fipi": "D1D604",
-   "group": "logs",
+   "group": "logs--236ba03f89",
    "answer": "6",
    "text": "<p>Найдите значение выражения $\\log_{2} 192 - \\log_{2} 3$. </p>",
    "steps": [
@@ -6384,7 +6496,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.D26279",
    "fipi": "D26279",
-   "group": "logs",
+   "group": "logs--236ba03f89",
    "answer": "3",
    "text": "<p>Найдите значение выражения  $\\log_{7} 686 - \\log_{7} 2$.</p>",
    "steps": [
@@ -6396,7 +6508,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.D26C56",
    "fipi": "D26C56",
-   "group": "powers",
+   "group": "powers--2b04a60e2c",
    "answer": "0,746",
    "text": "<p>Найдите значение выражения $6{,}6 \\cdot {10}^{-1} + 8{,}6 \\cdot {10}^{-2}$.</p>",
    "steps": [
@@ -6409,7 +6521,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.D2F708",
    "fipi": "D2F708",
-   "group": "powers",
+   "group": "powers--2b04a60e2c",
    "answer": "370,5",
    "text": "<p>Найдите значение выражения  $5 \\cdot {10}^{- 1} + 3 \\cdot {10}^{2} + 7 \\cdot {10}^{1}$.</p>",
    "steps": [
@@ -6426,7 +6538,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.D358DE",
    "fipi": "D358DE",
-   "group": "powers",
+   "group": "powers--65c501b17c",
    "answer": "4",
    "text": "<p>Найдите значение выражения $\\dfrac{{8}^{11} \\cdot {4}^{7}}{{32}^{9}}$.</p>",
    "steps": [
@@ -6440,7 +6552,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.D4A743",
    "fipi": "D4A743",
-   "group": "powers",
+   "group": "powers--2b04a60e2c",
    "answer": "70,56",
    "text": "<p>Найдите значение выражения  $5 \\cdot {10}^{- 1} + 7 \\cdot {10}^{1} + 6 \\cdot {10}^{- 2}$.</p>",
    "steps": [
@@ -6456,7 +6568,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.D4E60B",
    "fipi": "D4E60B",
-   "group": "powers",
+   "group": "powers--2b04a60e2c",
    "answer": "9530",
    "text": "<p>Найдите значение выражения $9 \\cdot {10}^{3} + 5 \\cdot {10}^{2} + 3 \\cdot {10}^{1}$.</p>",
    "steps": [
@@ -6473,7 +6585,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.D537C1",
    "fipi": "D537C1",
-   "group": "roots",
+   "group": "roots--7f99b09cc4",
    "answer": "1",
    "text": "<p>Найдите значение выражения  $\\dfrac{\\sqrt{3 \\cdot 55}}{\\sqrt{5 \\cdot 33}}$.</p>",
    "steps": [
@@ -6486,7 +6598,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.D53BD7",
    "fipi": "D53BD7",
-   "group": "powers",
+   "group": "powers--1180037d58",
    "answer": "81",
    "text": "<p>Найдите значение выражения $\\dfrac{{9}^{-10} \\cdot {9}^{6}}{{9}^{-6}}\\,$.</p>",
    "steps": [
@@ -6499,7 +6611,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.D5AA5C",
    "fipi": "D5AA5C",
-   "group": "roots",
+   "group": "roots--421bed994c",
    "answer": "12",
    "text": "<p>Найдите значение выражения  $\\sqrt{{3}^{2} \\cdot {4}^{2}}$.</p>\n<p> </p>",
    "steps": [
@@ -6512,7 +6624,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.D5B2DC",
    "fipi": "D5B2DC",
-   "group": "roots",
+   "group": "roots--7f99b09cc4",
    "answer": "15",
    "text": "<p>Найдите значение выражения $\\dfrac{5}{2}\\sqrt{18} \\cdot \\sqrt{2}$. </p>",
    "steps": [
@@ -6525,7 +6637,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.D67D28",
    "fipi": "D67D28",
-   "group": "powers",
+   "group": "powers--1180037d58",
    "answer": "49",
    "text": "<p>Найдите значение выражения $\\dfrac{{7}^{-3} \\cdot {7}^{9}}{{7}^{4}}$. </p>",
    "steps": [
@@ -6538,7 +6650,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.D6AC77",
    "fipi": "D6AC77",
-   "group": "logs",
+   "group": "logs--6e82e0fc45",
    "answer": "5",
    "text": "<p>Найдите значение выражения $\\log_{2} 6{,}4 + \\log_{2} 5$.</p>",
    "steps": [
@@ -6550,7 +6662,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.D7052A",
    "fipi": "D7052A",
-   "group": "powers",
+   "group": "powers--65c501b17c",
    "answer": "0,8",
    "text": "<p>Найдите значение выражения $\\dfrac{{20}^{11}}{{4}^{10} \\cdot {5}^{12}}$.</p>",
    "steps": [
@@ -6565,7 +6677,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.D724F9",
    "fipi": "D724F9",
-   "group": "logs",
+   "group": "logs--0f372f3073",
    "answer": "21",
    "text": "<p>Найдите значение выражения ${7}^{1 + \\log_{7} 3}$.</p>",
    "steps": [
@@ -6577,7 +6689,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.D7D277",
    "fipi": "D7D277",
-   "group": "logs",
+   "group": "logs--0f372f3073",
    "answer": "56",
    "text": "<p>Найдите значение выражения ${2}^{{3 + \\log}_{2}7}$.</p>",
    "steps": [
@@ -6589,7 +6701,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.D7EAF2",
    "fipi": "D7EAF2",
-   "group": "powers",
+   "group": "powers--1180037d58",
    "answer": "9",
    "text": "<p>Найдите значение выражения $\\dfrac{{3}^{-10} \\cdot {3}^{5}}{{3}^{-7}}\\,$.</p>",
    "steps": [
@@ -6602,7 +6714,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.D822C1",
    "fipi": "D822C1",
-   "group": "powers",
+   "group": "powers--e0e5f1fdaa",
    "answer": "64",
    "text": "<p>Найдите значение выражения $\\dfrac{{({8}^{- 3})}^{2}}{{8}^{- 8}}$. </p>",
    "steps": [
@@ -6614,7 +6726,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.D85E0D",
    "fipi": "D85E0D",
-   "group": "roots",
+   "group": "roots--7f99b09cc4",
    "answer": "2",
    "text": "<p>Найдите значение выражения $\\dfrac{\\sqrt{288}}{3\\sqrt{8}}$.</p>",
    "steps": [
@@ -6628,7 +6740,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.D8F6CB",
    "fipi": "D8F6CB",
-   "group": "powers",
+   "group": "powers--1180037d58",
    "answer": "243",
    "text": "<p>Найдите значение выражения  $\\dfrac{{3}^{- 6} \\cdot {3}^{2}}{{3}^{- 9}}$.</p>",
    "steps": [
@@ -6641,7 +6753,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.D980D6",
    "fipi": "D980D6",
-   "group": "roots",
+   "group": "roots--7f99b09cc4",
    "answer": "20",
    "text": "<p>Найдите значение выражения  $\\dfrac{5}{2}\\sqrt{2} \\cdot \\sqrt{32}$.</p>",
    "steps": [
@@ -6653,7 +6765,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.D9BDAC",
    "fipi": "D9BDAC",
-   "group": "powers",
+   "group": "powers--76d26d1d02",
    "answer": "4",
    "text": "<p>Найдите значение выражения  $\\dfrac{{8}^{2}}{{2}^{4}}$.</p>",
    "steps": [
@@ -6665,7 +6777,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.D9F5B0",
    "fipi": "D9F5B0",
-   "group": "roots",
+   "group": "roots--89887c7650",
    "answer": "5",
    "text": "<p>Найдите значение выражения $(\\sqrt{20} - \\sqrt{5})\\sqrt{5}$.</p>",
    "steps": [
@@ -6677,7 +6789,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.D9F9BC",
    "fipi": "D9F9BC",
-   "group": "roots",
+   "group": "roots--7f99b09cc4",
    "answer": "12",
    "text": "<p>Найдите значение выражения $\\dfrac{4}{5}\\sqrt{5} \\cdot \\sqrt{45}$.</p>",
    "steps": [
@@ -6689,7 +6801,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.D9FD18",
    "fipi": "D9FD18",
-   "group": "powers",
+   "group": "powers--2b04a60e2c",
    "answer": "3040",
    "text": "<p>Найдите значение выражения $9{,}4 \\cdot {10}^{2} + 2{,}1 \\cdot {10}^{3}$.</p>",
    "steps": [
@@ -6703,7 +6815,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.DA2A57",
    "fipi": "DA2A57",
-   "group": "powers",
+   "group": "powers--1180037d58",
    "answer": "8",
    "text": "<p>Найдите значение выражения $\\dfrac{{2}^{-8} \\cdot {2}^{9}}{{2}^{-2}}\\,$.</p>",
    "steps": [
@@ -6716,7 +6828,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.DA58EE",
    "fipi": "DA58EE",
-   "group": "trig",
+   "group": "trig--c52439c0c7",
    "answer": "0,9",
    "text": "<p>Найдите $\\cos \\alpha \\,$, если $\\sin \\alpha = \\dfrac{\\sqrt{19}}{10}$ и $0^\\circ\\lt\\alpha \\lt90^\\circ$. </p>",
    "steps": [
@@ -6728,7 +6840,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.DA66D5",
    "fipi": "DA66D5",
-   "group": "powers",
+   "group": "powers--76d26d1d02",
    "answer": "16",
    "text": "<p>Найдите значение выражения  $\\dfrac{{2}^{14}}{{4}^{5}}$.</p>",
    "steps": [
@@ -6740,7 +6852,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.DAC572",
    "fipi": "DAC572",
-   "group": "powers",
+   "group": "powers--76d26d1d02",
    "answer": "64",
    "text": "<p>Найдите значение выражения  $\\dfrac{{4}^{9}}{{64}^{2}}$.</p>",
    "steps": [
@@ -6752,7 +6864,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.DB6EAC",
    "fipi": "DB6EAC",
-   "group": "powers",
+   "group": "powers--e0e5f1fdaa",
    "answer": "49",
    "text": "<p>Найдите значение выражения $\\dfrac{{7}^{-4}}{{({7}^{3})}^{-2}}\\,$.</p>",
    "steps": [
@@ -6764,7 +6876,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.DBD67B",
    "fipi": "DBD67B",
-   "group": "roots",
+   "group": "roots--32eef58dcd",
    "answer": "14",
    "text": "<p>Найдите значение выражения $(\\sqrt{17} - \\sqrt{3})(\\sqrt{17} + \\sqrt{3})$. </p> <p> </p>",
    "steps": [
@@ -6775,7 +6887,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.DC10CF",
    "fipi": "DC10CF",
-   "group": "logs",
+   "group": "logs--6e82e0fc45",
    "answer": "2",
    "text": "<p>Найдите значение выражения $\\log_{6} 1{,}5 + \\log_{6} 24$. </p>",
    "steps": [
@@ -6787,7 +6899,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.DC7C73",
    "fipi": "DC7C73",
-   "group": "powers",
+   "group": "powers--76d26d1d02",
    "answer": "343",
    "text": "<p>Найдите значение выражения  $\\dfrac{{49}^{3}}{{7}^{3}}$.</p>",
    "steps": [
@@ -6799,7 +6911,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.DCC33D",
    "fipi": "DCC33D",
-   "group": "roots",
+   "group": "roots--32eef58dcd",
    "answer": "208",
    "text": "<p>Найдите значение выражения $(4\\sqrt{14} - 4)(4\\sqrt{14} + 4)$.</p>",
    "steps": [
@@ -6811,7 +6923,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.DCCD50",
    "fipi": "DCCD50",
-   "group": "logs",
+   "group": "logs--48bbf84651",
    "answer": "3",
    "text": "<p>Найдите значение выражения  $\\log_{\\sqrt[3]{5}} 5$.</p>",
    "steps": [
@@ -6821,7 +6933,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.DCDFE8",
    "fipi": "DCDFE8",
-   "group": "powers",
+   "group": "powers--b1c428cd7c",
    "answer": "300",
    "text": "<p>Найдите значение выражения $\\dfrac{0{,}9 \\cdot {10}^{2}}{3 \\cdot {10}^{-1}}$.</p>",
    "steps": [
@@ -6835,7 +6947,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.DD8657",
    "fipi": "DD8657",
-   "group": "trig",
+   "group": "trig--c52439c0c7",
    "answer": "57",
    "text": "<p>Найдите значение выражения $57\\sqrt{2}\\cos 405^\\circ$.</p>",
    "steps": [
@@ -6847,7 +6959,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.DDB3F8",
    "fipi": "DDB3F8",
-   "group": "powers",
+   "group": "powers--2b04a60e2c",
    "answer": "6170",
    "text": "<p>Найдите значение выражения $5{,}9 \\cdot {10}^{3} + 2{,}7 \\cdot {10}^{2}$.</p>",
    "steps": [
@@ -6861,7 +6973,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.DDCA0C",
    "fipi": "DDCA0C",
-   "group": "logs",
+   "group": "logs--0f372f3073",
    "answer": "36",
    "text": "<p>Найдите значение выражения  ${4}^{2\\log_{4} 6}$.</p>",
    "steps": [
@@ -6873,7 +6985,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.DF0281",
    "fipi": "DF0281",
-   "group": "logs",
+   "group": "logs--0f372f3073",
    "answer": "625",
    "text": "<p>Найдите значение выражения  ${3}^{4\\log_{3} 5}$.</p>",
    "steps": [
@@ -6885,7 +6997,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.DF27C5",
    "fipi": "DF27C5",
-   "group": "trig",
+   "group": "trig--a44f415400",
    "answer": "-17",
    "text": "<p>Найдите значение выражения  $-17\\operatorname{tg} 765^\\circ$.</p>",
    "steps": [
@@ -6897,7 +7009,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.DF38B9",
    "fipi": "DF38B9",
-   "group": "roots",
+   "group": "roots--7f99b09cc4",
    "answer": "54",
    "text": "<p>Найдите значение выражения  $\\dfrac{9\\sqrt{216}}{\\sqrt{6}}$.</p>",
    "steps": [
@@ -6910,7 +7022,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.DFB6AF",
    "fipi": "DFB6AF",
-   "group": "powers",
+   "group": "powers--e0e5f1fdaa",
    "answer": "16",
    "text": "<p>Найдите значение выражения $\\dfrac{{4}^{-10}}{{({4}^{4})}^{-3}}\\,$. </p>",
    "steps": [
@@ -6922,7 +7034,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.DFEC2D",
    "fipi": "DFEC2D",
-   "group": "roots",
+   "group": "roots--7f99b09cc4",
    "answer": "32",
    "text": "<p>Найдите значение выражения $\\dfrac{8\\sqrt{80}}{\\sqrt{5}}$.</p>",
    "steps": [
@@ -6935,7 +7047,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.E082F8",
    "fipi": "E082F8",
-   "group": "powers",
+   "group": "powers--1180037d58",
    "answer": "36",
    "text": "<p>Найдите значение выражения $\\dfrac{{6}^{5}}{{6}^{6} \\cdot {6}^{-3}}\\,$.</p>",
    "steps": [
@@ -6948,7 +7060,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.E08AA3",
    "fipi": "E08AA3",
-   "group": "logs",
+   "group": "logs--6e82e0fc45",
    "answer": "2",
    "text": "<p>Найдите значение выражения $\\log_{15} 5 + \\log_{15} 45$. </p> <p> </p>",
    "steps": [
@@ -6960,7 +7072,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.E09AC3",
    "fipi": "E09AC3",
-   "group": "roots",
+   "group": "roots--7f99b09cc4",
    "answer": "2",
    "text": "<p>Найдите значение выражения $\\dfrac{\\sqrt{20}}{\\sqrt{5}}$. </p>",
    "steps": [
@@ -6972,7 +7084,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.E22BC4",
    "fipi": "E22BC4",
-   "group": "roots",
+   "group": "roots--32eef58dcd",
    "answer": "14",
    "text": "<p>Найдите значение выражения $(\\sqrt{23} + 3)(\\sqrt{23} - 3)$.</p>",
    "steps": [
@@ -6984,7 +7096,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.E3CE62",
    "fipi": "E3CE62",
-   "group": "roots",
+   "group": "roots--421bed994c",
    "answer": "5,5",
    "text": "<p>Найдите значение выражения $\\dfrac{66}{{(2\\sqrt{3})}^{2}}$.</p>",
    "steps": [
@@ -6996,7 +7108,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.E4D85E",
    "fipi": "E4D85E",
-   "group": "roots",
+   "group": "roots--421bed994c",
    "answer": "20",
    "text": "<p>Найдите значение выражения $\\sqrt{{2}^{4} \\cdot {5}^{2}}$.</p> <p> </p>",
    "steps": [
@@ -7009,7 +7121,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.E4E04D",
    "fipi": "E4E04D",
-   "group": "powers",
+   "group": "powers--76d26d1d02",
    "answer": "4",
    "text": "<p>Найдите значение выражения $\\dfrac{{4}^{5}}{{2}^{6}}:{2}^{2}$.</p>",
    "steps": [
@@ -7023,7 +7135,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.E4F1CC",
    "fipi": "E4F1CC",
-   "group": "logs",
+   "group": "logs--0f372f3073",
    "answer": "15",
    "text": "<p>Найдите значение выражения ${5}^{{1 + \\log}_{5}3}$. </p>",
    "steps": [
@@ -7035,7 +7147,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.E55CB8",
    "fipi": "E55CB8",
-   "group": "powers",
+   "group": "powers--65c501b17c",
    "answer": "12",
    "text": "<p>Найдите значение выражения $\\dfrac{{2}^{9} \\cdot {3}^{8}}{{6}^{7}}$.</p>",
    "steps": [
@@ -7049,7 +7161,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.E58678",
    "fipi": "E58678",
-   "group": "roots",
+   "group": "roots--5c6aaa595c",
    "answer": "6",
    "text": "<p>Найдите значение выражения $\\sqrt{12} \\cdot \\sqrt{3}$.</p> <p> </p>",
    "steps": [
@@ -7060,7 +7172,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.E59946",
    "fipi": "E59946",
-   "group": "powers",
+   "group": "powers--e0e5f1fdaa",
    "answer": "36",
    "text": "<p>Найдите значение выражения $\\dfrac{{6}^{-4}}{{({6}^{3})}^{-2}}\\,$. </p>",
    "steps": [
@@ -7072,7 +7184,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.E5C35F",
    "fipi": "E5C35F",
-   "group": "trig",
+   "group": "trig--c52439c0c7",
    "answer": "0,3",
    "text": "<p>Найдите $\\cos \\alpha$, если $\\sin \\alpha = -\\dfrac{\\sqrt{91}}{10}$ и $270^\\circ\\lt\\alpha \\lt360^\\circ$.</p>",
    "steps": [
@@ -7084,7 +7196,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.E5DDE5",
    "fipi": "E5DDE5",
-   "group": "roots",
+   "group": "roots--7f99b09cc4",
    "answer": "16",
    "text": "<p>Найдите значение выражения  $\\dfrac{4}{7}\\sqrt{8} \\cdot \\sqrt{98}$.</p>",
    "steps": [
@@ -7098,7 +7210,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.E734FB",
    "fipi": "E734FB",
-   "group": "roots",
+   "group": "roots--7f99b09cc4",
    "answer": "5",
    "text": "<p>Найдите значение выражения  $\\dfrac{\\sqrt{75}}{\\sqrt{3}}$.</p>",
    "steps": [
@@ -7110,7 +7222,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.E75A37",
    "fipi": "E75A37",
-   "group": "roots",
+   "group": "roots--5c6aaa595c",
    "answer": "22",
    "text": "<p>Найдите значение выражения $\\sqrt{44} \\cdot \\sqrt{11}$. </p> <p> </p>",
    "steps": [
@@ -7121,7 +7233,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.E76CC9",
    "fipi": "E76CC9",
-   "group": "powers",
+   "group": "powers--76d26d1d02",
    "answer": "512",
    "text": "<p>Найдите значение выражения  $\\dfrac{{8}^{9}}{{64}^{3}}$.</p>",
    "steps": [
@@ -7133,7 +7245,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.E78334",
    "fipi": "E78334",
-   "group": "powers",
+   "group": "powers--1180037d58",
    "answer": "81",
    "text": "<p>Найдите значение выражения $\\dfrac{{3}^{- 9} \\cdot {3}^{9}}{{3}^{- 4}}$. </p>",
    "steps": [
@@ -7146,7 +7258,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.E79FB5",
    "fipi": "E79FB5",
-   "group": "roots",
+   "group": "roots--421bed994c",
    "answer": "3",
    "text": "<p>Найдите значение выражения $\\dfrac{{(6\\sqrt{2})}^{2}}{24}$.</p>",
    "steps": [
@@ -7157,7 +7269,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.E7C566",
    "fipi": "E7C566",
-   "group": "powers",
+   "group": "powers--2b04a60e2c",
    "answer": "410",
    "text": "<p>Найдите значение выражения $68 \\cdot 10 - 2{,}7 \\cdot {10}^{2}$.</p>",
    "steps": [
@@ -7170,7 +7282,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.E7D233",
    "fipi": "E7D233",
-   "group": "powers",
+   "group": "powers--2b04a60e2c",
    "answer": "50000",
    "text": "<p>Найдите значение выражения $(7{,}5 \\cdot {10}^{2}):(1{,}5 \\cdot {10}^{-2})$.</p> <p> </p>",
    "steps": [
@@ -7184,7 +7296,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.E7FD43",
    "fipi": "E7FD43",
-   "group": "powers",
+   "group": "powers--2b04a60e2c",
    "answer": "470,9",
    "text": "<p>Найдите значение выражения  $7 \\cdot {10}^{1} + 4 \\cdot {10}^{2} + 9 \\cdot {10}^{- 1}$.</p>",
    "steps": [
@@ -7201,7 +7313,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.E83B6B",
    "fipi": "E83B6B",
-   "group": "logs",
+   "group": "logs--0f372f3073",
    "answer": "32",
    "text": "<p>Найдите значение выражения ${3}^{5\\log_{3} 2}$.</p>",
    "steps": [
@@ -7213,7 +7325,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.E909E2",
    "fipi": "E909E2",
-   "group": "logs",
+   "group": "logs--0f372f3073",
    "answer": "1,5",
    "text": "<p>Найдите значение выражения ${2}^{\\log_{2} 3 - 1}$.</p>",
    "steps": [
@@ -7226,7 +7338,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.E97836",
    "fipi": "E97836",
-   "group": "roots",
+   "group": "roots--5c6aaa595c",
    "answer": "7",
    "text": "<p>Найдите значение выражения  $\\sqrt{1{,}4} \\cdot \\sqrt{35}$.</p>",
    "steps": [
@@ -7237,7 +7349,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.E9AC88",
    "fipi": "E9AC88",
-   "group": "powers",
+   "group": "powers--b1c428cd7c",
    "answer": "500",
    "text": "<p>Найдите значение выражения $\\dfrac{1{,}5 \\cdot {10}^{2}}{3 \\cdot {10}^{-1}}\\,$.</p>",
    "steps": [
@@ -7251,7 +7363,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.EA6BF5",
    "fipi": "EA6BF5",
-   "group": "powers",
+   "group": "powers--76d26d1d02",
    "answer": "9",
    "text": "<p>Найдите значение выражения $\\dfrac{{27}^{4}}{{3}^{6}}:{9}^{2}$.</p>",
    "steps": [
@@ -7265,7 +7377,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.EAD64C",
    "fipi": "EAD64C",
-   "group": "logs",
+   "group": "logs--48bbf84651",
    "answer": "2",
    "text": "<p>Найдите значение выражения  $\\log_{\\sqrt{13}} 13$.</p>",
    "steps": [
@@ -7275,7 +7387,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.EBBDE9",
    "fipi": "EBBDE9",
-   "group": "trig",
+   "group": "trig--1acbc23f9e",
    "answer": "1",
    "text": "<p>Найдите значение выражения  $\\operatorname{tg} 78^\\circ \\cdot \\operatorname{ctg} 78^\\circ$.</p>",
    "steps": [
@@ -7288,7 +7400,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.EBD8C2",
    "fipi": "EBD8C2",
-   "group": "trig",
+   "group": "trig--c52439c0c7",
    "answer": "0",
    "text": "<p>Найдите значение выражения  $-15\\cos 630^\\circ$.</p>",
    "steps": [
@@ -7300,7 +7412,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.EC2988",
    "fipi": "EC2988",
-   "group": "trig",
+   "group": "trig--a44f415400",
    "answer": "1,2",
    "text": "<p>Найдите $\\operatorname{tg} \\alpha$, если $\\sin \\alpha = \\dfrac{6}{\\sqrt{61}}$ и $0^\\circ\\lt\\alpha \\lt90^\\circ$.</p>",
    "steps": [
@@ -7314,7 +7426,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.EC8B79",
    "fipi": "EC8B79",
-   "group": "powers",
+   "group": "powers--1180037d58",
    "answer": "16",
    "text": "<p>Найдите значение выражения ${4}^{-2} \\cdot \\dfrac{{4}^{3}}{{4}^{-1}}$. </p>",
    "steps": [
@@ -7327,7 +7439,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.ECF3BC",
    "fipi": "ECF3BC",
-   "group": "logs",
+   "group": "logs--0f372f3073",
    "answer": "63",
    "text": "<p>Найдите значение выражения ${3}^{{2 + \\log}_{3}7}$.</p>",
    "steps": [
@@ -7339,7 +7451,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.ED5E9B",
    "fipi": "ED5E9B",
-   "group": "logs",
+   "group": "logs--48bbf84651",
    "answer": "4",
    "text": "<p>Найдите значение выражения $\\log_{\\sqrt{3}} 9$.</p>",
    "steps": [
@@ -7349,7 +7461,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.ED7682",
    "fipi": "ED7682",
-   "group": "logs",
+   "group": "logs--0f372f3073",
    "answer": "128",
    "text": "<p>Найдите значение выражения  ${3}^{7\\log_{3} 2}$.</p>",
    "steps": [
@@ -7361,7 +7473,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.ED7810",
    "fipi": "ED7810",
-   "group": "roots",
+   "group": "roots--421bed994c",
    "answer": "0,8",
    "text": "<p>Найдите значение выражения $\\dfrac{64}{{(4\\sqrt{5})}^{2}}\\,$.</p>",
    "steps": [
@@ -7373,7 +7485,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.ED92D9",
    "fipi": "ED92D9",
-   "group": "powers",
+   "group": "powers--76d26d1d02",
    "answer": "1",
    "text": "<p>Найдите значение выражения $\\dfrac{{8}^{2}}{{2}^{2}}:{4}^{2}$.</p> <p> </p>",
    "steps": [
@@ -7387,7 +7499,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.EDF9DD",
    "fipi": "EDF9DD",
-   "group": "roots",
+   "group": "roots--89887c7650",
    "answer": "3",
    "text": "<p>Найдите значение выражения $(\\sqrt{12} - \\sqrt{3}) \\cdot \\sqrt{3}$.</p>",
    "steps": [
@@ -7399,7 +7511,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.EE6CDB",
    "fipi": "EE6CDB",
-   "group": "trig",
+   "group": "trig--66a5fc75bd",
    "answer": "-0,1",
    "text": "<p>Найдите $\\sin \\alpha$, если $\\cos \\alpha = \\dfrac{3\\sqrt{11}}{10}$ и $270^\\circ\\lt\\alpha \\lt360^\\circ$.</p>",
    "steps": [
@@ -7411,7 +7523,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.EEC0D6",
    "fipi": "EEC0D6",
-   "group": "roots",
+   "group": "roots--7f99b09cc4",
    "answer": "24",
    "text": "<p>Найдите значение выражения  $\\dfrac{6\\sqrt{112}}{\\sqrt{7}}$.</p>",
    "steps": [
@@ -7424,7 +7536,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.EEDC72",
    "fipi": "EEDC72",
-   "group": "trig",
+   "group": "trig--c52439c0c7",
    "answer": "0,2",
    "text": "<p>Найдите $\\cos \\alpha$, если $\\sin \\alpha = \\dfrac{2\\sqrt{6}}{5}$ и $0^\\circ\\lt\\alpha \\lt90^\\circ$. </p>",
    "steps": [
@@ -7436,7 +7548,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.EF26C4",
    "fipi": "EF26C4",
-   "group": "powers",
+   "group": "powers--76d26d1d02",
    "answer": "8",
    "text": "<p>Найдите значение выражения $\\dfrac{{8}^{3}}{{4}^{2}}:{2}^{2}$.</p>",
    "steps": [
@@ -7450,7 +7562,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.EF51E2",
    "fipi": "EF51E2",
-   "group": "roots",
+   "group": "roots--421bed994c",
    "answer": "1",
    "text": "<p>Найдите значение выражения $\\dfrac{{(3\\sqrt{2})}^{2}}{18}$.</p>",
    "steps": [
@@ -7461,7 +7573,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.EF921E",
    "fipi": "EF921E",
-   "group": "logs",
+   "group": "logs--48bbf84651",
    "answer": "6",
    "text": "<p>Найдите значение выражения $\\log_{\\sqrt{7}} \\left({7}^{3}\\right)$. </p>",
    "steps": [
@@ -7472,7 +7584,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.F01D25",
    "fipi": "F01D25",
-   "group": "roots",
+   "group": "roots--421bed994c",
    "answer": "3,5",
    "text": "<p>Найдите значение выражения $\\dfrac{63}{{(3\\sqrt{2})}^{2}}$.</p>",
    "steps": [
@@ -7484,7 +7596,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.F0B6FD",
    "fipi": "F0B6FD",
-   "group": "roots",
+   "group": "roots--32eef58dcd",
    "answer": "611",
    "text": "<p>Найдите значение выражения $(6\\sqrt{17} - 1)(6\\sqrt{17} + 1)$.</p>",
    "steps": [
@@ -7496,7 +7608,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.F0C57A",
    "fipi": "F0C57A",
-   "group": "roots",
+   "group": "roots--5c6aaa595c",
    "answer": "5",
    "text": "<p>Найдите значение выражения $\\sqrt{2{,}5} \\cdot \\sqrt{10}$. </p>",
    "steps": [
@@ -7507,7 +7619,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.F104DF",
    "fipi": "F104DF",
-   "group": "powers",
+   "group": "powers--2b04a60e2c",
    "answer": "2140",
    "text": "<p>Найдите значение выражения $3{,}4 \\cdot {10}^{2} + 1{,}8 \\cdot {10}^{3}$.</p>",
    "steps": [
@@ -7521,7 +7633,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.F18073",
    "fipi": "F18073",
-   "group": "roots",
+   "group": "roots--7f99b09cc4",
    "answer": "9",
    "text": "<p>Найдите значение выражения  $\\dfrac{\\sqrt{243}}{\\sqrt{3}}$.</p>",
    "steps": [
@@ -7533,7 +7645,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.F1B327",
    "fipi": "F1B327",
-   "group": "trig",
+   "group": "trig--a44f415400",
    "answer": "-7",
    "text": "<p>Найдите значение выражения  $-7\\sqrt{3}\\operatorname{tg} 1110^\\circ$.</p>",
    "steps": [
@@ -7545,7 +7657,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.F20E7C",
    "fipi": "F20E7C",
-   "group": "roots",
+   "group": "roots--32eef58dcd",
    "answer": "325",
    "text": "<p>Найдите значение выражения $(5\\sqrt{14} + 5)(5\\sqrt{14} - 5)$.</p>",
    "steps": [
@@ -7557,7 +7669,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.F23B56",
    "fipi": "F23B56",
-   "group": "powers",
+   "group": "powers--1180037d58",
    "answer": "49",
    "text": "<p>Найдите значение выражения ${7}^{-3} \\cdot \\dfrac{{7}^{4}}{{7}^{-1}}$. </p>",
    "steps": [
@@ -7570,7 +7682,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.F241EF",
    "fipi": "F241EF",
-   "group": "logs",
+   "group": "logs--0f372f3073",
    "answer": "1",
    "text": "<p>Найдите значение выражения $\\dfrac{\\log_{3} ({5}^{2})}{2\\log_{3} 5}$. </p> <p> </p>",
    "steps": [
@@ -7585,7 +7697,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.F25008",
    "fipi": "F25008",
-   "group": "powers",
+   "group": "powers--76d26d1d02",
    "answer": "4",
    "text": "<p>Найдите значение выражения  $\\dfrac{{16}^{5}}{{4}^{9}}$.</p>",
    "steps": [
@@ -7597,7 +7709,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.F2EBF1",
    "fipi": "F2EBF1",
-   "group": "powers",
+   "group": "powers--76d26d1d02",
    "answer": "8",
    "text": "<p>Найдите значение выражения $\\dfrac{{8}^{3}}{{2}^{4}}:{2}^{2}$.</p>",
    "steps": [
@@ -7611,7 +7723,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.F3E4C3",
    "fipi": "F3E4C3",
-   "group": "logs",
+   "group": "logs--0f372f3073",
    "answer": "28",
    "text": "<p>Найдите значение выражения ${4}^{{1 + \\log}_{4}7}$.</p>",
    "steps": [
@@ -7623,7 +7735,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.F402EA",
    "fipi": "F402EA",
-   "group": "roots",
+   "group": "roots--32eef58dcd",
    "answer": "7",
    "text": "<p>Найдите значение выражения  $(3\\sqrt{2} - \\sqrt{11})(3\\sqrt{2} + \\sqrt{11})$.</p>",
    "steps": [
@@ -7635,7 +7747,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.F43F05",
    "fipi": "F43F05",
-   "group": "logs",
+   "group": "logs--6e82e0fc45",
    "answer": "3",
    "text": "<p>Найдите значение выражения  $\\log_{2} 1{,}6 + \\log_{2} 5$.</p>",
    "steps": [
@@ -7647,7 +7759,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.F4ACA9",
    "fipi": "F4ACA9",
-   "group": "powers",
+   "group": "powers--0e66b49d04",
    "answer": "-1",
    "text": "<p>Найдите значение выражения <sub><img src=\"ege-base-fipi-img/F4ACA9_1.gif\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></sub> </p>",
    "steps": [
@@ -7657,7 +7769,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.F4AFB5",
    "fipi": "F4AFB5",
-   "group": "logs",
+   "group": "logs--0f372f3073",
    "answer": "12",
    "text": "<p>Найдите значение выражения ${6}^{{1 + \\log}_{6}2}$. </p>",
    "steps": [
@@ -7669,7 +7781,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.F5CDC3",
    "fipi": "F5CDC3",
-   "group": "powers",
+   "group": "powers--3c064396fa",
    "answer": "980",
    "text": "<p>Найдите значение выражения $2 \\cdot {7}^{3} + 6 \\cdot {7}^{2}$.</p>",
    "steps": [
@@ -7683,7 +7795,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.F5E30C",
    "fipi": "F5E30C",
-   "group": "roots",
+   "group": "roots--7f99b09cc4",
    "answer": "3",
    "text": "<p>Найдите значение выражения $\\dfrac{\\sqrt{18}}{\\sqrt{2}}$.</p>",
    "steps": [
@@ -7695,7 +7807,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.F5F9F4",
    "fipi": "F5F9F4",
-   "group": "powers",
+   "group": "powers--76d26d1d02",
    "answer": "7",
    "text": "<p>Найдите значение выражения  $\\dfrac{{49}^{6}}{{7}^{11}}$.</p>",
    "steps": [
@@ -7707,7 +7819,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.F5FD63",
    "fipi": "F5FD63",
-   "group": "roots",
+   "group": "roots--5c6aaa595c",
    "answer": "7",
    "text": "<p>Найдите значение выражения  $\\sqrt{35} \\cdot \\sqrt{1{,}4}$.</p>",
    "steps": [
@@ -7718,7 +7830,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.F6E356",
    "fipi": "F6E356",
-   "group": "trig",
+   "group": "trig--66a5fc75bd",
    "answer": "27",
    "text": "<p>Найдите значение выражения $27\\sqrt{2}\\sin 765^\\circ$. </p>",
    "steps": [
@@ -7730,7 +7842,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.F73247",
    "fipi": "F73247",
-   "group": "powers",
+   "group": "powers--e0e5f1fdaa",
    "answer": "25",
    "text": "<p>Найдите значение выражения $\\dfrac{{({5}^{- 3})}^{2}}{{5}^{- 8}}\\,$.</p>",
    "steps": [
@@ -7742,7 +7854,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.F86155",
    "fipi": "F86155",
-   "group": "roots",
+   "group": "roots--32eef58dcd",
    "answer": "44",
    "text": "<p>Найдите значение выражения $(4\\sqrt{3} - 2)(4\\sqrt{3} + 2)$. </p>",
    "steps": [
@@ -7754,7 +7866,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.F87DD9",
    "fipi": "F87DD9",
-   "group": "roots",
+   "group": "roots--32eef58dcd",
    "answer": "-5",
    "text": "<p>Найдите значение выражения  $(\\sqrt{15} - 2\\sqrt{5})(\\sqrt{15} + 2\\sqrt{5})$.</p>",
    "steps": [
@@ -7764,7 +7876,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.F89FEB",
    "fipi": "F89FEB",
-   "group": "powers",
+   "group": "powers--2b04a60e2c",
    "answer": "0,616",
    "text": "<p>Найдите значение выражения $7{,}6 \\cdot {10}^{-2} + 5{,}4 \\cdot {10}^{-1}$.</p>",
    "steps": [
@@ -7777,7 +7889,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.F8D3F7",
    "fipi": "F8D3F7",
-   "group": "logs",
+   "group": "logs--236ba03f89",
    "answer": "2",
    "text": "<p>Найдите значение выражения $\\log_{6} 432 - \\log_{6} 12$.</p>",
    "steps": [
@@ -7790,7 +7902,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.FB0C07",
    "fipi": "FB0C07",
-   "group": "powers",
+   "group": "powers--65c501b17c",
    "answer": "24",
    "text": "<p>Найдите значение выражения $\\dfrac{{6}^{12}}{{2}^{9} \\cdot {3}^{11}}$. </p>",
    "steps": [
@@ -7804,7 +7916,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.FB562C",
    "fipi": "FB562C",
-   "group": "roots",
+   "group": "roots--7f99b09cc4",
    "answer": "24",
    "text": "<p>Найдите значение выражения $\\dfrac{4}{3}\\sqrt{6} \\cdot \\sqrt{54}$. </p>",
    "steps": [
@@ -7816,7 +7928,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.FB5A91",
    "fipi": "FB5A91",
-   "group": "roots",
+   "group": "roots--32eef58dcd",
    "answer": "12",
    "text": "<p>Найдите значение выражения $(\\sqrt{13} - 1)(\\sqrt{13} + 1)$. </p>",
    "steps": [
@@ -7828,7 +7940,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.FBA50E",
    "fipi": "FBA50E",
-   "group": "roots",
+   "group": "roots--32eef58dcd",
    "answer": "11",
    "text": "<p>Найдите значение выражения $(\\sqrt{17} - \\sqrt{6})(\\sqrt{17} + \\sqrt{6})$. </p> <p> </p>",
    "steps": [
@@ -7839,7 +7951,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.FBAA54",
    "fipi": "FBAA54",
-   "group": "roots",
+   "group": "roots--5c6aaa595c",
    "answer": "4",
    "text": "<p>Найдите значение выражения  $\\sqrt{1{,}6} \\cdot \\sqrt{10}$.</p>",
    "steps": [
@@ -7850,7 +7962,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.FBD0C9",
    "fipi": "FBD0C9",
-   "group": "trig",
+   "group": "trig--66a5fc75bd",
    "answer": "24",
    "text": "<p>Найдите значение выражения $24\\sqrt{2}\\sin 405^\\circ$.</p>",
    "steps": [
@@ -7862,7 +7974,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.FD4D3B",
    "fipi": "FD4D3B",
-   "group": "powers",
+   "group": "powers--1180037d58",
    "answer": "16",
    "text": "<p>Найдите значение выражения $\\dfrac{{4}^{-7} \\cdot {4}^{5}}{{4}^{-4}}\\,$.</p>",
    "steps": [
@@ -7875,7 +7987,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.FD706E",
    "fipi": "FD706E",
-   "group": "logs",
+   "group": "logs--6e82e0fc45",
    "answer": "4",
    "text": "<p>Найдите значение выражения $\\log_{2} 0{,}5 + \\log_{2} 32$.</p>",
    "steps": [
@@ -7887,7 +7999,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.FD8872",
    "fipi": "FD8872",
-   "group": "roots",
+   "group": "roots--7f99b09cc4",
    "answer": "16",
    "text": "<p>Найдите значение выражения $\\dfrac{4\\sqrt{48}}{\\sqrt{3}}$. </p>",
    "steps": [
@@ -7900,7 +8012,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.FDA376",
    "fipi": "FDA376",
-   "group": "roots",
+   "group": "roots--32eef58dcd",
    "answer": "-49",
    "text": "<p>Найдите значение выражения $(\\sqrt{15} - 8)(\\sqrt{15} + 8)$.</p>",
    "steps": [
@@ -7912,7 +8024,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.FDAD70",
    "fipi": "FDAD70",
-   "group": "powers",
+   "group": "powers--e0e5f1fdaa",
    "answer": "40",
    "text": "<p>Найдите значение выражения ${(0{,}1)}^{2} \\cdot {10}^{3}\\, :{2}^{- 2}$.</p>",
    "steps": [
@@ -7926,7 +8038,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.FE737C",
    "fipi": "FE737C",
-   "group": "logs",
+   "group": "logs--6f132def33",
    "answer": "1",
    "text": "<p>Найдите значение выражения $\\log_{2} (\\log_{7} 49)$.</p> <p> </p>",
    "steps": [
@@ -7937,7 +8049,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.FECAB2",
    "fipi": "FECAB2",
-   "group": "powers",
+   "group": "powers--b1c428cd7c",
    "answer": "200",
    "text": "<p>Найдите значение выражения $\\dfrac{1{,}6 \\cdot {10}^{2}}{8 \\cdot {10}^{-1}}\\,$.</p>",
    "steps": [
@@ -7951,7 +8063,7 @@ window.EGE_BASE_FIPI.tasks[16] = {
   {
    "id": "16.fipi.FF0B34",
    "fipi": "FF0B34",
-   "group": "powers",
+   "group": "powers--65c501b17c",
    "answer": "5,5",
    "text": "<p>Найдите значение выражения $\\dfrac{{22}^{9}}{{2}^{10} \\cdot {11}^{8}}$. </p>",
    "steps": [

@@ -1,6 +1,6 @@
 /* Собрано из открытого банка ФИПИ скриптом fipi-pilot/tools/ege_base/export.py. */
 window.EGE_BASE_FIPI.tasks[13] = {
- "groups": [
+ "sections": [
   {
    "id": "surface",
    "title": "Площадь поверхности"
@@ -14,11 +14,348 @@ window.EGE_BASE_FIPI.tasks[13] = {
    "title": "Вершины, рёбра и грани"
   }
  ],
+ "groups": [
+  {
+   "id": "surface--0fe5a561e6",
+   "title": "Конус — отношение: площадь боковой поверхности (даны: основания, радиус)",
+   "section": "surface"
+  },
+  {
+   "id": "surface--28ab0ae2ca",
+   "title": "Конус — отношение: площадь боковой поверхности (даны: основания, радиус) — Во сколько раз площадь боковой поверхности…",
+   "section": "surface"
+  },
+  {
+   "id": "surface--2986755d99",
+   "title": "Конус — отношение: площадь боковой поверхности (даны: основания, радиус) — Во сколько раз площадь боковой поверхности… · Даны два конуса. Радиус основания и образующая первого…",
+   "section": "surface"
+  },
+  {
+   "id": "surface--bbab93d7a8",
+   "title": "Конус — отношение: площадь боковой поверхности (даны: основания, радиус) — Во сколько раз площадь боковой поверхности… · Даны два конуса. Радиус основания и образующая первого… (формулировка 2)",
+   "section": "surface"
+  },
+  {
+   "id": "surface--657d9a1cd1",
+   "title": "Конус — отношение: площадь боковой поверхности (даны: основания, радиус) — Во сколько раз площадь боковой поверхности… · Даны два конуса. Радиус основания и образующая первого… (формулировка 3)",
+   "section": "surface"
+  },
+  {
+   "id": "surface--4086eaecb8",
+   "title": "Пирамида — площадь боковой поверхности (даны: основания, боковое ребро, стороны)",
+   "section": "surface"
+  },
+  {
+   "id": "surface--bef4334a36",
+   "title": "Пирамида — площадь боковой поверхности (даны: основания, боковое ребро, стороны) — Найдите площадь боковой поверхности этой…",
+   "section": "surface"
+  },
+  {
+   "id": "surface--18d3f9fd85",
+   "title": "Прямоугольный параллелепипед — площадь поверхности (даны: стороны, объём)",
+   "section": "surface"
+  },
+  {
+   "id": "surface--66890255ad",
+   "title": "Цилиндр — отношение: площадь боковой поверхности (даны: основания, высота, радиус)",
+   "section": "surface"
+  },
+  {
+   "id": "surface--1e5c05adc8",
+   "title": "Цилиндр — отношение: площадь боковой поверхности (даны: основания, высота, радиус) — Во сколько раз площадь боковой поверхности…",
+   "section": "surface"
+  },
+  {
+   "id": "surface--616cdd6349",
+   "title": "Цилиндр — площадь (даны: основания, радиус)",
+   "section": "surface"
+  },
+  {
+   "id": "surface--fb944253d5",
+   "title": "Цилиндр — площадь (даны: основания, радиус) — Найдите площадь этого сечения",
+   "section": "surface"
+  },
+  {
+   "id": "surface--6b0d3ca519",
+   "title": "Цилиндр — площадь (даны: основания, радиус) — Найдите площадь этого сечения · Радиус основания цилиндра равен …, а его образующая равна…",
+   "section": "surface"
+  },
+  {
+   "id": "surface--5b537035bb",
+   "title": "Шар — отношение: площадь поверхности (даны: радиус)",
+   "section": "surface"
+  },
+  {
+   "id": "surface--981cc4b700",
+   "title": "Шар — отношение: площадь поверхности (даны: радиус) — Во сколько раз площадь поверхности большего…",
+   "section": "surface"
+  },
+  {
+   "id": "volume--add4552df5",
+   "title": "Конус — высота (даны: основания, радиус, объём)",
+   "section": "volume"
+  },
+  {
+   "id": "volume--0be344646f",
+   "title": "Конус — высота (даны: основания, радиус, объём) — Найдите высоту конуса",
+   "section": "volume"
+  },
+  {
+   "id": "volume--eeb60128f5",
+   "title": "Конус — высота (даны: основания, радиус, объём) — Найдите высоту конуса · Объем конуса равен …π, а радиус его основания равен ….…",
+   "section": "volume"
+  },
+  {
+   "id": "volume--06e1d00c86",
+   "title": "Конус — объём (даны: основания, высота, объём, отношение)",
+   "section": "volume"
+  },
+  {
+   "id": "volume--dde3ce6ac5",
+   "title": "Конус — объём (даны: основания, высота, объём, отношение) — Найдите объем конуса, отсекаемого от данного…",
+   "section": "volume"
+  },
+  {
+   "id": "volume--d41cc6c4c8",
+   "title": "Конус — объём (даны: основания, высота, объём, середина)",
+   "section": "volume"
+  },
+  {
+   "id": "volume--30390c66bf",
+   "title": "Конус — объём (даны: основания, высота, отношение)",
+   "section": "volume"
+  },
+  {
+   "id": "volume--80b30b369d",
+   "title": "Конус — объём (даны: основания, высота, отношение) — Найдите объем этого конуса, если объем…",
+   "section": "volume"
+  },
+  {
+   "id": "volume--6a512bf006",
+   "title": "Конус — отношение: объём (даны: основания, высота, радиус)",
+   "section": "volume"
+  },
+  {
+   "id": "volume--3294510d6c",
+   "title": "Конус — отношение: объём (даны: основания, высота, радиус) — Во сколько раз объем второго конуса больше…",
+   "section": "volume"
+  },
+  {
+   "id": "volume--635de576e9",
+   "title": "Конус — отношение: объём (даны: основания, высота, радиус) — Во сколько раз объем первого конуса больше…",
+   "section": "volume"
+  },
+  {
+   "id": "volume--6fdc6a8dcc",
+   "title": "Конус — отношение: объём (даны: основания, высота, радиус) — Во сколько раз объем второго конуса больше… · Даны два конуса. Радиус основания и высота первого конуса…",
+   "section": "volume"
+  },
+  {
+   "id": "volume--6125639d5f",
+   "title": "Конус — радиус (даны: высота, объём)",
+   "section": "volume"
+  },
+  {
+   "id": "volume--ccc30415f2",
+   "title": "Конус — радиус (даны: высота, объём) — Найдите радиус основания конуса",
+   "section": "volume"
+  },
+  {
+   "id": "volume--2b354d227c",
+   "title": "Пирамида — высота (даны: основания, стороны)",
+   "section": "volume"
+  },
+  {
+   "id": "volume--02129cce34",
+   "title": "Пирамида — высота (даны: основания, стороны) — Найдите длину высоты этой пирамиды, если ее…",
+   "section": "volume"
+  },
+  {
+   "id": "volume--183446f4af",
+   "title": "Пирамида — объём",
+   "section": "volume"
+  },
+  {
+   "id": "volume--447773b824",
+   "title": "Пирамида — объём — Найдите объем правильной четырехугольной…",
+   "section": "volume"
+  },
+  {
+   "id": "volume--dec63ccd03",
+   "title": "Пирамида — объём (даны: основания, боковое ребро, стороны)",
+   "section": "volume"
+  },
+  {
+   "id": "volume--ec59c9d49c",
+   "title": "Пирамида — объём (даны: основания, боковое ребро, стороны) — Найдите объем пирамиды S A B C",
+   "section": "volume"
+  },
+  {
+   "id": "volume--fedd2ff7cf",
+   "title": "Пирамида — объём (даны: основания, высота, стороны)",
+   "section": "volume"
+  },
+  {
+   "id": "volume--4775011591",
+   "title": "Пирамида — объём (даны: стороны)",
+   "section": "volume"
+  },
+  {
+   "id": "volume--f5a75c6d62",
+   "title": "Пирамида — объём (даны: стороны) — Найдите объем этой пирамиды",
+   "section": "volume"
+  },
+  {
+   "id": "volume--474f27a14d",
+   "title": "Пирамида — объём (даны: стороны, середина)",
+   "section": "volume"
+  },
+  {
+   "id": "volume--d208e50035",
+   "title": "Пирамида — объём (даны: стороны, середина) — Найдите объем пирамиды В … В K Р",
+   "section": "volume"
+  },
+  {
+   "id": "volume--1a8d1cc029",
+   "title": "Призма — объём (даны: основания, высота, стороны)",
+   "section": "volume"
+  },
+  {
+   "id": "volume--8aba9dee75",
+   "title": "Призма — объём (даны: основания, высота, стороны) — Найдите объем призмы A B C A … B … C …",
+   "section": "volume"
+  },
+  {
+   "id": "volume--fa4b2a3984",
+   "title": "Призма — объём (даны: основания, катет, гипотенуза)",
+   "section": "volume"
+  },
+  {
+   "id": "volume--e53a67c650",
+   "title": "Призма — объём (даны: основания, катет, гипотенуза) — Найдите объем призмы, если ее высота равна …",
+   "section": "volume"
+  },
+  {
+   "id": "volume--e6f4a6c982",
+   "title": "Призма — объём (даны: основания, катеты)",
+   "section": "volume"
+  },
+  {
+   "id": "volume--26ec2f1254",
+   "title": "Прямоугольный параллелепипед — объём (даны: диагонали, стороны)",
+   "section": "volume"
+  },
+  {
+   "id": "volume--624039428d",
+   "title": "Прямоугольный параллелепипед — объём (даны: диагонали, стороны) — Найдите объем параллелепипеда",
+   "section": "volume"
+  },
+  {
+   "id": "volume--cb9bf51ffe",
+   "title": "Прямоугольный параллелепипед — объём (даны: диагонали, стороны) — Найдите объем параллелепипеда A B C D A … B…",
+   "section": "volume"
+  },
+  {
+   "id": "volume--2c6bf34c2b",
+   "title": "Прямоугольный параллелепипед — объём (даны: диагонали, стороны) — Найдите объем параллелепипеда A B C D A … B… · В прямоугольном параллелепипеде A B C D A … B … C … D ……",
+   "section": "volume"
+  },
+  {
+   "id": "volume--8eaedf050d",
+   "title": "Прямоугольный параллелепипед — объём (даны: диагонали, стороны) — Найдите объем параллелепипеда A B C D A … B… · В прямоугольном параллелепипеде A B C D A … B … C … D …… (формулировка 2)",
+   "section": "volume"
+  },
+  {
+   "id": "volume--e7a2d00035",
+   "title": "Прямоугольный параллелепипед — объём (даны: диагонали, стороны) — Найдите объем параллелепипеда A B C D A … B… · В прямоугольном параллелепипеде A B C D A … B … C … D …… (формулировка 3)",
+   "section": "volume"
+  },
+  {
+   "id": "volume--0c409bb175",
+   "title": "Прямоугольный параллелепипед — объём (даны: диагонали, стороны) — Найдите объем параллелепипеда A B C D A … B… · В прямоугольном параллелепипеде A B C D A … B … C … D …… (формулировка 4)",
+   "section": "volume"
+  },
+  {
+   "id": "volume--843782bff5",
+   "title": "Прямоугольный параллелепипед — объём (даны: диагонали, стороны) — Найдите объем параллелепипеда A B C D A … B… · В прямоугольном параллелепипеде A B C D A … B … C … D …… (формулировка 5)",
+   "section": "volume"
+  },
+  {
+   "id": "volume--cd2d1e1ebe",
+   "title": "Прямоугольный параллелепипед — объём (даны: диагонали, стороны) — Найдите объем параллелепипеда A B C D A … B… · В прямоугольном параллелепипеде A B C D A … B … C … D …… (формулировка 6)",
+   "section": "volume"
+  },
+  {
+   "id": "volume--cfcac67444",
+   "title": "Прямоугольный параллелепипед — объём (даны: диагонали, стороны) — Найдите объем параллелепипеда A B C D A … B… · В прямоугольном параллелепипеде A B C D A … B … C … D …… (формулировка 7)",
+   "section": "volume"
+  },
+  {
+   "id": "volume--e0a906bf01",
+   "title": "Прямоугольный параллелепипед — объём (даны: диагонали, стороны) — Найдите объем параллелепипеда A B C D A … B… · В прямоугольном параллелепипеде A B C D A … B … C … D …… (формулировка 8)",
+   "section": "volume"
+  },
+  {
+   "id": "volume--e401391b1c",
+   "title": "Цилиндр — отношение: объём (даны: основания, высота, радиус)",
+   "section": "volume"
+  },
+  {
+   "id": "volume--554a7abec6",
+   "title": "Цилиндр — отношение: объём (даны: основания, высота, радиус) — Во сколько раз объем второго цилиндра больше…",
+   "section": "volume"
+  },
+  {
+   "id": "volume--7671df2139",
+   "title": "Цилиндр — отношение: объём (даны: основания, высота, радиус) — Во сколько раз объем второго цилиндра больше… · Даны два цилиндра. Радиус основания и высота первого…",
+   "section": "volume"
+  },
+  {
+   "id": "volume--dd6053f000",
+   "title": "Цилиндр — отношение: объём (даны: основания, высота, радиус) — Во сколько раз объем первого цилиндра больше…",
+   "section": "volume"
+  },
+  {
+   "id": "volume--0535420281",
+   "title": "Шар — диаметр",
+   "section": "volume"
+  },
+  {
+   "id": "volume--7a585e633f",
+   "title": "Шар — диаметр — Сколько граммов весит шар диаметром … см…",
+   "section": "volume"
+  },
+  {
+   "id": "volume--c7ac189c83",
+   "title": "Шар — диаметр — Сколько граммов весит шар диаметром … см… · Однородный шар диаметром … см весит … грамм. Сколько…",
+   "section": "volume"
+  },
+  {
+   "id": "volume--3f1cbc3cee",
+   "title": "Шар — диаметр — Сколько граммов весит шар диаметром … см… · Однородный шар диаметром … см весит …граммов. Сколько…",
+   "section": "volume"
+  },
+  {
+   "id": "volume--ab0d04004d",
+   "title": "Шар — отношение: объём (даны: радиус)",
+   "section": "volume"
+  },
+  {
+   "id": "volume--d672e1f905",
+   "title": "Шар — отношение: объём (даны: радиус) — Во сколько раз объем большего шара больше…",
+   "section": "volume"
+  },
+  {
+   "id": "elements--193939fce6",
+   "title": "Плоскость, проходящая через точки A, B и C (см — Сколько ребер у получившегося…",
+   "section": "elements"
+  }
+ ],
  "protos": [
   {
    "id": "13.fipi.01318F",
    "fipi": "01318F",
-   "group": "volume",
+   "group": "volume--6125639d5f",
    "answer": "7",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>Объём конуса равен $49\\pi$, а его высота равна 3. Найдите радиус основания конуса.</p> <p> </p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/01318F_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -31,7 +368,7 @@ window.EGE_BASE_FIPI.tasks[13] = {
   {
    "id": "13.fipi.01C37A",
    "fipi": "01C37A",
-   "group": "surface",
+   "group": "surface--5b537035bb",
    "answer": "9",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>Даны два шара с радиусами 9 и 3. Во сколько раз площадь поверхности большего шара больше площади поверхности меньшего?</p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/01C37A_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -44,7 +381,7 @@ window.EGE_BASE_FIPI.tasks[13] = {
   {
    "id": "13.fipi.0208ED",
    "fipi": "0208ED",
-   "group": "surface",
+   "group": "surface--5b537035bb",
    "answer": "25",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/0208ED_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p>Даны два шара с радиусами 5 и 1. Во сколько раз площадь поверхности большего шара больше площади поверхности меньшего?</p> <p> </p>",
    "steps": [
@@ -57,7 +394,7 @@ window.EGE_BASE_FIPI.tasks[13] = {
   {
    "id": "13.fipi.039427",
    "fipi": "039427",
-   "group": "volume",
+   "group": "volume--2c6bf34c2b",
    "answer": "140",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>В прямоугольном параллелепипеде $ABCD{A}_{1}{B}_{1}{C}_{1}{D}_{1}$ рёбра $AB$, $AD$ и диагональ $A{B}_{1}$ боковой грани равны соответственно 4, 7 и $\\sqrt{41}$. Найдите объём параллелепипеда $ABCD{A}_{1}{B}_{1}{C}_{1}{D}_{1}$.</p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/039427_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -72,7 +409,7 @@ window.EGE_BASE_FIPI.tasks[13] = {
   {
    "id": "13.fipi.03B8FA",
    "fipi": "03B8FA",
-   "group": "surface",
+   "group": "surface--5b537035bb",
    "answer": "4",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/03B8FA_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div>  <p>Даны два шара с радиусами 4 и 2. Во сколько раз площадь поверхности большего шара больше площади поверхности меньшего?</p> <p> </p>",
    "steps": [
@@ -85,7 +422,7 @@ window.EGE_BASE_FIPI.tasks[13] = {
   {
    "id": "13.fipi.04691F",
    "fipi": "04691F",
-   "group": "volume",
+   "group": "volume--06e1d00c86",
    "answer": "5",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>Объём конуса равен 135. Через точку, делящую высоту конуса в отношении $1:2$, считая от вершины, проведена плоскость, параллельная основанию. Найдите объём конуса, отсекаемого от данного конуса проведённой плоскостью.</p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/04691F_1.jpg\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -98,7 +435,7 @@ window.EGE_BASE_FIPI.tasks[13] = {
   {
    "id": "13.fipi.0493D7",
    "fipi": "0493D7",
-   "group": "volume",
+   "group": "volume--0535420281",
    "answer": "686",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/0493D7_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p>Однородный шар диаметром 4 см весит 128 граммов. Сколько граммов весит шар диаметром 7 см, изготовленный из того же материала?</p> <p> </p>",
    "steps": [
@@ -112,7 +449,7 @@ window.EGE_BASE_FIPI.tasks[13] = {
   {
    "id": "13.fipi.05ED1C",
    "fipi": "05ED1C",
-   "group": "volume",
+   "group": "volume--447773b824",
    "answer": "72",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>Найдите объём правильной четырёхугольной пирамиды, сторона основания которой равна 6, а боковое ребро равно $3\\sqrt{6}$.</p> <p> </p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/05ED1C_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -129,7 +466,7 @@ window.EGE_BASE_FIPI.tasks[13] = {
   {
    "id": "13.fipi.072D3E",
    "fipi": "072D3E",
-   "group": "volume",
+   "group": "volume--dec63ccd03",
    "answer": "5",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/072D3E_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p>В основании пирамиды $SABC$ лежит правильный треугольник $ABC$ со стороной 2, а боковое ребро $SA$ перпендикулярно основанию и равно $5\\sqrt{3}$. Найдите объём пирамиды $SABC$.</p>",
    "steps": [
@@ -143,7 +480,7 @@ window.EGE_BASE_FIPI.tasks[13] = {
   {
    "id": "13.fipi.07368E",
    "fipi": "07368E",
-   "group": "volume",
+   "group": "volume--d208e50035",
    "answer": "72",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>Длина ребра куба <i>АВС</i><i>DА</i><sub>1</sub><i>В</i><sub>1</sub><i>С</i><sub>1</sub><i>D</i><sub>1</sub> равна 12. На рёбрах <i>АВ</i> и <i>BC</i> отмечены соответственно точки <i>K</i> и <i>P</i> — их середины. Найдите объём пирамиды <i>В</i><sub>1</sub><i>В</i><i>KР</i>.</p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/07368E_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -158,7 +495,7 @@ window.EGE_BASE_FIPI.tasks[13] = {
   {
    "id": "13.fipi.098FCA",
    "fipi": "098FCA",
-   "group": "surface",
+   "group": "surface--5b537035bb",
    "answer": "9",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/098FCA_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p>Даны два шара с радиусами 3 и 1. Во сколько раз площадь поверхности большего шара больше площади поверхности меньшего?</p> <p> </p>",
    "steps": [
@@ -171,7 +508,7 @@ window.EGE_BASE_FIPI.tasks[13] = {
   {
    "id": "13.fipi.09A429",
    "fipi": "09A429",
-   "group": "volume",
+   "group": "volume--c7ac189c83",
    "answer": "24",
    "text": "<p>Однородный шар диаметром 3 см весит 81 грамм. Сколько граммов весит шар диаметром 2 см, изготовленный из того же материала?</p> <p> </p>",
    "steps": [
@@ -185,7 +522,7 @@ window.EGE_BASE_FIPI.tasks[13] = {
   {
    "id": "13.fipi.09ACC0",
    "fipi": "09ACC0",
-   "group": "surface",
+   "group": "surface--18d3f9fd85",
    "answer": "172",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>Два ребра прямоугольного параллелепипеда равны 7 и 2, <br> а объём параллелепипеда равен 112. Найдите площадь поверхности этого параллелепипеда.</p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/09ACC0_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -201,7 +538,7 @@ window.EGE_BASE_FIPI.tasks[13] = {
   {
    "id": "13.fipi.09B176",
    "fipi": "09B176",
-   "group": "volume",
+   "group": "volume--fa4b2a3984",
    "answer": "21",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>В основании прямой призмы лежит прямоугольный треугольник, один из катетов которого равен 2, <br> а гипотенуза равна $\\sqrt{53}$. Найдите объём призмы, если её высота равна 3.</p> <p> </p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/09B176_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -216,7 +553,7 @@ window.EGE_BASE_FIPI.tasks[13] = {
   {
    "id": "13.fipi.0A1B3D",
    "fipi": "0A1B3D",
-   "group": "surface",
+   "group": "surface--bbab93d7a8",
    "answer": "2,5",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/0A1B3D_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p>Даны два конуса. Радиус основания и образующая первого конуса равны соответственно 5 и 6, <br> а второго — 3 и 4. Во сколько раз площадь боковой поверхности первого конуса больше площади боковой поверхности второго конуса?</p> <p> </p>",
    "steps": [
@@ -229,7 +566,7 @@ window.EGE_BASE_FIPI.tasks[13] = {
   {
    "id": "13.fipi.0B04B4",
    "fipi": "0B04B4",
-   "group": "surface",
+   "group": "surface--66890255ad",
    "answer": "4",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>Даны два цилиндра. Радиус основания и высота первого цилиндра равны соответственно 6 и 14, <br> а второго — 7 и 3. Во сколько раз площадь боковой поверхности первого цилиндра больше площади боковой поверхности второго цилиндра?</p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/0B04B4_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -242,7 +579,7 @@ window.EGE_BASE_FIPI.tasks[13] = {
   {
    "id": "13.fipi.0B4590",
    "fipi": "0B4590",
-   "group": "surface",
+   "group": "surface--616cdd6349",
    "answer": "304",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>Радиус основания цилиндра равен 10, а его образующая <br> равна 19. Сечение, параллельное оси цилиндра, удалено от неё на расстояние, равное 6. Найдите площадь этого сечения.</p> <p> </p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/0B4590_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -257,7 +594,7 @@ window.EGE_BASE_FIPI.tasks[13] = {
   {
    "id": "13.fipi.0B873A",
    "fipi": "0B873A",
-   "group": "volume",
+   "group": "volume--843782bff5",
    "answer": "72",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>В прямоугольном параллелепипеде $ABCD{A}_{1}{B}_{1}{C}_{1}{D}_{1}$ рёбра $AB$, $AD$ и диагональ $A{B}_{1}$ боковой грани равны соответственно 4, 6 и 5. Найдите объём параллелепипеда $ABCD{A}_{1}{B}_{1}{C}_{1}{D}_{1}$.</p> <p> </p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/0B873A_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -272,7 +609,7 @@ window.EGE_BASE_FIPI.tasks[13] = {
   {
    "id": "13.fipi.0B9AB0",
    "fipi": "0B9AB0",
-   "group": "volume",
+   "group": "volume--4775011591",
    "answer": "8",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>В треугольной пирамиде $ABCD$ рёбра $AB$, $AC$ и $AD$ взаимно перпендикулярны. Найдите объём этой пирамиды, если $AB = 4$, $AC = 12$ и $AD = 1$.</p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/0B9AB0_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -285,7 +622,7 @@ window.EGE_BASE_FIPI.tasks[13] = {
   {
    "id": "13.fipi.0CDCA9",
    "fipi": "0CDCA9",
-   "group": "volume",
+   "group": "volume--fedd2ff7cf",
    "answer": "9",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/0CDCA9_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p>Сторона основания правильной треугольной пирамиды равна 2, а высота пирамиды равна $9\\sqrt{3}$. Найдите объём этой пирамиды.</p>",
    "steps": [
@@ -298,7 +635,7 @@ window.EGE_BASE_FIPI.tasks[13] = {
   {
    "id": "13.fipi.0D4B34",
    "fipi": "0D4B34",
-   "group": "volume",
+   "group": "volume--554a7abec6",
    "answer": "32",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>Даны два цилиндра. Радиус основания и высота первого цилиндра равны соответственно 3 и 2, <br> а второго — 8 и 9. Во сколько раз объём второго цилиндра больше объёма первого цилиндра?</p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/0D4B34_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> <p> </p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -311,7 +648,7 @@ window.EGE_BASE_FIPI.tasks[13] = {
   {
    "id": "13.fipi.0DEC6B",
    "fipi": "0DEC6B",
-   "group": "surface",
+   "group": "surface--4086eaecb8",
    "answer": "1260",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\">\n<tbody>\n<tr>\n<td>\n<p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/0DEC6B_1.gif\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p></td></tr></tbody></table></div>\n<p>Стороны основания правильной треугольной пирамиды равны 42, а боковые рёбра равны 29. Найдите площадь боковой поверхности этой пирамиды.</p>",
    "steps": [
@@ -326,7 +663,7 @@ window.EGE_BASE_FIPI.tasks[13] = {
   {
    "id": "13.fipi.0DEC6D",
    "fipi": "0DEC6D",
-   "group": "volume",
+   "group": "volume--add4552df5",
    "answer": "18",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>Объём конуса равен $24\\pi$, а радиус его основания равен 2. Найдите длину высоты этого конуса.</p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/0DEC6D_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -339,7 +676,7 @@ window.EGE_BASE_FIPI.tasks[13] = {
   {
    "id": "13.fipi.0E4697",
    "fipi": "0E4697",
-   "group": "volume",
+   "group": "volume--7a585e633f",
    "answer": "128",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>Однородный шар диаметром 6 см весит 432 грамма. Сколько граммов весит шар диаметром 4 см, изготовленный из того же материала?</p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/0E4697_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -353,7 +690,7 @@ window.EGE_BASE_FIPI.tasks[13] = {
   {
    "id": "13.fipi.0E64D9",
    "fipi": "0E64D9",
-   "group": "volume",
+   "group": "volume--7a585e633f",
    "answer": "250",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/0E64D9_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p>Однородный шар диаметром 3 см весит 54 грамма. Сколько граммов весит шар диаметром 5 см, изготовленный из того же материала?</p> <p> </p>",
    "steps": [
@@ -367,7 +704,7 @@ window.EGE_BASE_FIPI.tasks[13] = {
   {
    "id": "13.fipi.0EF121",
    "fipi": "0EF121",
-   "group": "surface",
+   "group": "surface--657d9a1cd1",
    "answer": "1",
    "text": "<p>Даны два конуса. Радиус основания и образующая первого конуса равны, соответственно, 2 и 9, а второго — 2 и 9. Во сколько раз площадь боковой поверхности второго конуса больше площади боковой поверхности первого?</p> <p> </p>",
    "steps": [
@@ -380,7 +717,7 @@ window.EGE_BASE_FIPI.tasks[13] = {
   {
    "id": "13.fipi.10C53B",
    "fipi": "10C53B",
-   "group": "volume",
+   "group": "volume--e53a67c650",
    "answer": "24",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>В основании прямой призмы лежит прямоугольный треугольник, один из катетов которого равен 4, а гипотенуза равна $4\\sqrt{2}$. Найдите объём призмы, если её высота равна 3.</p> <p> </p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/10C53B_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -395,7 +732,7 @@ window.EGE_BASE_FIPI.tasks[13] = {
   {
    "id": "13.fipi.11C4EA",
    "fipi": "11C4EA",
-   "group": "surface",
+   "group": "surface--18d3f9fd85",
    "answer": "426",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>Два ребра прямоугольного параллелепипеда равны 12 и 5, а объём параллелепипеда равен 540. Найдите площадь поверхности этого параллелепипеда.</p> <p> </p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/11C4EA_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -411,7 +748,7 @@ window.EGE_BASE_FIPI.tasks[13] = {
   {
    "id": "13.fipi.11CC12",
    "fipi": "11CC12",
-   "group": "volume",
+   "group": "volume--6125639d5f",
    "answer": "4",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>Объём конуса равен $16\\pi$, а его высота равна 3. Найдите радиус основания конуса.</p> <p> </p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/11CC12_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -424,7 +761,7 @@ window.EGE_BASE_FIPI.tasks[13] = {
   {
    "id": "13.fipi.1387BB",
    "fipi": "1387BB",
-   "group": "surface",
+   "group": "surface--4086eaecb8",
    "answer": "180",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/1387BB_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p>Стороны основания правильной треугольной пирамиды равны 10, а боковые рёбра равны 13. Найдите площадь боковой поверхности этой пирамиды.</p>",
    "steps": [
@@ -439,7 +776,7 @@ window.EGE_BASE_FIPI.tasks[13] = {
   {
    "id": "13.fipi.148474",
    "fipi": "148474",
-   "group": "volume",
+   "group": "volume--d672e1f905",
    "answer": "64",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/148474_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p>Даны два шара с радиусами 4 и 1. Во сколько раз объём большего шара больше объёма меньшего шара?</p> <p> </p>",
    "steps": [
@@ -452,7 +789,7 @@ window.EGE_BASE_FIPI.tasks[13] = {
   {
    "id": "13.fipi.14C40A",
    "fipi": "14C40A",
-   "group": "volume",
+   "group": "volume--8aba9dee75",
    "answer": "3",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>Сторона основания правильной треугольной призмы $ABC{A}_{1}{B}_{1}{C}_{1}$ равна 2, а высота этой призмы равна $\\sqrt{3}$. Найдите объём призмы $ABC{A}_{1}{B}_{1}{C}_{1}$.</p> <p> </p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/14C40A_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -465,7 +802,7 @@ window.EGE_BASE_FIPI.tasks[13] = {
   {
    "id": "13.fipi.1719F3",
    "fipi": "1719F3",
-   "group": "surface",
+   "group": "surface--18d3f9fd85",
    "answer": "100",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>Два ребра прямоугольного параллелепипеда равны 4 и 2, <br> а объём параллелепипеда равен 56. Найдите площадь поверхности этого параллелепипеда.</p> <p> </p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/1719F3_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -481,7 +818,7 @@ window.EGE_BASE_FIPI.tasks[13] = {
   {
    "id": "13.fipi.17BB38",
    "fipi": "17BB38",
-   "group": "volume",
+   "group": "volume--dd6053f000",
    "answer": "4,5",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/17BB38_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div>  <p>Даны два цилиндра. Радиус основания и высота первого цилиндра равны соответственно 9 и 3, <br> а второго — 3 и 6. Во сколько раз объём первого цилиндра больше объёма второго цилиндра?</p> <p> </p>",
    "steps": [
@@ -494,7 +831,7 @@ window.EGE_BASE_FIPI.tasks[13] = {
   {
    "id": "13.fipi.17D757",
    "fipi": "17D757",
-   "group": "surface",
+   "group": "surface--616cdd6349",
    "answer": "256",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>Радиус основания цилиндра равен 20, а его образующая <br> равна 8. Сечение, параллельное оси цилиндра, удалено <br> от неё на расстояние, равное 12. Найдите площадь этого сечения.</p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/17D757_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -509,7 +846,7 @@ window.EGE_BASE_FIPI.tasks[13] = {
   {
    "id": "13.fipi.17FDE9",
    "fipi": "17FDE9",
-   "group": "surface",
+   "group": "surface--fb944253d5",
    "answer": "144",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>Радиус основания цилиндра равен 20, а его образующая <br> равна 6. Сечение, параллельное оси цилиндра, удалено от оси на расстояние, равное 16. Найдите площадь этого сечения.</p> <p> </p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/17FDE9_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -524,7 +861,7 @@ window.EGE_BASE_FIPI.tasks[13] = {
   {
    "id": "13.fipi.198E1A",
    "fipi": "198E1A",
-   "group": "volume",
+   "group": "volume--cb9bf51ffe",
    "answer": "24",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>В прямоугольном параллелепипеде $ABCD{A}_{1}{B}_{1}{C}_{1}{D}_{1}$ рёбра $BC$, $BA$ и диагональ $B{C}_{1}$ боковой грани равны соответственно 2, 3 и $2\\sqrt{5}$. Найдите объём параллелепипеда $ABCD{A}_{1}{B}_{1}{C}_{1}{D}_{1}$.</p> <p> </p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/198E1A_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -539,7 +876,7 @@ window.EGE_BASE_FIPI.tasks[13] = {
   {
    "id": "13.fipi.19D0E6",
    "fipi": "19D0E6",
-   "group": "volume",
+   "group": "volume--7671df2139",
    "answer": "6",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/19D0E6_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p>Даны два цилиндра. Радиус основания и высота первого цилиндра равны соответственно 2 и 6, <br> а второго — 6 и 4. Во сколько раз объём второго цилиндра больше объёма первого?</p> <p> </p>",
    "steps": [
@@ -552,7 +889,7 @@ window.EGE_BASE_FIPI.tasks[13] = {
   {
    "id": "13.fipi.1ADCB9",
    "fipi": "1ADCB9",
-   "group": "volume",
+   "group": "volume--6fdc6a8dcc",
    "answer": "2",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/1ADCB9_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div>  <p>Даны два конуса. Радиус основания и высота первого конуса равны соответственно 4 и 9, <br> а второго — 6 и 8. Во сколько раз объём второго конуса больше объёма первого конуса?</p> <p> </p> <p> </p> <p> </p>",
    "steps": [
@@ -565,7 +902,7 @@ window.EGE_BASE_FIPI.tasks[13] = {
   {
    "id": "13.fipi.1B20B4",
    "fipi": "1B20B4",
-   "group": "volume",
+   "group": "volume--fedd2ff7cf",
    "answer": "3",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/1B20B4_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p>Сторона основания правильной треугольной пирамиды равна 2, а высота пирамиды равна $3\\sqrt{3}$. Найдите объём этой пирамиды.</p>",
    "steps": [
@@ -578,7 +915,7 @@ window.EGE_BASE_FIPI.tasks[13] = {
   {
    "id": "13.fipi.1BDADA",
    "fipi": "1BDADA",
-   "group": "volume",
+   "group": "volume--6a512bf006",
    "answer": "10",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>Даны два конуса. Радиус основания и высота первого конуса равны соответственно 6 и 5, <br> а второго — 3 и 2. Во сколько раз объём первого конуса больше объёма второго?</p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/1BDADA_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -591,7 +928,7 @@ window.EGE_BASE_FIPI.tasks[13] = {
   {
    "id": "13.fipi.1C7BBD",
    "fipi": "1C7BBD",
-   "group": "volume",
+   "group": "volume--0535420281",
    "answer": "24",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/1C7BBD_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p>Однородный шар диаметром 5 см весит 375 граммов. Сколько граммов весит шар диаметром 2 см, изготовленный из того же материала?</p> <p> </p>",
    "steps": [
@@ -605,7 +942,7 @@ window.EGE_BASE_FIPI.tasks[13] = {
   {
    "id": "13.fipi.1CCE66",
    "fipi": "1CCE66",
-   "group": "volume",
+   "group": "volume--fedd2ff7cf",
    "answer": "7",
    "text": "<p>Сторона основания правильной треугольной пирамиды равна 2, а высота пирамиды равна $7\\sqrt{3}$. Найдите объём этой пирамиды.</p>",
    "steps": [
@@ -618,7 +955,7 @@ window.EGE_BASE_FIPI.tasks[13] = {
   {
    "id": "13.fipi.1CFDD1",
    "fipi": "1CFDD1",
-   "group": "volume",
+   "group": "volume--cb9bf51ffe",
    "answer": "126",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>В прямоугольном параллелепипеде $ABCD{A}_{1}{B}_{1}{C}_{1}{D}_{1}$ рёбра $BC$, $BA$ и диагональ $B{C}_{1}$ боковой грани равны соответственно 3, 7 и $3\\sqrt{5}$. Найдите объём параллелепипеда $ABCD{A}_{1}{B}_{1}{C}_{1}{D}_{1}$.</p> <p> </p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/1CFDD1_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> <p> </p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -633,7 +970,7 @@ window.EGE_BASE_FIPI.tasks[13] = {
   {
    "id": "13.fipi.1DD343",
    "fipi": "1DD343",
-   "group": "surface",
+   "group": "surface--616cdd6349",
    "answer": "210",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>Радиус основания цилиндра равен 25, а его образующая равна 7. Сечение, параллельное оси цилиндра, удалено от неё на расстояние, равное 20. Найдите площадь этого сечения.</p> <p> </p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/1DD343_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -648,7 +985,7 @@ window.EGE_BASE_FIPI.tasks[13] = {
   {
    "id": "13.fipi.201F1C",
    "fipi": "201F1C",
-   "group": "surface",
+   "group": "surface--0fe5a561e6",
    "answer": "10,5",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/201F1C_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p>Даны два конуса. Радиус основания и образующая первого конуса равны соответственно 7 и 9, <br> а второго — 2 и 3. Во сколько раз площадь боковой поверхности первого конуса больше площади боковой поверхности второго?</p> <p> </p>",
    "steps": [
@@ -661,7 +998,7 @@ window.EGE_BASE_FIPI.tasks[13] = {
   {
    "id": "13.fipi.21D1AA",
    "fipi": "21D1AA",
-   "group": "volume",
+   "group": "volume--e6f4a6c982",
    "answer": "70",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>В основании прямой призмы лежит прямоугольный треугольник, катеты которого равны 5 и 7. Найдите объём призмы, если её высота равна 4.</p> <p> </p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/21D1AA_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -673,7 +1010,7 @@ window.EGE_BASE_FIPI.tasks[13] = {
   {
    "id": "13.fipi.22FD72",
    "fipi": "22FD72",
-   "group": "surface",
+   "group": "surface--616cdd6349",
    "answer": "150",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>Радиус основания цилиндра равен 17, а его образующая равна 5. Сечение, параллельное оси цилиндра, удалено от неё на расстояние, равное 8. Найдите площадь этого сечения.</p> <p> </p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/22FD72_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> <p> </p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -688,7 +1025,7 @@ window.EGE_BASE_FIPI.tasks[13] = {
   {
    "id": "13.fipi.2454C2",
    "fipi": "2454C2",
-   "group": "volume",
+   "group": "volume--6125639d5f",
    "answer": "5",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>Объём конуса равен $75\\pi$, а его высота равна 9. Найдите радиус основания конуса.</p> <p> </p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/2454C2_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -701,7 +1038,7 @@ window.EGE_BASE_FIPI.tasks[13] = {
   {
    "id": "13.fipi.255CC5",
    "fipi": "255CC5",
-   "group": "volume",
+   "group": "volume--e6f4a6c982",
    "answer": "54",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>В основании прямой призмы лежит прямоугольный треугольник, катеты которого равны 2 и 18. Найдите объём призмы, если её высота равна 3.</p> <p> </p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/255CC5_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -713,7 +1050,7 @@ window.EGE_BASE_FIPI.tasks[13] = {
   {
    "id": "13.fipi.258ACE",
    "fipi": "258ACE",
-   "group": "volume",
+   "group": "volume--dde3ce6ac5",
    "answer": "2",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>Объём конуса равен 250. Через точку, делящую высоту конуса в отношении $1:4$, считая от вершины, проведена плоскость, параллельная основанию. Найдите объём конуса, отсекаемого от данного конуса проведённой плоскостью.</p> <p> </p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/258ACE_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -726,7 +1063,7 @@ window.EGE_BASE_FIPI.tasks[13] = {
   {
    "id": "13.fipi.259B36",
    "fipi": "259B36",
-   "group": "volume",
+   "group": "volume--2c6bf34c2b",
    "answer": "60",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>В прямоугольном параллелепипеде $ABCD{A}_{1}{B}_{1}{C}_{1}{D}_{1}$ рёбра $AB$, $AD$ и диагональ $A{B}_{1}$ боковой грани равны соответственно 5, 4 и $\\sqrt{34}$. Найдите объём параллелепипеда $ABCD{A}_{1}{B}_{1}{C}_{1}{D}_{1}$. </p> <p> </p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/259B36_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> <p> </p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -741,7 +1078,7 @@ window.EGE_BASE_FIPI.tasks[13] = {
   {
    "id": "13.fipi.2608D2",
    "fipi": "2608D2",
-   "group": "volume",
+   "group": "volume--eeb60128f5",
    "answer": "18",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>Объём конуса равен $6\\pi$, а радиус его основания равен 1. Найдите высоту конуса.</p> <p> </p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/2608D2_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -754,7 +1091,7 @@ window.EGE_BASE_FIPI.tasks[13] = {
   {
    "id": "13.fipi.265C2A",
    "fipi": "265C2A",
-   "group": "volume",
+   "group": "volume--1a8d1cc029",
    "answer": "15",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>Сторона основания правильной треугольной призмы $ABC{A}_{1}{B}_{1}{C}_{1}$ равна 2, а высота этой призмы равна $5\\sqrt{3}$. Найдите объём призмы $ABC{A}_{1}{B}_{1}{C}_{1}$.</p> <p> </p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/265C2A_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -767,7 +1104,7 @@ window.EGE_BASE_FIPI.tasks[13] = {
   {
    "id": "13.fipi.275A2B",
    "fipi": "275A2B",
-   "group": "surface",
+   "group": "surface--28ab0ae2ca",
    "answer": "1,5",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/275A2B_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p>Даны два конуса. Радиус основания и образующая первого конуса равны соответственно 4 и 7, <br> а второго — 6 и 7. Во сколько раз площадь боковой поверхности второго конуса больше площади боковой поверхности первого конуса?</p> <p> </p>",
    "steps": [
@@ -780,7 +1117,7 @@ window.EGE_BASE_FIPI.tasks[13] = {
   {
    "id": "13.fipi.2764AA",
    "fipi": "2764AA",
-   "group": "volume",
+   "group": "volume--447773b824",
    "answer": "36",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>Найдите объём правильной четырёхугольной пирамиды, сторона основания которой равна 6, а боковое ребро равно $3\\sqrt{3}$.</p> <p> </p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/2764AA_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -797,7 +1134,7 @@ window.EGE_BASE_FIPI.tasks[13] = {
   {
    "id": "13.fipi.28D803",
    "fipi": "28D803",
-   "group": "volume",
+   "group": "volume--6a512bf006",
    "answer": "4,5",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/28D803_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p>Даны два конуса. Радиус основания и высота первого конуса равны соответственно 9 и 6, а второго — 6 и 3. Во сколько раз объём первого конуса больше объёма второго?</p> <p> </p>",
    "steps": [
@@ -810,7 +1147,7 @@ window.EGE_BASE_FIPI.tasks[13] = {
   {
    "id": "13.fipi.28F1D3",
    "fipi": "28F1D3",
-   "group": "volume",
+   "group": "volume--06e1d00c86",
    "answer": "5",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>Объём конуса равен 625. Через точку, делящую высоту конуса в отношении 1:4, считая от вершины, проведена плоскость, параллельная основанию. Найдите объём конуса, отсекаемого от данного конуса проведённой плоскостью.</p> <p> </p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/28F1D3_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -823,7 +1160,7 @@ window.EGE_BASE_FIPI.tasks[13] = {
   {
    "id": "13.fipi.29F944",
    "fipi": "29F944",
-   "group": "volume",
+   "group": "volume--80b30b369d",
    "answer": "810",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>Через точку, делящую высоту конуса в отношении 1 : 2, считая от вершины, проведена плоскость, параллельная основанию. Найдите объём этого конуса, если объём конуса, отсекаемого от данного конуса проведённой плоскостью, равен 30.</p> <p> </p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/29F944_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -836,7 +1173,7 @@ window.EGE_BASE_FIPI.tasks[13] = {
   {
    "id": "13.fipi.2C3752",
    "fipi": "2C3752",
-   "group": "surface",
+   "group": "surface--616cdd6349",
    "answer": "216",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>Радиус основания цилиндра равен 10, а его образующая <br> равна 18. Сечение, параллельное оси цилиндра, удалено от неё на расстояние, равное 8. Найдите площадь этого сечения.</p> <p> </p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/2C3752_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -851,7 +1188,7 @@ window.EGE_BASE_FIPI.tasks[13] = {
   {
    "id": "13.fipi.2D0FCE",
    "fipi": "2D0FCE",
-   "group": "surface",
+   "group": "surface--5b537035bb",
    "answer": "81",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/2D0FCE_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p>Даны два шара с радиусами 9 и 1. Во сколько раз площадь поверхности большего шара больше площади поверхности меньшего?</p> <p> </p>",
    "steps": [
@@ -864,7 +1201,7 @@ window.EGE_BASE_FIPI.tasks[13] = {
   {
    "id": "13.fipi.2D270B",
    "fipi": "2D270B",
-   "group": "surface",
+   "group": "surface--bbab93d7a8",
    "answer": "3",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/2D270B_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p>Даны два конуса. Радиус основания и образующая первого конуса равны соответственно 5 и 9, <br> а второго — 3 и 5. Во сколько раз площадь боковой поверхности первого конуса больше площади боковой поверхности второго конуса?</p> <p> </p>",
    "steps": [
@@ -877,7 +1214,7 @@ window.EGE_BASE_FIPI.tasks[13] = {
   {
    "id": "13.fipi.2D8030",
    "fipi": "2D8030",
-   "group": "volume",
+   "group": "volume--d41cc6c4c8",
    "answer": "2",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>Объём конуса равен 16. Через середину высоты конуса проведена плоскость, параллельная основанию. Найдите объём конуса, отсекаемого от данного конуса проведённой плоскостью.</p> <p> </p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/2D8030_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -890,7 +1227,7 @@ window.EGE_BASE_FIPI.tasks[13] = {
   {
    "id": "13.fipi.2EC53D",
    "fipi": "2EC53D",
-   "group": "volume",
+   "group": "volume--8aba9dee75",
    "answer": "12",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/2EC53D_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p>Сторона основания правильной треугольной призмы $ABC{A}_{1}{B}_{1}{C}_{1}$ равна 4, а высота <br> этой призмы равна $\\sqrt{3}$. Найдите объём <br> призмы $ABC{A}_{1}{B}_{1}{C}_{1}$.</p> <p> </p> <p> </p>",
    "steps": [
@@ -903,7 +1240,7 @@ window.EGE_BASE_FIPI.tasks[13] = {
   {
    "id": "13.fipi.2FD042",
    "fipi": "2FD042",
-   "group": "volume",
+   "group": "volume--4775011591",
    "answer": "160",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/2FD042_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p>В треугольной пирамиде $ABCD$ рёбра $AB$, $AC$ и $AD$ взаимно перпендикулярны. Найдите объём этой пирамиды, если $AB = 8$, $AC = 12$ и $AD = 10$.</p>",
    "steps": [
@@ -916,7 +1253,7 @@ window.EGE_BASE_FIPI.tasks[13] = {
   {
    "id": "13.fipi.2FFD31",
    "fipi": "2FFD31",
-   "group": "volume",
+   "group": "volume--1a8d1cc029",
    "answer": "3",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>Сторона основания правильной треугольной призмы $ABC{A}_{1}{B}_{1}{C}_{1}$ равна 1, а высота этой призмы равна $4\\sqrt{3}$. Найдите объём призмы $ABC{A}_{1}{B}_{1}{C}_{1}$.</p> <p> </p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/2FFD31_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -929,7 +1266,7 @@ window.EGE_BASE_FIPI.tasks[13] = {
   {
    "id": "13.fipi.30C2CE",
    "fipi": "30C2CE",
-   "group": "volume",
+   "group": "volume--0535420281",
    "answer": "108",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/30C2CE_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p>Однородный шар диаметром 5 см весит 500 граммов. Сколько граммов весит шар диаметром 3 см, изготовленный из того же материала?</p> <p> </p>",
    "steps": [
@@ -943,7 +1280,7 @@ window.EGE_BASE_FIPI.tasks[13] = {
   {
    "id": "13.fipi.3138C2",
    "fipi": "3138C2",
-   "group": "volume",
+   "group": "volume--3294510d6c",
    "answer": "24",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/3138C2_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p>Даны два конуса. Радиус основания и высота первого конуса равны соответственно 2 и 6, а второго — <br> 8 и 9. Во сколько раз объём второго конуса больше объёма первого?</p> <p> </p>",
    "steps": [
@@ -956,7 +1293,7 @@ window.EGE_BASE_FIPI.tasks[13] = {
   {
    "id": "13.fipi.31CA99",
    "fipi": "31CA99",
-   "group": "volume",
+   "group": "volume--80b30b369d",
    "answer": "270",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>Через точку, делящую высоту конуса в отношении 1 : 2, считая от вершины, проведена плоскость, параллельная основанию. Найдите объём этого конуса, если объём конуса, отсекаемого от данного конуса проведённой плоскостью, равен 10.</p> <p> </p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/31CA99_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -969,7 +1306,7 @@ window.EGE_BASE_FIPI.tasks[13] = {
   {
    "id": "13.fipi.31D7DE",
    "fipi": "31D7DE",
-   "group": "surface",
+   "group": "surface--18d3f9fd85",
    "answer": "234",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>Два ребра прямоугольного параллелепипеда равны 4 и 3, <br> а объём параллелепипеда равен 180. Найдите площадь поверхности этого параллелепипеда.</p> <p> </p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/31D7DE_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -985,7 +1322,7 @@ window.EGE_BASE_FIPI.tasks[13] = {
   {
    "id": "13.fipi.31DA66",
    "fipi": "31DA66",
-   "group": "volume",
+   "group": "volume--fa4b2a3984",
    "answer": "45",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>В основании прямой призмы лежит прямоугольный треугольник, один из катетов которого равен 3, <br> а гипотенуза равна $\\sqrt{34}$. Найдите объём призмы, если её высота равна 6.</p> <p> </p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/31DA66_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -1000,7 +1337,7 @@ window.EGE_BASE_FIPI.tasks[13] = {
   {
    "id": "13.fipi.321C6D",
    "fipi": "321C6D",
-   "group": "surface",
+   "group": "surface--616cdd6349",
    "answer": "108",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>Радиус основания цилиндра равен 10, а его образующая равна 9. Сечение, параллельное оси цилиндра, удалено от неё <br> на расстояние, равное 8. Найдите площадь этого сечения.</p> <p> </p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/321C6D_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -1015,7 +1352,7 @@ window.EGE_BASE_FIPI.tasks[13] = {
   {
    "id": "13.fipi.340034",
    "fipi": "340034",
-   "group": "volume",
+   "group": "volume--6125639d5f",
    "answer": "3",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>Объём конуса равен $9\\pi$, а его высота равна 3. Найдите радиус основания конуса.</p> <p> </p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/340034_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -1028,7 +1365,7 @@ window.EGE_BASE_FIPI.tasks[13] = {
   {
    "id": "13.fipi.34E2FF",
    "fipi": "34E2FF",
-   "group": "volume",
+   "group": "volume--6125639d5f",
    "answer": "6",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>Объём конуса равен $96\\pi$, а его высота равна 8. Найдите радиус основания конуса.</p> <p> </p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/34E2FF_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -1041,7 +1378,7 @@ window.EGE_BASE_FIPI.tasks[13] = {
   {
    "id": "13.fipi.35044E",
    "fipi": "35044E",
-   "group": "surface",
+   "group": "surface--bbab93d7a8",
    "answer": "3,5",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/35044E_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p>Даны два конуса. Радиус основания и образующая первого конуса равны соответственно 7 и 9, <br> а второго — 2 и 9. Во сколько раз площадь боковой поверхности первого конуса больше площади боковой поверхности второго конуса?</p> <p> </p>",
    "steps": [
@@ -1054,7 +1391,7 @@ window.EGE_BASE_FIPI.tasks[13] = {
   {
    "id": "13.fipi.3518B4",
    "fipi": "3518B4",
-   "group": "volume",
+   "group": "volume--554a7abec6",
    "answer": "16",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/3518B4_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p>Даны два цилиндра. Радиус основания и высота первого цилиндра равны соответственно 2 и 3, <br> а второго — 8 и 3. Во сколько раз объём второго цилиндра больше объёма первого цилиндра?</p> <p> </p>",
    "steps": [
@@ -1067,7 +1404,7 @@ window.EGE_BASE_FIPI.tasks[13] = {
   {
    "id": "13.fipi.3608B5",
    "fipi": "3608B5",
-   "group": "surface",
+   "group": "surface--18d3f9fd85",
    "answer": "372",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>Два ребра прямоугольного параллелепипеда равны 10 и 3, а объём параллелепипеда равен 360. Найдите площадь поверхности этого параллелепипеда.</p> <p> </p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/3608B5_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -1083,7 +1420,7 @@ window.EGE_BASE_FIPI.tasks[13] = {
   {
    "id": "13.fipi.360E23",
    "fipi": "360E23",
-   "group": "volume",
+   "group": "volume--7671df2139",
    "answer": "18",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/360E23_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p>Даны два цилиндра. Радиус основания и высота первого цилиндра равны соответственно 2 и 8, <br> а второго — 8 и 9. Во сколько раз объём второго цилиндра больше объёма первого?</p> <p> </p>",
    "steps": [
@@ -1096,7 +1433,7 @@ window.EGE_BASE_FIPI.tasks[13] = {
   {
    "id": "13.fipi.36218D",
    "fipi": "36218D",
-   "group": "surface",
+   "group": "surface--4086eaecb8",
    "answer": "1260",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\">\n<tbody>\n<tr>\n<td>\n<p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/36218D_1.gif\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p></td></tr></tbody></table></div>\n<p>Стороны основания правильной треугольной пирамиды равны 24, а боковые рёбра равны 37. Найдите площадь боковой поверхности этой пирамиды.</p>",
    "steps": [
@@ -1111,7 +1448,7 @@ window.EGE_BASE_FIPI.tasks[13] = {
   {
    "id": "13.fipi.362D41",
    "fipi": "362D41",
-   "group": "volume",
+   "group": "volume--dec63ccd03",
    "answer": "12",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/362D41_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p>В основании пирамиды $SABC$ лежит правильный треугольник $ABC$ со стороной 4, а боковое ребро $SA$ перпендикулярно основанию и равно $3\\sqrt{3}$. Найдите объём пирамиды $SABC$.</p>",
    "steps": [
@@ -1125,7 +1462,7 @@ window.EGE_BASE_FIPI.tasks[13] = {
   {
    "id": "13.fipi.36B123",
    "fipi": "36B123",
-   "group": "volume",
+   "group": "volume--e6f4a6c982",
    "answer": "130",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>В основании прямой призмы лежит прямоугольный треугольник, катеты которого равны 13 и 4. Найдите объём призмы, если её высота равна 5.</p> <p> </p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/36B123_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -1137,7 +1474,7 @@ window.EGE_BASE_FIPI.tasks[13] = {
   {
    "id": "13.fipi.36C0E4",
    "fipi": "36C0E4",
-   "group": "volume",
+   "group": "volume--0535420281",
    "answer": "686",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/36C0E4_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div>  <p>Однородный шар диаметром 5 см весит 250 граммов. Сколько граммов весит шар диаметром 7 см, изготовленный из того же материала?</p> <p> </p>",
    "steps": [
@@ -1151,7 +1488,7 @@ window.EGE_BASE_FIPI.tasks[13] = {
   {
    "id": "13.fipi.36C3CD",
    "fipi": "36C3CD",
-   "group": "volume",
+   "group": "volume--6fdc6a8dcc",
    "answer": "3,5",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/36C3CD_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p>Даны два конуса. Радиус основания и высота первого конуса равны соответственно 6 и 2, а второго — 6 и 7. <br> Во сколько раз объём второго конуса больше объёма первого конуса?</p> <p> </p>",
    "steps": [
@@ -1164,7 +1501,7 @@ window.EGE_BASE_FIPI.tasks[13] = {
   {
    "id": "13.fipi.37DC92",
    "fipi": "37DC92",
-   "group": "volume",
+   "group": "volume--ab0d04004d",
    "answer": "27",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/37DC92_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p>Даны два шара с радиусами 12 и 4. Во сколько раз объём большего шара больше объёма меньшего?</p> <p> </p>",
    "steps": [
@@ -1177,7 +1514,7 @@ window.EGE_BASE_FIPI.tasks[13] = {
   {
    "id": "13.fipi.37DE47",
    "fipi": "37DE47",
-   "group": "volume",
+   "group": "volume--4775011591",
    "answer": "42",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>В треугольной пирамиде <i>ABCD</i> рёбра <i>AB</i>, <i>AC</i> и <i>AD</i> взаимно перпендикулярны. Найдите объём этой пирамиды, если <i>AB</i> = 3, <i>AC</i> = 12 и <i>AD</i> = 7.</p> <p> </p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/37DE47_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -1190,7 +1527,7 @@ window.EGE_BASE_FIPI.tasks[13] = {
   {
    "id": "13.fipi.3A9F92",
    "fipi": "3A9F92",
-   "group": "volume",
+   "group": "volume--4775011591",
    "answer": "56",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/3A9F92_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p>В треугольной пирамиде $ABCD$ рёбра $AB$, $AC$ и $AD$ взаимно перпендикулярны. Найдите объём этой пирамиды, если $AB = 3$, $AC = 14$ и $AD = 8$.</p>",
    "steps": [
@@ -1203,7 +1540,7 @@ window.EGE_BASE_FIPI.tasks[13] = {
   {
    "id": "13.fipi.3BC472",
    "fipi": "3BC472",
-   "group": "surface",
+   "group": "surface--6b0d3ca519",
    "answer": "180",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>Радиус основания цилиндра равен 26, а его образующая равна 9. Сечение, параллельное оси цилиндра, расположено от неё <br> на расстоянии, равном 24. Найдите площадь этого сечения.</p> <p> </p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/3BC472_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -1218,7 +1555,7 @@ window.EGE_BASE_FIPI.tasks[13] = {
   {
    "id": "13.fipi.3CA1A2",
    "fipi": "3CA1A2",
-   "group": "volume",
+   "group": "volume--7671df2139",
    "answer": "10,5",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/3CA1A2_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p>Даны два цилиндра. Радиус основания и высота первого цилиндра равны соответственно 2 и 6, <br> а второго — 6 и 7. Во сколько раз объём второго цилиндра больше объёма первого?</p> <p> </p>",
    "steps": [
@@ -1231,7 +1568,7 @@ window.EGE_BASE_FIPI.tasks[13] = {
   {
    "id": "13.fipi.3DA577",
    "fipi": "3DA577",
-   "group": "volume",
+   "group": "volume--06e1d00c86",
    "answer": "3",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>Объём конуса равен 81. Через точку, делящую высоту конуса в отношении 1:2, считая от вершины, проведена плоскость, параллельная основанию. Найдите объём конуса, отсекаемого от данного конуса проведённой плоскостью.</p> <p> </p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/3DA577_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -1244,7 +1581,7 @@ window.EGE_BASE_FIPI.tasks[13] = {
   {
    "id": "13.fipi.40D922",
    "fipi": "40D922",
-   "group": "surface",
+   "group": "surface--4086eaecb8",
    "answer": "144",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/40D922_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p>Стороны основания правильной треугольной пирамиды равны 16, а боковые рёбра равны 10. Найдите площадь боковой поверхности этой пирамиды.</p>",
    "steps": [
@@ -1259,7 +1596,7 @@ window.EGE_BASE_FIPI.tasks[13] = {
   {
    "id": "13.fipi.410202",
    "fipi": "410202",
-   "group": "volume",
+   "group": "volume--ab0d04004d",
    "answer": "8",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/410202_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p>Даны два шара с радиусами 2 и 1. Во сколько раз объём большего шара больше объёма меньшего?</p> <p> </p> <p> </p>",
    "steps": [
@@ -1272,7 +1609,7 @@ window.EGE_BASE_FIPI.tasks[13] = {
   {
    "id": "13.fipi.410919",
    "fipi": "410919",
-   "group": "volume",
+   "group": "volume--0535420281",
    "answer": "162",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/410919_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p>Однородный шар диаметром 2 см весит 48 граммов. Сколько граммов весит шар диаметром 3 см, изготовленный из того же материала?</p> <p> </p>",
    "steps": [
@@ -1286,7 +1623,7 @@ window.EGE_BASE_FIPI.tasks[13] = {
   {
    "id": "13.fipi.415982",
    "fipi": "415982",
-   "group": "surface",
+   "group": "surface--bef4334a36",
    "answer": "720",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>Сторона основания правильной шестиугольной пирамиды равна 16, боковое ребро равно 17. Найдите площадь боковой поверхности этой пирамиды.</p> <p><b> </b></p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/415982_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -1301,7 +1638,7 @@ window.EGE_BASE_FIPI.tasks[13] = {
   {
    "id": "13.fipi.41BC8F",
    "fipi": "41BC8F",
-   "group": "volume",
+   "group": "volume--0535420281",
    "answer": "500",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/41BC8F_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p>Однородный шар диаметром 4 см весит 256 граммов. Сколько граммов весит шар диаметром 5 см, изготовленный из того же материала?</p> <p> </p>",
    "steps": [
@@ -1315,7 +1652,7 @@ window.EGE_BASE_FIPI.tasks[13] = {
   {
    "id": "13.fipi.41E02B",
    "fipi": "41E02B",
-   "group": "surface",
+   "group": "surface--981cc4b700",
    "answer": "4",
    "text": "<p>Даны два шара с радиусами 6 и 3. Во сколько раз площадь поверхности большего шара больше площади поверхности меньшего шара?</p> <p> </p>",
    "steps": [
@@ -1328,7 +1665,7 @@ window.EGE_BASE_FIPI.tasks[13] = {
   {
    "id": "13.fipi.42221B",
    "fipi": "42221B",
-   "group": "volume",
+   "group": "volume--6125639d5f",
    "answer": "8",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>Объём конуса равен $64\\pi$, а его высота равна 3. Найдите радиус основания конуса.</p> <p> </p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/42221B_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -1341,7 +1678,7 @@ window.EGE_BASE_FIPI.tasks[13] = {
   {
    "id": "13.fipi.438DC1",
    "fipi": "438DC1",
-   "group": "volume",
+   "group": "volume--2b354d227c",
    "answer": "5",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/438DC1_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p>Основанием четырёхугольной пирамиды является прямоугольник со сторонами 3 и 15. Найдите высоту этой пирамиды, если её объём равен 75.</p> <p> </p> <p> </p>",
    "steps": [
@@ -1354,7 +1691,7 @@ window.EGE_BASE_FIPI.tasks[13] = {
   {
    "id": "13.fipi.43DF2E",
    "fipi": "43DF2E",
-   "group": "volume",
+   "group": "volume--fa4b2a3984",
    "answer": "56",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>В основании прямой призмы лежит прямоугольный треугольник, один из катетов которого равен 4, а гипотенуза равна $\\sqrt{65}$. Найдите объём призмы, если её высота равна 4.</p> <p> </p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/43DF2E_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -1369,7 +1706,7 @@ window.EGE_BASE_FIPI.tasks[13] = {
   {
    "id": "13.fipi.44988D",
    "fipi": "44988D",
-   "group": "volume",
+   "group": "volume--6125639d5f",
    "answer": "3",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>Объём конуса равен $9\\pi$, а его высота равна 3. Найдите радиус основания конуса.</p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/44988D_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -1382,7 +1719,7 @@ window.EGE_BASE_FIPI.tasks[13] = {
   {
    "id": "13.fipi.44E8B4",
    "fipi": "44E8B4",
-   "group": "volume",
+   "group": "volume--6125639d5f",
    "answer": "6",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>Объём конуса равен $84\\pi$, а его высота равна 7. Найдите радиус основания конуса.</p> <p> </p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/44E8B4_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -1395,7 +1732,7 @@ window.EGE_BASE_FIPI.tasks[13] = {
   {
    "id": "13.fipi.4511D9",
    "fipi": "4511D9",
-   "group": "volume",
+   "group": "volume--3294510d6c",
    "answer": "18",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/4511D9_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p>Даны два конуса. Радиус основания и высота первого конуса равны соответственно 2 и 2, а второго — <br> 4 и 9. Во сколько раз объём второго конуса больше объёма первого?</p> <p> </p>",
    "steps": [
@@ -1408,7 +1745,7 @@ window.EGE_BASE_FIPI.tasks[13] = {
   {
    "id": "13.fipi.461A02",
    "fipi": "461A02",
-   "group": "volume",
+   "group": "volume--7a585e633f",
    "answer": "48",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>Однородный шар диаметром 3 см весит 162 грамма. Сколько граммов весит шар диаметром 2 см, изготовленный из того же материала?</p> <p> </p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/461A02_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p> <p> </p>",
    "steps": [
@@ -1422,7 +1759,7 @@ window.EGE_BASE_FIPI.tasks[13] = {
   {
    "id": "13.fipi.46FCAD",
    "fipi": "46FCAD",
-   "group": "volume",
+   "group": "volume--624039428d",
    "answer": "48",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>В прямоугольном параллелепипеде <div class=\"ege-fig\"><img src=\"ege-base-fipi-img/46FCAD_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div> рёбра <div class=\"ege-fig\"><img src=\"ege-base-fipi-img/46FCAD_2.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div>, <div class=\"ege-fig\"><img src=\"ege-base-fipi-img/46FCAD_3.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div> и диагональ <div class=\"ege-fig\"><img src=\"ege-base-fipi-img/46FCAD_4.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div> боковой грани равны соответственно 4, 3 и <div class=\"ege-fig\"><img src=\"ege-base-fipi-img/46FCAD_5.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div>. Найдите объём параллелепипеда <div class=\"ege-fig\"><img src=\"ege-base-fipi-img/46FCAD_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div>.</p> <p> </p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/46FCAD_6.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -1437,7 +1774,7 @@ window.EGE_BASE_FIPI.tasks[13] = {
   {
    "id": "13.fipi.47FB80",
    "fipi": "47FB80",
-   "group": "volume",
+   "group": "volume--6125639d5f",
    "answer": "3",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>Объём конуса равен $15\\pi$, а его высота равна 5. Найдите радиус основания конуса.</p> <p> </p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/47FB80_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -1450,7 +1787,7 @@ window.EGE_BASE_FIPI.tasks[13] = {
   {
    "id": "13.fipi.48E536",
    "fipi": "48E536",
-   "group": "surface",
+   "group": "surface--2986755d99",
    "answer": "3",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/48E536_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p>Даны два конуса. Радиус основания и образующая первого конуса равны соответственно 2 и 3, <br> а второго — 3 и 6. Во сколько раз площадь боковой поверхности второго конуса больше площади боковой поверхности первого?</p> <p> </p>",
    "steps": [
@@ -1463,7 +1800,7 @@ window.EGE_BASE_FIPI.tasks[13] = {
   {
    "id": "13.fipi.490442",
    "fipi": "490442",
-   "group": "volume",
+   "group": "volume--e53a67c650",
    "answer": "45",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>В основании прямой призмы лежит прямоугольный треугольник, один из катетов которого равен 3, а гипотенуза равна $3\\sqrt{5}$. Найдите объём призмы, если её высота равна 5.</p> <p> </p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/490442_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -1478,7 +1815,7 @@ window.EGE_BASE_FIPI.tasks[13] = {
   {
    "id": "13.fipi.4AA2D6",
    "fipi": "4AA2D6",
-   "group": "volume",
+   "group": "volume--2b354d227c",
    "answer": "8",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/4AA2D6_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p>Основанием четырёхугольной пирамиды является прямоугольник со сторонами 3 и 9. Найдите высоту этой пирамиды, если её объём равен 72.</p> <p> </p> <p> </p>",
    "steps": [
@@ -1491,7 +1828,7 @@ window.EGE_BASE_FIPI.tasks[13] = {
   {
    "id": "13.fipi.4AB921",
    "fipi": "4AB921",
-   "group": "volume",
+   "group": "volume--3294510d6c",
    "answer": "10,5",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/4AB921_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p>Даны два конуса. Радиус основания и высота первого конуса равны соответственно 3 и 6, а второго — 9 и 7. Во сколько раз объём второго конуса больше объёма первого?</p> <p> </p>",
    "steps": [
@@ -1504,7 +1841,7 @@ window.EGE_BASE_FIPI.tasks[13] = {
   {
    "id": "13.fipi.4B8B1B",
    "fipi": "4B8B1B",
-   "group": "volume",
+   "group": "volume--fedd2ff7cf",
    "answer": "8",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/4B8B1B_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p>Сторона основания правильной треугольной пирамиды равна 4, а высота пирамиды равна $2\\sqrt{3}$. Найдите объём этой пирамиды.</p>",
    "steps": [
@@ -1517,7 +1854,7 @@ window.EGE_BASE_FIPI.tasks[13] = {
   {
    "id": "13.fipi.4B8E83",
    "fipi": "4B8E83",
-   "group": "volume",
+   "group": "volume--fedd2ff7cf",
    "answer": "18",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/4B8E83_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p>Сторона основания правильной треугольной пирамиды равна 6, а высота пирамиды равна $2\\sqrt{3}$. Найдите объём этой пирамиды.</p>",
    "steps": [
@@ -1530,7 +1867,7 @@ window.EGE_BASE_FIPI.tasks[13] = {
   {
    "id": "13.fipi.4B9A4C",
    "fipi": "4B9A4C",
-   "group": "volume",
+   "group": "volume--fa4b2a3984",
    "answer": "63",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>В основании прямой призмы лежит прямоугольный треугольник, один из катетов которого равен 6, <br> а гипотенуза равна $\\sqrt{85}$. Найдите объём призмы, если её высота равна 3.</p> <p> </p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/4B9A4C_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -1545,7 +1882,7 @@ window.EGE_BASE_FIPI.tasks[13] = {
   {
    "id": "13.fipi.4C11C1",
    "fipi": "4C11C1",
-   "group": "surface",
+   "group": "surface--18d3f9fd85",
    "answer": "366",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>Два ребра прямоугольного параллелепипеда равны 11 и 5, а объём параллелепипеда равен 440. Найдите площадь поверхности этого параллелепипеда.</p> <p> </p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/4C11C1_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -1561,7 +1898,7 @@ window.EGE_BASE_FIPI.tasks[13] = {
   {
    "id": "13.fipi.4D7011",
    "fipi": "4D7011",
-   "group": "volume",
+   "group": "volume--ab0d04004d",
    "answer": "512",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/4D7011_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p>Даны два шара с радиусами 8 и 1. Во сколько раз объём большего шара больше объёма меньшего?</p> <p> </p>",
    "steps": [
@@ -1574,7 +1911,7 @@ window.EGE_BASE_FIPI.tasks[13] = {
   {
    "id": "13.fipi.4F4889",
    "fipi": "4F4889",
-   "group": "volume",
+   "group": "volume--dec63ccd03",
    "answer": "4",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/4F4889_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p>В основании пирамиды $SABC$ лежит правильный треугольник $ABC$ со стороной 2, а боковое ребро $SA$ перпендикулярно основанию и равно $4\\sqrt{3}$. Найдите объём пирамиды $SABC$.</p>",
    "steps": [
@@ -1588,7 +1925,7 @@ window.EGE_BASE_FIPI.tasks[13] = {
   {
    "id": "13.fipi.4F62C7",
    "fipi": "4F62C7",
-   "group": "volume",
+   "group": "volume--fa4b2a3984",
    "answer": "30",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>В основании прямой призмы лежит прямоугольный треугольник, один из катетов которого равен 3, а гипотенуза равна $\\sqrt{34}$. Найдите объём призмы, если её высота равна 4.</p> <p> </p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/4F62C7_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -1603,7 +1940,7 @@ window.EGE_BASE_FIPI.tasks[13] = {
   {
    "id": "13.fipi.4FB8B4",
    "fipi": "4FB8B4",
-   "group": "volume",
+   "group": "volume--624039428d",
    "answer": "16",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>В прямоугольном параллелепипеде <div class=\"ege-fig\"><img src=\"ege-base-fipi-img/4FB8B4_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div> рёбра <div class=\"ege-fig\"><img src=\"ege-base-fipi-img/4FB8B4_2.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div>, <div class=\"ege-fig\"><img src=\"ege-base-fipi-img/4FB8B4_3.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div> и диагональ <div class=\"ege-fig\"><img src=\"ege-base-fipi-img/4FB8B4_4.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div> боковой грани равны соответственно 4, 2 и <div class=\"ege-fig\"><img src=\"ege-base-fipi-img/4FB8B4_5.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div>. Найдите объём параллелепипеда <div class=\"ege-fig\"><img src=\"ege-base-fipi-img/4FB8B4_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div>.</p> <p> </p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/4FB8B4_6.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -1618,7 +1955,7 @@ window.EGE_BASE_FIPI.tasks[13] = {
   {
    "id": "13.fipi.4FD08F",
    "fipi": "4FD08F",
-   "group": "volume",
+   "group": "volume--1a8d1cc029",
    "answer": "2,25",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>Сторона основания правильной треугольной призмы $ABC{A}_{1}{B}_{1}{C}_{1}$ равна 1, а высота этой призмы равна $3\\sqrt{3}$. Найдите объём призмы $ABC{A}_{1}{B}_{1}{C}_{1}$.</p> <p> </p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/4FD08F_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -1631,7 +1968,7 @@ window.EGE_BASE_FIPI.tasks[13] = {
   {
    "id": "13.fipi.4FD26E",
    "fipi": "4FD26E",
-   "group": "surface",
+   "group": "surface--5b537035bb",
    "answer": "4",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/4FD26E_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p>Даны два шара с радиусами 2 и 1. Во сколько раз площадь поверхности большего шара больше площади поверхности меньшего?</p> <p> </p>",
    "steps": [
@@ -1644,7 +1981,7 @@ window.EGE_BASE_FIPI.tasks[13] = {
   {
    "id": "13.fipi.50A75D",
    "fipi": "50A75D",
-   "group": "volume",
+   "group": "volume--e401391b1c",
    "answer": "4,5",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/50A75D_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p>Даны два цилиндра. Радиус основания и высота первого цилиндра равны соответственно 9 и 8, <br> а второго — 4 и 9. Во сколько раз объём первого цилиндра больше объёма второго?</p> <p> </p>",
    "steps": [
@@ -1657,7 +1994,7 @@ window.EGE_BASE_FIPI.tasks[13] = {
   {
    "id": "13.fipi.518FB1",
    "fipi": "518FB1",
-   "group": "volume",
+   "group": "volume--30390c66bf",
    "answer": "1000",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>Через точку, делящую высоту конуса в отношении $1:4$, считая от вершины, проведена плоскость, параллельная основанию. Найдите объём данного конуса, если объём конуса, отсечённого проведённой плоскостью, равен 8.</p> <p> </p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/518FB1_1.jpg\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -1670,7 +2007,7 @@ window.EGE_BASE_FIPI.tasks[13] = {
   {
    "id": "13.fipi.529FDD",
    "fipi": "529FDD",
-   "group": "volume",
+   "group": "volume--0535420281",
    "answer": "32",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>Однородный шар диаметром 3 см весит 108 граммов. Сколько граммов весит шар диаметром 2 см, изготовленный из того же материала?</p> <p> </p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/529FDD_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p> <p> </p>",
    "steps": [
@@ -1684,7 +2021,7 @@ window.EGE_BASE_FIPI.tasks[13] = {
   {
    "id": "13.fipi.52AFCA",
    "fipi": "52AFCA",
-   "group": "volume",
+   "group": "volume--6125639d5f",
    "answer": "6",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>Объём конуса равен $48\\pi$, а его высота равна 4. Найдите радиус основания конуса.</p> <p> </p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/52AFCA_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -1697,7 +2034,7 @@ window.EGE_BASE_FIPI.tasks[13] = {
   {
    "id": "13.fipi.52C4B1",
    "fipi": "52C4B1",
-   "group": "surface",
+   "group": "surface--18d3f9fd85",
    "answer": "426",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>Два ребра прямоугольного параллелепипеда равны 9 и 5, <br> а объём параллелепипеда равен 540. Найдите площадь поверхности этого параллелепипеда.</p> <p> </p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/52C4B1_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -1713,7 +2050,7 @@ window.EGE_BASE_FIPI.tasks[13] = {
   {
    "id": "13.fipi.53C672",
    "fipi": "53C672",
-   "group": "volume",
+   "group": "volume--ab0d04004d",
    "answer": "125",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/53C672_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p>Даны два шара с радиусами 5 и 1. Во сколько раз объём большего шара больше объёма меньшего?</p> <p> </p>",
    "steps": [
@@ -1726,7 +2063,7 @@ window.EGE_BASE_FIPI.tasks[13] = {
   {
    "id": "13.fipi.53E653",
    "fipi": "53E653",
-   "group": "volume",
+   "group": "volume--d41cc6c4c8",
    "answer": "5",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>Объём конуса равен 40. Через середину высоты конуса проведена плоскость, параллельная основанию. Найдите объём конуса, отсекаемого от данного конуса проведённой плоскостью.</p> <p> </p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/53E653_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -1739,7 +2076,7 @@ window.EGE_BASE_FIPI.tasks[13] = {
   {
    "id": "13.fipi.549E87",
    "fipi": "549E87",
-   "group": "volume",
+   "group": "volume--4775011591",
    "answer": "65",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/549E87_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p>В треугольной пирамиде $ABCD$ рёбра $AB$, $AC$ и $AD$ взаимно перпендикулярны. Найдите объём этой пирамиды, если $AB = 2$, $AC = 15$ и $AD = 13$.</p>",
    "steps": [
@@ -1752,7 +2089,7 @@ window.EGE_BASE_FIPI.tasks[13] = {
   {
    "id": "13.fipi.558F30",
    "fipi": "558F30",
-   "group": "surface",
+   "group": "surface--28ab0ae2ca",
    "answer": "6",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/558F30_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p>Даны два конуса. Радиус основания <br> и образующая первого конуса равны соответственно 2 и 4, а второго — 6 и 8. <br> Во сколько раз площадь боковой поверхности второго конуса больше площади боковой поверхности первого конуса?</p> <p> </p>",
    "steps": [
@@ -1765,7 +2102,7 @@ window.EGE_BASE_FIPI.tasks[13] = {
   {
    "id": "13.fipi.568EF9",
    "fipi": "568EF9",
-   "group": "volume",
+   "group": "volume--635de576e9",
    "answer": "4,5",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/568EF9_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p>Даны два конуса. Радиус основания и высота первого конуса равны соответственно 2 и 9, а второго — 2 и 2. <br> Во сколько раз объём первого конуса больше объёма второго конуса?</p> <p> </p>",
    "steps": [
@@ -1778,7 +2115,7 @@ window.EGE_BASE_FIPI.tasks[13] = {
   {
    "id": "13.fipi.56A076",
    "fipi": "56A076",
-   "group": "volume",
+   "group": "volume--06e1d00c86",
    "answer": "4",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>Объём конуса равен 108. Через точку, делящую высоту конуса в отношении 1:2, считая от вершины, проведена плоскость, параллельная основанию. Найдите объём конуса, отсекаемого от данного конуса проведённой плоскостью.</p> <p> </p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/56A076_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -1791,7 +2128,7 @@ window.EGE_BASE_FIPI.tasks[13] = {
   {
    "id": "13.fipi.56DFA2",
    "fipi": "56DFA2",
-   "group": "volume",
+   "group": "volume--26ec2f1254",
    "answer": "50",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>В прямоугольном параллелепипеде $ABCD{A}_{1}{B}_{1}{C}_{1}{D}_{1}$ рёбра $DA$, $DC$ и диагональ $D{A}_{1}$ боковой грани равны соответственно 5, 5 и $\\sqrt{29}$. Найдите объём параллелепипеда $ABCD{A}_{1}{B}_{1}{C}_{1}{D}_{1}$. </p> <p> </p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/56DFA2_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> <p> </p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -1806,7 +2143,7 @@ window.EGE_BASE_FIPI.tasks[13] = {
   {
    "id": "13.fipi.56FF8B",
    "fipi": "56FF8B",
-   "group": "volume",
+   "group": "volume--ab0d04004d",
    "answer": "216",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/56FF8B_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div>  <p>Даны два шара с радиусами 6 и 1. Во сколько раз объём большего шара больше объёма меньшего?</p> <p> </p>",
    "steps": [
@@ -1819,7 +2156,7 @@ window.EGE_BASE_FIPI.tasks[13] = {
   {
    "id": "13.fipi.587608",
    "fipi": "587608",
-   "group": "surface",
+   "group": "surface--616cdd6349",
    "answer": "336",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>Радиус основания цилиндра равен 15, а его образующая равна 14. Сечение, параллельное оси цилиндра, удалено от неё на расстояние, равное 9. Найдите площадь этого сечения.</p> <p> </p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/587608_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -1834,7 +2171,7 @@ window.EGE_BASE_FIPI.tasks[13] = {
   {
    "id": "13.fipi.5937BF",
    "fipi": "5937BF",
-   "group": "volume",
+   "group": "volume--ab0d04004d",
    "answer": "8",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/5937BF_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p>Даны два шара с радиусами 8 и 4. Во сколько раз объём большего шара больше объёма меньшего?</p>",
    "steps": [
@@ -1847,7 +2184,7 @@ window.EGE_BASE_FIPI.tasks[13] = {
   {
    "id": "13.fipi.5963F7",
    "fipi": "5963F7",
-   "group": "surface",
+   "group": "surface--18d3f9fd85",
    "answer": "222",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>Два ребра прямоугольного параллелепипеда равны 9 и 3, <br> а объём параллелепипеда равен 189. Найдите площадь поверхности этого параллелепипеда.</p> <p> </p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/5963F7_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -1863,7 +2200,7 @@ window.EGE_BASE_FIPI.tasks[13] = {
   {
    "id": "13.fipi.5A57C1",
    "fipi": "5A57C1",
-   "group": "volume",
+   "group": "volume--06e1d00c86",
    "answer": "5",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>Объём данного конуса равен 320. Через точку, делящую высоту конуса в отношении $1:3$, считая от вершины, проведена плоскость, параллельная основанию. Найдите объём конуса, отсекаемого от данного конуса проведённой плоскостью.</p> <p> </p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/5A57C1_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -1876,7 +2213,7 @@ window.EGE_BASE_FIPI.tasks[13] = {
   {
    "id": "13.fipi.5A6C02",
    "fipi": "5A6C02",
-   "group": "volume",
+   "group": "volume--d41cc6c4c8",
    "answer": "1",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>Объём конуса равен 8. Через середину высоты конуса проведена плоскость, параллельная основанию. Найдите объём конуса, отсекаемого от данного конуса проведённой плоскостью.</p> <p> </p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/5A6C02_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -1889,7 +2226,7 @@ window.EGE_BASE_FIPI.tasks[13] = {
   {
    "id": "13.fipi.5B7EDF",
    "fipi": "5B7EDF",
-   "group": "volume",
+   "group": "volume--fa4b2a3984",
    "answer": "18",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>В основании прямой призмы лежит прямоугольный треугольник, <br> один из катетов которого равен 2, а гипотенуза равна $\\sqrt{40}$. Найдите объём призмы, если её высота равна 3.</p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -1904,7 +2241,7 @@ window.EGE_BASE_FIPI.tasks[13] = {
   {
    "id": "13.fipi.5B9836",
    "fipi": "5B9836",
-   "group": "surface",
+   "group": "surface--5b537035bb",
    "answer": "4",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/5B9836_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p>Даны два шара с радиусами 8 и 4. Во сколько раз площадь поверхности большего шара больше площади поверхности меньшего?</p>",
    "steps": [
@@ -1917,7 +2254,7 @@ window.EGE_BASE_FIPI.tasks[13] = {
   {
    "id": "13.fipi.5BD54B",
    "fipi": "5BD54B",
-   "group": "volume",
+   "group": "volume--4775011591",
    "answer": "35",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>В треугольной пирамиде <i>ABCD</i> рёбра <i>AB</i>, <i>AC</i> и <i>AD</i> взаимно перпендикулярны. Найдите объём этой пирамиды, если <i>AB</i> = 5, <i>AC</i> = 14 и <i>AD</i> = 3.</p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/5BD54B_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -1930,7 +2267,7 @@ window.EGE_BASE_FIPI.tasks[13] = {
   {
    "id": "13.fipi.5D2839",
    "fipi": "5D2839",
-   "group": "volume",
+   "group": "volume--2b354d227c",
    "answer": "3",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/5D2839_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p>Основанием четырёхугольной пирамиды является прямоугольник со сторонами 12 и 5. Найдите высоту этой пирамиды, если её объём равен 60.</p> <p> </p> <p> </p>",
    "steps": [
@@ -1943,7 +2280,7 @@ window.EGE_BASE_FIPI.tasks[13] = {
   {
    "id": "13.fipi.5DBF8A",
    "fipi": "5DBF8A",
-   "group": "surface",
+   "group": "surface--4086eaecb8",
    "answer": "36",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\">\n<tbody>\n<tr>\n<td>\n<p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/5DBF8A_1.gif\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p></td></tr></tbody></table></div>\n<p>Стороны основания правильной треугольной пирамиды равны 8, а боковые рёбра равны 5. Найдите площадь боковой поверхности этой пирамиды.</p>",
    "steps": [
@@ -1958,7 +2295,7 @@ window.EGE_BASE_FIPI.tasks[13] = {
   {
    "id": "13.fipi.5F3ABC",
    "fipi": "5F3ABC",
-   "group": "surface",
+   "group": "surface--5b537035bb",
    "answer": "9",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/5F3ABC_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p>Даны два шара с радиусами 6 и 2. Во сколько раз площадь поверхности большего шара больше площади поверхности меньшего?</p> <p> </p>",
    "steps": [
@@ -1971,7 +2308,7 @@ window.EGE_BASE_FIPI.tasks[13] = {
   {
    "id": "13.fipi.5F45FF",
    "fipi": "5F45FF",
-   "group": "surface",
+   "group": "surface--bef4334a36",
    "answer": "3960",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>Сторона основания правильной шестиугольной пирамиды равна 22, боковое ребро равно 61. Найдите площадь боковой поверхности этой пирамиды.</p> <p><b> </b></p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/5F45FF_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div><b></b></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -1986,7 +2323,7 @@ window.EGE_BASE_FIPI.tasks[13] = {
   {
    "id": "13.fipi.6033E9",
    "fipi": "6033E9",
-   "group": "volume",
+   "group": "volume--624039428d",
    "answer": "48",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>В прямоугольном параллелепипеде <div class=\"ege-fig\"><img src=\"ege-base-fipi-img/6033E9_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div> рёбра <div class=\"ege-fig\"><img src=\"ege-base-fipi-img/6033E9_2.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div>, <div class=\"ege-fig\"><img src=\"ege-base-fipi-img/6033E9_3.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div> и диагональ <div class=\"ege-fig\"><img src=\"ege-base-fipi-img/6033E9_4.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div> боковой грани равны соответственно 2, 4 и <div class=\"ege-fig\"><img src=\"ege-base-fipi-img/6033E9_5.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div>. Найдите объём параллелепипеда <div class=\"ege-fig\"><img src=\"ege-base-fipi-img/6033E9_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div>.</p> <p> </p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/6033E9_6.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -2001,7 +2338,7 @@ window.EGE_BASE_FIPI.tasks[13] = {
   {
    "id": "13.fipi.607D9A",
    "fipi": "607D9A",
-   "group": "volume",
+   "group": "volume--06e1d00c86",
    "answer": "1",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>Объём конуса равен 27. Через точку, делящую высоту конуса в отношении $1:2$, считая от вершины, проведена плоскость, параллельная основанию. Найдите объём конуса, отсекаемого от данного конуса проведённой плоскостью.</p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/607D9A_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p>                  </p>",
    "steps": [
@@ -2014,7 +2351,7 @@ window.EGE_BASE_FIPI.tasks[13] = {
   {
    "id": "13.fipi.60D404",
    "fipi": "60D404",
-   "group": "surface",
+   "group": "surface--4086eaecb8",
    "answer": "576",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\">\n<tbody>\n<tr>\n<td>\n<p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/60D404_1.gif\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p></td></tr></tbody></table></div>\n<p>Стороны основания правильной треугольной пирамиды равны 24, а боковые рёбра равны 20. Найдите площадь боковой поверхности этой пирамиды.</p>",
    "steps": [
@@ -2029,7 +2366,7 @@ window.EGE_BASE_FIPI.tasks[13] = {
   {
    "id": "13.fipi.6207DE",
    "fipi": "6207DE",
-   "group": "volume",
+   "group": "volume--6125639d5f",
    "answer": "4",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>Объём конуса равен $48\\pi$, а его высота равна 9. Найдите радиус основания конуса.</p> <p> </p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/6207DE_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -2042,7 +2379,7 @@ window.EGE_BASE_FIPI.tasks[13] = {
   {
    "id": "13.fipi.63BCAC",
    "fipi": "63BCAC",
-   "group": "volume",
+   "group": "volume--e53a67c650",
    "answer": "12",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>В основании прямой призмы лежит прямоугольный треугольник, один из катетов которого равен 2, а гипотенуза равна $2\\sqrt{5}$. Найдите объём призмы, если её высота равна 3.</p> <p> </p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/63BCAC_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -2057,7 +2394,7 @@ window.EGE_BASE_FIPI.tasks[13] = {
   {
    "id": "13.fipi.63F73E",
    "fipi": "63F73E",
-   "group": "surface",
+   "group": "surface--bef4334a36",
    "answer": "2160",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>Сторона основания правильной шестиугольной пирамиды равна 18, боковое ребро равно 41. Найдите площадь боковой поверхности этой пирамиды.</p> <p><b> </b></p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/63F73E_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -2072,7 +2409,7 @@ window.EGE_BASE_FIPI.tasks[13] = {
   {
    "id": "13.fipi.63F7CC",
    "fipi": "63F7CC",
-   "group": "volume",
+   "group": "volume--0535420281",
    "answer": "448",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/63F7CC_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p>Однородный шар диаметром 3 см весит 189 граммов. Сколько граммов весит шар диаметром 4 см, изготовленный из того же материала?</p> <p> </p>",
    "steps": [
@@ -2086,7 +2423,7 @@ window.EGE_BASE_FIPI.tasks[13] = {
   {
    "id": "13.fipi.6593CB",
    "fipi": "6593CB",
-   "group": "volume",
+   "group": "volume--e6f4a6c982",
    "answer": "110",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>В основании прямой призмы лежит прямоугольный треугольник, катеты которого равны 11 и 5. Найдите объём призмы, если её высота равна 4.</p> <p> </p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/6593CB_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -2098,7 +2435,7 @@ window.EGE_BASE_FIPI.tasks[13] = {
   {
    "id": "13.fipi.66719D",
    "fipi": "66719D",
-   "group": "volume",
+   "group": "volume--ec59c9d49c",
    "answer": "1",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\">\n<tbody>\n<tr>\n<td>\n<p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/66719D_1.gif\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p></td></tr></tbody></table></div>\n<p>В основании пирамиды  $SABC$ лежит правильный треугольник  $ABC$ со стороной 2, а боковое ребро  $SA$ перпендикулярно основанию и равно  $\\sqrt{3}$. Найдите объём пирамиды  $SABC$.</p>",
    "steps": [
@@ -2112,7 +2449,7 @@ window.EGE_BASE_FIPI.tasks[13] = {
   {
    "id": "13.fipi.66CF10",
    "fipi": "66CF10",
-   "group": "volume",
+   "group": "volume--cb9bf51ffe",
    "answer": "108",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>В прямоугольном параллелепипеде $ABCD{A}_{1}{B}_{1}{C}_{1}{D}_{1}$ рёбра $BC$, $BA$ и диагональ $B{C}_{1}$ боковой грани равны соответственно 6, 6 и $3\\sqrt{5}$. Найдите объём параллелепипеда $ABCD{A}_{1}{B}_{1}{C}_{1}{D}_{1}$.</p> <p> </p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/66CF10_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -2127,7 +2464,7 @@ window.EGE_BASE_FIPI.tasks[13] = {
   {
    "id": "13.fipi.67A05C",
    "fipi": "67A05C",
-   "group": "surface",
+   "group": "surface--fb944253d5",
    "answer": "210",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>Радиус основания цилиндра равен 25, а его образующая равна 15. Сечение, параллельное оси цилиндра, удалено от оси <br> на расстояние, равное 24. Найдите площадь этого сечения.</p> <p> </p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/67A05C_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -2142,7 +2479,7 @@ window.EGE_BASE_FIPI.tasks[13] = {
   {
    "id": "13.fipi.67D5A4",
    "fipi": "67D5A4",
-   "group": "volume",
+   "group": "volume--6a512bf006",
    "answer": "4",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/67D5A4_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p>Даны два конуса. Радиус основания и высота первого конуса равны соответственно 6 и 4, а второго — <br> 3 и 4. Во сколько раз объём первого конуса больше объёма второго?</p> <p> </p>",
    "steps": [
@@ -2155,7 +2492,7 @@ window.EGE_BASE_FIPI.tasks[13] = {
   {
    "id": "13.fipi.68DF40",
    "fipi": "68DF40",
-   "group": "surface",
+   "group": "surface--5b537035bb",
    "answer": "64",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/68DF40_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p>Даны два шара с радиусами 8 и 1. Во сколько раз площадь поверхности большего шара больше площади поверхности меньшего?</p> <p> </p>",
    "steps": [
@@ -2168,7 +2505,7 @@ window.EGE_BASE_FIPI.tasks[13] = {
   {
    "id": "13.fipi.696914",
    "fipi": "696914",
-   "group": "volume",
+   "group": "volume--cd2d1e1ebe",
    "answer": "72",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>В прямоугольном параллелепипеде $ABCD{A}_{1}{B}_{1}{C}_{1}{D}_{1}$ рёбра $AB$, $AD$ и диагональ $A{B}_{1}$ боковой грани равны соответственно 6, 4 и $3\\sqrt{5}$. Найдите объём параллелепипеда $ABCD{A}_{1}{B}_{1}{C}_{1}{D}_{1}$.</p> <p> </p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/696914_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -2183,7 +2520,7 @@ window.EGE_BASE_FIPI.tasks[13] = {
   {
    "id": "13.fipi.6AAA22",
    "fipi": "6AAA22",
-   "group": "volume",
+   "group": "volume--6125639d5f",
    "answer": "5",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>Объём конуса равен $25\\pi$, а его высота равна 3. Найдите радиус основания конуса.</p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/6AAA22_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -2196,7 +2533,7 @@ window.EGE_BASE_FIPI.tasks[13] = {
   {
    "id": "13.fipi.6AEA05",
    "fipi": "6AEA05",
-   "group": "surface",
+   "group": "surface--66890255ad",
    "answer": "2",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>Даны два цилиндра. Радиус основания и высота первого цилиндра равны соответственно 9 и 8, <br> а второго — 12 и 3. Во сколько раз площадь боковой поверхности первого цилиндра больше площади боковой поверхности второго цилиндра?</p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/6AEA05_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -2209,7 +2546,7 @@ window.EGE_BASE_FIPI.tasks[13] = {
   {
    "id": "13.fipi.6D0751",
    "fipi": "6D0751",
-   "group": "volume",
+   "group": "volume--1a8d1cc029",
    "answer": "36",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>Сторона основания правильной треугольной призмы $ABC{A}_{1}{B}_{1}{C}_{1}$ равна 4, а высота этой призмы равна $3\\sqrt{3}$. Найдите объём призмы $ABC{A}_{1}{B}_{1}{C}_{1}$.</p> <p> </p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/6D0751_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -2222,7 +2559,7 @@ window.EGE_BASE_FIPI.tasks[13] = {
   {
    "id": "13.fipi.6D15C2",
    "fipi": "6D15C2",
-   "group": "surface",
+   "group": "surface--0fe5a561e6",
    "answer": "4,5",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/6D15C2_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p>Даны два конуса. Радиус основания и образующая первого конуса равны соответственно 8 и 9, <br> а второго — 2 и 8. Во сколько раз площадь боковой поверхности первого конуса больше площади боковой поверхности второго?</p> <p> </p>",
    "steps": [
@@ -2235,7 +2572,7 @@ window.EGE_BASE_FIPI.tasks[13] = {
   {
    "id": "13.fipi.6D758D",
    "fipi": "6D758D",
-   "group": "volume",
+   "group": "volume--add4552df5",
    "answer": "12",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>Объём конуса равен $16\\pi$, а радиус его основания равен 2. Найдите длину высоты этого конуса.</p> <p> </p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/6D758D_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -2248,7 +2585,7 @@ window.EGE_BASE_FIPI.tasks[13] = {
   {
    "id": "13.fipi.6F8A60",
    "fipi": "6F8A60",
-   "group": "volume",
+   "group": "volume--ab0d04004d",
    "answer": "343",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/6F8A60_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p>Даны два шара с радиусами 7 и 1. Во сколько раз объём большего шара больше объёма меньшего?</p> <p> </p>",
    "steps": [
@@ -2261,7 +2598,7 @@ window.EGE_BASE_FIPI.tasks[13] = {
   {
    "id": "13.fipi.6FF5E7",
    "fipi": "6FF5E7",
-   "group": "surface",
+   "group": "surface--28ab0ae2ca",
    "answer": "2",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>Даны два конуса. Радиус основания и образующая первого конуса равны соответственно 3 и 6, <br> а второго — 4 и 9. Во сколько раз площадь боковой поверхности второго конуса больше площади боковой поверхности первого конуса?</p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/6FF5E7_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -2274,7 +2611,7 @@ window.EGE_BASE_FIPI.tasks[13] = {
   {
    "id": "13.fipi.703717",
    "fipi": "703717",
-   "group": "surface",
+   "group": "surface--66890255ad",
    "answer": "12",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/703717_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p>Даны два цилиндра. Радиус основания и высота первого цилиндра равны соответственно 4 и 18, а второго — <br> 2 и 3. Во сколько раз площадь боковой поверхности первого цилиндра больше площади боковой поверхности второго цилиндра?</p> <p> </p> <p> </p> <p> </p> <p> </p> <p> </p>",
    "steps": [
@@ -2287,7 +2624,7 @@ window.EGE_BASE_FIPI.tasks[13] = {
   {
    "id": "13.fipi.703CD7",
    "fipi": "703CD7",
-   "group": "volume",
+   "group": "volume--fa4b2a3984",
    "answer": "30",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>В основании прямой призмы лежит прямоугольный треугольник, один из катетов которого равен 2, <br> а гипотенуза равна $\\sqrt{29}$. Найдите объём призмы, если её высота равна 6.</p> <p> </p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/703CD7_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -2302,7 +2639,7 @@ window.EGE_BASE_FIPI.tasks[13] = {
   {
    "id": "13.fipi.7046ED",
    "fipi": "7046ED",
-   "group": "volume",
+   "group": "volume--fedd2ff7cf",
    "answer": "45",
    "text": "<p> </p> <div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/7046ED_1.gif\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p>Сторона основания правильной треугольной пирамиды равна 6, а высота пирамиды равна $5\\sqrt{3}$. Найдите объём этой пирамиды.</p> <p> </p> <p> </p>",
    "steps": [
@@ -2315,7 +2652,7 @@ window.EGE_BASE_FIPI.tasks[13] = {
   {
    "id": "13.fipi.70E9DD",
    "fipi": "70E9DD",
-   "group": "volume",
+   "group": "volume--183446f4af",
    "answer": "96",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>Найдите объём правильной четырёхугольной пирамиды, сторона основания которой равна 6, а боковое ребро равно $\\sqrt{82}$.</p> <p> </p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/70E9DD_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -2332,7 +2669,7 @@ window.EGE_BASE_FIPI.tasks[13] = {
   {
    "id": "13.fipi.7144B1",
    "fipi": "7144B1",
-   "group": "volume",
+   "group": "volume--8aba9dee75",
    "answer": "27",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>Сторона основания правильной треугольной призмы $ABC{A}_{1}{B}_{1}{C}_{1}$ равна 6, а высота этой призмы равна $\\sqrt{3}$. Найдите объём призмы $ABC{A}_{1}{B}_{1}{C}_{1}$.</p> <p> </p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/7144B1_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -2345,7 +2682,7 @@ window.EGE_BASE_FIPI.tasks[13] = {
   {
    "id": "13.fipi.728287",
    "fipi": "728287",
-   "group": "surface",
+   "group": "surface--bef4334a36",
    "answer": "1008",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>Сторона основания правильной шестиугольной пирамиды равна 14, боковое ребро равно 25. Найдите площадь боковой поверхности этой пирамиды.</p> <p><b> </b></p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/728287_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -2360,7 +2697,7 @@ window.EGE_BASE_FIPI.tasks[13] = {
   {
    "id": "13.fipi.72EE6D",
    "fipi": "72EE6D",
-   "group": "surface",
+   "group": "surface--4086eaecb8",
    "answer": "360",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/72EE6D_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p>Стороны основания правильной треугольной пирамиды равны 16, а боковые рёбра равны 17. Найдите площадь боковой поверхности этой пирамиды.</p>",
    "steps": [
@@ -2375,7 +2712,7 @@ window.EGE_BASE_FIPI.tasks[13] = {
   {
    "id": "13.fipi.733B64",
    "fipi": "733B64",
-   "group": "volume",
+   "group": "volume--6125639d5f",
    "answer": "3",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>Объём конуса равен $18\\pi$, а его высота равна 6. Найдите радиус основания конуса.</p> <p> </p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/733B64_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -2388,7 +2725,7 @@ window.EGE_BASE_FIPI.tasks[13] = {
   {
    "id": "13.fipi.739975",
    "fipi": "739975",
-   "group": "volume",
+   "group": "volume--4775011591",
    "answer": "144",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/739975_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p>В треугольной пирамиде $ABCD$ рёбра $AB$, $AC$ и $AD$ взаимно перпендикулярны. Найдите объём этой пирамиды, если $AB = 6$, $AC = 18$ и $AD = 8$.</p>",
    "steps": [
@@ -2401,7 +2738,7 @@ window.EGE_BASE_FIPI.tasks[13] = {
   {
    "id": "13.fipi.73BBAD",
    "fipi": "73BBAD",
-   "group": "volume",
+   "group": "volume--6125639d5f",
    "answer": "5",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>Объём конуса равен $25\\pi$, а его высота равна 3. Найдите радиус основания конуса.</p> <p> </p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/73BBAD_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -2414,7 +2751,7 @@ window.EGE_BASE_FIPI.tasks[13] = {
   {
    "id": "13.fipi.74DEED",
    "fipi": "74DEED",
-   "group": "volume",
+   "group": "volume--e7a2d00035",
    "answer": "60",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>В прямоугольном параллелепипеде $ABCD{A}_{1}{B}_{1}{C}_{1}{D}_{1}$ рёбра $DA$, $DC$ и диагональ $D{A}_{1}$ боковой грани равны соответственно 6, 5 и $2\\sqrt{10}$. Найдите объём параллелепипеда $ABCD{A}_{1}{B}_{1}{C}_{1}{D}_{1}$.</p> <p> </p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/74DEED_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -2429,7 +2766,7 @@ window.EGE_BASE_FIPI.tasks[13] = {
   {
    "id": "13.fipi.75C975",
    "fipi": "75C975",
-   "group": "surface",
+   "group": "surface--18d3f9fd85",
    "answer": "256",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>Два ребра прямоугольного параллелепипеда равны 9 и 2, <br> а объём параллелепипеда равен 180. Найдите площадь поверхности этого параллелепипеда.</p> <p> </p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/75C975_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -2445,7 +2782,7 @@ window.EGE_BASE_FIPI.tasks[13] = {
   {
    "id": "13.fipi.7931EE",
    "fipi": "7931EE",
-   "group": "volume",
+   "group": "volume--26ec2f1254",
    "answer": "50",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>В прямоугольном параллелепипеде $ABCD{A}_{1}{B}_{1}{C}_{1}{D}_{1}$ рёбра $DA$, $DC$ и диагональ $D{A}_{1}$ боковой грани равны соответственно 2, 5 и $\\sqrt{29}$. Найдите объём параллелепипеда $ABCD{A}_{1}{B}_{1}{C}_{1}{D}_{1}$.</p> <p> </p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/7931EE_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> <p> </p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -2460,7 +2797,7 @@ window.EGE_BASE_FIPI.tasks[13] = {
   {
    "id": "13.fipi.7A4C03",
    "fipi": "7A4C03",
-   "group": "volume",
+   "group": "volume--ccc30415f2",
    "answer": "9",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>Объём конуса равен $162\\pi$, а его высота равна 6. Найдите радиус основания конуса.</p> <p> </p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/7A4C03_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -2473,7 +2810,7 @@ window.EGE_BASE_FIPI.tasks[13] = {
   {
    "id": "13.fipi.7A6E92",
    "fipi": "7A6E92",
-   "group": "volume",
+   "group": "volume--6125639d5f",
    "answer": "7",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>Объём конуса равен $98\\pi$, а его высота равна 6. Найдите радиус основания конуса.</p> <p> </p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/7A6E92_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -2486,7 +2823,7 @@ window.EGE_BASE_FIPI.tasks[13] = {
   {
    "id": "13.fipi.7A73B6",
    "fipi": "7A73B6",
-   "group": "volume",
+   "group": "volume--fa4b2a3984",
    "answer": "15",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>В основании прямой призмы лежит прямоугольный треугольник, один из катетов которого равен 2, <br> а гипотенуза равна $\\sqrt{13}$. Найдите объём призмы, если <br> её высота равна 5.</p> <p> </p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/7A73B6_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -2501,7 +2838,7 @@ window.EGE_BASE_FIPI.tasks[13] = {
   {
    "id": "13.fipi.7A9716",
    "fipi": "7A9716",
-   "group": "volume",
+   "group": "volume--2b354d227c",
    "answer": "4",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/7A9716_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p>Основанием четырёхугольной пирамиды является прямоугольник со сторонами 10 и 3. Найдите высоту этой пирамиды, если её объём равен 40.</p> <p> </p> <p> </p>",
    "steps": [
@@ -2514,7 +2851,7 @@ window.EGE_BASE_FIPI.tasks[13] = {
   {
    "id": "13.fipi.7B394C",
    "fipi": "7B394C",
-   "group": "surface",
+   "group": "surface--0fe5a561e6",
    "answer": "1,5",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/7B394C_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p>Даны два конуса. Радиус основания и образующая первого конуса равны соответственно 4 и 6, <br> а второго — 2 и 8. Во сколько раз площадь боковой поверхности первого конуса больше площади боковой поверхности второго?</p> <p> </p>",
    "steps": [
@@ -2527,7 +2864,7 @@ window.EGE_BASE_FIPI.tasks[13] = {
   {
    "id": "13.fipi.7C92AF",
    "fipi": "7C92AF",
-   "group": "surface",
+   "group": "surface--18d3f9fd85",
    "answer": "344",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>Два ребра прямоугольного параллелепипеда равны 10 и 7, <br> а объём параллелепипеда равен 420. Найдите площадь поверхности этого параллелепипеда.</p> <p> </p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/7C92AF_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -2543,7 +2880,7 @@ window.EGE_BASE_FIPI.tasks[13] = {
   {
    "id": "13.fipi.7CF072",
    "fipi": "7CF072",
-   "group": "volume",
+   "group": "volume--0535420281",
    "answer": "162",
    "text": "<p>Однородный шар диаметром 2 см весит 48 граммов. Сколько граммов весит шар диаметром 3 см, изготовленный из того же материала?</p> <p> </p>",
    "steps": [
@@ -2557,7 +2894,7 @@ window.EGE_BASE_FIPI.tasks[13] = {
   {
    "id": "13.fipi.7DCE10",
    "fipi": "7DCE10",
-   "group": "volume",
+   "group": "volume--4775011591",
    "answer": "80",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>В треугольной пирамиде <i>ABCD</i> рёбра <i>AB</i>, <i>AC</i> и <i>AD</i> взаимно перпендикулярны. Найдите объём этой пирамиды, если <i>AB</i> = 8, <i>AC</i> = 12 и <i>AD</i> = 5.</p> <p> </p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/7DCE10_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -2570,7 +2907,7 @@ window.EGE_BASE_FIPI.tasks[13] = {
   {
    "id": "13.fipi.7DEB57",
    "fipi": "7DEB57",
-   "group": "volume",
+   "group": "volume--fedd2ff7cf",
    "answer": "25",
    "text": "<p>Сторона основания правильной треугольной пирамиды равна 5, а высота пирамиды равна $4\\sqrt{3}$. Найдите объём этой пирамиды.</p>",
    "steps": [
@@ -2583,7 +2920,7 @@ window.EGE_BASE_FIPI.tasks[13] = {
   {
    "id": "13.fipi.7E32D5",
    "fipi": "7E32D5",
-   "group": "surface",
+   "group": "surface--4086eaecb8",
    "answer": "720",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/7E32D5_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p>Стороны основания правильной треугольной пирамиды равны 20, а боковые рёбра равны 26. Найдите площадь боковой поверхности этой пирамиды.</p>",
    "steps": [
@@ -2598,7 +2935,7 @@ window.EGE_BASE_FIPI.tasks[13] = {
   {
    "id": "13.fipi.7E92B7",
    "fipi": "7E92B7",
-   "group": "volume",
+   "group": "volume--fa4b2a3984",
    "answer": "60",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>В основании прямой призмы лежит прямоугольный треугольник, один из катетов которого равен 4, а гипотенуза равна $\\sqrt{41}$. Найдите объём призмы, если её высота равна 6.</p> <p> </p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/7E92B7_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -2613,7 +2950,7 @@ window.EGE_BASE_FIPI.tasks[13] = {
   {
    "id": "13.fipi.7F13FC",
    "fipi": "7F13FC",
-   "group": "volume",
+   "group": "volume--06e1d00c86",
    "answer": "3",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>Объём конуса равен 375. Через точку, делящую высоту конуса в отношении 1:4, считая от вершины, проведена плоскость, параллельная основанию. Найдите объём конуса, отсекаемого от данного конуса проведённой плоскостью.</p> <p> </p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/7F13FC_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -2626,7 +2963,7 @@ window.EGE_BASE_FIPI.tasks[13] = {
   {
    "id": "13.fipi.7F2C68",
    "fipi": "7F2C68",
-   "group": "volume",
+   "group": "volume--6a512bf006",
    "answer": "1,5",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/7F2C68_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p>Даны два конуса. Радиус основания и высота первого конуса равны соответственно 9 и 4, а второго — <br> 6 и 6. Во сколько раз объём первого конуса больше объёма второго?</p> <p> </p>",
    "steps": [
@@ -2639,7 +2976,7 @@ window.EGE_BASE_FIPI.tasks[13] = {
   {
    "id": "13.fipi.801B2B",
    "fipi": "801B2B",
-   "group": "volume",
+   "group": "volume--06e1d00c86",
    "answer": "9",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>Объём конуса равен 1125. Через точку, делящую высоту конуса в отношении 1:4, считая от вершины, проведена плоскость, параллельная основанию. Найдите объём конуса, отсекаемого от данного конуса проведённой плоскостью.</p> <p> </p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/801B2B_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -2652,7 +2989,7 @@ window.EGE_BASE_FIPI.tasks[13] = {
   {
    "id": "13.fipi.805126",
    "fipi": "805126",
-   "group": "volume",
+   "group": "volume--06e1d00c86",
    "answer": "1",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>Объём конуса равен 64. Через точку, делящую высоту конуса в отношении 1:3, считая от вершины, проведена плоскость, параллельная основанию. Найдите объём конуса, отсекаемого от данного конуса проведённой плоскостью.</p> <p> </p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/805126_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -2665,7 +3002,7 @@ window.EGE_BASE_FIPI.tasks[13] = {
   {
    "id": "13.fipi.813724",
    "fipi": "813724",
-   "group": "volume",
+   "group": "volume--635de576e9",
    "answer": "4",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/813724_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p>Даны два конуса. Радиус основания и высота первого конуса равны соответственно 8 и 7, а второго — <br> 4 и 7. Во сколько раз объём первого конуса больше объёма второго конуса?</p> <p> </p>",
    "steps": [
@@ -2678,7 +3015,7 @@ window.EGE_BASE_FIPI.tasks[13] = {
   {
    "id": "13.fipi.854105",
    "fipi": "854105",
-   "group": "volume",
+   "group": "volume--fa4b2a3984",
    "answer": "35",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>В основании прямой призмы лежит прямоугольный треугольник, один из катетов которого равен 5, а гипотенуза равна $\\sqrt{74}$. Найдите объём призмы, если её высота равна 2.</p> <p> </p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/854105_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -2693,7 +3030,7 @@ window.EGE_BASE_FIPI.tasks[13] = {
   {
    "id": "13.fipi.859D9C",
    "fipi": "859D9C",
-   "group": "surface",
+   "group": "surface--5b537035bb",
    "answer": "16",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/859D9C_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p>Даны два шара с радиусами 4 и 1. Во сколько раз площадь поверхности большего шара больше площади поверхности меньшего?</p> <p> </p>",
    "steps": [
@@ -2706,7 +3043,7 @@ window.EGE_BASE_FIPI.tasks[13] = {
   {
    "id": "13.fipi.86099E",
    "fipi": "86099E",
-   "group": "volume",
+   "group": "volume--183446f4af",
    "answer": "48",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>Найдите объём правильной четырёхугольной пирамиды, сторона основания которой равна 6, а боковое ребро равно $\\sqrt{34}$.</p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/86099E_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -2723,7 +3060,7 @@ window.EGE_BASE_FIPI.tasks[13] = {
   {
    "id": "13.fipi.8663A7",
    "fipi": "8663A7",
-   "group": "volume",
+   "group": "volume--1a8d1cc029",
    "answer": "12",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>Сторона основания правильной треугольной призмы $ABC{A}_{1}{B}_{1}{C}_{1}$ равна 2, а высота этой призмы равна $4\\sqrt{3}$. Найдите объём призмы $ABC{A}_{1}{B}_{1}{C}_{1}$.</p> <p> </p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/8663A7_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -2736,7 +3073,7 @@ window.EGE_BASE_FIPI.tasks[13] = {
   {
    "id": "13.fipi.870215",
    "fipi": "870215",
-   "group": "volume",
+   "group": "volume--183446f4af",
    "answer": "84",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>Найдите объём правильной четырёхугольной пирамиды, сторона основания которой равна 6, а боковое ребро равно $\\sqrt{67}$.</p> <p> </p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/870215_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -2753,7 +3090,7 @@ window.EGE_BASE_FIPI.tasks[13] = {
   {
    "id": "13.fipi.88CC65",
    "fipi": "88CC65",
-   "group": "surface",
+   "group": "surface--0fe5a561e6",
    "answer": "1,5",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/88CC65_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p>Даны два конуса. Радиус основания и образующая первого конуса равны соответственно 6 и 8, <br> а второго — 4 и 8. Во сколько раз площадь боковой поверхности первого конуса больше площади боковой поверхности второго?</p> <p> </p>",
    "steps": [
@@ -2766,7 +3103,7 @@ window.EGE_BASE_FIPI.tasks[13] = {
   {
    "id": "13.fipi.894211",
    "fipi": "894211",
-   "group": "volume",
+   "group": "volume--8aba9dee75",
    "answer": "18,75",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>Сторона основания правильной треугольной призмы $ABC{A}_{1}{B}_{1}{C}_{1}$ равна 5, а высота этой призмы равна $\\sqrt{3}$. Найдите объём призмы $ABC{A}_{1}{B}_{1}{C}_{1}$.</p> <p> </p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/894211_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -2779,7 +3116,7 @@ window.EGE_BASE_FIPI.tasks[13] = {
   {
    "id": "13.fipi.8A41F5",
    "fipi": "8A41F5",
-   "group": "volume",
+   "group": "volume--d41cc6c4c8",
    "answer": "3",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>Объём конуса равен 24. Через середину высоты конуса проведена плоскость, параллельная основанию. Найдите объём конуса, отсекаемого от данного конуса проведённой плоскостью.</p> <p> </p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/8A41F5_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -2792,7 +3129,7 @@ window.EGE_BASE_FIPI.tasks[13] = {
   {
    "id": "13.fipi.8B2CE2",
    "fipi": "8B2CE2",
-   "group": "volume",
+   "group": "volume--ab0d04004d",
    "answer": "64",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/8B2CE2_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div>  <p>Даны два шара с радиусами 8 и 2. Во сколько раз объём большего шара больше объёма меньшего?</p> <p> </p>",
    "steps": [
@@ -2805,7 +3142,7 @@ window.EGE_BASE_FIPI.tasks[13] = {
   {
    "id": "13.fipi.8B57BD",
    "fipi": "8B57BD",
-   "group": "volume",
+   "group": "volume--6125639d5f",
    "answer": "5",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>Объём конуса равен $50\\pi$, а его высота равна 6. Найдите радиус основания конуса.</p> <p> </p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/8B57BD_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -2818,7 +3155,7 @@ window.EGE_BASE_FIPI.tasks[13] = {
   {
    "id": "13.fipi.8B9208",
    "fipi": "8B9208",
-   "group": "surface",
+   "group": "surface--18d3f9fd85",
    "answer": "448",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>Два ребра прямоугольного параллелепипеда равны 10 и 8, а объём параллелепипеда равен 640. Найдите площадь поверхности этого параллелепипеда.</p> <p> </p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/8B9208_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -2834,7 +3171,7 @@ window.EGE_BASE_FIPI.tasks[13] = {
   {
    "id": "13.fipi.8BB444",
    "fipi": "8BB444",
-   "group": "volume",
+   "group": "volume--2b354d227c",
    "answer": "4",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p> </p> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/8BB444_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p>Основанием четырёхугольной пирамиды является прямоугольник со сторонами 9 и 4. Найдите высоту этой пирамиды, если её объём равен 48.</p> <p> </p> <p> </p>",
    "steps": [
@@ -2847,7 +3184,7 @@ window.EGE_BASE_FIPI.tasks[13] = {
   {
    "id": "13.fipi.8C2DDF",
    "fipi": "8C2DDF",
-   "group": "surface",
+   "group": "surface--18d3f9fd85",
    "answer": "82",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>Два ребра прямоугольного параллелепипеда равны 1 и 5,<br> а объём параллелепипеда равен 30. Найдите площадь поверхности этого параллелепипеда.</p> <p> </p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/8C2DDF_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -2863,7 +3200,7 @@ window.EGE_BASE_FIPI.tasks[13] = {
   {
    "id": "13.fipi.8C685E",
    "fipi": "8C685E",
-   "group": "volume",
+   "group": "volume--8aba9dee75",
    "answer": "6,75",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>Сторона основания правильной треугольной призмы $ABC{A}_{1}{B}_{1}{C}_{1}$ равна 3, а высота этой призмы равна $\\sqrt{3}$. Найдите объём призмы $ABC{A}_{1}{B}_{1}{C}_{1}$.</p> <p> </p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/8C685E_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -2876,7 +3213,7 @@ window.EGE_BASE_FIPI.tasks[13] = {
   {
    "id": "13.fipi.8CD4FE",
    "fipi": "8CD4FE",
-   "group": "volume",
+   "group": "volume--2b354d227c",
    "answer": "5",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/8CD4FE_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p>Основанием четырёхугольной пирамиды является прямоугольник со сторонами 5 и 12. Найдите высоту этой пирамиды, если её объём равен 100.</p> <p> </p> <p> </p>",
    "steps": [
@@ -2889,7 +3226,7 @@ window.EGE_BASE_FIPI.tasks[13] = {
   {
    "id": "13.fipi.8DA962",
    "fipi": "8DA962",
-   "group": "volume",
+   "group": "volume--30390c66bf",
    "answer": "640",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>Через точку, делящую высоту конуса в отношении $1:3$, считая от вершины, проведена плоскость, параллельная основанию. Найдите объём этого конуса, если объём конуса, отсечённого проведённой плоскостью, равен 10.</p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/8DA962_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -2902,7 +3239,7 @@ window.EGE_BASE_FIPI.tasks[13] = {
   {
    "id": "13.fipi.8DCDE1",
    "fipi": "8DCDE1",
-   "group": "volume",
+   "group": "volume--1a8d1cc029",
    "answer": "75",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>Сторона основания правильной треугольной призмы $ABC{A}_{1}{B}_{1}{C}_{1}$ равна 5, а высота этой призмы равна $4\\sqrt{3}$. Найдите объём призмы $ABC{A}_{1}{B}_{1}{C}_{1}$. </p> <p> </p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/8DCDE1_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> <p> </p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -2915,7 +3252,7 @@ window.EGE_BASE_FIPI.tasks[13] = {
   {
    "id": "13.fipi.8DD670",
    "fipi": "8DD670",
-   "group": "surface",
+   "group": "surface--bbab93d7a8",
    "answer": "4",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/8DD670_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p>Даны два конуса. Радиус основания <br> и образующая первого конуса равны соответственно 4 и 6, а второго — 2 и 3. <br> Во сколько раз площадь боковой поверхности первого конуса больше площади боковой поверхности второго конуса?</p> <p> </p>",
    "steps": [
@@ -2928,7 +3265,7 @@ window.EGE_BASE_FIPI.tasks[13] = {
   {
    "id": "13.fipi.8FE2E9",
    "fipi": "8FE2E9",
-   "group": "surface",
+   "group": "surface--5b537035bb",
    "answer": "16",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/8FE2E9_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div>  <p>Даны два шара с радиусами 8 и 2. Во сколько раз площадь поверхности большего шара больше площади поверхности меньшего?</p> <p> </p>",
    "steps": [
@@ -2941,7 +3278,7 @@ window.EGE_BASE_FIPI.tasks[13] = {
   {
    "id": "13.fipi.8FFA94",
    "fipi": "8FFA94",
-   "group": "surface",
+   "group": "surface--616cdd6349",
    "answer": "90",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>Радиус основания цилиндра равен 5, а его образующая равна 15. Сечение, параллельное оси цилиндра, удалено от неё на расстояние, равное 4. Найдите площадь этого сечения.</p> <p> </p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/8FFA94_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -2956,7 +3293,7 @@ window.EGE_BASE_FIPI.tasks[13] = {
   {
    "id": "13.fipi.9312EA",
    "fipi": "9312EA",
-   "group": "surface",
+   "group": "surface--657d9a1cd1",
    "answer": "1",
    "text": "<p>Даны два конуса. Радиус основания и образующая первого конуса равны, соответственно, 4 и 5, а второго — 4 и 5. Во сколько раз площадь боковой поверхности второго конуса больше площади боковой поверхности первого?</p> <p> </p>",
    "steps": [
@@ -2969,7 +3306,7 @@ window.EGE_BASE_FIPI.tasks[13] = {
   {
    "id": "13.fipi.938CEC",
    "fipi": "938CEC",
-   "group": "volume",
+   "group": "volume--7a585e633f",
    "answer": "648",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/938CEC_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p>Однородный шар диаметром 4 см весит 192 грамма. Сколько граммов весит шар диаметром 6 см, изготовленный из того же материала?</p> <p> </p>",
    "steps": [
@@ -2983,7 +3320,7 @@ window.EGE_BASE_FIPI.tasks[13] = {
   {
    "id": "13.fipi.959FCC",
    "fipi": "959FCC",
-   "group": "surface",
+   "group": "surface--bef4334a36",
    "answer": "360",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>Сторона основания правильной шестиугольной пирамиды равна 10, боковое ребро равно 13. Найдите площадь боковой поверхности этой пирамиды.</p> <p><b> </b></p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/959FCC_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div><b></b></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -2998,7 +3335,7 @@ window.EGE_BASE_FIPI.tasks[13] = {
   {
    "id": "13.fipi.95F290",
    "fipi": "95F290",
-   "group": "volume",
+   "group": "volume--6125639d5f",
    "answer": "4",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>Объём конуса равен $16\\pi$, а его высота равна 3. Найдите радиус основания конуса.<b></b></p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/95F290_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div><b></b></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -3011,7 +3348,7 @@ window.EGE_BASE_FIPI.tasks[13] = {
   {
    "id": "13.fipi.96FA56",
    "fipi": "96FA56",
-   "group": "volume",
+   "group": "volume--6125639d5f",
    "answer": "4",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>Объём конуса равен $32\\pi$, а его высота равна 6. Найдите радиус основания конуса.</p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/96FA56_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -3024,7 +3361,7 @@ window.EGE_BASE_FIPI.tasks[13] = {
   {
    "id": "13.fipi.9945BE",
    "fipi": "9945BE",
-   "group": "volume",
+   "group": "volume--183446f4af",
    "answer": "16",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>Найдите объём правильной четырёхугольной пирамиды, сторона основания которой равна 4, а боковое ребро равно $\\sqrt{17}$.</p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/9945BE_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -3041,7 +3378,7 @@ window.EGE_BASE_FIPI.tasks[13] = {
   {
    "id": "13.fipi.99926A",
    "fipi": "99926A",
-   "group": "volume",
+   "group": "volume--7a585e633f",
    "answer": "686",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/99926A_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p>Однородный шар диаметром 6 см весит 432 грамма. Сколько граммов весит шар диаметром 7 см, изготовленный из того же материала?</p> <p> </p>",
    "steps": [
@@ -3055,7 +3392,7 @@ window.EGE_BASE_FIPI.tasks[13] = {
   {
    "id": "13.fipi.9A5982",
    "fipi": "9A5982",
-   "group": "volume",
+   "group": "volume--0535420281",
    "answer": "448",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/9A5982_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div>  <p>Однородный шар диаметром 2 см весит 56 граммов. Сколько граммов весит шар диаметром 4 см, изготовленный из того же материала?</p> <p> </p>",
    "steps": [
@@ -3069,7 +3406,7 @@ window.EGE_BASE_FIPI.tasks[13] = {
   {
    "id": "13.fipi.9A7957",
    "fipi": "9A7957",
-   "group": "volume",
+   "group": "volume--3294510d6c",
    "answer": "4,5",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/9A7957_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p>Даны два конуса. Радиус основания и высота первого конуса равны соответственно 2 и 6, а второго — <br> 6 и 3. Во сколько раз объём второго конуса больше объёма первого?</p> <p> </p>",
    "steps": [
@@ -3082,7 +3419,7 @@ window.EGE_BASE_FIPI.tasks[13] = {
   {
    "id": "13.fipi.9A7A3F",
    "fipi": "9A7A3F",
-   "group": "volume",
+   "group": "volume--ab0d04004d",
    "answer": "8",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/9A7A3F_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p>Даны два шара с радиусами 4 и 2. Во сколько раз объём большего шара больше объёма меньшего?</p> <p> </p>",
    "steps": [
@@ -3095,7 +3432,7 @@ window.EGE_BASE_FIPI.tasks[13] = {
   {
    "id": "13.fipi.9DD9E3",
    "fipi": "9DD9E3",
-   "group": "surface",
+   "group": "surface--616cdd6349",
    "answer": "126",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>Радиус основания цилиндра равен 25, а его образующая равна 9. Сечение, параллельное оси цилиндра, удалено от неё на расстояние, равное 24. Найдите площадь этого сечения.</p> <p> </p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/9DD9E3_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -3110,7 +3447,7 @@ window.EGE_BASE_FIPI.tasks[13] = {
   {
    "id": "13.fipi.9DFBE4",
    "fipi": "9DFBE4",
-   "group": "volume",
+   "group": "volume--0535420281",
    "answer": "192",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/9DFBE4_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p>Однородный шар диаметром 5 см весит 375 граммов. Сколько граммов весит шар диаметром 4 см, изготовленный из того же материала?</p> <p> </p>",
    "steps": [
@@ -3124,7 +3461,7 @@ window.EGE_BASE_FIPI.tasks[13] = {
   {
    "id": "13.fipi.9E8A8B",
    "fipi": "9E8A8B",
-   "group": "volume",
+   "group": "volume--e53a67c650",
    "answer": "18",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>В основании прямой призмы лежит прямоугольный треугольник, один из катетов которого равен 2, <br> а гипотенуза равна $2\\sqrt{10}$. Найдите объём призмы, если её высота равна 3.</p> <p> </p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/9E8A8B_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -3139,7 +3476,7 @@ window.EGE_BASE_FIPI.tasks[13] = {
   {
    "id": "13.fipi.9F3B35",
    "fipi": "9F3B35",
-   "group": "volume",
+   "group": "volume--30390c66bf",
    "answer": "320",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>Через точку, делящую высоту данного конуса <br> в отношении $1:3$, считая от вершины, проведена плоскость, параллельная основанию. Найдите объём данного конуса, если объём конуса, отсечённого проведённой плоскостью, равен 5.</p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/9F3B35_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -3152,7 +3489,7 @@ window.EGE_BASE_FIPI.tasks[13] = {
   {
    "id": "13.fipi.9FD394",
    "fipi": "9FD394",
-   "group": "surface",
+   "group": "surface--5b537035bb",
    "answer": "36",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>Даны два шара с радиусами 6 и 1. Во сколько раз площадь поверхности большего шара больше площади поверхности меньшего?</p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/9FD394_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -3165,7 +3502,7 @@ window.EGE_BASE_FIPI.tasks[13] = {
   {
    "id": "13.fipi.A02AB1",
    "fipi": "A02AB1",
-   "group": "volume",
+   "group": "volume--183446f4af",
    "answer": "60",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>Найдите объём правильной четырёхугольной пирамиды, сторона основания которой равна 6, а боковое ребро равно $\\sqrt{43}$.</p> <p> </p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/A02AB1_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -3182,7 +3519,7 @@ window.EGE_BASE_FIPI.tasks[13] = {
   {
    "id": "13.fipi.A250EF",
    "fipi": "A250EF",
-   "group": "volume",
+   "group": "volume--6a512bf006",
    "answer": "2",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/A250EF_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p>Даны два конуса. Радиус основания и высота первого конуса равны соответственно 4 и 2, а второго — <br> 2 и 4. Во сколько раз объём первого конуса больше объёма второго?</p> <p> </p>",
    "steps": [
@@ -3195,7 +3532,7 @@ window.EGE_BASE_FIPI.tasks[13] = {
   {
    "id": "13.fipi.A2B6A3",
    "fipi": "A2B6A3",
-   "group": "surface",
+   "group": "surface--5b537035bb",
    "answer": "49",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/A2B6A3_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div>  <p>Даны два шара с радиусами 7 и 1. Во сколько раз площадь поверхности большего шара больше площади поверхности меньшего?</p> <p> </p>",
    "steps": [
@@ -3208,7 +3545,7 @@ window.EGE_BASE_FIPI.tasks[13] = {
   {
    "id": "13.fipi.A36111",
    "fipi": "A36111",
-   "group": "volume",
+   "group": "volume--1a8d1cc029",
    "answer": "20,25",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>Сторона основания правильной треугольной призмы $ABC{A}_{1}{B}_{1}{C}_{1}$ равна 3, а высота этой призмы равна $3\\sqrt{3}$. Найдите объём призмы $ABC{A}_{1}{B}_{1}{C}_{1}$.</p> <p> </p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/A36111_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -3221,7 +3558,7 @@ window.EGE_BASE_FIPI.tasks[13] = {
   {
    "id": "13.fipi.A4453C",
    "fipi": "A4453C",
-   "group": "volume",
+   "group": "volume--2b354d227c",
    "answer": "5",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/A4453C_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p>Основанием четырёхугольной пирамиды является прямоугольник со сторонами 3 и 14. Найдите высоту этой пирамиды, если её объём равен 70.</p> <p> </p> <p> </p>",
    "steps": [
@@ -3234,7 +3571,7 @@ window.EGE_BASE_FIPI.tasks[13] = {
   {
    "id": "13.fipi.A595C7",
    "fipi": "A595C7",
-   "group": "volume",
+   "group": "volume--8eaedf050d",
    "answer": "60",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>В прямоугольном параллелепипеде $ABCD{A}_{1}{B}_{1}{C}_{1}{D}_{1}$ рёбра $CD$, $CB$ и диагональ $C{D}_{1}$ боковой грани равны соответственно 5, 6 и $\\sqrt{29}$. Найдите объём параллелепипеда $ABCD{A}_{1}{B}_{1}{C}_{1}{D}_{1}$.</p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/A595C7_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -3249,7 +3586,7 @@ window.EGE_BASE_FIPI.tasks[13] = {
   {
    "id": "13.fipi.A5C4C6",
    "fipi": "A5C4C6",
-   "group": "volume",
+   "group": "volume--fa4b2a3984",
    "answer": "21",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>В основании прямой призмы лежит прямоугольный треугольник, один из катетов которого равен 3, <br> а гипотенуза равна $\\sqrt{58}$. Найдите объём призмы, если её высота равна 2.</p> <p> </p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/A5C4C6_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -3264,7 +3601,7 @@ window.EGE_BASE_FIPI.tasks[13] = {
   {
    "id": "13.fipi.A61739",
    "fipi": "A61739",
-   "group": "volume",
+   "group": "volume--6125639d5f",
    "answer": "3",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>Объём конуса равен $27\\pi$, а его высота равна 9. Найдите радиус основания конуса.</p> <p> </p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/A61739_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -3277,7 +3614,7 @@ window.EGE_BASE_FIPI.tasks[13] = {
   {
    "id": "13.fipi.A6C17A",
    "fipi": "A6C17A",
-   "group": "volume",
+   "group": "volume--dec63ccd03",
    "answer": "18",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/A6C17A_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p>В основании пирамиды $SABC$ лежит правильный треугольник $ABC$ со стороной 6, а боковое ребро $SA$ перпендикулярно основанию и равно $2\\sqrt{3}$. Найдите объём пирамиды $SABC$.</p>",
    "steps": [
@@ -3291,7 +3628,7 @@ window.EGE_BASE_FIPI.tasks[13] = {
   {
    "id": "13.fipi.A6DE08",
    "fipi": "A6DE08",
-   "group": "surface",
+   "group": "surface--28ab0ae2ca",
    "answer": "3",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/A6DE08_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p>Даны два конуса. Радиус основания и образующая первого конуса равны соответственно 2 и 3, <br> а второго — 2 и 9. Во сколько раз площадь боковой поверхности второго конуса больше площади боковой поверхности первого конуса?</p> <p> </p>",
    "steps": [
@@ -3304,7 +3641,7 @@ window.EGE_BASE_FIPI.tasks[13] = {
   {
    "id": "13.fipi.A76C0B",
    "fipi": "A76C0B",
-   "group": "volume",
+   "group": "volume--06e1d00c86",
    "answer": "2",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>Объём конуса равен 128. Через точку, делящую высоту конуса в отношении 1:3, считая от вершины, проведена плоскость, параллельная основанию. Найдите объём конуса, отсекаемого от данного конуса проведённой плоскостью.</p> <p> </p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/A76C0B_1.jpg\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -3317,7 +3654,7 @@ window.EGE_BASE_FIPI.tasks[13] = {
   {
    "id": "13.fipi.A7971C",
    "fipi": "A7971C",
-   "group": "surface",
+   "group": "surface--616cdd6349",
    "answer": "630",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>Радиус основания цилиндра равен 29, а его образующая равна 15. Сечение, параллельное оси цилиндра, удалено от неё на расстояние, равное 20. Найдите площадь этого сечения.</p> <p> </p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/A7971C_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -3332,7 +3669,7 @@ window.EGE_BASE_FIPI.tasks[13] = {
   {
    "id": "13.fipi.A859E3",
    "fipi": "A859E3",
-   "group": "volume",
+   "group": "volume--1a8d1cc029",
    "answer": "24",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>Сторона основания правильной треугольной призмы $ABC{A}_{1}{B}_{1}{C}_{1}$ равна 4, а высота этой призмы равна $2\\sqrt{3}$. Найдите объём призмы $ABC{A}_{1}{B}_{1}{C}_{1}$.</p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/A859E3_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -3345,7 +3682,7 @@ window.EGE_BASE_FIPI.tasks[13] = {
   {
    "id": "13.fipi.A8B9C7",
    "fipi": "A8B9C7",
-   "group": "surface",
+   "group": "surface--18d3f9fd85",
    "answer": "216",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>Два ребра прямоугольного параллелепипеда равны 12 и 6, а объём параллелепипеда равен 144. Найдите площадь поверхности этого параллелепипеда.</p> <p> </p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/A8B9C7_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -3361,7 +3698,7 @@ window.EGE_BASE_FIPI.tasks[13] = {
   {
    "id": "13.fipi.A98E2B",
    "fipi": "A98E2B",
-   "group": "volume",
+   "group": "volume--02129cce34",
    "answer": "5",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/A98E2B_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p>Основанием четырёхугольной пирамиды является прямоугольник со сторонами 3 и 12. Найдите длину высоты этой пирамиды, если её объём равен 60.</p> <p> </p> <p> </p>",
    "steps": [
@@ -3374,7 +3711,7 @@ window.EGE_BASE_FIPI.tasks[13] = {
   {
    "id": "13.fipi.AA43B5",
    "fipi": "AA43B5",
-   "group": "volume",
+   "group": "volume--4775011591",
    "answer": "55",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/AA43B5_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p>В треугольной пирамиде $ABCD$ рёбра $AB$, $AC$ и $AD$ взаимно перпендикулярны. Найдите объём этой пирамиды, если $AB = 2$, $AC = 15$ и $AD = 11$.</p>",
    "steps": [
@@ -3387,7 +3724,7 @@ window.EGE_BASE_FIPI.tasks[13] = {
   {
    "id": "13.fipi.AADDA5",
    "fipi": "AADDA5",
-   "group": "volume",
+   "group": "volume--0535420281",
    "answer": "189",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/AADDA5_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p>Однородный шар диаметром 4 см весит <br> 448 граммов. Сколько граммов весит шар диаметром 3 см, изготовленный из того же материала?</p> <p> </p>",
    "steps": [
@@ -3401,7 +3738,7 @@ window.EGE_BASE_FIPI.tasks[13] = {
   {
    "id": "13.fipi.AB7B64",
    "fipi": "AB7B64",
-   "group": "volume",
+   "group": "volume--fedd2ff7cf",
    "answer": "9",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/AB7B64_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p>Сторона основания правильной треугольной пирамиды равна 3, а высота пирамиды равна $4\\sqrt{3}$. Найдите объём этой пирамиды.</p>",
    "steps": [
@@ -3414,7 +3751,7 @@ window.EGE_BASE_FIPI.tasks[13] = {
   {
    "id": "13.fipi.AC13B0",
    "fipi": "AC13B0",
-   "group": "volume",
+   "group": "volume--1a8d1cc029",
    "answer": "1,5",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>Сторона основания правильной треугольной призмы $ABC{A}_{1}{B}_{1}{C}_{1}$ равна 1, а высота этой призмы равна $2\\sqrt{3}$. Найдите объём призмы $ABC{A}_{1}{B}_{1}{C}_{1}$.</p> <p> </p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/AC13B0_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -3427,7 +3764,7 @@ window.EGE_BASE_FIPI.tasks[13] = {
   {
    "id": "13.fipi.AD0725",
    "fipi": "AD0725",
-   "group": "surface",
+   "group": "surface--0fe5a561e6",
    "answer": "4,5",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/AD0725_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p>Даны два конуса. Радиус основания и образующая первого конуса равны соответственно 7 и 9, <br> а второго — 2 и 7. Во сколько раз площадь боковой поверхности первого конуса больше площади боковой поверхности второго?</p> <p> </p>",
    "steps": [
@@ -3440,7 +3777,7 @@ window.EGE_BASE_FIPI.tasks[13] = {
   {
    "id": "13.fipi.AD3DB4",
    "fipi": "AD3DB4",
-   "group": "volume",
+   "group": "volume--d41cc6c4c8",
    "answer": "4",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>Объём конуса равен 32. Через середину высоты конуса проведена плоскость, параллельная основанию. Найдите объём конуса, отсекаемого от данного конуса проведённой плоскостью.</p> <p> </p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/AD3DB4_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -3453,7 +3790,7 @@ window.EGE_BASE_FIPI.tasks[13] = {
   {
    "id": "13.fipi.AE2B9B",
    "fipi": "AE2B9B",
-   "group": "volume",
+   "group": "volume--e0a906bf01",
    "answer": "105",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>В прямоугольном параллелепипеде $ABCD{A}_{1}{B}_{1}{C}_{1}{D}_{1}$ рёбра $BC$, $BA$ и диагональ $B{C}_{1}$ боковой грани равны соответственно 5, 7 и $\\sqrt{34}$. Найдите объём параллелепипеда $ABCD{A}_{1}{B}_{1}{C}_{1}{D}_{1}$.</p> <p> </p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/AE2B9B_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -3468,7 +3805,7 @@ window.EGE_BASE_FIPI.tasks[13] = {
   {
    "id": "13.fipi.AF6CE4",
    "fipi": "AF6CE4",
-   "group": "surface",
+   "group": "surface--616cdd6349",
    "answer": "640",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>Радиус основания цилиндра равен 25, а его образующая равна 16. Сечение, параллельное оси цилиндра, удалено от неё на расстояние, равное 15. Найдите площадь этого сечения.</p> <p> </p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/AF6CE4_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -3483,7 +3820,7 @@ window.EGE_BASE_FIPI.tasks[13] = {
   {
    "id": "13.fipi.AFAAEB",
    "fipi": "AFAAEB",
-   "group": "volume",
+   "group": "volume--4775011591",
    "answer": "35",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>В треугольной пирамиде $ABCD$ рёбра $AB$, $AC$ и $AD$ взаимно перпендикулярны. Найдите объём этой пирамиды, если $AB = 2$, $AC = 15$ и $AD = 7$.</p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/AFAAEB_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -3496,7 +3833,7 @@ window.EGE_BASE_FIPI.tasks[13] = {
   {
    "id": "13.fipi.B03D5C",
    "fipi": "B03D5C",
-   "group": "surface",
+   "group": "surface--18d3f9fd85",
    "answer": "370",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>Два ребра прямоугольного параллелепипеда равны 10 и 9, <br> а объём параллелепипеда равен 450. Найдите площадь поверхности этого параллелепипеда.</p> <p> </p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/B03D5C_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -3512,7 +3849,7 @@ window.EGE_BASE_FIPI.tasks[13] = {
   {
    "id": "13.fipi.B040AF",
    "fipi": "B040AF",
-   "group": "volume",
+   "group": "volume--6125639d5f",
    "answer": "6",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>Объём конуса равен $72\\pi$, а его высота равна 6. Найдите радиус основания конуса.</p> <p> </p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/B040AF_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -3525,7 +3862,7 @@ window.EGE_BASE_FIPI.tasks[13] = {
   {
    "id": "13.fipi.B25E82",
    "fipi": "B25E82",
-   "group": "volume",
+   "group": "volume--06e1d00c86",
    "answer": "2",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>Объём конуса равен 54. Через точку, делящую высоту конуса в отношении $1:2$, считая от вершины, проведена плоскость, параллельная основанию. Найдите объём конуса, отсекаемого от данного конуса проведённой плоскостью.</p> <p> </p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/B25E82_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -3538,7 +3875,7 @@ window.EGE_BASE_FIPI.tasks[13] = {
   {
    "id": "13.fipi.B302B5",
    "fipi": "B302B5",
-   "group": "volume",
+   "group": "volume--1a8d1cc029",
    "answer": "27",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>Сторона основания правильной треугольной призмы $ABC{A}_{1}{B}_{1}{C}_{1}$ равна 3, а высота этой призмы равна $4\\sqrt{3}$. Найдите объём призмы $ABC{A}_{1}{B}_{1}{C}_{1}$.</p> <p> </p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/B302B5_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -3551,7 +3888,7 @@ window.EGE_BASE_FIPI.tasks[13] = {
   {
    "id": "13.fipi.B48A39",
    "fipi": "B48A39",
-   "group": "volume",
+   "group": "volume--dec63ccd03",
    "answer": "36",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/B48A39_1.gif\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p>В основании пирамиды $SABC$ лежит правильный треугольник $ABC$ со стороной 6, а боковое ребро $SA$ перпендикулярно основанию и равно $4\\sqrt{3}$. Найдите объём пирамиды $SABC$.</p>",
    "steps": [
@@ -3565,7 +3902,7 @@ window.EGE_BASE_FIPI.tasks[13] = {
   {
    "id": "13.fipi.B4C996",
    "fipi": "B4C996",
-   "group": "volume",
+   "group": "volume--8aba9dee75",
    "answer": "0,75",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>Сторона основания правильной треугольной призмы $ABC{A}_{1}{B}_{1}{C}_{1}$ равна 1, а высота этой призмы равна $\\sqrt{3}$. Найдите объём призмы $ABC{A}_{1}{B}_{1}{C}_{1}$.</p> <p> </p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/B4C996_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -3578,7 +3915,7 @@ window.EGE_BASE_FIPI.tasks[13] = {
   {
    "id": "13.fipi.B4D06A",
    "fipi": "B4D06A",
-   "group": "volume",
+   "group": "volume--4775011591",
    "answer": "60",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/B4D06A_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p>В треугольной пирамиде $ABCD$ рёбра $AB$, $AC$ и $AD$ взаимно перпендикулярны. Найдите объём этой пирамиды, если $AB = 5$, $AC = 24$ и $AD = 3$.</p>",
    "steps": [
@@ -3591,7 +3928,7 @@ window.EGE_BASE_FIPI.tasks[13] = {
   {
    "id": "13.fipi.B57934",
    "fipi": "B57934",
-   "group": "volume",
+   "group": "volume--6125639d5f",
    "answer": "3",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>Объём конуса равен $24\\pi$, а его высота равна 8. Найдите радиус основания конуса.</p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/B57934_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -3604,7 +3941,7 @@ window.EGE_BASE_FIPI.tasks[13] = {
   {
    "id": "13.fipi.B5C3E0",
    "fipi": "B5C3E0",
-   "group": "volume",
+   "group": "volume--e401391b1c",
    "answer": "6",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/B5C3E0_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p>Даны два цилиндра. Радиус основания и высота первого цилиндра равны соответственно 3 и 8, а второго — 2 и 3. Во сколько раз объём первого цилиндра больше объёма второго?</p> <p> </p> <p> </p> <p> </p> <p> </p> <p> </p>",
    "steps": [
@@ -3617,7 +3954,7 @@ window.EGE_BASE_FIPI.tasks[13] = {
   {
    "id": "13.fipi.B7E3BA",
    "fipi": "B7E3BA",
-   "group": "volume",
+   "group": "volume--add4552df5",
    "answer": "4",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>Объём конуса равен $12\\pi$, а радиус его основания равен 3. Найдите длину высоты этого конуса.</p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/B7E3BA_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -3630,7 +3967,7 @@ window.EGE_BASE_FIPI.tasks[13] = {
   {
    "id": "13.fipi.B8710A",
    "fipi": "B8710A",
-   "group": "volume",
+   "group": "volume--4775011591",
    "answer": "90",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/B8710A_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p>В треугольной пирамиде $ABCD$ рёбра $AB$, $AC$ и $AD$ взаимно перпендикулярны. Найдите объём этой пирамиды, если $AB = 10$, $AC = 18$ и $AD = 3$.</p>",
    "steps": [
@@ -3643,7 +3980,7 @@ window.EGE_BASE_FIPI.tasks[13] = {
   {
    "id": "13.fipi.BC6481",
    "fipi": "BC6481",
-   "group": "volume",
+   "group": "volume--6125639d5f",
    "answer": "3",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>Объём конуса равен $15\\pi$, а его высота равна 5. Найдите радиус основания конуса.<b></b></p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/BC6481_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div><b></b></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -3656,7 +3993,7 @@ window.EGE_BASE_FIPI.tasks[13] = {
   {
    "id": "13.fipi.BCDB3F",
    "fipi": "BCDB3F",
-   "group": "volume",
+   "group": "volume--dec63ccd03",
    "answer": "54",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/BCDB3F_1.gif\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p>В основании пирамиды $SABC$ лежит правильный треугольник $ABC$ со стороной 6, а боковое ребро $SA$ перпендикулярно основанию и равно $6\\sqrt{3}$. Найдите объём пирамиды $SABC$.</p>",
    "steps": [
@@ -3670,7 +4007,7 @@ window.EGE_BASE_FIPI.tasks[13] = {
   {
    "id": "13.fipi.BCE04F",
    "fipi": "BCE04F",
-   "group": "volume",
+   "group": "volume--6125639d5f",
    "answer": "3",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>Объём конуса равен $24\\pi$, а его высота равна 8. Найдите радиус основания конуса.</p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/BCE04F_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -3683,7 +4020,7 @@ window.EGE_BASE_FIPI.tasks[13] = {
   {
    "id": "13.fipi.BD1B32",
    "fipi": "BD1B32",
-   "group": "volume",
+   "group": "volume--30390c66bf",
    "answer": "540",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>Через точку, делящую высоту конуса в отношении 1 : 2, считая от вершины, проведена плоскость, параллельная основанию. Найдите объём этого конуса, если объём конуса, отсечённого проведённой плоскостью, равен 20.</p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/BD1B32_1.jpg\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -3696,7 +4033,7 @@ window.EGE_BASE_FIPI.tasks[13] = {
   {
    "id": "13.fipi.BD5054",
    "fipi": "BD5054",
-   "group": "volume",
+   "group": "volume--3294510d6c",
    "answer": "32",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/BD5054_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p>Даны два конуса. Радиус основания <br> и высота первого конуса равны соответственно 2 и 3, а второго — <br> 8 и 6. Во сколько раз объём второго конуса больше объёма первого?</p> <p> </p>",
    "steps": [
@@ -3709,7 +4046,7 @@ window.EGE_BASE_FIPI.tasks[13] = {
   {
    "id": "13.fipi.BD9364",
    "fipi": "BD9364",
-   "group": "volume",
+   "group": "volume--fa4b2a3984",
    "answer": "56",
    "text": "<p>В основании прямой призмы лежит прямоугольный треугольник, один <br> из катетов которого равен 4, а гипотенуза равна $\\sqrt{65}$. Найдите объём призмы, если её высота равна 4.</p>",
    "steps": [
@@ -3724,7 +4061,7 @@ window.EGE_BASE_FIPI.tasks[13] = {
   {
    "id": "13.fipi.BE0C42",
    "fipi": "BE0C42",
-   "group": "volume",
+   "group": "volume--ab0d04004d",
    "answer": "729",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/BE0C42_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p>Даны два шара с радиусами 9 и 1. Во сколько раз объём большего шара больше объёма меньшего?</p> <p> </p>",
    "steps": [
@@ -3737,7 +4074,7 @@ window.EGE_BASE_FIPI.tasks[13] = {
   {
    "id": "13.fipi.BE0CA4",
    "fipi": "BE0CA4",
-   "group": "volume",
+   "group": "volume--fedd2ff7cf",
    "answer": "6",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/BE0CA4_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p>Сторона основания правильной треугольной пирамиды равна 2, а высота пирамиды равна $6\\sqrt{3}$. Найдите объём этой пирамиды.</p>",
    "steps": [
@@ -3750,7 +4087,7 @@ window.EGE_BASE_FIPI.tasks[13] = {
   {
    "id": "13.fipi.BE2DEA",
    "fipi": "BE2DEA",
-   "group": "surface",
+   "group": "surface--18d3f9fd85",
    "answer": "166",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>Два ребра прямоугольного параллелепипеда равны <br> 7 и 4, а объём параллелепипеда равен 140. Найдите площадь поверхности этого параллелепипеда.</p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/BE2DEA_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -3766,7 +4103,7 @@ window.EGE_BASE_FIPI.tasks[13] = {
   {
    "id": "13.fipi.BE94F3",
    "fipi": "BE94F3",
-   "group": "surface",
+   "group": "surface--616cdd6349",
    "answer": "300",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>Радиус основания цилиндра равен 17, а его образующая равна 10. Сечение, параллельное оси цилиндра, удалено от неё <br> на расстояние, равное 8. Найдите площадь этого сечения.</p> <p> </p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/BE94F3_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -3781,7 +4118,7 @@ window.EGE_BASE_FIPI.tasks[13] = {
   {
    "id": "13.fipi.BFDABB",
    "fipi": "BFDABB",
-   "group": "volume",
+   "group": "volume--d672e1f905",
    "answer": "8",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>Даны два шара с радиусами 6 и 3. Во сколько раз объём большего шара больше объёма меньшего шара?</p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/BFDABB_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -3794,7 +4131,7 @@ window.EGE_BASE_FIPI.tasks[13] = {
   {
    "id": "13.fipi.BFF7AA",
    "fipi": "BFF7AA",
-   "group": "volume",
+   "group": "volume--e401391b1c",
    "answer": "3",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/BFF7AA_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p>Даны два цилиндра. Радиус основания и высота первого цилиндра равны соответственно 9 и 3, <br> а второго — 3 и 9. Во сколько раз объём первого цилиндра больше объёма второго?</p> <p> </p>",
    "steps": [
@@ -3807,7 +4144,7 @@ window.EGE_BASE_FIPI.tasks[13] = {
   {
    "id": "13.fipi.C1234A",
    "fipi": "C1234A",
-   "group": "volume",
+   "group": "volume--26ec2f1254",
    "answer": "75",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>В прямоугольном параллелепипеде $ABCD{A}_{1}{B}_{1}{C}_{1}{D}_{1}$ рёбра $DA$, $DC$ и диагональ $D{A}_{1}$ боковой грани равны соответственно 3, 5 и $\\sqrt{34}$. Найдите объём параллелепипеда $ABCD{A}_{1}{B}_{1}{C}_{1}{D}_{1}$.</p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/C1234A_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -3822,7 +4159,7 @@ window.EGE_BASE_FIPI.tasks[13] = {
   {
    "id": "13.fipi.C16131",
    "fipi": "C16131",
-   "group": "surface",
+   "group": "surface--4086eaecb8",
    "answer": "324",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\">\n<tbody>\n<tr>\n<td>\n<p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/C16131_1.gif\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p></td></tr></tbody></table></div>\n<p>Стороны основания правильной треугольной пирамиды равны 18, а боковые рёбра равны 15. Найдите площадь боковой поверхности этой пирамиды.</p>",
    "steps": [
@@ -3837,7 +4174,7 @@ window.EGE_BASE_FIPI.tasks[13] = {
   {
    "id": "13.fipi.C201D5",
    "fipi": "C201D5",
-   "group": "surface",
+   "group": "surface--18d3f9fd85",
    "answer": "212",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>Два ребра прямоугольного параллелепипеда равны 8 и 2, <br> а объём параллелепипеда равен 144. Найдите площадь поверхности этого параллелепипеда.</p> <p> </p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/C201D5_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -3853,7 +4190,7 @@ window.EGE_BASE_FIPI.tasks[13] = {
   {
    "id": "13.fipi.C29611",
    "fipi": "C29611",
-   "group": "surface",
+   "group": "surface--616cdd6349",
    "answer": "480",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>Радиус основания цилиндра равен 25, а его образующая равна 12. Сечение, параллельное оси цилиндра, удалено от неё на расстояние, равное 15. Найдите площадь этого сечения.</p> <p> </p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/C29611_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -3868,7 +4205,7 @@ window.EGE_BASE_FIPI.tasks[13] = {
   {
    "id": "13.fipi.C43D78",
    "fipi": "C43D78",
-   "group": "volume",
+   "group": "volume--6125639d5f",
    "answer": "6",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>Объём конуса равен $60\\pi$, а его высота равна 5. Найдите радиус основания конуса.</p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/C43D78_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -3881,7 +4218,7 @@ window.EGE_BASE_FIPI.tasks[13] = {
   {
    "id": "13.fipi.C4B6BC",
    "fipi": "C4B6BC",
-   "group": "volume",
+   "group": "volume--fa4b2a3984",
    "answer": "98",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>В основании прямой призмы лежит прямоугольный треугольник, один из катетов которого равен 4, а гипотенуза равна $\\sqrt{65}$. Найдите объём призмы, если её высота равна 7.</p> <p> </p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/C4B6BC_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -3896,7 +4233,7 @@ window.EGE_BASE_FIPI.tasks[13] = {
   {
    "id": "13.fipi.C4C408",
    "fipi": "C4C408",
-   "group": "volume",
+   "group": "volume--0be344646f",
    "answer": "3",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>Объём конуса равен $9\\pi$, а радиус его основания равен 3. Найдите высоту конуса.</p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/C4C408_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -3909,7 +4246,7 @@ window.EGE_BASE_FIPI.tasks[13] = {
   {
    "id": "13.fipi.C59471",
    "fipi": "C59471",
-   "group": "volume",
+   "group": "volume--554a7abec6",
    "answer": "9",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/C59471_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div>  <p>Даны два цилиндра. Радиус основания и высота первого цилиндра равны соответственно 4 и 1, <br> а второго — 6 и 4. Во сколько раз объём второго цилиндра больше объёма первого цилиндра?</p>",
    "steps": [
@@ -3922,7 +4259,7 @@ window.EGE_BASE_FIPI.tasks[13] = {
   {
    "id": "13.fipi.C60E1D",
    "fipi": "C60E1D",
-   "group": "volume",
+   "group": "volume--e6f4a6c982",
    "answer": "72",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>В основании прямой призмы лежит прямоугольный треугольник, катеты которого равны 3 и 16. Найдите объём призмы, если её высота равна 3.</p> <p> </p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/C60E1D_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -3934,7 +4271,7 @@ window.EGE_BASE_FIPI.tasks[13] = {
   {
    "id": "13.fipi.CA65F9",
    "fipi": "CA65F9",
-   "group": "volume",
+   "group": "volume--183446f4af",
    "answer": "64",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>Найдите объём правильной четырёхугольной пирамиды, сторона основания которой равна 8, а боковое ребро равно $\\sqrt{41}$.</p> <p> </p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/CA65F9_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -3951,7 +4288,7 @@ window.EGE_BASE_FIPI.tasks[13] = {
   {
    "id": "13.fipi.CAAE2A",
    "fipi": "CAAE2A",
-   "group": "volume",
+   "group": "volume--3294510d6c",
    "answer": "1",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/CAAE2A_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p>Даны два конуса. Радиус основания и высота первого конуса равны соответственно 3 и 4, а второго — <br> 2 и 9. Во сколько раз объём второго конуса больше объёма первого?</p> <p> </p>",
    "steps": [
@@ -3964,7 +4301,7 @@ window.EGE_BASE_FIPI.tasks[13] = {
   {
    "id": "13.fipi.CBA441",
    "fipi": "CBA441",
-   "group": "surface",
+   "group": "surface--616cdd6349",
    "answer": "252",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>Радиус основания цилиндра равен 15, а его образующая <br> равна 14. Сечение, параллельное оси цилиндра, удалено <br> от неё на расстояние, равное 12. Найдите площадь этого сечения.</p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/CBA441_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -3979,7 +4316,7 @@ window.EGE_BASE_FIPI.tasks[13] = {
   {
    "id": "13.fipi.CC34AE",
    "fipi": "CC34AE",
-   "group": "surface",
+   "group": "surface--2986755d99",
    "answer": "4",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/CC34AE_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p>Даны два конуса. Радиус основания и образующая первого конуса равны соответственно 2 и 3, <br> а второго — 4 и 6. Во сколько раз площадь боковой поверхности второго конуса больше площади боковой поверхности первого?</p> <p> </p>",
    "steps": [
@@ -3992,7 +4329,7 @@ window.EGE_BASE_FIPI.tasks[13] = {
   {
    "id": "13.fipi.CD3F5F",
    "fipi": "CD3F5F",
-   "group": "volume",
+   "group": "volume--fedd2ff7cf",
    "answer": "7",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/CD3F5F_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p>Сторона основания правильной треугольной пирамиды равна 2, а высота пирамиды равна $7\\sqrt{3}$. Найдите объём этой пирамиды.</p>",
    "steps": [
@@ -4005,7 +4342,7 @@ window.EGE_BASE_FIPI.tasks[13] = {
   {
    "id": "13.fipi.CDF902",
    "fipi": "CDF902",
-   "group": "surface",
+   "group": "surface--18d3f9fd85",
    "answer": "22",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>Два ребра прямоугольного параллелепипеда равны 1 и 2,<br> а объём параллелепипеда равен 6. Найдите площадь поверхности этого параллелепипеда.</p> <p><b> </b></p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/CDF902_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -4021,7 +4358,7 @@ window.EGE_BASE_FIPI.tasks[13] = {
   {
    "id": "13.fipi.CEB64B",
    "fipi": "CEB64B",
-   "group": "volume",
+   "group": "volume--e7a2d00035",
    "answer": "72",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>В прямоугольном параллелепипеде $ABCD{A}_{1}{B}_{1}{C}_{1}{D}_{1}$ рёбра $DA$, $DC$ и диагональ $D{A}_{1}$ боковой грани равны соответственно 2, 6 и $2\\sqrt{10}$. Найдите объём параллелепипеда $ABCD{A}_{1}{B}_{1}{C}_{1}{D}_{1}$.</p> <p> </p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/CEB64B_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -4036,7 +4373,7 @@ window.EGE_BASE_FIPI.tasks[13] = {
   {
    "id": "13.fipi.CF0E4E",
    "fipi": "CF0E4E",
-   "group": "volume",
+   "group": "volume--1a8d1cc029",
    "answer": "3,75",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>Сторона основания правильной треугольной призмы $ABC{A}_{1}{B}_{1}{C}_{1}$ равна 1, а высота этой призмы равна $5\\sqrt{3}$. Найдите объём призмы $ABC{A}_{1}{B}_{1}{C}_{1}$.</p> <p> </p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/CF0E4E_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -4049,7 +4386,7 @@ window.EGE_BASE_FIPI.tasks[13] = {
   {
    "id": "13.fipi.D1369C",
    "fipi": "D1369C",
-   "group": "volume",
+   "group": "volume--fedd2ff7cf",
    "answer": "3",
    "text": "<p>Сторона основания правильной треугольной пирамиды равна 2, а высота пирамиды равна $3\\sqrt{3}$. Найдите объём этой пирамиды.</p>",
    "steps": [
@@ -4062,7 +4399,7 @@ window.EGE_BASE_FIPI.tasks[13] = {
   {
    "id": "13.fipi.D1811B",
    "fipi": "D1811B",
-   "group": "volume",
+   "group": "volume--fedd2ff7cf",
    "answer": "25",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/D1811B_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p>Сторона основания правильной треугольной пирамиды равна 5, а высота пирамиды равна $4\\sqrt{3}$. Найдите объём этой пирамиды.</p>",
    "steps": [
@@ -4075,7 +4412,7 @@ window.EGE_BASE_FIPI.tasks[13] = {
   {
    "id": "13.fipi.D1E0A3",
    "fipi": "D1E0A3",
-   "group": "volume",
+   "group": "volume--6a512bf006",
    "answer": "4",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>Даны два конуса. Радиус основания и высота первого конуса равны соответственно 8 и 9, а второго — 6 и 4. Во сколько раз объём первого конуса больше объёма второго?</p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/D1E0A3_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -4088,7 +4425,7 @@ window.EGE_BASE_FIPI.tasks[13] = {
   {
    "id": "13.fipi.D29FBD",
    "fipi": "D29FBD",
-   "group": "volume",
+   "group": "volume--06e1d00c86",
    "answer": "4",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>Объём конуса равен 500. Через точку, делящую высоту конуса в отношении 1:4, считая от вершины, проведена плоскость, параллельная основанию. Найдите объём конуса, отсекаемого от данного конуса проведённой плоскостью.</p> <p> </p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/D29FBD_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -4101,7 +4438,7 @@ window.EGE_BASE_FIPI.tasks[13] = {
   {
    "id": "13.fipi.D2FEE7",
    "fipi": "D2FEE7",
-   "group": "surface",
+   "group": "surface--616cdd6349",
    "answer": "180",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>Радиус основания цилиндра равен 13, а его образующая <br> равна 18. Сечение, параллельное оси цилиндра, удалено <br> от неё на расстояние, равное 12. Найдите площадь этого сечения.</p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/D2FEE7_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -4116,7 +4453,7 @@ window.EGE_BASE_FIPI.tasks[13] = {
   {
    "id": "13.fipi.D3045D",
    "fipi": "D3045D",
-   "group": "surface",
+   "group": "surface--bef4334a36",
    "answer": "11880",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>Сторона основания правильной шестиугольной пирамиды равна 40, боковое ребро равно 101. Найдите площадь боковой поверхности этой пирамиды.</p> <p><b> </b></p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/D3045D_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div><b></b></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -4131,7 +4468,7 @@ window.EGE_BASE_FIPI.tasks[13] = {
   {
    "id": "13.fipi.D40162",
    "fipi": "D40162",
-   "group": "volume",
+   "group": "volume--3f1cbc3cee",
    "answer": "56",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/D40162_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p>Однородный шар диаметром 5 см весит 875граммов. Сколько граммов весит шар диаметром 2 см, изготовленный из того же материала?</p> <p> </p>",
    "steps": [
@@ -4145,7 +4482,7 @@ window.EGE_BASE_FIPI.tasks[13] = {
   {
    "id": "13.fipi.D54836",
    "fipi": "D54836",
-   "group": "surface",
+   "group": "surface--2986755d99",
    "answer": "3",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>Даны два конуса. Радиус основания и образующая первого конуса равны соответственно 2 и 5, <br> а второго — 5 и 6. Во сколько раз площадь боковой поверхности второго конуса больше площади боковой поверхности первого?</p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/D54836_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -4158,7 +4495,7 @@ window.EGE_BASE_FIPI.tasks[13] = {
   {
    "id": "13.fipi.D65016",
    "fipi": "D65016",
-   "group": "volume",
+   "group": "volume--0535420281",
    "answer": "500",
    "text": "<p>Однородный шар диаметром 4 см весит 256 граммов. Сколько граммов весит шар диаметром 5 см, изготовленный из того же материала?</p> <p> </p>",
    "steps": [
@@ -4172,7 +4509,7 @@ window.EGE_BASE_FIPI.tasks[13] = {
   {
    "id": "13.fipi.D68C09",
    "fipi": "D68C09",
-   "group": "volume",
+   "group": "volume--06e1d00c86",
    "answer": "4",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>Объём данного конуса равен 256. Через точку, делящую высоту конуса в отношении $1:3$, считая от вершины, проведена плоскость, параллельная основанию. Найдите объём конуса, отсекаемого от данного конуса проведённой плоскостью.</p> <p> </p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/D68C09_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -4185,7 +4522,7 @@ window.EGE_BASE_FIPI.tasks[13] = {
   {
    "id": "13.fipi.D6FE52",
    "fipi": "D6FE52",
-   "group": "volume",
+   "group": "volume--dec63ccd03",
    "answer": "20",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/D6FE52_1.gif\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p>В основании пирамиды $SABC$ лежит правильный треугольник $ABC$ со стороной 4, а боковое ребро $SA$ перпендикулярно основанию и равно $5\\sqrt{3}$. Найдите объём пирамиды $SABC$.</p>",
    "steps": [
@@ -4199,7 +4536,7 @@ window.EGE_BASE_FIPI.tasks[13] = {
   {
    "id": "13.fipi.D80030",
    "fipi": "D80030",
-   "group": "volume",
+   "group": "volume--635de576e9",
    "answer": "1,5",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>Даны два конуса. Радиус основания и высота первого конуса равны соответственно 3 и 2, а второго — 2 и 3. Во сколько раз объём первого конуса больше объёма второго конуса?</p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/D80030_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -4212,7 +4549,7 @@ window.EGE_BASE_FIPI.tasks[13] = {
   {
    "id": "13.fipi.D80603",
    "fipi": "D80603",
-   "group": "volume",
+   "group": "volume--1a8d1cc029",
    "answer": "6",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>Сторона основания правильной треугольной призмы $ABC{A}_{1}{B}_{1}{C}_{1}$ равна 2, а высота этой призмы равна $2\\sqrt{3}$. Найдите объём призмы $ABC{A}_{1}{B}_{1}{C}_{1}$.</p> <p> </p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/D80603_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -4225,7 +4562,7 @@ window.EGE_BASE_FIPI.tasks[13] = {
   {
    "id": "13.fipi.D8505C",
    "fipi": "D8505C",
-   "group": "volume",
+   "group": "volume--2b354d227c",
    "answer": "3",
    "text": "<p>Основанием четырёхугольной пирамиды является прямоугольник <br> со сторонами 12 и 5. Найдите высоту этой пирамиды, если её объём равен 60.</p>",
    "steps": [
@@ -4238,7 +4575,7 @@ window.EGE_BASE_FIPI.tasks[13] = {
   {
    "id": "13.fipi.DA2102",
    "fipi": "DA2102",
-   "group": "volume",
+   "group": "volume--e53a67c650",
    "answer": "50",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>В основании прямой призмы лежит прямоугольный треугольник, один из катетов которого равен 5, <br> а гипотенуза равна $5\\sqrt{2}$. Найдите объём призмы,<br> если её высота равна 4.</p> <p> </p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/DA2102_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -4253,7 +4590,7 @@ window.EGE_BASE_FIPI.tasks[13] = {
   {
    "id": "13.fipi.DC44FD",
    "fipi": "DC44FD",
-   "group": "volume",
+   "group": "volume--2b354d227c",
    "answer": "6",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/DC44FD_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p>Основанием четырёхугольной пирамиды является прямоугольник со сторонами 7 и 3. Найдите высоту этой пирамиды, если её объём равен 42.</p> <p> </p> <p> </p>",
    "steps": [
@@ -4266,7 +4603,7 @@ window.EGE_BASE_FIPI.tasks[13] = {
   {
    "id": "13.fipi.DC7EC7",
    "fipi": "DC7EC7",
-   "group": "surface",
+   "group": "surface--bef4334a36",
    "answer": "2520",
    "text": "<p>Сторона основания правильной шестиугольной пирамиды равна 24, боковое ребро равно 37. Найдите площадь боковой поверхности этой пирамиды.</p> <p> </p>",
    "steps": [
@@ -4281,7 +4618,7 @@ window.EGE_BASE_FIPI.tasks[13] = {
   {
    "id": "13.fipi.DD2F43",
    "fipi": "DD2F43",
-   "group": "volume",
+   "group": "volume--474f27a14d",
    "answer": "9",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>Длина ребра куба <i>АВС</i><i>DА</i><sub>1</sub><i>В</i><sub>1</sub><i>С</i><sub>1</sub><i>D</i><sub>1</sub> равна 6. <br> На рёбрах <i>АВ</i> и <i>BC</i> отмечены точки <i>K</i> и <i>P</i> — середины рёбер соответственно. Найдите объём пирамиды <i>В</i><sub>1</sub><i>В</i><i>KР</i>.</p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/DD2F43_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -4296,7 +4633,7 @@ window.EGE_BASE_FIPI.tasks[13] = {
   {
    "id": "13.fipi.DEFE6F",
    "fipi": "DEFE6F",
-   "group": "elements",
+   "group": "elements--193939fce6",
    "answer": "6",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>Плоскость, проходящая через точки $A$, $B$ и $C$ (см. рис.), разбивает тетраэдр на два многогранника. Сколько рёбер у получившегося многогранника <br> с меньшим числом вершин?</p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/DEFE6F_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -4308,7 +4645,7 @@ window.EGE_BASE_FIPI.tasks[13] = {
   {
    "id": "13.fipi.DFBAF2",
    "fipi": "DFBAF2",
-   "group": "volume",
+   "group": "volume--26ec2f1254",
    "answer": "60",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>В прямоугольном параллелепипеде $ABCD{A}_{1}{B}_{1}{C}_{1}{D}_{1}$ рёбра $DA$, $DC$ и диагональ $D{A}_{1}$ боковой грани равны соответственно 5, 6 и $\\sqrt{29}$. Найдите объём параллелепипеда $ABCD{A}_{1}{B}_{1}{C}_{1}{D}_{1}$. </p> <p> </p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/DFBAF2_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -4323,7 +4660,7 @@ window.EGE_BASE_FIPI.tasks[13] = {
   {
    "id": "13.fipi.DFF929",
    "fipi": "DFF929",
-   "group": "volume",
+   "group": "volume--e53a67c650",
    "answer": "36",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>В основании прямой призмы лежит прямоугольный треугольник, один из катетов которого равен 6, а гипотенуза равна $6\\sqrt{2}$. Найдите объём призмы, если её высота равна 2</p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/DFF929_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p>.</p>",
    "steps": [
@@ -4338,7 +4675,7 @@ window.EGE_BASE_FIPI.tasks[13] = {
   {
    "id": "13.fipi.E1EFFB",
    "fipi": "E1EFFB",
-   "group": "surface",
+   "group": "surface--0fe5a561e6",
    "answer": "5",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/E1EFFB_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div>  <p>Даны два конуса. Радиус основания и образующая первого конуса равны соответственно 5 и 6, <br> а второго — 2 и 3. Во сколько раз площадь боковой поверхности первого конуса больше площади боковой поверхности второго?</p> <p> </p>",
    "steps": [
@@ -4351,7 +4688,7 @@ window.EGE_BASE_FIPI.tasks[13] = {
   {
    "id": "13.fipi.E2AFC0",
    "fipi": "E2AFC0",
-   "group": "surface",
+   "group": "surface--18d3f9fd85",
    "answer": "160",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>Два ребра прямоугольного параллелепипеда равны 10 и 2, <br> а объём параллелепипеда равен 100. Найдите площадь поверхности этого параллелепипеда.</p> <p> </p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/E2AFC0_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -4367,7 +4704,7 @@ window.EGE_BASE_FIPI.tasks[13] = {
   {
    "id": "13.fipi.E34BD8",
    "fipi": "E34BD8",
-   "group": "surface",
+   "group": "surface--bef4334a36",
    "answer": "2520",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>Сторона основания правильной шестиугольной пирамиды равна 24, боковое ребро равно 37. Найдите площадь боковой поверхности этой пирамиды.</p> <p><b> </b></p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/E34BD8_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div><b></b></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -4382,7 +4719,7 @@ window.EGE_BASE_FIPI.tasks[13] = {
   {
    "id": "13.fipi.E3A079",
    "fipi": "E3A079",
-   "group": "surface",
+   "group": "surface--616cdd6349",
    "answer": "456",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>Радиус основания цилиндра равен 15, а его образующая <br> равна 19. Сечение, параллельное оси цилиндра, удалено <br> от неё на расстояние, равное 9. Найдите площадь этого сечения.</p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/E3A079_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -4397,7 +4734,7 @@ window.EGE_BASE_FIPI.tasks[13] = {
   {
    "id": "13.fipi.E58000",
    "fipi": "E58000",
-   "group": "volume",
+   "group": "volume--fedd2ff7cf",
    "answer": "8",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/E58000_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p>Сторона основания правильной треугольной пирамиды равна 1, а высота пирамиды равна $32\\sqrt{3}$. Найдите объём этой пирамиды.</p> <p> </p>",
    "steps": [
@@ -4410,7 +4747,7 @@ window.EGE_BASE_FIPI.tasks[13] = {
   {
    "id": "13.fipi.E59762",
    "fipi": "E59762",
-   "group": "volume",
+   "group": "volume--e53a67c650",
    "answer": "24",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>В основании прямой призмы лежит прямоугольный треугольник, один из катетов которого равен 4, а гипотенуза равна $2\\sqrt{13}$. Найдите объём призмы, если её высота равна 2.</p> <p> </p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/E59762_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -4425,7 +4762,7 @@ window.EGE_BASE_FIPI.tasks[13] = {
   {
    "id": "13.fipi.E6240F",
    "fipi": "E6240F",
-   "group": "volume",
+   "group": "volume--dec63ccd03",
    "answer": "175",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/E6240F_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p>В основании пирамиды $SABC$ лежит правильный треугольник $ABC$ со стороной 10, а боковое ребро $SA$ перпендикулярно основанию и равно $7\\sqrt{3}$. Найдите объём пирамиды $SABC$.</p>",
    "steps": [
@@ -4439,7 +4776,7 @@ window.EGE_BASE_FIPI.tasks[13] = {
   {
    "id": "13.fipi.E6DF07",
    "fipi": "E6DF07",
-   "group": "volume",
+   "group": "volume--e53a67c650",
    "answer": "8",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>В основании прямой призмы лежит прямоугольный треугольник, один из катетов которого равен 2, <br> а гипотенуза равна $2\\sqrt{2}$. Найдите объём призмы, <br> если её высота равна 4.</p> <p> </p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/E6DF07_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -4454,7 +4791,7 @@ window.EGE_BASE_FIPI.tasks[13] = {
   {
    "id": "13.fipi.E9528B",
    "fipi": "E9528B",
-   "group": "volume",
+   "group": "volume--1a8d1cc029",
    "answer": "9",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>Сторона основания правильной треугольной призмы $ABC{A}_{1}{B}_{1}{C}_{1}$ равна 2, а высота этой призмы равна $3\\sqrt{3}$. Найдите объём призмы $ABC{A}_{1}{B}_{1}{C}_{1}$.</p> <p> </p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/E9528B_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -4467,7 +4804,7 @@ window.EGE_BASE_FIPI.tasks[13] = {
   {
    "id": "13.fipi.E95B09",
    "fipi": "E95B09",
-   "group": "volume",
+   "group": "volume--f5a75c6d62",
    "answer": "8",
    "text": "<p>В треугольной пирамиде три ребра взаимно перпендикулярны, а их длины равны 4, 12 и 1. Найдите объём этой пирамиды.</p>",
    "steps": [
@@ -4480,7 +4817,7 @@ window.EGE_BASE_FIPI.tasks[13] = {
   {
    "id": "13.fipi.E9E89A",
    "fipi": "E9E89A",
-   "group": "surface",
+   "group": "surface--616cdd6349",
    "answer": "136",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>Радиус основания цилиндра равен 5, а его образующая равна 17. Сечение, параллельное оси цилиндра, удалено от неё на расстояние, равное 3. Найдите площадь этого сечения.</p> <p> </p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/E9E89A_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -4495,7 +4832,7 @@ window.EGE_BASE_FIPI.tasks[13] = {
   {
    "id": "13.fipi.E9EFAE",
    "fipi": "E9EFAE",
-   "group": "volume",
+   "group": "volume--fedd2ff7cf",
    "answer": "4",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/E9EFAE_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p>Сторона основания правильной треугольной пирамиды равна 2, а высота пирамиды равна $4\\sqrt{3}$. Найдите объём этой пирамиды.</p>",
    "steps": [
@@ -4508,7 +4845,7 @@ window.EGE_BASE_FIPI.tasks[13] = {
   {
    "id": "13.fipi.EA4433",
    "fipi": "EA4433",
-   "group": "volume",
+   "group": "volume--cfcac67444",
    "answer": "48",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>В прямоугольном параллелепипеде $ABCD{A}_{1}{B}_{1}{C}_{1}{D}_{1}$ рёбра $CD$, $CB$ и диагональ $C{D}_{1}$ боковой грани равны соответственно 3, 4 и 5. Найдите объём параллелепипеда $ABCD{A}_{1}{B}_{1}{C}_{1}{D}_{1}$.</p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/EA4433_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -4523,7 +4860,7 @@ window.EGE_BASE_FIPI.tasks[13] = {
   {
    "id": "13.fipi.EA8675",
    "fipi": "EA8675",
-   "group": "surface",
+   "group": "surface--18d3f9fd85",
    "answer": "248",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>Два ребра прямоугольного параллелепипеда равны 6 и 4, <br> а объём параллелепипеда равен 240. Найдите площадь поверхности этого параллелепипеда.</p> <p> </p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/EA8675_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -4539,7 +4876,7 @@ window.EGE_BASE_FIPI.tasks[13] = {
   {
    "id": "13.fipi.EAAA22",
    "fipi": "EAAA22",
-   "group": "volume",
+   "group": "volume--f5a75c6d62",
    "answer": "4",
    "text": "<p>В треугольной пирамиде три ребра взаимно перпендикулярны, а их длины равны 4, 6 и 1. Найдите объём этой пирамиды.</p>",
    "steps": [
@@ -4552,7 +4889,7 @@ window.EGE_BASE_FIPI.tasks[13] = {
   {
    "id": "13.fipi.EC5865",
    "fipi": "EC5865",
-   "group": "volume",
+   "group": "volume--6a512bf006",
    "answer": "6",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/EC5865_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p>Даны два конуса. Радиус основания и высота первого конуса равны соответственно 9 и 2, а второго — <br> 3 и 3. Во сколько раз объём первого конуса больше объёма второго?</p> <p> </p>",
    "steps": [
@@ -4565,7 +4902,7 @@ window.EGE_BASE_FIPI.tasks[13] = {
   {
    "id": "13.fipi.ED04EB",
    "fipi": "ED04EB",
-   "group": "volume",
+   "group": "volume--fa4b2a3984",
    "answer": "60",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>В основании прямой призмы лежит прямоугольный треугольник, один из катетов которого равен 5, а гипотенуза равна $\\sqrt{61}$. Найдите объём призмы, если её высота равна 4.</p> <p> </p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/ED04EB_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -4580,7 +4917,7 @@ window.EGE_BASE_FIPI.tasks[13] = {
   {
    "id": "13.fipi.EE63A9",
    "fipi": "EE63A9",
-   "group": "volume",
+   "group": "volume--0c409bb175",
    "answer": "112",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>В прямоугольном параллелепипеде $ABCD{A}_{1}{B}_{1}{C}_{1}{D}_{1}$ рёбра $CD$, $CB$ и диагональ $C{D}_{1}$ боковой грани равны соответственно 4, 7 и $4\\sqrt{2}$. Найдите объём параллелепипеда $ABCD{A}_{1}{B}_{1}{C}_{1}{D}_{1}$.</p> <p> </p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/EE63A9_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> <p> </p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -4595,7 +4932,7 @@ window.EGE_BASE_FIPI.tasks[13] = {
   {
    "id": "13.fipi.EF27CF",
    "fipi": "EF27CF",
-   "group": "volume",
+   "group": "volume--4775011591",
    "answer": "30",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/EF27CF_1.gif\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div>  <p>В треугольной пирамиде $ABCD$ рёбра $AB$, $AC$ и $AD$ взаимно перпендикулярны. Найдите объём этой пирамиды, если $AB = 4$, $AC = 9$ и $AD = 5$.</p>",
    "steps": [
@@ -4608,7 +4945,7 @@ window.EGE_BASE_FIPI.tasks[13] = {
   {
    "id": "13.fipi.F169A3",
    "fipi": "F169A3",
-   "group": "volume",
+   "group": "volume--c7ac189c83",
    "answer": "375",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>Однородный шар диаметром 3 см весит 81 грамм. Сколько граммов весит шар диаметром 5 см, изготовленный из того же материала?</p> <p> </p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/F169A3_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -4622,7 +4959,7 @@ window.EGE_BASE_FIPI.tasks[13] = {
   {
    "id": "13.fipi.F199D5",
    "fipi": "F199D5",
-   "group": "surface",
+   "group": "surface--2986755d99",
    "answer": "2",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/F199D5_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p>Даны два конуса. Радиус основания и образующая первого конуса равны соответственно 4 и 6, <br> а второго — 6 и 8. Во сколько раз площадь боковой поверхности второго конуса больше площади боковой поверхности первого?</p> <p> </p>",
    "steps": [
@@ -4635,7 +4972,7 @@ window.EGE_BASE_FIPI.tasks[13] = {
   {
    "id": "13.fipi.F1B69F",
    "fipi": "F1B69F",
-   "group": "volume",
+   "group": "volume--ec59c9d49c",
    "answer": "4",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/F1B69F_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p>В основании пирамиды $SABC$ лежит правильный треугольник $ABC$ со стороной 4, а боковое ребро $SA$ перпендикулярно основанию и равно $\\sqrt{3}$. Найдите объём пирамиды $SABC$.</p>",
    "steps": [
@@ -4649,7 +4986,7 @@ window.EGE_BASE_FIPI.tasks[13] = {
   {
    "id": "13.fipi.F565D3",
    "fipi": "F565D3",
-   "group": "volume",
+   "group": "volume--e401391b1c",
    "answer": "7,5",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/F565D3_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p>Даны два цилиндра. Радиус основания и высота первого цилиндра равны соответственно 6 и 5, <br> а второго — 2 и 6. Во сколько раз объём первого цилиндра больше объёма второго?</p> <p> </p>",
    "steps": [
@@ -4662,7 +4999,7 @@ window.EGE_BASE_FIPI.tasks[13] = {
   {
    "id": "13.fipi.F56B30",
    "fipi": "F56B30",
-   "group": "surface",
+   "group": "surface--4086eaecb8",
    "answer": "36",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/F56B30_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p>Стороны основания правильной треугольной пирамиды равны 6, а боковые рёбра равны 5. Найдите площадь боковой поверхности этой пирамиды.</p>",
    "steps": [
@@ -4677,7 +5014,7 @@ window.EGE_BASE_FIPI.tasks[13] = {
   {
    "id": "13.fipi.F6826F",
    "fipi": "F6826F",
-   "group": "surface",
+   "group": "surface--66890255ad",
    "answer": "9",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/F6826F_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p>Даны два цилиндра. Радиус основания <br> и высота первого цилиндра равны соответственно 15 и 6, а второго — 2 и 5. Во сколько раз площадь боковой поверхности первого цилиндра больше площади боковой поверхности второго цилиндра?</p> <p> </p>",
    "steps": [
@@ -4690,7 +5027,7 @@ window.EGE_BASE_FIPI.tasks[13] = {
   {
    "id": "13.fipi.F6B2EA",
    "fipi": "F6B2EA",
-   "group": "surface",
+   "group": "surface--1e5c05adc8",
    "answer": "10",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/F6B2EA_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p>Даны два цилиндра. Радиус основания <br> и высота первого цилиндра равны соответственно 2 и 3, а второго — 12 и 5. <br> Во сколько раз площадь боковой поверхности второго цилиндра больше площади боковой поверхности первого цилиндра?</p> <p> </p>",
    "steps": [
@@ -4703,7 +5040,7 @@ window.EGE_BASE_FIPI.tasks[13] = {
   {
    "id": "13.fipi.F71F02",
    "fipi": "F71F02",
-   "group": "surface",
+   "group": "surface--4086eaecb8",
    "answer": "504",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/F71F02_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p>Стороны основания правильной треугольной пирамиды равны 14, а боковые рёбра равны 25. Найдите площадь боковой поверхности этой пирамиды.</p>",
    "steps": [
@@ -4718,7 +5055,7 @@ window.EGE_BASE_FIPI.tasks[13] = {
   {
    "id": "13.fipi.F7C4F4",
    "fipi": "F7C4F4",
-   "group": "volume",
+   "group": "volume--06e1d00c86",
    "answer": "3",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>Объём конуса равен 192. Через точку, делящую высоту конуса в отношении 1:3, считая от вершины, проведена плоскость, параллельная основанию. Найдите объём конуса, отсекаемого от данного конуса проведённой плоскостью.</p> <p> </p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/F7C4F4_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -4731,7 +5068,7 @@ window.EGE_BASE_FIPI.tasks[13] = {
   {
    "id": "13.fipi.F87A44",
    "fipi": "F87A44",
-   "group": "surface",
+   "group": "surface--18d3f9fd85",
    "answer": "262",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>Два ребра прямоугольного параллелепипеда равны 8 и 5, <br> а объём параллелепипеда равен 280. Найдите площадь поверхности этого параллелепипеда.</p> <p> </p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/F87A44_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -4747,7 +5084,7 @@ window.EGE_BASE_FIPI.tasks[13] = {
   {
    "id": "13.fipi.F87C20",
    "fipi": "F87C20",
-   "group": "volume",
+   "group": "volume--8eaedf050d",
    "answer": "50",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>В прямоугольном параллелепипеде $ABCD{A}_{1}{B}_{1}{C}_{1}{D}_{1}$ рёбра $CD$, $CB$ и диагональ $C{D}_{1}$ боковой грани равны соответственно 5, 5 и $\\sqrt{29}$. Найдите объём параллелепипеда $ABCD{A}_{1}{B}_{1}{C}_{1}{D}_{1}$.</p> <p> </p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/F87C20_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> <p> </p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -4762,7 +5099,7 @@ window.EGE_BASE_FIPI.tasks[13] = {
   {
    "id": "13.fipi.FA1BD0",
    "fipi": "FA1BD0",
-   "group": "volume",
+   "group": "volume--6a512bf006",
    "answer": "1,5",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/FA1BD0_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div>  <p>Даны два конуса. Радиус основания и высота первого конуса равны соответственно 6 и 4, <br> а второго — 4 и 6. Во сколько раз объём первого конуса больше объёма второго?</p> <p> </p>",
    "steps": [
@@ -4775,7 +5112,7 @@ window.EGE_BASE_FIPI.tasks[13] = {
   {
    "id": "13.fipi.FB0748",
    "fipi": "FB0748",
-   "group": "volume",
+   "group": "volume--447773b824",
    "answer": "32",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>Найдите объём правильной четырёхугольной пирамиды, сторона основания которой равна 4, а боковое ребро равно $2\\sqrt{11}$.</p> <p> </p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/FB0748_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -4792,7 +5129,7 @@ window.EGE_BASE_FIPI.tasks[13] = {
   {
    "id": "13.fipi.FC5CEE",
    "fipi": "FC5CEE",
-   "group": "volume",
+   "group": "volume--0535420281",
    "answer": "128",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/FC5CEE_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p>Однородный шар диаметром 2 см весит 16 граммов. Сколько граммов весит шар диаметром 4 см, изготовленный из того же материала?</p> <p> </p>",
    "steps": [
@@ -4806,7 +5143,7 @@ window.EGE_BASE_FIPI.tasks[13] = {
   {
    "id": "13.fipi.FC8BB0",
    "fipi": "FC8BB0",
-   "group": "volume",
+   "group": "volume--1a8d1cc029",
    "answer": "48",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>Сторона основания правильной треугольной призмы $ABC{A}_{1}{B}_{1}{C}_{1}$ равна 4, а высота этой призмы равна $4\\sqrt{3}$. Найдите объём призмы $ABC{A}_{1}{B}_{1}{C}_{1}$.</p> <p> </p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/FC8BB0_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -4819,7 +5156,7 @@ window.EGE_BASE_FIPI.tasks[13] = {
   {
    "id": "13.fipi.FCC13B",
    "fipi": "FCC13B",
-   "group": "volume",
+   "group": "volume--6fdc6a8dcc",
    "answer": "6",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/FCC13B_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p>Даны два конуса. Радиус основания и высота первого конуса равны соответственно 3 и 4, а второго — <br> 6 и 6. Во сколько раз объём второго конуса больше объёма первого конуса?</p> <p> </p>",
    "steps": [
@@ -4832,7 +5169,7 @@ window.EGE_BASE_FIPI.tasks[13] = {
   {
    "id": "13.fipi.FD9321",
    "fipi": "FD9321",
-   "group": "volume",
+   "group": "volume--ab0d04004d",
    "answer": "27",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>Даны два шара с радиусами 6 и 2. Во сколько раз объём большего шара больше объёма меньшего?</p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/FD9321_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -4845,7 +5182,7 @@ window.EGE_BASE_FIPI.tasks[13] = {
   {
    "id": "13.fipi.FE65F4",
    "fipi": "FE65F4",
-   "group": "volume",
+   "group": "volume--ab0d04004d",
    "answer": "27",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/FE65F4_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p>Даны два шара с радиусами 3 и 1. Во сколько раз объём большего шара больше объёма меньшего?</p> <p> </p>",
    "steps": [
@@ -4858,7 +5195,7 @@ window.EGE_BASE_FIPI.tasks[13] = {
   {
    "id": "13.fipi.FE7FF2",
    "fipi": "FE7FF2",
-   "group": "volume",
+   "group": "volume--4775011591",
    "answer": "63",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/FE7FF2_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p>В треугольной пирамиде $ABCD$ рёбра $AB$, $AC$ и $AD$ взаимно перпендикулярны. Найдите объём этой пирамиды, если $AB = 3$, $AC = 18$ и $AD = 7$.</p>",
    "steps": [
@@ -4871,7 +5208,7 @@ window.EGE_BASE_FIPI.tasks[13] = {
   {
    "id": "13.fipi.FECC08",
    "fipi": "FECC08",
-   "group": "volume",
+   "group": "volume--2b354d227c",
    "answer": "5",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/FECC08_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p>Основанием четырёхугольной пирамиды является прямоугольник со сторонами 6 и 8. Найдите высоту этой пирамиды, если её объём равен 80.</p> <p> </p> <p> </p>",
    "steps": [
@@ -4884,7 +5221,7 @@ window.EGE_BASE_FIPI.tasks[13] = {
   {
    "id": "13.fipi.FF0AD7",
    "fipi": "FF0AD7",
-   "group": "volume",
+   "group": "volume--dd6053f000",
    "answer": "2",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>Даны два цилиндра. Радиус основания и высота первого цилиндра равны соответственно 6 и 9, <br> а второго — 9 и 2. Во сколько раз объём первого цилиндра больше объёма второго цилиндра?</p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/FF0AD7_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [

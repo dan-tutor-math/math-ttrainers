@@ -102,7 +102,31 @@ def test_browser(browser, url, samples):
     assert [b["series"]["n"] for b in blocks] == list(range(1, 22))
     assert len({b["id"] for b in blocks}) == 21
     assert all(b["tkey"] == "fipi:egeb:" + b["series"]["fipi"] and "img" not in b for b in blocks)
+    assert all(b["series"]["proto"] == "__all_fipi" for b in blocks)
+    assert [b["series"]["total"] for b in blocks] == [len(bank(n)["protos"]) for n in range(1, 22)]
+    # Проверяем сохранённые места прежних групп, включая середину и конец,
+    # в конструкторе по ID ФИПИ, без открытия кадра тренажёра.
+    legacy = []
+    for n in range(1, 22):
+        groups = {}
+        for proto in bank(n)["protos"]:
+            groups.setdefault(proto["group"].split("--")[0], []).append(proto["fipi"])
+        for section, ids in groups.items():
+            for pos in {0, len(ids) // 2, len(ids) - 1}:
+                legacy.append([n, section, pos, ids[pos]])
+    assert page.evaluate("""async rows => {
+      for (const [n, proto, pos, id] of rows) {
+        const card = await __works.cardFor('ege_base.html?n=' + n, {n, proto, pos});
+        if (card?.id !== 'fipi:' + id) return false;
+      }
+      return true;
+    }""", legacy)
     assert not loads and len(card_requests) == 21
+    # Старая строка шаблона, закреплённая по ID ФИПИ, продолжает указывать
+    # на прежнее место общей темы и после дробления её на новые типы.
+    legacy_row = next(row for row in legacy if row[2] > 0)
+    planned = page.evaluate("""([n, proto, pos, id]) => __works.planRow({exam:'ege_base',slug:'ege_base',n,proto,pos,fipi:id,count:1})""", legacy_row)
+    assert planned["ok"] and planned["args"]["proto"] == legacy_row[1] and planned["args"]["startPos"] == legacy_row[2], planned
     print(f"Полный вариант: предзагрузка {cold:.2f} с, от «Собрать» до 21 превью {warm:.2f} с, 0 кадров")
 
     page.fill("#wkTitle", "Базовый ЕГЭ, полный вариант")

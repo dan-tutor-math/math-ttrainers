@@ -1,16 +1,48 @@
 /* Собрано из открытого банка ФИПИ скриптом fipi-pilot/tools/ege_base/export.py. */
 window.EGE_BASE_FIPI.tasks[2] = {
- "groups": [
+ "sections": [
   {
    "id": "measures",
    "title": "Величины и их возможные значения"
+  }
+ ],
+ "groups": [
+  {
+   "id": "measures--0a37a59eed",
+   "title": "Время — соответствие значений",
+   "section": "measures"
+  },
+  {
+   "id": "measures--d28a889ae1",
+   "title": "Длина и расстояние — соответствие значений",
+   "section": "measures"
+  },
+  {
+   "id": "measures--087535ebd7",
+   "title": "Масса — соответствие значений",
+   "section": "measures"
+  },
+  {
+   "id": "measures--2448290f87",
+   "title": "Объём — соответствие значений",
+   "section": "measures"
+  },
+  {
+   "id": "measures--649d86ca71",
+   "title": "Площадь — соответствие значений",
+   "section": "measures"
+  },
+  {
+   "id": "measures--4411dd8edd",
+   "title": "Разные величины — единицы измерения",
+   "section": "measures"
   }
  ],
  "protos": [
   {
    "id": "2.fipi.015D87",
    "fipi": "015D87",
-   "group": "measures",
+   "group": "measures--d28a889ae1",
    "answer": "2143",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td>  <p>Установите соответствие между величинами и их возможными значениями: к каждому элементу первого столбца подберите соответствующий элемент из второго столбца.</p>  </td></tr></table></div><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td>  </td><td><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td><b>ВЕЛИЧИНЫ</b></td><td> </td><td><b>ЗНАЧЕНИЯ</b></td></tr><tr><td><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td><b>А)</b> </td><td> <p>длина баскетбольной площадки</p> </td></tr><tr><td><b>Б)</b> </td><td> <p>высота табурета</p> </td></tr><tr><td><b>В)</b> </td><td>  <p>ширина игольного ушка</p>  </td></tr><tr><td><b>Г)</b> </td><td>  <p>расстояние от Москвы до Санкт-Петербурга</p>  </td></tr></table></div></td><td>   </td><td><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td><b>1)</b> </td><td> <p>45 см</p> </td></tr><tr><td><b>2)</b> </td><td> <p>28 м</p> </td></tr><tr><td><b>3)</b> </td><td> <p>705 км</p> </td></tr><tr><td><b>4)</b> </td><td> <p>0,5 мм</p> </td></tr></table></div></td></tr></table></div></td></tr></table></div>В таблице под каждой буквой, соответствующей величине, укажите номер её возможного значения.",
    "steps": [
@@ -24,7 +56,7 @@ window.EGE_BASE_FIPI.tasks[2] = {
   {
    "id": "2.fipi.0264F5",
    "fipi": "0264F5",
-   "group": "measures",
+   "group": "measures--d28a889ae1",
    "answer": "2413",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td>  <p>Установите соответствие между величинами и их возможными значениями: к каждому элементу первого столбца подберите соответствующий элемент из второго столбца.</p>  </td></tr></table></div><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td>  </td><td><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td><b>ВЕЛИЧИНЫ</b></td><td> </td><td><b>ЗНАЧЕНИЯ</b></td></tr><tr><td><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td><b>А)</b> </td><td>  <p>ширина игольного ушка</p>  </td></tr><tr><td><b>Б)</b> </td><td> <p>высота двери</p> </td></tr><tr><td><b>В)</b> </td><td>  <p>ширина двухполосной автомобильной дороги</p>  </td></tr><tr><td><b>Г)</b> </td><td> <p>длина Транссибирской магистрали</p> </td></tr></table></div></td><td>   </td><td><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td><b>1)</b> </td><td> <p>7 м</p> </td></tr><tr><td><b>2)</b> </td><td> <p>0,5 мм</p> </td></tr><tr><td><b>3)</b> </td><td> <p>9288 км</p> </td></tr><tr><td><b>4)</b> </td><td> <p>200 см</p> </td></tr></table></div></td></tr></table></div></td></tr></table></div>В таблице под каждой буквой, соответствующей величине, укажите номер её возможного значения.",
    "steps": [
@@ -38,7 +70,7 @@ window.EGE_BASE_FIPI.tasks[2] = {
   {
    "id": "2.fipi.054FC7",
    "fipi": "054FC7",
-   "group": "measures",
+   "group": "measures--d28a889ae1",
    "answer": "3142",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td>  <p>Установите соответствие между величинами и их возможными значениями: <br> к каждому элементу первого столбца подберите соответствующий элемент <br> из второго столбца.</p>  </td></tr></table></div><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td>  </td><td><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td><b>ВЕЛИЧИНЫ</b></td><td> </td><td><b>ЗНАЧЕНИЯ</b></td></tr><tr><td><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td><b>А)</b> </td><td>  <p>высота футбольных ворот</p>  </td></tr><tr><td><b>Б)</b> </td><td>  <p>высота собаки в холке</p>  </td></tr><tr><td><b>В)</b> </td><td>  <p>высота Останкинской башни</p>  </td></tr><tr><td><b>Г)</b> </td><td>  <p>длина реки Невы</p>  </td></tr></table></div></td><td>   </td><td><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td><b>1)</b> </td><td>  <p>65 см</p>  </td></tr><tr><td><b>2)</b> </td><td>  <p>74 км</p>  </td></tr><tr><td><b>3)</b> </td><td>  <p>244 см</p>  </td></tr><tr><td><b>4)</b> </td><td>  <p>540 м</p>  </td></tr></table></div></td></tr></table></div></td></tr></table></div>В таблице под каждой буквой, соответствующей величине, укажите номер её возможного значения.",
    "steps": [
@@ -52,7 +84,7 @@ window.EGE_BASE_FIPI.tasks[2] = {
   {
    "id": "2.fipi.0954C6",
    "fipi": "0954C6",
-   "group": "measures",
+   "group": "measures--087535ebd7",
    "answer": "4312",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td>  <p>Установите соответствие между величинами и их возможными значениями: <br> к каждому элементу первого столбца подберите соответствующий элемент <br> из второго столбца.</p>  </td></tr></table></div><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td>  </td><td><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td><b>ВЕЛИЧИНЫ</b></td><td> </td><td><b>ЗНАЧЕНИЯ</b></td></tr><tr><td><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td><b>А)</b> </td><td>  <p> </p> <p>масса кухонного холодильника</p>  </td></tr><tr><td><b>Б)</b> </td><td>  <p> </p> <p>масса автобуса</p>  </td></tr><tr><td><b>В)</b> </td><td>  <p> </p> <p>масса новорождённого ребёнка</p>  </td></tr><tr><td><b>Г)</b> </td><td>  <p> </p> <p>масса карандаша</p>  </td></tr></table></div></td><td>   </td><td><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td><b>1)</b> </td><td>  <p> </p> <p>3500 г</p>  </td></tr><tr><td><b>2)</b> </td><td>  <p> </p> <p>15 г</p>  </td></tr><tr><td><b>3)</b> </td><td>  <p> </p> <p>18 т</p>  </td></tr><tr><td><b>4)</b> </td><td>  <p> </p> <p>38 кг</p>  </td></tr></table></div></td></tr></table></div></td></tr></table></div>В таблице под каждой буквой, соответствующей величине, укажите номер её возможного значения.",
    "steps": [
@@ -66,7 +98,7 @@ window.EGE_BASE_FIPI.tasks[2] = {
   {
    "id": "2.fipi.0A7EE6",
    "fipi": "0A7EE6",
-   "group": "measures",
+   "group": "measures--d28a889ae1",
    "answer": "3124",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td>  <p>Установите соответствие между величинами и их возможными значениями: <br> к каждому элементу первого столбца подберите соответствующий элемент <br> из второго столбца.</p>  </td></tr></table></div><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td>  </td><td><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td><b>ВЕЛИЧИНЫ</b></td><td> </td><td><b>ЗНАЧЕНИЯ</b></td></tr><tr><td><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td><b>А)</b> </td><td>  <p>высота вагона </p>  </td></tr><tr><td><b>Б)</b> </td><td>  <p>рост восьмилетнего ребёнка</p>  </td></tr><tr><td><b>В)</b> </td><td>  <p>высота Троицкой башни Кремля</p>  </td></tr><tr><td><b>Г)</b> </td><td>  <p>длина Москвы-реки</p>  </td></tr></table></div></td><td>   </td><td><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td><b>1)</b> </td><td>  <p>132 см</p>  </td></tr><tr><td><b>2)</b> </td><td>  <p>79,3 м</p>  </td></tr><tr><td><b>3)</b> </td><td>  <p>370 см</p>  </td></tr><tr><td><b>4)</b> </td><td>  <p>502 км</p>  </td></tr></table></div></td></tr></table></div></td></tr></table></div>В таблице под каждой буквой, соответствующей величине, укажите номер её возможного значения.",
    "steps": [
@@ -80,7 +112,7 @@ window.EGE_BASE_FIPI.tasks[2] = {
   {
    "id": "2.fipi.0FAED0",
    "fipi": "0FAED0",
-   "group": "measures",
+   "group": "measures--4411dd8edd",
    "answer": "4312",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td> <p>Установите соответствие между величинами и их возможными значениями: <br>к каждому элементу первого столбца подберите соответствующий элемент <br>из второго столбца.</p> </td></tr></table></div><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td>  </td><td><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td><b>ВЕЛИЧИНЫ</b></td><td> </td><td><b>ЗНАЧЕНИЯ</b></td></tr><tr><td><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td><b>А)</b> </td><td> <p>объём грузового отсека транспортного самолёта</p> </td></tr><tr><td><b>Б)</b> </td><td> <p></p>\n<p>длина реки Москва</p> </td></tr><tr><td><b>В)</b> </td><td> <p>масса таблетки лекарства</p> </td></tr><tr><td><b>Г)</b> </td><td> <p>площадь тарелки</p> </td></tr></table></div></td><td>   </td><td><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td><b>1)</b> </td><td> <p>502 мг</p> </td></tr><tr><td><b>2)</b> </td><td> <p>502 кв. см</p> </td></tr><tr><td><b>3)</b> </td><td> <p>502 км</p> </td></tr><tr><td><b>4)</b> </td><td> <p>502 м<img src=\"ege-base-fipi-img/0FAED0_1.gif\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></p> </td></tr></table></div></td></tr></table></div></td></tr></table></div>В таблице под каждой буквой, соответствующей величине, укажите номер её возможного значения.",
    "steps": [
@@ -94,7 +126,7 @@ window.EGE_BASE_FIPI.tasks[2] = {
   {
    "id": "2.fipi.0FC265",
    "fipi": "0FC265",
-   "group": "measures",
+   "group": "measures--087535ebd7",
    "answer": "4123",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td>  <p>Установите соответствие между величинами и их возможными значениями: к каждому элементу первого столбца подберите соответствующий элемент из второго столбца.</p> <p> </p>  </td></tr></table></div><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td>  </td><td><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td><b>ВЕЛИЧИНЫ</b></td><td> </td><td><b>ЗНАЧЕНИЯ</b></td></tr><tr><td><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td><b>А)</b> </td><td>  <p> масса мобильного телефона</p>  </td></tr><tr><td><b>Б)</b> </td><td>  <p> масса одной ягоды клубники</p>  </td></tr><tr><td><b>В)</b> </td><td>  <p> масса взрослого слона</p>  </td></tr><tr><td><b>Г)</b> </td><td>  <p> масса курицы</p>  </td></tr></table></div></td><td>   </td><td><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td><b>1)</b> </td><td>  <p>12,5 г</p>  </td></tr><tr><td><b>2)</b> </td><td>  <p>4 т</p>  </td></tr><tr><td><b>3)</b> </td><td>  <p>3 кг</p>  </td></tr><tr><td><b>4)</b> </td><td>  <p>100 г</p>  </td></tr></table></div></td></tr></table></div></td></tr></table></div>В таблице под каждой буквой, соответствующей величине, укажите номер её возможного значения.",
    "steps": [
@@ -108,7 +140,7 @@ window.EGE_BASE_FIPI.tasks[2] = {
   {
    "id": "2.fipi.12B4B4",
    "fipi": "12B4B4",
-   "group": "measures",
+   "group": "measures--2448290f87",
    "answer": "2413",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td>  <p>Установите соответствие между величинами и их возможными значениями: к каждому элементу первого столбца подберите соответствующий элемент из второго столбца.</p> <p> </p>  </td></tr></table></div><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td>  </td><td><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td><b>ВЕЛИЧИНЫ</b></td><td> </td><td><b>ЗНАЧЕНИЯ</b></td></tr><tr><td><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td><b>А)</b> </td><td>  <p>объём банки кетчупа</p>  </td></tr><tr><td><b>Б)</b> </td><td>  <p>объём воды в озере Мичиган</p>  </td></tr><tr><td><b>В)</b> </td><td>  <p>объём спальной комнаты</p>  </td></tr><tr><td><b>Г)</b> </td><td>  <p>объём картонной коробки из-под телевизора</p>  </td></tr></table></div></td><td>   </td><td><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td><b>1)</b> </td><td>  <p>45 м${}^{3}$ </p>  </td></tr><tr><td><b>2)</b> </td><td>  <p>0,4 л</p>  </td></tr><tr><td><b>3)</b> </td><td>  <p>94 л</p>  </td></tr><tr><td><b>4)</b> </td><td>  <p>4918 км${}^{3}$ </p>  </td></tr></table></div></td></tr></table></div></td></tr></table></div>В таблице под каждой буквой, соответствующей величине, укажите номер её возможного значения.",
    "steps": [
@@ -122,7 +154,7 @@ window.EGE_BASE_FIPI.tasks[2] = {
   {
    "id": "2.fipi.135C17",
    "fipi": "135C17",
-   "group": "measures",
+   "group": "measures--2448290f87",
    "answer": "1432",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td>  <p>Установите соответствие между величинами и их возможными значениями: к каждому элементу первого столбца подберите соответствующий элемент из второго столбца.</p> <p> </p>  </td></tr></table></div><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td>  </td><td><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td><b>ВЕЛИЧИНЫ</b></td><td> </td><td><b>ЗНАЧЕНИЯ</b></td></tr><tr><td><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td><b>А)</b> </td><td>  <p>объём ящика с яблоками</p>  </td></tr><tr><td><b>Б)</b> </td><td>  <p>объём воды в озере Ханка</p>  </td></tr><tr><td><b>В)</b> </td><td>  <p>объём бутылки соевого соуса</p>  </td></tr><tr><td><b>Г)</b> </td><td>  <p>объём бассейна в спорткомплексе</p>  </td></tr></table></div></td><td>   </td><td><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td><b>1)</b> </td><td>  <p>108 л</p>  </td></tr><tr><td><b>2)</b> </td><td>  <p>900 м ${}^{3}$</p>  </td></tr><tr><td><b>3)</b> </td><td>  <p>0,2 л</p>  </td></tr><tr><td><b>4)</b> </td><td>  <p>18,3 км ${}^{3}$</p>  </td></tr></table></div></td></tr></table></div></td></tr></table></div>В таблице под каждой буквой, соответствующей величине, укажите номер её возможного значения.",
    "steps": [
@@ -136,7 +168,7 @@ window.EGE_BASE_FIPI.tasks[2] = {
   {
    "id": "2.fipi.13CF01",
    "fipi": "13CF01",
-   "group": "measures",
+   "group": "measures--2448290f87",
    "answer": "2143",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td>  <p>Установите соответствие между величинами и их возможными значениями: к каждому элементу первого столбца подберите соответствующий элемент из второго столбца.</p> <p> </p>  </td></tr></table></div><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td>  </td><td><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td><b>ВЕЛИЧИНЫ</b></td><td> </td><td><b>ЗНАЧЕНИЯ</b></td></tr><tr><td><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td><b>А)</b> </td><td>  <p>объём воды в озере Байкал</p>  </td></tr><tr><td><b>Б)</b> </td><td>  <p>объём пакета кефира</p>  </td></tr><tr><td><b>В)</b> </td><td>  <p>объём бассейна</p>  </td></tr><tr><td><b>Г)</b> </td><td>  <p>объём ящика для фруктов</p>  </td></tr></table></div></td><td>   </td><td><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td><b>1)</b> </td><td>  <p>1 л</p>  </td></tr><tr><td><b>2)</b> </td><td>  <p>23 615 км ${}^{3}$<sup></sup></p>  </td></tr><tr><td><b>3)</b> </td><td>  <p>72 л</p>  </td></tr><tr><td><b>4)</b> </td><td>  <p>600 м ${}^{3}$</p>  </td></tr></table></div></td></tr></table></div></td></tr></table></div>В таблице под каждой буквой, соответствующей величине, укажите номер её возможного значения.",
    "steps": [
@@ -150,7 +182,7 @@ window.EGE_BASE_FIPI.tasks[2] = {
   {
    "id": "2.fipi.1575C9",
    "fipi": "1575C9",
-   "group": "measures",
+   "group": "measures--4411dd8edd",
    "answer": "2314",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td> <p>Установите соответствие между величинами и их возможными значениями: <br>к каждому элементу первого столбца подберите соответствующий элемент <br>из второго столбца.</p> </td></tr></table></div><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td>  </td><td><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td><b>ВЕЛИЧИНЫ</b></td><td> </td><td><b>ЗНАЧЕНИЯ</b></td></tr><tr><td><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td><b>А)</b> </td><td> <p>масса взрослого кита</p> </td></tr><tr><td><b>Б)</b> </td><td> <p>объём железнодорожного вагона </p> </td></tr><tr><td><b>В)</b> </td><td> <p>площадь волейбольной площадки</p> </td></tr><tr><td><b>Г)</b> </td><td> <p>ширина футбольного поля</p> </td></tr></table></div></td><td>   </td><td><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td><b>1)</b> </td><td> <p>162 кв. м</p> </td></tr><tr><td><b>2)</b> </td><td> <p>100 т</p> </td></tr><tr><td><b>3)</b> </td><td> <p>120 м<img src=\"ege-base-fipi-img/1575C9_1.gif\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></p> </td></tr><tr><td><b>4)</b> </td><td> <p>68 м</p> </td></tr></table></div></td></tr></table></div></td></tr></table></div>В таблице под каждой буквой, соответствующей величине, укажите номер её возможного значения.",
    "steps": [
@@ -164,7 +196,7 @@ window.EGE_BASE_FIPI.tasks[2] = {
   {
    "id": "2.fipi.185997",
    "fipi": "185997",
-   "group": "measures",
+   "group": "measures--649d86ca71",
    "answer": "4123",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td>  <p>Установите соответствие между величинами и их возможными значениями: к каждому элементу первого столбца подберите соответствующий элемент из второго столбца.</p> <p> </p>  </td></tr></table></div><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td>  </td><td><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td><b>ВЕЛИЧИНЫ</b></td><td> </td><td><b>ЗНАЧЕНИЯ</b></td></tr><tr><td><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td><b>А)</b> </td><td>  <p>площадь футбольного поля</p>  </td></tr><tr><td><b>Б)</b> </td><td>  <p>площадь жилой комнаты</p>  </td></tr><tr><td><b>В)</b> </td><td>  <p>площадь озера Байкал</p>  </td></tr><tr><td><b>Г)</b> </td><td>  <p>площадь листа писчей бумаги</p>  </td></tr></table></div></td><td>   </td><td><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td><b>1)</b> </td><td>  <p>20 кв. м</p>  </td></tr><tr><td><b>2)</b> </td><td>  <p>31 500 кв. км</p>  </td></tr><tr><td><b>3)</b> </td><td>  <p>624 кв. см</p>  </td></tr><tr><td><b>4)</b> </td><td>  <p>7000 кв. м</p>  </td></tr></table></div></td></tr></table></div></td></tr></table></div>В таблице под каждой буквой, соответствующей величине, укажите номер её возможного значения.",
    "steps": [
@@ -178,7 +210,7 @@ window.EGE_BASE_FIPI.tasks[2] = {
   {
    "id": "2.fipi.18E08B",
    "fipi": "18E08B",
-   "group": "measures",
+   "group": "measures--4411dd8edd",
    "answer": "2143",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td> <p>Установите соответствие между величинами и их возможными значениями: <br>к каждому элементу первого столбца подберите соответствующий элемент <br>из второго столбца.</p> </td></tr></table></div><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td>  </td><td><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td><b>ВЕЛИЧИНЫ</b></td><td> </td><td><b>ЗНАЧЕНИЯ</b></td></tr><tr><td><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td><b>А)</b> </td><td> <p>масса новорождённого ребёнка</p> </td></tr><tr><td><b>Б)</b> </td><td> <p></p>\n<p>длина реки Обь</p> </td></tr><tr><td><b>В)</b> </td><td> <p>объём воды в озере Мичиган</p> </td></tr><tr><td><b>Г)</b> </td><td> <p>площадь озера Байкал</p> </td></tr></table></div></td><td>   </td><td><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td><b>1)</b> </td><td> <p>3650 км</p> </td></tr><tr><td><b>2)</b> </td><td> <p>3500 г</p> </td></tr><tr><td><b>3)</b> </td><td> <p>31500 кв. км</p> </td></tr><tr><td><b>4)</b> </td><td> <p>4918 км<img src=\"ege-base-fipi-img/18E08B_1.gif\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></p> </td></tr></table></div></td></tr></table></div></td></tr></table></div>В таблице под каждой буквой, соответствующей величине, укажите номер её возможного значения.",
    "steps": [
@@ -192,7 +224,7 @@ window.EGE_BASE_FIPI.tasks[2] = {
   {
    "id": "2.fipi.1949B5",
    "fipi": "1949B5",
-   "group": "measures",
+   "group": "measures--087535ebd7",
    "answer": "3412",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td> <p>Установите соответствие между величинами и их возможными значениями: <br>к каждому элементу первого столбца подберите соответствующий элемент <br>из второго столбца.</p> </td></tr></table></div><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td>  </td><td><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td><b>ВЕЛИЧИНЫ</b></td><td> </td><td><b>ЗНАЧЕНИЯ</b></td></tr><tr><td><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td><b>А)</b> </td><td>  <p>масса активного вещества в таблетке лекарства</p>  </td></tr><tr><td><b>Б)</b> </td><td> <p>масса Земли</p> </td></tr><tr><td><b>В)</b> </td><td> <p>масса молекулы водорода</p> </td></tr><tr><td><b>Г)</b> </td><td> <p>масса взрослого кита</p> </td></tr></table></div></td><td>   </td><td><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td><b>1)</b> </td><td>  <p>3,3464 $\\cdot {10}^{- 27}$ кг</p>  </td></tr><tr><td><b>2)</b> </td><td>  <p>100 т</p>  </td></tr><tr><td><b>3)</b> </td><td>  <p>500 мг</p>  </td></tr><tr><td><b>4)</b> </td><td>  <p>5,9726 $\\cdot {10}^{24}$ кг</p>  </td></tr></table></div></td></tr></table></div></td></tr></table></div>В таблице под каждой буквой, соответствующей величине, укажите номер её возможного значения.",
    "steps": [
@@ -206,7 +238,7 @@ window.EGE_BASE_FIPI.tasks[2] = {
   {
    "id": "2.fipi.199456",
    "fipi": "199456",
-   "group": "measures",
+   "group": "measures--4411dd8edd",
    "answer": "1432",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td>  <p>Установите соответствие между величинами и их возможными значениями: <br> к каждому элементу первого столбца подберите соответствующий элемент <br> из второго столбца.</p>  </td></tr></table></div><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td>  </td><td><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td><b>ВЕЛИЧИНЫ</b></td><td> </td><td><b>ЗНАЧЕНИЯ</b></td></tr><tr><td><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td><b>А)</b> </td><td>  <p> золотой норматив ГТО по бегу на 100 м для девушек 16–17 лет</p>  </td></tr><tr><td><b>Б)</b> </td><td>  <p> длительность полнометражного художественного фильма</p>  </td></tr><tr><td><b>В)</b> </td><td>  <p> время в пути поезда Волгоград – Санкт-Петербург</p>  </td></tr><tr><td><b>Г)</b> </td><td>  <p> время одного оборота Земли вокруг Солнца</p>  </td></tr></table></div></td><td>   </td><td><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td><b>1)</b> </td><td>  <p>15,8 секунды</p>  </td></tr><tr><td><b>2)</b> </td><td>  <p>365 суток</p>  </td></tr><tr><td><b>3)</b> </td><td>  <p>32 часа</p>  </td></tr><tr><td><b>4)</b> </td><td>  <p>127 минут</p>  </td></tr></table></div></td></tr></table></div></td></tr></table></div>В таблице под каждой буквой, соответствующей величине, укажите номер её возможного значения.",
    "steps": [
@@ -220,7 +252,7 @@ window.EGE_BASE_FIPI.tasks[2] = {
   {
    "id": "2.fipi.1A71F2",
    "fipi": "1A71F2",
-   "group": "measures",
+   "group": "measures--649d86ca71",
    "answer": "4231",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td>  <p>Установите соответствие между величинами и их возможными значениями: <br> к каждому элементу первого столбца подберите соответствующий элемент <br> из второго столбца.</p>  </td></tr></table></div><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td>  </td><td><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td><b>ВЕЛИЧИНЫ</b></td><td> </td><td><b>ЗНАЧЕНИЯ</b></td></tr><tr><td><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td><b>А)</b> </td><td>  <p>площадь монитора компьютера</p>  </td></tr><tr><td><b>Б)</b> </td><td>  <p> площадь города Санкт-Петербурга</p>  </td></tr><tr><td><b>В)</b> </td><td>  <p> площадь ногтя на пальце взрослого человека</p>  </td></tr><tr><td><b>Г)</b> </td><td>  <p>площадь волейбольной площадки</p>  </td></tr></table></div></td><td>   </td><td><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td><b>1)</b> </td><td>  <p>160 кв. м</p>  </td></tr><tr><td><b>2)</b> </td><td>  <p>1439 кв. км</p>  </td></tr><tr><td><b>3)</b> </td><td>  <p>109 кв. мм</p>  </td></tr><tr><td><b>4)</b> </td><td>  <p>1020 кв. см</p>  </td></tr></table></div></td></tr></table></div></td></tr></table></div>В таблице под каждой буквой, соответствующей величине, укажите номер её возможного значения.",
    "steps": [
@@ -234,7 +266,7 @@ window.EGE_BASE_FIPI.tasks[2] = {
   {
    "id": "2.fipi.1C8363",
    "fipi": "1C8363",
-   "group": "measures",
+   "group": "measures--0a37a59eed",
    "answer": "1342",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td>  <p>Установите соответствие между величинами и их возможными значениями: <br> к каждому элементу первого столбца подберите соответствующий элемент <br> из второго столбца.</p>  </td></tr></table></div><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td>  </td><td><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td><b>ВЕЛИЧИНЫ</b></td><td> </td><td><b>ЗНАЧЕНИЯ</b></td></tr><tr><td><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td><b>А)</b> </td><td>  <p> длительность лекции в вузе</p>  </td></tr><tr><td><b>Б)</b> </td><td>  <p> </p> <p>время одного оборота барабана стиральной машины при отжиме</p>  </td></tr><tr><td><b>В)</b> </td><td>  <p> </p> <p>время одного оборота Венеры <br> вокруг Солнца</p>  </td></tr><tr><td><b>Г)</b> </td><td>  <p> </p> <p>время в пути поезда <br> Волгоград — Санкт-Петербург</p>  </td></tr></table></div></td><td>   </td><td><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td><b>1)</b> </td><td>  <p> </p> <p>90 минут</p>  </td></tr><tr><td><b>2)</b> </td><td>  <p> </p> <p>32 часа</p>  </td></tr><tr><td><b>3)</b> </td><td>  <p> </p> <p>0,1 секунды</p>  </td></tr><tr><td><b>4)</b> </td><td>  <p> </p> <p>224,7 суток</p>  </td></tr></table></div></td></tr></table></div></td></tr></table></div>В таблице под каждой буквой, соответствующей величине, укажите номер её возможного значения.",
    "steps": [
@@ -248,7 +280,7 @@ window.EGE_BASE_FIPI.tasks[2] = {
   {
    "id": "2.fipi.1F3BDC",
    "fipi": "1F3BDC",
-   "group": "measures",
+   "group": "measures--d28a889ae1",
    "answer": "2341",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td>  <p>Установите соответствие между величинами и их возможными значениями: к каждому элементу первого столбца подберите соответствующий элемент из второго столбца.</p>  </td></tr></table></div><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td>  </td><td><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td><b>ВЕЛИЧИНЫ</b></td><td> </td><td><b>ЗНАЧЕНИЯ</b></td></tr><tr><td><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td><b>А)</b> </td><td>  <p> расстояние между соседними троллейбусными остановками</p>  </td></tr><tr><td><b>Б)</b> </td><td>  <p> расстояние от Земли до Луны</p>  </td></tr><tr><td><b>В)</b> </td><td>  <p> расстояние от Москвы до Сочи</p>  </td></tr><tr><td><b>Г)</b> </td><td>  <p> диаметр монеты</p>  </td></tr></table></div></td><td>   </td><td><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td><b>1)</b> </td><td>  <p>20 мм</p>  </td></tr><tr><td><b>2)</b> </td><td>  <p>300 м</p>  </td></tr><tr><td><b>3)</b> </td><td>  <p>385 000 км</p>  </td></tr><tr><td><b>4)</b> </td><td>  <p>1600 км</p>  </td></tr></table></div></td></tr></table></div></td></tr></table></div>В таблице под каждой буквой, соответствующей величине, укажите номер её возможного значения.",
    "steps": [
@@ -262,7 +294,7 @@ window.EGE_BASE_FIPI.tasks[2] = {
   {
    "id": "2.fipi.25E364",
    "fipi": "25E364",
-   "group": "measures",
+   "group": "measures--d28a889ae1",
    "answer": "4213",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td>  <p>Установите соответствие между величинами и их возможными значениями: <br> к каждому элементу первого столбца подберите соответствующий элемент <br> из второго столбца.</p>  </td></tr></table></div><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td>  </td><td><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td><b>ВЕЛИЧИНЫ</b></td><td> </td><td><b>ЗНАЧЕНИЯ</b></td></tr><tr><td><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td><b>А)</b> </td><td>  <p> длина тела кошки</p>  </td></tr><tr><td><b>Б)</b> </td><td>  <p> высота потолка в комнате</p>  </td></tr><tr><td><b>В)</b> </td><td>  <p> высота Исаакиевского собора <br> в Санкт-Петербурге</p>  </td></tr><tr><td><b>Г)</b> </td><td>  <p> длина реки Обь</p>  </td></tr></table></div></td><td>   </td><td><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td><b>1)</b> </td><td>  <p>102 м</p>  </td></tr><tr><td><b>2)</b> </td><td>  <p>2,8 м</p>  </td></tr><tr><td><b>3)</b> </td><td>  <p>3650 км</p>  </td></tr><tr><td><b>4)</b> </td><td>  <p>54 см</p>  </td></tr></table></div></td></tr></table></div></td></tr></table></div>В таблице под каждой буквой, соответствующей величине, укажите номер её возможного значения.",
    "steps": [
@@ -276,7 +308,7 @@ window.EGE_BASE_FIPI.tasks[2] = {
   {
    "id": "2.fipi.260E83",
    "fipi": "260E83",
-   "group": "measures",
+   "group": "measures--4411dd8edd",
    "answer": "3214",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td> <p>Установите соответствие между величинами и их возможными значениями: <br>к каждому элементу первого столбца подберите соответствующий элемент <br>из второго столбца.</p> </td></tr></table></div><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td>  </td><td><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td><b>ВЕЛИЧИНЫ</b></td><td> </td><td><b>ЗНАЧЕНИЯ</b></td></tr><tr><td><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td><b>А)</b> </td><td> <p>площадь поверхности тумбочки</p> </td></tr><tr><td><b>Б)</b> </td><td> <p>масса одной ягоды клубники</p> </td></tr><tr><td><b>В)</b> </td><td> <p>толщина лезвия бритвы</p> </td></tr><tr><td><b>Г)</b> </td><td> <p>объём бутылки соевого соуса</p> </td></tr></table></div></td><td>   </td><td><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td><b>1)</b> </td><td> <p>0,08 мм</p> </td></tr><tr><td><b>2)</b> </td><td> <p>12,5 г</p> </td></tr><tr><td><b>3)</b> </td><td> <p>0,2 кв. м</p> </td></tr><tr><td><b>4)</b> </td><td> <p>0,2 л</p> </td></tr></table></div></td></tr></table></div></td></tr></table></div>В таблице под каждой буквой, соответствующей величине, укажите номер её возможного значения.",
    "steps": [
@@ -290,7 +322,7 @@ window.EGE_BASE_FIPI.tasks[2] = {
   {
    "id": "2.fipi.262D75",
    "fipi": "262D75",
-   "group": "measures",
+   "group": "measures--649d86ca71",
    "answer": "4231",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td>  <p>Установите соответствие между величинами и их возможными значениями: <br> к каждому элементу первого столбца подберите соответствующий элемент <br> из второго столбца.</p>  </td></tr></table></div><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td>  </td><td><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td><b>ВЕЛИЧИНЫ</b></td><td> </td><td><b>ЗНАЧЕНИЯ</b></td></tr><tr><td><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td><b>А)</b> </td><td>  <p> </p> <p>площадь монитора компьютера</p>  </td></tr><tr><td><b>Б)</b> </td><td>  <p> </p> <p>площадь города Санкт-Петербурга</p>  </td></tr><tr><td><b>В)</b> </td><td>  <p> </p> <p>площадь ногтя на пальце взрослого человека</p>  </td></tr><tr><td><b>Г)</b> </td><td>  <p> </p> <p>площадь Краснодарского края</p>  </td></tr></table></div></td><td>   </td><td><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td><b>1)</b> </td><td>  <p> </p> <p>75 500 кв. км</p>  </td></tr><tr><td><b>2)</b> </td><td>  <p> </p> <p>1439 кв. км</p>  </td></tr><tr><td><b>3)</b> </td><td>  <p> </p> <p>100 кв. мм</p>  </td></tr><tr><td><b>4)</b> </td><td>  <p> </p> <p>1020 кв. см</p>  </td></tr></table></div></td></tr></table></div></td></tr></table></div>В таблице под каждой буквой, соответствующей величине, укажите номер её возможного значения.",
    "steps": [
@@ -304,7 +336,7 @@ window.EGE_BASE_FIPI.tasks[2] = {
   {
    "id": "2.fipi.28EE56",
    "fipi": "28EE56",
-   "group": "measures",
+   "group": "measures--4411dd8edd",
    "answer": "2341",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td> <p>Установите соответствие между величинами и их возможными значениями: <br>к каждому элементу первого столбца подберите соответствующий элемент <br>из второго столбца.</p> </td></tr></table></div><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td>  </td><td><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td><b>ВЕЛИЧИНЫ</b></td><td> </td><td><b>ЗНАЧЕНИЯ</b></td></tr><tr><td><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td><b>А)</b> </td><td> <p>масса футбольного мяча</p> </td></tr><tr><td><b>Б)</b> </td><td> <p>высота Останкинской башни</p> </td></tr><tr><td><b>В)</b> </td><td> <p></p>\n<p>площадь баскетбольной площадки</p> </td></tr><tr><td><b>Г)</b> </td><td> <p>объём бассейна</p> </td></tr></table></div></td><td>   </td><td><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td><b>1)</b> </td><td> <p>600 м<img src=\"ege-base-fipi-img/28EE56_1.gif\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></p> </td></tr><tr><td><b>2)</b> </td><td>  <p>430 г</p>  </td></tr><tr><td><b>3)</b> </td><td>  <p>540 м</p>  </td></tr><tr><td><b>4)</b> </td><td>  <p>420 м<sup>2</sup></p>  </td></tr></table></div></td></tr></table></div></td></tr></table></div>В таблице под каждой буквой, соответствующей величине, укажите номер её возможного значения.",
    "steps": [
@@ -318,7 +350,7 @@ window.EGE_BASE_FIPI.tasks[2] = {
   {
    "id": "2.fipi.2A30B0",
    "fipi": "2A30B0",
-   "group": "measures",
+   "group": "measures--087535ebd7",
    "answer": "4321",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td> <p>Установите соответствие между величинами и их возможными значениями: <br>к каждому элементу первого столбца подберите соответствующий элемент <br>из второго столбца.</p> </td></tr></table></div><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td>  </td><td><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td><b>ВЕЛИЧИНЫ</b></td><td> </td><td><b>ЗНАЧЕНИЯ</b></td></tr><tr><td><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td><b>А)</b> </td><td> <p>масса футбольного мяча</p> </td></tr><tr><td><b>Б)</b> </td><td> <p>масса дождевой капли</p> </td></tr><tr><td><b>В)</b> </td><td> <p>масса взрослого бегемота </p> </td></tr><tr><td><b>Г)</b> </td><td> <p>масса телевизора</p> </td></tr></table></div></td><td>   </td><td><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td><b>1)</b> </td><td> <p>8 кг</p> </td></tr><tr><td><b>2)</b> </td><td> <p>2,8 т</p> </td></tr><tr><td><b>3)</b> </td><td> <p>20 мг</p> </td></tr><tr><td><b>4)</b> </td><td>  <p>450 г</p>  </td></tr></table></div></td></tr></table></div></td></tr></table></div>В таблице под каждой буквой, соответствующей величине, укажите номер её возможного значения.",
    "steps": [
@@ -332,7 +364,7 @@ window.EGE_BASE_FIPI.tasks[2] = {
   {
    "id": "2.fipi.2B04B0",
    "fipi": "2B04B0",
-   "group": "measures",
+   "group": "measures--087535ebd7",
    "answer": "2143",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td> <p>Установите соответствие между величинами и их возможными значениями: <br>к каждому элементу первого столбца подберите соответствующий элемент <br>из второго столбца.</p> </td></tr></table></div><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td>  </td><td><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td><b>ВЕЛИЧИНЫ</b></td><td> </td><td><b>ЗНАЧЕНИЯ</b></td></tr><tr><td><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td><b>А)</b> </td><td> <p>масса двухлитрового пакета сока</p> </td></tr><tr><td><b>Б)</b> </td><td> <p>масса взрослого кита</p> </td></tr><tr><td><b>В)</b> </td><td> <p>масса косточки персика </p> </td></tr><tr><td><b>Г)</b> </td><td> <p>масса активного вещества в таблетке лекарства</p> </td></tr></table></div></td><td>   </td><td><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td><b>1)</b> </td><td> <p>130 т</p> </td></tr><tr><td><b>2)</b> </td><td> <p>2 кг</p> </td></tr><tr><td><b>3)</b> </td><td> <p>400 мг</p> </td></tr><tr><td><b>4)</b> </td><td> <p>8 г</p> </td></tr></table></div></td></tr></table></div></td></tr></table></div>В таблице под каждой буквой, соответствующей величине, укажите номер её возможного значения.",
    "steps": [
@@ -346,7 +378,7 @@ window.EGE_BASE_FIPI.tasks[2] = {
   {
    "id": "2.fipi.2BF91C",
    "fipi": "2BF91C",
-   "group": "measures",
+   "group": "measures--649d86ca71",
    "answer": "1243",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td>  <p>Установите соответствие между величинами и их возможными значениями: <br> к каждому элементу первого столбца подберите соответствующий элемент <br> из второго столбца.</p> <p> </p>  </td></tr></table></div><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td>  </td><td><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td><b>ВЕЛИЧИНЫ</b></td><td> </td><td><b>ЗНАЧЕНИЯ</b></td></tr><tr><td><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td><b>А)</b> </td><td>  <p> </p> <p>площадь волейбольной площадки</p>  </td></tr><tr><td><b>Б)</b> </td><td>  <p> </p> <p>площадь страницы тетрадного листа</p>  </td></tr><tr><td><b>В)</b> </td><td>  <p> </p> <p>площадь столешницы письменного стола</p>  </td></tr><tr><td><b>Г)</b> </td><td>  <p> </p> <p>площадь города Санкт-Петербурга</p>  </td></tr></table></div></td><td>   </td><td><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td><b>1)</b> </td><td>  <p> </p> <p>162 кв. м</p>  </td></tr><tr><td><b>2)</b> </td><td>  <p> </p> <p>600 кв. см</p>  </td></tr><tr><td><b>3)</b> </td><td>  <p> </p> <p>1439 кв. км</p>  </td></tr><tr><td><b>4)</b> </td><td>  <p> </p> <p>1,2 кв. м</p>  </td></tr></table></div></td></tr></table></div></td></tr></table></div>В таблице под каждой буквой, соответствующей величине, укажите номер её возможного значения.",
    "steps": [
@@ -360,7 +392,7 @@ window.EGE_BASE_FIPI.tasks[2] = {
   {
    "id": "2.fipi.2C743C",
    "fipi": "2C743C",
-   "group": "measures",
+   "group": "measures--d28a889ae1",
    "answer": "2341",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td>  <p>Установите соответствие между величинами и их возможными значениями: <br> к каждому элементу первого столбца подберите соответствующий элемент <br> из второго столбца.</p>  </td></tr></table></div><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td>  </td><td><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td><b>ВЕЛИЧИНЫ</b></td><td> </td><td><b>ЗНАЧЕНИЯ</b></td></tr><tr><td><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td><b>А)</b> </td><td>  <p> </p> <p>расстояние между соседними троллейбусными остановками</p>  </td></tr><tr><td><b>Б)</b> </td><td>  <p> </p> <p>радиус Земли </p>  </td></tr><tr><td><b>В)</b> </td><td>  <p> </p> <p>расстояние от Москвы до Сочи</p>  </td></tr><tr><td><b>Г)</b> </td><td>  <p> </p> <p>диаметр монеты</p>  </td></tr></table></div></td><td>   </td><td><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td><b>1)</b> </td><td>  <p> </p> <p>20 мм</p>  </td></tr><tr><td><b>2)</b> </td><td>  <p> </p> <p>300 м</p>  </td></tr><tr><td><b>3)</b> </td><td>  <p> </p> <p>6400 км</p>  </td></tr><tr><td><b>4)</b> </td><td>  <p> </p> <p>1600 км</p>  </td></tr></table></div></td></tr></table></div></td></tr></table></div>В таблице под каждой буквой, соответствующей величине, укажите номер её возможного значения.",
    "steps": [
@@ -374,7 +406,7 @@ window.EGE_BASE_FIPI.tasks[2] = {
   {
    "id": "2.fipi.36BD43",
    "fipi": "36BD43",
-   "group": "measures",
+   "group": "measures--d28a889ae1",
    "answer": "2314",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td>  <p>Установите соответствие между величинами и их возможными значениями: к каждому элементу первого столбца подберите соответствующий элемент из второго столбца.</p>  </td></tr></table></div><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td>  </td><td><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td><b>ВЕЛИЧИНЫ</b></td><td> </td><td><b>ЗНАЧЕНИЯ</b></td></tr><tr><td><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td><b>А)</b> </td><td>  <p>рост жирафа</p>  </td></tr><tr><td><b>Б)</b> </td><td>  <p>толщина лезвия бритвы</p>  </td></tr><tr><td><b>В)</b> </td><td>  <p>радиус Земли</p>  </td></tr><tr><td><b>Г)</b> </td><td>  <p>ширина футбольного поля</p>  </td></tr></table></div></td><td>   </td><td><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td><b>1)</b> </td><td>  <p>6400 км</p>  </td></tr><tr><td><b>2)</b> </td><td>  <p>500 см</p>  </td></tr><tr><td><b>3)</b> </td><td>  <p>0,08 мм</p>  </td></tr><tr><td><b>4)</b> </td><td>  <p>68 м</p>  </td></tr></table></div></td></tr></table></div></td></tr></table></div>В таблице под каждой буквой, соответствующей величине, укажите номер её возможного значения.",
    "steps": [
@@ -388,7 +420,7 @@ window.EGE_BASE_FIPI.tasks[2] = {
   {
    "id": "2.fipi.37264B",
    "fipi": "37264B",
-   "group": "measures",
+   "group": "measures--2448290f87",
    "answer": "2134",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td> <p>Установите соответствие между величинами и их возможными значениями: <br>к каждому элементу первого столбца подберите соответствующий элемент <br>из второго столбца.</p> </td></tr></table></div><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td>  </td><td><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td><b>ВЕЛИЧИНЫ</b></td><td> </td><td><b>ВОЗМОЖНЫЕ ЗНАЧЕНИЯ</b></td></tr><tr><td><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td><b>А)</b> </td><td> <p>объём железнодорожного вагона</p> </td></tr><tr><td><b>Б)</b> </td><td> <p>объём бытового холодильника</p> </td></tr><tr><td><b>В)</b> </td><td> <p>объём воды в Ладожском озере</p> </td></tr><tr><td><b>Г)</b> </td><td> <p>объём пакета сока</p> </td></tr></table></div></td><td>   </td><td><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td><b>1)</b> </td><td> <p>500 л</p> </td></tr><tr><td><b>2)</b> </td><td> <p>120 м<sup>3 </sup></p> </td></tr><tr><td><b>3)</b> </td><td> <p>908 км<sup>3</sup></p> </td></tr><tr><td><b>4)</b> </td><td> <p>1,5 л</p> </td></tr></table></div></td></tr></table></div></td></tr></table></div>В таблице под каждой буквой, соответствующей величине, укажите номер её возможного значения.",
    "steps": [
@@ -402,7 +434,7 @@ window.EGE_BASE_FIPI.tasks[2] = {
   {
    "id": "2.fipi.3867FF",
    "fipi": "3867FF",
-   "group": "measures",
+   "group": "measures--d28a889ae1",
    "answer": "4132",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td>  <p>Установите соответствие между величинами и их возможными значениями: к каждому элементу первого столбца подберите соответствующий элемент из второго столбца.</p>  </td></tr></table></div><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td>  </td><td><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td><b>ВЕЛИЧИНЫ</b></td><td> </td><td><b>ЗНАЧЕНИЯ</b></td></tr><tr><td><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td><b>А)</b> </td><td>  <p>высота Петропавловского собора (со шпилем)</p>  </td></tr><tr><td><b>Б)</b> </td><td> <p>длина теннисного корта</p> </td></tr><tr><td><b>В)</b> </td><td> <p>ширина телевизора</p> </td></tr><tr><td><b>Г)</b> </td><td> <p>толщина листа картона</p> </td></tr></table></div></td><td>   </td><td><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td><b>1)</b> </td><td> <p>24 м</p> </td></tr><tr><td><b>2)</b> </td><td> <p>3 мм</p> </td></tr><tr><td><b>3)</b> </td><td> <p>90 см</p> </td></tr><tr><td><b>4)</b> </td><td> <p>122 м</p> </td></tr></table></div></td></tr></table></div></td></tr></table></div>В таблице под каждой буквой, соответствующей величине, укажите номер её возможного значения.",
    "steps": [
@@ -416,7 +448,7 @@ window.EGE_BASE_FIPI.tasks[2] = {
   {
    "id": "2.fipi.39BFE8",
    "fipi": "39BFE8",
-   "group": "measures",
+   "group": "measures--2448290f87",
    "answer": "3214",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td>  <p>Установите соответствие между величинами и их возможными значениями: <br> к каждому элементу первого столбца подберите соответствующий элемент <br> из второго столбца.</p>  </td></tr></table></div><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td>  </td><td><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td><b>ВЕЛИЧИНЫ</b></td><td> </td><td><b>ЗНАЧЕНИЯ</b></td></tr><tr><td><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td><b>А)</b> </td><td>  <p>объём ящика комода</p>  </td></tr><tr><td><b>Б)</b> </td><td>  <p>объём воды в Каспийском море</p>  </td></tr><tr><td><b>В)</b> </td><td>  <p>объём пакета ряженки</p>  </td></tr><tr><td><b>Г)</b> </td><td>  <p>объём железнодорожной цистерны</p>  </td></tr></table></div></td><td>   </td><td><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td><b>1)</b> </td><td>  <p>0,75 л</p>  </td></tr><tr><td><b>2)</b> </td><td>  <p>78 200 км${}^{3}$ </p>  </td></tr><tr><td><b>3)</b> </td><td>  <p>96 л</p>  </td></tr><tr><td><b>4)</b> </td><td>  <p>90 м${}^{3}$ </p>  </td></tr></table></div></td></tr></table></div></td></tr></table></div>В таблице под каждой буквой, соответствующей величине, укажите номер её возможного значения.",
    "steps": [
@@ -430,7 +462,7 @@ window.EGE_BASE_FIPI.tasks[2] = {
   {
    "id": "2.fipi.3B038C",
    "fipi": "3B038C",
-   "group": "measures",
+   "group": "measures--2448290f87",
    "answer": "3241",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td>  <p>Установите соответствие между величинами и их возможными значениями: <br> к каждому элементу первого столбца подберите соответствующий элемент <br> из второго столбца.</p> <p> </p>  </td></tr></table></div><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td>  </td><td><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td><b>ВЕЛИЧИНЫ</b></td><td> </td><td><b>ЗНАЧЕНИЯ</b></td></tr><tr><td><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td><b>А)</b> </td><td>  <p>объём детской комнаты</p>  </td></tr><tr><td><b>Б)</b> </td><td>  <p>объём пакета сметаны</p>  </td></tr><tr><td><b>В)</b> </td><td>  <p>объём коробки из-под стиральной машины</p>  </td></tr><tr><td><b>Г)</b> </td><td>  <p>объём воды в озере Таймыр</p>  </td></tr></table></div></td><td>   </td><td><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td><b>1)</b> </td><td>  <p>12,8 км ${}^{3}$</p>  </td></tr><tr><td><b>2)</b> </td><td>  <p>0,5 л</p>  </td></tr><tr><td><b>3)</b> </td><td>  <p>36 м ${}^{3}$</p>  </td></tr><tr><td><b>4)</b> </td><td>  <p>300 л</p>  </td></tr></table></div></td></tr></table></div></td></tr></table></div>В таблице под каждой буквой, соответствующей величине, укажите номер её возможного значения.",
    "steps": [
@@ -444,7 +476,7 @@ window.EGE_BASE_FIPI.tasks[2] = {
   {
    "id": "2.fipi.4622C7",
    "fipi": "4622C7",
-   "group": "measures",
+   "group": "measures--d28a889ae1",
    "answer": "2143",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td>  <p>Установите соответствие между величинами и их возможными значениями: к каждому элементу первого столбца подберите соответствующий элемент из второго столбца.</p> <p> </p>  </td></tr></table></div><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td>  </td><td><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td><b>ВЕЛИЧИНЫ</b></td><td> </td><td><b>ЗНАЧЕНИЯ</b></td></tr><tr><td><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td><b>А)</b> </td><td>  <p>рост новорождённого ребёнка</p>  </td></tr><tr><td><b>Б)</b> </td><td>  <p>длина реки Енисей</p>  </td></tr><tr><td><b>В)</b> </td><td>  <p>толщина лезвия бритвы</p>  </td></tr><tr><td><b>Г)</b> </td><td>  <p>высота горы Эльбрус</p>  </td></tr></table></div></td><td>   </td><td><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td><b>1)</b> </td><td>  <p>4300 км</p>  </td></tr><tr><td><b>2)</b> </td><td>  <p>50 см</p>  </td></tr><tr><td><b>3)</b> </td><td>  <p>5642 м</p>  </td></tr><tr><td><b>4)</b> </td><td>  <p>0,08 мм</p>  </td></tr></table></div></td></tr></table></div></td></tr></table></div>В таблице под каждой буквой, соответствующей величине, укажите номер её возможного значения.",
    "steps": [
@@ -458,7 +490,7 @@ window.EGE_BASE_FIPI.tasks[2] = {
   {
    "id": "2.fipi.48DD7A",
    "fipi": "48DD7A",
-   "group": "measures",
+   "group": "measures--087535ebd7",
    "answer": "2143",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td>  <p>Установите соответствие между величинами и их возможными значениями: <br> к каждому элементу первого столбца подберите соответствующий элемент <br> из второго столбца.</p> <p> </p>  </td></tr></table></div><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td>  </td><td><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td><b>ВЕЛИЧИНЫ</b></td><td> </td><td><b>ЗНАЧЕНИЯ</b></td></tr><tr><td><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td><b>А)</b> </td><td>  <p>масса алюминиевой столовой ложки</p>  </td></tr><tr><td><b>Б)</b> </td><td>  <p>масса грузовой машины</p>  </td></tr><tr><td><b>В)</b> </td><td>  <p>масса кота</p>  </td></tr><tr><td><b>Г)</b> </td><td>  <p>масса дождевой капли</p>  </td></tr></table></div></td><td>   </td><td><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td><b>1)</b> </td><td>  <p> </p> <p>8 т</p>  </td></tr><tr><td><b>2)</b> </td><td>  <p> </p> <p>32 г</p>  </td></tr><tr><td><b>3)</b> </td><td>  <p> </p> <p>20 мг</p>  </td></tr><tr><td><b>4)</b> </td><td>  <p> </p> <p>8 кг</p>  </td></tr></table></div></td></tr></table></div></td></tr></table></div>В таблице под каждой буквой, соответствующей величине, укажите номер её возможного значения.",
    "steps": [
@@ -472,7 +504,7 @@ window.EGE_BASE_FIPI.tasks[2] = {
   {
    "id": "2.fipi.4CF90B",
    "fipi": "4CF90B",
-   "group": "measures",
+   "group": "measures--087535ebd7",
    "answer": "2143",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td> <p>Установите соответствие между величинами и их возможными значениями: <br>к каждому элементу первого столбца подберите соответствующий элемент <br>из второго столбца.</p> </td></tr></table></div><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td>  </td><td><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td><b>ВЕЛИЧИНЫ</b></td><td> </td><td><b>ЗНАЧЕНИЯ</b></td></tr><tr><td><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td><b>А)</b> </td><td> <p>масса алюминиевой столовой ложки</p> </td></tr><tr><td><b>Б)</b> </td><td> <p>масса грузовой машины</p> </td></tr><tr><td><b>В)</b> </td><td> <p>масса кота </p> </td></tr><tr><td><b>Г)</b> </td><td> <p>масса дождевой капли</p> </td></tr></table></div></td><td>   </td><td><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td><b>1)</b> </td><td> <p>8 т</p> </td></tr><tr><td><b>2)</b> </td><td> <p>32 г</p> </td></tr><tr><td><b>3)</b> </td><td> <p>20 мг</p> </td></tr><tr><td><b>4)</b> </td><td> <p>8 кг</p> </td></tr></table></div></td></tr></table></div></td></tr></table></div>В таблице под каждой буквой, соответствующей величине, укажите номер её возможного значения.",
    "steps": [
@@ -486,7 +518,7 @@ window.EGE_BASE_FIPI.tasks[2] = {
   {
    "id": "2.fipi.52A22E",
    "fipi": "52A22E",
-   "group": "measures",
+   "group": "measures--d28a889ae1",
    "answer": "4213",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td>  <p>Установите соответствие между величинами и их возможными значениями: <br> к каждому элементу первого столбца подберите соответствующий элемент <br> из второго столбца.</p>  </td></tr></table></div><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td>  </td><td><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td><b>ВЕЛИЧИНЫ</b></td><td> </td><td><b>ЗНАЧЕНИЯ</b></td></tr><tr><td><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td><b>А)</b> </td><td>  <p>диаметр монеты</p>  </td></tr><tr><td><b>Б)</b> </td><td>  <p>высота потолка в комнате</p>  </td></tr><tr><td><b>В)</b> </td><td>  <p>высота Исаакиевского собора <br> в Санкт-Петербурге</p>  </td></tr><tr><td><b>Г)</b> </td><td>  <p>длина реки Енисей</p>  </td></tr></table></div></td><td>   </td><td><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td><b>1)</b> </td><td>  <p>102 м</p>  </td></tr><tr><td><b>2)</b> </td><td>  <p>280 см</p>  </td></tr><tr><td><b>3)</b> </td><td>  <p>4300 км</p>  </td></tr><tr><td><b>4)</b> </td><td>  <p>20 мм</p>  </td></tr></table></div></td></tr></table></div></td></tr></table></div>В таблице под каждой буквой, соответствующей величине, укажите номер её возможного значения.",
    "steps": [
@@ -500,7 +532,7 @@ window.EGE_BASE_FIPI.tasks[2] = {
   {
    "id": "2.fipi.55BF2D",
    "fipi": "55BF2D",
-   "group": "measures",
+   "group": "measures--d28a889ae1",
    "answer": "3142",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td>  <p>Установите соответствие между величинами и их возможными значениями: к каждому элементу первого столбца подберите соответствующий элемент из второго столбца.</p>  </td></tr></table></div><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td>  </td><td><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td><b>ВЕЛИЧИНЫ</b></td><td> </td><td><b>ЗНАЧЕНИЯ</b></td></tr><tr><td><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td><b>А)</b> </td><td>  <p>высота футбольных ворот</p>  </td></tr><tr><td><b>Б)</b> </td><td>  <p>высота собаки в холке</p>  </td></tr><tr><td><b>В)</b> </td><td>  <p>высота Останкинской башни</p>  </td></tr><tr><td><b>Г)</b> </td><td>  <p>длина реки Нева</p>  </td></tr></table></div></td><td>   </td><td><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td><b>1)</b> </td><td>  <p>65 см</p>  </td></tr><tr><td><b>2)</b> </td><td>  <p>74 км</p>  </td></tr><tr><td><b>3)</b> </td><td>  <p>244 см</p>  </td></tr><tr><td><b>4)</b> </td><td>  <p>540 м</p>  </td></tr></table></div></td></tr></table></div></td></tr></table></div>В таблице под каждой буквой, соответствующей величине, укажите номер её возможного значения.",
    "steps": [
@@ -514,7 +546,7 @@ window.EGE_BASE_FIPI.tasks[2] = {
   {
    "id": "2.fipi.58F71C",
    "fipi": "58F71C",
-   "group": "measures",
+   "group": "measures--2448290f87",
    "answer": "2134",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td>  <p>Установите соответствие между величинами и их возможными значениями: к каждому элементу первого столбца подберите соответствующий элемент из второго столбца.</p> <p> </p>  </td></tr></table></div><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td>  </td><td><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td><b>ВЕЛИЧИНЫ</b></td><td> </td><td><b>ЗНАЧЕНИЯ</b></td></tr><tr><td><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td><b>А)</b> </td><td>  <p>объём комнаты</p>  </td></tr><tr><td><b>Б)</b> </td><td>  <p>объём воды в Каспийском море</p>  </td></tr><tr><td><b>В)</b> </td><td>  <p>объём ящика для овощей</p>  </td></tr><tr><td><b>Г)</b> </td><td>  <p>объём банки сметаны</p>  </td></tr></table></div></td><td>   </td><td><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td><b>1)</b> </td><td>  <p>78 200 км ${}^{3}$</p>  </td></tr><tr><td><b>2)</b> </td><td>  <p>75 м ${}^{3}$</p>  </td></tr><tr><td><b>3)</b> </td><td>  <p>50 л</p>  </td></tr><tr><td><b>4)</b> </td><td>  <p>0,5 л</p>  </td></tr></table></div></td></tr></table></div></td></tr></table></div>В таблице под каждой буквой, соответствующей величине, укажите номер её возможного значения.",
    "steps": [
@@ -528,7 +560,7 @@ window.EGE_BASE_FIPI.tasks[2] = {
   {
    "id": "2.fipi.59A448",
    "fipi": "59A448",
-   "group": "measures",
+   "group": "measures--649d86ca71",
    "answer": "2431",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td>  <p>Установите соответствие между величинами и их возможными значениями: к каждому элементу первого столбца подберите соответствующий элемент из второго столбца.</p>  </td></tr></table></div><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td>  </td><td><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td><b>ВЕЛИЧИНЫ</b></td><td> </td><td><b>ЗНАЧЕНИЯ</b></td></tr><tr><td><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td><b>А)</b> </td><td>  <p>площадь балкона в жилом доме</p>  </td></tr><tr><td><b>Б)</b> </td><td>  <p>площадь тарелки</p>  </td></tr><tr><td><b>В)</b> </td><td>  <p>площадь Ладожского озера</p>  </td></tr><tr><td><b>Г)</b> </td><td>  <p>площадь одной стороны монеты</p>  </td></tr></table></div></td><td>   </td><td><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td><b>1)</b> </td><td>  <p>280 кв. мм</p>  </td></tr><tr><td><b>2)</b> </td><td>  <p>3 кв. м</p>  </td></tr><tr><td><b>3)</b> </td><td>  <p>17,7 тыс. кв. км</p>  </td></tr><tr><td><b>4)</b> </td><td>  <p>600 кв. см</p>  </td></tr></table></div></td></tr></table></div></td></tr></table></div>В таблице под каждой буквой, соответствующей величине, укажите номер её возможного значения.",
    "steps": [
@@ -542,7 +574,7 @@ window.EGE_BASE_FIPI.tasks[2] = {
   {
    "id": "2.fipi.5A3954",
    "fipi": "5A3954",
-   "group": "measures",
+   "group": "measures--087535ebd7",
    "answer": "2143",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td>  <p>Установите соответствие между величинами и их возможными значениями: к каждому элементу первого столбца подберите соответствующий элемент из второго столбца.</p>  </td></tr></table></div><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td>  </td><td><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td><b>ВЕЛИЧИНЫ</b></td><td> </td><td><b>ЗНАЧЕНИЯ</b></td></tr><tr><td><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td><b>А)</b> </td><td>  <p>масса грецкого ореха</p>  </td></tr><tr><td><b>Б)</b> </td><td>  <p>масса грузовой машины</p>  </td></tr><tr><td><b>В)</b> </td><td>  <p>масса собаки</p>  </td></tr><tr><td><b>Г)</b> </td><td>  <p>масса дождевой капли</p>  </td></tr></table></div></td><td>   </td><td><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td><b>1)</b> </td><td>  <p>8 т</p>  </td></tr><tr><td><b>2)</b> </td><td>  <p>10 г</p>  </td></tr><tr><td><b>3)</b> </td><td>  <p>20 мг</p>  </td></tr><tr><td><b>4)</b> </td><td>  <p>12 кг</p>  </td></tr></table></div></td></tr></table></div></td></tr></table></div>В таблице под каждой буквой, соответствующей величине, укажите номер её возможного значения.",
    "steps": [
@@ -556,7 +588,7 @@ window.EGE_BASE_FIPI.tasks[2] = {
   {
    "id": "2.fipi.5F38D3",
    "fipi": "5F38D3",
-   "group": "measures",
+   "group": "measures--087535ebd7",
    "answer": "4312",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td>  <p>Установите соответствие между величинами и их возможными значениями: к каждому элементу первого столбца подберите соответствующий элемент из второго столбца.</p>  </td></tr></table></div><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td>  </td><td><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td><b>ВЕЛИЧИНЫ</b></td><td> </td><td><b>ЗНАЧЕНИЯ</b></td></tr><tr><td><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td><b>А)</b> </td><td>  <p> масса кухонного холодильника</p>  </td></tr><tr><td><b>Б)</b> </td><td>  <p> масса трамвая</p>  </td></tr><tr><td><b>В)</b> </td><td>  <p> масса новорождённого ребёнка</p>  </td></tr><tr><td><b>Г)</b> </td><td>  <p> масса карандаша</p>  </td></tr></table></div></td><td>   </td><td><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td><b>1)</b> </td><td>  <p>3500 г</p>  </td></tr><tr><td><b>2)</b> </td><td>  <p>15 г</p>  </td></tr><tr><td><b>3)</b> </td><td>  <p>17 т</p>  </td></tr><tr><td><b>4)</b> </td><td>  <p>38 кг</p>  </td></tr></table></div></td></tr></table></div></td></tr></table></div>В таблице под каждой буквой, соответствующей величине, укажите номер её возможного значения.",
    "steps": [
@@ -570,7 +602,7 @@ window.EGE_BASE_FIPI.tasks[2] = {
   {
    "id": "2.fipi.630FE8",
    "fipi": "630FE8",
-   "group": "measures",
+   "group": "measures--087535ebd7",
    "answer": "2143",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td>  <p>Установите соответствие между величинами и их возможными значениями: к каждому элементу первого столбца подберите соответствующий элемент из второго столбца.</p> <p> </p>  </td></tr></table></div><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td>  </td><td><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td><b>ВЕЛИЧИНЫ</b></td><td> </td><td><b>ЗНАЧЕНИЯ</b></td></tr><tr><td><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td><b>А)</b> </td><td>  <p>масса двухлитрового пакета сока</p>  </td></tr><tr><td><b>Б)</b> </td><td>  <p>масса взрослого кита</p>  </td></tr><tr><td><b>В)</b> </td><td>  <p>масса яблока</p>  </td></tr><tr><td><b>Г)</b> </td><td>  <p>масса активного вещества в таблетке</p>  </td></tr></table></div></td><td>   </td><td><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td><b>1)</b> </td><td>  <p>130 т</p>  </td></tr><tr><td><b>2)</b> </td><td>  <p>2 кг</p>  </td></tr><tr><td><b>3)</b> </td><td>  <p>400 мг</p>  </td></tr><tr><td><b>4)</b> </td><td>  <p>120 г</p>  </td></tr></table></div></td></tr></table></div></td></tr></table></div>В таблице под каждой буквой, соответствующей величине, укажите номер её возможного значения.",
    "steps": [
@@ -584,7 +616,7 @@ window.EGE_BASE_FIPI.tasks[2] = {
   {
    "id": "2.fipi.6ADC52",
    "fipi": "6ADC52",
-   "group": "measures",
+   "group": "measures--649d86ca71",
    "answer": "1243",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td>  <p>Установите соответствие между величинами и их возможными значениями: <br> к каждому элементу первого столбца подберите соответствующий элемент <br> из второго столбца.</p>  </td></tr></table></div><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td>  </td><td><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td><b>ВЕЛИЧИНЫ</b></td><td> </td><td><b>ЗНАЧЕНИЯ</b></td></tr><tr><td><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td><b>А)</b> </td><td>  <p> площадь волейбольной площадки</p>  </td></tr><tr><td><b>Б)</b> </td><td>  <p> площадь тетрадного листа</p>  </td></tr><tr><td><b>В)</b> </td><td>  <p> площадь письменного стола</p>  </td></tr><tr><td><b>Г)</b> </td><td>  <p> площадь города Москвы</p>  </td></tr></table></div></td><td>   </td><td><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td><b>1)</b> </td><td>  <p>162 кв. м</p>  </td></tr><tr><td><b>2)</b> </td><td>  <p>600 кв. см</p>  </td></tr><tr><td><b>3)</b> </td><td>  <p>2561 кв. км</p>  </td></tr><tr><td><b>4)</b> </td><td>  <p>1,1 кв. м</p>  </td></tr></table></div></td></tr></table></div></td></tr></table></div>В таблице под каждой буквой, соответствующей величине, укажите номер её возможного значения.",
    "steps": [
@@ -598,7 +630,7 @@ window.EGE_BASE_FIPI.tasks[2] = {
   {
    "id": "2.fipi.70A7B8",
    "fipi": "70A7B8",
-   "group": "measures",
+   "group": "measures--d28a889ae1",
    "answer": "3412",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td>  <p>Установите соответствие между величинами и их возможными значениями: к каждому элементу первого столбца подберите соответствующий элемент из второго столбца.</p>  </td></tr></table></div><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td>  </td><td><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td><b>ВЕЛИЧИНЫ</b></td><td> </td><td><b>ЗНАЧЕНИЯ</b></td></tr><tr><td><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td><b>А)</b> </td><td> <p>длина подушки</p> </td></tr><tr><td><b>Б)</b> </td><td> <p>высота фонарного столба</p> </td></tr><tr><td><b>В)</b> </td><td> <p>длина реки Лена</p> </td></tr><tr><td><b>Г)</b> </td><td> <p>толщина ногтя</p> </td></tr></table></div></td><td>   </td><td><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td><b>1)</b> </td><td> <p>4400 км</p> </td></tr><tr><td><b>2)</b> </td><td> <p>1 мм</p> </td></tr><tr><td><b>3)</b> </td><td> <p>70 см</p> </td></tr><tr><td><b>4)</b> </td><td> <p>8 м</p> </td></tr></table></div></td></tr></table></div></td></tr></table></div>В таблице под каждой буквой, соответствующей величине, укажите номер её возможного значения.",
    "steps": [
@@ -612,7 +644,7 @@ window.EGE_BASE_FIPI.tasks[2] = {
   {
    "id": "2.fipi.736A85",
    "fipi": "736A85",
-   "group": "measures",
+   "group": "measures--649d86ca71",
    "answer": "4312",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td>  <p>Установите соответствие между величинами и их возможными значениями: <br> к каждому элементу первого столбца подберите соответствующий элемент <br> из второго столбца.</p>  </td></tr></table></div><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td>  </td><td><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td><b>ВЕЛИЧИНЫ</b></td><td> </td><td><b>ЗНАЧЕНИЯ</b></td></tr><tr><td><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td><b>А)</b> </td><td>  <p>площадь футбольного поля</p>  </td></tr><tr><td><b>Б)</b> </td><td>  <p>площадь почтовой марки</p>  </td></tr><tr><td><b>В)</b> </td><td>  <p>площадь купюры достоинством 100 рублей</p>  </td></tr><tr><td><b>Г)</b> </td><td>  <p>площадь Краснодарского края</p>  </td></tr></table></div></td><td>   </td><td><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td><b>1)</b> </td><td>  <p>97,5 кв. см</p>  </td></tr><tr><td><b>2)</b> </td><td>  <p>75 500 кв. км</p>  </td></tr><tr><td><b>3)</b> </td><td>  <p>180 кв. мм</p>  </td></tr><tr><td><b>4)</b> </td><td>  <p>7000 кв. м</p>  </td></tr></table></div></td></tr></table></div></td></tr></table></div>В таблице под каждой буквой, соответствующей величине, укажите номер её возможного значения.",
    "steps": [
@@ -626,7 +658,7 @@ window.EGE_BASE_FIPI.tasks[2] = {
   {
    "id": "2.fipi.74B51C",
    "fipi": "74B51C",
-   "group": "measures",
+   "group": "measures--649d86ca71",
    "answer": "2431",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td>  <p>Установите соответствие между величинами и их возможными значениями: к каждому элементу первого столбца подберите соответствующий элемент из второго столбца.</p>  </td></tr></table></div><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td>  </td><td><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td><b>ВЕЛИЧИНЫ</b></td><td> </td><td><b>ЗНАЧЕНИЯ</b></td></tr><tr><td><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td><b>А)</b> </td><td>  <p> площадь балкона в доме</p>  </td></tr><tr><td><b>Б)</b> </td><td>  <p> площадь тарелки</p>  </td></tr><tr><td><b>В)</b> </td><td>  <p> площадь Ладожского озера</p>  </td></tr><tr><td><b>Г)</b> </td><td>  <p> площадь одной стороны монеты</p>  </td></tr></table></div></td><td>   </td><td><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td><b>1)</b> </td><td>  <p>300 кв. мм</p>  </td></tr><tr><td><b>2)</b> </td><td>  <p>5 кв. м</p>  </td></tr><tr><td><b>3)</b> </td><td>  <p>17,7 тыс. кв. км</p>  </td></tr><tr><td><b>4)</b> </td><td>  <p>600 кв. см</p>  </td></tr></table></div></td></tr></table></div></td></tr></table></div>В таблице под каждой буквой, соответствующей величине, укажите номер её возможного значения.",
    "steps": [
@@ -640,7 +672,7 @@ window.EGE_BASE_FIPI.tasks[2] = {
   {
    "id": "2.fipi.755AC7",
    "fipi": "755AC7",
-   "group": "measures",
+   "group": "measures--4411dd8edd",
    "answer": "2143",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td>  <p>Установите соответствие между величинами и их возможными значениями: к каждому элементу первого столбца подберите соответствующий элемент из второго столбца.</p>  </td></tr></table></div><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td>  </td><td><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td><b>ВЕЛИЧИНЫ</b></td><td> </td><td><b>ЗНАЧЕНИЯ</b></td></tr><tr><td><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td><b>А)</b> </td><td>  <p>продолжительность урока</p>  </td></tr><tr><td><b>Б)</b> </td><td>  <p>серебряный норматив ГТО по бегу <br> на 100 м для девушек 16—17 лет</p>  </td></tr><tr><td><b>В)</b> </td><td>  <p>время в пути поезда Санкт-Петербург – Минеральные Воды</p>  </td></tr><tr><td><b>Г)</b> </td><td>  <p>время одного оборота Урана <br> вокруг Солнца</p>  </td></tr></table></div></td><td>   </td><td><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td><b>1)</b> </td><td>  <p>16,9 секунды</p>  </td></tr><tr><td><b>2)</b> </td><td>  <p>45 минут</p>  </td></tr><tr><td><b>3)</b> </td><td>  <p>30 685 суток</p>  </td></tr><tr><td><b>4)</b> </td><td>  <p>45 часов</p>  </td></tr></table></div></td></tr></table></div></td></tr></table></div>В таблице под каждой буквой, соответствующей величине, укажите номер её возможного значения.",
    "steps": [
@@ -654,7 +686,7 @@ window.EGE_BASE_FIPI.tasks[2] = {
   {
    "id": "2.fipi.7AFF6F",
    "fipi": "7AFF6F",
-   "group": "measures",
+   "group": "measures--2448290f87",
    "answer": "4132",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td>  <p>Установите соответствие между величинами и их возможными значениями: к каждому элементу первого столбца подберите соответствующий элемент из второго столбца.</p>  </td></tr></table></div><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td>  </td><td><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td><b>ВЕЛИЧИНЫ</b></td><td> </td><td><b>ЗНАЧЕНИЯ</b></td></tr><tr><td><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td><b>А)</b> </td><td>  <p>объём воды в Онежском озере</p>  </td></tr><tr><td><b>Б)</b> </td><td>  <p>объём бутылки воды</p>  </td></tr><tr><td><b>В)</b> </td><td>  <p>объём туристического рюкзака <br> для взрослого человека</p>  </td></tr><tr><td><b>Г)</b> </td><td>  <p>объём контейнера для мебели</p>  </td></tr></table></div></td><td>   </td><td><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td><b>1)</b> </td><td>  <p>0,5 л</p>  </td></tr><tr><td><b>2)</b> </td><td>  <p>60 м ${}^{3}$</p>  </td></tr><tr><td><b>3)</b> </td><td>  <p>90 л</p>  </td></tr><tr><td><b>4)</b> </td><td>  <p>295 км ${}^{3}$</p>  </td></tr></table></div></td></tr></table></div></td></tr></table></div>В таблице под каждой буквой, соответствующей величине, укажите номер её возможного значения.",
    "steps": [
@@ -668,7 +700,7 @@ window.EGE_BASE_FIPI.tasks[2] = {
   {
    "id": "2.fipi.7B5F1D",
    "fipi": "7B5F1D",
-   "group": "measures",
+   "group": "measures--649d86ca71",
    "answer": "4231",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td>  <p>Установите соответствие между величинами и их возможными значениями: <br> к каждому элементу первого столбца подберите соответствующий элемент <br> из второго столбца.</p>  </td></tr></table></div><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td>  </td><td><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td><b>ВЕЛИЧИНЫ</b></td><td> </td><td><b>ЗНАЧЕНИЯ</b></td></tr><tr><td><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td><b>А)</b> </td><td>  <p>площадь экрана монитора компьютера</p>  </td></tr><tr><td><b>Б)</b> </td><td>  <p>площадь города Санкт-Петербурга</p>  </td></tr><tr><td><b>В)</b> </td><td>  <p>площадь ногтя на пальце взрослого человека</p>  </td></tr><tr><td><b>Г)</b> </td><td>  <p>площадь футбольного поля</p>  </td></tr></table></div></td><td>   </td><td><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td><b>1)</b> </td><td>  <p> </p> <p>7000 кв. м</p>  </td></tr><tr><td><b>2)</b> </td><td>  <p> </p> <p>1439 кв. км</p>  </td></tr><tr><td><b>3)</b> </td><td>  <p> </p> <p>90 кв. мм</p>  </td></tr><tr><td><b>4)</b> </td><td>  <p> </p> <p>960 кв. см</p>  </td></tr></table></div></td></tr></table></div></td></tr></table></div>В таблице под каждой буквой, соответствующей величине, укажите номер её возможного значения.",
    "steps": [
@@ -682,7 +714,7 @@ window.EGE_BASE_FIPI.tasks[2] = {
   {
    "id": "2.fipi.8142B5",
    "fipi": "8142B5",
-   "group": "measures",
+   "group": "measures--2448290f87",
    "answer": "4312",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td>  <p>Установите соответствие между величинами и их возможными значениями: к каждому элементу первого столбца подберите соответствующий элемент из второго столбца.</p> <p> </p>  </td></tr></table></div><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td>  </td><td><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td><b>ВЕЛИЧИНЫ</b></td><td> </td><td><b>ЗНАЧЕНИЯ</b></td></tr><tr><td><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td><b>А)</b> </td><td>  <p>объём воды в Азовском море</p>  </td></tr><tr><td><b>Б)</b> </td><td>  <p>объём ящика с инструментами</p>  </td></tr><tr><td><b>В)</b> </td><td>  <p>объём грузового отсека транспортного самолёта</p>  </td></tr><tr><td><b>Г)</b> </td><td>  <p>объём бутылки растительного масла</p>  </td></tr></table></div></td><td>   </td><td><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td><b>1)</b> </td><td>  <p>150 м ${}^{3}$</p>  </td></tr><tr><td><b>2)</b> </td><td>  <p>1 л</p>  </td></tr><tr><td><b>3)</b> </td><td>  <p>36 л</p>  </td></tr><tr><td><b>4)</b> </td><td>  <p>256 км ${}^{3}$</p>  </td></tr></table></div></td></tr></table></div></td></tr></table></div>В таблице под каждой буквой, соответствующей величине, укажите номер её возможного значения.",
    "steps": [
@@ -696,7 +728,7 @@ window.EGE_BASE_FIPI.tasks[2] = {
   {
    "id": "2.fipi.8543A6",
    "fipi": "8543A6",
-   "group": "measures",
+   "group": "measures--d28a889ae1",
    "answer": "3421",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td>  <p>Установите соответствие между величинами и их возможными значениями: к каждому элементу первого столбца подберите соответствующий элемент из второго столбца.</p>  </td></tr></table></div><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td>  </td><td><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td><b>ВЕЛИЧИНЫ</b></td><td> </td><td><b>ЗНАЧЕНИЯ</b></td></tr><tr><td><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td><b>А)</b> </td><td> <p>длина Транссибирской магистрали</p> </td></tr><tr><td><b>Б)</b> </td><td> <p>длина сцены Большого театра</p> </td></tr><tr><td><b>В)</b> </td><td>  <p>высота пешки (шахматной фигуры)</p>  </td></tr><tr><td><b>Г)</b> </td><td> <p>ширина подушки</p> </td></tr></table></div></td><td>   </td><td><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td><b>1)</b> </td><td> <p>50 см</p> </td></tr><tr><td><b>2)</b> </td><td> <p>30 мм</p> </td></tr><tr><td><b>3)</b> </td><td> <p>9288 км</p> </td></tr><tr><td><b>4)</b> </td><td> <p>21 м</p> </td></tr></table></div></td></tr></table></div></td></tr></table></div>В таблице под каждой буквой, соответствующей величине, укажите номер её возможного значения.",
    "steps": [
@@ -710,7 +742,7 @@ window.EGE_BASE_FIPI.tasks[2] = {
   {
    "id": "2.fipi.8573AC",
    "fipi": "8573AC",
-   "group": "measures",
+   "group": "measures--649d86ca71",
    "answer": "2341",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td>  <p>Установите соответствие между величинами и их возможными значениями: к каждому элементу первого столбца подберите соответствующий элемент из второго столбца.</p> <p> </p>  </td></tr></table></div><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td>  </td><td><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td><b>ВЕЛИЧИНЫ</b></td><td> </td><td><b>ЗНАЧЕНИЯ</b></td></tr><tr><td><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td><b>А)</b> </td><td>  <p>площадь одной страницы учебника</p>  </td></tr><tr><td><b>Б)</b> </td><td>  <p>площадь территории Республики Карелии</p>  </td></tr><tr><td><b>В)</b> </td><td>  <p>площадь одной стороны монеты</p>  </td></tr><tr><td><b>Г)</b> </td><td>  <p>площадь бадминтонной площадки</p>  </td></tr></table></div></td><td>   </td><td><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td><b>1)</b> </td><td>  <p>81,7 кв. м</p>  </td></tr><tr><td><b>2)</b> </td><td>  <p>330 кв. см</p>  </td></tr><tr><td><b>3)</b> </td><td>  <p>180,5 тыс. кв. км</p>  </td></tr><tr><td><b>4)</b> </td><td>  <p>300 кв. мм</p>  </td></tr></table></div></td></tr></table></div></td></tr></table></div>В таблице под каждой буквой, соответствующей величине, укажите номер её возможного значения.",
    "steps": [
@@ -724,7 +756,7 @@ window.EGE_BASE_FIPI.tasks[2] = {
   {
    "id": "2.fipi.8789F9",
    "fipi": "8789F9",
-   "group": "measures",
+   "group": "measures--4411dd8edd",
    "answer": "3124",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td>  <p>Установите соответствие между величинами и их возможными значениями: к каждому элементу первого столбца подберите соответствующий элемент из второго столбца.</p>  </td></tr></table></div><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td>  </td><td><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td><b>ВЕЛИЧИНЫ</b></td><td> </td><td><b>ЗНАЧЕНИЯ</b></td></tr><tr><td><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td><b>А)</b> </td><td>  <p> длительность прямого авиаперелёта Москва — Гавана</p>  </td></tr><tr><td><b>Б)</b> </td><td>  <p> бронзовый норматив ГТО по бегу <br> на 100 м для юношей 16—17 лет</p>  </td></tr><tr><td><b>В)</b> </td><td>  <p> время одного оборота Нептуна вокруг Солнца</p>  </td></tr><tr><td><b>Г)</b> </td><td>  <p> длительность эпизода мультипликационного сериала</p>  </td></tr></table></div></td><td>   </td><td><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td><b>1)</b> </td><td>  <p>14,8 секунды</p>  </td></tr><tr><td><b>2)</b> </td><td>  <p>60 190 суток</p>  </td></tr><tr><td><b>3)</b> </td><td>  <p>13 часов</p>  </td></tr><tr><td><b>4)</b> </td><td>  <p>22 минуты</p>  </td></tr></table></div></td></tr></table></div></td></tr></table></div>В таблице под каждой буквой, соответствующей величине, укажите номер её возможного значения.",
    "steps": [
@@ -738,7 +770,7 @@ window.EGE_BASE_FIPI.tasks[2] = {
   {
    "id": "2.fipi.8B7952",
    "fipi": "8B7952",
-   "group": "measures",
+   "group": "measures--649d86ca71",
    "answer": "1243",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td>  <p>Установите соответствие между величинами и их возможными значениями: <br> к каждому элементу первого столбца подберите соответствующий элемент <br> из второго столбца.</p>  </td></tr></table></div><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td>  </td><td><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td><b>ВЕЛИЧИНЫ</b></td><td> </td><td><b>ЗНАЧЕНИЯ</b></td></tr><tr><td><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td><b>А)</b> </td><td>  <p> площадь волейбольной площадки</p>  </td></tr><tr><td><b>Б)</b> </td><td>  <p> площадь тетрадного листа</p>  </td></tr><tr><td><b>В)</b> </td><td>  <p> площадь письменного стола</p>  </td></tr><tr><td><b>Г)</b> </td><td>  <p> площадь города Москвы</p>  </td></tr></table></div></td><td>   </td><td><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td><b>1)</b> </td><td>  <p>162 кв. м</p>  </td></tr><tr><td><b>2)</b> </td><td>  <p>600 кв. см</p>  </td></tr><tr><td><b>3)</b> </td><td>  <p>2561 кв. км</p>  </td></tr><tr><td><b>4)</b> </td><td>  <p>1,2 кв. м</p>  </td></tr></table></div></td></tr></table></div></td></tr></table></div>В таблице под каждой буквой, соответствующей величине, укажите номер её возможного значения.",
    "steps": [
@@ -752,7 +784,7 @@ window.EGE_BASE_FIPI.tasks[2] = {
   {
    "id": "2.fipi.8DDABE",
    "fipi": "8DDABE",
-   "group": "measures",
+   "group": "measures--4411dd8edd",
    "answer": "4321",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td> <p>Установите соответствие между величинами и их возможными значениями: <br>к каждому элементу первого столбца подберите соответствующий элемент <br>из второго столбца.</p> </td></tr></table></div><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td>  </td><td><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td><b>ВЕЛИЧИНЫ</b></td><td> </td><td><b>ЗНАЧЕНИЯ</b></td></tr><tr><td><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td><b>А)</b> </td><td> <p>площадь бадминтонной площадки</p> </td></tr><tr><td><b>Б)</b> </td><td> <p></p>\n<p>высота Троицкой башни Кремля</p> </td></tr><tr><td><b>В)</b> </td><td> <p>масса человека</p> </td></tr><tr><td><b>Г)</b> </td><td> <p>объём комнаты</p> </td></tr></table></div></td><td>   </td><td><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td><b>1)</b> </td><td> <p>75 м<img src=\"ege-base-fipi-img/8DDABE_1.gif\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></p> </td></tr><tr><td><b>2)</b> </td><td> <p>55 кг</p> </td></tr><tr><td><b>3)</b> </td><td> <p>79,3 м</p> </td></tr><tr><td><b>4)</b> </td><td> <p>81,7 кв. м</p> </td></tr></table></div></td></tr></table></div></td></tr></table></div>В таблице под каждой буквой, соответствующей величине, укажите номер её возможного значения.",
    "steps": [
@@ -766,7 +798,7 @@ window.EGE_BASE_FIPI.tasks[2] = {
   {
    "id": "2.fipi.8E7930",
    "fipi": "8E7930",
-   "group": "measures",
+   "group": "measures--649d86ca71",
    "answer": "4312",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td>  <p>Установите соответствие между величинами и их возможными значениями: <br> к каждому элементу первого столбца подберите соответствующий элемент <br> из второго столбца.</p> <p> </p>  </td></tr></table></div><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td>  </td><td><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td><b>ВЕЛИЧИНЫ</b></td><td> </td><td><b>ЗНАЧЕНИЯ</b></td></tr><tr><td><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td><b>А)</b> </td><td>  <p> </p> <p>площадь футбольного поля</p>  </td></tr><tr><td><b>Б)</b> </td><td>  <p> </p> <p>площадь почтовой марки</p>  </td></tr><tr><td><b>В)</b> </td><td>  <p> </p> <p>площадь купюры достоинством <br> 100 рублей</p>  </td></tr><tr><td><b>Г)</b> </td><td>  <p> </p> <p>площадь города Москвы</p>  </td></tr></table></div></td><td>   </td><td><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td><b>1)</b> </td><td>  <p> </p> <p>97,5 кв. см</p>  </td></tr><tr><td><b>2)</b> </td><td>  <p> </p> <p>2561 кв. км</p>  </td></tr><tr><td><b>3)</b> </td><td>  <p> </p> <p>150 кв. мм</p>  </td></tr><tr><td><b>4)</b> </td><td>  <p> </p> <p>7000 кв. м</p>  </td></tr></table></div></td></tr></table></div></td></tr></table></div>В таблице под каждой буквой, соответствующей величине, укажите номер её возможного значения.",
    "steps": [
@@ -780,7 +812,7 @@ window.EGE_BASE_FIPI.tasks[2] = {
   {
    "id": "2.fipi.901AE9",
    "fipi": "901AE9",
-   "group": "measures",
+   "group": "measures--d28a889ae1",
    "answer": "4231",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td> <p>Установите соответствие между величинами и их возможными значениями: <br>к каждому элементу первого столбца подберите соответствующий элемент <br>из второго столбца.</p> </td></tr></table></div><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td>  </td><td><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td><b>ВЕЛИЧИНЫ</b></td><td> </td><td><b>ВОЗМОЖНЫЕ ЗНАЧЕНИЯ</b></td></tr><tr><td><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td><b>А)</b> </td><td> <p>вес мыши</p> </td></tr><tr><td><b>Б)</b> </td><td> <p>вес кошки</p> </td></tr><tr><td><b>В)</b> </td><td> <p>вес собаки (доберман)</p> </td></tr><tr><td><b>Г)</b> </td><td> <p>вес лошади</p> </td></tr></table></div></td><td>   </td><td><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td><b>1)</b> </td><td> <p>540 кг</p> </td></tr><tr><td><b>2)</b> </td><td> <p>3,5 кг</p> </td></tr><tr><td><b>3)</b> </td><td> <p>40 кг</p> </td></tr><tr><td><b>4)</b> </td><td> <p>25 г</p> </td></tr></table></div></td></tr></table></div></td></tr></table></div>В приведённой таблице под каждой буквой, соответствующей величине, укажите номер её возможного значения.",
    "steps": [
@@ -794,7 +826,7 @@ window.EGE_BASE_FIPI.tasks[2] = {
   {
    "id": "2.fipi.950761",
    "fipi": "950761",
-   "group": "measures",
+   "group": "measures--0a37a59eed",
    "answer": "4132",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td>  <p>Установите соответствие между величинами и их возможными значениями: <br> к каждому элементу первого столбца подберите соответствующий элемент <br> из второго столбца.</p>  </td></tr></table></div><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td>  </td><td><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td><b>ВЕЛИЧИНЫ</b></td><td> </td><td><b>ЗНАЧЕНИЯ</b></td></tr><tr><td><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td><b>А)</b> </td><td>  <p> </p> <p>длительность прямого авиаперелёта Москва — Пекин</p>  </td></tr><tr><td><b>Б)</b> </td><td>  <p> </p> <p>длительность эпизода мультипликационного сериала</p>  </td></tr><tr><td><b>В)</b> </td><td>  <p> </p> <p>время одного оборота барабана стиральной машины при отжиме</p>  </td></tr><tr><td><b>Г)</b> </td><td>  <p> </p> <p>время одного оборота Плутона <br> вокруг Солнца</p>  </td></tr></table></div></td><td>   </td><td><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td><b>1)</b> </td><td>  <p> </p> <p>25 минут</p>  </td></tr><tr><td><b>2)</b> </td><td>  <p> </p> <p>90 553 суток</p>  </td></tr><tr><td><b>3)</b> </td><td>  <p> </p> <p>0,06 секунды</p>  </td></tr><tr><td><b>4)</b> </td><td>  <p> </p> <p>8 часов</p>  </td></tr></table></div></td></tr></table></div></td></tr></table></div>В таблице под каждой буквой, соответствующей величине, укажите номер её возможного значения.",
    "steps": [
@@ -808,7 +840,7 @@ window.EGE_BASE_FIPI.tasks[2] = {
   {
    "id": "2.fipi.96A492",
    "fipi": "96A492",
-   "group": "measures",
+   "group": "measures--d28a889ae1",
    "answer": "4123",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td>  <p>Установите соответствие между величинами и их возможными значениями: к каждому элементу первого столбца подберите соответствующий элемент из второго столбца.</p>  </td></tr></table></div><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td>  </td><td><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td><b>ВЕЛИЧИНЫ</b></td><td> </td><td><b>ЗНАЧЕНИЯ</b></td></tr><tr><td><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td><b>А)</b> </td><td>  <p>высота горы Эверест</p>  </td></tr><tr><td><b>Б)</b> </td><td>  <p>длина реки Волги</p>  </td></tr><tr><td><b>В)</b> </td><td>  <p>ширина окна</p>  </td></tr><tr><td><b>Г)</b> </td><td>  <p>диаметр монеты</p>  </td></tr></table></div></td><td>   </td><td><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td><b>1)</b> </td><td>  <p>3530 км</p>  </td></tr><tr><td><b>2)</b> </td><td>  <p>120 см</p>  </td></tr><tr><td><b>3)</b> </td><td>  <p>20 мм</p>  </td></tr><tr><td><b>4)</b> </td><td>  <p>8848 м</p>  </td></tr></table></div></td></tr></table></div></td></tr></table></div>В таблице под каждой буквой, соответствующей величине, укажите номер её возможного значения.",
    "steps": [
@@ -822,7 +854,7 @@ window.EGE_BASE_FIPI.tasks[2] = {
   {
    "id": "2.fipi.995973",
    "fipi": "995973",
-   "group": "measures",
+   "group": "measures--4411dd8edd",
    "answer": "3421",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td> <p>Установите соответствие между величинами и их возможными значениями: <br>к каждому элементу первого столбца подберите соответствующий элемент <br>из второго столбца.</p> </td></tr></table></div><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td>  </td><td><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td><b>ВЕЛИЧИНЫ</b></td><td> </td><td><b>ЗНАЧЕНИЯ</b></td></tr><tr><td><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td><b>А)</b> </td><td> <p></p>\n<p>расстояние от Земли до Луны</p> </td></tr><tr><td><b>Б)</b> </td><td> <p>объём воды в Чёрном море</p> </td></tr><tr><td><b>В)</b> </td><td>  <p>площадь футбольного поля</p>  </td></tr><tr><td><b>Г)</b> </td><td> <p>масса Земли</p> </td></tr></table></div></td><td>   </td><td><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td><b>1)</b> </td><td>  <p>5,9726∙10<sup>24</sup> кг</p>  </td></tr><tr><td><b>2)</b> </td><td>  <p>7000 м<sup>2</sup></p>  </td></tr><tr><td><b>3)</b> </td><td> <p>385000 км</p> </td></tr><tr><td><b>4)</b> </td><td> <p>555000 км<img src=\"ege-base-fipi-img/995973_1.gif\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></p> </td></tr></table></div></td></tr></table></div></td></tr></table></div>В таблице под каждой буквой, соответствующей величине, укажите номер её возможного значения.",
    "steps": [
@@ -836,7 +868,7 @@ window.EGE_BASE_FIPI.tasks[2] = {
   {
    "id": "2.fipi.9959F1",
    "fipi": "9959F1",
-   "group": "measures",
+   "group": "measures--087535ebd7",
    "answer": "3241",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td>  <p>Установите соответствие между величинами и их возможными значениями: <br> к каждому элементу первого столбца подберите соответствующий элемент <br> из второго столбца.</p>  </td></tr></table></div><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td>  </td><td><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td><b>ВЕЛИЧИНЫ</b></td><td> </td><td><b>ЗНАЧЕНИЯ</b></td></tr><tr><td><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td><b>А)</b> </td><td>  <p>масса куриного яйца</p>  </td></tr><tr><td><b>Б)</b> </td><td>  <p>масса детской коляски</p>  </td></tr><tr><td><b>В)</b> </td><td>  <p>масса взрослого лося</p>  </td></tr><tr><td><b>Г)</b> </td><td>  <p>масса активного вещества в таблетке</p>  </td></tr></table></div></td><td>   </td><td><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td><b>1)</b> </td><td>  <p> </p> <p>2,5 мг</p>  </td></tr><tr><td><b>2)</b> </td><td>  <p> </p> <p>14 кг</p>  </td></tr><tr><td><b>3)</b> </td><td>  <p> </p> <p>50 г</p>  </td></tr><tr><td><b>4)</b> </td><td>  <p> </p> <p>500 кг</p>  </td></tr></table></div></td></tr></table></div></td></tr></table></div>В таблице под каждой буквой, соответствующей величине, укажите номер её возможного значения.",
    "steps": [
@@ -850,7 +882,7 @@ window.EGE_BASE_FIPI.tasks[2] = {
   {
    "id": "2.fipi.9F4AB2",
    "fipi": "9F4AB2",
-   "group": "measures",
+   "group": "measures--d28a889ae1",
    "answer": "4312",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td> <p>Установите соответствие между величинами и их возможными значениями: <br>к каждому элементу первого столбца подберите соответствующий элемент <br>из второго столбца.</p> </td></tr></table></div><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td>  </td><td><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td><b>ВЕЛИЧИНЫ</b></td><td> </td><td><b>ВОЗМОЖНЫЕ ЗНАЧЕНИЯ</b></td></tr><tr><td><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td><b>А)</b> </td><td> <p>длина тела мыши</p> </td></tr><tr><td><b>Б)</b> </td><td> <p>рост (в холке) кошки</p> </td></tr><tr><td><b>В)</b> </td><td> <p>рост (в холке) собаки (доберман)</p> </td></tr><tr><td><b>Г)</b> </td><td> <p>рост (в холке) лошади</p> </td></tr></table></div></td><td>   </td><td><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td><b>1)</b> </td><td> <p>68 см</p> </td></tr><tr><td><b>2)</b> </td><td> <p>175 см</p> </td></tr><tr><td><b>3)</b> </td><td> <p>23 см</p> </td></tr><tr><td><b>4)</b> </td><td> <p>5 см</p> </td></tr></table></div></td></tr></table></div></td></tr></table></div>В приведённой таблице под каждой буквой, соответствующей величине, укажите номер её возможного значения.",
    "steps": [
@@ -864,7 +896,7 @@ window.EGE_BASE_FIPI.tasks[2] = {
   {
    "id": "2.fipi.9FA2B3",
    "fipi": "9FA2B3",
-   "group": "measures",
+   "group": "measures--2448290f87",
    "answer": "1243",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td>  <p>Установите соответствие между величинами и их возможными значениями: к каждому элементу первого столбца подберите соответствующий элемент из второго столбца.</p> <p> </p>  </td></tr></table></div><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td>  </td><td><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td><b>ВЕЛИЧИНЫ</b></td><td> </td><td><b>ЗНАЧЕНИЯ</b></td></tr><tr><td><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td><b>А)</b> </td><td>  <p>объём бутылки газировки</p>  </td></tr><tr><td><b>Б)</b> </td><td>  <p>объём багажника автомобиля</p>  </td></tr><tr><td><b>В)</b> </td><td>  <p>объём грузового отсека транспортного самолёта</p>  </td></tr><tr><td><b>Г)</b> </td><td>  <p>объём воды в Чёрном море</p>  </td></tr></table></div></td><td>   </td><td><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td><b>1)</b> </td><td>  <p>2 л</p>  </td></tr><tr><td><b>2)</b> </td><td>  <p>200 л</p>  </td></tr><tr><td><b>3)</b> </td><td>  <p>555 000 км ${}^{3}$</p>  </td></tr><tr><td><b>4)</b> </td><td>  <p>400 м ${}^{3}$</p>  </td></tr></table></div></td></tr></table></div></td></tr></table></div>В таблице под каждой буквой, соответствующей величине, укажите номер её возможного значения.",
    "steps": [
@@ -878,7 +910,7 @@ window.EGE_BASE_FIPI.tasks[2] = {
   {
    "id": "2.fipi.A0C064",
    "fipi": "A0C064",
-   "group": "measures",
+   "group": "measures--2448290f87",
    "answer": "3214",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td>  <p>Установите соответствие между величинами и их возможными значениями: <br> к каждому элементу первого столбца подберите соответствующий элемент <br> из второго столбца.</p>  </td></tr></table></div><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td>  </td><td><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td><b>ВЕЛИЧИНЫ</b></td><td> </td><td><b>ЗНАЧЕНИЯ</b></td></tr><tr><td><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td><b>А)</b> </td><td>  <p>объём ящика комода</p>  </td></tr><tr><td><b>Б)</b> </td><td>  <p>объём воды в Чёрном море</p>  </td></tr><tr><td><b>В)</b> </td><td>  <p>объём пакета ряженки</p>  </td></tr><tr><td><b>Г)</b> </td><td>  <p>объём железнодорожной цистерны</p>  </td></tr></table></div></td><td>   </td><td><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td><b>1)</b> </td><td>  <p>0,75 л</p>  </td></tr><tr><td><b>2)</b> </td><td>  <p>555 000 км ${}^{3}$</p>  </td></tr><tr><td><b>3)</b> </td><td>  <p>96 л</p>  </td></tr><tr><td><b>4)</b> </td><td>  <p>90 м ${}^{3}$</p>  </td></tr></table></div></td></tr></table></div></td></tr></table></div>В таблице под каждой буквой, соответствующей величине, укажите номер её возможного значения.",
    "steps": [
@@ -892,7 +924,7 @@ window.EGE_BASE_FIPI.tasks[2] = {
   {
    "id": "2.fipi.A0D700",
    "fipi": "A0D700",
-   "group": "measures",
+   "group": "measures--087535ebd7",
    "answer": "4312",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td>  <p>Установите соответствие между величинами и их возможными значениями: <br> к каждому элементу первого столбца подберите соответствующий элемент <br> из второго столбца.</p>  </td></tr></table></div><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td>  </td><td><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td><b>ВЕЛИЧИНЫ</b></td><td> </td><td><b>ЗНАЧЕНИЯ</b></td></tr><tr><td><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td><b>А)</b> </td><td>  <p> </p> <p>масса кухонного холодильника</p>  </td></tr><tr><td><b>Б)</b> </td><td>  <p> </p> <p>масса автобуса</p>  </td></tr><tr><td><b>В)</b> </td><td>  <p> </p> <p>масса новорождённого ребёнка</p>  </td></tr><tr><td><b>Г)</b> </td><td>  <p> </p> <p>масса карандаша</p>  </td></tr></table></div></td><td>   </td><td><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td><b>1)</b> </td><td>  <p> </p> <p>3600 г</p>  </td></tr><tr><td><b>2)</b> </td><td>  <p> </p> <p>15 г</p>  </td></tr><tr><td><b>3)</b> </td><td>  <p> </p> <p>17 т</p>  </td></tr><tr><td><b>4)</b> </td><td>  <p> </p> <p>35 кг</p>  </td></tr></table></div></td></tr></table></div></td></tr></table></div>В таблице под каждой буквой, соответствующей величине, укажите номер её возможного значения.",
    "steps": [
@@ -906,7 +938,7 @@ window.EGE_BASE_FIPI.tasks[2] = {
   {
    "id": "2.fipi.A273AD",
    "fipi": "A273AD",
-   "group": "measures",
+   "group": "measures--087535ebd7",
    "answer": "2143",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td>  <p>Установите соответствие между величинами и их возможными значениями: <br> к каждому элементу первого столбца подберите соответствующий элемент <br> из второго столбца.</p>  </td></tr></table></div><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td>  </td><td><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td><b>ВЕЛИЧИНЫ</b></td><td> </td><td><b>ЗНАЧЕНИЯ</b></td></tr><tr><td><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td><b>А)</b> </td><td>  <p>масса грецкого ореха</p>  </td></tr><tr><td><b>Б)</b> </td><td>  <p>масса взрослого бегемота</p>  </td></tr><tr><td><b>В)</b> </td><td>  <p>масса собаки</p>  </td></tr><tr><td><b>Г)</b> </td><td>  <p>масса дождевой капли</p>  </td></tr></table></div></td><td>   </td><td><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td><b>1)</b> </td><td>  <p>2,8 т</p>  </td></tr><tr><td><b>2)</b> </td><td>  <p>10 г</p>  </td></tr><tr><td><b>3)</b> </td><td>  <p>20 мг</p>  </td></tr><tr><td><b>4)</b> </td><td>  <p>12 кг</p>  </td></tr></table></div></td></tr></table></div></td></tr></table></div>В таблице под каждой буквой, соответствующей величине, укажите номер её возможного значения.",
    "steps": [
@@ -920,7 +952,7 @@ window.EGE_BASE_FIPI.tasks[2] = {
   {
    "id": "2.fipi.A6034F",
    "fipi": "A6034F",
-   "group": "measures",
+   "group": "measures--087535ebd7",
    "answer": "4321",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td>  <p>Установите соответствие между величинами и их возможными значениями: <br> к каждому элементу первого столбца подберите соответствующий элемент <br> из второго столбца.</p> <p> </p>  </td></tr></table></div><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td>  </td><td><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td><b>ВЕЛИЧИНЫ</b></td><td> </td><td><b>ЗНАЧЕНИЯ</b></td></tr><tr><td><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td><b>А)</b> </td><td>  <p> </p> <p>масса футбольного мяча</p>  </td></tr><tr><td><b>Б)</b> </td><td>  <p> </p> <p>масса дождевой капли</p>  </td></tr><tr><td><b>В)</b> </td><td>  <p> </p> <p>масса взрослого бегемота</p>  </td></tr><tr><td><b>Г)</b> </td><td>  <p> </p> <p>масса стиральной машины</p>  </td></tr></table></div></td><td>   </td><td><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td><b>1)</b> </td><td>  <p> </p> <p>18 кг</p>  </td></tr><tr><td><b>2)</b> </td><td>  <p> </p> <p>2,8 т</p>  </td></tr><tr><td><b>3)</b> </td><td>  <p> </p> <p>20 мг</p>  </td></tr><tr><td><b>4)</b> </td><td>  <p> </p> <p>450 г</p>  </td></tr></table></div></td></tr></table></div></td></tr></table></div>В таблице под каждой буквой, соответствующей величине, укажите номер её возможного значения.",
    "steps": [
@@ -934,7 +966,7 @@ window.EGE_BASE_FIPI.tasks[2] = {
   {
    "id": "2.fipi.AC87A6",
    "fipi": "AC87A6",
-   "group": "measures",
+   "group": "measures--d28a889ae1",
    "answer": "3124",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td>  <p>Установите соответствие между величинами и их возможными значениями: <br> к каждому элементу первого столбца подберите соответствующий элемент <br> из второго столбца.</p>  </td></tr></table></div><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td>  </td><td><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td><b>ВЕЛИЧИНЫ</b></td><td> </td><td><b>ЗНАЧЕНИЯ</b></td></tr><tr><td><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td><b>А)</b> </td><td>  <p>высота вагона </p>  </td></tr><tr><td><b>Б)</b> </td><td>  <p>рост восьмилетнего ребёнка</p>  </td></tr><tr><td><b>В)</b> </td><td>  <p>высота Троицкой башни Кремля</p>  </td></tr><tr><td><b>Г)</b> </td><td>  <p>длина Москвы-реки</p>  </td></tr></table></div></td><td>   </td><td><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td><b>1)</b> </td><td>  <p>134 см</p>  </td></tr><tr><td><b>2)</b> </td><td>  <p>79,3 м</p>  </td></tr><tr><td><b>3)</b> </td><td>  <p>370 см</p>  </td></tr><tr><td><b>4)</b> </td><td>  <p>502 км</p>  </td></tr></table></div></td></tr></table></div></td></tr></table></div>В таблице под каждой буквой, соответствующей величине, укажите номер её возможного значения.",
    "steps": [
@@ -948,7 +980,7 @@ window.EGE_BASE_FIPI.tasks[2] = {
   {
    "id": "2.fipi.ADA417",
    "fipi": "ADA417",
-   "group": "measures",
+   "group": "measures--0a37a59eed",
    "answer": "3214",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td>  <p>Установите соответствие между величинами и их возможными значениями: к каждому элементу первого столбца подберите соответствующий элемент из второго столбца.</p>  </td></tr></table></div><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td>  </td><td><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td><b>ВЕЛИЧИНЫ</b></td><td> </td><td><b>ЗНАЧЕНИЯ</b></td></tr><tr><td><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td><b>А)</b> </td><td>  <p>время одного оборота Земли вокруг Солнца</p>  </td></tr><tr><td><b>Б)</b> </td><td>  <p>длительность полнометражного художественного фильма</p>  </td></tr><tr><td><b>В)</b> </td><td>  <p>длительность звучания одной песни</p>  </td></tr><tr><td><b>Г)</b> </td><td>  <p>продолжительность вспышки фотоаппарата</p>  </td></tr></table></div></td><td>   </td><td><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td><b>1)</b> </td><td>  <p>3,5 минуты</p>  </td></tr><tr><td><b>2)</b> </td><td>  <p>105 минут</p>  </td></tr><tr><td><b>3)</b> </td><td>  <p>365 суток</p>  </td></tr><tr><td><b>4)</b> </td><td>  <p>0,1 секунды</p>  </td></tr></table></div></td></tr></table></div></td></tr></table></div>В таблице под каждой буквой, соответствующей величине, укажите номер её возможного значения.",
    "steps": [
@@ -962,7 +994,7 @@ window.EGE_BASE_FIPI.tasks[2] = {
   {
    "id": "2.fipi.AEB85D",
    "fipi": "AEB85D",
-   "group": "measures",
+   "group": "measures--649d86ca71",
    "answer": "4312",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td>  <p>Установите соответствие между величинами и их возможными значениями: к каждому элементу первого столбца подберите соответствующий элемент из второго столбца.</p>  </td></tr></table></div><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td>  </td><td><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td><b>ВЕЛИЧИНЫ</b></td><td> </td><td><b>ЗНАЧЕНИЯ</b></td></tr><tr><td><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td><b>А)</b> </td><td>  <p>площадь футбольного поля</p>  </td></tr><tr><td><b>Б)</b> </td><td>  <p>площадь почтовой марки</p>  </td></tr><tr><td><b>В)</b> </td><td>  <p>площадь купюры достоинством 100 рублей</p>  </td></tr><tr><td><b>Г)</b> </td><td>  <p>площадь города Санкт-Петербурга</p>  </td></tr></table></div></td><td>   </td><td><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td><b>1)</b> </td><td>  <p>97,5 кв. см</p>  </td></tr><tr><td><b>2)</b> </td><td>  <p>1439 кв. км</p>  </td></tr><tr><td><b>3)</b> </td><td>  <p>165 кв. мм</p>  </td></tr><tr><td><b>4)</b> </td><td>  <p>7000 кв. м</p>  </td></tr></table></div></td></tr></table></div></td></tr></table></div>В таблице под каждой буквой, соответствующей величине, укажите номер её возможного значения.",
    "steps": [
@@ -976,7 +1008,7 @@ window.EGE_BASE_FIPI.tasks[2] = {
   {
    "id": "2.fipi.B3F0FB",
    "fipi": "B3F0FB",
-   "group": "measures",
+   "group": "measures--d28a889ae1",
    "answer": "3421",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td>  <p>Установите соответствие между величинами и их возможными значениями: <br> к каждому элементу первого столбца подберите соответствующий элемент <br> из второго столбца.</p>  </td></tr></table></div><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td>  </td><td><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td><b>ВЕЛИЧИНЫ</b></td><td> </td><td><b>ЗНАЧЕНИЯ</b></td></tr><tr><td><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td><b>А)</b> </td><td>  <p>диаметр монеты</p>  </td></tr><tr><td><b>Б)</b> </td><td>  <p>рост жирафа</p>  </td></tr><tr><td><b>В)</b> </td><td>  <p>высота Эйфелевой башни</p>  </td></tr><tr><td><b>Г)</b> </td><td>  <p>радиус Земли</p>  </td></tr></table></div></td><td>   </td><td><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td><b>1)</b> </td><td>  <p>6400 км</p>  </td></tr><tr><td><b>2)</b> </td><td>  <p>324 м</p>  </td></tr><tr><td><b>3)</b> </td><td>  <p>20 мм</p>  </td></tr><tr><td><b>4)</b> </td><td>  <p>5 м</p>  </td></tr></table></div></td></tr></table></div></td></tr></table></div>В таблице под каждой буквой, соответствующей величине, укажите номер её возможного значения.",
    "steps": [
@@ -990,7 +1022,7 @@ window.EGE_BASE_FIPI.tasks[2] = {
   {
    "id": "2.fipi.B4BF7F",
    "fipi": "B4BF7F",
-   "group": "measures",
+   "group": "measures--649d86ca71",
    "answer": "3241",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td>  <p>Установите соответствие между величинами и их возможными значениями: к каждому элементу первого столбца подберите соответствующий элемент из второго столбца.</p>  </td></tr></table></div><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td>  </td><td><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td><b>ВЕЛИЧИНЫ</b></td><td> </td><td><b>ЗНАЧЕНИЯ</b></td></tr><tr><td><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td><b>А)</b> </td><td>  <p>площадь города Санкт-Петербурга</p>  </td></tr><tr><td><b>Б)</b> </td><td>  <p>площадь одной стороны монеты</p>  </td></tr><tr><td><b>В)</b> </td><td>  <p>площадь поверхности тумбочки</p>  </td></tr><tr><td><b>Г)</b> </td><td>  <p>площадь баскетбольной площадки</p>  </td></tr></table></div></td><td>   </td><td><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td><b>1)</b> </td><td>  <p>420 кв. м</p>  </td></tr><tr><td><b>2)</b> </td><td>  <p>400 кв. мм</p>  </td></tr><tr><td><b>3)</b> </td><td>  <p>1439 кв. км</p>  </td></tr><tr><td><b>4)</b> </td><td>  <p>0,2 кв. м</p>  </td></tr></table></div></td></tr></table></div></td></tr></table></div>В таблице под каждой буквой, соответствующей величине, укажите номер её возможного значения.",
    "steps": [
@@ -1004,7 +1036,7 @@ window.EGE_BASE_FIPI.tasks[2] = {
   {
    "id": "2.fipi.B6F1D1",
    "fipi": "B6F1D1",
-   "group": "measures",
+   "group": "measures--d28a889ae1",
    "answer": "2341",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td>  <p>Установите соответствие между величинами и их возможными значениями: к каждому элементу первого столбца подберите соответствующий элемент из второго столбца.</p>  </td></tr></table></div><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td>  </td><td><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td><b>ВЕЛИЧИНЫ</b></td><td> </td><td><b>ЗНАЧЕНИЯ</b></td></tr><tr><td><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td><b>А)</b> </td><td> <p>высота письменного стола</p> </td></tr><tr><td><b>Б)</b> </td><td> <p>длина железнодорожного вагона</p> </td></tr><tr><td><b>В)</b> </td><td> <p>толщина листа бумаги</p> </td></tr><tr><td><b>Г)</b> </td><td> <p>глубина Марианской впадины</p> </td></tr></table></div></td><td>   </td><td><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td><b>1)</b> </td><td> <p>11022 м</p> </td></tr><tr><td><b>2)</b> </td><td> <p>75 см</p> </td></tr><tr><td><b>3)</b> </td><td> <p>24 м</p> </td></tr><tr><td><b>4)</b> </td><td> <p>0,1 мм</p> </td></tr></table></div></td></tr></table></div></td></tr></table></div>В таблице под каждой буквой, соответствующей величине, укажите номер её возможного значения.",
    "steps": [
@@ -1018,7 +1050,7 @@ window.EGE_BASE_FIPI.tasks[2] = {
   {
    "id": "2.fipi.BA39CD",
    "fipi": "BA39CD",
-   "group": "measures",
+   "group": "measures--087535ebd7",
    "answer": "4321",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td>  <p>Установите соответствие между величинами и их возможными значениями: к каждому элементу первого столбца подберите соответствующий элемент из второго столбца.</p> <p> </p>  </td></tr></table></div><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td>  </td><td><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td><b>ВЕЛИЧИНЫ</b></td><td> </td><td><b>ЗНАЧЕНИЯ</b></td></tr><tr><td><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td><b>А)</b> </td><td>  <p>масса футбольного мяча</p>  </td></tr><tr><td><b>Б)</b> </td><td>  <p>масса дождевой капли</p>  </td></tr><tr><td><b>В)</b> </td><td>  <p>масса взрослого бегемота</p>  </td></tr><tr><td><b>Г)</b> </td><td>  <p>масса телевизора</p>  </td></tr></table></div></td><td>   </td><td><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td><b>1)</b> </td><td>  <p>8 кг</p>  </td></tr><tr><td><b>2)</b> </td><td>  <p>2,8 т</p>  </td></tr><tr><td><b>3)</b> </td><td>  <p>20 мг</p>  </td></tr><tr><td><b>4)</b> </td><td>  <p>450 г</p>  </td></tr></table></div></td></tr></table></div></td></tr></table></div>В таблице под каждой буквой, соответствующей величине, укажите номер её возможного значения.",
    "steps": [
@@ -1032,7 +1064,7 @@ window.EGE_BASE_FIPI.tasks[2] = {
   {
    "id": "2.fipi.BE0499",
    "fipi": "BE0499",
-   "group": "measures",
+   "group": "measures--087535ebd7",
    "answer": "2143",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td>  <p>Установите соответствие между величинами и их возможными значениями: к каждому элементу первого столбца подберите соответствующий элемент из второго столбца.</p>  </td></tr></table></div><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td>  </td><td><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td><b>ВЕЛИЧИНЫ</b></td><td> </td><td><b>ЗНАЧЕНИЯ</b></td></tr><tr><td><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td><b>А)</b> </td><td>  <p>масса литрового пакета сока</p>  </td></tr><tr><td><b>Б)</b> </td><td>  <p>масса взрослого кита</p>  </td></tr><tr><td><b>В)</b> </td><td>  <p>масса куриного яйца</p>  </td></tr><tr><td><b>Г)</b> </td><td>  <p>масса активного вещества в таблетке</p>  </td></tr></table></div></td><td>   </td><td><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td><b>1)</b> </td><td>  <p>130 т</p>  </td></tr><tr><td><b>2)</b> </td><td>  <p>1 кг</p>  </td></tr><tr><td><b>3)</b> </td><td>  <p>250 мг</p>  </td></tr><tr><td><b>4)</b> </td><td>  <p>55 г</p>  </td></tr></table></div></td></tr></table></div></td></tr></table></div>В таблице под каждой буквой, соответствующей величине, укажите номер её возможного значения.",
    "steps": [
@@ -1046,7 +1078,7 @@ window.EGE_BASE_FIPI.tasks[2] = {
   {
    "id": "2.fipi.C015F8",
    "fipi": "C015F8",
-   "group": "measures",
+   "group": "measures--2448290f87",
    "answer": "2134",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td>  <p>Установите соответствие между величинами и их возможными значениями: к каждому элементу первого столбца подберите соответствующий элемент из второго столбца.</p>  </td></tr></table></div><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td>  </td><td><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td><b>ВЕЛИЧИНЫ</b></td><td> </td><td><b>ЗНАЧЕНИЯ</b></td></tr><tr><td><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td><b>А)</b> </td><td>  <p>объём железнодорожного вагона </p>  </td></tr><tr><td><b>Б)</b> </td><td>  <p>объём бытового холодильника</p>  </td></tr><tr><td><b>В)</b> </td><td>  <p>объём воды в Ладожском озере</p>  </td></tr><tr><td><b>Г)</b> </td><td>  <p>объём пакета сока</p>  </td></tr></table></div></td><td>   </td><td><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td><b>1)</b> </td><td>  <p>300 л</p>  </td></tr><tr><td><b>2)</b> </td><td>  <p>120 м ${}^{3}$</p>  </td></tr><tr><td><b>3)</b> </td><td>  <p>908 км ${}^{3}$</p>  </td></tr><tr><td><b>4)</b> </td><td>  <p>1,5 л</p>  </td></tr></table></div></td></tr></table></div></td></tr></table></div>В таблице под каждой буквой, соответствующей величине, укажите номер её возможного значения.",
    "steps": [
@@ -1060,7 +1092,7 @@ window.EGE_BASE_FIPI.tasks[2] = {
   {
    "id": "2.fipi.C02E11",
    "fipi": "C02E11",
-   "group": "measures",
+   "group": "measures--087535ebd7",
    "answer": "3412",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td>  <p>Установите соответствие между величинами и их возможными значениями: к каждому элементу первого столбца подберите соответствующий элемент из второго столбца.</p> <p> </p>  </td></tr></table></div><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td>  </td><td><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td><b>ВЕЛИЧИНЫ</b></td><td> </td><td><b>ЗНАЧЕНИЯ</b></td></tr><tr><td><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td><b>А)</b> </td><td>  <p>масса активного вещества в таблетке</p>  </td></tr><tr><td><b>Б)</b> </td><td>  <p>масса Земли</p>  </td></tr><tr><td><b>В)</b> </td><td>  <p>масса молекулы водорода</p>  </td></tr><tr><td><b>Г)</b> </td><td>  <p>масса взрослого кита</p>  </td></tr></table></div></td><td>   </td><td><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td><b>1)</b> </td><td>  <p>$3{,}3464 \\cdot {10}^{-27}$ кг</p>  </td></tr><tr><td><b>2)</b> </td><td>  <p>100 т</p>  </td></tr><tr><td><b>3)</b> </td><td>  <p>200 мг</p>  </td></tr><tr><td><b>4)</b> </td><td>  <p>$5{,}9726 \\cdot {10}^{24}$ кг</p>  </td></tr></table></div></td></tr></table></div></td></tr></table></div>В таблице под каждой буквой, соответствующей величине, укажите номер её возможного значения.",
    "steps": [
@@ -1074,7 +1106,7 @@ window.EGE_BASE_FIPI.tasks[2] = {
   {
    "id": "2.fipi.C4ABFF",
    "fipi": "C4ABFF",
-   "group": "measures",
+   "group": "measures--649d86ca71",
    "answer": "4312",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td>  <p>Установите соответствие между величинами и их возможными значениями: <br> к каждому элементу первого столбца подберите соответствующий элемент <br> из второго столбца.</p> <p> </p>  </td></tr></table></div><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td>  </td><td><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td><b>ВЕЛИЧИНЫ</b></td><td> </td><td><b>ЗНАЧЕНИЯ</b></td></tr><tr><td><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td><b>А)</b> </td><td>  <p> площадь футбольного поля</p>  </td></tr><tr><td><b>Б)</b> </td><td>  <p> площадь почтовой марки</p>  </td></tr><tr><td><b>В)</b> </td><td>  <p> площадь купюры достоинством <br> 100 рублей</p>  </td></tr><tr><td><b>Г)</b> </td><td>  <p> площадь города Москвы</p>  </td></tr></table></div></td><td>   </td><td><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td><b>1)</b> </td><td>  <p>97,5 кв. см</p>  </td></tr><tr><td><b>2)</b> </td><td>  <p>2561 кв. км</p>  </td></tr><tr><td><b>3)</b> </td><td>  <p>165 кв. мм</p>  </td></tr><tr><td><b>4)</b> </td><td>  <p>7000 кв. м</p>  </td></tr></table></div></td></tr></table></div></td></tr></table></div>В таблице под каждой буквой, соответствующей величине, укажите номер её возможного значения.",
    "steps": [
@@ -1088,7 +1120,7 @@ window.EGE_BASE_FIPI.tasks[2] = {
   {
    "id": "2.fipi.C7D64B",
    "fipi": "C7D64B",
-   "group": "measures",
+   "group": "measures--4411dd8edd",
    "answer": "3421",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td>  <p>Установите соответствие между величинами и их возможными значениями: к каждому элементу первого столбца подберите соответствующий элемент из второго столбца.</p>  </td></tr></table></div><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td>  </td><td><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td><b>ВЕЛИЧИНЫ</b></td><td> </td><td><b>ЗНАЧЕНИЯ</b></td></tr><tr><td><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td><b>А)</b> </td><td>  <p>серебряный норматив ГТО по бегу <br> на 3 км для юношей 16—17 лет</p>  </td></tr><tr><td><b>Б)</b> </td><td>  <p>длительность полнометражного художественного фильма</p>  </td></tr><tr><td><b>В)</b> </td><td>  <p>время одного оборота Сатурна <br> вокруг Солнца</p>  </td></tr><tr><td><b>Г)</b> </td><td>  <p>продолжительность вспышки фотоаппарата</p>  </td></tr></table></div></td><td>   </td><td><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td><b>1)</b> </td><td>  <p>0,1 секунды</p>  </td></tr><tr><td><b>2)</b> </td><td>  <p>10 759 суток</p>  </td></tr><tr><td><b>3)</b> </td><td>  <p>14 минут 10 секунд</p>  </td></tr><tr><td><b>4)</b> </td><td>  <p>132 минуты</p>  </td></tr></table></div></td></tr></table></div></td></tr></table></div>В таблице под каждой буквой, соответствующей величине, укажите номер её возможного значения.",
    "steps": [
@@ -1102,7 +1134,7 @@ window.EGE_BASE_FIPI.tasks[2] = {
   {
    "id": "2.fipi.CA0D44",
    "fipi": "CA0D44",
-   "group": "measures",
+   "group": "measures--087535ebd7",
    "answer": "2431",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td> <p>Установите соответствие между величинами и их возможными значениями: <br>к каждому элементу первого столбца подберите соответствующий элемент <br>из второго столбца.</p> </td></tr></table></div><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td>  </td><td><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td><b>ВЕЛИЧИНЫ</b></td><td> </td><td><b>ЗНАЧЕНИЯ</b></td></tr><tr><td><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td><b>А)</b> </td><td> <p>масса человека</p> </td></tr><tr><td><b>Б)</b> </td><td> <p>масса шариковой ручки</p> </td></tr><tr><td><b>В)</b> </td><td> <p>масса автомобиля</p> </td></tr><tr><td><b>Г)</b> </td><td> <p>масса железнодорожного состава</p> </td></tr></table></div></td><td>   </td><td><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td><b>1)</b> </td><td> <p>480 т</p> </td></tr><tr><td><b>2)</b> </td><td> <p>60 кг</p> </td></tr><tr><td><b>3)</b> </td><td> <p>1,3 т</p> </td></tr><tr><td><b>4)</b> </td><td> <p>9 г</p> </td></tr></table></div></td></tr></table></div></td></tr></table></div>В таблице под каждой буквой, соответствующей величине, укажите номер её возможного значения.",
    "steps": [
@@ -1116,7 +1148,7 @@ window.EGE_BASE_FIPI.tasks[2] = {
   {
    "id": "2.fipi.CA90EC",
    "fipi": "CA90EC",
-   "group": "measures",
+   "group": "measures--087535ebd7",
    "answer": "3241",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td>  <p>Установите соответствие между величинами и их возможными значениями: к каждому элементу первого столбца подберите соответствующий элемент из второго столбца.</p>  </td></tr></table></div><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td>  </td><td><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td><b>ВЕЛИЧИНЫ</b></td><td> </td><td><b>ЗНАЧЕНИЯ</b></td></tr><tr><td><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td><b>А)</b> </td><td>  <p> масса куриного яйца</p>  </td></tr><tr><td><b>Б)</b> </td><td>  <p> масса детской коляски</p>  </td></tr><tr><td><b>В)</b> </td><td>  <p> масса взрослого бегемота</p>  </td></tr><tr><td><b>Г)</b> </td><td>  <p> масса активного вещества в таблетке</p>  </td></tr></table></div></td><td>   </td><td><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td><b>1)</b> </td><td>  <p>2,5 мг</p>  </td></tr><tr><td><b>2)</b> </td><td>  <p>14 кг</p>  </td></tr><tr><td><b>3)</b> </td><td>  <p>50 г</p>  </td></tr><tr><td><b>4)</b> </td><td>  <p>3 т</p>  </td></tr></table></div></td></tr></table></div></td></tr></table></div>В таблице под каждой буквой, соответствующей величине, укажите номер её возможного значения.",
    "steps": [
@@ -1130,7 +1162,7 @@ window.EGE_BASE_FIPI.tasks[2] = {
   {
    "id": "2.fipi.CD9C7A",
    "fipi": "CD9C7A",
-   "group": "measures",
+   "group": "measures--087535ebd7",
    "answer": "2143",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td>  <p>Установите соответствие между величинами и их возможными значениями: <br> к каждому элементу первого столбца подберите соответствующий элемент <br> из второго столбца.</p> <p> </p>  </td></tr></table></div><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td>  </td><td><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td><b>ВЕЛИЧИНЫ</b></td><td> </td><td><b>ЗНАЧЕНИЯ</b></td></tr><tr><td><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td><b>А)</b> </td><td>  <p>масса грецкого ореха</p>  </td></tr><tr><td><b>Б)</b> </td><td>  <p>масса грузовой машины</p>  </td></tr><tr><td><b>В)</b> </td><td>  <p>масса собаки</p>  </td></tr><tr><td><b>Г)</b> </td><td>  <p>масса активного вещества в таблетке</p>  </td></tr></table></div></td><td>   </td><td><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td><b>1)</b> </td><td>  <p> </p> <p>8 т</p>  </td></tr><tr><td><b>2)</b> </td><td>  <p> </p> <p>10 г</p>  </td></tr><tr><td><b>3)</b> </td><td>  <p> </p> <p>200 мг</p>  </td></tr><tr><td><b>4)</b> </td><td>  <p> </p> <p>12 кг</p>  </td></tr></table></div></td></tr></table></div></td></tr></table></div>В таблице под каждой буквой, соответствующей величине, укажите номер её возможного значения.",
    "steps": [
@@ -1144,7 +1176,7 @@ window.EGE_BASE_FIPI.tasks[2] = {
   {
    "id": "2.fipi.CE95E6",
    "fipi": "CE95E6",
-   "group": "measures",
+   "group": "measures--4411dd8edd",
    "answer": "2431",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td> <p>Установите соответствие между величинами и их возможными значениями: <br>к каждому элементу первого столбца подберите соответствующий элемент <br>из второго столбца.</p> </td></tr></table></div><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td>  </td><td><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td><b>ВЕЛИЧИНЫ</b></td><td> </td><td><b>ЗНАЧЕНИЯ</b></td></tr><tr><td><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td><b>А)</b> </td><td> <p>масса автомобиля</p> </td></tr><tr><td><b>Б)</b> </td><td> <p>площадь города Санкт-Петербурга</p> </td></tr><tr><td><b>В)</b> </td><td> <p></p>\n<p>расстояние от Москвы до Сочи</p> </td></tr><tr><td><b>Г)</b> </td><td> <p>объём воды в Азовском море</p> </td></tr></table></div></td><td>   </td><td><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td><b>1)</b> </td><td> <p>256 км<img src=\"ege-base-fipi-img/CE95E6_1.gif\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></p> </td></tr><tr><td><b>2)</b> </td><td> <p>1300 кг</p> </td></tr><tr><td><b>3)</b> </td><td> <p>1600 км</p> </td></tr><tr><td><b>4)</b> </td><td> <p>1439 кв. км</p> </td></tr></table></div></td></tr></table></div></td></tr></table></div>В таблице под каждой буквой, соответствующей величине, укажите номер её возможного значения.",
    "steps": [
@@ -1158,7 +1190,7 @@ window.EGE_BASE_FIPI.tasks[2] = {
   {
    "id": "2.fipi.CFF3F9",
    "fipi": "CFF3F9",
-   "group": "measures",
+   "group": "measures--4411dd8edd",
    "answer": "1432",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td>  <p>Установите соответствие между величинами и их возможными значениями: <br> к каждому элементу первого столбца подберите соответствующий элемент <br> из второго столбца.</p>  </td></tr></table></div><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td>  </td><td><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td><b>ВЕЛИЧИНЫ</b></td><td> </td><td><b>ЗНАЧЕНИЯ</b></td></tr><tr><td><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td><b>А)</b> </td><td>  <p> золотой норматив ГТО по бегу на 100 м для девушек 16–17 лет</p>  </td></tr><tr><td><b>Б)</b> </td><td>  <p>длительность лекции в вузе</p>  </td></tr><tr><td><b>В)</b> </td><td>  <p> время в пути поезда Петрозаводск – Москва</p>  </td></tr><tr><td><b>Г)</b> </td><td>  <p> время одного оборота Земли вокруг Солнца</p>  </td></tr></table></div></td><td>   </td><td><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td><b>1)</b> </td><td>  <p>15,8 секунды</p>  </td></tr><tr><td><b>2)</b> </td><td>  <p>365 суток</p>  </td></tr><tr><td><b>3)</b> </td><td>  <p>15 часов</p>  </td></tr><tr><td><b>4)</b> </td><td>  <p>1,5 часа</p>  </td></tr></table></div></td></tr></table></div></td></tr></table></div>В таблице под каждой буквой, соответствующей величине, укажите номер её возможного значения.",
    "steps": [
@@ -1172,7 +1204,7 @@ window.EGE_BASE_FIPI.tasks[2] = {
   {
    "id": "2.fipi.D27C25",
    "fipi": "D27C25",
-   "group": "measures",
+   "group": "measures--087535ebd7",
    "answer": "2431",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td>  <p>Установите соответствие между величинами и их возможными значениями: к каждому элементу первого столбца подберите соответствующий элемент из второго столбца.</p> <p> </p>  </td></tr></table></div><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td>  </td><td><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td><b>ВЕЛИЧИНЫ</b></td><td> </td><td><b>ЗНАЧЕНИЯ</b></td></tr><tr><td><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td><b>А)</b> </td><td>  <p>масса человека</p>  </td></tr><tr><td><b>Б)</b> </td><td>  <p>масса шариковой ручки</p>  </td></tr><tr><td><b>В)</b> </td><td>  <p>масса автомобиля</p>  </td></tr><tr><td><b>Г)</b> </td><td>  <p>масса железнодорожного состава</p>  </td></tr></table></div></td><td>   </td><td><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td><b>1)</b> </td><td>  <p>460 т</p>  </td></tr><tr><td><b>2)</b> </td><td>  <p>80 кг</p>  </td></tr><tr><td><b>3)</b> </td><td>  <p>1,3 т</p>  </td></tr><tr><td><b>4)</b> </td><td>  <p>10 г</p>  </td></tr></table></div></td></tr></table></div></td></tr></table></div>В таблице под каждой буквой, соответствующей величине, укажите номер её возможного значения.",
    "steps": [
@@ -1186,7 +1218,7 @@ window.EGE_BASE_FIPI.tasks[2] = {
   {
    "id": "2.fipi.D375AC",
    "fipi": "D375AC",
-   "group": "measures",
+   "group": "measures--649d86ca71",
    "answer": "4231",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td>  <p>Установите соответствие между величинами и их возможными значениями: к каждому элементу первого столбца подберите соответствующий элемент из второго столбца.</p> <p> </p>  </td></tr></table></div><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td>  </td><td><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td><b>ВЕЛИЧИНЫ</b></td><td> </td><td><b>ЗНАЧЕНИЯ</b></td></tr><tr><td><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td><b>А)</b> </td><td>  <p>площадь почтовой марки</p>  </td></tr><tr><td><b>Б)</b> </td><td>  <p>площадь письменного стола</p>  </td></tr><tr><td><b>В)</b> </td><td>  <p>площадь города Санкт-Петербурга</p>  </td></tr><tr><td><b>Г)</b> </td><td>  <p>площадь волейбольной площадки</p>  </td></tr></table></div></td><td>   </td><td><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td><b>1)</b> </td><td>  <p>162 кв. м</p>  </td></tr><tr><td><b>2)</b> </td><td>  <p>0,9 кв. м</p>  </td></tr><tr><td><b>3)</b> </td><td>  <p>1439 кв. км</p>  </td></tr><tr><td><b>4)</b> </td><td>  <p>5,2 кв. см</p>  </td></tr></table></div></td></tr></table></div></td></tr></table></div>В таблице под каждой буквой, соответствующей величине, укажите номер её возможного значения.",
    "steps": [
@@ -1200,7 +1232,7 @@ window.EGE_BASE_FIPI.tasks[2] = {
   {
    "id": "2.fipi.D440E6",
    "fipi": "D440E6",
-   "group": "measures",
+   "group": "measures--649d86ca71",
    "answer": "3241",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td>  <p>Установите соответствие между величинами и их возможными значениями: к каждому элементу первого столбца подберите соответствующий элемент из второго столбца.</p>  </td></tr></table></div><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td>  </td><td><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td><b>ВЕЛИЧИНЫ</b></td><td> </td><td><b>ЗНАЧЕНИЯ</b></td></tr><tr><td><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td><b>А)</b> </td><td>  <p>площадь города Санкт-Петербурга</p>  </td></tr><tr><td><b>Б)</b> </td><td>  <p>площадь одной стороны монеты</p>  </td></tr><tr><td><b>В)</b> </td><td>  <p>площадь поверхности тумбочки</p>  </td></tr><tr><td><b>Г)</b> </td><td>  <p>площадь баскетбольной площадки</p>  </td></tr></table></div></td><td>   </td><td><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td><b>1)</b> </td><td>  <p>420 кв. м</p>  </td></tr><tr><td><b>2)</b> </td><td>  <p>300 кв. мм</p>  </td></tr><tr><td><b>3)</b> </td><td>  <p>1439 кв. км</p>  </td></tr><tr><td><b>4)</b> </td><td>  <p>0,2 кв. м</p>  </td></tr></table></div></td></tr></table></div></td></tr></table></div>В таблице под каждой буквой, соответствующей величине, укажите номер её возможного значения.",
    "steps": [
@@ -1214,7 +1246,7 @@ window.EGE_BASE_FIPI.tasks[2] = {
   {
    "id": "2.fipi.D4D1FC",
    "fipi": "D4D1FC",
-   "group": "measures",
+   "group": "measures--649d86ca71",
    "answer": "4231",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td>  <p>Установите соответствие между величинами и их возможными значениями: <br> к каждому элементу первого столбца подберите соответствующий элемент <br> из второго столбца.</p> <p> </p>  </td></tr></table></div><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td>  </td><td><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td><b>ВЕЛИЧИНЫ</b></td><td> </td><td><b>ЗНАЧЕНИЯ</b></td></tr><tr><td><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td><b>А)</b> </td><td>  <p>площадь почтовой марки</p>  </td></tr><tr><td><b>Б)</b> </td><td>  <p>площадь письменного стола</p>  </td></tr><tr><td><b>В)</b> </td><td>  <p>площадь города Санкт-Петербурга</p>  </td></tr><tr><td><b>Г)</b> </td><td>  <p>площадь волейбольной площадки</p>  </td></tr></table></div></td><td>   </td><td><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td><b>1)</b> </td><td>  <p>162 кв. м</p>  </td></tr><tr><td><b>2)</b> </td><td>  <p>1,2 кв. м</p>  </td></tr><tr><td><b>3)</b> </td><td>  <p>1439 кв. км</p>  </td></tr><tr><td><b>4)</b> </td><td>  <p>5,2 кв. см</p>  </td></tr></table></div></td></tr></table></div></td></tr></table></div>В таблице под каждой буквой, соответствующей величине, укажите номер её возможного значения.",
    "steps": [
@@ -1228,7 +1260,7 @@ window.EGE_BASE_FIPI.tasks[2] = {
   {
    "id": "2.fipi.D5FA58",
    "fipi": "D5FA58",
-   "group": "measures",
+   "group": "measures--649d86ca71",
    "answer": "4231",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td>  <p>Установите соответствие между величинами и их возможными значениями: <br> к каждому элементу первого столбца подберите соответствующий элемент <br> из второго столбца.</p>  </td></tr></table></div><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td>  </td><td><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td><b>ВЕЛИЧИНЫ</b></td><td> </td><td><b>ЗНАЧЕНИЯ</b></td></tr><tr><td><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td><b>А)</b> </td><td>  <p>площадь экрана монитора компьютера</p>  </td></tr><tr><td><b>Б)</b> </td><td>  <p>площадь города Санкт-Петербурга</p>  </td></tr><tr><td><b>В)</b> </td><td>  <p>площадь ногтя на пальце взрослого человека</p>  </td></tr><tr><td><b>Г)</b> </td><td>  <p>площадь Краснодарского края</p>  </td></tr></table></div></td><td>   </td><td><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td><b>1)</b> </td><td>  <p>75 500 кв. км</p>  </td></tr><tr><td><b>2)</b> </td><td>  <p>1439 кв. км</p>  </td></tr><tr><td><b>3)</b> </td><td>  <p>100 кв. мм</p>  </td></tr><tr><td><b>4)</b> </td><td>  <p>960 кв. см</p>  </td></tr></table></div></td></tr></table></div></td></tr></table></div>В таблице под каждой буквой, соответствующей величине, укажите номер её возможного значения.",
    "steps": [
@@ -1242,7 +1274,7 @@ window.EGE_BASE_FIPI.tasks[2] = {
   {
    "id": "2.fipi.D7D007",
    "fipi": "D7D007",
-   "group": "measures",
+   "group": "measures--087535ebd7",
    "answer": "2143",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td>  <p>Установите соответствие между величинами и их возможными значениями: к каждому элементу первого столбца подберите соответствующий элемент из второго столбца.</p> <p> </p>  </td></tr></table></div><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td>  </td><td><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td><b>ВЕЛИЧИНЫ</b></td><td> </td><td><b>ЗНАЧЕНИЯ</b></td></tr><tr><td><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td><b>А)</b> </td><td>  <p>масса грецкого ореха</p>  </td></tr><tr><td><b>Б)</b> </td><td>  <p>масса трамвая</p>  </td></tr><tr><td><b>В)</b> </td><td>  <p>масса кошки</p>  </td></tr><tr><td><b>Г)</b> </td><td>  <p>масса дождевой капли</p>  </td></tr></table></div></td><td>   </td><td><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td><b>1)</b> </td><td>  <p>17 т</p>  </td></tr><tr><td><b>2)</b> </td><td>  <p>10 г</p>  </td></tr><tr><td><b>3)</b> </td><td>  <p>20 мг</p>  </td></tr><tr><td><b>4)</b> </td><td>  <p>5 кг</p>  </td></tr></table></div></td></tr></table></div></td></tr></table></div>В таблице под каждой буквой, соответствующей величине, укажите номер её возможного значения.",
    "steps": [
@@ -1256,7 +1288,7 @@ window.EGE_BASE_FIPI.tasks[2] = {
   {
    "id": "2.fipi.DBADDB",
    "fipi": "DBADDB",
-   "group": "measures",
+   "group": "measures--4411dd8edd",
    "answer": "1423",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td> <p>Установите соответствие между величинами и их возможными значениями: <br>к каждому элементу первого столбца подберите соответствующий элемент <br>из второго столбца.</p> </td></tr></table></div><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td>  </td><td><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td><b>ВЕЛИЧИНЫ</b></td><td> </td><td><b>ЗНАЧЕНИЯ</b></td></tr><tr><td><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td><b>А)</b> </td><td> <p>диаметр монеты</p> </td></tr><tr><td><b>Б)</b> </td><td> <p>площадь жилой комнаты</p> </td></tr><tr><td><b>В)</b> </td><td> <p>масса дождевой капли</p> </td></tr><tr><td><b>Г)</b> </td><td> <p>объём ящика с инструментами</p> </td></tr></table></div></td><td>   </td><td><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td><b>1)</b> </td><td> <p>20 мм</p> </td></tr><tr><td><b>2)</b> </td><td> <p>20 мг</p> </td></tr><tr><td><b>3)</b> </td><td> <p>20 л</p> </td></tr><tr><td><b>4)</b> </td><td> <p>20 кв. м</p> </td></tr></table></div></td></tr></table></div></td></tr></table></div>В таблице под каждой буквой, соответствующей величине, укажите номер её возможного значения.",
    "steps": [
@@ -1270,7 +1302,7 @@ window.EGE_BASE_FIPI.tasks[2] = {
   {
    "id": "2.fipi.DC2AF5",
    "fipi": "DC2AF5",
-   "group": "measures",
+   "group": "measures--d28a889ae1",
    "answer": "4312",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td>  <p>Установите соответствие между величинами и их возможными значениями: к каждому элементу первого столбца подберите соответствующий элемент из второго столбца.</p>  </td></tr></table></div><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td>  </td><td><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td><b>ВЕЛИЧИНЫ</b></td><td> </td><td><b>ЗНАЧЕНИЯ</b></td></tr><tr><td><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td><b>А)</b> </td><td> <p>высота горы Пик Пушкина</p> </td></tr><tr><td><b>Б)</b> </td><td> <p>толщина листа бумаги</p> </td></tr><tr><td><b>В)</b> </td><td> <p>расстояние от Земли до Луны</p> </td></tr><tr><td><b>Г)</b> </td><td> <p>ширина стула</p> </td></tr></table></div></td><td>   </td><td><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td><b>1)</b> </td><td> <p>385 000 км</p> </td></tr><tr><td><b>2)</b> </td><td> <p>60 см</p> </td></tr><tr><td><b>3)</b> </td><td> <p>0,1 мм</p> </td></tr><tr><td><b>4)</b> </td><td> <p>5100 м</p> </td></tr></table></div></td></tr></table></div></td></tr></table></div>В таблице под каждой буквой, соответствующей величине, укажите номер её возможного значения.",
    "steps": [
@@ -1284,7 +1316,7 @@ window.EGE_BASE_FIPI.tasks[2] = {
   {
    "id": "2.fipi.E1B960",
    "fipi": "E1B960",
-   "group": "measures",
+   "group": "measures--0a37a59eed",
    "answer": "4123",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td>  <p>Установите соответствие между величинами и их возможными значениями: к каждому элементу первого столбца подберите соответствующий элемент из второго столбца.</p>  </td></tr></table></div><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td>  </td><td><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td><b>ВЕЛИЧИНЫ</b></td><td> </td><td><b>ЗНАЧЕНИЯ</b></td></tr><tr><td><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td><b>А)</b> </td><td>  <p>время одного оборота Меркурия вокруг Солнца</p>  </td></tr><tr><td><b>Б)</b> </td><td>  <p>длительность эпизода драматического сериала</p>  </td></tr><tr><td><b>В)</b> </td><td>  <p>длительность прямого авиаперелёта Москва – Южно-Сахалинск</p>  </td></tr><tr><td><b>Г)</b> </td><td>  <p>продолжительность взмаха крыла колибри</p>  </td></tr></table></div></td><td>   </td><td><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td><b>1)</b> </td><td>  <p>40 минут</p>  </td></tr><tr><td><b>2)</b> </td><td>  <p>8 часов 45 минут</p>  </td></tr><tr><td><b>3)</b> </td><td>  <p>0,01 секунды</p>  </td></tr><tr><td><b>4)</b> </td><td>  <p>88 суток</p>  </td></tr></table></div></td></tr></table></div></td></tr></table></div>В таблице под каждой буквой, соответствующей величине, укажите номер её возможного значения.",
    "steps": [
@@ -1298,7 +1330,7 @@ window.EGE_BASE_FIPI.tasks[2] = {
   {
    "id": "2.fipi.E3AA45",
    "fipi": "E3AA45",
-   "group": "measures",
+   "group": "measures--4411dd8edd",
    "answer": "3124",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td>  <p>Установите соответствие между величинами и их возможными значениями: к каждому элементу первого столбца подберите соответствующий элемент из второго столбца.</p>  </td></tr></table></div><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td>  </td><td><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td><b>ВЕЛИЧИНЫ</b></td><td> </td><td><b>ЗНАЧЕНИЯ</b></td></tr><tr><td><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td><b>А)</b> </td><td>  <p>длительность прямого авиаперелёта Москва – Гавана</p>  </td></tr><tr><td><b>Б)</b> </td><td>  <p>бронзовый норматив ГТО по бегу на 100 м для мальчиков 16–17 лет</p>  </td></tr><tr><td><b>В)</b> </td><td>  <p>время одного оборота Нептуна вокруг Солнца</p>  </td></tr><tr><td><b>Г)</b> </td><td>  <p>длительность эпизода мультипликационного сериала</p>  </td></tr></table></div></td><td>   </td><td><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td><b>1)</b> </td><td>  <p>14,6 секунды</p>  </td></tr><tr><td><b>2)</b> </td><td>  <p>60 190 суток</p>  </td></tr><tr><td><b>3)</b> </td><td>  <p>13 часов</p>  </td></tr><tr><td><b>4)</b> </td><td>  <p>22 минуты</p>  </td></tr></table></div></td></tr></table></div></td></tr></table></div>В таблице под каждой буквой, соответствующей величине, укажите номер её возможного значения.",
    "steps": [
@@ -1312,7 +1344,7 @@ window.EGE_BASE_FIPI.tasks[2] = {
   {
    "id": "2.fipi.E3E171",
    "fipi": "E3E171",
-   "group": "measures",
+   "group": "measures--4411dd8edd",
    "answer": "4231",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td> <p>Установите соответствие между величинами и их возможными значениями: <br>к каждому элементу первого столбца подберите соответствующий элемент <br>из второго столбца.</p> </td></tr></table></div><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td>  </td><td><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td><b>ВЕЛИЧИНЫ</b></td><td> </td><td><b>ЗНАЧЕНИЯ</b></td></tr><tr><td><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td><b>А)</b> </td><td> <p>объём пакета сока</p> </td></tr><tr><td><b>Б)</b> </td><td> <p>масса взрослого бегемота</p> </td></tr><tr><td><b>В)</b> </td><td> <p>площадь балкона в жилом доме</p> </td></tr><tr><td><b>Г)</b> </td><td> <p>высота потолка в комнате</p> </td></tr></table></div></td><td>   </td><td><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td><b>1)</b> </td><td> <p>3 м</p> </td></tr><tr><td><b>2)</b> </td><td> <p>3 т</p> </td></tr><tr><td><b>3)</b> </td><td> <p>2 кв. м</p> </td></tr><tr><td><b>4)</b> </td><td> <p>2 л</p> </td></tr></table></div></td></tr></table></div></td></tr></table></div>В таблице под каждой буквой, соответствующей величине, укажите номер её возможного значения.",
    "steps": [
@@ -1326,7 +1358,7 @@ window.EGE_BASE_FIPI.tasks[2] = {
   {
    "id": "2.fipi.EA8F7F",
    "fipi": "EA8F7F",
-   "group": "measures",
+   "group": "measures--649d86ca71",
    "answer": "1243",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td>  <p>Установите соответствие между величинами и их возможными значениями: <br> к каждому элементу первого столбца подберите соответствующий элемент <br> из второго столбца.</p> <p> </p>  </td></tr></table></div><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td>  </td><td><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td><b>ВЕЛИЧИНЫ</b></td><td> </td><td><b>ЗНАЧЕНИЯ</b></td></tr><tr><td><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td><b>А)</b> </td><td>  <p> площадь волейбольной площадки</p>  </td></tr><tr><td><b>Б)</b> </td><td>  <p> площадь тетрадного листа</p>  </td></tr><tr><td><b>В)</b> </td><td>  <p>площадь столешницы письменного стола</p>  </td></tr><tr><td><b>Г)</b> </td><td>  <p>площадь Краснодарского края</p>  </td></tr></table></div></td><td>   </td><td><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td><b>1)</b> </td><td>  <p> </p> <p>162 кв. м</p>  </td></tr><tr><td><b>2)</b> </td><td>  <p> </p> <p>600 кв. см</p>  </td></tr><tr><td><b>3)</b> </td><td>  <p> </p> <p>75 500 кв. км</p>  </td></tr><tr><td><b>4)</b> </td><td>  <p> </p> <p>1,1 кв. м</p>  </td></tr></table></div></td></tr></table></div></td></tr></table></div>В таблице под каждой буквой, соответствующей величине, укажите номер её возможного значения.",
    "steps": [
@@ -1340,7 +1372,7 @@ window.EGE_BASE_FIPI.tasks[2] = {
   {
    "id": "2.fipi.EDC90A",
    "fipi": "EDC90A",
-   "group": "measures",
+   "group": "measures--649d86ca71",
    "answer": "3241",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td>  <p>Установите соответствие между величинами и их возможными значениями: <br> к каждому элементу первого столбца подберите соответствующий элемент <br> из второго столбца.</p> <p> </p>  </td></tr></table></div><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td>  </td><td><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td><b>ВЕЛИЧИНЫ</b></td><td> </td><td><b>ЗНАЧЕНИЯ</b></td></tr><tr><td><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td><b>А)</b> </td><td>  <p>площадь территории Краснодарского края</p>  </td></tr><tr><td><b>Б)</b> </td><td>  <p> площадь поверхности тумбочки</p>  </td></tr><tr><td><b>В)</b> </td><td>  <p> площадь почтовой марки</p>  </td></tr><tr><td><b>Г)</b> </td><td>  <p> площадь баскетбольной площадки</p>  </td></tr></table></div></td><td>   </td><td><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td><b>1)</b> </td><td>  <p>420 кв. м</p>  </td></tr><tr><td><b>2)</b> </td><td>  <p>0,2 кв. м</p>  </td></tr><tr><td><b>3)</b> </td><td>  <p>75 500 кв. км</p>  </td></tr><tr><td><b>4)</b> </td><td>  <p>6,8 кв. см</p>  </td></tr></table></div></td></tr></table></div></td></tr></table></div>В таблице под каждой буквой, соответствующей величине, укажите номер её возможного значения.",
    "steps": [
@@ -1354,7 +1386,7 @@ window.EGE_BASE_FIPI.tasks[2] = {
   {
    "id": "2.fipi.EDC95B",
    "fipi": "EDC95B",
-   "group": "measures",
+   "group": "measures--d28a889ae1",
    "answer": "3241",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td>  <p>Установите соответствие между величинами и их возможными значениями: к каждому элементу первого столбца подберите соответствующий элемент из второго столбца.</p> <p> </p>  </td></tr></table></div><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td>  </td><td><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td><b>ВЕЛИЧИНЫ</b></td><td> </td><td><b>ЗНАЧЕНИЯ</b></td></tr><tr><td><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td><b>А)</b> </td><td>  <p>толщина волоса</p>  </td></tr><tr><td><b>Б)</b> </td><td>  <p>рост новорождённого ребёнка</p>  </td></tr><tr><td><b>В)</b> </td><td>  <p>длина футбольного поля</p>  </td></tr><tr><td><b>Г)</b> </td><td>  <p>длина экватора</p>  </td></tr></table></div></td><td>   </td><td><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td><b>1)</b> </td><td>  <p>40 000 км</p>  </td></tr><tr><td><b>2)</b> </td><td>  <p>50 см</p>  </td></tr><tr><td><b>3)</b> </td><td>  <p>0,1 мм</p>  </td></tr><tr><td><b>4)</b> </td><td>  <p>105 м</p>  </td></tr></table></div></td></tr></table></div></td></tr></table></div>В таблице под каждой буквой, соответствующей величине, укажите номер её возможного значения.",
    "steps": [
@@ -1368,7 +1400,7 @@ window.EGE_BASE_FIPI.tasks[2] = {
   {
    "id": "2.fipi.F21FDC",
    "fipi": "F21FDC",
-   "group": "measures",
+   "group": "measures--649d86ca71",
    "answer": "2143",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td>  <p>Установите соответствие между величинами и их возможными значениями: <br> к каждому элементу первого столбца подберите соответствующий элемент <br> из второго столбца.</p>  </td></tr></table></div><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td>  </td><td><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td><b>ВЕЛИЧИНЫ</b></td><td> </td><td><b>ЗНАЧЕНИЯ</b></td></tr><tr><td><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td><b>А)</b> </td><td>  <p> площадь трёхкомнатной квартиры</p>  </td></tr><tr><td><b>Б)</b> </td><td>  <p> площадь футбольного поля</p>  </td></tr><tr><td><b>В)</b> </td><td>  <p> площадь озера Байкал</p>  </td></tr><tr><td><b>Г)</b> </td><td>  <p> площадь купюры достоинством 100 рублей</p>  </td></tr></table></div></td><td>   </td><td><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td><b>1)</b> </td><td>  <p>7000 кв. м</p>  </td></tr><tr><td><b>2)</b> </td><td>  <p>100 кв. м</p>  </td></tr><tr><td><b>3)</b> </td><td>  <p>97,5 кв. см</p>  </td></tr><tr><td><b>4)</b> </td><td>  <p>31 500 кв. км</p>  </td></tr></table></div></td></tr></table></div></td></tr></table></div>В таблице под каждой буквой, соответствующей величине, укажите номер её возможного значения.",
    "steps": [
@@ -1382,7 +1414,7 @@ window.EGE_BASE_FIPI.tasks[2] = {
   {
    "id": "2.fipi.F44118",
    "fipi": "F44118",
-   "group": "measures",
+   "group": "measures--d28a889ae1",
    "answer": "2341",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td>  <p>Установите соответствие между величинами и их возможными значениями: <br> к каждому элементу первого столбца подберите соответствующий элемент <br> из второго столбца.</p>  </td></tr></table></div><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td>  </td><td><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td><b>ВЕЛИЧИНЫ</b></td><td> </td><td><b>ЗНАЧЕНИЯ</b></td></tr><tr><td><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td><b>А)</b> </td><td>  <p>расстояние между соседними троллейбусными остановками</p>  </td></tr><tr><td><b>Б)</b> </td><td>  <p>расстояние от Земли до Луны</p>  </td></tr><tr><td><b>В)</b> </td><td>  <p>расстояние от Москвы до Сочи</p>  </td></tr><tr><td><b>Г)</b> </td><td>  <p>толщина лезвия бритвы</p>  </td></tr></table></div></td><td>   </td><td><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td><b>1)</b> </td><td>  <p>0,08 мм</p>  </td></tr><tr><td><b>2)</b> </td><td>  <p>270 м</p>  </td></tr><tr><td><b>3)</b> </td><td>  <p>385 000 км</p>  </td></tr><tr><td><b>4)</b> </td><td>  <p>1600 км</p>  </td></tr></table></div></td></tr></table></div></td></tr></table></div>В таблице под каждой буквой, соответствующей величине, укажите номер её возможного значения.",
    "steps": [
@@ -1396,7 +1428,7 @@ window.EGE_BASE_FIPI.tasks[2] = {
   {
    "id": "2.fipi.F5AAC1",
    "fipi": "F5AAC1",
-   "group": "measures",
+   "group": "measures--d28a889ae1",
    "answer": "4123",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td>  <p>Установите соответствие между величинами и их возможными значениями: к каждому элементу первого столбца подберите соответствующий элемент из второго столбца.</p>  </td></tr></table></div><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td>  </td><td><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td><b>ВЕЛИЧИНЫ</b></td><td> </td><td><b>ЗНАЧЕНИЯ</b></td></tr><tr><td><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td><b>А)</b> </td><td> <p>расстояние от Москвы до Мурманска</p> </td></tr><tr><td><b>Б)</b> </td><td> <p>диаметр грифеля карандаша</p> </td></tr><tr><td><b>В)</b> </td><td> <p>высота микроволновки</p> </td></tr><tr><td><b>Г)</b> </td><td> <p>длина баскетбольной площадки</p> </td></tr></table></div></td><td>   </td><td><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td><b>1)</b> </td><td> <p>2 мм</p> </td></tr><tr><td><b>2)</b> </td><td> <p>35 см</p> </td></tr><tr><td><b>3)</b> </td><td> <p>28 м</p> </td></tr><tr><td><b>4)</b> </td><td> <p>1900 км</p> </td></tr></table></div></td></tr></table></div></td></tr></table></div>В таблице под каждой буквой, соответствующей величине, укажите номер её возможного значения.",
    "steps": [
@@ -1410,7 +1442,7 @@ window.EGE_BASE_FIPI.tasks[2] = {
   {
    "id": "2.fipi.F62CB7",
    "fipi": "F62CB7",
-   "group": "measures",
+   "group": "measures--649d86ca71",
    "answer": "4231",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td>  <p>Установите соответствие между величинами и их возможными значениями: к каждому элементу первого столбца подберите соответствующий элемент из второго столбца.</p> <p> </p>  </td></tr></table></div><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td>  </td><td><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td><b>ВЕЛИЧИНЫ</b></td><td> </td><td><b>ЗНАЧЕНИЯ</b></td></tr><tr><td><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td><b>А)</b> </td><td>  <p>площадь почтовой марки</p>  </td></tr><tr><td><b>Б)</b> </td><td>  <p>площадь столешницы письменного стола</p>  </td></tr><tr><td><b>В)</b> </td><td>  <p>площадь города Санкт-Петербурга</p>  </td></tr><tr><td><b>Г)</b> </td><td>  <p>площадь волейбольной площадки</p>  </td></tr></table></div></td><td>   </td><td><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td><b>1)</b> </td><td>  <p>162 кв. м</p>  </td></tr><tr><td><b>2)</b> </td><td>  <p>1,2 кв. м</p>  </td></tr><tr><td><b>3)</b> </td><td>  <p>1439 кв. км</p>  </td></tr><tr><td><b>4)</b> </td><td>  <p>5,2 кв. см</p>  </td></tr></table></div></td></tr></table></div></td></tr></table></div>В таблице под каждой буквой, соответствующей величине, укажите номер её возможного значения.",
    "steps": [
@@ -1424,7 +1456,7 @@ window.EGE_BASE_FIPI.tasks[2] = {
   {
    "id": "2.fipi.F8E6F4",
    "fipi": "F8E6F4",
-   "group": "measures",
+   "group": "measures--087535ebd7",
    "answer": "4312",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td>  <p>Установите соответствие между величинами и их возможными значениями: <br> к каждому элементу первого столбца подберите соответствующий элемент <br> из второго столбца.</p>  </td></tr></table></div><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td>  </td><td><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td><b>ВЕЛИЧИНЫ</b></td><td> </td><td><b>ЗНАЧЕНИЯ</b></td></tr><tr><td><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td><b>А)</b> </td><td>  <p> </p> <p>масса кухонного холодильника</p>  </td></tr><tr><td><b>Б)</b> </td><td>  <p> </p> <p>масса автобуса</p>  </td></tr><tr><td><b>В)</b> </td><td>  <p> </p> <p>масса активного вещества в таблетке</p>  </td></tr><tr><td><b>Г)</b> </td><td>  <p> </p> <p>масса карандаша</p>  </td></tr></table></div></td><td>   </td><td><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td><b>1)</b> </td><td>  <p>500 мг</p>  </td></tr><tr><td><b>2)</b> </td><td>  <p> </p> <p>15 г</p>  </td></tr><tr><td><b>3)</b> </td><td>  <p> </p> <p>18 т</p>  </td></tr><tr><td><b>4)</b> </td><td>  <p> </p> <p>38 кг</p>  </td></tr></table></div></td></tr></table></div></td></tr></table></div>В таблице под каждой буквой, соответствующей величине, укажите номер её возможного значения.",
    "steps": [
@@ -1438,7 +1470,7 @@ window.EGE_BASE_FIPI.tasks[2] = {
   {
    "id": "2.fipi.FBDFFB",
    "fipi": "FBDFFB",
-   "group": "measures",
+   "group": "measures--087535ebd7",
    "answer": "3412",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td>  <p>Установите соответствие между величинами и их возможными значениями: <br> к каждому элементу первого столбца подберите соответствующий элемент <br> из второго столбца.</p> <p> </p>  </td></tr></table></div><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td>  </td><td><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td><b>ВЕЛИЧИНЫ</b></td><td> </td><td><b>ЗНАЧЕНИЯ</b></td></tr><tr><td><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td><b>А)</b> </td><td>  <p>масса активного вещества в таблетке</p>  </td></tr><tr><td><b>Б)</b> </td><td>  <p>масса Земли</p>  </td></tr><tr><td><b>В)</b> </td><td>  <p>масса молекулы водорода</p>  </td></tr><tr><td><b>Г)</b> </td><td>  <p>масса взрослого слона</p>  </td></tr></table></div></td><td>   </td><td><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td><b>1)</b> </td><td>  <p>$3{,}3464 \\cdot {10}^{-27}$ кг</p>  </td></tr><tr><td><b>2)</b> </td><td>  <p> </p> <p>5 т</p>  </td></tr><tr><td><b>3)</b> </td><td>  <p> </p> <p>500 мг</p>  </td></tr><tr><td><b>4)</b> </td><td>  <p>$5{,}9726 \\cdot {10}^{24}$ кг</p>  </td></tr></table></div></td></tr></table></div></td></tr></table></div>В таблице под каждой буквой, соответствующей величине, укажите номер её возможного значения.",
    "steps": [
@@ -1452,7 +1484,7 @@ window.EGE_BASE_FIPI.tasks[2] = {
   {
    "id": "2.fipi.FD1E47",
    "fipi": "FD1E47",
-   "group": "measures",
+   "group": "measures--087535ebd7",
    "answer": "4321",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td>  <p>Установите соответствие между величинами и их возможными значениями: к каждому элементу первого столбца подберите соответствующий элемент из второго столбца.</p> <p> </p>  </td></tr></table></div><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td>  </td><td><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td><b>ВЕЛИЧИНЫ</b></td><td> </td><td><b>ЗНАЧЕНИЯ</b></td></tr><tr><td><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td><b>А)</b> </td><td>  <p>масса футбольного мяча</p>  </td></tr><tr><td><b>Б)</b> </td><td>  <p>масса дождевой капли</p>  </td></tr><tr><td><b>В)</b> </td><td>  <p>масса взрослого бегемота</p>  </td></tr><tr><td><b>Г)</b> </td><td>  <p>масса стиральной машины</p>  </td></tr></table></div></td><td>   </td><td><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td><b>1)</b> </td><td>  <p>18 кг</p>  </td></tr><tr><td><b>2)</b> </td><td>  <p>2,8 т</p>  </td></tr><tr><td><b>3)</b> </td><td>  <p>20 мг</p>  </td></tr><tr><td><b>4)</b> </td><td>  <p>450 г</p>  </td></tr></table></div></td></tr></table></div></td></tr></table></div>В таблице под каждой буквой, соответствующей величине, укажите номер её возможного значения.",
    "steps": [
@@ -1466,7 +1498,7 @@ window.EGE_BASE_FIPI.tasks[2] = {
   {
    "id": "2.fipi.FF44A1",
    "fipi": "FF44A1",
-   "group": "measures",
+   "group": "measures--087535ebd7",
    "answer": "3241",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td>  <p>Установите соответствие между величинами и их возможными значениями: к каждому элементу первого столбца подберите соответствующий элемент из второго столбца.</p>  </td></tr></table></div><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td>  </td><td><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td><b>ВЕЛИЧИНЫ</b></td><td> </td><td><b>ВОЗМОЖНЫЕ ЗНАЧЕНИЯ</b></td></tr><tr><td><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td><b>А)</b> </td><td> <p>масса куриного яйца</p> </td></tr><tr><td><b>Б)</b> </td><td> <p>масса детской коляски</p> </td></tr><tr><td><b>В)</b> </td><td> <p>масса взрослого кабана</p> </td></tr><tr><td><b>Г)</b> </td><td> <p>масса активного вещества в таблетке</p> </td></tr></table></div></td><td>   </td><td><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td><b>1)</b> </td><td> <p>2,5 мг</p> </td></tr><tr><td><b>2)</b> </td><td> <p>14 кг</p> </td></tr><tr><td><b>3)</b> </td><td> <p>53 г</p> </td></tr><tr><td><b>4)</b> </td><td> <p>200 кг</p> </td></tr></table></div></td></tr></table></div></td></tr></table></div>В таблице под каждой буквой, соответствующей величине, укажите номер её возможного значения.",
    "steps": [
@@ -1480,7 +1512,7 @@ window.EGE_BASE_FIPI.tasks[2] = {
   {
    "id": "2.fipi.FF5826",
    "fipi": "FF5826",
-   "group": "measures",
+   "group": "measures--0a37a59eed",
    "answer": "2314",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td>  <p>Установите соответствие между величинами и их возможными значениями: к каждому элементу первого столбца подберите соответствующий элемент из второго столбца.</p>  </td></tr></table></div><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td>  </td><td><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td><b>ВЕЛИЧИНЫ</b></td><td> </td><td><b>ЗНАЧЕНИЯ</b></td></tr><tr><td><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td><b>А)</b> </td><td>  <p>длительность полнометражного мультипликационного фильма</p>  </td></tr><tr><td><b>Б)</b> </td><td>  <p>время одного оборота Марса вокруг Солнца</p>  </td></tr><tr><td><b>В)</b> </td><td>  <p>длительность звучания одной песни</p>  </td></tr><tr><td><b>Г)</b> </td><td>  <p>продолжительность вспышки фотоаппарата</p>  </td></tr></table></div></td><td>   </td><td><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td><b>1)</b> </td><td>  <p>4 минуты</p>  </td></tr><tr><td><b>2)</b> </td><td>  <p>90 минут</p>  </td></tr><tr><td><b>3)</b> </td><td>  <p>687 суток</p>  </td></tr><tr><td><b>4)</b> </td><td>  <p>0,2 секунды</p>  </td></tr></table></div></td></tr></table></div></td></tr></table></div>В таблице под каждой буквой, соответствующей величине, укажите номер её возможного значения.",
    "steps": [
@@ -1494,7 +1526,7 @@ window.EGE_BASE_FIPI.tasks[2] = {
   {
    "id": "2.fipi.e2326e",
    "fipi": "e2326e",
-   "group": "measures",
+   "group": "measures--087535ebd7",
    "answer": "4321",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td>  <p>Установите соответствие между величинами и их возможными значениями: <br> к каждому элементу первого столбца подберите соответствующий элемент <br> из второго столбца.</p> <p> </p>  </td></tr></table></div><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td>  </td><td><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td><b>ВЕЛИЧИНЫ</b></td><td> </td><td><b>ЗНАЧЕНИЯ</b></td></tr><tr><td><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td><b>А)</b> </td><td>  <p> </p> <p>масса футбольного мяча</p>  </td></tr><tr><td><b>Б)</b> </td><td>  <p> </p> <p>масса дождевой капли</p>  </td></tr><tr><td><b>В)</b> </td><td>  <p> </p> <p>масса взрослого бегемота</p>  </td></tr><tr><td><b>Г)</b> </td><td>  <p> </p> <p>масса стиральной машины</p>  </td></tr></table></div></td><td>   </td><td><div class=\"ege-tbl\"><table class=\"ege-table\"><tr><td><b>1)</b> </td><td>  <p> </p> <p>18 кг</p>  </td></tr><tr><td><b>2)</b> </td><td>  <p> </p> <p>2,8 т</p>  </td></tr><tr><td><b>3)</b> </td><td>  <p> </p> <p>20 мг</p>  </td></tr><tr><td><b>4)</b> </td><td>  <p> </p> <p>450 г</p>  </td></tr></table></div></td></tr></table></div></td></tr></table></div>В таблице под каждой буквой, соответствующей величине, укажите номер её возможного значения.",
    "steps": [

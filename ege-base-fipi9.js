@@ -1,16 +1,48 @@
 /* Собрано из открытого банка ФИПИ скриптом fipi-pilot/tools/ege_base/export.py. */
 window.EGE_BASE_FIPI.tasks[9] = {
- "groups": [
+ "sections": [
   {
    "id": "grid",
    "title": "Площади на клетчатом плане"
+  }
+ ],
+ "groups": [
+  {
+   "id": "grid--f3bbd9dd48",
+   "title": "Масштаб карты и площадь участка",
+   "section": "grid"
+  },
+  {
+   "id": "grid--de88579946",
+   "title": "Отношение площадей кругов на клетках",
+   "section": "grid"
+  },
+  {
+   "id": "grid--ca9c60a5f9",
+   "title": "Площадь фигуры по клеткам — одна фигура",
+   "section": "grid"
+  },
+  {
+   "id": "grid--de286dc388",
+   "title": "Площадь фигуры по клеткам — составная фигура из двух частей",
+   "section": "grid"
+  },
+  {
+   "id": "grid--0e057010f0",
+   "title": "Площадь фигуры по клеткам — составная фигура из трёх и более частей",
+   "section": "grid"
+  },
+  {
+   "id": "grid--5311c2fc7d",
+   "title": "Приближённая площадь водоёма на карте",
+   "section": "grid"
   }
  ],
  "protos": [
   {
    "id": "9.fipi.004D9D",
    "fipi": "004D9D",
-   "group": "grid",
+   "group": "grid--5311c2fc7d",
    "answer": "1",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>На фрагменте географической карты схематично изображены границы города Выксы и очертания водоёмов (длина стороны квадратной клетки равна 1 км). Оцените приближённо площадь озера Карьер. Ответ дайте <br> в квадратных километрах с округлением до целого числа.</p> </td> <td> <p> </p> <p> </p> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/004D9D_1.jpg\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -22,7 +54,7 @@ window.EGE_BASE_FIPI.tasks[9] = {
   {
    "id": "9.fipi.00A7F6",
    "fipi": "00A7F6",
-   "group": "grid",
+   "group": "grid--ca9c60a5f9",
    "answer": "10,5",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>План местности разбит на клетки. Каждая клетка обозначает квадрат $1\\, \\text{м} \\cdot \\, 1\\, \\text{м}$. Найдите площадь участка, выделенного на плане. Ответ дайте в квадратных метрах.</p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/00A7F6_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -34,7 +66,7 @@ window.EGE_BASE_FIPI.tasks[9] = {
   {
    "id": "9.fipi.011529",
    "fipi": "011529",
-   "group": "grid",
+   "group": "grid--ca9c60a5f9",
    "answer": "20",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>План местности разбит на клетки. Каждая клетка обозначает квадрат 1 м × 1 м. <br> Найдите площадь прямоугольного участка, изображённого на плане. Ответ дайте в квадратных метрах.</p> <p> </p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/011529_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -45,7 +77,7 @@ window.EGE_BASE_FIPI.tasks[9] = {
   {
    "id": "9.fipi.0122F2",
    "fipi": "0122F2",
-   "group": "grid",
+   "group": "grid--ca9c60a5f9",
    "answer": "14",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>План местности разбит на клетки. Каждая клетка обозначает квадрат 1 м × 1 м. Найдите площадь участка, изображённого на плане. Ответ дайте в квадратных метрах.</p> <p> </p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/0122F2_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -57,7 +89,7 @@ window.EGE_BASE_FIPI.tasks[9] = {
   {
    "id": "9.fipi.02E61A",
    "fipi": "02E61A",
-   "group": "grid",
+   "group": "grid--de286dc388",
    "answer": "8",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>План местности разбит на клетки. Каждая клетка обозначает квадрат 1 м × 1 м. Найдите площадь участка, изображённого на плане. Ответ дайте в квадратных метрах.</p> <p> </p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/02E61A_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -75,7 +107,7 @@ window.EGE_BASE_FIPI.tasks[9] = {
   {
    "id": "9.fipi.03A3E7",
    "fipi": "03A3E7",
-   "group": "grid",
+   "group": "grid--de88579946",
    "answer": "81",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/03A3E7_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p>На клетчатой бумаге нарисованы два круга. Площадь внутреннего круга равна 27. Найдите площадь заштрихованной фигуры.</p> <p> </p> <p> </p>",
    "steps": [
@@ -90,7 +122,7 @@ window.EGE_BASE_FIPI.tasks[9] = {
   {
    "id": "9.fipi.06ED9B",
    "fipi": "06ED9B",
-   "group": "grid",
+   "group": "grid--de88579946",
    "answer": "33",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/06ED9B_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p>На клетчатой бумаге нарисованы два круга. Площадь внутреннего круга равна 11. Найдите площадь заштрихованной фигуры.</p> <p> </p> <p> </p> <p> </p> <p> </p> <p> </p> <p> </p>",
    "steps": [
@@ -105,7 +137,7 @@ window.EGE_BASE_FIPI.tasks[9] = {
   {
    "id": "9.fipi.075BA8",
    "fipi": "075BA8",
-   "group": "grid",
+   "group": "grid--ca9c60a5f9",
    "answer": "21",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\">\n<tbody>\n<tr>\n<td>\n<p>План местности разбит на клетки. Каждая клетка обозначает квадрат 1 м ? 1 м. Найдите площадь участка, изображённого на плане. Ответ дайте в квадратных метрах.</p>\n<p> </p></td>\n<td>\n<p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/075BA8_1.gif\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p></td></tr></tbody></table></div>\n<p></p>",
    "steps": [
@@ -119,7 +151,7 @@ window.EGE_BASE_FIPI.tasks[9] = {
   {
    "id": "9.fipi.09F767",
    "fipi": "09F767",
-   "group": "grid",
+   "group": "grid--de88579946",
    "answer": "87",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/09F767_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p>На клетчатой бумаге нарисованы два круга. Площадь внутреннего круга равна 29. Найдите площадь заштрихованной фигуры.</p> <p> </p> <p> </p>",
    "steps": [
@@ -134,7 +166,7 @@ window.EGE_BASE_FIPI.tasks[9] = {
   {
    "id": "9.fipi.0A072F",
    "fipi": "0A072F",
-   "group": "grid",
+   "group": "grid--ca9c60a5f9",
    "answer": "18",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>План местности разбит на клетки. Каждая клетка обозначает квадрат 1 м × 1 м. Найдите площадь участка, изображённого на плане. Ответ дайте в квадратных метрах.</p> <p> </p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/0A072F_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -149,7 +181,7 @@ window.EGE_BASE_FIPI.tasks[9] = {
   {
    "id": "9.fipi.0BBA6D",
    "fipi": "0BBA6D",
-   "group": "grid",
+   "group": "grid--de286dc388",
    "answer": "14",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>План местности разбит на клетки. Каждая клетка обозначает квадрат 1 м × 1 м. Найдите площадь участка, изображённого на плане. Ответ дайте в квадратных метрах.</p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/0BBA6D_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -166,7 +198,7 @@ window.EGE_BASE_FIPI.tasks[9] = {
   {
    "id": "9.fipi.0FD7F6",
    "fipi": "0FD7F6",
-   "group": "grid",
+   "group": "grid--ca9c60a5f9",
    "answer": "28",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>План местности разбит на клетки. Каждая клетка обозначает квадрат 1 м × 1 м. Найдите площадь участка, изображённого на плане. Ответ дайте в квадратных метрах.</p> <p> </p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/0FD7F6_1.gif\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -180,7 +212,7 @@ window.EGE_BASE_FIPI.tasks[9] = {
   {
    "id": "9.fipi.1190FD",
    "fipi": "1190FD",
-   "group": "grid",
+   "group": "grid--ca9c60a5f9",
    "answer": "800",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>План местности разбит на клетки. Каждая клетка обозначает квадрат $10\\, \\text{м} \\cdot 10\\, \\text{м}$. Найдите площадь участка, выделенного на плане. Ответ дайте в квадратных метрах.<b></b></p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/1190FD_1.jpg\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div><b></b></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -195,7 +227,7 @@ window.EGE_BASE_FIPI.tasks[9] = {
   {
    "id": "9.fipi.122BB2",
    "fipi": "122BB2",
-   "group": "grid",
+   "group": "grid--de286dc388",
    "answer": "20",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>План местности разбит на клетки. Каждая клетка обозначает квадрат 1 м × 1 м. Найдите площадь участка, изображённого на плане. Ответ дайте в квадратных метрах.</p> <p> </p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/122BB2_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -213,7 +245,7 @@ window.EGE_BASE_FIPI.tasks[9] = {
   {
    "id": "9.fipi.12B30E",
    "fipi": "12B30E",
-   "group": "grid",
+   "group": "grid--ca9c60a5f9",
    "answer": "11",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>План местности разбит на клетки. Каждая клетка обозначает квадрат 1 м × 1 м. Найдите площадь участка, изображённого на плане. Ответ дайте в квадратных метрах.</p> <p> </p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/12B30E_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -228,7 +260,7 @@ window.EGE_BASE_FIPI.tasks[9] = {
   {
    "id": "9.fipi.1560B5",
    "fipi": "1560B5",
-   "group": "grid",
+   "group": "grid--de286dc388",
    "answer": "16",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>План местности разбит на клетки. Каждая клетка обозначает квадрат 1 м × 1 м. Найдите площадь участка, изображённого на плане. Ответ дайте в квадратных метрах.</p> <p> </p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/1560B5_1.gif\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -246,7 +278,7 @@ window.EGE_BASE_FIPI.tasks[9] = {
   {
    "id": "9.fipi.162BEB",
    "fipi": "162BEB",
-   "group": "grid",
+   "group": "grid--0e057010f0",
    "answer": "36",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>План местности разбит на клетки. Каждая клетка обозначает квадрат 1 м × 1 м. Найдите площадь участка, изображённого на плане. Ответ дайте в квадратных метрах.</p> <p> </p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/162BEB_1.gif\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -265,7 +297,7 @@ window.EGE_BASE_FIPI.tasks[9] = {
   {
    "id": "9.fipi.163616",
    "fipi": "163616",
-   "group": "grid",
+   "group": "grid--ca9c60a5f9",
    "answer": "15",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>План местности разбит на клетки. Каждая клетка обозначает квадрат 1 м × 1 м. Найдите площадь участка, изображённого на плане. Ответ дайте в квадратных метрах.</p> <p> </p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/163616_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -279,7 +311,7 @@ window.EGE_BASE_FIPI.tasks[9] = {
   {
    "id": "9.fipi.169E3E",
    "fipi": "169E3E",
-   "group": "grid",
+   "group": "grid--0e057010f0",
    "answer": "10",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>План местности разбит на клетки. Каждая клетка обозначает квадрат 1 м × 1 м. Найдите площадь участка, изображённого на плане. Ответ дайте в квадратных метрах.</p> <p> </p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/169E3E_1.gif\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -298,7 +330,7 @@ window.EGE_BASE_FIPI.tasks[9] = {
   {
    "id": "9.fipi.1B7EC2",
    "fipi": "1B7EC2",
-   "group": "grid",
+   "group": "grid--de286dc388",
    "answer": "20",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>План местности разбит на клетки. Каждая клетка обозначает квадрат 1 м × 1 м. Найдите площадь участка, изображённого на плане. Ответ дайте в квадратных метрах.</p> <p> </p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/1B7EC2_1.gif\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -316,7 +348,7 @@ window.EGE_BASE_FIPI.tasks[9] = {
   {
    "id": "9.fipi.20DF36",
    "fipi": "20DF36",
-   "group": "grid",
+   "group": "grid--de88579946",
    "answer": "64",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/20DF36_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p>На клетчатой бумаге нарисованы два круга. Площадь внутреннего круга равна 8. Найдите площадь заштрихованной фигуры.</p> <p> </p> <p> </p> <p> </p> <p> </p>",
    "steps": [
@@ -331,7 +363,7 @@ window.EGE_BASE_FIPI.tasks[9] = {
   {
    "id": "9.fipi.225ED1",
    "fipi": "225ED1",
-   "group": "grid",
+   "group": "grid--ca9c60a5f9",
    "answer": "15",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>План местности разбит на клетки. Каждая клетка обозначает квадрат 1 м × 1 м. Найдите площадь участка, изображённого на плане. Ответ дайте в квадратных метрах.</p> <p> </p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/225ED1_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -346,7 +378,7 @@ window.EGE_BASE_FIPI.tasks[9] = {
   {
    "id": "9.fipi.2262AF",
    "fipi": "2262AF",
-   "group": "grid",
+   "group": "grid--0e057010f0",
    "answer": "24",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\">\n<tbody>\n<tr>\n<td>\n<p>План местности разбит на клетки. Каждая клетка обозначает квадрат 1 м ? 1 м. Найдите площадь участка, изображённого на плане. Ответ дайте в квадратных метрах.</p>\n<p> </p></td>\n<td>\n<p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/2262AF_1.gif\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p></td></tr></tbody></table></div>\n<p></p>",
    "steps": [
@@ -365,7 +397,7 @@ window.EGE_BASE_FIPI.tasks[9] = {
   {
    "id": "9.fipi.23FE36",
    "fipi": "23FE36",
-   "group": "grid",
+   "group": "grid--0e057010f0",
    "answer": "24",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>План местности разбит на клетки. Каждая клетка обозначает квадрат 1 м × 1 м. Найдите площадь участка, изображённого на плане. Ответ дайте в квадратных метрах.</p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/23FE36_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -384,7 +416,7 @@ window.EGE_BASE_FIPI.tasks[9] = {
   {
    "id": "9.fipi.250EB4",
    "fipi": "250EB4",
-   "group": "grid",
+   "group": "grid--ca9c60a5f9",
    "answer": "52",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>План местности разбит на клетки. Каждая клетка обозначает квадрат 1 м × 1 м. Найдите площадь участка, изображённого на плане. Ответ дайте в квадратных метрах.</p> <p> </p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/250EB4_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -399,7 +431,7 @@ window.EGE_BASE_FIPI.tasks[9] = {
   {
    "id": "9.fipi.25915E",
    "fipi": "25915E",
-   "group": "grid",
+   "group": "grid--5311c2fc7d",
    "answer": "1",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>На фрагменте географической карты схематично изображены очертания водоёмов парка «Усадьба Троекурово» (площадь одной клетки равна 0,25 га). Оцените приближённо площадь Западного Троекуровского пруда. Ответ дайте в гектарах с округлением до целого числа.</p> <p> </p> </td> </tr> <tr> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/25915E_1.jpg\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -412,7 +444,7 @@ window.EGE_BASE_FIPI.tasks[9] = {
   {
    "id": "9.fipi.26E6E9",
    "fipi": "26E6E9",
-   "group": "grid",
+   "group": "grid--ca9c60a5f9",
    "answer": "6",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>План местности разбит на клетки. Каждая клетка обозначает квадрат 1 м × 1 м. Найдите площадь участка, изображённого на плане. Ответ дайте в квадратных метрах.</p> <p> </p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/26E6E9_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -427,7 +459,7 @@ window.EGE_BASE_FIPI.tasks[9] = {
   {
    "id": "9.fipi.29A9F6",
    "fipi": "29A9F6",
-   "group": "grid",
+   "group": "grid--0e057010f0",
    "answer": "13",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>План местности разбит на клетки. Каждая клетка обозначает квадрат 1 м × 1 м. Найдите площадь участка, изображённого на плане. Ответ дайте в квадратных метрах.</p> <p> </p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/29A9F6_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -446,7 +478,7 @@ window.EGE_BASE_FIPI.tasks[9] = {
   {
    "id": "9.fipi.29CB07",
    "fipi": "29CB07",
-   "group": "grid",
+   "group": "grid--de88579946",
    "answer": "600",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/29CB07_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p>На клетчатой бумаге нарисованы два круга. Площадь внутреннего круга равна 40. Найдите площадь заштрихованной фигуры.</p> <p> </p> <p> </p> <p> </p> <p> </p> <p> </p> <p> </p>",
    "steps": [
@@ -461,7 +493,7 @@ window.EGE_BASE_FIPI.tasks[9] = {
   {
    "id": "9.fipi.29D2CD",
    "fipi": "29D2CD",
-   "group": "grid",
+   "group": "grid--de286dc388",
    "answer": "12",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/29D2CD_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p>План местности разбит на клетки. Каждая клетка обозначает квадрат $1\\, \\text{м} \\cdot \\, 1\\, \\text{м}$. Найдите площадь участка, выделенного на плане. Ответ дайте <br> в квадратных метрах.</p> <p> </p> <p> </p> <p> </p>",
    "steps": [
@@ -478,7 +510,7 @@ window.EGE_BASE_FIPI.tasks[9] = {
   {
    "id": "9.fipi.2A4FF5",
    "fipi": "2A4FF5",
-   "group": "grid",
+   "group": "grid--5311c2fc7d",
    "answer": "2",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>На фрагменте географической карты схематично изображены границы деревни Покровское и очертания озёр Малое и Большое (площадь одной клетки равна одному гектару). Оцените приближённо площадь озера Малое. Ответ дайте в гектарах с округлением до целого числа.</p> <p> </p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/2A4FF5_1.jpg\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -491,7 +523,7 @@ window.EGE_BASE_FIPI.tasks[9] = {
   {
    "id": "9.fipi.2C7ED8",
    "fipi": "2C7ED8",
-   "group": "grid",
+   "group": "grid--ca9c60a5f9",
    "answer": "2",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\">\n<tbody>\n<tr>\n<td>\n<p>План местности разбит на клетки. Каждая клетка обозначает квадрат 1 м ? 1 м. Найдите площадь участка, изображённого на плане. Ответ дайте в квадратных метрах.</p>\n<p> </p></td>\n<td>\n<p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/2C7ED8_1.gif\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p></td></tr></tbody></table></div>\n<p></p>",
    "steps": [
@@ -506,7 +538,7 @@ window.EGE_BASE_FIPI.tasks[9] = {
   {
    "id": "9.fipi.2FD374",
    "fipi": "2FD374",
-   "group": "grid",
+   "group": "grid--ca9c60a5f9",
    "answer": "7,5",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>План местности разбит на клетки. Каждая клетка обозначает квадрат 1 м × 1 м. Найдите площадь участка, изображённого на плане. Ответ дайте в квадратных метрах.</p> <p> </p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/2FD374_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -521,7 +553,7 @@ window.EGE_BASE_FIPI.tasks[9] = {
   {
    "id": "9.fipi.337502",
    "fipi": "337502",
-   "group": "grid",
+   "group": "grid--0e057010f0",
    "answer": "49",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\">\n<tbody>\n<tr>\n<td>\n<p>План местности разбит на клетки. Каждая клетка обозначает квадрат 1 м ? 1 м. Найдите площадь участка, изображённого на плане. Ответ дайте в квадратных метрах.</p>\n<p> </p></td>\n<td>\n<p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/337502_1.gif\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p></td></tr></tbody></table></div>\n<p></p>",
    "steps": [
@@ -540,7 +572,7 @@ window.EGE_BASE_FIPI.tasks[9] = {
   {
    "id": "9.fipi.34FFF0",
    "fipi": "34FFF0",
-   "group": "grid",
+   "group": "grid--ca9c60a5f9",
    "answer": "42",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>План местности разбит на клетки. Каждая клетка обозначает квадрат 1 м × 1 м. Найдите площадь участка, изображённого на плане. Ответ дайте в квадратных метрах.</p> <p> </p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/34FFF0_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -555,7 +587,7 @@ window.EGE_BASE_FIPI.tasks[9] = {
   {
    "id": "9.fipi.37AAB4",
    "fipi": "37AAB4",
-   "group": "grid",
+   "group": "grid--0e057010f0",
    "answer": "27",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>План местности разбит на клетки. Каждая клетка обозначает квадрат 1 м × 1 м. Найдите площадь участка, изображённого на плане. Ответ дайте в квадратных метрах.</p> <p> </p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/37AAB4_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -574,7 +606,7 @@ window.EGE_BASE_FIPI.tasks[9] = {
   {
    "id": "9.fipi.396118",
    "fipi": "396118",
-   "group": "grid",
+   "group": "grid--0e057010f0",
    "answer": "30",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>План местности разбит на клетки. Каждая клетка обозначает квадрат 1 м × 1 м. Найдите площадь участка, изображённого на плане. Ответ дайте в квадратных метрах.</p> <p> </p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/396118_1.gif\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -593,7 +625,7 @@ window.EGE_BASE_FIPI.tasks[9] = {
   {
    "id": "9.fipi.3A4036",
    "fipi": "3A4036",
-   "group": "grid",
+   "group": "grid--de286dc388",
    "answer": "6",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\">\n<tbody>\n<tr>\n<td>\n<p>План местности разбит на клетки. Каждая клетка обозначает квадрат 1 м ? 1 м. Найдите площадь участка, изображённого на плане. Ответ дайте в квадратных метрах.</p>\n<p> </p></td>\n<td>\n<p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/3A4036_1.gif\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p></td></tr></tbody></table></div>\n<p></p>",
    "steps": [
@@ -611,7 +643,7 @@ window.EGE_BASE_FIPI.tasks[9] = {
   {
    "id": "9.fipi.3AC111",
    "fipi": "3AC111",
-   "group": "grid",
+   "group": "grid--de88579946",
    "answer": "48",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/3AC111_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p>На клетчатой бумаге нарисованы два круга. Площадь внутреннего круга равна 16. Найдите площадь заштрихованной фигуры.</p> <p> </p> <p> </p> <p> </p> <p> </p> <p> </p> <p> </p>",
    "steps": [
@@ -626,7 +658,7 @@ window.EGE_BASE_FIPI.tasks[9] = {
   {
    "id": "9.fipi.3F8869",
    "fipi": "3F8869",
-   "group": "grid",
+   "group": "grid--de286dc388",
    "answer": "10",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/3F8869_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div>  <p>План местности разбит на клетки. Каждая клетка обозначает квадрат $1\\, \\text{м} \\cdot \\, 1\\, \\text{м}$. Найдите площадь участка, выделенного на плане. Ответ дайте <br> в квадратных метрах.</p> <p><b> </b></p> <p><b> </b></p> <p><b> </b></p> <p> </p>",
    "steps": [
@@ -642,7 +674,7 @@ window.EGE_BASE_FIPI.tasks[9] = {
   {
    "id": "9.fipi.3F9359",
    "fipi": "3F9359",
-   "group": "grid",
+   "group": "grid--ca9c60a5f9",
    "answer": "20",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>План местности разбит на клетки. Каждая клетка обозначает квадрат 1 м × 1 м. Найдите площадь участка, изображённого на плане. Ответ дайте в квадратных метрах.</p> <p> </p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/3F9359_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -656,7 +688,7 @@ window.EGE_BASE_FIPI.tasks[9] = {
   {
    "id": "9.fipi.3FC16C",
    "fipi": "3FC16C",
-   "group": "grid",
+   "group": "grid--de286dc388",
    "answer": "24",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/3FC16C_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div>  <p>План местности разбит на клетки. Каждая клетка обозначает квадрат 1 м × 1 м. Найдите площадь участка, изображённого на плане. Ответ дайте в квадратных метрах.</p> <p> </p> <p> </p> <p> </p> <p> </p>",
    "steps": [
@@ -674,7 +706,7 @@ window.EGE_BASE_FIPI.tasks[9] = {
   {
    "id": "9.fipi.42597F",
    "fipi": "42597F",
-   "group": "grid",
+   "group": "grid--ca9c60a5f9",
    "answer": "2100",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>План местности разбит на клетки. Каждая клетка обозначает квадрат $10\\, \\text{м} \\cdot 10\\, \\text{м}$. Найдите площадь участка, выделенного на плане. Ответ дайте <br> в квадратных метрах.</p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/42597F_1.jpg\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -689,7 +721,7 @@ window.EGE_BASE_FIPI.tasks[9] = {
   {
    "id": "9.fipi.42FAFA",
    "fipi": "42FAFA",
-   "group": "grid",
+   "group": "grid--0e057010f0",
    "answer": "2500",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>План местности разбит на клетки. Каждая клетка обозначает квадрат $10\\, \\text{м} \\cdot \\, 10\\, \\text{м}$. Найдите площадь участка, выделенного на плане. Ответ дайте в квадратных метрах.</p> <p> </p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/42FAFA_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -708,7 +740,7 @@ window.EGE_BASE_FIPI.tasks[9] = {
   {
    "id": "9.fipi.42FC82",
    "fipi": "42FC82",
-   "group": "grid",
+   "group": "grid--ca9c60a5f9",
    "answer": "30",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>План местности разбит на клетки. Каждая клетка обозначает квадрат 1 м × 1 м. <br> Найдите площадь прямоугольного участка, изображённого на плане. Ответ дайте в квадратных метрах.</p> <p> </p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/42FC82_1.gif\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -722,7 +754,7 @@ window.EGE_BASE_FIPI.tasks[9] = {
   {
    "id": "9.fipi.4A8BED",
    "fipi": "4A8BED",
-   "group": "grid",
+   "group": "grid--ca9c60a5f9",
    "answer": "1500",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>План местности разбит на клетки. Каждая клетка обозначает квадрат $10\\, \\text{м} \\cdot 10\\, \\text{м}$. Найдите площадь участка, выделенного на плане. Ответ дайте <br> в квадратных метрах.</p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/4A8BED_1.jpg\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -737,7 +769,7 @@ window.EGE_BASE_FIPI.tasks[9] = {
   {
    "id": "9.fipi.4B025A",
    "fipi": "4B025A",
-   "group": "grid",
+   "group": "grid--de286dc388",
    "answer": "10,5",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>План местности разбит на клетки. Каждая клетка обозначает квадрат 1 м × 1 м. Найдите площадь участка, изображённого на плане. Ответ дайте в квадратных метрах.</p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/4B025A_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -755,7 +787,7 @@ window.EGE_BASE_FIPI.tasks[9] = {
   {
    "id": "9.fipi.4B1214",
    "fipi": "4B1214",
-   "group": "grid",
+   "group": "grid--de286dc388",
    "answer": "12",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>План местности разбит на клетки. Каждая клетка обозначает квадрат 1 м × 1 м. Найдите площадь участка, изображённого на плане. Ответ дайте в квадратных метрах.</p> <p> </p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/4B1214_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -773,7 +805,7 @@ window.EGE_BASE_FIPI.tasks[9] = {
   {
    "id": "9.fipi.4D1F90",
    "fipi": "4D1F90",
-   "group": "grid",
+   "group": "grid--de286dc388",
    "answer": "12",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>План местности разбит на клетки. Каждая клетка обозначает квадрат 1 м × 1 м. Найдите площадь участка, изображённого на плане. Ответ дайте в квадратных метрах.</p> <p> </p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/4D1F90_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -791,7 +823,7 @@ window.EGE_BASE_FIPI.tasks[9] = {
   {
    "id": "9.fipi.4F1EF4",
    "fipi": "4F1EF4",
-   "group": "grid",
+   "group": "grid--ca9c60a5f9",
    "answer": "21",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>План местности разбит на клетки. Каждая клетка обозначает квадрат 1 м × 1 м. Найдите площадь участка, изображённого на плане. Ответ дайте в квадратных метрах.</p> <p> </p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/4F1EF4_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -806,7 +838,7 @@ window.EGE_BASE_FIPI.tasks[9] = {
   {
    "id": "9.fipi.503217",
    "fipi": "503217",
-   "group": "grid",
+   "group": "grid--ca9c60a5f9",
    "answer": "54",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>План местности разбит на клетки. Каждая клетка обозначает квадрат 1 м × 1 м. Найдите площадь участка, изображённого на плане. Ответ дайте в квадратных метрах.</p> <p> </p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/503217_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -821,7 +853,7 @@ window.EGE_BASE_FIPI.tasks[9] = {
   {
    "id": "9.fipi.504EED",
    "fipi": "504EED",
-   "group": "grid",
+   "group": "grid--0e057010f0",
    "answer": "4",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>План местности разбит на клетки. Каждая клетка обозначает квадрат 1 м × 1 м. Найдите площадь участка, изображённого на плане. Ответ дайте в квадратных метрах.</p> <p> </p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/504EED_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -840,7 +872,7 @@ window.EGE_BASE_FIPI.tasks[9] = {
   {
    "id": "9.fipi.50E9DC",
    "fipi": "50E9DC",
-   "group": "grid",
+   "group": "grid--ca9c60a5f9",
    "answer": "5",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\">\n<tbody>\n<tr>\n<td>\n<p>План местности разбит на клетки. Каждая клетка обозначает квадрат 1 м ? 1 м. Найдите площадь участка, изображённого на плане. Ответ дайте в квадратных метрах.</p>\n<p> </p></td>\n<td>\n<p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/50E9DC_1.gif\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p></td></tr></tbody></table></div>\n<p></p>",
    "steps": [
@@ -855,7 +887,7 @@ window.EGE_BASE_FIPI.tasks[9] = {
   {
    "id": "9.fipi.523C27",
    "fipi": "523C27",
-   "group": "grid",
+   "group": "grid--ca9c60a5f9",
    "answer": "15",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>План местности разбит на клетки. Каждая клетка обозначает квадрат 1 м × 1 м. Найдите площадь участка, изображённого на плане. Ответ дайте в квадратных метрах.</p> <p> </p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/523C27_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -870,7 +902,7 @@ window.EGE_BASE_FIPI.tasks[9] = {
   {
    "id": "9.fipi.529420",
    "fipi": "529420",
-   "group": "grid",
+   "group": "grid--ca9c60a5f9",
    "answer": "12,5",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>План местности разбит на клетки. Каждая клетка обозначает квадрат 1 м × 1 м. Найдите площадь участка, изображённого на плане. Ответ дайте в квадратных метрах.</p> <p> </p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/529420_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -885,7 +917,7 @@ window.EGE_BASE_FIPI.tasks[9] = {
   {
    "id": "9.fipi.55027F",
    "fipi": "55027F",
-   "group": "grid",
+   "group": "grid--ca9c60a5f9",
    "answer": "18",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\">\n<tbody>\n<tr>\n<td>\n<p>План местности разбит на клетки. Каждая клетка обозначает квадрат 1 м ? 1 м. Найдите площадь участка, изображённого на плане. Ответ дайте в квадратных метрах.</p>\n<p> </p></td>\n<td>\n<p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/55027F_1.gif\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p></td></tr></tbody></table></div>\n<p></p>",
    "steps": [
@@ -900,7 +932,7 @@ window.EGE_BASE_FIPI.tasks[9] = {
   {
    "id": "9.fipi.57638A",
    "fipi": "57638A",
-   "group": "grid",
+   "group": "grid--ca9c60a5f9",
    "answer": "10",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>План местности разбит на клетки. Каждая клетка обозначает квадрат 1 м × 1 м. Найдите площадь участка, изображённого на плане. Ответ дайте в квадратных метрах.</p> <p> </p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/57638A_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -915,7 +947,7 @@ window.EGE_BASE_FIPI.tasks[9] = {
   {
    "id": "9.fipi.582B2F",
    "fipi": "582B2F",
-   "group": "grid",
+   "group": "grid--ca9c60a5f9",
    "answer": "18",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>План местности разбит на клетки. Каждая клетка обозначает квадрат 1 м × 1 м. Найдите площадь участка, изображённого на плане. Ответ дайте в квадратных метрах.</p> <p> </p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/582B2F_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -930,7 +962,7 @@ window.EGE_BASE_FIPI.tasks[9] = {
   {
    "id": "9.fipi.58E8BF",
    "fipi": "58E8BF",
-   "group": "grid",
+   "group": "grid--de88579946",
    "answer": "480",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/58E8BF_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p>На клетчатой бумаге нарисованы два круга. Площадь внутреннего круга равна 20. Найдите площадь заштрихованной фигуры.</p> <p> </p> <p> </p> <p> </p> <p> </p> <p> </p> <p> </p> <p> </p> <p> </p>",
    "steps": [
@@ -945,7 +977,7 @@ window.EGE_BASE_FIPI.tasks[9] = {
   {
    "id": "9.fipi.590B85",
    "fipi": "590B85",
-   "group": "grid",
+   "group": "grid--0e057010f0",
    "answer": "9",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>План местности разбит на клетки. Каждая клетка обозначает квадрат 1 м × 1 м. Найдите площадь участка, изображённого на плане. Ответ дайте в квадратных метрах.</p> <p> </p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/590B85_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -964,7 +996,7 @@ window.EGE_BASE_FIPI.tasks[9] = {
   {
    "id": "9.fipi.591F9A",
    "fipi": "591F9A",
-   "group": "grid",
+   "group": "grid--de88579946",
    "answer": "75",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/591F9A_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p>На клетчатой бумаге нарисованы два круга. Площадь внутреннего круга равна 25. Найдите площадь заштрихованной фигуры.</p> <p> </p> <p> </p> <p> </p> <p> </p> <p> </p> <p> </p>",
    "steps": [
@@ -979,7 +1011,7 @@ window.EGE_BASE_FIPI.tasks[9] = {
   {
    "id": "9.fipi.5A9987",
    "fipi": "5A9987",
-   "group": "grid",
+   "group": "grid--0e057010f0",
    "answer": "9",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>План местности разбит на клетки. Каждая клетка обозначает квадрат $1\\, \\text{м} \\cdot \\, 1\\, \\text{м}$. Найдите площадь участка, выделенного на плане. Ответ дайте <br> в квадратных метрах.</p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/5A9987_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -998,7 +1030,7 @@ window.EGE_BASE_FIPI.tasks[9] = {
   {
    "id": "9.fipi.5AEB36",
    "fipi": "5AEB36",
-   "group": "grid",
+   "group": "grid--0e057010f0",
    "answer": "25",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>План местности разбит на клетки. Каждая клетка обозначает квадрат 1 м × 1 м. Найдите площадь участка, изображённого на плане. Ответ дайте в квадратных метрах.</p> <p> </p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/5AEB36_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -1017,7 +1049,7 @@ window.EGE_BASE_FIPI.tasks[9] = {
   {
    "id": "9.fipi.5D42CD",
    "fipi": "5D42CD",
-   "group": "grid",
+   "group": "grid--ca9c60a5f9",
    "answer": "10,5",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>План местности разбит на клетки. Каждая клетка обозначает квадрат 1 м × 1 м. Найдите площадь участка, изображённого на плане. Ответ дайте в квадратных метрах.</p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/5D42CD_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -1032,7 +1064,7 @@ window.EGE_BASE_FIPI.tasks[9] = {
   {
    "id": "9.fipi.5D63E3",
    "fipi": "5D63E3",
-   "group": "grid",
+   "group": "grid--0e057010f0",
    "answer": "8",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>План местности разбит на клетки. Каждая клетка обозначает квадрат 1 м × 1 м. Найдите площадь участка, изображённого на плане. Ответ дайте в квадратных метрах.</p> <p> </p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/5D63E3_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -1051,7 +1083,7 @@ window.EGE_BASE_FIPI.tasks[9] = {
   {
    "id": "9.fipi.5DE3A8",
    "fipi": "5DE3A8",
-   "group": "grid",
+   "group": "grid--ca9c60a5f9",
    "answer": "18",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>План местности разбит на клетки. Каждая клетка обозначает квадрат 1 м × 1 м. Найдите площадь участка, изображённого на плане. Ответ дайте в квадратных метрах.</p> <p> </p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/5DE3A8_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -1066,7 +1098,7 @@ window.EGE_BASE_FIPI.tasks[9] = {
   {
    "id": "9.fipi.5E22BA",
    "fipi": "5E22BA",
-   "group": "grid",
+   "group": "grid--ca9c60a5f9",
    "answer": "1000",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>План местности разбит на клетки. Каждая клетка обозначает квадрат $10\\, \\text{м} \\cdot 10\\, \\text{м}$. Найдите площадь участка, выделенного на плане. Ответ дайте <br> в квадратных метрах.</p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/5E22BA_1.jpg\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -1081,7 +1113,7 @@ window.EGE_BASE_FIPI.tasks[9] = {
   {
    "id": "9.fipi.5F2E0B",
    "fipi": "5F2E0B",
-   "group": "grid",
+   "group": "grid--de286dc388",
    "answer": "20",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>План местности разбит на клетки. Каждая клетка обозначает квадрат 1 м × 1 м. Найдите площадь участка, изображённого на плане. Ответ дайте в квадратных метрах.</p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/5F2E0B_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -1099,7 +1131,7 @@ window.EGE_BASE_FIPI.tasks[9] = {
   {
    "id": "9.fipi.604FC7",
    "fipi": "604FC7",
-   "group": "grid",
+   "group": "grid--0e057010f0",
    "answer": "26",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>План местности разбит на клетки. Каждая клетка обозначает квадрат 1 м × 1 м. Найдите площадь участка, изображённого на плане. Ответ дайте в квадратных метрах.</p> <p> </p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/604FC7_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -1118,7 +1150,7 @@ window.EGE_BASE_FIPI.tasks[9] = {
   {
    "id": "9.fipi.62F438",
    "fipi": "62F438",
-   "group": "grid",
+   "group": "grid--de88579946",
    "answer": "69",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/62F438_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p>На клетчатой бумаге нарисованы два круга. Площадь внутреннего круга равна 23. Найдите площадь заштрихованной фигуры.</p> <p> </p> <p> </p>",
    "steps": [
@@ -1133,7 +1165,7 @@ window.EGE_BASE_FIPI.tasks[9] = {
   {
    "id": "9.fipi.63EEF6",
    "fipi": "63EEF6",
-   "group": "grid",
+   "group": "grid--de286dc388",
    "answer": "24",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\">\n<tbody>\n<tr>\n<td>\n<p>План местности разбит на клетки. Каждая клетка обозначает квадрат 1 м ? 1 м. Найдите площадь участка, изображённого на плане. Ответ дайте в квадратных метрах.</p>\n<p> </p></td>\n<td>\n<p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/63EEF6_1.gif\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p></td></tr></tbody></table></div>\n<p></p>",
    "steps": [
@@ -1151,7 +1183,7 @@ window.EGE_BASE_FIPI.tasks[9] = {
   {
    "id": "9.fipi.63F7E7",
    "fipi": "63F7E7",
-   "group": "grid",
+   "group": "grid--ca9c60a5f9",
    "answer": "10,5",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>План местности разбит на клетки. Каждая клетка обозначает квадрат 1 м × 1 м. Найдите площадь участка, изображённого на плане. Ответ дайте в квадратных метрах.</p> <p> </p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/63F7E7_1.gif\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -1166,7 +1198,7 @@ window.EGE_BASE_FIPI.tasks[9] = {
   {
    "id": "9.fipi.68506F",
    "fipi": "68506F",
-   "group": "grid",
+   "group": "grid--ca9c60a5f9",
    "answer": "35",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>План местности разбит на клетки. Каждая клетка обозначает квадрат 1 м × 1 м. Найдите площадь участка, изображённого на плане. Ответ дайте в квадратных метрах.</p> <p> </p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/68506F_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -1181,7 +1213,7 @@ window.EGE_BASE_FIPI.tasks[9] = {
   {
    "id": "9.fipi.69774C",
    "fipi": "69774C",
-   "group": "grid",
+   "group": "grid--0e057010f0",
    "answer": "26",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>План местности разбит на клетки. Каждая клетка обозначает квадрат 1 м × 1 м. Найдите площадь участка, изображённого на плане. Ответ дайте в квадратных метрах.</p> <p> </p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/69774C_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -1200,7 +1232,7 @@ window.EGE_BASE_FIPI.tasks[9] = {
   {
    "id": "9.fipi.69959D",
    "fipi": "69959D",
-   "group": "grid",
+   "group": "grid--de286dc388",
    "answer": "14",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>План местности разбит на клетки. Каждая клетка обозначает квадрат $1\\, \\text{м} \\cdot \\, 1\\, \\text{м}$. Найдите площадь участка, выделенного на плане. Ответ дайте <br> в квадратных метрах.</p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/69959D_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -1216,7 +1248,7 @@ window.EGE_BASE_FIPI.tasks[9] = {
   {
    "id": "9.fipi.6B95B4",
    "fipi": "6B95B4",
-   "group": "grid",
+   "group": "grid--de88579946",
    "answer": "90",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/6B95B4_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p>На клетчатой бумаге нарисованы два круга. Площадь внутреннего круга равна 6. Найдите площадь заштрихованной фигуры.</p> <p> </p> <p> </p> <p> </p> <p> </p> <p> </p> <p> </p>",
    "steps": [
@@ -1231,7 +1263,7 @@ window.EGE_BASE_FIPI.tasks[9] = {
   {
    "id": "9.fipi.6CBC63",
    "fipi": "6CBC63",
-   "group": "grid",
+   "group": "grid--0e057010f0",
    "answer": "3",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>План местности разбит на клетки. Каждая клетка обозначает квадрат 1 м × 1 м. Найдите площадь участка, изображённого на плане. Ответ дайте в квадратных метрах.</p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/6CBC63_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -1250,7 +1282,7 @@ window.EGE_BASE_FIPI.tasks[9] = {
   {
    "id": "9.fipi.6F5F73",
    "fipi": "6F5F73",
-   "group": "grid",
+   "group": "grid--0e057010f0",
    "answer": "20",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>План местности разбит на клетки. Каждая клетка обозначает квадрат 1 м × 1 м. Найдите площадь участка, изображённого на плане. Ответ дайте в квадратных метрах.</p> <p> </p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/6F5F73_1.gif\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -1269,7 +1301,7 @@ window.EGE_BASE_FIPI.tasks[9] = {
   {
    "id": "9.fipi.6F712D",
    "fipi": "6F712D",
-   "group": "grid",
+   "group": "grid--ca9c60a5f9",
    "answer": "9",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>План местности разбит на клетки. Каждая клетка обозначает квадрат 1 м × 1 м. Найдите площадь участка, изображённого на плане. Ответ дайте в квадратных метрах.</p> <p> </p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/6F712D_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -1284,7 +1316,7 @@ window.EGE_BASE_FIPI.tasks[9] = {
   {
    "id": "9.fipi.6FAACF",
    "fipi": "6FAACF",
-   "group": "grid",
+   "group": "grid--de88579946",
    "answer": "720",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/6FAACF_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p>На клетчатой бумаге нарисованы два круга. Площадь внутреннего круга равна 30. Найдите площадь заштрихованной фигуры.</p> <p> </p> <p> </p> <p> </p> <p> </p> <p> </p> <p> </p> <p> </p>",
    "steps": [
@@ -1299,7 +1331,7 @@ window.EGE_BASE_FIPI.tasks[9] = {
   {
    "id": "9.fipi.70962F",
    "fipi": "70962F",
-   "group": "grid",
+   "group": "grid--f3bbd9dd48",
    "answer": "24",
    "text": "<p>Масштаб карты такой, что в одном сантиметре 1,5 км. Чему равно расстояние между городами <sub><img src=\"ege-base-fipi-img/70962F_1.gif\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></sub> и <sub><img src=\"ege-base-fipi-img/70962F_2.gif\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></sub> (в км), если на карте оно составляет 16 см?</p>",
    "steps": [
@@ -1310,7 +1342,7 @@ window.EGE_BASE_FIPI.tasks[9] = {
   {
    "id": "9.fipi.71B8CB",
    "fipi": "71B8CB",
-   "group": "grid",
+   "group": "grid--de88579946",
    "answer": "21",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/71B8CB_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p>На клетчатой бумаге нарисованы <br> два круга. Площадь внутреннего круга равна 4. Найдите площадь заштрихованной фигуры.</p> <p> </p> <p> </p> <p> </p> <p> </p> <p> </p> <p> </p> <p> </p>",
    "steps": [
@@ -1325,7 +1357,7 @@ window.EGE_BASE_FIPI.tasks[9] = {
   {
    "id": "9.fipi.71BCD8",
    "fipi": "71BCD8",
-   "group": "grid",
+   "group": "grid--0e057010f0",
    "answer": "15",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>План местности разбит на клетки. Каждая клетка обозначает квадрат 1 м × 1 м. Найдите площадь участка, изображённого на плане. Ответ дайте в квадратных метрах.</p> <p> </p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/71BCD8_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -1344,7 +1376,7 @@ window.EGE_BASE_FIPI.tasks[9] = {
   {
    "id": "9.fipi.727EA0",
    "fipi": "727EA0",
-   "group": "grid",
+   "group": "grid--f3bbd9dd48",
    "answer": "34",
    "text": "<p>Масштаб карты такой, что в одном сантиметре 8,5 км. Чему равно расстояние между городами <sub><img src=\"ege-base-fipi-img/727EA0_1.gif\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></sub> и <sub><img src=\"ege-base-fipi-img/727EA0_2.gif\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></sub> (в км), если на карте оно составляет 4 см?</p>",
    "steps": [
@@ -1355,7 +1387,7 @@ window.EGE_BASE_FIPI.tasks[9] = {
   {
    "id": "9.fipi.74FF50",
    "fipi": "74FF50",
-   "group": "grid",
+   "group": "grid--0e057010f0",
    "answer": "10",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>План местности разбит на клетки. Каждая клетка обозначает квадрат 1 м × 1 м. Найдите площадь участка, изображённого на плане. Ответ дайте в квадратных метрах.</p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/74FF50_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -1374,7 +1406,7 @@ window.EGE_BASE_FIPI.tasks[9] = {
   {
    "id": "9.fipi.753C2B",
    "fipi": "753C2B",
-   "group": "grid",
+   "group": "grid--ca9c60a5f9",
    "answer": "24",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\">\n<tbody>\n<tr>\n<td>\n<p>План местности разбит на клетки. Каждая клетка обозначает квадрат 1 м ? 1 м. Найдите площадь участка, изображённого на плане. Ответ дайте в квадратных метрах.</p>\n<p> </p></td>\n<td>\n<p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/753C2B_1.gif\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p></td></tr></tbody></table></div>\n<p></p>",
    "steps": [
@@ -1388,7 +1420,7 @@ window.EGE_BASE_FIPI.tasks[9] = {
   {
    "id": "9.fipi.75768B",
    "fipi": "75768B",
-   "group": "grid",
+   "group": "grid--de286dc388",
    "answer": "20",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>План местности разбит на клетки. Каждая клетка обозначает квадрат 1 м × 1 м. Найдите площадь участка, изображённого на плане. Ответ дайте в квадратных метрах.</p> <p> </p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/75768B_1.gif\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -1405,7 +1437,7 @@ window.EGE_BASE_FIPI.tasks[9] = {
   {
    "id": "9.fipi.764297",
    "fipi": "764297",
-   "group": "grid",
+   "group": "grid--0e057010f0",
    "answer": "12",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>План местности разбит на клетки. Каждая клетка обозначает квадрат 1 м × 1 м. Найдите площадь участка, изображённого на плане. Ответ дайте в квадратных метрах.</p> <p> </p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/764297_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -1424,7 +1456,7 @@ window.EGE_BASE_FIPI.tasks[9] = {
   {
    "id": "9.fipi.7713B1",
    "fipi": "7713B1",
-   "group": "grid",
+   "group": "grid--0e057010f0",
    "answer": "21",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>План местности разбит на клетки. Каждая клетка обозначает квадрат 1 м × 1 м. Найдите площадь участка, изображённого на плане. Ответ дайте в квадратных метрах.</p> <p> </p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/7713B1_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -1443,7 +1475,7 @@ window.EGE_BASE_FIPI.tasks[9] = {
   {
    "id": "9.fipi.796AAA",
    "fipi": "796AAA",
-   "group": "grid",
+   "group": "grid--0e057010f0",
    "answer": "12",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\">\n<tbody>\n<tr>\n<td>\n<p>План местности разбит на клетки. Каждая клетка обозначает квадрат 1 м ? 1 м. Найдите площадь участка, изображённого на плане. Ответ дайте в квадратных метрах.</p>\n<p> </p></td>\n<td>\n<p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/796AAA_1.gif\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p></td></tr></tbody></table></div>\n<p></p>",
    "steps": [
@@ -1462,7 +1494,7 @@ window.EGE_BASE_FIPI.tasks[9] = {
   {
    "id": "9.fipi.79AB33",
    "fipi": "79AB33",
-   "group": "grid",
+   "group": "grid--de286dc388",
    "answer": "4",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>План местности разбит на клетки. Каждая клетка обозначает квадрат 1 м × 1 м. Найдите площадь участка, изображённого на плане. Ответ дайте в квадратных метрах.</p> <p> </p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/79AB33_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -1480,7 +1512,7 @@ window.EGE_BASE_FIPI.tasks[9] = {
   {
    "id": "9.fipi.7AE6F7",
    "fipi": "7AE6F7",
-   "group": "grid",
+   "group": "grid--ca9c60a5f9",
    "answer": "8",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\">\n<tbody>\n<tr>\n<td>\n<p>План местности разбит на клетки. Каждая клетка обозначает квадрат 1 м ? 1 м. Найдите площадь участка, изображённого на плане. Ответ дайте в квадратных метрах.</p>\n<p> </p></td>\n<td>\n<p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/7AE6F7_1.gif\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p></td></tr></tbody></table></div>\n<p></p>",
    "steps": [
@@ -1495,7 +1527,7 @@ window.EGE_BASE_FIPI.tasks[9] = {
   {
    "id": "9.fipi.7D247F",
    "fipi": "7D247F",
-   "group": "grid",
+   "group": "grid--0e057010f0",
    "answer": "13",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>План местности разбит на клетки. Каждая клетка обозначает квадрат 1 м × 1 м. Найдите площадь участка, изображённого на плане. Ответ дайте в квадратных метрах.</p> <p> </p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/7D247F_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -1514,7 +1546,7 @@ window.EGE_BASE_FIPI.tasks[9] = {
   {
    "id": "9.fipi.86D250",
    "fipi": "86D250",
-   "group": "grid",
+   "group": "grid--0e057010f0",
    "answer": "14",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>План местности разбит на клетки. Каждая клетка обозначает квадрат 1 м × 1 м. Найдите площадь участка, изображённого на плане. Ответ дайте в квадратных метрах.</p> <p> </p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/86D250_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -1533,7 +1565,7 @@ window.EGE_BASE_FIPI.tasks[9] = {
   {
    "id": "9.fipi.87824F",
    "fipi": "87824F",
-   "group": "grid",
+   "group": "grid--de286dc388",
    "answer": "5",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>План местности разбит на клетки. Каждая клетка обозначает квадрат 1 м × 1 м. Найдите площадь участка, изображённого на плане. Ответ дайте в квадратных метрах.</p> <p> </p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/87824F_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -1551,7 +1583,7 @@ window.EGE_BASE_FIPI.tasks[9] = {
   {
    "id": "9.fipi.886A9A",
    "fipi": "886A9A",
-   "group": "grid",
+   "group": "grid--de286dc388",
    "answer": "18",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\">\n<tbody>\n<tr>\n<td>\n<p>План местности разбит на клетки. Каждая клетка обозначает квадрат 1 м ? 1 м. Найдите площадь участка, изображённого на плане. Ответ дайте в квадратных метрах.</p>\n<p> </p></td>\n<td>\n<p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/886A9A_1.gif\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p></td></tr></tbody></table></div>\n<p></p>",
    "steps": [
@@ -1569,7 +1601,7 @@ window.EGE_BASE_FIPI.tasks[9] = {
   {
    "id": "9.fipi.891933",
    "fipi": "891933",
-   "group": "grid",
+   "group": "grid--f3bbd9dd48",
    "answer": "30",
    "text": "<p>Масштаб карты такой, что в одном сантиметре 2,5 км. Чему равно расстояние между городами <sub><img src=\"ege-base-fipi-img/891933_1.gif\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></sub> и <sub><img src=\"ege-base-fipi-img/891933_2.gif\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></sub> (в км), если на карте оно составляет 12 см?</p>",
    "steps": [
@@ -1580,7 +1612,7 @@ window.EGE_BASE_FIPI.tasks[9] = {
   {
    "id": "9.fipi.8BAF18",
    "fipi": "8BAF18",
-   "group": "grid",
+   "group": "grid--0e057010f0",
    "answer": "6",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>План местности разбит на клетки. Каждая клетка обозначает квадрат 1 м × 1 м. Найдите площадь участка, изображённого на плане. Ответ дайте в квадратных метрах.</p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/8BAF18_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -1599,7 +1631,7 @@ window.EGE_BASE_FIPI.tasks[9] = {
   {
    "id": "9.fipi.8F2B9C",
    "fipi": "8F2B9C",
-   "group": "grid",
+   "group": "grid--de286dc388",
    "answer": "8",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>План местности разбит на клетки. Каждая клетка обозначает квадрат $1\\, \\text{м} \\cdot \\, 1\\, \\text{м}$. Найдите площадь участка, выделенного на плане. Ответ дайте <br> в квадратных метрах.</p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/8F2B9C_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -1617,7 +1649,7 @@ window.EGE_BASE_FIPI.tasks[9] = {
   {
    "id": "9.fipi.900FEE",
    "fipi": "900FEE",
-   "group": "grid",
+   "group": "grid--ca9c60a5f9",
    "answer": "18",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\">\n<tbody>\n<tr>\n<td>\n<p>План местности разбит на клетки. Каждая клетка обозначает квадрат 1 м ? 1 м. Найдите площадь участка, изображённого на плане. Ответ дайте в квадратных метрах.</p>\n<p> </p></td>\n<td>\n<p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/900FEE_1.gif\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p></td></tr></tbody></table></div>\n<p></p>",
    "steps": [
@@ -1631,7 +1663,7 @@ window.EGE_BASE_FIPI.tasks[9] = {
   {
    "id": "9.fipi.91DDA4",
    "fipi": "91DDA4",
-   "group": "grid",
+   "group": "grid--f3bbd9dd48",
    "answer": "48",
    "text": "<p>Масштаб карты такой, что в одном сантиметре 12 км. Чему равно расстояние между городами <sub><img src=\"ege-base-fipi-img/91DDA4_1.gif\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></sub> и <sub><img src=\"ege-base-fipi-img/91DDA4_2.gif\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></sub> (в км), если на карте оно составляет 4 см?</p>",
    "steps": [
@@ -1642,7 +1674,7 @@ window.EGE_BASE_FIPI.tasks[9] = {
   {
    "id": "9.fipi.92DB8F",
    "fipi": "92DB8F",
-   "group": "grid",
+   "group": "grid--de286dc388",
    "answer": "11",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>План местности разбит на клетки. Каждая клетка обозначает квадрат $1\\, \\text{м} \\cdot \\, 1\\, \\text{м}$. Найдите площадь участка, выделенного на плане. Ответ дайте <br> в квадратных метрах.</p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/92DB8F_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -1658,7 +1690,7 @@ window.EGE_BASE_FIPI.tasks[9] = {
   {
    "id": "9.fipi.949369",
    "fipi": "949369",
-   "group": "grid",
+   "group": "grid--de286dc388",
    "answer": "12",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>План местности разбит на клетки. Каждая клетка обозначает квадрат 1 м × 1 м. Найдите площадь участка, изображённого на плане. Ответ дайте в квадратных метрах.</p> <p> </p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/949369_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -1676,7 +1708,7 @@ window.EGE_BASE_FIPI.tasks[9] = {
   {
    "id": "9.fipi.968EE0",
    "fipi": "968EE0",
-   "group": "grid",
+   "group": "grid--de286dc388",
    "answer": "15",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>План местности разбит на клетки. Каждая клетка обозначает квадрат 1 м × 1 м. Найдите площадь участка, изображённого на плане. Ответ дайте в квадратных метрах.</p> <p> </p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/968EE0_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -1694,7 +1726,7 @@ window.EGE_BASE_FIPI.tasks[9] = {
   {
    "id": "9.fipi.97587C",
    "fipi": "97587C",
-   "group": "grid",
+   "group": "grid--de88579946",
    "answer": "40",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/97587C_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p>На клетчатой бумаге нарисованы два круга. Площадь внутреннего круга равна 5. Найдите площадь заштрихованной фигуры.</p> <p> </p> <p> </p> <p> </p> <p> </p>",
    "steps": [
@@ -1709,7 +1741,7 @@ window.EGE_BASE_FIPI.tasks[9] = {
   {
    "id": "9.fipi.982BD7",
    "fipi": "982BD7",
-   "group": "grid",
+   "group": "grid--ca9c60a5f9",
    "answer": "45",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\">\n<tbody>\n<tr>\n<td>\n<p>План местности разбит на клетки. Каждая клетка обозначает квадрат 1 м ? 1 м. Найдите площадь участка, изображённого на плане. Ответ дайте в квадратных метрах.</p>\n<p> </p></td>\n<td>\n<p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/982BD7_1.gif\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p></td></tr></tbody></table></div>\n<p></p>",
    "steps": [
@@ -1723,7 +1755,7 @@ window.EGE_BASE_FIPI.tasks[9] = {
   {
    "id": "9.fipi.98B98A",
    "fipi": "98B98A",
-   "group": "grid",
+   "group": "grid--de286dc388",
    "answer": "4",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/98B98A_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div>  <p>План местности разбит на клетки. Каждая клетка обозначает квадрат $1\\, \\text{м} \\cdot \\, 1\\, \\text{м}$. Найдите площадь участка, выделенного на плане. Ответ дайте в квадратных метрах.</p> <p> </p> <p> </p> <p> </p> <p> </p> <p> </p>",
    "steps": [
@@ -1741,7 +1773,7 @@ window.EGE_BASE_FIPI.tasks[9] = {
   {
    "id": "9.fipi.9A6775",
    "fipi": "9A6775",
-   "group": "grid",
+   "group": "grid--0e057010f0",
    "answer": "25",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>План местности разбит на клетки. Каждая клетка обозначает квадрат 1 м × 1 м. Найдите площадь участка, изображённого на плане. Ответ дайте в квадратных метрах.</p> <p> </p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/9A6775_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -1760,7 +1792,7 @@ window.EGE_BASE_FIPI.tasks[9] = {
   {
    "id": "9.fipi.9BDB1F",
    "fipi": "9BDB1F",
-   "group": "grid",
+   "group": "grid--0e057010f0",
    "answer": "9",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>План местности разбит на клетки. Каждая клетка обозначает квадрат 1 м × 1 м. Найдите площадь участка, изображённого на плане. Ответ дайте в квадратных метрах.</p> <p> </p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/9BDB1F_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -1779,7 +1811,7 @@ window.EGE_BASE_FIPI.tasks[9] = {
   {
    "id": "9.fipi.9C1693",
    "fipi": "9C1693",
-   "group": "grid",
+   "group": "grid--de286dc388",
    "answer": "18",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\">\n<tbody>\n<tr>\n<td>\n<p>План местности разбит на клетки. Каждая клетка обозначает квадрат 1 м ? 1 м. Найдите площадь участка, изображённого на плане. Ответ дайте в квадратных метрах.</p>\n<p> </p></td>\n<td>\n<p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/9C1693_1.gif\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p></td></tr></tbody></table></div>\n<p></p>",
    "steps": [
@@ -1797,7 +1829,7 @@ window.EGE_BASE_FIPI.tasks[9] = {
   {
    "id": "9.fipi.9CBE1B",
    "fipi": "9CBE1B",
-   "group": "grid",
+   "group": "grid--de88579946",
    "answer": "20",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/9CBE1B_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p>На клетчатой бумаге нарисованы два круга. Площадь внутреннего круга равна 16. Найдите площадь заштрихованной фигуры.</p> <p> </p> <p> </p> <p> </p> <p> </p>",
    "steps": [
@@ -1812,7 +1844,7 @@ window.EGE_BASE_FIPI.tasks[9] = {
   {
    "id": "9.fipi.9E5D04",
    "fipi": "9E5D04",
-   "group": "grid",
+   "group": "grid--de286dc388",
    "answer": "10",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>План местности разбит на клетки. Каждая клетка обозначает квадрат $1\\, \\text{м} \\cdot \\, 1\\, \\text{м}$. Найдите площадь участка, выделенного на плане. Ответ дайте в квадратных метрах.</p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/9E5D04_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -1828,7 +1860,7 @@ window.EGE_BASE_FIPI.tasks[9] = {
   {
    "id": "9.fipi.9F3894",
    "fipi": "9F3894",
-   "group": "grid",
+   "group": "grid--de286dc388",
    "answer": "7,5",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>План местности разбит на клетки. Каждая клетка обозначает квадрат 1 м × 1 м. Найдите площадь участка, изображённого на плане. Ответ дайте в квадратных метрах.</p> <p> </p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/9F3894_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -1846,7 +1878,7 @@ window.EGE_BASE_FIPI.tasks[9] = {
   {
    "id": "9.fipi.A2704C",
    "fipi": "A2704C",
-   "group": "grid",
+   "group": "grid--de88579946",
    "answer": "240",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/A2704C_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p>На клетчатой бумаге нарисованы два круга. Площадь внутреннего круга равна 10. Найдите площадь заштрихованной фигуры.</p> <p> </p> <p> </p> <p> </p> <p> </p> <p> </p> <p> </p> <p> </p>",
    "steps": [
@@ -1861,7 +1893,7 @@ window.EGE_BASE_FIPI.tasks[9] = {
   {
    "id": "9.fipi.A2E250",
    "fipi": "A2E250",
-   "group": "grid",
+   "group": "grid--de88579946",
    "answer": "42",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/A2E250_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p>На клетчатой бумаге нарисованы <br> два круга. Площадь внутреннего круга равна 8. Найдите площадь заштрихованной фигуры.</p> <p> </p> <p> </p> <p> </p> <p> </p> <p> </p> <p> </p> <p> </p>",
    "steps": [
@@ -1876,7 +1908,7 @@ window.EGE_BASE_FIPI.tasks[9] = {
   {
    "id": "9.fipi.A65BBC",
    "fipi": "A65BBC",
-   "group": "grid",
+   "group": "grid--5311c2fc7d",
    "answer": "1",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>На фрагменте географической карты схематично изображены очертания Большого пруда Екатерининского парка с островами (площадь одной клетки равна одному гектару). Оцените приближённо площадь Большого острова. Ответ дайте в гектарах с округлением до целого числа. </p> <p> </p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/A65BBC_1.jpg\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -1889,7 +1921,7 @@ window.EGE_BASE_FIPI.tasks[9] = {
   {
    "id": "9.fipi.A9460E",
    "fipi": "A9460E",
-   "group": "grid",
+   "group": "grid--0e057010f0",
    "answer": "17,5",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>План местности разбит на клетки. Каждая клетка обозначает квадрат 1 м × 1 м. Найдите площадь участка, изображённого на плане. Ответ дайте в квадратных метрах.</p> <p> </p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/A9460E_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -1908,7 +1940,7 @@ window.EGE_BASE_FIPI.tasks[9] = {
   {
    "id": "9.fipi.A9F672",
    "fipi": "A9F672",
-   "group": "grid",
+   "group": "grid--de286dc388",
    "answer": "14",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>План местности разбит на клетки. Каждая клетка обозначает квадрат 1 м × 1 м. Найдите площадь участка, изображённого на плане. Ответ дайте в квадратных метрах.</p> <p> </p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/A9F672_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -1926,7 +1958,7 @@ window.EGE_BASE_FIPI.tasks[9] = {
   {
    "id": "9.fipi.AAEB81",
    "fipi": "AAEB81",
-   "group": "grid",
+   "group": "grid--ca9c60a5f9",
    "answer": "60",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>План местности разбит на клетки. Каждая клетка обозначает квадрат 1 м × 1 м. Найдите площадь участка, изображённого на плане. Ответ дайте в квадратных метрах.</p> <p> </p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/AAEB81_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -1941,7 +1973,7 @@ window.EGE_BASE_FIPI.tasks[9] = {
   {
    "id": "9.fipi.AB1B17",
    "fipi": "AB1B17",
-   "group": "grid",
+   "group": "grid--de286dc388",
    "answer": "21",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\">\n<tbody>\n<tr>\n<td>\n<p>План местности разбит на клетки. Каждая клетка обозначает квадрат 1 м ? 1 м. Найдите площадь участка, изображённого на плане. Ответ дайте в квадратных метрах.</p>\n<p> </p></td>\n<td>\n<p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/AB1B17_1.gif\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p></td></tr></tbody></table></div>\n<p></p>",
    "steps": [
@@ -1958,7 +1990,7 @@ window.EGE_BASE_FIPI.tasks[9] = {
   {
    "id": "9.fipi.AEA7F1",
    "fipi": "AEA7F1",
-   "group": "grid",
+   "group": "grid--de88579946",
    "answer": "10",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/AEA7F1_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p>На клетчатой бумаге нарисованы два круга. Площадь внутреннего круга равна 8. Найдите площадь заштрихованной фигуры.</p> <p> </p> <p> </p> <p> </p> <p> </p>",
    "steps": [
@@ -1973,7 +2005,7 @@ window.EGE_BASE_FIPI.tasks[9] = {
   {
    "id": "9.fipi.AEFA9E",
    "fipi": "AEFA9E",
-   "group": "grid",
+   "group": "grid--de286dc388",
    "answer": "26",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>План местности разбит на клетки. Каждая клетка обозначает квадрат 1 м × 1 м. Найдите площадь участка, изображённого на плане. Ответ дайте в квадратных метрах.</p> <p> </p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/AEFA9E_1.gif\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -1990,7 +2022,7 @@ window.EGE_BASE_FIPI.tasks[9] = {
   {
    "id": "9.fipi.B0183C",
    "fipi": "B0183C",
-   "group": "grid",
+   "group": "grid--de286dc388",
    "answer": "16",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>План местности разбит на клетки. Каждая клетка обозначает квадрат 1 м × 1 м. Найдите площадь участка, изображённого на плане. Ответ дайте в квадратных метрах.</p> <p> </p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/B0183C_1.gif\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -2007,7 +2039,7 @@ window.EGE_BASE_FIPI.tasks[9] = {
   {
    "id": "9.fipi.B0A6DA",
    "fipi": "B0A6DA",
-   "group": "grid",
+   "group": "grid--de286dc388",
    "answer": "4",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>План местности разбит на клетки. Каждая клетка обозначает квадрат 1 м × 1 м. Найдите площадь участка, изображённого на плане. Ответ дайте в квадратных метрах.</p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/B0A6DA_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -2025,7 +2057,7 @@ window.EGE_BASE_FIPI.tasks[9] = {
   {
    "id": "9.fipi.B4AD93",
    "fipi": "B4AD93",
-   "group": "grid",
+   "group": "grid--0e057010f0",
    "answer": "26",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>План местности разбит на клетки. Каждая клетка обозначает квадрат 1 м × 1 м. Найдите площадь участка, изображённого на плане. Ответ дайте в квадратных метрах.</p> <p> </p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/B4AD93_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -2044,7 +2076,7 @@ window.EGE_BASE_FIPI.tasks[9] = {
   {
    "id": "9.fipi.B8236A",
    "fipi": "B8236A",
-   "group": "grid",
+   "group": "grid--de286dc388",
    "answer": "15",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>План местности разбит на клетки. Каждая клетка обозначает квадрат 1 м × 1 м. Найдите площадь участка, изображённого на плане. Ответ дайте в квадратных метрах.</p> <p> </p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/B8236A_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -2062,7 +2094,7 @@ window.EGE_BASE_FIPI.tasks[9] = {
   {
    "id": "9.fipi.B89CBE",
    "fipi": "B89CBE",
-   "group": "grid",
+   "group": "grid--0e057010f0",
    "answer": "16,5",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>План местности разбит на клетки. Каждая клетка обозначает квадрат 1 м × 1 м. Найдите площадь участка, изображённого на плане. Ответ дайте в квадратных метрах.</p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/B89CBE_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -2081,7 +2113,7 @@ window.EGE_BASE_FIPI.tasks[9] = {
   {
    "id": "9.fipi.BC40D5",
    "fipi": "BC40D5",
-   "group": "grid",
+   "group": "grid--ca9c60a5f9",
    "answer": "35",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>План местности разбит на клетки. Каждая клетка обозначает квадрат 1 м × 1 м. Найдите площадь участка, изображённого на плане. Ответ дайте в квадратных метрах.</p> <p> </p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/BC40D5_1.gif\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -2095,7 +2127,7 @@ window.EGE_BASE_FIPI.tasks[9] = {
   {
    "id": "9.fipi.BF753D",
    "fipi": "BF753D",
-   "group": "grid",
+   "group": "grid--ca9c60a5f9",
    "answer": "35",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>План местности разбит на клетки. Каждая клетка обозначает квадрат 1 м × 1 м. Найдите площадь участка, изображённого на плане. Ответ дайте в квадратных метрах.</p> <p> </p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/BF753D_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -2110,7 +2142,7 @@ window.EGE_BASE_FIPI.tasks[9] = {
   {
    "id": "9.fipi.C2C0AA",
    "fipi": "C2C0AA",
-   "group": "grid",
+   "group": "grid--de88579946",
    "answer": "60",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/C2C0AA_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p>На клетчатой бумаге нарисованы два круга. Площадь внутреннего круга равна 4. Найдите площадь заштрихованной фигуры.</p> <p> </p> <p> </p> <p> </p> <p> </p> <p> </p> <p> </p>",
    "steps": [
@@ -2125,7 +2157,7 @@ window.EGE_BASE_FIPI.tasks[9] = {
   {
    "id": "9.fipi.C302B5",
    "fipi": "C302B5",
-   "group": "grid",
+   "group": "grid--0e057010f0",
    "answer": "16",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>План местности разбит на клетки. Каждая клетка обозначает квадрат 1 м × 1 м. Найдите площадь участка, изображённого на плане. Ответ дайте в квадратных метрах.</p> <p> </p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/C302B5_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -2144,7 +2176,7 @@ window.EGE_BASE_FIPI.tasks[9] = {
   {
    "id": "9.fipi.C47668",
    "fipi": "C47668",
-   "group": "grid",
+   "group": "grid--f3bbd9dd48",
    "answer": "11",
    "text": "<p>Масштаб карты такой, что в одном сантиметре 5,5 км. Чему равно расстояние между городами <sub><img src=\"ege-base-fipi-img/C47668_1.gif\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></sub> и <sub><img src=\"ege-base-fipi-img/C47668_2.gif\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></sub> (в км), если на карте оно составляет 2 см?</p>",
    "steps": [
@@ -2155,7 +2187,7 @@ window.EGE_BASE_FIPI.tasks[9] = {
   {
    "id": "9.fipi.C5E3B7",
    "fipi": "C5E3B7",
-   "group": "grid",
+   "group": "grid--de286dc388",
    "answer": "30",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>План местности разбит на клетки. Каждая клетка обозначает квадрат 1 м × 1 м. Найдите площадь участка, изображённого на плане. Ответ дайте в квадратных метрах.</p> <p> </p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/C5E3B7_1.gif\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -2173,7 +2205,7 @@ window.EGE_BASE_FIPI.tasks[9] = {
   {
    "id": "9.fipi.C85651",
    "fipi": "C85651",
-   "group": "grid",
+   "group": "grid--0e057010f0",
    "answer": "2000",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>План местности разбит на клетки. Каждая клетка обозначает квадрат $10\\, \\text{м} \\cdot \\, 10\\, \\text{м}$. Найдите площадь участка, выделенного на плане. Ответ дайте в квадратных метрах.</p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/C85651_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -2192,7 +2224,7 @@ window.EGE_BASE_FIPI.tasks[9] = {
   {
    "id": "9.fipi.C91AE4",
    "fipi": "C91AE4",
-   "group": "grid",
+   "group": "grid--de286dc388",
    "answer": "7",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>План местности разбит на клетки. Каждая клетка обозначает квадрат 1 м × 1 м. Найдите площадь участка, изображённого на плане. Ответ дайте в квадратных метрах.</p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/C91AE4_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -2210,7 +2242,7 @@ window.EGE_BASE_FIPI.tasks[9] = {
   {
    "id": "9.fipi.CDAA18",
    "fipi": "CDAA18",
-   "group": "grid",
+   "group": "grid--ca9c60a5f9",
    "answer": "15",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>План местности разбит на клетки. Каждая клетка обозначает квадрат 1 м × 1 м. Найдите площадь участка, изображённого на плане. Ответ дайте в квадратных метрах.</p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/CDAA18_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -2225,7 +2257,7 @@ window.EGE_BASE_FIPI.tasks[9] = {
   {
    "id": "9.fipi.D750CA",
    "fipi": "D750CA",
-   "group": "grid",
+   "group": "grid--de286dc388",
    "answer": "6",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>План местности разбит на клетки. Каждая клетка обозначает квадрат 1 м × 1 м. Найдите площадь участка, изображённого на плане. Ответ дайте в квадратных метрах.</p> <p> </p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/D750CA_1.gif\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -2243,7 +2275,7 @@ window.EGE_BASE_FIPI.tasks[9] = {
   {
    "id": "9.fipi.D8839E",
    "fipi": "D8839E",
-   "group": "grid",
+   "group": "grid--de88579946",
    "answer": "15",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/D8839E_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p>На клетчатой бумаге нарисованы два круга. Площадь внутреннего круга равна 12. Найдите площадь заштрихованной фигуры.</p> <p> </p> <p> </p> <p> </p> <p> </p>",
    "steps": [
@@ -2258,7 +2290,7 @@ window.EGE_BASE_FIPI.tasks[9] = {
   {
    "id": "9.fipi.D993C1",
    "fipi": "D993C1",
-   "group": "grid",
+   "group": "grid--ca9c60a5f9",
    "answer": "33",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>План местности разбит на клетки. Каждая клетка обозначает квадрат 1 м × 1 м. Найдите площадь участка, изображённого на плане. Ответ дайте в квадратных метрах.</p> <p> </p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/D993C1_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -2273,7 +2305,7 @@ window.EGE_BASE_FIPI.tasks[9] = {
   {
    "id": "9.fipi.DA924B",
    "fipi": "DA924B",
-   "group": "grid",
+   "group": "grid--ca9c60a5f9",
    "answer": "15",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>План местности разбит на клетки. Каждая клетка обозначает квадрат 1 м × 1 м. Найдите площадь участка, изображённого на плане. Ответ дайте в квадратных метрах.</p> <p> </p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/DA924B_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -2288,7 +2320,7 @@ window.EGE_BASE_FIPI.tasks[9] = {
   {
    "id": "9.fipi.DAFE37",
    "fipi": "DAFE37",
-   "group": "grid",
+   "group": "grid--de286dc388",
    "answer": "10",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>План местности разбит на клетки. Каждая клетка обозначает квадрат 1 м × 1 м. Найдите площадь участка, изображённого на плане. Ответ дайте в квадратных метрах.</p> <p> </p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/DAFE37_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -2306,7 +2338,7 @@ window.EGE_BASE_FIPI.tasks[9] = {
   {
    "id": "9.fipi.DC1570",
    "fipi": "DC1570",
-   "group": "grid",
+   "group": "grid--ca9c60a5f9",
    "answer": "21",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>План местности разбит на клетки. Каждая клетка обозначает квадрат 1 м × 1 м. Найдите площадь участка, изображённого на плане. Ответ дайте в квадратных метрах.</p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/DC1570_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -2320,7 +2352,7 @@ window.EGE_BASE_FIPI.tasks[9] = {
   {
    "id": "9.fipi.DDDB3D",
    "fipi": "DDDB3D",
-   "group": "grid",
+   "group": "grid--ca9c60a5f9",
    "answer": "12",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>План местности разбит на клетки. Каждая клетка обозначает квадрат 1 м × 1 м. Найдите площадь участка, изображённого на плане. Ответ дайте в квадратных метрах.</p> <p> </p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/DDDB3D_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -2335,7 +2367,7 @@ window.EGE_BASE_FIPI.tasks[9] = {
   {
    "id": "9.fipi.E11923",
    "fipi": "E11923",
-   "group": "grid",
+   "group": "grid--de286dc388",
    "answer": "8",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>План местности разбит на клетки. Каждая клетка обозначает квадрат 1 м × 1 м. Найдите площадь участка, изображённого на плане. Ответ дайте в квадратных метрах.</p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/E11923_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -2353,7 +2385,7 @@ window.EGE_BASE_FIPI.tasks[9] = {
   {
    "id": "9.fipi.E1FF17",
    "fipi": "E1FF17",
-   "group": "grid",
+   "group": "grid--de286dc388",
    "answer": "4",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>План местности разбит на клетки. Каждая клетка обозначает квадрат 1 м × 1 м. <br> Найдите площадь участка в форме ромба, изображённого на плане. Ответ дайте в квадратных метрах.</p> <p> </p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/E1FF17_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -2371,7 +2403,7 @@ window.EGE_BASE_FIPI.tasks[9] = {
   {
    "id": "9.fipi.E200D7",
    "fipi": "E200D7",
-   "group": "grid",
+   "group": "grid--de286dc388",
    "answer": "16",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/E200D7_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div>  <p>План местности разбит на клетки. Каждая клетка обозначает квадрат 1 м × 1 м. Найдите площадь участка, изображённого на плане. Ответ дайте в квадратных метрах.</p> <p> </p> <p> </p> <p> </p> <p> </p> <p> </p>",
    "steps": [
@@ -2389,7 +2421,7 @@ window.EGE_BASE_FIPI.tasks[9] = {
   {
    "id": "9.fipi.E29854",
    "fipi": "E29854",
-   "group": "grid",
+   "group": "grid--ca9c60a5f9",
    "answer": "27",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>План местности разбит на клетки. Каждая клетка обозначает квадрат 1 м × 1 м. Найдите площадь участка, изображённого на плане. Ответ дайте в квадратных метрах.</p> <p> </p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/E29854_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -2404,7 +2436,7 @@ window.EGE_BASE_FIPI.tasks[9] = {
   {
    "id": "9.fipi.E50959",
    "fipi": "E50959",
-   "group": "grid",
+   "group": "grid--de286dc388",
    "answer": "12",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>План местности разбит на клетки. Каждая клетка обозначает квадрат $1\\, \\text{м} \\cdot 1\\, \\text{м}$. Найдите площадь участка, выделенного на плане. Ответ дайте в квадратных метрах.</p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/E50959_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -2422,7 +2454,7 @@ window.EGE_BASE_FIPI.tasks[9] = {
   {
    "id": "9.fipi.EA6FB0",
    "fipi": "EA6FB0",
-   "group": "grid",
+   "group": "grid--de286dc388",
    "answer": "17,5",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>План местности разбит на клетки. Каждая клетка обозначает квадрат 1 м × 1 м. Найдите площадь участка, изображённого на плане. Ответ дайте в квадратных метрах.</p> <p> </p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/EA6FB0_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -2440,7 +2472,7 @@ window.EGE_BASE_FIPI.tasks[9] = {
   {
    "id": "9.fipi.ED8F76",
    "fipi": "ED8F76",
-   "group": "grid",
+   "group": "grid--de88579946",
    "answer": "8",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>На клетчатой бумаге нарисованы два круга. Площадь внутреннего круга равна 1. Найдите площадь заштрихованной фигуры.</p> <p> </p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/ED8F76_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -2455,7 +2487,7 @@ window.EGE_BASE_FIPI.tasks[9] = {
   {
    "id": "9.fipi.EDBD2F",
    "fipi": "EDBD2F",
-   "group": "grid",
+   "group": "grid--ca9c60a5f9",
    "answer": "26",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>План местности разбит на клетки. Каждая клетка обозначает квадрат 1 м × 1 м. Найдите площадь участка, изображённого на плане. Ответ дайте в квадратных метрах.</p> <p> </p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/EDBD2F_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -2470,7 +2502,7 @@ window.EGE_BASE_FIPI.tasks[9] = {
   {
    "id": "9.fipi.F373E9",
    "fipi": "F373E9",
-   "group": "grid",
+   "group": "grid--ca9c60a5f9",
    "answer": "20",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>План местности разбит на клетки. Каждая клетка обозначает квадрат 1 м × 1 м. Найдите площадь участка, изображённого на плане. Ответ дайте в квадратных метрах.</p> <p> </p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/F373E9_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -2485,7 +2517,7 @@ window.EGE_BASE_FIPI.tasks[9] = {
   {
    "id": "9.fipi.F42C2A",
    "fipi": "F42C2A",
-   "group": "grid",
+   "group": "grid--de286dc388",
    "answer": "4,5",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\">\n<tbody>\n<tr>\n<td>\n<p>План местности разбит на клетки. Каждая клетка обозначает квадрат 1 м ? 1 м. Найдите площадь участка, изображённого на плане. Ответ дайте в квадратных метрах.</p>\n<p> </p></td>\n<td>\n<p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/F42C2A_1.gif\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p></td></tr></tbody></table></div>\n<p></p>",
    "steps": [
@@ -2503,7 +2535,7 @@ window.EGE_BASE_FIPI.tasks[9] = {
   {
    "id": "9.fipi.F68688",
    "fipi": "F68688",
-   "group": "grid",
+   "group": "grid--ca9c60a5f9",
    "answer": "7",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>План местности разбит на клетки. Каждая клетка обозначает квадрат 1 м × 1 м. Найдите площадь участка, изображённого на плане. Ответ дайте в квадратных метрах.</p> <p> </p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/F68688_1.gif\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -2518,7 +2550,7 @@ window.EGE_BASE_FIPI.tasks[9] = {
   {
    "id": "9.fipi.F696C7",
    "fipi": "F696C7",
-   "group": "grid",
+   "group": "grid--de286dc388",
    "answer": "18",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>План местности разбит на клетки. Каждая клетка обозначает квадрат 1 м × 1 м. Найдите площадь участка, изображённого на плане. Ответ дайте в квадратных метрах.</p> <p> </p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/F696C7_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -2535,7 +2567,7 @@ window.EGE_BASE_FIPI.tasks[9] = {
   {
    "id": "9.fipi.F7BD9D",
    "fipi": "F7BD9D",
-   "group": "grid",
+   "group": "grid--de286dc388",
    "answer": "8",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>План местности разбит на клетки. Каждая клетка обозначает квадрат $1\\, \\text{м} \\cdot \\, 1\\, \\text{м}$. Найдите площадь участка, выделенного на плане. Ответ дайте <br> в квадратных метрах.</p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/F7BD9D_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -2551,7 +2583,7 @@ window.EGE_BASE_FIPI.tasks[9] = {
   {
    "id": "9.fipi.F8A9AB",
    "fipi": "F8A9AB",
-   "group": "grid",
+   "group": "grid--ca9c60a5f9",
    "answer": "48",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>План местности разбит на клетки. Каждая клетка обозначает квадрат 1 м × 1 м. Найдите площадь участка, изображённого на плане. Ответ дайте в квадратных метрах.</p> <p> </p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/F8A9AB_1.gif\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -2565,7 +2597,7 @@ window.EGE_BASE_FIPI.tasks[9] = {
   {
    "id": "9.fipi.FB4251",
    "fipi": "FB4251",
-   "group": "grid",
+   "group": "grid--0e057010f0",
    "answer": "35",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>План местности разбит на клетки. Каждая клетка обозначает квадрат 1 м × 1 м. Найдите площадь участка, изображённого на плане. Ответ дайте в квадратных метрах.</p> <p> </p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/FB4251_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -2584,7 +2616,7 @@ window.EGE_BASE_FIPI.tasks[9] = {
   {
    "id": "9.fipi.FBE613",
    "fipi": "FBE613",
-   "group": "grid",
+   "group": "grid--de286dc388",
    "answer": "9",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/FBE613_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div>  <p>План местности разбит на клетки. Каждая клетка обозначает квадрат 1 м ´ 1 м. Найдите площадь участка, изображённого на плане. Ответ дайте в квадратных метрах.</p> <p> </p> <p> </p>",
    "steps": [
@@ -2602,7 +2634,7 @@ window.EGE_BASE_FIPI.tasks[9] = {
   {
    "id": "9.fipi.FCBC46",
    "fipi": "FCBC46",
-   "group": "grid",
+   "group": "grid--ca9c60a5f9",
    "answer": "30",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\">\n<tbody>\n<tr>\n<td>\n<p>План местности разбит на клетки. Каждая клетка обозначает квадрат 1 м ? 1 м. Найдите площадь участка, изображённого на плане. Ответ дайте в квадратных метрах.</p>\n<p> </p></td>\n<td>\n<p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/FCBC46_1.gif\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p></td></tr></tbody></table></div>\n<p></p>",
    "steps": [
@@ -2616,7 +2648,7 @@ window.EGE_BASE_FIPI.tasks[9] = {
   {
    "id": "9.fipi.FE0CCC",
    "fipi": "FE0CCC",
-   "group": "grid",
+   "group": "grid--ca9c60a5f9",
    "answer": "16",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/FE0CCC_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div>  <p>План местности разбит на клетки. Каждая клетка обозначает квадрат 1 м ´ 1 м. Найдите площадь участка, изображённого на плане. Ответ дайте в квадратных метрах.</p> <p> </p> <p> </p> <p> </p>",
    "steps": [
@@ -2631,7 +2663,7 @@ window.EGE_BASE_FIPI.tasks[9] = {
   {
    "id": "9.fipi.FE24FF",
    "fipi": "FE24FF",
-   "group": "grid",
+   "group": "grid--ca9c60a5f9",
    "answer": "600",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>План местности разбит на клетки. Каждая клетка обозначает квадрат $10\\, \\text{м} \\cdot 10\\, \\text{м}$. Найдите площадь участка, выделенного на плане. Ответ дайте в квадратных метрах.<b></b></p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/FE24FF_1.jpg\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div><b></b></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -2646,7 +2678,7 @@ window.EGE_BASE_FIPI.tasks[9] = {
   {
    "id": "9.fipi.FF12D3",
    "fipi": "FF12D3",
-   "group": "grid",
+   "group": "grid--0e057010f0",
    "answer": "34",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>План местности разбит на клетки. Каждая клетка обозначает квадрат 1 м × 1 м. Найдите площадь участка, изображённого на плане. Ответ дайте в квадратных метрах.</p> <p> </p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/FF12D3_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -2665,7 +2697,7 @@ window.EGE_BASE_FIPI.tasks[9] = {
   {
    "id": "9.fipi.FF7F39",
    "fipi": "FF7F39",
-   "group": "grid",
+   "group": "grid--de286dc388",
    "answer": "18",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>План местности разбит на клетки. Каждая клетка обозначает квадрат 1 м × 1 м. Найдите площадь участка, изображённого на плане. Ответ дайте в квадратных метрах.</p> <p> </p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/FF7F39_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [

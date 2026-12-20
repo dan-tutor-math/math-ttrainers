@@ -1,6 +1,6 @@
 /* Собрано из открытого банка ФИПИ скриптом fipi-pilot/tools/ege_base/export.py. */
 window.EGE_BASE_FIPI.tasks[17] = {
- "groups": [
+ "sections": [
   {
    "id": "linear",
    "title": "Линейные уравнения"
@@ -26,11 +26,93 @@ window.EGE_BASE_FIPI.tasks[17] = {
    "title": "Уравнения из банка с изображением формулы"
   }
  ],
+ "groups": [
+  {
+   "id": "linear--73385589c6",
+   "title": "Линейное уравнение — переменная в обеих частях",
+   "section": "linear"
+  },
+  {
+   "id": "linear--f836f3db01",
+   "title": "Линейное уравнение — скобки",
+   "section": "linear"
+  },
+  {
+   "id": "quadratic--811721c5ce",
+   "title": "Квадратное уравнение — без линейного члена",
+   "section": "quadratic"
+  },
+  {
+   "id": "quadratic--8a56ea8aa7",
+   "title": "Квадратное уравнение — без свободного члена",
+   "section": "quadratic"
+  },
+  {
+   "id": "quadratic--82bb3440d6",
+   "title": "Квадратное уравнение — полное",
+   "section": "quadratic"
+  },
+  {
+   "id": "logarithmic--7c1a56e587",
+   "title": "Логарифмическое уравнение — несколько логарифмов",
+   "section": "logarithmic"
+  },
+  {
+   "id": "logarithmic--52719108e7",
+   "title": "Логарифмическое уравнение — один логарифм",
+   "section": "logarithmic"
+  },
+  {
+   "id": "exponential--e0070e2512",
+   "title": "Показательное уравнение — одна степень с переменной",
+   "section": "exponential"
+  },
+  {
+   "id": "exponential--f8968aa425",
+   "title": "Показательное уравнение — произведение или частное степеней",
+   "section": "exponential"
+  },
+  {
+   "id": "exponential--8bbd29849e",
+   "title": "Показательное уравнение — степени с переменной в обеих частях",
+   "section": "exponential"
+  },
+  {
+   "id": "irrational--38bac756b3",
+   "title": "Уравнение с корнем — корень в знаменателе",
+   "section": "irrational"
+  },
+  {
+   "id": "irrational--ad1367a3bb",
+   "title": "Уравнение с корнем — один корень",
+   "section": "irrational"
+  },
+  {
+   "id": "equation_picture--2ede745148",
+   "title": "Линейное уравнение (формула на рисунке)",
+   "section": "equation_picture"
+  },
+  {
+   "id": "equation_picture--73385589c6",
+   "title": "Линейное уравнение — переменная в обеих частях",
+   "section": "equation_picture"
+  },
+  {
+   "id": "equation_picture--45661690bc",
+   "title": "Логарифмическое уравнение (формула на рисунке)",
+   "section": "equation_picture"
+  },
+  {
+   "id": "equation_picture--8a07872108",
+   "title": "Уравнение с корнем (формула на рисунке)",
+   "section": "equation_picture"
+  }
+ ],
  "protos": [
   {
    "id": "17.fipi.000B44",
    "fipi": "000B44",
-   "group": "equation_picture",
+   "group": "equation_picture--45661690bc",
    "answer": "7",
    "text": "<p>Найдите корень уравнения <img src=\"ege-base-fipi-img/000B44_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></p>",
    "steps": [
@@ -42,7 +124,7 @@ window.EGE_BASE_FIPI.tasks[17] = {
   {
    "id": "17.fipi.00AD5C",
    "fipi": "00AD5C",
-   "group": "quadratic",
+   "group": "quadratic--8a56ea8aa7",
    "answer": "-1",
    "text": "<p>Решите уравнение ${x}^{2} = -x$.</p> <p>Если уравнение имеет более одного корня, в ответе укажите меньший из них.</p> <p> </p>",
    "steps": [
@@ -58,7 +140,7 @@ window.EGE_BASE_FIPI.tasks[17] = {
   {
    "id": "17.fipi.01AAB4",
    "fipi": "01AAB4",
-   "group": "exponential",
+   "group": "exponential--e0070e2512",
    "answer": "1",
    "text": "<p>Найдите корень уравнения ${\\left(\\dfrac{1}{5}\\right)}^{x + 1} = \\dfrac{1}{25}$.</p>",
    "steps": [
@@ -72,7 +154,7 @@ window.EGE_BASE_FIPI.tasks[17] = {
   {
    "id": "17.fipi.02F6B5",
    "fipi": "02F6B5",
-   "group": "irrational",
+   "group": "irrational--38bac756b3",
    "answer": "64",
    "text": "<p>Решите уравнение $\\dfrac{1}{\\sqrt{x}} = \\dfrac{1}{8}\\,$.</p>",
    "steps": [
@@ -89,7 +171,7 @@ window.EGE_BASE_FIPI.tasks[17] = {
   {
    "id": "17.fipi.039652",
    "fipi": "039652",
-   "group": "logarithmic",
+   "group": "logarithmic--52719108e7",
    "answer": "3",
    "text": "<p>Найдите корень уравнения $\\log_{3} (5x - 6) = 2$.</p>",
    "steps": [
@@ -104,7 +186,7 @@ window.EGE_BASE_FIPI.tasks[17] = {
   {
    "id": "17.fipi.03E812",
    "fipi": "03E812",
-   "group": "quadratic",
+   "group": "quadratic--82bb3440d6",
    "answer": "3",
    "text": "<p>Решите уравнение ${x}^{2} + 6 = 5x$.</p> <p>Если уравнение имеет больше одного корня, в ответе запишите больший из них.</p> <p> </p>",
    "steps": [
@@ -120,7 +202,7 @@ window.EGE_BASE_FIPI.tasks[17] = {
   {
    "id": "17.fipi.044AA7",
    "fipi": "044AA7",
-   "group": "quadratic",
+   "group": "quadratic--811721c5ce",
    "answer": "4",
    "text": "<p>Решите уравнение ${x}^{2} - 16 = 0\\,$.Если уравнение имеет больше одного корня, в ответе запишите больший из них.</p>",
    "steps": [
@@ -136,7 +218,7 @@ window.EGE_BASE_FIPI.tasks[17] = {
   {
    "id": "17.fipi.0457CC",
    "fipi": "0457CC",
-   "group": "exponential",
+   "group": "exponential--f8968aa425",
    "answer": "1",
    "text": "<p>Найдите корень уравнения ${\\left(\\dfrac{1}{2}\\right)}^{4x - 3}:{\\left(\\dfrac{1}{2}\\right)}^{x} = 1$.</p>",
    "steps": [
@@ -150,7 +232,7 @@ window.EGE_BASE_FIPI.tasks[17] = {
   {
    "id": "17.fipi.0555FB",
    "fipi": "0555FB",
-   "group": "linear",
+   "group": "linear--f836f3db01",
    "answer": "4",
    "text": "<p>Найдите корень уравнения  $9x + 2(1 - 6x) = - x - 6$.</p>",
    "steps": [
@@ -163,7 +245,7 @@ window.EGE_BASE_FIPI.tasks[17] = {
   {
    "id": "17.fipi.0594AE",
    "fipi": "0594AE",
-   "group": "irrational",
+   "group": "irrational--ad1367a3bb",
    "answer": "-6",
    "text": "<p>Решите уравнение $\\sqrt{10 - x} = 4$. </p>",
    "steps": [
@@ -178,7 +260,7 @@ window.EGE_BASE_FIPI.tasks[17] = {
   {
    "id": "17.fipi.05C364",
    "fipi": "05C364",
-   "group": "exponential",
+   "group": "exponential--e0070e2512",
    "answer": "4",
    "text": "<p>Найдите корень уравнения ${\\left(\\dfrac{1}{9}\\right)}^{x - 6} = 81$.</p>",
    "steps": [
@@ -192,7 +274,7 @@ window.EGE_BASE_FIPI.tasks[17] = {
   {
    "id": "17.fipi.05FA68",
    "fipi": "05FA68",
-   "group": "exponential",
+   "group": "exponential--f8968aa425",
    "answer": "0,625",
    "text": "<p>Найдите корень уравнения  ${4}^{2x + 3}:{4}^{- 6x + 5} = 64$ </p>",
    "steps": [
@@ -206,7 +288,7 @@ window.EGE_BASE_FIPI.tasks[17] = {
   {
    "id": "17.fipi.0C5620",
    "fipi": "0C5620",
-   "group": "logarithmic",
+   "group": "logarithmic--7c1a56e587",
    "answer": "22,4",
    "text": "<p>Найдите корень уравнения  $\\log_{\\pi} (5x - 7) - \\log_{\\pi} 5 = \\log_{\\pi} 21$.</p>",
    "steps": [
@@ -221,7 +303,7 @@ window.EGE_BASE_FIPI.tasks[17] = {
   {
    "id": "17.fipi.0CABEE",
    "fipi": "0CABEE",
-   "group": "logarithmic",
+   "group": "logarithmic--7c1a56e587",
    "answer": "3",
    "text": "<p>Найдите корень уравнения $\\log_{5} (24 - 7x) = \\log_{5} 3$.</p>",
    "steps": [
@@ -236,7 +318,7 @@ window.EGE_BASE_FIPI.tasks[17] = {
   {
    "id": "17.fipi.0CE753",
    "fipi": "0CE753",
-   "group": "exponential",
+   "group": "exponential--f8968aa425",
    "answer": "1",
    "text": "<p>Найдите корень уравнения  ${3}^{2x - 4} \\cdot {3}^{3 - x} = 1$.</p>",
    "steps": [
@@ -250,7 +332,7 @@ window.EGE_BASE_FIPI.tasks[17] = {
   {
    "id": "17.fipi.0E04DE",
    "fipi": "0E04DE",
-   "group": "exponential",
+   "group": "exponential--e0070e2512",
    "answer": "-6",
    "text": "<p>Найдите корень уравнения ${7}^{8 + x} = 49$.</p>",
    "steps": [
@@ -264,7 +346,7 @@ window.EGE_BASE_FIPI.tasks[17] = {
   {
    "id": "17.fipi.0E7AC4",
    "fipi": "0E7AC4",
-   "group": "quadratic",
+   "group": "quadratic--82bb3440d6",
    "answer": "2",
    "text": "<p>Решите уравнение ${x}^{2} + 6 = 5x\\,$.</p> <p>Если уравнение имеет больше одного корня, в ответе запишите меньший из них.</p> <p> </p>",
    "steps": [
@@ -280,7 +362,7 @@ window.EGE_BASE_FIPI.tasks[17] = {
   {
    "id": "17.fipi.0F3DB7",
    "fipi": "0F3DB7",
-   "group": "logarithmic",
+   "group": "logarithmic--7c1a56e587",
    "answer": "4",
    "text": "<p>Найдите корень уравнения $\\log_{17} (29 - 6x) = \\log_{17} 5$.</p>",
    "steps": [
@@ -295,7 +377,7 @@ window.EGE_BASE_FIPI.tasks[17] = {
   {
    "id": "17.fipi.0F6449",
    "fipi": "0F6449",
-   "group": "logarithmic",
+   "group": "logarithmic--7c1a56e587",
    "answer": "8,5",
    "text": "<p>Найдите корень уравнения $\\log_{1{,}2} (2x - 3) - \\log_{1{,}2} 2 = \\log_{1{,}2} 7$. </p>",
    "steps": [
@@ -310,7 +392,7 @@ window.EGE_BASE_FIPI.tasks[17] = {
   {
    "id": "17.fipi.11E78B",
    "fipi": "11E78B",
-   "group": "exponential",
+   "group": "exponential--f8968aa425",
    "answer": "4",
    "text": "<p>Найдите корень уравнения ${\\left(\\dfrac{1}{4}\\right)}^{3x - 5} \\cdot {\\left(\\dfrac{1}{4}\\right)}^{1 - 2x} = 1$.</p>",
    "steps": [
@@ -324,7 +406,7 @@ window.EGE_BASE_FIPI.tasks[17] = {
   {
    "id": "17.fipi.1241D3",
    "fipi": "1241D3",
-   "group": "linear",
+   "group": "linear--f836f3db01",
    "answer": "2,5",
    "text": "<p>Найдите корень уравнения ${(x - 5)}^{2} - {x}^{2} = 0$.</p>",
    "steps": [
@@ -337,7 +419,7 @@ window.EGE_BASE_FIPI.tasks[17] = {
   {
    "id": "17.fipi.125DD4",
    "fipi": "125DD4",
-   "group": "exponential",
+   "group": "exponential--8bbd29849e",
    "answer": "2,4",
    "text": "<p>Найдите корень уравнения  ${2}^{3 - x} = {8}^{5 - 2x}$ </p>",
    "steps": [
@@ -351,7 +433,7 @@ window.EGE_BASE_FIPI.tasks[17] = {
   {
    "id": "17.fipi.12A885",
    "fipi": "12A885",
-   "group": "exponential",
+   "group": "exponential--f8968aa425",
    "answer": "0,5",
    "text": "<p>Найдите корень уравнения  ${\\left(\\dfrac{1}{3}\\right)}^{- 2x + 1}:{\\left(\\dfrac{1}{3}\\right)}^{4x - 5} = \\dfrac{1}{27}$ </p>",
    "steps": [
@@ -365,7 +447,7 @@ window.EGE_BASE_FIPI.tasks[17] = {
   {
    "id": "17.fipi.12BCD9",
    "fipi": "12BCD9",
-   "group": "equation_picture",
+   "group": "equation_picture--45661690bc",
    "answer": "50",
    "text": "<p>Найдите корень уравнения <img src=\"ege-base-fipi-img/12BCD9_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></p>",
    "steps": [
@@ -377,7 +459,7 @@ window.EGE_BASE_FIPI.tasks[17] = {
   {
    "id": "17.fipi.13D915",
    "fipi": "13D915",
-   "group": "exponential",
+   "group": "exponential--e0070e2512",
    "answer": "1",
    "text": "<p>Найдите корень уравнения  ${\\left(\\dfrac{1}{7}\\right)}^{5x - 3} = \\dfrac{1}{49}$.</p>",
    "steps": [
@@ -391,7 +473,7 @@ window.EGE_BASE_FIPI.tasks[17] = {
   {
    "id": "17.fipi.147DC0",
    "fipi": "147DC0",
-   "group": "quadratic",
+   "group": "quadratic--8a56ea8aa7",
    "answer": "-2",
    "text": "<p>Решите уравнение ${x}^{2} + 2x = 0$. </p> <p>Если уравнение имеет больше одного корня, в ответе укажите меньший из них.</p> <p> </p>",
    "steps": [
@@ -407,7 +489,7 @@ window.EGE_BASE_FIPI.tasks[17] = {
   {
    "id": "17.fipi.148019",
    "fipi": "148019",
-   "group": "exponential",
+   "group": "exponential--e0070e2512",
    "answer": "21",
    "text": "<p>Найдите корень уравнения  ${\\left(\\dfrac{1}{3}\\right)}^{x - 18} = \\dfrac{1}{27}$.</p>",
    "steps": [
@@ -421,7 +503,7 @@ window.EGE_BASE_FIPI.tasks[17] = {
   {
    "id": "17.fipi.167195",
    "fipi": "167195",
-   "group": "linear",
+   "group": "linear--f836f3db01",
    "answer": "6",
    "text": "<p>Найдите корень уравнения $7 - 5(7 - 2x) = 6x - 4$.</p>",
    "steps": [
@@ -434,7 +516,7 @@ window.EGE_BASE_FIPI.tasks[17] = {
   {
    "id": "17.fipi.1863DF",
    "fipi": "1863DF",
-   "group": "quadratic",
+   "group": "quadratic--82bb3440d6",
    "answer": "3",
    "text": "<p>Решите уравнение ${x}^{2} + 12 = 7x$.</p> <p>Если уравнение имеет более одного корня, в ответе укажите меньший из них.</p> <p> </p>",
    "steps": [
@@ -450,7 +532,7 @@ window.EGE_BASE_FIPI.tasks[17] = {
   {
    "id": "17.fipi.19DE71",
    "fipi": "19DE71",
-   "group": "exponential",
+   "group": "exponential--e0070e2512",
    "answer": "3",
    "text": "<p>Найдите корень уравнения ${5}^{x - 1} = 25$.</p>",
    "steps": [
@@ -464,7 +546,7 @@ window.EGE_BASE_FIPI.tasks[17] = {
   {
    "id": "17.fipi.19F4B0",
    "fipi": "19F4B0",
-   "group": "exponential",
+   "group": "exponential--e0070e2512",
    "answer": "15",
    "text": "<p>Найдите корень уравнения ${\\left(\\dfrac{1}{7}\\right)}^{x - 13} = \\dfrac{1}{49}$. </p>",
    "steps": [
@@ -478,7 +560,7 @@ window.EGE_BASE_FIPI.tasks[17] = {
   {
    "id": "17.fipi.1B48AD",
    "fipi": "1B48AD",
-   "group": "exponential",
+   "group": "exponential--e0070e2512",
    "answer": "1",
    "text": "<p>Найдите корень уравнения ${\\left(\\dfrac{1}{6}\\right)}^{x - 3} = 36$.</p>",
    "steps": [
@@ -492,7 +574,7 @@ window.EGE_BASE_FIPI.tasks[17] = {
   {
    "id": "17.fipi.1B6980",
    "fipi": "1B6980",
-   "group": "irrational",
+   "group": "irrational--ad1367a3bb",
    "answer": "-2",
    "text": "<p>Решите уравнение $\\sqrt{7 - x} = 3$.</p>",
    "steps": [
@@ -507,7 +589,7 @@ window.EGE_BASE_FIPI.tasks[17] = {
   {
    "id": "17.fipi.1BDABA",
    "fipi": "1BDABA",
-   "group": "logarithmic",
+   "group": "logarithmic--7c1a56e587",
    "answer": "5",
    "text": "<p>Найдите корень уравнения $\\log_{11} (7x - 12) = \\log_{11} 23$.</p>",
    "steps": [
@@ -522,7 +604,7 @@ window.EGE_BASE_FIPI.tasks[17] = {
   {
    "id": "17.fipi.1C6FC9",
    "fipi": "1C6FC9",
-   "group": "irrational",
+   "group": "irrational--38bac756b3",
    "answer": "25",
    "text": "<p>Решите уравнение $\\dfrac{1}{\\sqrt{x}} = \\dfrac{1}{5}$.</p>",
    "steps": [
@@ -539,7 +621,7 @@ window.EGE_BASE_FIPI.tasks[17] = {
   {
    "id": "17.fipi.1DA514",
    "fipi": "1DA514",
-   "group": "exponential",
+   "group": "exponential--8bbd29849e",
    "answer": "-1",
    "text": "<p>Найдите корень уравнения  ${\\left(\\dfrac{1}{2}\\right)}^{3 - 5x} = {\\left(\\dfrac{1}{16}\\right)}^{1 - x}$ </p>",
    "steps": [
@@ -553,7 +635,7 @@ window.EGE_BASE_FIPI.tasks[17] = {
   {
    "id": "17.fipi.209F6F",
    "fipi": "209F6F",
-   "group": "quadratic",
+   "group": "quadratic--811721c5ce",
    "answer": "-5",
    "text": "<p>Решите уравнение ${x}^{2} - 25 = 0$. </p> <p>Если уравнение имеет больше одного корня, в ответе укажите меньший из них.</p> <p> </p>",
    "steps": [
@@ -569,7 +651,7 @@ window.EGE_BASE_FIPI.tasks[17] = {
   {
    "id": "17.fipi.215385",
    "fipi": "215385",
-   "group": "quadratic",
+   "group": "quadratic--811721c5ce",
    "answer": "-4",
    "text": "<p>Решите уравнение ${x}^{2} = 16$. </p> <p>Если уравнение имеет более одного корня, в ответе укажите меньший из них.</p>",
    "steps": [
@@ -585,7 +667,7 @@ window.EGE_BASE_FIPI.tasks[17] = {
   {
    "id": "17.fipi.2250F8",
    "fipi": "2250F8",
-   "group": "exponential",
+   "group": "exponential--e0070e2512",
    "answer": "-2",
    "text": "<p>Найдите корень уравнения ${3}^{5 + x} = 27$.</p>",
    "steps": [
@@ -599,7 +681,7 @@ window.EGE_BASE_FIPI.tasks[17] = {
   {
    "id": "17.fipi.2362DD",
    "fipi": "2362DD",
-   "group": "exponential",
+   "group": "exponential--e0070e2512",
    "answer": "7",
    "text": "<p>Найдите корень уравнения ${\\left(\\dfrac{1}{5}\\right)}^{5 - x} = 25$.</p>",
    "steps": [
@@ -613,7 +695,7 @@ window.EGE_BASE_FIPI.tasks[17] = {
   {
    "id": "17.fipi.24A3B9",
    "fipi": "24A3B9",
-   "group": "linear",
+   "group": "linear--f836f3db01",
    "answer": "0,25",
    "text": "<p>Найдите корень уравнения  ${(2x - 1)}^{2} - 4{x}^{2} = 0$.</p>",
    "steps": [
@@ -626,7 +708,7 @@ window.EGE_BASE_FIPI.tasks[17] = {
   {
    "id": "17.fipi.256B62",
    "fipi": "256B62",
-   "group": "exponential",
+   "group": "exponential--e0070e2512",
    "answer": "4",
    "text": "<p>Найдите корень уравнения ${5}^{x - 6} = \\dfrac{1}{25}$. </p> <p> </p>",
    "steps": [
@@ -640,7 +722,7 @@ window.EGE_BASE_FIPI.tasks[17] = {
   {
    "id": "17.fipi.25D0EA",
    "fipi": "25D0EA",
-   "group": "linear",
+   "group": "linear--f836f3db01",
    "answer": "-5",
    "text": "<p>Найдите корень уравнения  $1 - 6(x + 4) = 7$.</p>",
    "steps": [
@@ -653,7 +735,7 @@ window.EGE_BASE_FIPI.tasks[17] = {
   {
    "id": "17.fipi.281AC7",
    "fipi": "281AC7",
-   "group": "exponential",
+   "group": "exponential--8bbd29849e",
    "answer": "5",
    "text": "<p>Найдите корень уравнения ${6}^{2x + 2} = {6}^{x + 7}$.</p>",
    "steps": [
@@ -667,7 +749,7 @@ window.EGE_BASE_FIPI.tasks[17] = {
   {
    "id": "17.fipi.291351",
    "fipi": "291351",
-   "group": "linear",
+   "group": "linear--73385589c6",
    "answer": "0,7",
    "text": "<p>Найдите корень уравнения $-3 + 6x = -4x + 4$.</p>",
    "steps": [
@@ -680,7 +762,7 @@ window.EGE_BASE_FIPI.tasks[17] = {
   {
    "id": "17.fipi.2941A5",
    "fipi": "2941A5",
-   "group": "quadratic",
+   "group": "quadratic--8a56ea8aa7",
    "answer": "-4",
    "text": "<p>Решите уравнение ${x}^{2} = -4x$.</p> <p>Если уравнение имеет более одного корня, в ответе укажите меньший из них.</p> <p> </p>",
    "steps": [
@@ -696,7 +778,7 @@ window.EGE_BASE_FIPI.tasks[17] = {
   {
    "id": "17.fipi.29E840",
    "fipi": "29E840",
-   "group": "logarithmic",
+   "group": "logarithmic--7c1a56e587",
    "answer": "10,5",
    "text": "<p>Найдите корень уравнения $\\log_{1{,}5} (2x + 13) - \\log_{1{,}5} 2 = \\log_{1{,}5} 17$. </p>",
    "steps": [
@@ -711,7 +793,7 @@ window.EGE_BASE_FIPI.tasks[17] = {
   {
    "id": "17.fipi.2A3583",
    "fipi": "2A3583",
-   "group": "linear",
+   "group": "linear--f836f3db01",
    "answer": "7",
    "text": "<p>Найдите корень уравнения $8 - 3(8 + x) = 5 - 6x$. </p>",
    "steps": [
@@ -724,7 +806,7 @@ window.EGE_BASE_FIPI.tasks[17] = {
   {
    "id": "17.fipi.2B65EE",
    "fipi": "2B65EE",
-   "group": "exponential",
+   "group": "exponential--e0070e2512",
    "answer": "6",
    "text": "<p>Найдите корень уравнения ${3}^{x - 8} = \\dfrac{1}{9}$.</p> <p> </p>",
    "steps": [
@@ -738,7 +820,7 @@ window.EGE_BASE_FIPI.tasks[17] = {
   {
    "id": "17.fipi.2CF2DC",
    "fipi": "2CF2DC",
-   "group": "exponential",
+   "group": "exponential--e0070e2512",
    "answer": "11",
    "text": "<p>Найдите корень уравнения ${\\left(\\dfrac{1}{3}\\right)}^{x - 7} = \\dfrac{1}{81}\\,$.</p>",
    "steps": [
@@ -752,7 +834,7 @@ window.EGE_BASE_FIPI.tasks[17] = {
   {
    "id": "17.fipi.2EFA5B",
    "fipi": "2EFA5B",
-   "group": "linear",
+   "group": "linear--f836f3db01",
    "answer": "2",
    "text": "<p>Найдите корень уравнения $-3 + 4(-7 + 5x) = 9x - 9$.</p>",
    "steps": [
@@ -765,7 +847,7 @@ window.EGE_BASE_FIPI.tasks[17] = {
   {
    "id": "17.fipi.2F3605",
    "fipi": "2F3605",
-   "group": "logarithmic",
+   "group": "logarithmic--52719108e7",
    "answer": "7",
    "text": "<p>Найдите корень уравнения $\\log_{2} (4x - 20) = 3$.</p>",
    "steps": [
@@ -780,7 +862,7 @@ window.EGE_BASE_FIPI.tasks[17] = {
   {
    "id": "17.fipi.2F6AF2",
    "fipi": "2F6AF2",
-   "group": "exponential",
+   "group": "exponential--f8968aa425",
    "answer": "1,125",
    "text": "<p>Найдите корень уравнения  ${3}^{3x - 4}:{3}^{- 5x + 2} = 27$ </p>",
    "steps": [
@@ -794,7 +876,7 @@ window.EGE_BASE_FIPI.tasks[17] = {
   {
    "id": "17.fipi.2F867E",
    "fipi": "2F867E",
-   "group": "exponential",
+   "group": "exponential--f8968aa425",
    "answer": "-0,5",
    "text": "<p>Найдите корень уравнения  ${11}^{5x + 1} \\cdot {11}^{3 - x} = 121$.</p>",
    "steps": [
@@ -808,7 +890,7 @@ window.EGE_BASE_FIPI.tasks[17] = {
   {
    "id": "17.fipi.303CC4",
    "fipi": "303CC4",
-   "group": "equation_picture",
+   "group": "equation_picture--45661690bc",
    "answer": "12",
    "text": "<p>Найдите корень уравнения <sub><img src=\"ege-base-fipi-img/303CC4_1.gif\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></sub></p>",
    "steps": [
@@ -820,7 +902,7 @@ window.EGE_BASE_FIPI.tasks[17] = {
   {
    "id": "17.fipi.314609",
    "fipi": "314609",
-   "group": "linear",
+   "group": "linear--f836f3db01",
    "answer": "-2",
    "text": "<p>Найдите корень уравнения  $3x - 5(7 + 2x) = 6x - 9$.</p>",
    "steps": [
@@ -833,7 +915,7 @@ window.EGE_BASE_FIPI.tasks[17] = {
   {
    "id": "17.fipi.31A1D8",
    "fipi": "31A1D8",
-   "group": "logarithmic",
+   "group": "logarithmic--52719108e7",
    "answer": "6",
    "text": "<p>Найдите корень уравнения $\\log_{3} (7x - 15) = 3$.</p>",
    "steps": [
@@ -848,7 +930,7 @@ window.EGE_BASE_FIPI.tasks[17] = {
   {
    "id": "17.fipi.321CDE",
    "fipi": "321CDE",
-   "group": "exponential",
+   "group": "exponential--e0070e2512",
    "answer": "7",
    "text": "<p>Найдите корень уравнения  ${\\left(\\dfrac{1}{4}\\right)}^{x - 4} = \\dfrac{1}{64}$.</p>",
    "steps": [
@@ -862,7 +944,7 @@ window.EGE_BASE_FIPI.tasks[17] = {
   {
    "id": "17.fipi.32569C",
    "fipi": "32569C",
-   "group": "exponential",
+   "group": "exponential--8bbd29849e",
    "answer": "-3,25",
    "text": "<p>Найдите корень уравнения ${2}^{4 - 2x} = {\\left(\\dfrac{1}{8}\\right)}^{2x + 3}$.</p>",
    "steps": [
@@ -876,7 +958,7 @@ window.EGE_BASE_FIPI.tasks[17] = {
   {
    "id": "17.fipi.32871A",
    "fipi": "32871A",
-   "group": "quadratic",
+   "group": "quadratic--82bb3440d6",
    "answer": "4",
    "text": "<p>Решите уравнение ${x}^{2} = -2x + 24$. </p> <p>Если уравнение имеет больше одного корня, в ответе запишите больший из них.</p>",
    "steps": [
@@ -892,7 +974,7 @@ window.EGE_BASE_FIPI.tasks[17] = {
   {
    "id": "17.fipi.333300",
    "fipi": "333300",
-   "group": "quadratic",
+   "group": "quadratic--82bb3440d6",
    "answer": "4",
    "text": "<p>Решите уравнение ${x}^{2} + 8 = 6x$. </p> <p>Если уравнение имеет больше одного корня, в ответе запишите больший из них.</p> <p> </p>",
    "steps": [
@@ -908,7 +990,7 @@ window.EGE_BASE_FIPI.tasks[17] = {
   {
    "id": "17.fipi.3373A6",
    "fipi": "3373A6",
-   "group": "logarithmic",
+   "group": "logarithmic--7c1a56e587",
    "answer": "4",
    "text": "<p>Найдите корень уравнения $\\log_{17} (29 - 6x) = \\log_{17} 5$.</p>",
    "steps": [
@@ -923,7 +1005,7 @@ window.EGE_BASE_FIPI.tasks[17] = {
   {
    "id": "17.fipi.33ED55",
    "fipi": "33ED55",
-   "group": "exponential",
+   "group": "exponential--f8968aa425",
    "answer": "-5,5",
    "text": "<p>Найдите корень уравнения ${\\left(\\dfrac{1}{4}\\right)}^{2x - 5} \\cdot {\\left(\\dfrac{1}{4}\\right)}^{-4x - 3} = \\dfrac{1}{64}$. </p>",
    "steps": [
@@ -937,7 +1019,7 @@ window.EGE_BASE_FIPI.tasks[17] = {
   {
    "id": "17.fipi.34A032",
    "fipi": "34A032",
-   "group": "linear",
+   "group": "linear--73385589c6",
    "answer": "0,5",
    "text": "<p>Найдите корень уравнения $4 - 2x = - 4x + 5$. </p>",
    "steps": [
@@ -950,7 +1032,7 @@ window.EGE_BASE_FIPI.tasks[17] = {
   {
    "id": "17.fipi.374E6B",
    "fipi": "374E6B",
-   "group": "quadratic",
+   "group": "quadratic--811721c5ce",
    "answer": "5",
    "text": "<p>Решите уравнение ${x}^{2} = 25\\,$.Если уравнение имеет больше одного корня, в ответе запишите больший из них.</p>",
    "steps": [
@@ -966,7 +1048,7 @@ window.EGE_BASE_FIPI.tasks[17] = {
   {
    "id": "17.fipi.38F29A",
    "fipi": "38F29A",
-   "group": "linear",
+   "group": "linear--73385589c6",
    "answer": "3,2",
    "text": "<p>Найдите корень уравнения $6 - 2x = 3x - 10\\,$. </p>",
    "steps": [
@@ -979,7 +1061,7 @@ window.EGE_BASE_FIPI.tasks[17] = {
   {
    "id": "17.fipi.3AEEDF",
    "fipi": "3AEEDF",
-   "group": "exponential",
+   "group": "exponential--e0070e2512",
    "answer": "4",
    "text": "<p>Найдите корень уравнения ${\\left(\\dfrac{1}{6}\\right)}^{x - 2} = \\dfrac{1}{36}$.</p>",
    "steps": [
@@ -993,7 +1075,7 @@ window.EGE_BASE_FIPI.tasks[17] = {
   {
    "id": "17.fipi.3E9444",
    "fipi": "3E9444",
-   "group": "exponential",
+   "group": "exponential--e0070e2512",
    "answer": "-2",
    "text": "<p>Найдите корень уравнения ${3}^{2 - x} = 81\\,$.</p>",
    "steps": [
@@ -1007,7 +1089,7 @@ window.EGE_BASE_FIPI.tasks[17] = {
   {
    "id": "17.fipi.3F16E7",
    "fipi": "3F16E7",
-   "group": "quadratic",
+   "group": "quadratic--8a56ea8aa7",
    "answer": "3",
    "text": "<p>Решите уравнение ${x}^{2} - 3x = 0\\,$.</p> <p>Если уравнение имеет больше одного корня, в ответе запишите больший из них.</p>",
    "steps": [
@@ -1023,7 +1105,7 @@ window.EGE_BASE_FIPI.tasks[17] = {
   {
    "id": "17.fipi.3F1FAC",
    "fipi": "3F1FAC",
-   "group": "irrational",
+   "group": "irrational--ad1367a3bb",
    "answer": "8",
    "text": "<p>Решите уравнение $\\sqrt{9x - 8} = 8$.</p>",
    "steps": [
@@ -1038,7 +1120,7 @@ window.EGE_BASE_FIPI.tasks[17] = {
   {
    "id": "17.fipi.401E06",
    "fipi": "401E06",
-   "group": "equation_picture",
+   "group": "equation_picture--73385589c6",
    "answer": "2",
    "text": "<p>Найдите корень уравнения ${4}^{5x - 1} = {4}^{4x + 1}$.</p>",
    "steps": [
@@ -1050,7 +1132,7 @@ window.EGE_BASE_FIPI.tasks[17] = {
   {
    "id": "17.fipi.406C60",
    "fipi": "406C60",
-   "group": "quadratic",
+   "group": "quadratic--82bb3440d6",
    "answer": "3",
    "text": "<p>Решите уравнение ${x}^{2} + 12 = 7x\\,$.</p> <p>Если уравнение имеет больше одного корня, в ответе запишите меньший из них.</p> <p> </p>",
    "steps": [
@@ -1066,7 +1148,7 @@ window.EGE_BASE_FIPI.tasks[17] = {
   {
    "id": "17.fipi.412C52",
    "fipi": "412C52",
-   "group": "exponential",
+   "group": "exponential--8bbd29849e",
    "answer": "9",
    "text": "<p>Найдите корень уравнения  ${\\left(\\dfrac{1}{2}\\right)}^{2x - 6} = {8}^{5 - x}$ </p>",
    "steps": [
@@ -1080,7 +1162,7 @@ window.EGE_BASE_FIPI.tasks[17] = {
   {
    "id": "17.fipi.427BC4",
    "fipi": "427BC4",
-   "group": "exponential",
+   "group": "exponential--f8968aa425",
    "answer": "2",
    "text": "<p>Найдите корень уравнения ${5}^{3x - 4} \\cdot {5}^{2 - 2x} = 1$.</p>",
    "steps": [
@@ -1094,7 +1176,7 @@ window.EGE_BASE_FIPI.tasks[17] = {
   {
    "id": "17.fipi.434D2D",
    "fipi": "434D2D",
-   "group": "logarithmic",
+   "group": "logarithmic--7c1a56e587",
    "answer": "-0,9",
    "text": "<p>Найдите корень уравнения  $\\log_{\\pi} (5x + 13) + \\log_{\\pi} 2 = \\log_{\\pi} 17$.</p>",
    "steps": [
@@ -1109,7 +1191,7 @@ window.EGE_BASE_FIPI.tasks[17] = {
   {
    "id": "17.fipi.448D7B",
    "fipi": "448D7B",
-   "group": "logarithmic",
+   "group": "logarithmic--7c1a56e587",
    "answer": "-56,5",
    "text": "<p>Найдите корень уравнения  $\\log_{\\dfrac{1}{2}} (7 - 2x) + \\log_{\\dfrac{1}{2}} \\dfrac{1}{8} = \\log_{\\dfrac{1}{2}} 15$ </p>",
    "steps": [
@@ -1124,7 +1206,7 @@ window.EGE_BASE_FIPI.tasks[17] = {
   {
    "id": "17.fipi.45E333",
    "fipi": "45E333",
-   "group": "exponential",
+   "group": "exponential--f8968aa425",
    "answer": "1",
    "text": "<p>Найдите корень уравнения ${3}^{2x - 4}:{3}^{x - 3} = 1$.</p>",
    "steps": [
@@ -1138,7 +1220,7 @@ window.EGE_BASE_FIPI.tasks[17] = {
   {
    "id": "17.fipi.46188A",
    "fipi": "46188A",
-   "group": "quadratic",
+   "group": "quadratic--8a56ea8aa7",
    "answer": "-3",
    "text": "<p>Решите уравнение ${x}^{2} = - 3x$. </p> <p>Если уравнение имеет более одного корня, в ответе укажите меньший из них.</p> <p> </p>",
    "steps": [
@@ -1154,7 +1236,7 @@ window.EGE_BASE_FIPI.tasks[17] = {
   {
    "id": "17.fipi.474905",
    "fipi": "474905",
-   "group": "quadratic",
+   "group": "quadratic--811721c5ce",
    "answer": "-2",
    "text": "<p>Решите уравнение ${x}^{2} - 4 = 0$. </p> <p>Если уравнение имеет больше одного корня, в ответе укажите меньший <br> из них.</p>",
    "steps": [
@@ -1170,7 +1252,7 @@ window.EGE_BASE_FIPI.tasks[17] = {
   {
    "id": "17.fipi.476338",
    "fipi": "476338",
-   "group": "quadratic",
+   "group": "quadratic--8a56ea8aa7",
    "answer": "7",
    "text": "<p>Решите уравнение ${x}^{2} - 7x = 0\\,$.</p> <p>Если уравнение имеет больше одного корня, в ответе запишите больший из них.</p>",
    "steps": [
@@ -1186,7 +1268,7 @@ window.EGE_BASE_FIPI.tasks[17] = {
   {
    "id": "17.fipi.481D7A",
    "fipi": "481D7A",
-   "group": "linear",
+   "group": "linear--f836f3db01",
    "answer": "-3",
    "text": "<p>Найдите корень уравнения $8 + 7(x + 2) = 1$.</p>",
    "steps": [
@@ -1199,7 +1281,7 @@ window.EGE_BASE_FIPI.tasks[17] = {
   {
    "id": "17.fipi.4A387B",
    "fipi": "4A387B",
-   "group": "quadratic",
+   "group": "quadratic--82bb3440d6",
    "answer": "-1",
    "text": "<p>Решите уравнение ${x}^{2} = 7x + 8\\,$.</p> <p>Если уравнение имеет больше одного корня, в ответе запишите меньший из них.</p>",
    "steps": [
@@ -1215,7 +1297,7 @@ window.EGE_BASE_FIPI.tasks[17] = {
   {
    "id": "17.fipi.4A54ED",
    "fipi": "4A54ED",
-   "group": "quadratic",
+   "group": "quadratic--82bb3440d6",
    "answer": "-9",
    "text": "<p>Решите уравнение ${x}^{2} + 4x - 45 = 0$. </p> <p>Если уравнение имеет больше одного корня, в ответе запишите меньший из них.</p>",
    "steps": [
@@ -1231,7 +1313,7 @@ window.EGE_BASE_FIPI.tasks[17] = {
   {
    "id": "17.fipi.4AF886",
    "fipi": "4AF886",
-   "group": "quadratic",
+   "group": "quadratic--8a56ea8aa7",
    "answer": "6",
    "text": "<p>Решите уравнение ${x}^{2} - 6x = 0$.</p> <p>Если уравнение имеет больше одного корня, в ответе запишите больший из них.</p> <p> </p>",
    "steps": [
@@ -1247,7 +1329,7 @@ window.EGE_BASE_FIPI.tasks[17] = {
   {
    "id": "17.fipi.4B6FCC",
    "fipi": "4B6FCC",
-   "group": "exponential",
+   "group": "exponential--e0070e2512",
    "answer": "7",
    "text": "<p>Найдите корень уравнения ${\\left(\\dfrac{1}{4}\\right)}^{4 - x} = 64$.</p>",
    "steps": [
@@ -1261,7 +1343,7 @@ window.EGE_BASE_FIPI.tasks[17] = {
   {
    "id": "17.fipi.4C8528",
    "fipi": "4C8528",
-   "group": "exponential",
+   "group": "exponential--f8968aa425",
    "answer": "1",
    "text": "<p>Найдите корень уравнения ${6}^{3x - 4}:{6}^{2x - 3} = 1$.</p>",
    "steps": [
@@ -1275,7 +1357,7 @@ window.EGE_BASE_FIPI.tasks[17] = {
   {
    "id": "17.fipi.4CC2D4",
    "fipi": "4CC2D4",
-   "group": "linear",
+   "group": "linear--73385589c6",
    "answer": "2,2",
    "text": "<p>Найдите корень уравнения $-5 + 2x = - 3x + 6\\,$. </p>",
    "steps": [
@@ -1288,7 +1370,7 @@ window.EGE_BASE_FIPI.tasks[17] = {
   {
    "id": "17.fipi.4D6A35",
    "fipi": "4D6A35",
-   "group": "quadratic",
+   "group": "quadratic--811721c5ce",
    "answer": "6",
    "text": "<p>Решите уравнение ${x}^{2} = 36\\,$.Если уравнение имеет больше одного корня, в ответе запишите больший из них.</p>",
    "steps": [
@@ -1304,7 +1386,7 @@ window.EGE_BASE_FIPI.tasks[17] = {
   {
    "id": "17.fipi.4DB040",
    "fipi": "4DB040",
-   "group": "exponential",
+   "group": "exponential--e0070e2512",
    "answer": "9",
    "text": "<p>Найдите корень уравнения ${\\left(\\dfrac{1}{4}\\right)}^{x - 6} = \\dfrac{1}{64}$. </p>",
    "steps": [
@@ -1318,7 +1400,7 @@ window.EGE_BASE_FIPI.tasks[17] = {
   {
    "id": "17.fipi.4E28BB",
    "fipi": "4E28BB",
-   "group": "exponential",
+   "group": "exponential--e0070e2512",
    "answer": "4",
    "text": "<p>Найдите корень уравнения ${\\left(\\dfrac{1}{6}\\right)}^{x - 2} = \\dfrac{1}{36}$.</p>",
    "steps": [
@@ -1332,7 +1414,7 @@ window.EGE_BASE_FIPI.tasks[17] = {
   {
    "id": "17.fipi.4E653D",
    "fipi": "4E653D",
-   "group": "quadratic",
+   "group": "quadratic--8a56ea8aa7",
    "answer": "2",
    "text": "<p>Решите уравнение ${x}^{2} - 2x = 0$.</p> <p>Если уравнение имеет больше одного корня, в ответе запишите больший из них.</p>",
    "steps": [
@@ -1348,7 +1430,7 @@ window.EGE_BASE_FIPI.tasks[17] = {
   {
    "id": "17.fipi.4EAC0E",
    "fipi": "4EAC0E",
-   "group": "exponential",
+   "group": "exponential--f8968aa425",
    "answer": "-1",
    "text": "<p>Найдите корень уравнения  ${6}^{- 5x - 2}:{6}^{3x + 4} = 36$ </p>",
    "steps": [
@@ -1362,7 +1444,7 @@ window.EGE_BASE_FIPI.tasks[17] = {
   {
    "id": "17.fipi.51DE10",
    "fipi": "51DE10",
-   "group": "logarithmic",
+   "group": "logarithmic--52719108e7",
    "answer": "6,25",
    "text": "<p>Найдите корень уравнения  $\\log_{\\dfrac{3}{4}} \\left(\\dfrac{1}{4}x - 1\\right) = 2$.</p>",
    "steps": [
@@ -1377,7 +1459,7 @@ window.EGE_BASE_FIPI.tasks[17] = {
   {
    "id": "17.fipi.52DBED",
    "fipi": "52DBED",
-   "group": "exponential",
+   "group": "exponential--f8968aa425",
    "answer": "7",
    "text": "<p>Найдите корень уравнения ${4}^{x + 4} \\cdot {4}^{5 - 2x} = 16$. </p>",
    "steps": [
@@ -1391,7 +1473,7 @@ window.EGE_BASE_FIPI.tasks[17] = {
   {
    "id": "17.fipi.531E54",
    "fipi": "531E54",
-   "group": "quadratic",
+   "group": "quadratic--82bb3440d6",
    "answer": "2",
    "text": "<p>Решите уравнение ${x}^{2} + 8 = 6x$. </p> <p>Если уравнение имеет больше одного корня, в ответе укажите меньший из них.</p> <p> </p>",
    "steps": [
@@ -1407,7 +1489,7 @@ window.EGE_BASE_FIPI.tasks[17] = {
   {
    "id": "17.fipi.552D0C",
    "fipi": "552D0C",
-   "group": "exponential",
+   "group": "exponential--8bbd29849e",
    "answer": "1",
    "text": "<p>Найдите корень уравнения ${2}^{2x - 3} = {2}^{x - 2}$. </p>",
    "steps": [
@@ -1421,7 +1503,7 @@ window.EGE_BASE_FIPI.tasks[17] = {
   {
    "id": "17.fipi.55B377",
    "fipi": "55B377",
-   "group": "quadratic",
+   "group": "quadratic--82bb3440d6",
    "answer": "3",
    "text": "<p>Решите уравнение ${x}^{2} + 3x - 18 = 0\\,$.</p> <p>Если уравнение имеет больше одного корня, в ответе запишите больший из них.</p>",
    "steps": [
@@ -1437,7 +1519,7 @@ window.EGE_BASE_FIPI.tasks[17] = {
   {
    "id": "17.fipi.560777",
    "fipi": "560777",
-   "group": "linear",
+   "group": "linear--73385589c6",
    "answer": "0,4",
    "text": "<p>Найдите корень уравнения $10 - 6x = 9x + 4$. </p>",
    "steps": [
@@ -1450,7 +1532,7 @@ window.EGE_BASE_FIPI.tasks[17] = {
   {
    "id": "17.fipi.57222E",
    "fipi": "57222E",
-   "group": "logarithmic",
+   "group": "logarithmic--52719108e7",
    "answer": "2,8",
    "text": "<p>Найдите корень уравнения $\\lg 16 - \\lg (4x - 8) = \\lg 5$.</p>",
    "steps": [
@@ -1465,7 +1547,7 @@ window.EGE_BASE_FIPI.tasks[17] = {
   {
    "id": "17.fipi.57B229",
    "fipi": "57B229",
-   "group": "irrational",
+   "group": "irrational--ad1367a3bb",
    "answer": "4",
    "text": "<p>Решите уравнение $\\sqrt{17 - 2x} = 3$.</p>",
    "steps": [
@@ -1480,7 +1562,7 @@ window.EGE_BASE_FIPI.tasks[17] = {
   {
    "id": "17.fipi.586B0B",
    "fipi": "586B0B",
-   "group": "exponential",
+   "group": "exponential--8bbd29849e",
    "answer": "-0,6",
    "text": "<p>Найдите корень уравнения  ${\\left(\\dfrac{1}{3}\\right)}^{x - 5} = {9}^{2x + 4}$ </p>",
    "steps": [
@@ -1494,7 +1576,7 @@ window.EGE_BASE_FIPI.tasks[17] = {
   {
    "id": "17.fipi.5877E8",
    "fipi": "5877E8",
-   "group": "logarithmic",
+   "group": "logarithmic--52719108e7",
    "answer": "17",
    "text": "<p>Найдите корень уравнения $\\log_{3} (2x - 7) = 3\\,$. </p>",
    "steps": [
@@ -1509,7 +1591,7 @@ window.EGE_BASE_FIPI.tasks[17] = {
   {
    "id": "17.fipi.588436",
    "fipi": "588436",
-   "group": "quadratic",
+   "group": "quadratic--8a56ea8aa7",
    "answer": "5",
    "text": "<p>Решите уравнение ${x}^{2} - 5x = 0\\,$.</p> <p>Если уравнение имеет больше одного корня, в ответе запишите больший из них.</p>",
    "steps": [
@@ -1525,7 +1607,7 @@ window.EGE_BASE_FIPI.tasks[17] = {
   {
    "id": "17.fipi.5AB7CD",
    "fipi": "5AB7CD",
-   "group": "exponential",
+   "group": "exponential--e0070e2512",
    "answer": "-2",
    "text": "<p>Найдите корень уравнения ${6}^{4 + x} = 36$. </p>",
    "steps": [
@@ -1539,7 +1621,7 @@ window.EGE_BASE_FIPI.tasks[17] = {
   {
    "id": "17.fipi.5B3619",
    "fipi": "5B3619",
-   "group": "exponential",
+   "group": "exponential--e0070e2512",
    "answer": "2",
    "text": "<p>Найдите корень уравнения ${\\left(\\dfrac{1}{7}\\right)}^{5x - 8} = \\dfrac{1}{49}$.</p>",
    "steps": [
@@ -1553,7 +1635,7 @@ window.EGE_BASE_FIPI.tasks[17] = {
   {
    "id": "17.fipi.5B496B",
    "fipi": "5B496B",
-   "group": "exponential",
+   "group": "exponential--e0070e2512",
    "answer": "-12",
    "text": "<p>Найдите корень уравнения ${4}^{-9 - x} = 64\\,$.</p>",
    "steps": [
@@ -1567,7 +1649,7 @@ window.EGE_BASE_FIPI.tasks[17] = {
   {
    "id": "17.fipi.5B6432",
    "fipi": "5B6432",
-   "group": "exponential",
+   "group": "exponential--8bbd29849e",
    "answer": "-1,25",
    "text": "<p>Найдите корень уравнения ${\\left(\\dfrac{1}{3}\\right)}^{- x - 2} = {27}^{3x + 4}$.</p>",
    "steps": [
@@ -1581,7 +1663,7 @@ window.EGE_BASE_FIPI.tasks[17] = {
   {
    "id": "17.fipi.5B7246",
    "fipi": "5B7246",
-   "group": "logarithmic",
+   "group": "logarithmic--7c1a56e587",
    "answer": "1,5",
    "text": "<p>Найдите корень уравнения $\\log_{1{,}4} (4x + 10) - \\log_{1{,}4} 2 = \\log_{1{,}4} 8$.</p>",
    "steps": [
@@ -1596,7 +1678,7 @@ window.EGE_BASE_FIPI.tasks[17] = {
   {
    "id": "17.fipi.5B8EDD",
    "fipi": "5B8EDD",
-   "group": "linear",
+   "group": "linear--73385589c6",
    "answer": "-0,2",
    "text": "<p>Найдите корень уравнения $10x - 5 = - 10x - 9$.</p>",
    "steps": [
@@ -1609,7 +1691,7 @@ window.EGE_BASE_FIPI.tasks[17] = {
   {
    "id": "17.fipi.5F267E",
    "fipi": "5F267E",
-   "group": "exponential",
+   "group": "exponential--e0070e2512",
    "answer": "6",
    "text": "<p>Найдите корень уравнения ${\\left(\\dfrac{1}{4}\\right)}^{3 - x} = 64\\,$.</p>",
    "steps": [
@@ -1623,7 +1705,7 @@ window.EGE_BASE_FIPI.tasks[17] = {
   {
    "id": "17.fipi.61C59D",
    "fipi": "61C59D",
-   "group": "irrational",
+   "group": "irrational--ad1367a3bb",
    "answer": "-11",
    "text": "<p>Решите уравнение $\\sqrt{x + 15} = 2$.</p>",
    "steps": [
@@ -1638,7 +1720,7 @@ window.EGE_BASE_FIPI.tasks[17] = {
   {
    "id": "17.fipi.61E1D7",
    "fipi": "61E1D7",
-   "group": "quadratic",
+   "group": "quadratic--811721c5ce",
    "answer": "-3",
    "text": "<p>Решите уравнение ${x}^{2} - 9 = 0$. </p> <p>Если уравнение имеет больше одного корня, в ответе укажите меньший <br> из них.</p> <p> </p>",
    "steps": [
@@ -1654,7 +1736,7 @@ window.EGE_BASE_FIPI.tasks[17] = {
   {
    "id": "17.fipi.620044",
    "fipi": "620044",
-   "group": "logarithmic",
+   "group": "logarithmic--52719108e7",
    "answer": "7",
    "text": "<p>Найдите корень уравнения $\\log_{3} (2x - 5) = 2$.</p>",
    "steps": [
@@ -1669,7 +1751,7 @@ window.EGE_BASE_FIPI.tasks[17] = {
   {
    "id": "17.fipi.6264AA",
    "fipi": "6264AA",
-   "group": "quadratic",
+   "group": "quadratic--811721c5ce",
    "answer": "-5",
    "text": "<p>Решите уравнение ${x}^{2} = 25$. </p> <p>Если уравнение имеет более одного корня, в ответе укажите меньший из них.</p>",
    "steps": [
@@ -1685,7 +1767,7 @@ window.EGE_BASE_FIPI.tasks[17] = {
   {
    "id": "17.fipi.6372CE",
    "fipi": "6372CE",
-   "group": "exponential",
+   "group": "exponential--8bbd29849e",
    "answer": "4",
    "text": "<p>Найдите корень уравнения ${5}^{2x + 3} = {5}^{x + 7}$.</p>",
    "steps": [
@@ -1699,7 +1781,7 @@ window.EGE_BASE_FIPI.tasks[17] = {
   {
    "id": "17.fipi.6417F3",
    "fipi": "6417F3",
-   "group": "logarithmic",
+   "group": "logarithmic--7c1a56e587",
    "answer": "3",
    "text": "<p>Найдите корень уравнения $\\log_{4} (x + 2) + \\log_{4} 3 = \\log_{4} 15\\,$. </p> <p> </p>",
    "steps": [
@@ -1714,7 +1796,7 @@ window.EGE_BASE_FIPI.tasks[17] = {
   {
    "id": "17.fipi.64F731",
    "fipi": "64F731",
-   "group": "irrational",
+   "group": "irrational--38bac756b3",
    "answer": "9",
    "text": "<p>Решите уравнение $\\dfrac{1}{\\sqrt{x}} = \\dfrac{1}{3}$.</p>",
    "steps": [
@@ -1731,7 +1813,7 @@ window.EGE_BASE_FIPI.tasks[17] = {
   {
    "id": "17.fipi.6539B5",
    "fipi": "6539B5",
-   "group": "quadratic",
+   "group": "quadratic--8a56ea8aa7",
    "answer": "3",
    "text": "<p>Решите уравнение ${x}^{2} = 3x\\,$.</p> <p>Если уравнение имеет больше одного корня, в ответе запишите больший из них.</p>",
    "steps": [
@@ -1747,7 +1829,7 @@ window.EGE_BASE_FIPI.tasks[17] = {
   {
    "id": "17.fipi.659171",
    "fipi": "659171",
-   "group": "linear",
+   "group": "linear--f836f3db01",
    "answer": "1",
    "text": "<p>Найдите корень уравнения  ${(3x - 6)}^{2} - 9{x}^{2} = 0$.</p>",
    "steps": [
@@ -1760,7 +1842,7 @@ window.EGE_BASE_FIPI.tasks[17] = {
   {
    "id": "17.fipi.672DB1",
    "fipi": "672DB1",
-   "group": "exponential",
+   "group": "exponential--f8968aa425",
    "answer": "-4",
    "text": "<p>Найдите корень уравнения  ${6}^{2x - 6} \\cdot {6}^{5 - 3x} = 216$.</p>",
    "steps": [
@@ -1774,7 +1856,7 @@ window.EGE_BASE_FIPI.tasks[17] = {
   {
    "id": "17.fipi.67E07E",
    "fipi": "67E07E",
-   "group": "equation_picture",
+   "group": "equation_picture--8a07872108",
    "answer": "4",
    "text": "<p>Найдите корень уравнения <sub><img src=\"ege-base-fipi-img/67E07E_1.gif\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></sub> </p>",
    "steps": [
@@ -1786,7 +1868,7 @@ window.EGE_BASE_FIPI.tasks[17] = {
   {
    "id": "17.fipi.68AD0A",
    "fipi": "68AD0A",
-   "group": "logarithmic",
+   "group": "logarithmic--7c1a56e587",
    "answer": "1",
    "text": "<p>Найдите корень уравнения $\\log_{7} (4x + 4) - \\log_{7} 4 = \\log_{7} 2$.</p>",
    "steps": [
@@ -1801,7 +1883,7 @@ window.EGE_BASE_FIPI.tasks[17] = {
   {
    "id": "17.fipi.697C4A",
    "fipi": "697C4A",
-   "group": "exponential",
+   "group": "exponential--8bbd29849e",
    "answer": "6",
    "text": "<p>Найдите корень уравнения ${3}^{3x - 4} = {3}^{2x + 2}$.</p>",
    "steps": [
@@ -1815,7 +1897,7 @@ window.EGE_BASE_FIPI.tasks[17] = {
   {
    "id": "17.fipi.6A4D3C",
    "fipi": "6A4D3C",
-   "group": "quadratic",
+   "group": "quadratic--811721c5ce",
    "answer": "5",
    "text": "<p>Решите уравнение ${x}^{2} - 25 = 0\\,$.</p> <p>Если уравнение имеет больше одного корня, в ответе запишите больший из них.</p>",
    "steps": [
@@ -1831,7 +1913,7 @@ window.EGE_BASE_FIPI.tasks[17] = {
   {
    "id": "17.fipi.6B09AD",
    "fipi": "6B09AD",
-   "group": "linear",
+   "group": "linear--f836f3db01",
    "answer": "2",
    "text": "<p>Найдите корень уравнения  ${(x - 3)}^{2} = {(x - 1)}^{2}$.</p>",
    "steps": [
@@ -1844,7 +1926,7 @@ window.EGE_BASE_FIPI.tasks[17] = {
   {
    "id": "17.fipi.6F9300",
    "fipi": "6F9300",
-   "group": "exponential",
+   "group": "exponential--e0070e2512",
    "answer": "5",
    "text": "<p>Найдите корень уравнения ${2}^{- x + 2} = \\dfrac{1}{8}$. </p>",
    "steps": [
@@ -1858,7 +1940,7 @@ window.EGE_BASE_FIPI.tasks[17] = {
   {
    "id": "17.fipi.6FEDF1",
    "fipi": "6FEDF1",
-   "group": "linear",
+   "group": "linear--f836f3db01",
    "answer": "-3",
    "text": "<p>Найдите корень уравнения ${(x + 2)}^{2} = {(x + 4)}^{2}$.</p>",
    "steps": [
@@ -1871,7 +1953,7 @@ window.EGE_BASE_FIPI.tasks[17] = {
   {
    "id": "17.fipi.700483",
    "fipi": "700483",
-   "group": "exponential",
+   "group": "exponential--e0070e2512",
    "answer": "3",
    "text": "<p>Найдите корень уравнения ${\\left(\\dfrac{1}{2}\\right)}^{1 - x} = 4$. </p>",
    "steps": [
@@ -1885,7 +1967,7 @@ window.EGE_BASE_FIPI.tasks[17] = {
   {
    "id": "17.fipi.7038B4",
    "fipi": "7038B4",
-   "group": "equation_picture",
+   "group": "equation_picture--2ede745148",
    "answer": "1",
    "text": "<p>Найдите корень уравнения <sub><img src=\"ege-base-fipi-img/7038B4_1.gif\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></sub></p>",
    "steps": [
@@ -1897,7 +1979,7 @@ window.EGE_BASE_FIPI.tasks[17] = {
   {
    "id": "17.fipi.714CB5",
    "fipi": "714CB5",
-   "group": "linear",
+   "group": "linear--f836f3db01",
    "answer": "5",
    "text": "<p>Найдите корень уравнения ${(x - 8)}^{2} = {(x - 2)}^{2}$.</p>",
    "steps": [
@@ -1910,7 +1992,7 @@ window.EGE_BASE_FIPI.tasks[17] = {
   {
    "id": "17.fipi.72429C",
    "fipi": "72429C",
-   "group": "logarithmic",
+   "group": "logarithmic--7c1a56e587",
    "answer": "3,9",
    "text": "<p>Найдите корень уравнения  $\\log_{7} (8 - 2x) - \\log_{7} 8 = \\log_{7} \\dfrac{1}{40}$.</p>",
    "steps": [
@@ -1925,7 +2007,7 @@ window.EGE_BASE_FIPI.tasks[17] = {
   {
    "id": "17.fipi.72634A",
    "fipi": "72634A",
-   "group": "logarithmic",
+   "group": "logarithmic--7c1a56e587",
    "answer": "1",
    "text": "<p>Найдите корень уравнения $\\log_{\\dfrac{1}{2}} (9 - 4x) - \\log_{\\dfrac{1}{2}} \\dfrac{1}{3} = \\log_{\\dfrac{1}{2}} 15$. </p>",
    "steps": [
@@ -1940,7 +2022,7 @@ window.EGE_BASE_FIPI.tasks[17] = {
   {
    "id": "17.fipi.730173",
    "fipi": "730173",
-   "group": "exponential",
+   "group": "exponential--f8968aa425",
    "answer": "0,5",
    "text": "<p>Найдите корень уравнения  ${2}^{- 3x + 1} \\cdot {2}^{- x - 5} = \\dfrac{1}{64}$.</p>",
    "steps": [
@@ -1954,7 +2036,7 @@ window.EGE_BASE_FIPI.tasks[17] = {
   {
    "id": "17.fipi.730784",
    "fipi": "730784",
-   "group": "exponential",
+   "group": "exponential--e0070e2512",
    "answer": "10",
    "text": "<p>Найдите корень уравнения ${6}^{x - 12} = \\dfrac{1}{36}$.</p> <p> </p>",
    "steps": [
@@ -1968,7 +2050,7 @@ window.EGE_BASE_FIPI.tasks[17] = {
   {
    "id": "17.fipi.735E60",
    "fipi": "735E60",
-   "group": "equation_picture",
+   "group": "equation_picture--73385589c6",
    "answer": "3",
    "text": "<p>Найдите корень уравнения  ${5}^{4x - 5} = {5}^{3x - 2}$.</p>",
    "steps": [
@@ -1980,7 +2062,7 @@ window.EGE_BASE_FIPI.tasks[17] = {
   {
    "id": "17.fipi.744D55",
    "fipi": "744D55",
-   "group": "irrational",
+   "group": "irrational--ad1367a3bb",
    "answer": "18",
    "text": "<p>Решите уравнение $\\sqrt{5x + 10} = 10$.</p>",
    "steps": [
@@ -1995,7 +2077,7 @@ window.EGE_BASE_FIPI.tasks[17] = {
   {
    "id": "17.fipi.74D37B",
    "fipi": "74D37B",
-   "group": "linear",
+   "group": "linear--f836f3db01",
    "answer": "4",
    "text": "<p>Найдите корень уравнения $9x + 2(1 - 6x) = - x - 6$.</p>",
    "steps": [
@@ -2008,7 +2090,7 @@ window.EGE_BASE_FIPI.tasks[17] = {
   {
    "id": "17.fipi.750D25",
    "fipi": "750D25",
-   "group": "exponential",
+   "group": "exponential--f8968aa425",
    "answer": "-2",
    "text": "<p>Найдите корень уравнения  ${2}^{- 4x - 5}:{2}^{2x + 3} = 16$ </p>",
    "steps": [
@@ -2022,7 +2104,7 @@ window.EGE_BASE_FIPI.tasks[17] = {
   {
    "id": "17.fipi.757449",
    "fipi": "757449",
-   "group": "quadratic",
+   "group": "quadratic--82bb3440d6",
    "answer": "4",
    "text": "<p>Решите уравнение ${x}^{2} = -2x + 24$.</p> <p>Если уравнение имеет более одного корня, в ответе укажите больший из них.</p>",
    "steps": [
@@ -2038,7 +2120,7 @@ window.EGE_BASE_FIPI.tasks[17] = {
   {
    "id": "17.fipi.75896E",
    "fipi": "75896E",
-   "group": "irrational",
+   "group": "irrational--ad1367a3bb",
    "answer": "39",
    "text": "<p>Решите уравнение $\\sqrt{x + 10} = 7$. </p>",
    "steps": [
@@ -2053,7 +2135,7 @@ window.EGE_BASE_FIPI.tasks[17] = {
   {
    "id": "17.fipi.76C601",
    "fipi": "76C601",
-   "group": "exponential",
+   "group": "exponential--e0070e2512",
    "answer": "-7",
    "text": "<p>Найдите корень уравнения ${8}^{9 + x} = 64$.</p>",
    "steps": [
@@ -2067,7 +2149,7 @@ window.EGE_BASE_FIPI.tasks[17] = {
   {
    "id": "17.fipi.780511",
    "fipi": "780511",
-   "group": "quadratic",
+   "group": "quadratic--8a56ea8aa7",
    "answer": "4",
    "text": "<p>Решите уравнение ${x}^{2} = 4x\\,$.</p> <p>Если уравнение имеет больше одного корня, в ответе запишите больший из них.</p>",
    "steps": [
@@ -2083,7 +2165,7 @@ window.EGE_BASE_FIPI.tasks[17] = {
   {
    "id": "17.fipi.792419",
    "fipi": "792419",
-   "group": "exponential",
+   "group": "exponential--f8968aa425",
    "answer": "-2",
    "text": "<p>Найдите корень уравнения  ${13}^{2x + 3}:{13}^{- 4x - 11} = 169$ </p>",
    "steps": [
@@ -2097,7 +2179,7 @@ window.EGE_BASE_FIPI.tasks[17] = {
   {
    "id": "17.fipi.79FF45",
    "fipi": "79FF45",
-   "group": "exponential",
+   "group": "exponential--8bbd29849e",
    "answer": "2,5",
    "text": "<p>Найдите корень уравнения  ${3}^{x + 2} = {27}^{4 - x}$ </p>",
    "steps": [
@@ -2111,7 +2193,7 @@ window.EGE_BASE_FIPI.tasks[17] = {
   {
    "id": "17.fipi.7A387E",
    "fipi": "7A387E",
-   "group": "logarithmic",
+   "group": "logarithmic--7c1a56e587",
    "answer": "-3",
    "text": "<p>Найдите корень уравнения $\\log_{6} (4x + 21) = \\log_{6} 9$.</p>",
    "steps": [
@@ -2126,7 +2208,7 @@ window.EGE_BASE_FIPI.tasks[17] = {
   {
    "id": "17.fipi.7AD5BD",
    "fipi": "7AD5BD",
-   "group": "exponential",
+   "group": "exponential--e0070e2512",
    "answer": "4",
    "text": "<p>Найдите корень уравнения ${7}^{- x + 2} = \\dfrac{1}{49}$. </p>",
    "steps": [
@@ -2140,7 +2222,7 @@ window.EGE_BASE_FIPI.tasks[17] = {
   {
    "id": "17.fipi.7C4622",
    "fipi": "7C4622",
-   "group": "exponential",
+   "group": "exponential--e0070e2512",
    "answer": "5",
    "text": "<p>Найдите корень уравнения ${\\left(\\dfrac{1}{4}\\right)}^{2 - x} = 64$. </p>",
    "steps": [
@@ -2154,7 +2236,7 @@ window.EGE_BASE_FIPI.tasks[17] = {
   {
    "id": "17.fipi.7C9521",
    "fipi": "7C9521",
-   "group": "linear",
+   "group": "linear--73385589c6",
    "answer": "-1,8",
    "text": "<p>Найдите корень уравнения $5x - 1 = 10x + 8$.</p>",
    "steps": [
@@ -2167,7 +2249,7 @@ window.EGE_BASE_FIPI.tasks[17] = {
   {
    "id": "17.fipi.7D221B",
    "fipi": "7D221B",
-   "group": "quadratic",
+   "group": "quadratic--8a56ea8aa7",
    "answer": "-5",
    "text": "<p>Решите уравнение ${x}^{2} = - 5x$. Если уравнение имеет более одного корня, в ответе укажите меньший из них.</p> <p> </p>",
    "steps": [
@@ -2183,7 +2265,7 @@ window.EGE_BASE_FIPI.tasks[17] = {
   {
    "id": "17.fipi.7DCBA8",
    "fipi": "7DCBA8",
-   "group": "exponential",
+   "group": "exponential--e0070e2512",
    "answer": "14",
    "text": "<p>Найдите корень уравнения ${\\left(\\dfrac{1}{2}\\right)}^{x - 11} = \\dfrac{1}{8}$.</p>",
    "steps": [
@@ -2197,7 +2279,7 @@ window.EGE_BASE_FIPI.tasks[17] = {
   {
    "id": "17.fipi.7FFED9",
    "fipi": "7FFED9",
-   "group": "exponential",
+   "group": "exponential--e0070e2512",
    "answer": "4",
    "text": "<p>Найдите корень уравнения ${5}^{- x + 2} = \\dfrac{1}{25}$. </p>",
    "steps": [
@@ -2211,7 +2293,7 @@ window.EGE_BASE_FIPI.tasks[17] = {
   {
    "id": "17.fipi.81DD28",
    "fipi": "81DD28",
-   "group": "logarithmic",
+   "group": "logarithmic--7c1a56e587",
    "answer": "8",
    "text": "<p>Найдите корень уравнения $\\log_{2} (5x - 23) = \\log_{2} 17$.</p>",
    "steps": [
@@ -2226,7 +2308,7 @@ window.EGE_BASE_FIPI.tasks[17] = {
   {
    "id": "17.fipi.832FE2",
    "fipi": "832FE2",
-   "group": "exponential",
+   "group": "exponential--e0070e2512",
    "answer": "-4",
    "text": "<p>Найдите корень уравнения ${9}^{6 + x} = 81\\,$.</p>",
    "steps": [
@@ -2240,7 +2322,7 @@ window.EGE_BASE_FIPI.tasks[17] = {
   {
    "id": "17.fipi.8485BB",
    "fipi": "8485BB",
-   "group": "exponential",
+   "group": "exponential--f8968aa425",
    "answer": "-1",
    "text": "<p>Найдите корень уравнения  ${5}^{4 - 3x} \\cdot {5}^{8x - 2} = \\dfrac{1}{125}$.</p>",
    "steps": [
@@ -2254,7 +2336,7 @@ window.EGE_BASE_FIPI.tasks[17] = {
   {
    "id": "17.fipi.859866",
    "fipi": "859866",
-   "group": "irrational",
+   "group": "irrational--38bac756b3",
    "answer": "36",
    "text": "<p>Решите уравнение $\\dfrac{1}{\\sqrt{x}} = \\dfrac{1}{6}\\,$. </p>",
    "steps": [
@@ -2271,7 +2353,7 @@ window.EGE_BASE_FIPI.tasks[17] = {
   {
    "id": "17.fipi.85F3F7",
    "fipi": "85F3F7",
-   "group": "exponential",
+   "group": "exponential--e0070e2512",
    "answer": "5",
    "text": "<p>Найдите корень уравнения  ${\\left(\\dfrac{1}{2}\\right)}^{4x - 16} = \\dfrac{1}{16}$.</p>",
    "steps": [
@@ -2285,7 +2367,7 @@ window.EGE_BASE_FIPI.tasks[17] = {
   {
    "id": "17.fipi.870F10",
    "fipi": "870F10",
-   "group": "linear",
+   "group": "linear--f836f3db01",
    "answer": "0",
    "text": "<p>Найдите корень уравнения  ${(x - 1)}^{2} = {(x + 1)}^{2}$.</p>",
    "steps": [
@@ -2298,7 +2380,7 @@ window.EGE_BASE_FIPI.tasks[17] = {
   {
    "id": "17.fipi.8742F2",
    "fipi": "8742F2",
-   "group": "exponential",
+   "group": "exponential--f8968aa425",
    "answer": "-2",
    "text": "<p>Найдите корень уравнения ${\\left(\\dfrac{1}{4}\\right)}^{4x + 1} \\cdot {\\left(\\dfrac{1}{4}\\right)}^{5 - 2x} = \\dfrac{1}{16}$. </p>",
    "steps": [
@@ -2312,7 +2394,7 @@ window.EGE_BASE_FIPI.tasks[17] = {
   {
    "id": "17.fipi.878676",
    "fipi": "878676",
-   "group": "exponential",
+   "group": "exponential--e0070e2512",
    "answer": "-2",
    "text": "<p>Найдите корень уравнения ${\\left(\\dfrac{1}{2}\\right)}^{-5 - x} = 8$.</p>",
    "steps": [
@@ -2326,7 +2408,7 @@ window.EGE_BASE_FIPI.tasks[17] = {
   {
    "id": "17.fipi.87925C",
    "fipi": "87925C",
-   "group": "exponential",
+   "group": "exponential--e0070e2512",
    "answer": "2",
    "text": "<p>Найдите корень уравнения ${4}^{3x - 4} = 16$.</p>",
    "steps": [
@@ -2340,7 +2422,7 @@ window.EGE_BASE_FIPI.tasks[17] = {
   {
    "id": "17.fipi.87AC17",
    "fipi": "87AC17",
-   "group": "logarithmic",
+   "group": "logarithmic--7c1a56e587",
    "answer": "4",
    "text": "<p>Найдите корень уравнения $\\log_{2} (x - 1) + \\log_{2} 6 = \\log_{2} 18\\,$.</p> <p> </p>",
    "steps": [
@@ -2355,7 +2437,7 @@ window.EGE_BASE_FIPI.tasks[17] = {
   {
    "id": "17.fipi.899A3B",
    "fipi": "899A3B",
-   "group": "logarithmic",
+   "group": "logarithmic--52719108e7",
    "answer": "4,5",
    "text": "<p>Найдите корень уравнения $\\log_{5} (4x + 7) = 2$.</p>",
    "steps": [
@@ -2370,7 +2452,7 @@ window.EGE_BASE_FIPI.tasks[17] = {
   {
    "id": "17.fipi.89DDD4",
    "fipi": "89DDD4",
-   "group": "logarithmic",
+   "group": "logarithmic--7c1a56e587",
    "answer": "3",
    "text": "<p>Найдите корень уравнения $\\log_{3} (2x + 4) - \\log_{3} 2 = \\log_{3} 5$.</p>",
    "steps": [
@@ -2385,7 +2467,7 @@ window.EGE_BASE_FIPI.tasks[17] = {
   {
    "id": "17.fipi.8BB157",
    "fipi": "8BB157",
-   "group": "logarithmic",
+   "group": "logarithmic--52719108e7",
    "answer": "1,6",
    "text": "<p>Найдите корень уравнения  $\\lg (25x + 60) = 2$.</p>",
    "steps": [
@@ -2400,7 +2482,7 @@ window.EGE_BASE_FIPI.tasks[17] = {
   {
    "id": "17.fipi.8BF72D",
    "fipi": "8BF72D",
-   "group": "exponential",
+   "group": "exponential--e0070e2512",
    "answer": "10",
    "text": "<p>Найдите корень уравнения ${\\left(\\dfrac{1}{2}\\right)}^{x - 7} = \\dfrac{1}{8}$.</p>",
    "steps": [
@@ -2414,7 +2496,7 @@ window.EGE_BASE_FIPI.tasks[17] = {
   {
    "id": "17.fipi.8D2C06",
    "fipi": "8D2C06",
-   "group": "linear",
+   "group": "linear--f836f3db01",
    "answer": "-2",
    "text": "<p>Найдите корень уравнения  $1 + 8(3x + 7) = 9$.</p>",
    "steps": [
@@ -2427,7 +2509,7 @@ window.EGE_BASE_FIPI.tasks[17] = {
   {
    "id": "17.fipi.8D616C",
    "fipi": "8D616C",
-   "group": "quadratic",
+   "group": "quadratic--811721c5ce",
    "answer": "-4",
    "text": "<p>Решите уравнение ${x}^{2} - 16 = 0$. </p> <p>Если уравнение имеет больше одного корня, в ответе запишите меньший из них.</p> <p> </p>",
    "steps": [
@@ -2443,7 +2525,7 @@ window.EGE_BASE_FIPI.tasks[17] = {
   {
    "id": "17.fipi.8D71FF",
    "fipi": "8D71FF",
-   "group": "exponential",
+   "group": "exponential--e0070e2512",
    "answer": "6",
    "text": "<p>Найдите корень уравнения ${2}^{9 - x} = 8$.</p>",
    "steps": [
@@ -2457,7 +2539,7 @@ window.EGE_BASE_FIPI.tasks[17] = {
   {
    "id": "17.fipi.8DA718",
    "fipi": "8DA718",
-   "group": "linear",
+   "group": "linear--f836f3db01",
    "answer": "-4",
    "text": "<p>Найдите корень уравнения  $4(-7 - x) - 5x = 8$.</p>",
    "steps": [
@@ -2470,7 +2552,7 @@ window.EGE_BASE_FIPI.tasks[17] = {
   {
    "id": "17.fipi.8E9479",
    "fipi": "8E9479",
-   "group": "quadratic",
+   "group": "quadratic--82bb3440d6",
    "answer": "9",
    "text": "<p>Решите уравнение ${x}^{2} = 17x - 72\\,$.</p> <p>Если уравнение имеет больше одного корня, в ответе запишите больший из них.</p>",
    "steps": [
@@ -2486,7 +2568,7 @@ window.EGE_BASE_FIPI.tasks[17] = {
   {
    "id": "17.fipi.8EAE16",
    "fipi": "8EAE16",
-   "group": "exponential",
+   "group": "exponential--8bbd29849e",
    "answer": "-2",
    "text": "<p>Найдите корень уравнения  ${\\left(\\dfrac{1}{4}\\right)}^{4 - 2x} = {16}^{3x + 2}$ </p>",
    "steps": [
@@ -2500,7 +2582,7 @@ window.EGE_BASE_FIPI.tasks[17] = {
   {
    "id": "17.fipi.8EDC07",
    "fipi": "8EDC07",
-   "group": "irrational",
+   "group": "irrational--ad1367a3bb",
    "answer": "3",
    "text": "<p>Решите уравнение $\\sqrt{3x + 27} = 6$.</p>",
    "steps": [
@@ -2515,7 +2597,7 @@ window.EGE_BASE_FIPI.tasks[17] = {
   {
    "id": "17.fipi.902E52",
    "fipi": "902E52",
-   "group": "linear",
+   "group": "linear--73385589c6",
    "answer": "0,6",
    "text": "<p>Найдите корень уравнения $-5 + 2x = - 3x - 2$.</p>",
    "steps": [
@@ -2528,7 +2610,7 @@ window.EGE_BASE_FIPI.tasks[17] = {
   {
    "id": "17.fipi.908397",
    "fipi": "908397",
-   "group": "quadratic",
+   "group": "quadratic--82bb3440d6",
    "answer": "7",
    "text": "<p>Решите уравнение ${x}^{2} = 9x - 14$.</p> <p>Если уравнение имеет больше одного корня, в ответе запишите больший из них.</p>",
    "steps": [
@@ -2544,7 +2626,7 @@ window.EGE_BASE_FIPI.tasks[17] = {
   {
    "id": "17.fipi.90C341",
    "fipi": "90C341",
-   "group": "irrational",
+   "group": "irrational--ad1367a3bb",
    "answer": "10",
    "text": "<p>Решите уравнение $\\sqrt{2x - 11} = 3$.</p>",
    "steps": [
@@ -2559,7 +2641,7 @@ window.EGE_BASE_FIPI.tasks[17] = {
   {
    "id": "17.fipi.91D300",
    "fipi": "91D300",
-   "group": "quadratic",
+   "group": "quadratic--82bb3440d6",
    "answer": "4",
    "text": "<p>Решите уравнение ${x}^{2} + 12 = 7x$. </p> <p>Если уравнение имеет больше одного корня, в ответе укажите больший из них.</p> <p> </p>",
    "steps": [
@@ -2575,7 +2657,7 @@ window.EGE_BASE_FIPI.tasks[17] = {
   {
    "id": "17.fipi.921C50",
    "fipi": "921C50",
-   "group": "logarithmic",
+   "group": "logarithmic--52719108e7",
    "answer": "4",
    "text": "<p>Найдите корень уравнения  $\\log_{\\dfrac{1}{5}} \\left(\\dfrac{1}{2}x + 3\\right) = -1$.</p>",
    "steps": [
@@ -2590,7 +2672,7 @@ window.EGE_BASE_FIPI.tasks[17] = {
   {
    "id": "17.fipi.932B38",
    "fipi": "932B38",
-   "group": "exponential",
+   "group": "exponential--f8968aa425",
    "answer": "0,4",
    "text": "<p>Найдите корень уравнения  ${\\left(\\dfrac{1}{5}\\right)}^{- 3x + 2}:{\\left(\\dfrac{1}{5}\\right)}^{7x - 4} = \\dfrac{1}{25}$ </p>",
    "steps": [
@@ -2604,7 +2686,7 @@ window.EGE_BASE_FIPI.tasks[17] = {
   {
    "id": "17.fipi.934D07",
    "fipi": "934D07",
-   "group": "irrational",
+   "group": "irrational--ad1367a3bb",
    "answer": "18",
    "text": "<p>Решите уравнение $\\sqrt{6x + 13} = 11$.</p>",
    "steps": [
@@ -2619,7 +2701,7 @@ window.EGE_BASE_FIPI.tasks[17] = {
   {
    "id": "17.fipi.93A681",
    "fipi": "93A681",
-   "group": "exponential",
+   "group": "exponential--f8968aa425",
    "answer": "-0,375",
    "text": "<p>Найдите корень уравнения  ${\\left(\\dfrac{1}{5}\\right)}^{3x + 4}:{\\left(\\dfrac{1}{5}\\right)}^{- 5x - 2} = \\dfrac{1}{125}$ </p>",
    "steps": [
@@ -2633,7 +2715,7 @@ window.EGE_BASE_FIPI.tasks[17] = {
   {
    "id": "17.fipi.94EBB4",
    "fipi": "94EBB4",
-   "group": "irrational",
+   "group": "irrational--ad1367a3bb",
    "answer": "5",
    "text": "<p>Решите уравнение $\\sqrt{7x + 14} = 7$.</p>",
    "steps": [
@@ -2648,7 +2730,7 @@ window.EGE_BASE_FIPI.tasks[17] = {
   {
    "id": "17.fipi.955932",
    "fipi": "955932",
-   "group": "exponential",
+   "group": "exponential--e0070e2512",
    "answer": "-1",
    "text": "<p>Найдите корень уравнения ${2}^{1 - 4x} = 32\\,$.</p>",
    "steps": [
@@ -2662,7 +2744,7 @@ window.EGE_BASE_FIPI.tasks[17] = {
   {
    "id": "17.fipi.955A3E",
    "fipi": "955A3E",
-   "group": "exponential",
+   "group": "exponential--e0070e2512",
    "answer": "9",
    "text": "<p>Найдите корень уравнения ${3}^{x - 11} = \\dfrac{1}{9}$.</p> <p> </p>",
    "steps": [
@@ -2676,7 +2758,7 @@ window.EGE_BASE_FIPI.tasks[17] = {
   {
    "id": "17.fipi.96179F",
    "fipi": "96179F",
-   "group": "logarithmic",
+   "group": "logarithmic--7c1a56e587",
    "answer": "2",
    "text": "<p>Найдите корень уравнения $\\log_{7} (x + 4) + \\log_{7} 2 = \\log_{7} 12$. </p> <p> </p>",
    "steps": [
@@ -2691,7 +2773,7 @@ window.EGE_BASE_FIPI.tasks[17] = {
   {
    "id": "17.fipi.9818FD",
    "fipi": "9818FD",
-   "group": "exponential",
+   "group": "exponential--f8968aa425",
    "answer": "-4",
    "text": "<p>Найдите корень уравнения  ${2}^{2x - 1} \\cdot {2}^{-4x - 3} = 16$.</p>",
    "steps": [
@@ -2705,7 +2787,7 @@ window.EGE_BASE_FIPI.tasks[17] = {
   {
    "id": "17.fipi.9857FF",
    "fipi": "9857FF",
-   "group": "irrational",
+   "group": "irrational--ad1367a3bb",
    "answer": "6",
    "text": "<p>Решите уравнение $\\sqrt{9x - 18} = 6$.</p>",
    "steps": [
@@ -2720,7 +2802,7 @@ window.EGE_BASE_FIPI.tasks[17] = {
   {
    "id": "17.fipi.99B722",
    "fipi": "99B722",
-   "group": "exponential",
+   "group": "exponential--e0070e2512",
    "answer": "-3",
    "text": "<p>Найдите корень уравнения ${8}^{5 + x} = 64$.</p>",
    "steps": [
@@ -2734,7 +2816,7 @@ window.EGE_BASE_FIPI.tasks[17] = {
   {
    "id": "17.fipi.9A2456",
    "fipi": "9A2456",
-   "group": "linear",
+   "group": "linear--f836f3db01",
    "answer": "-12",
    "text": "<p>Найдите корень уравнения  $-2(-5 - 3x) - 5x = - 2$.</p>",
    "steps": [
@@ -2747,7 +2829,7 @@ window.EGE_BASE_FIPI.tasks[17] = {
   {
    "id": "17.fipi.9B1803",
    "fipi": "9B1803",
-   "group": "logarithmic",
+   "group": "logarithmic--52719108e7",
    "answer": "29,5",
    "text": "<p>Найдите корень уравнения $\\log_{4} (2x + 5) = 3$.</p>",
    "steps": [
@@ -2762,7 +2844,7 @@ window.EGE_BASE_FIPI.tasks[17] = {
   {
    "id": "17.fipi.9BE3D5",
    "fipi": "9BE3D5",
-   "group": "logarithmic",
+   "group": "logarithmic--7c1a56e587",
    "answer": "-8",
    "text": "<p>Найдите корень уравнения $\\log_{13} (4x + 35) = \\log_{13} 3$.</p>",
    "steps": [
@@ -2777,7 +2859,7 @@ window.EGE_BASE_FIPI.tasks[17] = {
   {
    "id": "17.fipi.9C5949",
    "fipi": "9C5949",
-   "group": "logarithmic",
+   "group": "logarithmic--52719108e7",
    "answer": "0,5",
    "text": "<p>Найдите корень уравнения $\\log_{2} \\left(-5x + 3\\right) = -1$. </p>",
    "steps": [
@@ -2792,7 +2874,7 @@ window.EGE_BASE_FIPI.tasks[17] = {
   {
    "id": "17.fipi.9DBEE8",
    "fipi": "9DBEE8",
-   "group": "exponential",
+   "group": "exponential--e0070e2512",
    "answer": "3",
    "text": "<p>Найдите корень уравнения ${\\left(\\dfrac{1}{7}\\right)}^{1 - x} = 49$.</p>",
    "steps": [
@@ -2806,7 +2888,7 @@ window.EGE_BASE_FIPI.tasks[17] = {
   {
    "id": "17.fipi.9E07C9",
    "fipi": "9E07C9",
-   "group": "quadratic",
+   "group": "quadratic--82bb3440d6",
    "answer": "9",
    "text": "<p>Решите уравнение ${x}^{2} - 6x - 27 = 0$.</p> <p>Если уравнение имеет больше одного корня, в ответе запишите больший из них.</p>",
    "steps": [
@@ -2822,7 +2904,7 @@ window.EGE_BASE_FIPI.tasks[17] = {
   {
    "id": "17.fipi.9E2645",
    "fipi": "9E2645",
-   "group": "exponential",
+   "group": "exponential--e0070e2512",
    "answer": "11",
    "text": "<p>Найдите корень уравнения ${\\left(\\dfrac{1}{4}\\right)}^{x - 9} = \\dfrac{1}{16}$.</p>",
    "steps": [
@@ -2836,7 +2918,7 @@ window.EGE_BASE_FIPI.tasks[17] = {
   {
    "id": "17.fipi.9E46FC",
    "fipi": "9E46FC",
-   "group": "equation_picture",
+   "group": "equation_picture--45661690bc",
    "answer": "8",
    "text": "<p>Найдите корень уравнения <sub><img src=\"ege-base-fipi-img/9E46FC_1.gif\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></sub></p>",
    "steps": [
@@ -2848,7 +2930,7 @@ window.EGE_BASE_FIPI.tasks[17] = {
   {
    "id": "17.fipi.9E55AE",
    "fipi": "9E55AE",
-   "group": "equation_picture",
+   "group": "equation_picture--2ede745148",
    "answer": "7",
    "text": "<p>Найдите корень уравнения   <div class=\"ege-fig\"><img src=\"ege-base-fipi-img/9E55AE_1.gif\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div>.</p>",
    "steps": [
@@ -2860,7 +2942,7 @@ window.EGE_BASE_FIPI.tasks[17] = {
   {
    "id": "17.fipi.9EF272",
    "fipi": "9EF272",
-   "group": "exponential",
+   "group": "exponential--f8968aa425",
    "answer": "2",
    "text": "<p>Найдите корень уравнения ${\\left(\\dfrac{1}{3}\\right)}^{4x - 4} \\cdot {\\left(\\dfrac{1}{3}\\right)}^{2 - 3x} = 1$.</p>",
    "steps": [
@@ -2874,7 +2956,7 @@ window.EGE_BASE_FIPI.tasks[17] = {
   {
    "id": "17.fipi.9F24ED",
    "fipi": "9F24ED",
-   "group": "linear",
+   "group": "linear--73385589c6",
    "answer": "0,5",
    "text": "<p>Найдите корень уравнения $3 + 10x = 10 - 4x$.</p>",
    "steps": [
@@ -2887,7 +2969,7 @@ window.EGE_BASE_FIPI.tasks[17] = {
   {
    "id": "17.fipi.9FEE01",
    "fipi": "9FEE01",
-   "group": "irrational",
+   "group": "irrational--38bac756b3",
    "answer": "4",
    "text": "<p>Решите уравнение $\\dfrac{1}{\\sqrt{x}} = \\dfrac{1}{2}$.</p>",
    "steps": [
@@ -2904,7 +2986,7 @@ window.EGE_BASE_FIPI.tasks[17] = {
   {
    "id": "17.fipi.A0CEC9",
    "fipi": "A0CEC9",
-   "group": "exponential",
+   "group": "exponential--e0070e2512",
    "answer": "2",
    "text": "<p>Найдите корень уравнения  ${\\left(\\dfrac{1}{2}\\right)}^{3x - 4} = \\dfrac{1}{4}$.</p>",
    "steps": [
@@ -2918,7 +3000,7 @@ window.EGE_BASE_FIPI.tasks[17] = {
   {
    "id": "17.fipi.A15806",
    "fipi": "A15806",
-   "group": "linear",
+   "group": "linear--f836f3db01",
    "answer": "3",
    "text": "<p>Найдите корень уравнения $-3 - 3(2x - 9) = 6$.</p>",
    "steps": [
@@ -2931,7 +3013,7 @@ window.EGE_BASE_FIPI.tasks[17] = {
   {
    "id": "17.fipi.A16D64",
    "fipi": "A16D64",
-   "group": "linear",
+   "group": "linear--f836f3db01",
    "answer": "0,75",
    "text": "<p>Найдите корень уравнения ${(2x - 3)}^{2} - 4{x}^{2} = 0$.</p>",
    "steps": [
@@ -2944,7 +3026,7 @@ window.EGE_BASE_FIPI.tasks[17] = {
   {
    "id": "17.fipi.A353D5",
    "fipi": "A353D5",
-   "group": "linear",
+   "group": "linear--f836f3db01",
    "answer": "-5",
    "text": "<p>Найдите корень уравнения $9x - 2(-5 + 7x) = - 8x - 5\\,$.</p>",
    "steps": [
@@ -2957,7 +3039,7 @@ window.EGE_BASE_FIPI.tasks[17] = {
   {
    "id": "17.fipi.A4FC2B",
    "fipi": "A4FC2B",
-   "group": "exponential",
+   "group": "exponential--f8968aa425",
    "answer": "5",
    "text": "<p>Найдите корень уравнения ${2}^{5x - 6} \\cdot {2}^{1 - 4x} = 1$.</p>",
    "steps": [
@@ -2971,7 +3053,7 @@ window.EGE_BASE_FIPI.tasks[17] = {
   {
    "id": "17.fipi.A56777",
    "fipi": "A56777",
-   "group": "quadratic",
+   "group": "quadratic--8a56ea8aa7",
    "answer": "-6",
    "text": "<p>Решите уравнение ${x}^{2} + 6x = 0$. Если уравнение имеет более одного корня, в ответе укажите меньший из них.</p> <p> </p>",
    "steps": [
@@ -2987,7 +3069,7 @@ window.EGE_BASE_FIPI.tasks[17] = {
   {
    "id": "17.fipi.A584C1",
    "fipi": "A584C1",
-   "group": "quadratic",
+   "group": "quadratic--82bb3440d6",
    "answer": "2",
    "text": "<p>Решите уравнение ${x}^{2} - 11x = -18$.</p> <p>Если уравнение имеет больше одного корня, в ответе запишите меньший из них.</p>",
    "steps": [
@@ -3003,7 +3085,7 @@ window.EGE_BASE_FIPI.tasks[17] = {
   {
    "id": "17.fipi.A63F5E",
    "fipi": "A63F5E",
-   "group": "exponential",
+   "group": "exponential--e0070e2512",
    "answer": "7",
    "text": "<p>Найдите корень уравнения ${4}^{x - 5} = 16$. </p>",
    "steps": [
@@ -3017,7 +3099,7 @@ window.EGE_BASE_FIPI.tasks[17] = {
   {
    "id": "17.fipi.A74D7D",
    "fipi": "A74D7D",
-   "group": "logarithmic",
+   "group": "logarithmic--7c1a56e587",
    "answer": "3,95",
    "text": "<p>Найдите корень уравнения  $\\log_{6} (16 - 4x) - \\log_{6} 7 = \\log_{6} \\dfrac{1}{35}$.</p>",
    "steps": [
@@ -3032,7 +3114,7 @@ window.EGE_BASE_FIPI.tasks[17] = {
   {
    "id": "17.fipi.A7732D",
    "fipi": "A7732D",
-   "group": "logarithmic",
+   "group": "logarithmic--7c1a56e587",
    "answer": "-0,9",
    "text": "<p>Найдите корень уравнения $\\log_{0{,}3} (4x + 6) - \\log_{0{,}3} \\dfrac{1}{5} = \\log_{0{,}3} 12$. </p>",
    "steps": [
@@ -3047,7 +3129,7 @@ window.EGE_BASE_FIPI.tasks[17] = {
   {
    "id": "17.fipi.A89186",
    "fipi": "A89186",
-   "group": "linear",
+   "group": "linear--f836f3db01",
    "answer": "-3",
    "text": "<p>Найдите корень уравнения $7(-6 - x) - 4x = - 9$.</p>",
    "steps": [
@@ -3060,7 +3142,7 @@ window.EGE_BASE_FIPI.tasks[17] = {
   {
    "id": "17.fipi.AA5AF0",
    "fipi": "AA5AF0",
-   "group": "linear",
+   "group": "linear--f836f3db01",
    "answer": "2",
    "text": "<p>Найдите корень уравнения $5 - 6(-2x + 5) = -1$.</p>",
    "steps": [
@@ -3073,7 +3155,7 @@ window.EGE_BASE_FIPI.tasks[17] = {
   {
    "id": "17.fipi.AA5C35",
    "fipi": "AA5C35",
-   "group": "exponential",
+   "group": "exponential--e0070e2512",
    "answer": "9",
    "text": "<p>Найдите корень уравнения ${4}^{x - 6} = 64$.</p>",
    "steps": [
@@ -3087,7 +3169,7 @@ window.EGE_BASE_FIPI.tasks[17] = {
   {
    "id": "17.fipi.AAD103",
    "fipi": "AAD103",
-   "group": "exponential",
+   "group": "exponential--e0070e2512",
    "answer": "13",
    "text": "<p>Найдите корень уравнения ${\\left(\\dfrac{1}{3}\\right)}^{x - 9} = \\dfrac{1}{81}$. </p>",
    "steps": [
@@ -3101,7 +3183,7 @@ window.EGE_BASE_FIPI.tasks[17] = {
   {
    "id": "17.fipi.AB2703",
    "fipi": "AB2703",
-   "group": "logarithmic",
+   "group": "logarithmic--52719108e7",
    "answer": "1",
    "text": "<p>Найдите корень уравнения $\\log_{7} (2x + 5) = 1$.</p>",
    "steps": [
@@ -3116,7 +3198,7 @@ window.EGE_BASE_FIPI.tasks[17] = {
   {
    "id": "17.fipi.AB5E56",
    "fipi": "AB5E56",
-   "group": "exponential",
+   "group": "exponential--f8968aa425",
    "answer": "-1",
    "text": "<p>Найдите корень уравнения  ${3}^{6x + 5}:{3}^{3x - 2} = 81$ </p>",
    "steps": [
@@ -3130,7 +3212,7 @@ window.EGE_BASE_FIPI.tasks[17] = {
   {
    "id": "17.fipi.AC0E34",
    "fipi": "AC0E34",
-   "group": "logarithmic",
+   "group": "logarithmic--7c1a56e587",
    "answer": "7",
    "text": "<p>Найдите корень уравнения $\\log_{19} (37 - 4x) = \\log_{19} 9$.</p>",
    "steps": [
@@ -3145,7 +3227,7 @@ window.EGE_BASE_FIPI.tasks[17] = {
   {
    "id": "17.fipi.AC5265",
    "fipi": "AC5265",
-   "group": "quadratic",
+   "group": "quadratic--811721c5ce",
    "answer": "3",
    "text": "<p>Решите уравнение ${x}^{2} = 9\\,$.</p> <p>Если уравнение имеет больше одного корня, в ответе запишите больший из них.</p>",
    "steps": [
@@ -3161,7 +3243,7 @@ window.EGE_BASE_FIPI.tasks[17] = {
   {
    "id": "17.fipi.AC5BB2",
    "fipi": "AC5BB2",
-   "group": "logarithmic",
+   "group": "logarithmic--7c1a56e587",
    "answer": "10",
    "text": "<p>Найдите корень уравнения $\\log_{7} (3x - 19) = \\log_{7} 11$.</p>",
    "steps": [
@@ -3176,7 +3258,7 @@ window.EGE_BASE_FIPI.tasks[17] = {
   {
    "id": "17.fipi.ACC24F",
    "fipi": "ACC24F",
-   "group": "exponential",
+   "group": "exponential--e0070e2512",
    "answer": "1",
    "text": "<p>Найдите корень уравнения ${\\left(\\dfrac{1}{4}\\right)}^{x - 3} = 16$.</p>",
    "steps": [
@@ -3190,7 +3272,7 @@ window.EGE_BASE_FIPI.tasks[17] = {
   {
    "id": "17.fipi.AD604F",
    "fipi": "AD604F",
-   "group": "quadratic",
+   "group": "quadratic--8a56ea8aa7",
    "answer": "-4",
    "text": "<p>Решите уравнение ${x}^{2} + 4x = 0$. </p> <p>Если уравнение имеет больше одного корня, в ответе укажите меньший из них.</p> <p> </p>",
    "steps": [
@@ -3206,7 +3288,7 @@ window.EGE_BASE_FIPI.tasks[17] = {
   {
    "id": "17.fipi.AE08DE",
    "fipi": "AE08DE",
-   "group": "exponential",
+   "group": "exponential--e0070e2512",
    "answer": "3",
    "text": "<p>Найдите корень уравнения ${\\left(\\dfrac{1}{8}\\right)}^{1 - x} = 64$. </p>",
    "steps": [
@@ -3220,7 +3302,7 @@ window.EGE_BASE_FIPI.tasks[17] = {
   {
    "id": "17.fipi.AE2830",
    "fipi": "AE2830",
-   "group": "logarithmic",
+   "group": "logarithmic--7c1a56e587",
    "answer": "8",
    "text": "<p>Найдите корень уравнения $\\log_{3} (x - 3) + \\log_{3} 2 = \\log_{3} 10$.</p>",
    "steps": [
@@ -3235,7 +3317,7 @@ window.EGE_BASE_FIPI.tasks[17] = {
   {
    "id": "17.fipi.AECDC2",
    "fipi": "AECDC2",
-   "group": "linear",
+   "group": "linear--73385589c6",
    "answer": "1,2",
    "text": "<p>Найдите корень уравнения $8 - 4x = 6x - 4\\,$.</p>",
    "steps": [
@@ -3248,7 +3330,7 @@ window.EGE_BASE_FIPI.tasks[17] = {
   {
    "id": "17.fipi.AF6CD2",
    "fipi": "AF6CD2",
-   "group": "quadratic",
+   "group": "quadratic--82bb3440d6",
    "answer": "-7",
    "text": "<p>Решите уравнение ${x}^{2} + 11x = -28$.</p> <p>Если уравнение имеет больше одного корня, в ответе укажите меньший из них.</p>",
    "steps": [
@@ -3264,7 +3346,7 @@ window.EGE_BASE_FIPI.tasks[17] = {
   {
    "id": "17.fipi.AFB2D7",
    "fipi": "AFB2D7",
-   "group": "exponential",
+   "group": "exponential--e0070e2512",
    "answer": "6",
    "text": "<p>Найдите корень уравнения ${2}^{- x + 2} = \\dfrac{1}{16}$. </p>",
    "steps": [
@@ -3278,7 +3360,7 @@ window.EGE_BASE_FIPI.tasks[17] = {
   {
    "id": "17.fipi.AFC5C7",
    "fipi": "AFC5C7",
-   "group": "logarithmic",
+   "group": "logarithmic--7c1a56e587",
    "answer": "1",
    "text": "<p>Найдите корень уравнения $\\log_{4} (5x + 10) - \\log_{4} 5 = \\log_{4} 3$.</p>",
    "steps": [
@@ -3293,7 +3375,7 @@ window.EGE_BASE_FIPI.tasks[17] = {
   {
    "id": "17.fipi.B07BB3",
    "fipi": "B07BB3",
-   "group": "exponential",
+   "group": "exponential--e0070e2512",
    "answer": "5",
    "text": "<p>Найдите корень уравнения ${\\left(\\dfrac{1}{2}\\right)}^{x - 8} = 8$.</p>",
    "steps": [
@@ -3307,7 +3389,7 @@ window.EGE_BASE_FIPI.tasks[17] = {
   {
    "id": "17.fipi.B15DCE",
    "fipi": "B15DCE",
-   "group": "linear",
+   "group": "linear--f836f3db01",
    "answer": "-4",
    "text": "<p>Найдите корень уравнения  $2 + 2(-9 + 4x) = 10x - 8$.</p>",
    "steps": [
@@ -3320,7 +3402,7 @@ window.EGE_BASE_FIPI.tasks[17] = {
   {
    "id": "17.fipi.B1E129",
    "fipi": "B1E129",
-   "group": "irrational",
+   "group": "irrational--ad1367a3bb",
    "answer": "-2",
    "text": "<p>Найдите корень уравнения $\\sqrt{15 - 5x} = 5$.</p>",
    "steps": [
@@ -3335,7 +3417,7 @@ window.EGE_BASE_FIPI.tasks[17] = {
   {
    "id": "17.fipi.B24E2D",
    "fipi": "B24E2D",
-   "group": "equation_picture",
+   "group": "equation_picture--8a07872108",
    "answer": "-6",
    "text": "<p>Найдите корень уравнения <sub><img src=\"ege-base-fipi-img/B24E2D_1.gif\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></sub> </p>",
    "steps": [
@@ -3347,7 +3429,7 @@ window.EGE_BASE_FIPI.tasks[17] = {
   {
    "id": "17.fipi.B2D579",
    "fipi": "B2D579",
-   "group": "quadratic",
+   "group": "quadratic--82bb3440d6",
    "answer": "4",
    "text": "<p>Решите уравнение ${x}^{2} + 20 = 9x$. </p> <p>Если уравнение имеет больше одного корня, в ответе запишите меньший из них.</p> <p> </p>",
    "steps": [
@@ -3363,7 +3445,7 @@ window.EGE_BASE_FIPI.tasks[17] = {
   {
    "id": "17.fipi.B35CF7",
    "fipi": "B35CF7",
-   "group": "linear",
+   "group": "linear--f836f3db01",
    "answer": "6",
    "text": "<p>Найдите корень уравнения ${(x - 5)}^{2} = {(x - 7)}^{2}$.</p>",
    "steps": [
@@ -3376,7 +3458,7 @@ window.EGE_BASE_FIPI.tasks[17] = {
   {
    "id": "17.fipi.B38712",
    "fipi": "B38712",
-   "group": "linear",
+   "group": "linear--73385589c6",
    "answer": "-5",
    "text": "<p>Найдите корень уравнения $-8 - 4x = - 3x - 3$. </p>",
    "steps": [
@@ -3389,7 +3471,7 @@ window.EGE_BASE_FIPI.tasks[17] = {
   {
    "id": "17.fipi.B4E7AD",
    "fipi": "B4E7AD",
-   "group": "linear",
+   "group": "linear--73385589c6",
    "answer": "-3,5",
    "text": "<p>Найдите корень уравнения $10 - 2x = - 4x + 3$.</p>",
    "steps": [
@@ -3402,7 +3484,7 @@ window.EGE_BASE_FIPI.tasks[17] = {
   {
    "id": "17.fipi.B5CC1A",
    "fipi": "B5CC1A",
-   "group": "linear",
+   "group": "linear--f836f3db01",
    "answer": "3,5",
    "text": "<p>Найдите корень уравнения  ${(x - 3)}^{2} = {(x - 4)}^{2}$.</p>",
    "steps": [
@@ -3415,7 +3497,7 @@ window.EGE_BASE_FIPI.tasks[17] = {
   {
    "id": "17.fipi.B62AD1",
    "fipi": "B62AD1",
-   "group": "quadratic",
+   "group": "quadratic--82bb3440d6",
    "answer": "1",
    "text": "<p>Решите уравнение ${x}^{2} + 4 = 5x$.</p> <p>Если уравнение имеет больше одного корня, в ответе запишите меньший из них.</p> <p> </p>",
    "steps": [
@@ -3431,7 +3513,7 @@ window.EGE_BASE_FIPI.tasks[17] = {
   {
    "id": "17.fipi.B82B48",
    "fipi": "B82B48",
-   "group": "exponential",
+   "group": "exponential--f8968aa425",
    "answer": "3",
    "text": "<p>Найдите корень уравнения ${3}^{2x - 6} \\cdot {3}^{7 - x} = 81$.</p>",
    "steps": [
@@ -3445,7 +3527,7 @@ window.EGE_BASE_FIPI.tasks[17] = {
   {
    "id": "17.fipi.B86EBF",
    "fipi": "B86EBF",
-   "group": "exponential",
+   "group": "exponential--f8968aa425",
    "answer": "2",
    "text": "<p>Найдите корень уравнения  ${11}^{4x + 3}:{11}^{2x + 5} = 121$ </p>",
    "steps": [
@@ -3459,7 +3541,7 @@ window.EGE_BASE_FIPI.tasks[17] = {
   {
    "id": "17.fipi.B8752B",
    "fipi": "B8752B",
-   "group": "quadratic",
+   "group": "quadratic--8a56ea8aa7",
    "answer": "4",
    "text": "<p>Решите уравнение ${x}^{2} - 4x = 0$. </p> <p>Если уравнение имеет больше одного корня, в ответе запишите больший из них.</p> <p> </p>",
    "steps": [
@@ -3475,7 +3557,7 @@ window.EGE_BASE_FIPI.tasks[17] = {
   {
    "id": "17.fipi.B8EC0F",
    "fipi": "B8EC0F",
-   "group": "quadratic",
+   "group": "quadratic--811721c5ce",
    "answer": "2",
    "text": "<p>Решите уравнение ${x}^{2} = 4\\,$.</p> <p>Если уравнение имеет больше одного корня, в ответе запишите больший из них.</p>",
    "steps": [
@@ -3491,7 +3573,7 @@ window.EGE_BASE_FIPI.tasks[17] = {
   {
    "id": "17.fipi.B90136",
    "fipi": "B90136",
-   "group": "logarithmic",
+   "group": "logarithmic--7c1a56e587",
    "answer": "4,5",
    "text": "<p>Найдите корень уравнения $\\log_{1{,}3} (4x + 6) - \\log_{1{,}3} 2 = \\log_{1{,}3} 12$. </p>",
    "steps": [
@@ -3506,7 +3588,7 @@ window.EGE_BASE_FIPI.tasks[17] = {
   {
    "id": "17.fipi.B904D2",
    "fipi": "B904D2",
-   "group": "quadratic",
+   "group": "quadratic--8a56ea8aa7",
    "answer": "-5",
    "text": "<p>Решите уравнение ${x}^{2} + 5x = 0$. Если уравнение имеет более одного корня, в ответе укажите меньший из них.</p> <p> </p>",
    "steps": [
@@ -3522,7 +3604,7 @@ window.EGE_BASE_FIPI.tasks[17] = {
   {
    "id": "17.fipi.BA0BA3",
    "fipi": "BA0BA3",
-   "group": "linear",
+   "group": "linear--73385589c6",
    "answer": "-1,8",
    "text": "<p>Найдите корень уравнения $3x - 4 = 8x + 5$.</p>",
    "steps": [
@@ -3535,7 +3617,7 @@ window.EGE_BASE_FIPI.tasks[17] = {
   {
    "id": "17.fipi.BADE93",
    "fipi": "BADE93",
-   "group": "exponential",
+   "group": "exponential--8bbd29849e",
    "answer": "3,4",
    "text": "<p>Найдите корень уравнения  ${4}^{5 - x} = {16}^{2x - 6}$ </p>",
    "steps": [
@@ -3549,7 +3631,7 @@ window.EGE_BASE_FIPI.tasks[17] = {
   {
    "id": "17.fipi.BAFE47",
    "fipi": "BAFE47",
-   "group": "quadratic",
+   "group": "quadratic--811721c5ce",
    "answer": "-3",
    "text": "<p>Решите уравнение ${x}^{2} = 9$. </p> <p>Если уравнение имеет больше одного корня, в ответе укажите меньший из них.</p>",
    "steps": [
@@ -3565,7 +3647,7 @@ window.EGE_BASE_FIPI.tasks[17] = {
   {
    "id": "17.fipi.BB944A",
    "fipi": "BB944A",
-   "group": "exponential",
+   "group": "exponential--f8968aa425",
    "answer": "-3",
    "text": "<p>Найдите корень уравнения  ${2}^{3x + 4} \\cdot {2}^{5 - 2x} = 64$.</p>",
    "steps": [
@@ -3579,7 +3661,7 @@ window.EGE_BASE_FIPI.tasks[17] = {
   {
    "id": "17.fipi.BC5B0C",
    "fipi": "BC5B0C",
-   "group": "exponential",
+   "group": "exponential--e0070e2512",
    "answer": "11",
    "text": "<p>Найдите корень уравнения  ${\\left(\\dfrac{1}{3}\\right)}^{2x - 19} = \\dfrac{1}{27}$.</p>",
    "steps": [
@@ -3593,7 +3675,7 @@ window.EGE_BASE_FIPI.tasks[17] = {
   {
    "id": "17.fipi.BC6D9B",
    "fipi": "BC6D9B",
-   "group": "quadratic",
+   "group": "quadratic--8a56ea8aa7",
    "answer": "5",
    "text": "<p>Решите уравнение ${x}^{2} = 5x\\,$.</p> <p>Если уравнение имеет больше одного корня, в ответе запишите больший из них.</p>",
    "steps": [
@@ -3609,7 +3691,7 @@ window.EGE_BASE_FIPI.tasks[17] = {
   {
    "id": "17.fipi.BCA07A",
    "fipi": "BCA07A",
-   "group": "logarithmic",
+   "group": "logarithmic--7c1a56e587",
    "answer": "1",
    "text": "<p>Найдите корень уравнения $\\log_{5} (x + 3) + \\log_{5} 4 = \\log_{5} 16$.</p> <p> </p>",
    "steps": [
@@ -3624,7 +3706,7 @@ window.EGE_BASE_FIPI.tasks[17] = {
   {
    "id": "17.fipi.BD21B6",
    "fipi": "BD21B6",
-   "group": "linear",
+   "group": "linear--f836f3db01",
    "answer": "3",
    "text": "<p>Найдите корень уравнения ${(x + 3)}^{2} = {(x - 9)}^{2}$.</p>",
    "steps": [
@@ -3637,7 +3719,7 @@ window.EGE_BASE_FIPI.tasks[17] = {
   {
    "id": "17.fipi.BD2AE1",
    "fipi": "BD2AE1",
-   "group": "irrational",
+   "group": "irrational--ad1367a3bb",
    "answer": "1",
    "text": "<p>Решите уравнение $\\sqrt{10 - x} = 3$. </p>",
    "steps": [
@@ -3652,7 +3734,7 @@ window.EGE_BASE_FIPI.tasks[17] = {
   {
    "id": "17.fipi.BD64B5",
    "fipi": "BD64B5",
-   "group": "exponential",
+   "group": "exponential--f8968aa425",
    "answer": "4",
    "text": "<p>Найдите корень уравнения ${\\left(\\dfrac{1}{5}\\right)}^{3x - 6}:{\\left(\\dfrac{1}{5}\\right)}^{2x - 2} = 1$.</p>",
    "steps": [
@@ -3666,7 +3748,7 @@ window.EGE_BASE_FIPI.tasks[17] = {
   {
    "id": "17.fipi.BD93C8",
    "fipi": "BD93C8",
-   "group": "exponential",
+   "group": "exponential--8bbd29849e",
    "answer": "-44",
    "text": "<p>Найдите корень уравнения   ${2}^{8 - 3x} = {\\left(\\dfrac{1}{16}\\right)}^{x + 9}$ </p>",
    "steps": [
@@ -3680,7 +3762,7 @@ window.EGE_BASE_FIPI.tasks[17] = {
   {
    "id": "17.fipi.BDAE14",
    "fipi": "BDAE14",
-   "group": "exponential",
+   "group": "exponential--8bbd29849e",
    "answer": "-26",
    "text": "<p>Найдите корень уравнения  ${\\left(\\dfrac{1}{2}\\right)}^{2x - 5} = {\\left(\\dfrac{1}{8}\\right)}^{x + 7}$ </p>",
    "steps": [
@@ -3694,7 +3776,7 @@ window.EGE_BASE_FIPI.tasks[17] = {
   {
    "id": "17.fipi.BDCCDF",
    "fipi": "BDCCDF",
-   "group": "exponential",
+   "group": "exponential--e0070e2512",
    "answer": "3",
    "text": "<p>Найдите корень уравнения ${\\left(\\dfrac{1}{7}\\right)}^{x - 5} = 49$.</p>",
    "steps": [
@@ -3708,7 +3790,7 @@ window.EGE_BASE_FIPI.tasks[17] = {
   {
    "id": "17.fipi.BED672",
    "fipi": "BED672",
-   "group": "linear",
+   "group": "linear--73385589c6",
    "answer": "0,2",
    "text": "<p>Найдите корень уравнения $1 + 3x = - 2x + 2$. </p>",
    "steps": [
@@ -3721,7 +3803,7 @@ window.EGE_BASE_FIPI.tasks[17] = {
   {
    "id": "17.fipi.BEDBF2",
    "fipi": "BEDBF2",
-   "group": "irrational",
+   "group": "irrational--ad1367a3bb",
    "answer": "4",
    "text": "<p>Решите уравнение $\\sqrt{13 - x} = 3$.</p>",
    "steps": [
@@ -3736,7 +3818,7 @@ window.EGE_BASE_FIPI.tasks[17] = {
   {
    "id": "17.fipi.BF2C8A",
    "fipi": "BF2C8A",
-   "group": "logarithmic",
+   "group": "logarithmic--52719108e7",
    "answer": "7,8",
    "text": "<p>Найдите корень уравнения $\\ln 23 - \\ln (2x - 11) = \\ln 5$.</p>",
    "steps": [
@@ -3751,7 +3833,7 @@ window.EGE_BASE_FIPI.tasks[17] = {
   {
    "id": "17.fipi.BF4526",
    "fipi": "BF4526",
-   "group": "logarithmic",
+   "group": "logarithmic--7c1a56e587",
    "answer": "9,5",
    "text": "<p>Найдите корень уравнения  $\\log_{11} (4x - 11) + \\log_{11} 9 = \\log_{11} 243$.</p>",
    "steps": [
@@ -3766,7 +3848,7 @@ window.EGE_BASE_FIPI.tasks[17] = {
   {
    "id": "17.fipi.BF4D26",
    "fipi": "BF4D26",
-   "group": "logarithmic",
+   "group": "logarithmic--7c1a56e587",
    "answer": "30",
    "text": "<p>Найдите корень уравнения $\\log_{\\dfrac{1}{2}} (2x + 5) - \\log_{\\dfrac{1}{2}} 13 = \\log_{\\dfrac{1}{2}} 5$. </p>",
    "steps": [
@@ -3781,7 +3863,7 @@ window.EGE_BASE_FIPI.tasks[17] = {
   {
    "id": "17.fipi.BF5F8A",
    "fipi": "BF5F8A",
-   "group": "exponential",
+   "group": "exponential--e0070e2512",
    "answer": "4",
    "text": "<p>Найдите корень уравнения ${\\left(\\dfrac{1}{4}\\right)}^{4x - 13} = \\dfrac{1}{64}\\,$.</p>",
    "steps": [
@@ -3795,7 +3877,7 @@ window.EGE_BASE_FIPI.tasks[17] = {
   {
    "id": "17.fipi.BFB48F",
    "fipi": "BFB48F",
-   "group": "quadratic",
+   "group": "quadratic--811721c5ce",
    "answer": "3",
    "text": "<p>Решите уравнение ${x}^{2} - 9 = 0\\,$.</p> <p>Если уравнение имеет больше одного корня, в ответе запишите больший из них.</p>",
    "steps": [
@@ -3811,7 +3893,7 @@ window.EGE_BASE_FIPI.tasks[17] = {
   {
    "id": "17.fipi.BFC8A4",
    "fipi": "BFC8A4",
-   "group": "equation_picture",
+   "group": "equation_picture--45661690bc",
    "answer": "28",
    "text": "<p>Найдите корень уравнения <sub><img src=\"ege-base-fipi-img/BFC8A4_1.gif\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></sub></p>",
    "steps": [
@@ -3823,7 +3905,7 @@ window.EGE_BASE_FIPI.tasks[17] = {
   {
    "id": "17.fipi.BFEC26",
    "fipi": "BFEC26",
-   "group": "logarithmic",
+   "group": "logarithmic--7c1a56e587",
    "answer": "3,5",
    "text": "<p>Найдите корень уравнения  $\\log_{0{,}2} (2x - 3) + \\log_{0{,}2} 7 = \\log_{0{,}2} 28$.</p>",
    "steps": [
@@ -3838,7 +3920,7 @@ window.EGE_BASE_FIPI.tasks[17] = {
   {
    "id": "17.fipi.C022BC",
    "fipi": "C022BC",
-   "group": "logarithmic",
+   "group": "logarithmic--7c1a56e587",
    "answer": "7,5",
    "text": "<p>Найдите корень уравнения  $\\log_{9} (2x - 13) + \\log_{9} 7 = \\log_{9} 14$.</p>",
    "steps": [
@@ -3853,7 +3935,7 @@ window.EGE_BASE_FIPI.tasks[17] = {
   {
    "id": "17.fipi.C04344",
    "fipi": "C04344",
-   "group": "exponential",
+   "group": "exponential--f8968aa425",
    "answer": "0,25",
    "text": "<p>Найдите корень уравнения  ${\\left(\\dfrac{1}{3}\\right)}^{7x + 4}:{\\left(\\dfrac{1}{3}\\right)}^{- 5x + 3} = \\dfrac{1}{81}$ </p>",
    "steps": [
@@ -3867,7 +3949,7 @@ window.EGE_BASE_FIPI.tasks[17] = {
   {
    "id": "17.fipi.C06142",
    "fipi": "C06142",
-   "group": "exponential",
+   "group": "exponential--e0070e2512",
    "answer": "3",
    "text": "<p>Найдите корень уравнения  ${\\left(\\dfrac{1}{2}\\right)}^{5x - 9} = \\dfrac{1}{64}$.</p>",
    "steps": [
@@ -3881,7 +3963,7 @@ window.EGE_BASE_FIPI.tasks[17] = {
   {
    "id": "17.fipi.C118BD",
    "fipi": "C118BD",
-   "group": "linear",
+   "group": "linear--73385589c6",
    "answer": "0,2",
    "text": "<p>Найдите корень уравнения $2 + 9x = 4x + 3$.</p>",
    "steps": [
@@ -3894,7 +3976,7 @@ window.EGE_BASE_FIPI.tasks[17] = {
   {
    "id": "17.fipi.C1915F",
    "fipi": "C1915F",
-   "group": "exponential",
+   "group": "exponential--e0070e2512",
    "answer": "6",
    "text": "<p>Найдите корень уравнения ${\\left(\\dfrac{1}{8}\\right)}^{4 - x} = 64$. </p>",
    "steps": [
@@ -3908,7 +3990,7 @@ window.EGE_BASE_FIPI.tasks[17] = {
   {
    "id": "17.fipi.C1E814",
    "fipi": "C1E814",
-   "group": "linear",
+   "group": "linear--f836f3db01",
    "answer": "-4",
    "text": "<p>Найдите корень уравнения  $-8(3 + x) + x = 4$.</p>",
    "steps": [
@@ -3921,7 +4003,7 @@ window.EGE_BASE_FIPI.tasks[17] = {
   {
    "id": "17.fipi.C24306",
    "fipi": "C24306",
-   "group": "irrational",
+   "group": "irrational--ad1367a3bb",
    "answer": "-3",
    "text": "<p>Решите уравнение $\\sqrt{19 + 5x} = 2$.</p>",
    "steps": [
@@ -3936,7 +4018,7 @@ window.EGE_BASE_FIPI.tasks[17] = {
   {
    "id": "17.fipi.C27D23",
    "fipi": "C27D23",
-   "group": "quadratic",
+   "group": "quadratic--82bb3440d6",
    "answer": "-2",
    "text": "<p>Решите уравнение ${x}^{2} + 5x = -6$.</p> <p>Если уравнение имеет больше одного корня, в ответе запишите больший из них.</p>",
    "steps": [
@@ -3952,7 +4034,7 @@ window.EGE_BASE_FIPI.tasks[17] = {
   {
    "id": "17.fipi.C31E32",
    "fipi": "C31E32",
-   "group": "exponential",
+   "group": "exponential--f8968aa425",
    "answer": "-1,5",
    "text": "<p>Найдите корень уравнения  ${2}^{6x + 3} \\cdot {2}^{5 - 4x} = 32$.</p>",
    "steps": [
@@ -3966,7 +4048,7 @@ window.EGE_BASE_FIPI.tasks[17] = {
   {
    "id": "17.fipi.C3A4CA",
    "fipi": "C3A4CA",
-   "group": "exponential",
+   "group": "exponential--e0070e2512",
    "answer": "2",
    "text": "<p>Найдите корень уравнения  ${\\left(\\dfrac{1}{6}\\right)}^{4x - 6} = \\dfrac{1}{36}$.</p>",
    "steps": [
@@ -3980,7 +4062,7 @@ window.EGE_BASE_FIPI.tasks[17] = {
   {
    "id": "17.fipi.C3E34A",
    "fipi": "C3E34A",
-   "group": "irrational",
+   "group": "irrational--38bac756b3",
    "answer": "100",
    "text": "<p>Решите уравнение $\\dfrac{1}{\\sqrt{x}} = \\dfrac{1}{10}$. </p>",
    "steps": [
@@ -3997,7 +4079,7 @@ window.EGE_BASE_FIPI.tasks[17] = {
   {
    "id": "17.fipi.C423FA",
    "fipi": "C423FA",
-   "group": "linear",
+   "group": "linear--f836f3db01",
    "answer": "1,5",
    "text": "<p>Найдите корень уравнения ${\\left(2x - 6\\right)}^{2} - 4{x}^{2} = 0$. </p>",
    "steps": [
@@ -4010,7 +4092,7 @@ window.EGE_BASE_FIPI.tasks[17] = {
   {
    "id": "17.fipi.C4335A",
    "fipi": "C4335A",
-   "group": "logarithmic",
+   "group": "logarithmic--52719108e7",
    "answer": "-8",
    "text": "<p>Найдите корень уравнения $\\log_{5} \\left(-2x + 9\\right) = 2$. </p>",
    "steps": [
@@ -4025,7 +4107,7 @@ window.EGE_BASE_FIPI.tasks[17] = {
   {
    "id": "17.fipi.C434F7",
    "fipi": "C434F7",
-   "group": "logarithmic",
+   "group": "logarithmic--52719108e7",
    "answer": "2",
    "text": "<p>Найдите корень уравнения $\\log_{7} (2x + 3) = 1$.</p>",
    "steps": [
@@ -4040,7 +4122,7 @@ window.EGE_BASE_FIPI.tasks[17] = {
   {
    "id": "17.fipi.C4C9D9",
    "fipi": "C4C9D9",
-   "group": "equation_picture",
+   "group": "equation_picture--45661690bc",
    "answer": "-3",
    "text": "<p>Найдите корень уравнения <sub><img src=\"ege-base-fipi-img/C4C9D9_1.gif\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></sub></p>",
    "steps": [
@@ -4052,7 +4134,7 @@ window.EGE_BASE_FIPI.tasks[17] = {
   {
    "id": "17.fipi.C5D2C9",
    "fipi": "C5D2C9",
-   "group": "logarithmic",
+   "group": "logarithmic--52719108e7",
    "answer": "-36,5",
    "text": "<p>Найдите корень уравнения  $\\log_{13} (-4x + 23) = 2$ </p>",
    "steps": [
@@ -4067,7 +4149,7 @@ window.EGE_BASE_FIPI.tasks[17] = {
   {
    "id": "17.fipi.C6878B",
    "fipi": "C6878B",
-   "group": "exponential",
+   "group": "exponential--8bbd29849e",
    "answer": "2",
    "text": "<p>Найдите корень уравнения ${2}^{3 - x} = {2}^{5 - 2x}$. </p>",
    "steps": [
@@ -4081,7 +4163,7 @@ window.EGE_BASE_FIPI.tasks[17] = {
   {
    "id": "17.fipi.C7151D",
    "fipi": "C7151D",
-   "group": "logarithmic",
+   "group": "logarithmic--52719108e7",
    "answer": "3",
    "text": "<p>Найдите корень уравнения $\\log_{11} (5x + 106) = 2$.  </p>",
    "steps": [
@@ -4096,7 +4178,7 @@ window.EGE_BASE_FIPI.tasks[17] = {
   {
    "id": "17.fipi.C859C1",
    "fipi": "C859C1",
-   "group": "irrational",
+   "group": "irrational--ad1367a3bb",
    "answer": "-4",
    "text": "<p>Решите уравнение $\\sqrt{-16 - 8x} = 4$.</p>",
    "steps": [
@@ -4111,7 +4193,7 @@ window.EGE_BASE_FIPI.tasks[17] = {
   {
    "id": "17.fipi.C906D1",
    "fipi": "C906D1",
-   "group": "logarithmic",
+   "group": "logarithmic--7c1a56e587",
    "answer": "6",
    "text": "<p>Найдите корень уравнения $\\log_{5} (2x - 6) - \\log_{5} 2 = \\log_{5} 3\\,$.</p>",
    "steps": [
@@ -4126,7 +4208,7 @@ window.EGE_BASE_FIPI.tasks[17] = {
   {
    "id": "17.fipi.CA5100",
    "fipi": "CA5100",
-   "group": "exponential",
+   "group": "exponential--e0070e2512",
    "answer": "11",
    "text": "<p>Найдите корень уравнения ${\\left(\\dfrac{1}{3}\\right)}^{x - 9} = \\dfrac{1}{9}$.</p>",
    "steps": [
@@ -4140,7 +4222,7 @@ window.EGE_BASE_FIPI.tasks[17] = {
   {
    "id": "17.fipi.CA9B56",
    "fipi": "CA9B56",
-   "group": "exponential",
+   "group": "exponential--e0070e2512",
    "answer": "4",
    "text": "<p>Найдите корень уравнения ${\\left(\\dfrac{1}{3}\\right)}^{1 - x} = 27$.</p>",
    "steps": [
@@ -4154,7 +4236,7 @@ window.EGE_BASE_FIPI.tasks[17] = {
   {
    "id": "17.fipi.CAAEB6",
    "fipi": "CAAEB6",
-   "group": "quadratic",
+   "group": "quadratic--82bb3440d6",
    "answer": "3",
    "text": "<p>Решите уравнение ${x}^{2} - 9x = - 18$.</p> <p>Если уравнение имеет больше одного корня, в ответе запишите меньший из них.</p>",
    "steps": [
@@ -4170,7 +4252,7 @@ window.EGE_BASE_FIPI.tasks[17] = {
   {
    "id": "17.fipi.CABB89",
    "fipi": "CABB89",
-   "group": "exponential",
+   "group": "exponential--f8968aa425",
    "answer": "1",
    "text": "<p>Найдите корень уравнения  ${\\left(\\dfrac{1}{7}\\right)}^{- 4x + 5}:{\\left(\\dfrac{1}{7}\\right)}^{2x - 3} = \\dfrac{1}{49}$ </p>",
    "steps": [
@@ -4184,7 +4266,7 @@ window.EGE_BASE_FIPI.tasks[17] = {
   {
    "id": "17.fipi.CC93B2",
    "fipi": "CC93B2",
-   "group": "logarithmic",
+   "group": "logarithmic--7c1a56e587",
    "answer": "-2,1",
    "text": "<p>Найдите корень уравнения $\\log_{0{,}4} (4x + 10) - \\log_{0{,}4} \\dfrac{1}{5} = \\log_{0{,}4} 8$.</p>",
    "steps": [
@@ -4199,7 +4281,7 @@ window.EGE_BASE_FIPI.tasks[17] = {
   {
    "id": "17.fipi.CEF34A",
    "fipi": "CEF34A",
-   "group": "logarithmic",
+   "group": "logarithmic--7c1a56e587",
    "answer": "5",
    "text": "<p>Найдите корень уравнения $\\log_{2} (3x - 6) - \\log_{2} 3 = \\log_{2} 3$.</p>",
    "steps": [
@@ -4214,7 +4296,7 @@ window.EGE_BASE_FIPI.tasks[17] = {
   {
    "id": "17.fipi.D0E1B7",
    "fipi": "D0E1B7",
-   "group": "exponential",
+   "group": "exponential--e0070e2512",
    "answer": "8",
    "text": "<p>Найдите корень уравнения ${2}^{x - 10} = \\dfrac{1}{4}$. </p> <p> </p>",
    "steps": [
@@ -4228,7 +4310,7 @@ window.EGE_BASE_FIPI.tasks[17] = {
   {
    "id": "17.fipi.D4A65A",
    "fipi": "D4A65A",
-   "group": "quadratic",
+   "group": "quadratic--82bb3440d6",
    "answer": "4",
    "text": "<p>Решите уравнение ${x}^{2} + 12 = 7x$. </p> <p>Если уравнение имеет больше одного корня, в ответе запишите больший из них.</p>",
    "steps": [
@@ -4244,7 +4326,7 @@ window.EGE_BASE_FIPI.tasks[17] = {
   {
    "id": "17.fipi.D4B103",
    "fipi": "D4B103",
-   "group": "quadratic",
+   "group": "quadratic--811721c5ce",
    "answer": "2",
    "text": "<p>Решите уравнение ${x}^{2} - 4 = 0\\,$.</p> <p>Если уравнение имеет больше одного корня, в ответе запишите больший из них.</p>",
    "steps": [
@@ -4260,7 +4342,7 @@ window.EGE_BASE_FIPI.tasks[17] = {
   {
    "id": "17.fipi.D5DBB2",
    "fipi": "D5DBB2",
-   "group": "linear",
+   "group": "linear--73385589c6",
    "answer": "-0,5",
    "text": "<p>Найдите корень уравнения $2x - 1 = 10x + 3$.</p>",
    "steps": [
@@ -4273,7 +4355,7 @@ window.EGE_BASE_FIPI.tasks[17] = {
   {
    "id": "17.fipi.D70093",
    "fipi": "D70093",
-   "group": "logarithmic",
+   "group": "logarithmic--7c1a56e587",
    "answer": "7,25",
    "text": "<p>Найдите корень уравнения  $\\log_{0{,}3} (4x + 11) + \\log_{0{,}3} \\dfrac{1}{5} = \\log_{0{,}3} 8$ </p>",
    "steps": [
@@ -4288,7 +4370,7 @@ window.EGE_BASE_FIPI.tasks[17] = {
   {
    "id": "17.fipi.D78CF6",
    "fipi": "D78CF6",
-   "group": "linear",
+   "group": "linear--73385589c6",
    "answer": "2,2",
    "text": "<p>Найдите корень уравнения $-5 + 2x = - 3x + 6\\,$.</p>",
    "steps": [
@@ -4301,7 +4383,7 @@ window.EGE_BASE_FIPI.tasks[17] = {
   {
    "id": "17.fipi.D8000C",
    "fipi": "D8000C",
-   "group": "irrational",
+   "group": "irrational--38bac756b3",
    "answer": "49",
    "text": "<p>Решите уравнение $\\dfrac{1}{\\sqrt{x}} = \\dfrac{1}{7}$. </p>",
    "steps": [
@@ -4318,7 +4400,7 @@ window.EGE_BASE_FIPI.tasks[17] = {
   {
    "id": "17.fipi.D8EB7B",
    "fipi": "D8EB7B",
-   "group": "exponential",
+   "group": "exponential--e0070e2512",
    "answer": "-1",
    "text": "<p>Найдите корень уравнения ${\\left(\\dfrac{1}{2}\\right)}^{-3 - x} = 4$.</p>",
    "steps": [
@@ -4332,7 +4414,7 @@ window.EGE_BASE_FIPI.tasks[17] = {
   {
    "id": "17.fipi.D92B9E",
    "fipi": "D92B9E",
-   "group": "equation_picture",
+   "group": "equation_picture--2ede745148",
    "answer": "1",
    "text": "<p>Найдите корень уравнения <sub><img src=\"ege-base-fipi-img/D92B9E_1.gif\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></sub></p>",
    "steps": [
@@ -4344,7 +4426,7 @@ window.EGE_BASE_FIPI.tasks[17] = {
   {
    "id": "17.fipi.D946F5",
    "fipi": "D946F5",
-   "group": "linear",
+   "group": "linear--f836f3db01",
    "answer": "-9",
    "text": "<p>Найдите корень уравнения $2(3 - 2x) - 7 = - 3x + 8\\,$.</p>",
    "steps": [
@@ -4357,7 +4439,7 @@ window.EGE_BASE_FIPI.tasks[17] = {
   {
    "id": "17.fipi.DA0B68",
    "fipi": "DA0B68",
-   "group": "quadratic",
+   "group": "quadratic--82bb3440d6",
    "answer": "9",
    "text": "<p>Решите уравнение ${x}^{2} - 7x - 18 = 0$.</p> <p>Если уравнение имеет больше одного корня, в ответе запишите больший <br> из них.</p>",
    "steps": [
@@ -4373,7 +4455,7 @@ window.EGE_BASE_FIPI.tasks[17] = {
   {
    "id": "17.fipi.DA3AF1",
    "fipi": "DA3AF1",
-   "group": "logarithmic",
+   "group": "logarithmic--52719108e7",
    "answer": "6",
    "text": "<p>Найдите корень уравнения $\\log_{3} (2x - 3) = 2$.</p>",
    "steps": [
@@ -4388,7 +4470,7 @@ window.EGE_BASE_FIPI.tasks[17] = {
   {
    "id": "17.fipi.DA4EF3",
    "fipi": "DA4EF3",
-   "group": "exponential",
+   "group": "exponential--e0070e2512",
    "answer": "9",
    "text": "<p>Найдите корень уравнения ${4}^{x - 6} = 64$.</p>",
    "steps": [
@@ -4402,7 +4484,7 @@ window.EGE_BASE_FIPI.tasks[17] = {
   {
    "id": "17.fipi.DAF255",
    "fipi": "DAF255",
-   "group": "linear",
+   "group": "linear--73385589c6",
    "answer": "-0,4",
    "text": "<p>Найдите корень уравнения $5 - 2x = 8x + 9$.</p>",
    "steps": [
@@ -4415,7 +4497,7 @@ window.EGE_BASE_FIPI.tasks[17] = {
   {
    "id": "17.fipi.DB03C1",
    "fipi": "DB03C1",
-   "group": "quadratic",
+   "group": "quadratic--8a56ea8aa7",
    "answer": "-3",
    "text": "<p>Решите уравнение ${x}^{2} + 3x = 0\\,$.</p> <p>Если уравнение имеет больше одного корня, в ответе запишите меньший из них.</p> <p> </p>",
    "steps": [
@@ -4431,7 +4513,7 @@ window.EGE_BASE_FIPI.tasks[17] = {
   {
    "id": "17.fipi.DB6A4C",
    "fipi": "DB6A4C",
-   "group": "quadratic",
+   "group": "quadratic--82bb3440d6",
    "answer": "-7",
    "text": "<p>Решите уравнение ${x}^{2} + 10x + 21 = 0$.</p> <p>Если уравнение имеет больше одного корня, в ответе укажите меньший из них.</p>",
    "steps": [
@@ -4447,7 +4529,7 @@ window.EGE_BASE_FIPI.tasks[17] = {
   {
    "id": "17.fipi.DCBD71",
    "fipi": "DCBD71",
-   "group": "quadratic",
+   "group": "quadratic--82bb3440d6",
    "answer": "5",
    "text": "<p>Решите уравнение ${x}^{2} - 9x = -20$.</p> <p>Если уравнение имеет больше одного корня, в ответе запишите больший из них.</p>",
    "steps": [
@@ -4463,7 +4545,7 @@ window.EGE_BASE_FIPI.tasks[17] = {
   {
    "id": "17.fipi.DDF0C2",
    "fipi": "DDF0C2",
-   "group": "quadratic",
+   "group": "quadratic--82bb3440d6",
    "answer": "4",
    "text": "<p>Решите уравнение ${x}^{2} + 4 = 5x\\,$.</p> <p>Если уравнение имеет больше одного корня, в ответе запишите больший из них.</p> <p> </p>",
    "steps": [
@@ -4479,7 +4561,7 @@ window.EGE_BASE_FIPI.tasks[17] = {
   {
    "id": "17.fipi.DE99B3",
    "fipi": "DE99B3",
-   "group": "exponential",
+   "group": "exponential--8bbd29849e",
    "answer": "0,2",
    "text": "<p>Найдите корень уравнения  ${\\left(\\dfrac{1}{11}\\right)}^{2x + 4} = {11}^{3x - 5}$ </p>",
    "steps": [
@@ -4493,7 +4575,7 @@ window.EGE_BASE_FIPI.tasks[17] = {
   {
    "id": "17.fipi.E00C9D",
    "fipi": "E00C9D",
-   "group": "quadratic",
+   "group": "quadratic--82bb3440d6",
    "answer": "4",
    "text": "<p>Решите уравнение ${x}^{2} = 7x - 12$.</p> <p>Если уравнение имеет больше одного корня, в ответе запишите больший из них.</p>",
    "steps": [
@@ -4509,7 +4591,7 @@ window.EGE_BASE_FIPI.tasks[17] = {
   {
    "id": "17.fipi.E146D7",
    "fipi": "E146D7",
-   "group": "logarithmic",
+   "group": "logarithmic--52719108e7",
    "answer": "5",
    "text": "<p>Найдите корень уравнения $\\log_{2} (3x + 1) = 4$.</p>",
    "steps": [
@@ -4524,7 +4606,7 @@ window.EGE_BASE_FIPI.tasks[17] = {
   {
    "id": "17.fipi.E39A4C",
    "fipi": "E39A4C",
-   "group": "exponential",
+   "group": "exponential--f8968aa425",
    "answer": "3",
    "text": "<p>Найдите корень уравнения ${4}^{4x - 4}:{4}^{3x - 1} = 1$.</p>",
    "steps": [
@@ -4538,7 +4620,7 @@ window.EGE_BASE_FIPI.tasks[17] = {
   {
    "id": "17.fipi.E4C0C1",
    "fipi": "E4C0C1",
-   "group": "exponential",
+   "group": "exponential--e0070e2512",
    "answer": "8",
    "text": "<p>Найдите корень уравнения ${\\left(\\dfrac{1}{4}\\right)}^{5 - x} = 64$.</p>",
    "steps": [
@@ -4552,7 +4634,7 @@ window.EGE_BASE_FIPI.tasks[17] = {
   {
    "id": "17.fipi.E4D0B8",
    "fipi": "E4D0B8",
-   "group": "linear",
+   "group": "linear--73385589c6",
    "answer": "-1,2",
    "text": "<p>Найдите корень уравнения $5x - 2 = 10x + 4$.</p>",
    "steps": [
@@ -4565,7 +4647,7 @@ window.EGE_BASE_FIPI.tasks[17] = {
   {
    "id": "17.fipi.E5A16C",
    "fipi": "E5A16C",
-   "group": "linear",
+   "group": "linear--f836f3db01",
    "answer": "9",
    "text": "<p>Найдите корень уравнения $1 + 8(-x + 10) = 9$.</p>",
    "steps": [
@@ -4578,7 +4660,7 @@ window.EGE_BASE_FIPI.tasks[17] = {
   {
    "id": "17.fipi.E652DC",
    "fipi": "E652DC",
-   "group": "linear",
+   "group": "linear--f836f3db01",
    "answer": "1,25",
    "text": "<p>Найдите корень уравнения ${(2x - 5)}^{2} - 4{x}^{2} = 0$.</p>",
    "steps": [
@@ -4591,7 +4673,7 @@ window.EGE_BASE_FIPI.tasks[17] = {
   {
    "id": "17.fipi.E6A20D",
    "fipi": "E6A20D",
-   "group": "exponential",
+   "group": "exponential--f8968aa425",
    "answer": "-1",
    "text": "<p>Найдите корень уравнения  ${9}^{4x + 1} \\cdot {9}^{3 - 2x} = 81$.</p>",
    "steps": [
@@ -4605,7 +4687,7 @@ window.EGE_BASE_FIPI.tasks[17] = {
   {
    "id": "17.fipi.E81DA9",
    "fipi": "E81DA9",
-   "group": "logarithmic",
+   "group": "logarithmic--7c1a56e587",
    "answer": "9",
    "text": "<p>Найдите корень уравнения $\\log_{9} (34 - 3x) = \\log_{9} 7$.</p>",
    "steps": [
@@ -4620,7 +4702,7 @@ window.EGE_BASE_FIPI.tasks[17] = {
   {
    "id": "17.fipi.E81FAF",
    "fipi": "E81FAF",
-   "group": "exponential",
+   "group": "exponential--f8968aa425",
    "answer": "2",
    "text": "<p>Найдите корень уравнения  ${7}^{2 + x} \\cdot {7}^{4 - 5x} = \\dfrac{1}{49}$.</p>",
    "steps": [
@@ -4634,7 +4716,7 @@ window.EGE_BASE_FIPI.tasks[17] = {
   {
    "id": "17.fipi.E90A28",
    "fipi": "E90A28",
-   "group": "logarithmic",
+   "group": "logarithmic--52719108e7",
    "answer": "-3,75",
    "text": "<p>Найдите корень уравнения  $\\log_{\\dfrac{2}{3}} (2x + 9) = -1$.</p>",
    "steps": [
@@ -4649,7 +4731,7 @@ window.EGE_BASE_FIPI.tasks[17] = {
   {
    "id": "17.fipi.E913E7",
    "fipi": "E913E7",
-   "group": "exponential",
+   "group": "exponential--e0070e2512",
    "answer": "8",
    "text": "<p>Найдите корень уравнения ${\\left(\\dfrac{1}{5}\\right)}^{5 - x} = 125\\,$.</p>",
    "steps": [
@@ -4663,7 +4745,7 @@ window.EGE_BASE_FIPI.tasks[17] = {
   {
    "id": "17.fipi.E9FBF6",
    "fipi": "E9FBF6",
-   "group": "linear",
+   "group": "linear--f836f3db01",
    "answer": "-2",
    "text": "<p>Найдите корень уравнения $1 + 8(3x + 7) = 9$.</p>",
    "steps": [
@@ -4676,7 +4758,7 @@ window.EGE_BASE_FIPI.tasks[17] = {
   {
    "id": "17.fipi.EA83A8",
    "fipi": "EA83A8",
-   "group": "quadratic",
+   "group": "quadratic--82bb3440d6",
    "answer": "2",
    "text": "<p>Решите уравнение ${x}^{2} = 10x - 16$.</p> <p>Если уравнение имеет больше одного корня, в ответе запишите меньший из них.</p>",
    "steps": [
@@ -4692,7 +4774,7 @@ window.EGE_BASE_FIPI.tasks[17] = {
   {
    "id": "17.fipi.EB0E65",
    "fipi": "EB0E65",
-   "group": "quadratic",
+   "group": "quadratic--8a56ea8aa7",
    "answer": "2",
    "text": "<p>Решите уравнение ${x}^{2} = 2x\\,$.</p> <p>Если уравнение имеет больше одного корня, в ответе запишите больший из них.</p>",
    "steps": [
@@ -4708,7 +4790,7 @@ window.EGE_BASE_FIPI.tasks[17] = {
   {
    "id": "17.fipi.EB63E4",
    "fipi": "EB63E4",
-   "group": "irrational",
+   "group": "irrational--ad1367a3bb",
    "answer": "1",
    "text": "<p>Решите уравнение $\\sqrt{5x + 11} = 4$.</p>",
    "steps": [
@@ -4723,7 +4805,7 @@ window.EGE_BASE_FIPI.tasks[17] = {
   {
    "id": "17.fipi.EC4C59",
    "fipi": "EC4C59",
-   "group": "logarithmic",
+   "group": "logarithmic--52719108e7",
    "answer": "16",
    "text": "<p>Найдите корень уравнения $\\log_{5} (2x - 7) = 2\\,$.</p>",
    "steps": [
@@ -4738,7 +4820,7 @@ window.EGE_BASE_FIPI.tasks[17] = {
   {
    "id": "17.fipi.ECD5FD",
    "fipi": "ECD5FD",
-   "group": "quadratic",
+   "group": "quadratic--82bb3440d6",
    "answer": "3",
    "text": "<p>Решите уравнение ${x}^{2} + 6 = 5x$.</p> <p>Если уравнение имеет более одного корня, в ответе укажите больший из них.</p> <p> </p>",
    "steps": [
@@ -4754,7 +4836,7 @@ window.EGE_BASE_FIPI.tasks[17] = {
   {
    "id": "17.fipi.ECE5E7",
    "fipi": "ECE5E7",
-   "group": "quadratic",
+   "group": "quadratic--82bb3440d6",
    "answer": "2",
    "text": "<p>Решите уравнение ${x}^{2} + 10 = 7x$. </p> <p>Если уравнение имеет больше одного корня, в ответе запишите меньший из них.</p> <p> </p>",
    "steps": [
@@ -4770,7 +4852,7 @@ window.EGE_BASE_FIPI.tasks[17] = {
   {
    "id": "17.fipi.ECF71B",
    "fipi": "ECF71B",
-   "group": "exponential",
+   "group": "exponential--f8968aa425",
    "answer": "1",
    "text": "<p>Найдите корень уравнения  ${3}^{2x - 5} \\cdot {3}^{2x - 3} = \\dfrac{1}{81}$.</p>",
    "steps": [
@@ -4784,7 +4866,7 @@ window.EGE_BASE_FIPI.tasks[17] = {
   {
    "id": "17.fipi.ED3E55",
    "fipi": "ED3E55",
-   "group": "exponential",
+   "group": "exponential--f8968aa425",
    "answer": "2,5",
    "text": "<p>Найдите корень уравнения  ${\\left(\\dfrac{1}{4}\\right)}^{5x + 2}:{\\left(\\dfrac{1}{4}\\right)}^{3x + 4} = \\dfrac{1}{64}$ </p>",
    "steps": [
@@ -4798,7 +4880,7 @@ window.EGE_BASE_FIPI.tasks[17] = {
   {
    "id": "17.fipi.EDCC7C",
    "fipi": "EDCC7C",
-   "group": "linear",
+   "group": "linear--73385589c6",
    "answer": "-2,2",
    "text": "<p>Найдите корень уравнения $6 - 4x = -9x - 5\\,$.</p>",
    "steps": [
@@ -4811,7 +4893,7 @@ window.EGE_BASE_FIPI.tasks[17] = {
   {
    "id": "17.fipi.EE82C0",
    "fipi": "EE82C0",
-   "group": "quadratic",
+   "group": "quadratic--8a56ea8aa7",
    "answer": "1",
    "text": "<p>Решите уравнение ${x}^{2} = x$. Если уравнение имеет более одного корня, в ответе укажите больший из них.</p> <p> </p>",
    "steps": [
@@ -4827,7 +4909,7 @@ window.EGE_BASE_FIPI.tasks[17] = {
   {
    "id": "17.fipi.EF75DE",
    "fipi": "EF75DE",
-   "group": "logarithmic",
+   "group": "logarithmic--52719108e7",
    "answer": "-1,2",
    "text": "<p>Найдите корень уравнения  $\\lg (2x + 6) + \\lg 5 = \\lg 18$.</p>",
    "steps": [
@@ -4842,7 +4924,7 @@ window.EGE_BASE_FIPI.tasks[17] = {
   {
    "id": "17.fipi.F1E4C3",
    "fipi": "F1E4C3",
-   "group": "linear",
+   "group": "linear--f836f3db01",
    "answer": "2",
    "text": "<p>Найдите корень уравнения ${(x - 4)}^{2} - {x}^{2} = 0$.</p>",
    "steps": [
@@ -4855,7 +4937,7 @@ window.EGE_BASE_FIPI.tasks[17] = {
   {
    "id": "17.fipi.F1F824",
    "fipi": "F1F824",
-   "group": "quadratic",
+   "group": "quadratic--8a56ea8aa7",
    "answer": "-2",
    "text": "<p>Решите уравнение ${x}^{2} = - 2x$. Если уравнение имеет более одного корня, в ответе укажите меньший из них.</p> <p> </p>",
    "steps": [
@@ -4871,7 +4953,7 @@ window.EGE_BASE_FIPI.tasks[17] = {
   {
    "id": "17.fipi.F31BEB",
    "fipi": "F31BEB",
-   "group": "exponential",
+   "group": "exponential--8bbd29849e",
    "answer": "-8,75",
    "text": "<p>Найдите корень уравнения   ${\\left(\\dfrac{1}{5}\\right)}^{21 - 2x} = {25}^{3x + 7}$<b> </b></p>",
    "steps": [
@@ -4885,7 +4967,7 @@ window.EGE_BASE_FIPI.tasks[17] = {
   {
    "id": "17.fipi.F35D07",
    "fipi": "F35D07",
-   "group": "logarithmic",
+   "group": "logarithmic--52719108e7",
    "answer": "7",
    "text": "<p>Найдите корень уравнения $\\log_{3} (2x - 5) = 2$.</p>",
    "steps": [
@@ -4900,7 +4982,7 @@ window.EGE_BASE_FIPI.tasks[17] = {
   {
    "id": "17.fipi.F3734B",
    "fipi": "F3734B",
-   "group": "irrational",
+   "group": "irrational--ad1367a3bb",
    "answer": "11",
    "text": "<p>Решите уравнение $\\sqrt{3x - 8} = 5$.</p>",
    "steps": [
@@ -4915,7 +4997,7 @@ window.EGE_BASE_FIPI.tasks[17] = {
   {
    "id": "17.fipi.F46C8F",
    "fipi": "F46C8F",
-   "group": "logarithmic",
+   "group": "logarithmic--7c1a56e587",
    "answer": "9",
    "text": "<p>Найдите корень уравнения $\\log_{22} (4x - 33) = \\log_{22} 3$.</p>",
    "steps": [
@@ -4930,7 +5012,7 @@ window.EGE_BASE_FIPI.tasks[17] = {
   {
    "id": "17.fipi.F4734E",
    "fipi": "F4734E",
-   "group": "linear",
+   "group": "linear--f836f3db01",
    "answer": "-4",
    "text": "<p>Найдите корень уравнения $8(6 + x) + 2x = 8$. </p>",
    "steps": [
@@ -4943,7 +5025,7 @@ window.EGE_BASE_FIPI.tasks[17] = {
   {
    "id": "17.fipi.F4928F",
    "fipi": "F4928F",
-   "group": "exponential",
+   "group": "exponential--f8968aa425",
    "answer": "-0,25",
    "text": "<p>Найдите корень уравнения  ${5}^{2x + 3} \\cdot \\, {5}^{2x - 6} = \\dfrac{1}{625}$.</p>",
    "steps": [
@@ -4957,7 +5039,7 @@ window.EGE_BASE_FIPI.tasks[17] = {
   {
    "id": "17.fipi.F54472",
    "fipi": "F54472",
-   "group": "irrational",
+   "group": "irrational--ad1367a3bb",
    "answer": "1",
    "text": "<p>Решите уравнение $\\sqrt{14 - 5x} = 3$.</p>",
    "steps": [
@@ -4972,7 +5054,7 @@ window.EGE_BASE_FIPI.tasks[17] = {
   {
    "id": "17.fipi.F61E6B",
    "fipi": "F61E6B",
-   "group": "linear",
+   "group": "linear--73385589c6",
    "answer": "3,25",
    "text": "<p>Найдите корень уравнения  $-6 - 4x = - 8x + 7$.</p>",
    "steps": [
@@ -4985,7 +5067,7 @@ window.EGE_BASE_FIPI.tasks[17] = {
   {
    "id": "17.fipi.F6E355",
    "fipi": "F6E355",
-   "group": "quadratic",
+   "group": "quadratic--82bb3440d6",
    "answer": "3",
    "text": "<p>Решите уравнение ${x}^{2} + 4x - 21 = 0$.</p> <p>Если уравнение имеет больше одного корня, в ответе запишите больший <br> из них.</p>",
    "steps": [
@@ -5001,7 +5083,7 @@ window.EGE_BASE_FIPI.tasks[17] = {
   {
    "id": "17.fipi.F81DC8",
    "fipi": "F81DC8",
-   "group": "exponential",
+   "group": "exponential--e0070e2512",
    "answer": "-2",
    "text": "<p>Найдите корень уравнения ${\\left(\\dfrac{1}{5}\\right)}^{-5 - x} = 125$.</p>",
    "steps": [
@@ -5015,7 +5097,7 @@ window.EGE_BASE_FIPI.tasks[17] = {
   {
    "id": "17.fipi.F8C0A8",
    "fipi": "F8C0A8",
-   "group": "irrational",
+   "group": "irrational--ad1367a3bb",
    "answer": "-5",
    "text": "<p>Решите уравнение $\\sqrt{16 - 4x} = 6$.</p>",
    "steps": [
@@ -5030,7 +5112,7 @@ window.EGE_BASE_FIPI.tasks[17] = {
   {
    "id": "17.fipi.F8CD61",
    "fipi": "F8CD61",
-   "group": "quadratic",
+   "group": "quadratic--811721c5ce",
    "answer": "4",
    "text": "<p>Решите уравнение ${x}^{2} = 16\\,$.Если уравнение имеет больше одного корня, в ответе запишите больший из них.</p>",
    "steps": [
@@ -5046,7 +5128,7 @@ window.EGE_BASE_FIPI.tasks[17] = {
   {
    "id": "17.fipi.FCCA19",
    "fipi": "FCCA19",
-   "group": "linear",
+   "group": "linear--f836f3db01",
    "answer": "-5",
    "text": "<p>Найдите корень уравнения $3 - 3(5 - 2x) = 8x - 2\\,$.</p>",
    "steps": [
@@ -5059,7 +5141,7 @@ window.EGE_BASE_FIPI.tasks[17] = {
   {
    "id": "17.fipi.FCD672",
    "fipi": "FCD672",
-   "group": "irrational",
+   "group": "irrational--ad1367a3bb",
    "answer": "2",
    "text": "<p>Решите уравнение $\\sqrt{9x - 9} = 3$.</p>",
    "steps": [
@@ -5074,7 +5156,7 @@ window.EGE_BASE_FIPI.tasks[17] = {
   {
    "id": "17.fipi.FDD8B8",
    "fipi": "FDD8B8",
-   "group": "quadratic",
+   "group": "quadratic--811721c5ce",
    "answer": "-2",
    "text": "<p>Решите уравнение ${x}^{2} = 4$. </p> <p>Если уравнение имеет больше одного корня, в ответе запишите меньший из них.</p>",
    "steps": [
@@ -5090,7 +5172,7 @@ window.EGE_BASE_FIPI.tasks[17] = {
   {
    "id": "17.fipi.FE290A",
    "fipi": "FE290A",
-   "group": "exponential",
+   "group": "exponential--e0070e2512",
    "answer": "-3",
    "text": "<p>Найдите корень уравнения ${\\left(\\dfrac{1}{5}\\right)}^{-5 - x} = 25$.</p>",
    "steps": [
@@ -5104,7 +5186,7 @@ window.EGE_BASE_FIPI.tasks[17] = {
   {
    "id": "17.fipi.FE613F",
    "fipi": "FE613F",
-   "group": "exponential",
+   "group": "exponential--f8968aa425",
    "answer": "1,5",
    "text": "<p>Найдите корень уравнения  ${\\left(\\dfrac{1}{2}\\right)}^{- 2x + 5}:{\\left(\\dfrac{1}{2}\\right)}^{- 6x + 7} = \\dfrac{1}{16}$ </p>",
    "steps": [
@@ -5118,7 +5200,7 @@ window.EGE_BASE_FIPI.tasks[17] = {
   {
    "id": "17.fipi.FFA9F2",
    "fipi": "FFA9F2",
-   "group": "exponential",
+   "group": "exponential--e0070e2512",
    "answer": "4",
    "text": "<p>Найдите корень уравнения ${3}^{- x + 2} = \\dfrac{1}{9}$. </p>",
    "steps": [

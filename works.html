@@ -2710,17 +2710,30 @@ async function cardsOf(slug, n){
   return index;
 }
 const sameFipi = (a, b) => !!a && !!b && String(a).toUpperCase() === String(b).toUpperCase();
+// Прежние темы базы остаются доступны сохранённым работам и шаблонам.
+// Каталог показывает новые типы, а прежнее место ищется по стабильному ID ФИПИ.
+function catalogProto(units, id, slug, sections = units?.sections || []){
+  const exact = (units || []).find(p => p.id === id);
+  if (exact || slug !== 'ege_base' || !id) return exact;
+  const members = (units || []).filter(p => id === '__all_fipi' ? p.id !== 'loose' : p.id.startsWith(id + '--'));
+  if (!members.length) return null;
+  const fipi = members.flatMap(p => p.fipi || []).filter(Boolean).sort();
+  const title = id === '__all_fipi' ? 'Все типы номера' : sections.find(s => s.id === id)?.title || 'Прежняя группа заданий';
+  return { id, title, fipi, hasGen:false };
+}
 // карточка для места группы at = { proto, pos, n } или null
 async function cardFor(href, at){
-  const cs = await cardsOf(slugOfHref(href), at.n != null ? at.n : nOfHref(href));
+  const slug = slugOfHref(href);
+  const cs = await cardsOf(slug, at.n != null ? at.n : nOfHref(href));
   if (!cs) return null;
   const list = cs.at.get(at.proto + '|' + at.pos) || [];
   const c = list.find(x => at.n == null || x.n === Number(at.n));
-  if (!c) return null;
+  if (!c && slug !== 'ege_base') return null;
   const units = await catalogOf(href, at.n);
-  const u = (units || []).find(x => x.id === at.proto);
+  const u = catalogProto(units, at.proto, slug);
   const f = u && (u.fipi || [])[at.pos];
-  return sameFipi(f, c.id.replace(/^fipi:/, '')) ? c : null;
+  if (c && sameFipi(f, c.id.replace(/^fipi:/, ''))) return c;
+  return slug === 'ege_base' && f ? cs.byId.get('fipi:' + f) || null : null;
 }
 // карточка по ключу задания fipi:<экзамен>:<номер> (кадр уже открыт: пачка, «другие числа»)
 async function cardByKey(href, tkey, info){
@@ -2823,7 +2836,9 @@ function catalogOf(href, n){
     const p = cardsOf(slugOfHref(href), n != null ? n : nOfHref(href)).then(cs => !cs ? viaFrame()
       : catIndex().then(ix => {
           const e = ix && ix[slugOfHref(href) + '|' + (n == null ? '' : n)];
-          return e && e.protos && e.protos.length ? e.protos : viaFrame();
+          if (!e?.protos?.length) return viaFrame();
+          if (e.sections) Object.defineProperty(e.protos, 'sections', { value:e.sections, configurable:true });
+          return e.protos;
         }, viaFrame));
     catalogCache.set(k, p);
     p.catch(() => catalogCache.delete(k));
@@ -2970,7 +2985,7 @@ async function addSeries(o){
   const href = o.href || (TRAINERS_PANEL_GROUPS.flatMap(g => g.items).find(it => it.id === tid) || {}).href;
   if (!tid || !href || o.proto == null) throw new Error('addSeries: нужны tid, href и proto');
   const units = await catalogOf(href, n);
-  const u = units.find(x => x.id === o.proto);
+  const u = catalogProto(units, o.proto, slugOfHref(href));
   if (!u) throw new Error('addSeries: прототипа ' + o.proto + ' нет в каталоге');
   // каталог ЕГЭ-семейства отдаёт tasks, каталог ОГЭ ч. 1 — только fipi (порядок тот же)
   const total = (u.tasks || u.fipi || []).length;
@@ -4152,7 +4167,9 @@ function planRow(r){
     return { ok: false, text: name + ' — банка ФИПИ нет и генератора тоже: не собирается', why: 'gen' };
   // «весь номер» — первый прототип с заданиями ФИПИ (у ЕГЭ первым идёт «Прототипы» — сборник без номеров);
   // банка нет вовсе (oge10, 11, 13) — первый прототип с нашим генератором
-  const proto = r.proto ? protos.find(p => p.id === r.proto) : (protos.find(realFipi) || protos.find(p => (p.fipi || []).length) || protos.find(p => p.hasGen));
+  const proto = r.proto ? catalogProto(protos, r.proto, r.slug, cat.sections)
+    : r.slug === 'ege_base' ? catalogProto(protos, '__all_fipi', r.slug, cat.sections)
+    : (protos.find(realFipi) || protos.find(p => (p.fipi || []).length) || protos.find(p => p.hasGen));
   if (!proto) return { ok: false, text: name + ' — прототипа «' + r.proto + '» в каталоге больше нет', why: 'proto' };
   const total = (proto.fipi || []).length;
   const tr = trainerOf(r.slug, r.n);
@@ -4446,14 +4463,17 @@ function renderBuildTree(rows){
         const row = document.createElement('div'); row.className = 'bd-row'; row.draggable = true; row.dataset.id = r.id;
         const size = VS.tasksPerPick(r);
         let defaultLabel = 'Весь номер (первый прототип)';
+        if (r.slug === 'ege_base') defaultLabel = 'Весь номер (все типы)';
         if (r.slug === 'oge1_5') defaultLabel = r.source === 'random' ? 'Блок №1–5 · случайная тема' : 'Блок №1–5 целиком';
         let protoHtml;
         if (cat && cat.protos && cat.protos.length){
           const thematic = r.slug === 'oge1_5';
           const sets = thematic ? [...new Set(cat.protos.filter(p => p.link).map(p => p.link.set))] : [];
           const themes = sets.map(set => '<option value="story:' + esc(set) + '"' + (r.storySet === set ? ' selected' : '') + '>Блок №1–5 · ' + esc(storyTheme(storyParts(cat.protos, set))) + '</option>').join('');
+          const legacy = r.proto && r.proto !== '__all_fipi' && !cat.protos.some(p => p.id === r.proto) ? catalogProto(cat.protos, r.proto, r.slug, cat.sections) : null;
+          const choices = legacy ? [legacy, ...cat.protos] : cat.protos;
           protoHtml = '<select data-r="proto" aria-label="Прототип"><option value="">' + defaultLabel + '</option>' + themes
-            + cat.protos.map(p => '<option value="' + esc(p.id) + '"' + (p.id === r.proto ? ' selected' : '') + '>' + esc(plainTitle(p.title)) + ' · ' + (p.fipi || []).length + '</option>').join('') + '</select>';
+            + choices.map(p => '<option value="' + esc(p.id) + '"' + (p.id === r.proto ? ' selected' : '') + '>' + esc(plainTitle(p.title)) + ' · ' + (p.fipi || []).length + '</option>').join('') + '</select>';
         } else protoHtml = '<span class="auth-note" style="flex:1">без каталога</span>';
         row.innerHTML = '<span class="grip">⠿</span>' + protoHtml
           + (r.pos != null ? '<span class="auth-note">с №' + (r.pos + 1) + '</span>' : r.start != null ? '<span class="auth-note" title="Шаблон продолжает с этого места банка">с №' + (r.start + 1) + '</span>' : '')
@@ -4778,7 +4798,7 @@ async function tplAdvance(){
       // назад не двигаем: пересохранили старую работу — шаблон уже ушёл дальше
       if (it.next_pos != null && it.next_pos >= next) return it;
       const cat = idx && idx[it.slug + '|' + (it.n == null ? '' : it.n)];
-      const proto = cat && cat.protos ? cat.protos.find(p => p.id === m.proto) : null;
+      const proto = cat && cat.protos ? catalogProto(cat.protos, m.proto, it.slug, cat.sections) : null;
       changed = true;
       const id = m.link?.instance ? OgeStories.forSet(m.link.set)[next]?.ids[0] : proto?.fipi?.[next];
       return Object.assign({}, it, { next_pos: next, next_fipi: id || null });
@@ -5262,7 +5282,7 @@ function lessonSlotRow(b, i){
 
 async function nextLessonCatalog(g){
   const units = await catalogOf(g.href, g.at.n);
-  const proto = units.find(p => p.id === g.at.proto);
+  const proto = catalogProto(units, g.at.proto, slugOfHref(g.href));
   if (!proto) throw new Error('Прототип недоступен');
   const pos = g.at.pos + 1;
   return lessonBlock({ slug:slugOfHref(g.href), n:g.at.n, proto },

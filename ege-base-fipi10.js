@@ -1,6 +1,6 @@
 /* Собрано из открытого банка ФИПИ скриптом fipi-pilot/tools/ege_base/export.py. */
 window.EGE_BASE_FIPI.tasks[10] = {
- "groups": [
+ "sections": [
   {
    "id": "plane",
    "title": "Длины и площади"
@@ -10,11 +10,163 @@ window.EGE_BASE_FIPI.tasks[10] = {
    "title": "Подобие треугольников"
   }
  ],
+ "groups": [
+  {
+   "id": "plane--353ca22c1b",
+   "title": "Длина транспортёра между зданиями — длина",
+   "section": "plane"
+  },
+  {
+   "id": "plane--0b93c0f6d5",
+   "title": "Дощечки для пола комнаты — количество",
+   "section": "plane"
+  },
+  {
+   "id": "plane--7d1923da0a",
+   "title": "Квадратный земельный участок — длина ограды",
+   "section": "plane"
+  },
+  {
+   "id": "plane--e88a793b5a",
+   "title": "Количество кафельных плиток — количество",
+   "section": "plane"
+  },
+  {
+   "id": "plane--1e1d123bea",
+   "title": "Окраска поверхности трубы — площадь",
+   "section": "plane"
+  },
+  {
+   "id": "plane--f68af502f8",
+   "title": "Площади комнат на плане квартиры — площадь",
+   "section": "plane"
+  },
+  {
+   "id": "plane--35e19cd514",
+   "title": "Площади комнат на плане квартиры — площадь второй комнаты",
+   "section": "plane"
+  },
+  {
+   "id": "plane--753040eb3e",
+   "title": "Площади комнат на плане квартиры — площадь кухни",
+   "section": "plane"
+  },
+  {
+   "id": "plane--4fda8a6775",
+   "title": "Площадь двускатной крыши — количество",
+   "section": "plane"
+  },
+  {
+   "id": "plane--89205d9a7f",
+   "title": "Площадь комнаты по плану и замерам — разность площадей",
+   "section": "plane"
+  },
+  {
+   "id": "plane--97f998dabe",
+   "title": "Площадь окрашенных ступеней — площадь",
+   "section": "plane"
+  },
+  {
+   "id": "plane--6ca32320cf",
+   "title": "Площадь парковочной площадки по норме работы — площадь",
+   "section": "plane"
+  },
+  {
+   "id": "plane--ab7d8a8191",
+   "title": "Пожарная лестница у стены — высота",
+   "section": "plane"
+  },
+  {
+   "id": "plane--a08ac5684e",
+   "title": "Пол в комнате, имеющей форму прямоугольника со сторонами… — Сколько потребуется таких дощечек",
+   "section": "plane"
+  },
+  {
+   "id": "plane--4f500bddbf",
+   "title": "Провод от столба к дому — высота",
+   "section": "plane"
+  },
+  {
+   "id": "plane--5d90d211cb",
+   "title": "Провод от столба к дому — длина",
+   "section": "plane"
+  },
+  {
+   "id": "plane--6f5ea3e968",
+   "title": "Прямоугольный земельный участок — длина забора с проездом",
+   "section": "plane"
+  },
+  {
+   "id": "plane--a683e044dd",
+   "title": "Прямоугольный земельный участок — длина ограды",
+   "section": "plane"
+  },
+  {
+   "id": "plane--77d9ae26de",
+   "title": "Прямоугольный земельный участок — площадь",
+   "section": "plane"
+  },
+  {
+   "id": "plane--bf65ab81c1",
+   "title": "Прямоугольный земельный участок — площадь без дома",
+   "section": "plane"
+  },
+  {
+   "id": "plane--4d7965e14a",
+   "title": "Размеры прямоугольного экрана — высота",
+   "section": "plane"
+  },
+  {
+   "id": "plane--27c390b7bc",
+   "title": "Размеры прямоугольного экрана — ширина",
+   "section": "plane"
+  },
+  {
+   "id": "plane--f92a7853b3",
+   "title": "Спицы колеса — угол между спицами",
+   "section": "plane"
+  },
+  {
+   "id": "plane--07c08fd7c4",
+   "title": "Спицы колеса — число спиц",
+   "section": "plane"
+  },
+  {
+   "id": "plane--b6520f8357",
+   "title": "Участки садоводов и пруд — площадь",
+   "section": "plane"
+  },
+  {
+   "id": "similarity--1492da55e2",
+   "title": "Колодец-журавль — перемещение длинного плеча",
+   "section": "similarity"
+  },
+  {
+   "id": "similarity--e54e713ab1",
+   "title": "Столб под детской горкой — высота",
+   "section": "similarity"
+  },
+  {
+   "id": "similarity--a540dcc48e",
+   "title": "Столб под перилами лестницы — высота",
+   "section": "similarity"
+  },
+  {
+   "id": "similarity--d026d8e283",
+   "title": "Тень человека у фонаря — высота фонаря",
+   "section": "similarity"
+  },
+  {
+   "id": "similarity--17066070b9",
+   "title": "Тень человека у фонаря — рост человека",
+   "section": "similarity"
+  }
+ ],
  "protos": [
   {
    "id": "10.fipi.01489D",
    "fipi": "01489D",
-   "group": "plane",
+   "group": "plane--89205d9a7f",
    "answer": "0,1",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/01489D_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p>На плане указано, что прямоугольная комната имеет площадь 15,2 кв. м. Точные измерения показали, что ширина комнаты равна 3 м, <br> а длина 5,1 м. На сколько квадратных метров площадь комнаты отличается от площади, указанной на плане?</p> <p> </p>",
    "steps": [
@@ -26,7 +178,7 @@ window.EGE_BASE_FIPI.tasks[10] = {
   {
    "id": "10.fipi.037818",
    "fipi": "037818",
-   "group": "plane",
+   "group": "plane--6f5ea3e968",
    "answer": "147",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/037818_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p>Участок земли имеет прямоугольную форму. Стороны прямоугольника равны 25 м и 50 м. Найдите длину забора (в метрах), которым нужно огородить участок, предусмотрев проезд шириной 3 м. </p> <p> </p>",
    "steps": [
@@ -39,7 +191,7 @@ window.EGE_BASE_FIPI.tasks[10] = {
   {
    "id": "10.fipi.043EA0",
    "fipi": "043EA0",
-   "group": "plane",
+   "group": "plane--b6520f8357",
    "answer": "460",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>Два садовода, имеющие прямоугольные участки размерами 20 м на 30 м с общей границей, договорились и сделали общий круглый пруд площадью 280 квадратных метров (см. рисунок), причём граница участков проходит точно через центр пруда. Какова площадь (в квадратных метрах) оставшейся части участка каждого садовода?</p> <p> </p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/043EA0_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -53,7 +205,7 @@ window.EGE_BASE_FIPI.tasks[10] = {
   {
    "id": "10.fipi.0507B6",
    "fipi": "0507B6",
-   "group": "similarity",
+   "group": "similarity--e54e713ab1",
    "answer": "1,35",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p><b><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/0507B6_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></b><b></b></p> <p> </p> </td> </tr> </table></div> <p>Столб подпирает детскую горку посередине. Найдите высоту <i>l</i> этого столба, если высота <i>h</i> горки равна 2,7 м. Ответ дайте в метрах.</p>",
    "steps": [
@@ -65,7 +217,7 @@ window.EGE_BASE_FIPI.tasks[10] = {
   {
    "id": "10.fipi.051CF8",
    "fipi": "051CF8",
-   "group": "similarity",
+   "group": "similarity--d026d8e283",
    "answer": "5",
    "text": "<p>Человек, рост которого равен 1,6 м, стоит на расстоянии 17 м от уличного фонаря. При этом длина тени человека равна 8 м. Определите высоту фонаря (в метрах).</p> <p> </p> <br> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/051CF8_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p>",
    "steps": [
@@ -79,7 +231,7 @@ window.EGE_BASE_FIPI.tasks[10] = {
   {
    "id": "10.fipi.057DF6",
    "fipi": "057DF6",
-   "group": "plane",
+   "group": "plane--a683e044dd",
    "answer": "1600",
    "text": "<p>Участок земли для строительства санатория имеет форму прямоугольника, стороны которого равны 800 м и 400 м. Одна из больших сторон участка идёт вдоль моря, а три остальные стороны нужно огородить забором. Найдите длину этого забора. Ответ дайте в метрах.</p>",
    "steps": [
@@ -91,7 +243,7 @@ window.EGE_BASE_FIPI.tasks[10] = {
   {
    "id": "10.fipi.072514",
    "fipi": "072514",
-   "group": "plane",
+   "group": "plane--bf65ab81c1",
    "answer": "1358",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/072514_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p>Дачный участок имеет форму прямоугольника, стороны которого равны 35 м и 40 м. Дом, расположенный на участке, на плане также имеет форму прямоугольника, стороны которого равны 7 м и 6 м. Найдите площадь части участка, не занятой домом. Ответ дайте в квадратных метрах.</p>",
    "steps": [
@@ -104,7 +256,7 @@ window.EGE_BASE_FIPI.tasks[10] = {
   {
    "id": "10.fipi.07B6C7",
    "fipi": "07B6C7",
-   "group": "plane",
+   "group": "plane--89205d9a7f",
    "answer": "0,3",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/07B6C7_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p>На плане указано, что прямоугольная комната имеет площадь 31,5 кв. м. Точные измерения показали, что ширина комнаты равна 5,3 м, <br> а длина 6 м. На сколько квадратных метров площадь комнаты отличается от площади, указанной на плане? </p> <p> </p>",
    "steps": [
@@ -116,7 +268,7 @@ window.EGE_BASE_FIPI.tasks[10] = {
   {
    "id": "10.fipi.083AAB",
    "fipi": "083AAB",
-   "group": "plane",
+   "group": "plane--89205d9a7f",
    "answer": "0,2",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/083AAB_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p>На плане указано, что прямоугольная комната имеет площадь 15,4 кв. м. Точные измерения показали, что ширина комнаты равна 3 м, <br> а длина 5,2 м. На сколько квадратных метров площадь комнаты отличается от площади, указанной на плане? </p> <p> </p>",
    "steps": [
@@ -128,7 +280,7 @@ window.EGE_BASE_FIPI.tasks[10] = {
   {
    "id": "10.fipi.087245",
    "fipi": "087245",
-   "group": "plane",
+   "group": "plane--f92a7853b3",
    "answer": "60",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/087245_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p>Колесо имеет 6 спиц. Углы между любыми двумя соседними спицами равны. Найдите величину угла <br> (в градусах), который образуют две соседние спицы.</p> <p> </p>",
    "steps": [
@@ -139,7 +291,7 @@ window.EGE_BASE_FIPI.tasks[10] = {
   {
    "id": "10.fipi.097667",
    "fipi": "097667",
-   "group": "similarity",
+   "group": "similarity--17066070b9",
    "answer": "11",
    "text": "<p>На каком расстоянии (в метрах) от фонаря стоит человек ростом 1,8 м, <br> если длина его тени равна 9 м, а высота фонаря равна 4 м?</p> <p> </p> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/097667_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p>",
    "steps": [
@@ -153,7 +305,7 @@ window.EGE_BASE_FIPI.tasks[10] = {
   {
    "id": "10.fipi.09A347",
    "fipi": "09A347",
-   "group": "plane",
+   "group": "plane--f68af502f8",
    "answer": "18",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>Квартира состоит из комнаты, кухни, коридора и санузла (см. чертёж). Кухня имеет размеры $3\\, \\text{м} \\cdot \\, 4\\, \\text{м}$, санузел — $1{,}5\\, \\text{м} \\cdot \\, 2\\, \\text{м}$, длина коридора 6 м. Найдите площадь комнаты (в квадратных метрах).</p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/09A347_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -169,7 +321,7 @@ window.EGE_BASE_FIPI.tasks[10] = {
   {
    "id": "10.fipi.0A14F8",
    "fipi": "0A14F8",
-   "group": "plane",
+   "group": "plane--bf65ab81c1",
    "answer": "860",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>Дачный участок имеет форму квадрата, сторона которого равна 30 м. Дом, расположенный <br> на участке, имеет форму прямоугольника, стороны которого равны 8 м и 5 м. Найдите площадь части участка, не занятой домом. Ответ дайте в квадратных метрах.</p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/0A14F8_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -182,7 +334,7 @@ window.EGE_BASE_FIPI.tasks[10] = {
   {
    "id": "10.fipi.0A69BE",
    "fipi": "0A69BE",
-   "group": "similarity",
+   "group": "similarity--1492da55e2",
    "answer": "3,5",
    "text": "<p>На рисунке изображён колодец с «журавлём». Короткое плечо имеет длину 2 м, а длинное плечо — 7 м. На сколько метров опустится конец длинного плеча, когда конец короткого поднимется на 1 м?</p>\n<p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/0A69BE_1.gif\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p>\n<p> </p>",
    "steps": [
@@ -195,7 +347,7 @@ window.EGE_BASE_FIPI.tasks[10] = {
   {
    "id": "10.fipi.0A9F22",
    "fipi": "0A9F22",
-   "group": "plane",
+   "group": "plane--4f500bddbf",
    "answer": "9",
    "text": "<p>От столба к дому натянут провод длиной 10 м, который закреплён на стене дома на высоте 3 м от земли (см. рисунок). Найдите высоту столба, если расстояние от дома до столба равно 8 м. Ответ дайте в метрах.</p> <p> </p> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/0A9F22_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> <p> </p>",
    "steps": [
@@ -208,7 +360,7 @@ window.EGE_BASE_FIPI.tasks[10] = {
   {
    "id": "10.fipi.0AC779",
    "fipi": "0AC779",
-   "group": "plane",
+   "group": "plane--e88a793b5a",
    "answer": "255",
    "text": "<p>Сколько потребуется кафельных плиток квадратной формы со стороной 20 см, чтобы облицевать ими стену, имеющую форму прямоугольника со сторонами 3,4 м и 3 м?</p>",
    "steps": [
@@ -223,7 +375,7 @@ window.EGE_BASE_FIPI.tasks[10] = {
   {
    "id": "10.fipi.0B5835",
    "fipi": "0B5835",
-   "group": "plane",
+   "group": "plane--97f998dabe",
    "answer": "21600",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>Несколько ступеней лестницы покрасили <br> в тёмный цвет, как показано на рисунке (штриховкой). Найдите площадь окрашенной поверхности, если глубина каждой ступеньки равна 35 см, высота — 20 см, <br> а ширина — 90 см. Ответ дайте в квадратных сантиметрах.</p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/0B5835_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -239,7 +391,7 @@ window.EGE_BASE_FIPI.tasks[10] = {
   {
    "id": "10.fipi.0C3B1E",
    "fipi": "0C3B1E",
-   "group": "plane",
+   "group": "plane--0b93c0f6d5",
    "answer": "2000",
    "text": "<p>Пол комнаты, имеющей форму прямоугольника со сторонами 5 м и 8 м, требуется покрыть паркетом из прямоугольных дощечек со сторонами 5 см и 40 см. Сколько потребуется таких дощечек?</p>",
    "steps": [
@@ -254,7 +406,7 @@ window.EGE_BASE_FIPI.tasks[10] = {
   {
    "id": "10.fipi.0CB0F5",
    "fipi": "0CB0F5",
-   "group": "similarity",
+   "group": "similarity--e54e713ab1",
    "answer": "1,4",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/0CB0F5_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> <p> </p> </td> </tr> </table></div> <p>Столб подпирает детскую горку посередине. Найдите высоту <i>l</i> этого столба, если высота <i>h</i> горки равна 2,8 м. Ответ дайте в метрах.</p>",
    "steps": [
@@ -266,7 +418,7 @@ window.EGE_BASE_FIPI.tasks[10] = {
   {
    "id": "10.fipi.0CB450",
    "fipi": "0CB450",
-   "group": "plane",
+   "group": "plane--f68af502f8",
    "answer": "3",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/0CB450_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p>Квартира состоит из комнаты, кухни, коридора и санузла (см. чертёж). Комната имеет размеры $5\\, \\text{м} \\cdot \\, 3{,}5\\, \\text{м}$, коридор — $1{,}5\\, \\text{м} \\cdot \\, 6{,}5\\, \\text{м}$, длина кухни 3,5 м. Найдите площадь санузла (в квадратных метрах).</p> <p> </p> <p> </p> <p> </p>",
    "steps": [
@@ -282,7 +434,7 @@ window.EGE_BASE_FIPI.tasks[10] = {
   {
    "id": "10.fipi.0E8139",
    "fipi": "0E8139",
-   "group": "plane",
+   "group": "plane--353ca22c1b",
    "answer": "17",
    "text": "<p>Между зданиями завода и склада, находящимися друг от друга на расстоянии 15 м, для подачи материалов и готовых изделий установлен уличный автоматический транспортёр. Края креплений транспортёра находятся <br>на высоте 12 м и 4 м от земли. Найдите длину транспортёра. Ответ дайте в метрах.</p>\n<p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/0E8139_1.gif\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p>\n<p> </p>",
    "steps": [
@@ -295,7 +447,7 @@ window.EGE_BASE_FIPI.tasks[10] = {
   {
    "id": "10.fipi.0EA06D",
    "fipi": "0EA06D",
-   "group": "plane",
+   "group": "plane--89205d9a7f",
    "answer": "0,5",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/0EA06D_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p>На плане указано, что прямоугольная комната имеет площадь 20,5 кв. м. Точные измерения показали, что ширина комнаты равна 4,2 м, <br> а длина 5 м. На сколько квадратных метров площадь комнаты отличается от площади, указанной на плане? </p> <p> </p>",
    "steps": [
@@ -307,7 +459,7 @@ window.EGE_BASE_FIPI.tasks[10] = {
   {
    "id": "10.fipi.0FD3E2",
    "fipi": "0FD3E2",
-   "group": "plane",
+   "group": "plane--a683e044dd",
    "answer": "130",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>Дачный участок имеет форму прямоугольника <br> со сторонами 35 м и 20 м. Хозяин планирует обнести его изгородью и отгородить такой же изгородью квадратный участок со стороной <br> 10 м (см. рисунок). Найдите суммарную длину изгороди в метрах.</p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/0FD3E2_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -322,7 +474,7 @@ window.EGE_BASE_FIPI.tasks[10] = {
   {
    "id": "10.fipi.10ADC6",
    "fipi": "10ADC6",
-   "group": "similarity",
+   "group": "similarity--e54e713ab1",
    "answer": "1,4",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>Столб подпирает детскую горку посередине. Найдите высоту $l$ этого столба, если высота $h$ горки равна 2,8 м. Ответ дайте в метрах.</p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/10ADC6_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -334,7 +486,7 @@ window.EGE_BASE_FIPI.tasks[10] = {
   {
    "id": "10.fipi.10C337",
    "fipi": "10C337",
-   "group": "plane",
+   "group": "plane--f92a7853b3",
    "answer": "40",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/10C337_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p>Колесо имеет 9 спиц. Углы между любыми двумя соседними спицами равны. Найдите величину угла <br> (в градусах), который образуют две соседние спицы.</p>",
    "steps": [
@@ -345,7 +497,7 @@ window.EGE_BASE_FIPI.tasks[10] = {
   {
    "id": "10.fipi.10D452",
    "fipi": "10D452",
-   "group": "plane",
+   "group": "plane--97f998dabe",
    "answer": "15200",
    "text": "<p></p>\n<div class=\"ege-tbl\"><table class=\"ege-table\">\n<tbody>\n<tr>\n<td>\n<p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/10D452_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p></td></tr></tbody></table></div>\n<p>Пять ступеней лестницы покрасили в тёмный цвет, как показано на рисунке (штриховкой). Найдите площадь окрашенной поверхности, если глубина каждой ступеньки равна 35 см, высота — 10 см, а ширина — 80 см. Ответ дайте в квадратных сантиметрах.</p>\n<p> </p>",
    "steps": [
@@ -361,7 +513,7 @@ window.EGE_BASE_FIPI.tasks[10] = {
   {
    "id": "10.fipi.11A4B8",
    "fipi": "11A4B8",
-   "group": "similarity",
+   "group": "similarity--a540dcc48e",
    "answer": "2,35",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/11A4B8_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p>Перила лестницы дачного дома для надёжности укреплены посередине вертикальным столбом. Найдите высоту <i>l</i> этого столба, если наименьшая высота <i>h</i><sub>1</sub> перил равна 1,85 м, а наибольшая высота <i>h</i><sub>2</sub> равна 2,85 м. Ответ дайте в метрах. </p>",
    "steps": [
@@ -373,7 +525,7 @@ window.EGE_BASE_FIPI.tasks[10] = {
   {
    "id": "10.fipi.11BFFF",
    "fipi": "11BFFF",
-   "group": "plane",
+   "group": "plane--4f500bddbf",
    "answer": "12",
    "text": "<p>От столба к дому натянут провод длиной 15 м, который закреплён на стене дома на высоте 3 м от земли (см. рис.). Найдите высоту столба, если расстояние от дома до столба равно 12 м. Ответ дайте в метрах.</p> <p> </p> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/11BFFF_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> <p> </p>",
    "steps": [
@@ -386,7 +538,7 @@ window.EGE_BASE_FIPI.tasks[10] = {
   {
    "id": "10.fipi.1314AA",
    "fipi": "1314AA",
-   "group": "plane",
+   "group": "plane--a683e044dd",
    "answer": "1700",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/1314AA_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p>Участок земли под строительство санатория имеет форму прямоугольника, стороны которого равны 900 м и 400 м. Одна из бо́льших сторон участка идёт вдоль моря, а три остальные стороны нужно огородить забором. Найдите длину этого забора. Ответ дайте в метрах.</p>",
    "steps": [
@@ -398,7 +550,7 @@ window.EGE_BASE_FIPI.tasks[10] = {
   {
    "id": "10.fipi.135657",
    "fipi": "135657",
-   "group": "similarity",
+   "group": "similarity--17066070b9",
    "answer": "2",
    "text": "<p>Человек стоит на расстоянии 7,6 м от столба, на котором висит фонарь, расположенный на высоте 6 м. Длина тени человека равна 3,8 м. Какого роста человек (в метрах)?</p> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/135657_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p>",
    "steps": [
@@ -412,7 +564,7 @@ window.EGE_BASE_FIPI.tasks[10] = {
   {
    "id": "10.fipi.13E467",
    "fipi": "13E467",
-   "group": "plane",
+   "group": "plane--27c390b7bc",
    "answer": "80",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>Диагональ прямоугольного экрана телевизора равна 100 см, а высота экрана 60 см. Найдите ширину экрана. Ответ дайте в сантиметрах.</p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/13E467_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -424,7 +576,7 @@ window.EGE_BASE_FIPI.tasks[10] = {
   {
    "id": "10.fipi.148E4C",
    "fipi": "148E4C",
-   "group": "plane",
+   "group": "plane--77d9ae26de",
    "answer": "456",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/148E4C_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p>Дачный участок имеет форму прямоугольника <br> со сторонами 30 м и 20 м. Хозяин отгородил <br> на участке квадратный вольер со стороной 12 м (см. рисунок). Найдите площадь оставшейся части участка. Ответ дайте в квадратных метрах.</p> <p> </p>",
    "steps": [
@@ -437,7 +589,7 @@ window.EGE_BASE_FIPI.tasks[10] = {
   {
    "id": "10.fipi.14DE59",
    "fipi": "14DE59",
-   "group": "plane",
+   "group": "plane--a683e044dd",
    "answer": "2000",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>Участок земли для строительства санатория имеет форму прямоугольника, стороны которого равны 1000 м и 500 м. Одна из больших сторон участка идёт вдоль моря, а три остальные стороны нужно огородить забором. Найдите длину этого забора. Ответ дайте в метрах.</p> <p> </p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -449,7 +601,7 @@ window.EGE_BASE_FIPI.tasks[10] = {
   {
    "id": "10.fipi.167D35",
    "fipi": "167D35",
-   "group": "plane",
+   "group": "plane--27c390b7bc",
    "answer": "24",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/167D35_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p>Диагональ прямоугольного экрана ноутбука равна 30 см, <br> а высота экрана $―$ 18 см. Найдите ширину экрана. Ответ дайте в сантиметрах.</p> <p> </p>",
    "steps": [
@@ -461,7 +613,7 @@ window.EGE_BASE_FIPI.tasks[10] = {
   {
    "id": "10.fipi.191DF9",
    "fipi": "191DF9",
-   "group": "plane",
+   "group": "plane--4d7965e14a",
    "answer": "40",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>Диагональ прямоугольного экрана телевизора равна 58 см, а ширина экрана — 42 см. Найдите высоту экрана. Ответ дайте в сантиметрах.</p> <p> </p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/191DF9_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -473,7 +625,7 @@ window.EGE_BASE_FIPI.tasks[10] = {
   {
    "id": "10.fipi.1B4559",
    "fipi": "1B4559",
-   "group": "similarity",
+   "group": "similarity--1492da55e2",
    "answer": "1,5",
    "text": "<p>На рисунке изображён колодец с «журавлём». Короткое плечо имеет длину 2 м, а длинное плечо — 3 м. На сколько метров опустится конец длинного плеча, когда конец короткого поднимется на 1 м?</p>\n<p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/1B4559_1.gif\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p>\n<p> </p>",
    "steps": [
@@ -486,7 +638,7 @@ window.EGE_BASE_FIPI.tasks[10] = {
   {
    "id": "10.fipi.1D37A5",
    "fipi": "1D37A5",
-   "group": "similarity",
+   "group": "similarity--1492da55e2",
    "answer": "4,5",
    "text": "<p>На рисунке изображён колодец с «журавлём». Короткое плечо имеет длину 2 м, а длинное плечо — 6 м. На сколько метров опустится конец длинного плеча, когда конец короткого поднимется на 1,5 м?</p>\n<p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/1D37A5_1.gif\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p>\n<p> </p>",
    "steps": [
@@ -499,7 +651,7 @@ window.EGE_BASE_FIPI.tasks[10] = {
   {
    "id": "10.fipi.1D8ECA",
    "fipi": "1D8ECA",
-   "group": "plane",
+   "group": "plane--1e1d123bea",
    "answer": "10500",
    "text": "<p>Прямолинейный участок трубы длиной 5 м, имеющей в сечении окружность, необходимо покрасить снаружи (торцы трубы открыты, их красить не нужно). Найдите площадь поверхности, которую необходимо покрасить, если внешний обхват трубы равен 21 см. Ответ дайте в квадратных сантиметрах.</p>",
    "steps": [
@@ -512,7 +664,7 @@ window.EGE_BASE_FIPI.tasks[10] = {
   {
    "id": "10.fipi.1D9D3A",
    "fipi": "1D9D3A",
-   "group": "similarity",
+   "group": "similarity--e54e713ab1",
    "answer": "1,5",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>Столб подпирает детскую горку посередине. Найдите высоту <i>l</i> этого столба, если высота <i>h</i> горки равна 3 м. Ответ дайте в метрах.</p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/1D9D3A_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -524,7 +676,7 @@ window.EGE_BASE_FIPI.tasks[10] = {
   {
    "id": "10.fipi.1DA741",
    "fipi": "1DA741",
-   "group": "plane",
+   "group": "plane--b6520f8357",
    "answer": "530",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>Два садовода, имеющие прямоугольные участки размерами 20 м на 30 м с общей границей, договорились и сделали общий круглый пруд площадью 140 квадратных метров (см. рисунок), причём граница участков проходит точно через центр пруда. Какова площадь (в квадратных метрах) оставшейся части участка каждого садовода?</p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/1DA741_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -538,7 +690,7 @@ window.EGE_BASE_FIPI.tasks[10] = {
   {
    "id": "10.fipi.1F9AD7",
    "fipi": "1F9AD7",
-   "group": "similarity",
+   "group": "similarity--1492da55e2",
    "answer": "2,5",
    "text": "<p>На рисунке изображён колодец с «журавлём». Короткое плечо имеет длину 2 м, а длинное плечо — 5 м. На сколько метров опустится конец длинного плеча, когда конец короткого поднимется на 1 м? </p> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/1F9AD7_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> <p> </p>",
    "steps": [
@@ -551,7 +703,7 @@ window.EGE_BASE_FIPI.tasks[10] = {
   {
    "id": "10.fipi.2125D7",
    "fipi": "2125D7",
-   "group": "plane",
+   "group": "plane--5d90d211cb",
    "answer": "10",
    "text": "<p>От столба высотой 9 м к дому натянут провод, который крепится на стене дома на высоте 3 м от земли (см. рисунок). Расстояние от дома до столба 8 м. Найдите длину провода. Ответ дайте в метрах.</p> <p> </p> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/2125D7_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p>",
    "steps": [
@@ -564,7 +716,7 @@ window.EGE_BASE_FIPI.tasks[10] = {
   {
    "id": "10.fipi.21C79E",
    "fipi": "21C79E",
-   "group": "plane",
+   "group": "plane--89205d9a7f",
    "answer": "0,4",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/21C79E_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p>На плане указано, что прямоугольная комната имеет площадь 30,6 кв. м. Точные измерения показали, что ширина комнаты равна 5 м, <br> а длина 6,2 м. На сколько квадратных метров площадь комнаты отличается от площади, указанной на плане? </p> <p> </p>",
    "steps": [
@@ -576,7 +728,7 @@ window.EGE_BASE_FIPI.tasks[10] = {
   {
    "id": "10.fipi.21D535",
    "fipi": "21D535",
-   "group": "plane",
+   "group": "plane--89205d9a7f",
    "answer": "0,3",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>На плане указано, что прямоугольная комната имеет площадь 16,3 кв. м. Точные измерения показали, что ширина комнаты равна 3,2 м, <br> а длина 5 м. На сколько квадратных метров площадь комнаты отличается от площади, указанной на плане?</p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/21D535_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -588,7 +740,7 @@ window.EGE_BASE_FIPI.tasks[10] = {
   {
    "id": "10.fipi.2249FC",
    "fipi": "2249FC",
-   "group": "plane",
+   "group": "plane--1e1d123bea",
    "answer": "11500",
    "text": "<p>Прямолинейный участок трубы длиной 5 м, имеющей в сечении окружность, необходимо покрасить снаружи (торцы трубы открыты, их красить не нужно). Найдите площадь поверхности, которую необходимо покрасить, если внешний обхват трубы равен 23 см. Ответ дайте в квадратных сантиметрах.</p>",
    "steps": [
@@ -601,7 +753,7 @@ window.EGE_BASE_FIPI.tasks[10] = {
   {
    "id": "10.fipi.2289F6",
    "fipi": "2289F6",
-   "group": "similarity",
+   "group": "similarity--a540dcc48e",
    "answer": "2,15",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/2289F6_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p>Перила лестницы дачного дома для надёжности укреплены посередине вертикальным столбом. Найдите высоту <i>l</i> этого столба, если наименьшая высота <i>h</i><sub>1</sub> перил равна 1,65 м, а наибольшая <br> высота <i>h</i><sub>2</sub> равна 2,65 м. Ответ дайте в метрах. </p>",
    "steps": [
@@ -613,7 +765,7 @@ window.EGE_BASE_FIPI.tasks[10] = {
   {
    "id": "10.fipi.22D2F2",
    "fipi": "22D2F2",
-   "group": "plane",
+   "group": "plane--1e1d123bea",
    "answer": "7600",
    "text": "<p>Прямолинейный участок трубы длиной 4 м, имеющей в сечении окружность, необходимо покрасить снаружи (торцы трубы открыты, их красить не нужно). Найдите площадь поверхности, которую необходимо покрасить, если внешний обхват трубы равен 19 см. Ответ дайте в квадратных сантиметрах.</p>",
    "steps": [
@@ -626,7 +778,7 @@ window.EGE_BASE_FIPI.tasks[10] = {
   {
    "id": "10.fipi.23A35D",
    "fipi": "23A35D",
-   "group": "plane",
+   "group": "plane--f92a7853b3",
    "answer": "9",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/23A35D_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p>Колесо имеет 40 спиц. Углы между соседними спицами равны. Найдите величину угла (в градусах), который образуют две соседние спицы.</p>",
    "steps": [
@@ -637,7 +789,7 @@ window.EGE_BASE_FIPI.tasks[10] = {
   {
    "id": "10.fipi.247B5E",
    "fipi": "247B5E",
-   "group": "similarity",
+   "group": "similarity--e54e713ab1",
    "answer": "1,25",
    "text": "<p>Вертикальный столб подпирает детскую горку посередине. Найдите высоту этого столба, если высота горки равна 2,5 м. Ответ дайте в метрах.</p>",
    "steps": [
@@ -649,7 +801,7 @@ window.EGE_BASE_FIPI.tasks[10] = {
   {
    "id": "10.fipi.25217D",
    "fipi": "25217D",
-   "group": "plane",
+   "group": "plane--a683e044dd",
    "answer": "124",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>Дачный участок имеет форму прямоугольника <br> со сторонами 30 м и 20 м. Хозяин планирует обнести его изгородью и отгородить такой же изгородью квадратный участок со стороной <br> 12 м (см. рисунок). Найдите суммарную длину изгороди в метрах.</p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/25217D_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -664,7 +816,7 @@ window.EGE_BASE_FIPI.tasks[10] = {
   {
    "id": "10.fipi.26DE1C",
    "fipi": "26DE1C",
-   "group": "plane",
+   "group": "plane--77d9ae26de",
    "answer": "600",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/26DE1C_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div>  <p>Дачный участок имеет форму прямоугольника <br> со сторонами 35 м и 20 м. Хозяин отгородил <br> на участке квадратный вольер со стороной 10 м (см. рисунок). Найдите площадь оставшейся части участка. Ответ дайте в квадратных метрах.</p> <p> </p>",
    "steps": [
@@ -677,7 +829,7 @@ window.EGE_BASE_FIPI.tasks[10] = {
   {
    "id": "10.fipi.292D5D",
    "fipi": "292D5D",
-   "group": "plane",
+   "group": "plane--a683e044dd",
    "answer": "2000",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/292D5D_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p>Участок земли под строительство санатория имеет форму прямоугольника, стороны которого равны 1000 м и 500 м. Одна из бо́льших сторон участка идёт вдоль моря, а три остальные стороны нужно обнести забором. Найдите длину этого забора. Ответ дайте в метрах.</p>",
    "steps": [
@@ -689,7 +841,7 @@ window.EGE_BASE_FIPI.tasks[10] = {
   {
    "id": "10.fipi.2948A4",
    "fipi": "2948A4",
-   "group": "plane",
+   "group": "plane--0b93c0f6d5",
    "answer": "1680",
    "text": "<p>Пол комнаты, имеющей форму прямоугольника со сторонами 6 м и 7 м, требуется покрыть паркетом из прямоугольных дощечек со сторонами 10 см и 25 см. Сколько потребуется таких дощечек?</p>",
    "steps": [
@@ -704,7 +856,7 @@ window.EGE_BASE_FIPI.tasks[10] = {
   {
    "id": "10.fipi.2C5710",
    "fipi": "2C5710",
-   "group": "plane",
+   "group": "plane--97f998dabe",
    "answer": "17550",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>Несколько ступеней лестницы покрасили <br> в тёмный цвет, как показано на рисунке (штриховкой). Найдите площадь окрашенной поверхности, если глубина каждой ступеньки равна 30 см, высота — 15 см, а ширина — 90 см. Ответ дайте в квадратных сантиметрах.</p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/2C5710_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -720,7 +872,7 @@ window.EGE_BASE_FIPI.tasks[10] = {
   {
    "id": "10.fipi.2D05C7",
    "fipi": "2D05C7",
-   "group": "plane",
+   "group": "plane--f68af502f8",
    "answer": "66",
    "text": "<p> </p> <div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/2D05C7_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p>Квартира состоит из двух комнат, кухни, коридора и санузла (см. чертёж). Первая комната имеет размеры $4\\, \\text{м} \\cdot 4\\, \\text{м}$, вторая — $4\\, \\text{м} \\cdot 3,5\\, \\text{м}$, кухня имеет размеры $4\\, \\text{м} \\cdot 3,5\\, \\text{м}$, санузел — $2\\, \\text{м} \\cdot \\, 1{,}5\\, \\text{м}$. Найдите площадь всей квартиры (в квадратных метрах).</p>",
    "steps": [
@@ -735,7 +887,7 @@ window.EGE_BASE_FIPI.tasks[10] = {
   {
    "id": "10.fipi.2D1676",
    "fipi": "2D1676",
-   "group": "plane",
+   "group": "plane--07c08fd7c4",
    "answer": "18",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/2D1676_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p>На рисунке показано, как выглядит колесо с 7 спицами. Сколько будет спиц в колесе, если угол между любыми соседними спицами в нём будет равен 20°?</p> <p> </p>",
    "steps": [
@@ -746,7 +898,7 @@ window.EGE_BASE_FIPI.tasks[10] = {
   {
    "id": "10.fipi.2D3AC9",
    "fipi": "2D3AC9",
-   "group": "plane",
+   "group": "plane--a683e044dd",
    "answer": "155",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/2D3AC9_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p>Дачный участок имеет форму прямоугольника <br> со сторонами 25 м и 40 м. Хозяин планирует обнести участок забором и разделить его таким же забором на две части, одна из которых имеет форму квадрата. Найдите суммарную длину забора в метрах.</p>",
    "steps": [
@@ -759,7 +911,7 @@ window.EGE_BASE_FIPI.tasks[10] = {
   {
    "id": "10.fipi.2D56DC",
    "fipi": "2D56DC",
-   "group": "plane",
+   "group": "plane--1e1d123bea",
    "answer": "8800",
    "text": "<p>Прямолинейный участок трубы длиной 2 м, имеющей в сечении окружность, необходимо покрасить снаружи (торцы трубы открыты, их красить не нужно). Найдите площадь поверхности, которую необходимо покрасить, если внешний обхват трубы равен 44 см. Ответ дайте в квадратных сантиметрах.</p>",
    "steps": [
@@ -772,7 +924,7 @@ window.EGE_BASE_FIPI.tasks[10] = {
   {
    "id": "10.fipi.2E2312",
    "fipi": "2E2312",
-   "group": "similarity",
+   "group": "similarity--a540dcc48e",
    "answer": "2,4",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/2E2312_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p>Перила лестницы дачного дома для надёжности укреплены посередине вертикальным столбом. Найдите высоту <i>l</i> этого столба, если наименьшая высота <i>h</i><sub>1</sub> перил равна 1,9 м, а наибольшая <br> высота <i>h</i><sub>2</sub> равна 2,9 м. Ответ дайте в метрах. </p>",
    "steps": [
@@ -784,7 +936,7 @@ window.EGE_BASE_FIPI.tasks[10] = {
   {
    "id": "10.fipi.301760",
    "fipi": "301760",
-   "group": "plane",
+   "group": "plane--89205d9a7f",
    "answer": "0,6",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/301760_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p>На плане указано, что прямоугольная комната имеет площадь 12 кв. м. Точные измерения показали, что ширина комнаты равна 3 м, <br> а длина 4,2 м. На сколько квадратных метров площадь комнаты отличается от площади, указанной на плане? </p> <p> </p>",
    "steps": [
@@ -796,7 +948,7 @@ window.EGE_BASE_FIPI.tasks[10] = {
   {
    "id": "10.fipi.3151F5",
    "fipi": "3151F5",
-   "group": "plane",
+   "group": "plane--a683e044dd",
    "answer": "120",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/3151F5_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p>Дачный участок имеет форму прямоугольника <br> со сторонами 20 метров и 30 метров. Хозяин планирует обнести его забором и разделить таким же забором на две части, одна из которых имеет форму квадрата. Найдите суммарную длину забора в метрах.</p>",
    "steps": [
@@ -809,7 +961,7 @@ window.EGE_BASE_FIPI.tasks[10] = {
   {
    "id": "10.fipi.325A50",
    "fipi": "325A50",
-   "group": "similarity",
+   "group": "similarity--e54e713ab1",
    "answer": "2,1",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>Вертикальный столб подпирает детскую горку посередине. Найдите высоту $l$ этого столба, если высота $h$ горки равна 4,2 м. Ответ дайте в метрах.</p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/325A50_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -821,7 +973,7 @@ window.EGE_BASE_FIPI.tasks[10] = {
   {
    "id": "10.fipi.350E50",
    "fipi": "350E50",
-   "group": "plane",
+   "group": "plane--b6520f8357",
    "answer": "675",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>Два садовода, имеющие прямоугольные участки размерами 25 м на 30 м с общей границей, договорились и сделали общий круглый пруд площадью <br> 150 квадратных метров (см. рисунок), причём граница участков проходит точно через центр пруда. Какова площадь (в квадратных метрах) оставшейся части участка каждого садовода?</p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/350E50_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -835,7 +987,7 @@ window.EGE_BASE_FIPI.tasks[10] = {
   {
    "id": "10.fipi.359556",
    "fipi": "359556",
-   "group": "plane",
+   "group": "plane--27c390b7bc",
    "answer": "32",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/359556_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p>Диагональ прямоугольного экрана ноутбука равна 40 см, <br> а высота экрана $―$ 24 см. Найдите ширину экрана. Ответ дайте в сантиметрах.</p> <p> </p>",
    "steps": [
@@ -847,7 +999,7 @@ window.EGE_BASE_FIPI.tasks[10] = {
   {
    "id": "10.fipi.369368",
    "fipi": "369368",
-   "group": "similarity",
+   "group": "similarity--a540dcc48e",
    "answer": "2,1",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/369368_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p>Перила лестницы дачного дома для надёжности укреплены посередине вертикальным столбом. Найдите высоту <i>l</i> этого столба, если наименьшая высота <i>h</i><sub>1</sub> перил равна 1,6 м, а наибольшая <br> высота <i>h</i><sub>2</sub> равна 2,6 м. Ответ дайте в метрах. </p>",
    "steps": [
@@ -859,7 +1011,7 @@ window.EGE_BASE_FIPI.tasks[10] = {
   {
    "id": "10.fipi.37F426",
    "fipi": "37F426",
-   "group": "plane",
+   "group": "plane--bf65ab81c1",
    "answer": "1170",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/37F426_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p>Дачный участок имеет форму прямоугольника, стороны которого равны 30 м и 40 м. Дом, расположенный на участке, на плане также имеет форму прямоугольника, стороны которого равны 5 м и 6 м. Найдите площадь части участка, не занятой домом. Ответ дайте в квадратных метрах.</p>",
    "steps": [
@@ -872,7 +1024,7 @@ window.EGE_BASE_FIPI.tasks[10] = {
   {
    "id": "10.fipi.38A9E9",
    "fipi": "38A9E9",
-   "group": "plane",
+   "group": "plane--4fda8a6775",
    "answer": "130",
    "text": "<p> </p> <div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/38A9E9_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p>Двускатную крышу дома, имеющего в основании прямоугольник (см. рис.), необходимо полностью покрыть рубероидом. Высота крыши равна 2,5 м, длины стен дома равны 10 м и 12 м. Найдите, сколько рубероида (в квадратных метрах) нужно для покрытия этой крыши, если скаты крыши равны.</p> <p> </p>",
    "steps": [
@@ -887,7 +1039,7 @@ window.EGE_BASE_FIPI.tasks[10] = {
   {
    "id": "10.fipi.38FC2F",
    "fipi": "38FC2F",
-   "group": "plane",
+   "group": "plane--89205d9a7f",
    "answer": "0,3",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/38FC2F_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p>На плане указано, что прямоугольная комната имеет площадь 20,1 кв. м. Точные измерения показали, что ширина комнаты равна 4 м, а длина 5,1 м. На сколько квадратных метров площадь комнаты отличается от площади, указанной на плане? </p> <p> </p>",
    "steps": [
@@ -899,7 +1051,7 @@ window.EGE_BASE_FIPI.tasks[10] = {
   {
    "id": "10.fipi.398993",
    "fipi": "398993",
-   "group": "similarity",
+   "group": "similarity--17066070b9",
    "answer": "3",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/398993_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p>На каком расстоянии (в метрах) от фонаря стоит человек ростом 1,6 м, если длина его тени равна 2 м, высота фонаря 4 м?</p> <p> </p> <p> </p> <p> </p>",
    "steps": [
@@ -913,7 +1065,7 @@ window.EGE_BASE_FIPI.tasks[10] = {
   {
    "id": "10.fipi.3C1698",
    "fipi": "3C1698",
-   "group": "plane",
+   "group": "plane--4d7965e14a",
    "answer": "36",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/3C1698_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p>Диагональ прямоугольного экрана телевизора равна 60 см, а ширина экрана $―$ 48 см. Найдите высоту экрана. Ответ дайте в сантиметрах.</p> <p> </p>",
    "steps": [
@@ -925,7 +1077,7 @@ window.EGE_BASE_FIPI.tasks[10] = {
   {
    "id": "10.fipi.3E1F9A",
    "fipi": "3E1F9A",
-   "group": "plane",
+   "group": "plane--e88a793b5a",
    "answer": "272",
    "text": "<p>Сколько потребуется кафельных плиток квадратной формы со стороной 20 см, чтобы облицевать ими стену, имеющую форму прямоугольника со сторонами 3,4 м и 3,2 м?</p>",
    "steps": [
@@ -940,7 +1092,7 @@ window.EGE_BASE_FIPI.tasks[10] = {
   {
    "id": "10.fipi.3E5DEE",
    "fipi": "3E5DEE",
-   "group": "plane",
+   "group": "plane--753040eb3e",
    "answer": "14",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>Квартира состоит из комнаты, кухни, коридора и санузла (см. чертёж). Комната имеет размеры $4\\, \\text{м} \\cdot \\, 4\\, \\text{м}$, санузел — $1{,}5\\, \\text{м} \\cdot \\, 2\\, \\text{м}$, длина коридора 5,5 м. Найдите площадь кухни (в квадратных метрах).</p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/3E5DEE_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -956,7 +1108,7 @@ window.EGE_BASE_FIPI.tasks[10] = {
   {
    "id": "10.fipi.3E8741",
    "fipi": "3E8741",
-   "group": "plane",
+   "group": "plane--27c390b7bc",
    "answer": "42",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/3E8741_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p>Диагональ прямоугольного экрана телевизора равна 58 см, а высота экрана $―$ 40 см. Найдите ширину экрана. Ответ дайте в сантиметрах.</p> <p> </p>",
    "steps": [
@@ -968,7 +1120,7 @@ window.EGE_BASE_FIPI.tasks[10] = {
   {
    "id": "10.fipi.3FA53B",
    "fipi": "3FA53B",
-   "group": "plane",
+   "group": "plane--89205d9a7f",
    "answer": "0,3",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/3FA53B_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p>На плане указано, что прямоугольная комната имеет площадь 21,2 кв. м. Точные измерения показали, что ширина комнаты равна 4,3 м, <br> а длина 5 м. На сколько квадратных метров площадь комнаты отличается от площади, указанной на плане? </p> <p> </p>",
    "steps": [
@@ -980,7 +1132,7 @@ window.EGE_BASE_FIPI.tasks[10] = {
   {
    "id": "10.fipi.4070E7",
    "fipi": "4070E7",
-   "group": "plane",
+   "group": "plane--6f5ea3e968",
    "answer": "147",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/4070E7_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p>Участок земли имеет прямоугольную форму. Стороны прямоугольника равны 30 м и 45 м. Найдите длину забора (в метрах), которым нужно огородить участок, предусмотрев проезд шириной 3 м. </p> <p> </p>",
    "steps": [
@@ -993,7 +1145,7 @@ window.EGE_BASE_FIPI.tasks[10] = {
   {
    "id": "10.fipi.40C1CF",
    "fipi": "40C1CF",
-   "group": "plane",
+   "group": "plane--4d7965e14a",
    "answer": "30",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/40C1CF_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p>Диагональ прямоугольного экрана телевизора равна 50 см, а ширина экрана 40 см. Найдите высоту экрана. Ответ дайте в сантиметрах.</p> <p> </p>",
    "steps": [
@@ -1005,7 +1157,7 @@ window.EGE_BASE_FIPI.tasks[10] = {
   {
    "id": "10.fipi.41249F",
    "fipi": "41249F",
-   "group": "similarity",
+   "group": "similarity--e54e713ab1",
    "answer": "1,2",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p><b><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/41249F_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></b><b></b></p> <p> </p> </td> </tr> </table></div> <p>Столб подпирает детскую горку посередине. Найдите высоту <i>l</i> этого столба, если высота <i>h</i> горки равна 2,4 м. Ответ дайте в метрах. </p>",
    "steps": [
@@ -1017,7 +1169,7 @@ window.EGE_BASE_FIPI.tasks[10] = {
   {
    "id": "10.fipi.418B98",
    "fipi": "418B98",
-   "group": "plane",
+   "group": "plane--e88a793b5a",
    "answer": "357",
    "text": "<p>Сколько потребуется кафельных плиток квадратной формы со стороной 20 см, чтобы облицевать ими стену, имеющую форму прямоугольника со сторонами 3,4 м и 4,2 м?</p>",
    "steps": [
@@ -1032,7 +1184,7 @@ window.EGE_BASE_FIPI.tasks[10] = {
   {
    "id": "10.fipi.4214AC",
    "fipi": "4214AC",
-   "group": "plane",
+   "group": "plane--07c08fd7c4",
    "answer": "24",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/4214AC_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p>На рисунке показано, как выглядит колесо с 7 спицами. Сколько будет спиц в колесе, если угол между любыми двумя соседними спицами в нём будет равен 15°?</p> <p> </p>",
    "steps": [
@@ -1043,7 +1195,7 @@ window.EGE_BASE_FIPI.tasks[10] = {
   {
    "id": "10.fipi.42ED70",
    "fipi": "42ED70",
-   "group": "plane",
+   "group": "plane--77d9ae26de",
    "answer": "311",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>Дачный участок имеет форму прямоугольника <br> со сторонами 25 м и 15 м. Хозяин отгородил <br> на участке квадратный вольер со стороной 8 м (см. рисунок). Найдите площадь оставшейся части участка. Ответ дайте в квадратных метрах.</p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/42ED70_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -1056,7 +1208,7 @@ window.EGE_BASE_FIPI.tasks[10] = {
   {
    "id": "10.fipi.43F754",
    "fipi": "43F754",
-   "group": "plane",
+   "group": "plane--0b93c0f6d5",
    "answer": "800",
    "text": "<p>Пол комнаты, имеющей форму прямоугольника со сторонами 4 м и 6 м, требуется покрыть паркетом из прямоугольных дощечек со сторонами 10 см и 30 см. Сколько потребуется таких дощечек?</p>",
    "steps": [
@@ -1071,7 +1223,7 @@ window.EGE_BASE_FIPI.tasks[10] = {
   {
    "id": "10.fipi.446727",
    "fipi": "446727",
-   "group": "similarity",
+   "group": "similarity--a540dcc48e",
    "answer": "1,75",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>Перила лестницы дачного дома для надёжности укреплены посередине вертикальным столбом. Найдите высоту <i>l</i> этого столба, если наименьшая высота <i>h</i><sub>1</sub> перил равна 1,25 м, а наибольшая высота <i>h</i><sub>2</sub> равна 2,25 м. Ответ дайте в метрах.</p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/446727_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -1083,7 +1235,7 @@ window.EGE_BASE_FIPI.tasks[10] = {
   {
    "id": "10.fipi.451AF0",
    "fipi": "451AF0",
-   "group": "similarity",
+   "group": "similarity--e54e713ab1",
    "answer": "1,8",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>Вертикальный столб подпирает детскую горку посередине. Найдите высоту <i>l</i> этого столба, если высота <i>h</i> горки равна 3,6 м. Ответ дайте в метрах.<b></b></p> </td> <td> <p><b><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/451AF0_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></b></p> </td> </tr> </table></div>  <p> </p> <p> </p>",
    "steps": [
@@ -1095,7 +1247,7 @@ window.EGE_BASE_FIPI.tasks[10] = {
   {
    "id": "10.fipi.451F94",
    "fipi": "451F94",
-   "group": "plane",
+   "group": "plane--f92a7853b3",
    "answer": "72",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/451F94_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p>Колесо имеет 5 спиц. Углы между любыми двумя соседними спицами равны. Найдите величину угла <br> (в градусах), который образуют две соседние спицы.</p> <p> </p>",
    "steps": [
@@ -1106,7 +1258,7 @@ window.EGE_BASE_FIPI.tasks[10] = {
   {
    "id": "10.fipi.46DD96",
    "fipi": "46DD96",
-   "group": "plane",
+   "group": "plane--4d7965e14a",
    "answer": "48",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>Диагональ прямоугольного экрана телевизора равна 80 см, <br> а ширина экрана 64 см. Найдите высоту экрана. Ответ дайте в сантиметрах.</p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/46DD96_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -1118,7 +1270,7 @@ window.EGE_BASE_FIPI.tasks[10] = {
   {
    "id": "10.fipi.474AA3",
    "fipi": "474AA3",
-   "group": "similarity",
+   "group": "similarity--17066070b9",
    "answer": "1,8",
    "text": "<p>Человек стоит на расстоянии 4,2 м от столба, на котором висит фонарь, расположенный на высоте 6 м. Тень человека равна 1,8 м. Какого роста человек (в метрах)?</p> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/474AA3_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p>",
    "steps": [
@@ -1132,7 +1284,7 @@ window.EGE_BASE_FIPI.tasks[10] = {
   {
    "id": "10.fipi.4881B7",
    "fipi": "4881B7",
-   "group": "plane",
+   "group": "plane--f68af502f8",
    "answer": "11",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/4881B7_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p>Квартира состоит из комнаты, кухни, коридора и санузла (см. чертёж). Кухня имеет размеры $3\\, \\text{м} \\cdot \\, 3{,}5\\, \\text{м}$, санузел — $2\\, \\text{м} \\cdot \\, 2\\, \\text{м}$, длина комнаты 4,5 м. Найдите площадь коридора (в квадратных метрах).</p> <p> </p> <p> </p> <p> </p> <p> </p>",
    "steps": [
@@ -1148,7 +1300,7 @@ window.EGE_BASE_FIPI.tasks[10] = {
   {
    "id": "10.fipi.496A40",
    "fipi": "496A40",
-   "group": "similarity",
+   "group": "similarity--a540dcc48e",
    "answer": "2,6",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/496A40_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p>Перила лестницы дачного дома для надёжности укреплены посередине вертикальным столбом. Найдите высоту <i>l</i> этого столба, если наименьшая высота <i>h</i><sub>1</sub> перил равна 2,1 м, а наибольшая <br> высота <i>h</i><sub>2</sub> равна 3,1 м. Ответ дайте в метрах. </p>",
    "steps": [
@@ -1160,7 +1312,7 @@ window.EGE_BASE_FIPI.tasks[10] = {
   {
    "id": "10.fipi.4AEDF7",
    "fipi": "4AEDF7",
-   "group": "plane",
+   "group": "plane--4f500bddbf",
    "answer": "9",
    "text": "<p>От столба к дому натянут провод длиной 13 м, который закреплён на стене дома на высоте 4 м от земли (см. рисунок). Найдите высоту столба, если расстояние от дома до столба равно 12 м. Ответ дайте в метрах.</p> <p> </p> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/4AEDF7_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> <p> </p>",
    "steps": [
@@ -1173,7 +1325,7 @@ window.EGE_BASE_FIPI.tasks[10] = {
   {
    "id": "10.fipi.4C7562",
    "fipi": "4C7562",
-   "group": "plane",
+   "group": "plane--a08ac5684e",
    "answer": "4000",
    "text": "<p>Пол в комнате, имеющей форму прямоугольника со сторонами 4 м и 10 м, требуется покрыть паркетом из прямоугольных дощечек со сторонами 5 см и 20 см. Сколько потребуется таких дощечек?</p>",
    "steps": [
@@ -1188,7 +1340,7 @@ window.EGE_BASE_FIPI.tasks[10] = {
   {
    "id": "10.fipi.4D02D8",
    "fipi": "4D02D8",
-   "group": "plane",
+   "group": "plane--f92a7853b3",
    "answer": "30",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/4D02D8_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p>Колесо имеет 12 спиц. Углы между соседними спицами равны. Найдите величину угла (в градусах), который образуют две соседние спицы.</p>",
    "steps": [
@@ -1199,7 +1351,7 @@ window.EGE_BASE_FIPI.tasks[10] = {
   {
    "id": "10.fipi.4D7F3B",
    "fipi": "4D7F3B",
-   "group": "plane",
+   "group": "plane--4fda8a6775",
    "answer": "170",
    "text": "<p> </p> <div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/4D7F3B_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p>Двускатную крышу дома, имеющего в основании прямоугольник (см. рис.), необходимо полностью покрыть рубероидом. Высота крыши равна 4 м, длины стен дома равны 10 м и 15 м. Найдите, сколько рубероида (в квадратных метрах) нужно для покрытия этой крыши, если скаты крыши равны.</p> <p> </p>",
    "steps": [
@@ -1214,7 +1366,7 @@ window.EGE_BASE_FIPI.tasks[10] = {
   {
    "id": "10.fipi.4F20A0",
    "fipi": "4F20A0",
-   "group": "plane",
+   "group": "plane--f92a7853b3",
    "answer": "10",
    "text": "<p>Колесо имеет 36 спиц. Углы между соседними спицами равны. Найдите величину угла (в градусах), который образуют две соседние спицы.</p>",
    "steps": [
@@ -1225,7 +1377,7 @@ window.EGE_BASE_FIPI.tasks[10] = {
   {
    "id": "10.fipi.4F3DFB",
    "fipi": "4F3DFB",
-   "group": "plane",
+   "group": "plane--27c390b7bc",
    "answer": "40",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/4F3DFB_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p>Диагональ прямоугольного экрана телевизора равна 50 см, а высота экрана $―$ 30 см. Найдите ширину экрана. Ответ дайте в сантиметрах.</p> <p> </p>",
    "steps": [
@@ -1237,7 +1389,7 @@ window.EGE_BASE_FIPI.tasks[10] = {
   {
    "id": "10.fipi.4F3E61",
    "fipi": "4F3E61",
-   "group": "plane",
+   "group": "plane--97f998dabe",
    "answer": "17200",
    "text": "<p></p>\n<div class=\"ege-tbl\"><table class=\"ege-table\">\n<tbody>\n<tr>\n<td>\n<p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/4F3E61_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p></td></tr></tbody></table></div>\n<p>Пять ступеней лестницы покрасили в тёмный цвет, как показано на рисунке (штриховкой). Найдите площадь окрашенной поверхности, если глубина каждой ступеньки равна 35 см, высота — 15 см, а ширина — 80 см. Ответ дайте в квадратных сантиметрах.</p>\n<p> </p>",
    "steps": [
@@ -1253,7 +1405,7 @@ window.EGE_BASE_FIPI.tasks[10] = {
   {
    "id": "10.fipi.4FA0BC",
    "fipi": "4FA0BC",
-   "group": "plane",
+   "group": "plane--f92a7853b3",
    "answer": "8",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/4FA0BC_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p>Колесо имеет 45 спиц. Углы между соседними спицами равны. Найдите величину угла (в градусах), который образуют две соседние спицы.</p>",
    "steps": [
@@ -1264,7 +1416,7 @@ window.EGE_BASE_FIPI.tasks[10] = {
   {
    "id": "10.fipi.4FDEE0",
    "fipi": "4FDEE0",
-   "group": "plane",
+   "group": "plane--6f5ea3e968",
    "answer": "186",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/4FDEE0_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p>Участок земли имеет прямоугольную форму. Стороны прямоугольника равны 30 м и 65 м. Найдите длину забора (в метрах), которым нужно огородить участок, предусмотрев проезд шириной 4 м. </p> <p> </p>",
    "steps": [
@@ -1277,7 +1429,7 @@ window.EGE_BASE_FIPI.tasks[10] = {
   {
    "id": "10.fipi.503132",
    "fipi": "503132",
-   "group": "plane",
+   "group": "plane--4d7965e14a",
    "answer": "40",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/503132_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p>Диагональ прямоугольного экрана телевизора равна 58 см, а ширина экрана $―$ 42 см. Найдите высоту экрана. Ответ дайте в сантиметрах.</p> <p> </p>",
    "steps": [
@@ -1289,7 +1441,7 @@ window.EGE_BASE_FIPI.tasks[10] = {
   {
    "id": "10.fipi.513E27",
    "fipi": "513E27",
-   "group": "plane",
+   "group": "plane--6f5ea3e968",
    "answer": "196",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/513E27_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p>Участок земли имеет прямоугольную форму. Стороны прямоугольника равны 25 м и 75 м. Найдите длину забора (в метрах), которым нужно обнести участок, предусмотрев проезд шириной 4 м. </p> <p> </p>",
    "steps": [
@@ -1302,7 +1454,7 @@ window.EGE_BASE_FIPI.tasks[10] = {
   {
    "id": "10.fipi.518BE6",
    "fipi": "518BE6",
-   "group": "plane",
+   "group": "plane--97f998dabe",
    "answer": "21150",
    "text": "<p></p>\n<div class=\"ege-tbl\"><table class=\"ege-table\">\n<tbody>\n<tr>\n<td>\n<p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/518BE6_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p></td></tr></tbody></table></div>\n<p>Пять ступеней лестницы покрасили в тёмный цвет, как показано на рисунке (штриховкой). Найдите площадь окрашенной поверхности, если глубина каждой ступеньки равна 40 см, высота — 15 см, а ширина — 90 см. Ответ дайте в квадратных сантиметрах.</p>\n<p> </p>",
    "steps": [
@@ -1318,7 +1470,7 @@ window.EGE_BASE_FIPI.tasks[10] = {
   {
    "id": "10.fipi.53C7E8",
    "fipi": "53C7E8",
-   "group": "plane",
+   "group": "plane--a683e044dd",
    "answer": "140",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/53C7E8_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p>Дачный участок имеет форму прямоугольника<br> со сторонами 25 метров и 30 метров. Хозяин планирует обнести его изгородью и отгородить такой же изгородью квадратный участок<br> со стороной 15 метров (см. рисунок). Найдите суммарную длину изгороди в метрах.</p> <p> </p>",
    "steps": [
@@ -1333,7 +1485,7 @@ window.EGE_BASE_FIPI.tasks[10] = {
   {
    "id": "10.fipi.53D257",
    "fipi": "53D257",
-   "group": "plane",
+   "group": "plane--e88a793b5a",
    "answer": "323",
    "text": "<p>Сколько потребуется кафельных плиток квадратной формы со стороной 20 см, чтобы облицевать ими стену, имеющую форму прямоугольника со сторонами 3,4 м и 3,8 м?</p>",
    "steps": [
@@ -1348,7 +1500,7 @@ window.EGE_BASE_FIPI.tasks[10] = {
   {
    "id": "10.fipi.541878",
    "fipi": "541878",
-   "group": "similarity",
+   "group": "similarity--1492da55e2",
    "answer": "3",
    "text": "<p>На рисунке изображён колодец с «журавлём». Короткое плечо имеет длину 3 м, а длинное плечо — 6 м. На сколько метров опустится конец длинного плеча, когда конец короткого поднимется на 1,5 м? </p> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/541878_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> <p> </p>",
    "steps": [
@@ -1361,7 +1513,7 @@ window.EGE_BASE_FIPI.tasks[10] = {
   {
    "id": "10.fipi.543D34",
    "fipi": "543D34",
-   "group": "plane",
+   "group": "plane--6f5ea3e968",
    "answer": "157",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/543D34_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p>Участок земли имеет прямоугольную форму. Стороны прямоугольника равны 35 м и 45 м. Найдите длину забора (в метрах), которым нужно огородить участок, предусмотрев проезд шириной 3 м. </p> <p> </p>",
    "steps": [
@@ -1374,7 +1526,7 @@ window.EGE_BASE_FIPI.tasks[10] = {
   {
    "id": "10.fipi.5556F5",
    "fipi": "5556F5",
-   "group": "plane",
+   "group": "plane--0b93c0f6d5",
    "answer": "1440",
    "text": "<p>Пол комнаты, имеющей форму прямоугольника со сторонами 4 м и 9 м, требуется покрыть паркетом из прямоугольных дощечек со сторонами 10 см и 25 см. Сколько потребуется таких дощечек?</p>",
    "steps": [
@@ -1389,7 +1541,7 @@ window.EGE_BASE_FIPI.tasks[10] = {
   {
    "id": "10.fipi.55B488",
    "fipi": "55B488",
-   "group": "plane",
+   "group": "plane--27c390b7bc",
    "answer": "48",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/55B488_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p>Диагональ прямоугольного экрана телевизора равна 60 см, а высота экрана 36 см. Найдите ширину экрана. Ответ дайте в сантиметрах.</p> <p> </p>",
    "steps": [
@@ -1401,7 +1553,7 @@ window.EGE_BASE_FIPI.tasks[10] = {
   {
    "id": "10.fipi.561BA4",
    "fipi": "561BA4",
-   "group": "plane",
+   "group": "plane--f92a7853b3",
    "answer": "45",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/561BA4_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p>Колесо имеет 8 спиц. Углы между любыми двумя соседними спицами равны. Найдите величину угла (в градусах), который образуют две соседние спицы.</p>",
    "steps": [
@@ -1412,7 +1564,7 @@ window.EGE_BASE_FIPI.tasks[10] = {
   {
    "id": "10.fipi.5A24CC",
    "fipi": "5A24CC",
-   "group": "similarity",
+   "group": "similarity--a540dcc48e",
    "answer": "1,2",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>Перила лестницы дачного дома для надёжности укреплены посередине вертикальным столбом. Найдите высоту <i>l</i> этого столба, если наименьшая высота <i>h</i><sub>1</sub> перил равна 0,8 м, а наибольшая высота <i>h</i><sub>2</sub> равна 1,6 м. Ответ дайте в метрах.</p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/5A24CC_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> <p> </p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -1424,7 +1576,7 @@ window.EGE_BASE_FIPI.tasks[10] = {
   {
    "id": "10.fipi.5AF077",
    "fipi": "5AF077",
-   "group": "plane",
+   "group": "plane--1e1d123bea",
    "answer": "8000",
    "text": "<p>Прямолинейный участок трубы длиной 5 м, имеющей в сечении окружность, необходимо покрасить снаружи (торцы трубы открыты, их красить не нужно). Найдите площадь поверхности, которую необходимо покрасить, если внешний обхват трубы равен 16 см. Ответ дайте в квадратных сантиметрах.</p>",
    "steps": [
@@ -1437,7 +1589,7 @@ window.EGE_BASE_FIPI.tasks[10] = {
   {
    "id": "10.fipi.5AF7CA",
    "fipi": "5AF7CA",
-   "group": "plane",
+   "group": "plane--07c08fd7c4",
    "answer": "10",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>На рисунке показано, как выглядит колесо с 7 спицами. Сколько будет спиц в колесе, если угол между любыми соседними спицами в нём будет равен 36°?</p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/5AF7CA_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -1448,7 +1600,7 @@ window.EGE_BASE_FIPI.tasks[10] = {
   {
    "id": "10.fipi.5AFE6A",
    "fipi": "5AFE6A",
-   "group": "plane",
+   "group": "plane--97f998dabe",
    "answer": "14000",
    "text": "<p></p>\n<div class=\"ege-tbl\"><table class=\"ege-table\">\n<tbody>\n<tr>\n<td>\n<p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/5AFE6A_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p></td></tr></tbody></table></div>\n<p>Пять ступеней лестницы покрасили в тёмный цвет, как показано на рисунке (штриховкой). Найдите площадь окрашенной поверхности, если глубина каждой ступеньки равна 25 см, высота — 15 см, а ширина — 80 см. Ответ дайте в квадратных сантиметрах.</p>\n<p> </p>",
    "steps": [
@@ -1464,7 +1616,7 @@ window.EGE_BASE_FIPI.tasks[10] = {
   {
    "id": "10.fipi.5CB92C",
    "fipi": "5CB92C",
-   "group": "similarity",
+   "group": "similarity--1492da55e2",
    "answer": "1,5",
    "text": "<p>На рисунке изображён колодец с «журавлём». Короткое плечо имеет <br> длину 2 м, а длинное плечо — 6 м. На сколько метров опустится конец длинного плеча, когда конец короткого поднимется на 0,5 м?</p> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/5CB92C_1.gif\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> <p> </p>",
    "steps": [
@@ -1477,7 +1629,7 @@ window.EGE_BASE_FIPI.tasks[10] = {
   {
    "id": "10.fipi.5F84BB",
    "fipi": "5F84BB",
-   "group": "plane",
+   "group": "plane--89205d9a7f",
    "answer": "0,5",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/5F84BB_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p>На плане указано, что прямоугольная комната имеет площадь 30 кв. м. Точные измерения показали, что ширина комнаты равна 5 м, <br> а длина 6,1 м. На сколько квадратных метров площадь комнаты отличается от площади, указанной на плане? </p> <p> </p>",
    "steps": [
@@ -1489,7 +1641,7 @@ window.EGE_BASE_FIPI.tasks[10] = {
   {
    "id": "10.fipi.6098EB",
    "fipi": "6098EB",
-   "group": "similarity",
+   "group": "similarity--e54e713ab1",
    "answer": "1,95",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p><b><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/6098EB_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></b><b></b></p> <p> </p> </td> </tr> </table></div> <p>Столб подпирает детскую горку посередине. Найдите высоту <i>l</i> этого столба, если высота <i>h</i> горки равна 3,9 м. Ответ дайте в метрах. </p>",
    "steps": [
@@ -1501,7 +1653,7 @@ window.EGE_BASE_FIPI.tasks[10] = {
   {
    "id": "10.fipi.60C835",
    "fipi": "60C835",
-   "group": "plane",
+   "group": "plane--f92a7853b3",
    "answer": "20",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>Колесо имеет 18 спиц. Углы между любыми двумя соседними спицами равны. Найдите величину угла <br> (в градусах), который образуют две соседние спицы.</p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/60C835_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -1512,7 +1664,7 @@ window.EGE_BASE_FIPI.tasks[10] = {
   {
    "id": "10.fipi.61EE72",
    "fipi": "61EE72",
-   "group": "plane",
+   "group": "plane--f68af502f8",
    "answer": "66",
    "text": "<p> </p> <div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/61EE72_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p>Квартира состоит из двух комнат, кухни, коридора и санузла (см. чертёж). Кухня имеет размеры $3,5\\, \\text{м} \\cdot 3,5\\, \\text{м}$, первая комната — $3{,}5\\, \\text{м} \\cdot \\, 4{,}5\\, \\text{м}$, санузел имеет размеры $2\\, \\text{м} \\cdot \\, 1{,}5\\, \\text{м}$, длина коридора 10,5 м. Найдите площадь всей квартиры <br> (в квадратных метрах).</p>",
    "steps": [
@@ -1527,7 +1679,7 @@ window.EGE_BASE_FIPI.tasks[10] = {
   {
    "id": "10.fipi.62D091",
    "fipi": "62D091",
-   "group": "plane",
+   "group": "plane--6f5ea3e968",
    "answer": "137",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/62D091_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p>Участок земли имеет прямоугольную форму. Стороны прямоугольника равны 30 м и 40 м. Найдите длину забора (в метрах), которым нужно огородить участок, если предусмотрен проезд шириной 3 м. </p> <p> </p>",
    "steps": [
@@ -1540,7 +1692,7 @@ window.EGE_BASE_FIPI.tasks[10] = {
   {
    "id": "10.fipi.63209E",
    "fipi": "63209E",
-   "group": "plane",
+   "group": "plane--5d90d211cb",
    "answer": "15",
    "text": "<p>От столба высотой 12 м к дому натянут провод, который закреплён на стене дома на высоте 3 м от земли (см. рисунок). Расстояние от дома до столба равно 12 м. Найдите длину провода. Ответ дайте в метрах.</p> <p> </p> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/63209E_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> <p> </p>",
    "steps": [
@@ -1553,7 +1705,7 @@ window.EGE_BASE_FIPI.tasks[10] = {
   {
    "id": "10.fipi.63488A",
    "fipi": "63488A",
-   "group": "plane",
+   "group": "plane--f68af502f8",
    "answer": "21",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/63488A_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p>Квартира состоит из двух комнат, кухни, коридора и санузла (см. чертёж). Первая комната имеет размеры $3,5\\, \\text{м} \\cdot 4,5\\, \\text{м}$, вторая — $3,5\\, \\text{м} \\cdot 5\\, \\text{м}$, кухня имеет размеры $3,5\\, \\text{м} \\cdot 3\\, \\text{м}$, санузел — $2\\, \\text{м} \\cdot 2\\, \\text{м}$. Найдите площадь коридора <br> (в квадратных метрах).</p>",
    "steps": [
@@ -1569,7 +1721,7 @@ window.EGE_BASE_FIPI.tasks[10] = {
   {
    "id": "10.fipi.63E2FC",
    "fipi": "63E2FC",
-   "group": "plane",
+   "group": "plane--6f5ea3e968",
    "answer": "196",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/63E2FC_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p>Участок земли имеет прямоугольную форму. Стороны прямоугольника равны 30 м и 70 м. Найдите длину забора (в метрах), которым нужно обнести участок, предусмотрев проезд шириной 4 м. </p> <p> </p>",
    "steps": [
@@ -1582,7 +1734,7 @@ window.EGE_BASE_FIPI.tasks[10] = {
   {
    "id": "10.fipi.65668C",
    "fipi": "65668C",
-   "group": "plane",
+   "group": "plane--f92a7853b3",
    "answer": "9",
    "text": "<p>Колесо имеет 40 спиц. Углы между соседними спицами равны. Найдите величину угла (в градусах), который образуют две соседние спицы.</p>",
    "steps": [
@@ -1593,7 +1745,7 @@ window.EGE_BASE_FIPI.tasks[10] = {
   {
    "id": "10.fipi.678130",
    "fipi": "678130",
-   "group": "plane",
+   "group": "plane--4d7965e14a",
    "answer": "20",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/678130_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p>Диагональ прямоугольного экрана телевизора равна 52 см, а ширина экрана $―$ 48 см. Найдите высоту экрана. Ответ дайте в сантиметрах.</p> <p> </p>",
    "steps": [
@@ -1605,7 +1757,7 @@ window.EGE_BASE_FIPI.tasks[10] = {
   {
    "id": "10.fipi.6873DB",
    "fipi": "6873DB",
-   "group": "plane",
+   "group": "plane--27c390b7bc",
    "answer": "48",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/6873DB_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p>Диагональ прямоугольного экрана телевизора равна 52 см, а высота экрана $―$ 20 см. Найдите ширину экрана. Ответ дайте в сантиметрах.</p> <p> </p>",
    "steps": [
@@ -1617,7 +1769,7 @@ window.EGE_BASE_FIPI.tasks[10] = {
   {
    "id": "10.fipi.6C5FAB",
    "fipi": "6C5FAB",
-   "group": "plane",
+   "group": "plane--4d7965e14a",
    "answer": "24",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/6C5FAB_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p>Диагональ прямоугольного экрана ноутбука равна 40 см, <br> а ширина экрана 32 см. Найдите высоту экрана. Ответ дайте в сантиметрах.</p>",
    "steps": [
@@ -1629,7 +1781,7 @@ window.EGE_BASE_FIPI.tasks[10] = {
   {
    "id": "10.fipi.6CAB64",
    "fipi": "6CAB64",
-   "group": "plane",
+   "group": "plane--f92a7853b3",
    "answer": "12",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/6CAB64_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p>Колесо имеет 30 спиц. Углы между любыми двумя соседними спицами равны. Найдите величину угла (в градусах), который образуют две соседние спицы.</p>",
    "steps": [
@@ -1640,7 +1792,7 @@ window.EGE_BASE_FIPI.tasks[10] = {
   {
    "id": "10.fipi.6DC7C9",
    "fipi": "6DC7C9",
-   "group": "plane",
+   "group": "plane--f92a7853b3",
    "answer": "36",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/6DC7C9_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p>Колесо имеет 10 спиц. Углы между соседними спицами равны. Найдите величину угла (в градусах), который образуют две соседние спицы.</p> <p> </p>",
    "steps": [
@@ -1651,7 +1803,7 @@ window.EGE_BASE_FIPI.tasks[10] = {
   {
    "id": "10.fipi.706717",
    "fipi": "706717",
-   "group": "plane",
+   "group": "plane--1e1d123bea",
    "answer": "8100",
    "text": "<p>Прямолинейный участок трубы длиной 3 м, имеющей в сечении окружность, необходимо покрасить снаружи (торцы трубы открыты, их красить не нужно). Найдите площадь поверхности, которую необходимо покрасить, если внешний обхват трубы равен 27 см. Ответ дайте в квадратных сантиметрах.</p>",
    "steps": [
@@ -1664,7 +1816,7 @@ window.EGE_BASE_FIPI.tasks[10] = {
   {
    "id": "10.fipi.711FE6",
    "fipi": "711FE6",
-   "group": "plane",
+   "group": "plane--5d90d211cb",
    "answer": "17",
    "text": "<p>От столба высотой 12 м к дому натянут провод, который закреплён на стене дома на высоте 4 м от земли (см. рисунок). Расстояние от дома до столба равно 15 м. Найдите длину провода. Ответ дайте в метрах.</p> <p> </p> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/711FE6_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> <p> </p>",
    "steps": [
@@ -1677,7 +1829,7 @@ window.EGE_BASE_FIPI.tasks[10] = {
   {
    "id": "10.fipi.741824",
    "fipi": "741824",
-   "group": "plane",
+   "group": "plane--bf65ab81c1",
    "answer": "1919",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/741824_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p>Дачный участок имеет форму прямоугольника, стороны которого равны 40 м и 50 м. Дом, расположенный на участке, имеет на плане форму квадрата со стороной 9 м. Найдите площадь части участка, не занятой домом. Ответ дайте <br> в квадратных метрах.</p>",
    "steps": [
@@ -1690,7 +1842,7 @@ window.EGE_BASE_FIPI.tasks[10] = {
   {
    "id": "10.fipi.7475FC",
    "fipi": "7475FC",
-   "group": "plane",
+   "group": "plane--a683e044dd",
    "answer": "1600",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/7475FC_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p>Участок земли под строительство санатория имеет форму прямоугольника, стороны которого равны 800 м и 400 м. Одна из бо́льших сторон участка идёт вдоль моря, а три остальные стороны нужно обнести забором. Найдите длину этого забора. Ответ дайте в метрах.</p>",
    "steps": [
@@ -1702,7 +1854,7 @@ window.EGE_BASE_FIPI.tasks[10] = {
   {
    "id": "10.fipi.755E30",
    "fipi": "755E30",
-   "group": "similarity",
+   "group": "similarity--d026d8e283",
    "answer": "4",
    "text": "<p>Человек, рост которого равен 1,6 м, стоит на расстоянии 3 м от уличного фонаря. При этом длина тени человека равна 2 м. Определите высоту фонаря (в метрах).</p> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/755E30_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p>",
    "steps": [
@@ -1716,7 +1868,7 @@ window.EGE_BASE_FIPI.tasks[10] = {
   {
    "id": "10.fipi.769EB9",
    "fipi": "769EB9",
-   "group": "plane",
+   "group": "plane--a683e044dd",
    "answer": "110",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/769EB9_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p>Участок земли для строительства дачи имеет форму прямоугольника, стороны которого равны 50 м и 30 м. Одна из бо́льших сторон участка идёт вдоль реки, а три остальные стороны нужно огородить забором. Найдите длину этого забора. Ответ дайте в метрах.</p>",
    "steps": [
@@ -1728,7 +1880,7 @@ window.EGE_BASE_FIPI.tasks[10] = {
   {
    "id": "10.fipi.78BFD0",
    "fipi": "78BFD0",
-   "group": "plane",
+   "group": "plane--0b93c0f6d5",
    "answer": "1400",
    "text": "<p>Пол комнаты, имеющей форму прямоугольника со сторонами 7 м и 8 м, требуется покрыть паркетом из прямоугольных дощечек со сторонами 10 см и 40 см. Сколько потребуется таких дощечек?</p>",
    "steps": [
@@ -1743,7 +1895,7 @@ window.EGE_BASE_FIPI.tasks[10] = {
   {
    "id": "10.fipi.7A5105",
    "fipi": "7A5105",
-   "group": "plane",
+   "group": "plane--a683e044dd",
    "answer": "1600",
    "text": "<p>Участок земли для строительства санатория имеет форму прямоугольника, стороны которого равны 800 м и 400 м. Одна из больших сторон участка идёт вдоль моря, а три остальные стороны нужно огородить забором. Найдите длину этого забора. Ответ дайте в метрах.</p>",
    "steps": [
@@ -1755,7 +1907,7 @@ window.EGE_BASE_FIPI.tasks[10] = {
   {
    "id": "10.fipi.7B1CC0",
    "fipi": "7B1CC0",
-   "group": "plane",
+   "group": "plane--ab7d8a8191",
    "answer": "15",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/7B1CC0_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div>  <p>Пожарную лестницу длиной 17 м приставили к стене дома. Нижний конец лестницы отстоит от стены на 8 м. На какой высоте находится верхний конец лестницы? Ответ дайте в метрах.</p> <p> </p> <p> </p> <p> </p> <p> </p> <p> </p> <p> </p>",
    "steps": [
@@ -1767,7 +1919,7 @@ window.EGE_BASE_FIPI.tasks[10] = {
   {
    "id": "10.fipi.7C2B16",
    "fipi": "7C2B16",
-   "group": "plane",
+   "group": "plane--f92a7853b3",
    "answer": "12",
    "text": "<p>Колесо имеет 30 спиц. Углы между соседними спицами равны. Найдите величину угла (в градусах), который образуют две соседние спицы.</p>",
    "steps": [
@@ -1778,7 +1930,7 @@ window.EGE_BASE_FIPI.tasks[10] = {
   {
    "id": "10.fipi.7C98BC",
    "fipi": "7C98BC",
-   "group": "plane",
+   "group": "plane--97f998dabe",
    "answer": "18525",
    "text": "<p></p>\n<div class=\"ege-tbl\"><table class=\"ege-table\">\n<tbody>\n<tr>\n<td>\n<p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/7C98BC_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p></td></tr></tbody></table></div>\n<p>Пять ступеней лестницы покрасили в тёмный цвет, как показано на рисунке (штриховкой). Найдите площадь окрашенной поверхности, если глубина каждой ступеньки равна 30 см, высота — 15 см, а ширина — 95 см. Ответ дайте в квадратных сантиметрах.</p>\n<p> </p>",
    "steps": [
@@ -1794,7 +1946,7 @@ window.EGE_BASE_FIPI.tasks[10] = {
   {
    "id": "10.fipi.7CF3DC",
    "fipi": "7CF3DC",
-   "group": "similarity",
+   "group": "similarity--e54e713ab1",
    "answer": "1,3",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>Столб подпирает детскую горку посередине. Найдите высоту $l$ этого столба, если высота $h$ горки равна 2,6 м. Ответ дайте в метрах.<b></b></p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/7CF3DC_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div><b></b></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -1806,7 +1958,7 @@ window.EGE_BASE_FIPI.tasks[10] = {
   {
    "id": "10.fipi.7D40B8",
    "fipi": "7D40B8",
-   "group": "plane",
+   "group": "plane--a683e044dd",
    "answer": "135",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/7D40B8_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p>Дачный участок имеет форму прямоугольника <br> со сторонами 25 м и 30 м. Хозяин планирует обнести его забором и разделить таким же забором на две части, одна из которых имеет форму квадрата. Найдите суммарную длину забора в метрах.</p>",
    "steps": [
@@ -1819,7 +1971,7 @@ window.EGE_BASE_FIPI.tasks[10] = {
   {
    "id": "10.fipi.7D655E",
    "fipi": "7D655E",
-   "group": "similarity",
+   "group": "similarity--e54e713ab1",
    "answer": "1,05",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p><b><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/7D655E_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></b><b></b></p> <p> </p> </td> </tr> </table></div> <p>Столб подпирает детскую горку посередине. Найдите высоту <i>l</i> этого столба, если высота <i>h</i> горки равна 2,1 м. Ответ дайте в метрах. </p>",
    "steps": [
@@ -1831,7 +1983,7 @@ window.EGE_BASE_FIPI.tasks[10] = {
   {
    "id": "10.fipi.7DE1A2",
    "fipi": "7DE1A2",
-   "group": "plane",
+   "group": "plane--0b93c0f6d5",
    "answer": "4500",
    "text": "<p>Пол комнаты, имеющей форму прямоугольника со сторонами 9 м и 10 м, требуется покрыть паркетом из прямоугольных дощечек со сторонами 10 см и 20 см. Сколько потребуется таких дощечек?</p>",
    "steps": [
@@ -1846,7 +1998,7 @@ window.EGE_BASE_FIPI.tasks[10] = {
   {
    "id": "10.fipi.7F2328",
    "fipi": "7F2328",
-   "group": "similarity",
+   "group": "similarity--e54e713ab1",
    "answer": "1,3",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/7F2328_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> <p> </p> </td> </tr> </table></div> <p>Вертикальный столб подпирает детскую горку посередине. Найдите высоту <i>l</i> этого столба, если высота <i>h</i> горки равна 2,6 м. Ответ дайте в метрах.</p>",
    "steps": [
@@ -1858,7 +2010,7 @@ window.EGE_BASE_FIPI.tasks[10] = {
   {
    "id": "10.fipi.800497",
    "fipi": "800497",
-   "group": "plane",
+   "group": "plane--f68af502f8",
    "answer": "17,5",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/800497_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p>Квартира состоит из двух комнат, кухни, коридора и санузла (см. чертёж). Кухня имеет размеры $3,5\\, \\text{м} \\cdot 3,5\\, \\text{м}$, вторая комната — $3,5\\, \\text{м} \\cdot 4\\, \\text{м}$, санузел имеет размеры $1{,}5\\, \\text{м} \\cdot 1{,}5\\, \\text{м}$, длина коридора 11 м. Найдите площадь первой комнаты <br> (в квадратных метрах).</p>",
    "steps": [
@@ -1875,7 +2027,7 @@ window.EGE_BASE_FIPI.tasks[10] = {
   {
    "id": "10.fipi.802B27",
    "fipi": "802B27",
-   "group": "plane",
+   "group": "plane--a683e044dd",
    "answer": "1400",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/802B27_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p>Участок земли под строительство санатория имеет форму прямоугольника, стороны которого равны 800 м и 300 м. Одна из бо́льших сторон участка идёт вдоль моря, а три остальные стороны нужно обнести забором. Найдите длину этого забора. Ответ дайте в метрах.</p>",
    "steps": [
@@ -1887,7 +2039,7 @@ window.EGE_BASE_FIPI.tasks[10] = {
   {
    "id": "10.fipi.809C9B",
    "fipi": "809C9B",
-   "group": "plane",
+   "group": "plane--6f5ea3e968",
    "answer": "176",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/809C9B_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p>Участок земли имеет прямоугольную форму. Стороны прямоугольника равны 25 м и 65 м. Найдите длину забора (в метрах), которым нужно огородить участок, предусмотрев проезд шириной 4 м. </p> <p> </p>",
    "steps": [
@@ -1900,7 +2052,7 @@ window.EGE_BASE_FIPI.tasks[10] = {
   {
    "id": "10.fipi.847A24",
    "fipi": "847A24",
-   "group": "similarity",
+   "group": "similarity--1492da55e2",
    "answer": "2",
    "text": "<p>На рисунке изображён колодец с «журавлём». Короткое плечо имеет <br> длину 1 м, а длинное плечо — 4 м. На сколько метров опустится конец длинного плеча, когда конец короткого поднимется на 0,5 м?</p> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/847A24_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> <p> </p>",
    "steps": [
@@ -1913,7 +2065,7 @@ window.EGE_BASE_FIPI.tasks[10] = {
   {
    "id": "10.fipi.85CCC3",
    "fipi": "85CCC3",
-   "group": "plane",
+   "group": "plane--6ca32320cf",
    "answer": "70",
    "text": "<p>Рабочий получил задание за 10 полных дней вымостить плиткой парковочную площадку. Однако он выполнил задание не за 10, а за 14 полных дней, так как каждый день отклонялся от нормы на 2 м<sup>2</sup>. Чему равна площадь парковочной площадки? Ответ дайте в квадратных метрах.</p>",
    "steps": [
@@ -1928,7 +2080,7 @@ window.EGE_BASE_FIPI.tasks[10] = {
   {
    "id": "10.fipi.86B415",
    "fipi": "86B415",
-   "group": "similarity",
+   "group": "similarity--17066070b9",
    "answer": "17",
    "text": "<p>На каком расстоянии (в метрах) от фонаря стоит человек ростом 1,6 м, если длина его тени равна 8 м, высота фонаря 5 м?</p> <p> </p> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/86B415_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p>",
    "steps": [
@@ -1942,7 +2094,7 @@ window.EGE_BASE_FIPI.tasks[10] = {
   {
    "id": "10.fipi.882AC4",
    "fipi": "882AC4",
-   "group": "plane",
+   "group": "plane--6f5ea3e968",
    "answer": "197",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>Участок земли имеет прямоугольную форму. Стороны прямоугольника равны 35 м и 65 м. Найдите длину забора (в метрах), которым нужно огородить участок, предусмотрев проезд шириной 3 м. </p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/882AC4_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -1955,7 +2107,7 @@ window.EGE_BASE_FIPI.tasks[10] = {
   {
    "id": "10.fipi.88D8A2",
    "fipi": "88D8A2",
-   "group": "plane",
+   "group": "plane--97f998dabe",
    "answer": "17000",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>Несколько ступеней лестницы покрасили <br> в тёмный цвет, как показано на рисунке (штриховкой). Найдите площадь окрашенной поверхности, если глубина каждой ступеньки равна 25 см, высота — 20 см, <br> а ширина — 85 см. Ответ дайте в квадратных сантиметрах.</p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/88D8A2_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -1971,7 +2123,7 @@ window.EGE_BASE_FIPI.tasks[10] = {
   {
    "id": "10.fipi.8A373E",
    "fipi": "8A373E",
-   "group": "plane",
+   "group": "plane--0b93c0f6d5",
    "answer": "1800",
    "text": "<p>Пол комнаты, имеющей форму прямоугольника со сторонами 3 м и 9 м, требуется покрыть паркетом из прямоугольных дощечек со сторонами 5 см и 30 см. Сколько потребуется таких дощечек?</p>",
    "steps": [
@@ -1986,7 +2138,7 @@ window.EGE_BASE_FIPI.tasks[10] = {
   {
    "id": "10.fipi.8B75FC",
    "fipi": "8B75FC",
-   "group": "similarity",
+   "group": "similarity--1492da55e2",
    "answer": "1",
    "text": "<p>На рисунке изображён колодец с «журавлём». Короткое плечо имеет длину 2 м, а длинное плечо — 4 м. На сколько метров опустится конец длинного плеча, когда конец короткого поднимется на 0,5 м?</p>\n<p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/8B75FC_1.gif\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p>\n<p> </p>",
    "steps": [
@@ -1999,7 +2151,7 @@ window.EGE_BASE_FIPI.tasks[10] = {
   {
    "id": "10.fipi.8C04BA",
    "fipi": "8C04BA",
-   "group": "plane",
+   "group": "plane--ab7d8a8191",
    "answer": "12",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>Пожарную лестницу длиной 13 м приставили к стене дома. Нижний конец лестницы отстоит от стены на 5 м. На какой высоте находится верхний конец лестницы? Ответ дайте в метрах.</p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/8C04BA_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -2011,7 +2163,7 @@ window.EGE_BASE_FIPI.tasks[10] = {
   {
    "id": "10.fipi.8C3B56",
    "fipi": "8C3B56",
-   "group": "plane",
+   "group": "plane--f92a7853b3",
    "answer": "18",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/8C3B56_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p>Колесо имеет 20 спиц. Углы между соседними спицами равны. Найдите величину угла (в градусах), который образуют две соседние спицы.</p>",
    "steps": [
@@ -2022,7 +2174,7 @@ window.EGE_BASE_FIPI.tasks[10] = {
   {
    "id": "10.fipi.8C91AB",
    "fipi": "8C91AB",
-   "group": "similarity",
+   "group": "similarity--17066070b9",
    "answer": "1,7",
    "text": "<p>Человек стоит на расстоянии 12,4 м от столба, на котором висит фонарь, расположенный на высоте 8,5 м. Длина тени человека равна 3,1 м. Какого роста человек (в метрах)?</p> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/8C91AB_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p>",
    "steps": [
@@ -2036,7 +2188,7 @@ window.EGE_BASE_FIPI.tasks[10] = {
   {
    "id": "10.fipi.8F9354",
    "fipi": "8F9354",
-   "group": "similarity",
+   "group": "similarity--d026d8e283",
    "answer": "5",
    "text": "<p>Человек, рост которого равен 1,8 м, стоит на расстоянии 16 м от уличного фонаря. При этом длина тени человека равна 9 м. Определите высоту фонаря (в метрах).</p> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/8F9354_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p>",
    "steps": [
@@ -2050,7 +2202,7 @@ window.EGE_BASE_FIPI.tasks[10] = {
   {
    "id": "10.fipi.900DFB",
    "fipi": "900DFB",
-   "group": "plane",
+   "group": "plane--f92a7853b3",
    "answer": "10",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/900DFB_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p>Колесо имеет 36 спиц. Углы между соседними спицами равны. Найдите величину угла (в градусах), который образуют две соседние спицы.</p>",
    "steps": [
@@ -2061,7 +2213,7 @@ window.EGE_BASE_FIPI.tasks[10] = {
   {
    "id": "10.fipi.906EFB",
    "fipi": "906EFB",
-   "group": "plane",
+   "group": "plane--6f5ea3e968",
    "answer": "207",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/906EFB_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p>Участок земли имеет прямоугольную форму. Стороны прямоугольника равны 30 м и 75 м. Найдите длину забора (в метрах), которым нужно огородить участок, предусмотрев проезд шириной 3 м. </p> <p> </p>",
    "steps": [
@@ -2074,7 +2226,7 @@ window.EGE_BASE_FIPI.tasks[10] = {
   {
    "id": "10.fipi.916CF0",
    "fipi": "916CF0",
-   "group": "similarity",
+   "group": "similarity--a540dcc48e",
    "answer": "1,7",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>Перила лестницы дачного дома для надёжности укреплены посередине вертикальным столбом. Найдите высоту <i>l</i> этого столба, если наименьшая высота <i>h</i><sub>1</sub> перил равна 1,2 м, а наибольшая <br> высота <i>h</i><sub>2</sub> равна 2,2 м. Ответ дайте в метрах. </p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/916CF0_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -2086,7 +2238,7 @@ window.EGE_BASE_FIPI.tasks[10] = {
   {
    "id": "10.fipi.91A012",
    "fipi": "91A012",
-   "group": "plane",
+   "group": "plane--e88a793b5a",
    "answer": "391",
    "text": "<p>Сколько потребуется кафельных плиток квадратной формы со стороной 20 см, чтобы облицевать ими стену, имеющую форму прямоугольника со сторонами 3,4 м и 4,6 м?</p>",
    "steps": [
@@ -2101,7 +2253,7 @@ window.EGE_BASE_FIPI.tasks[10] = {
   {
    "id": "10.fipi.92E774",
    "fipi": "92E774",
-   "group": "plane",
+   "group": "plane--f92a7853b3",
    "answer": "24",
    "text": "<p>Колесо имеет 15 спиц. Углы между соседними спицами равны. Найдите величину угла (в градусах), который образуют две соседние спицы.</p> <p> </p>",
    "steps": [
@@ -2112,7 +2264,7 @@ window.EGE_BASE_FIPI.tasks[10] = {
   {
    "id": "10.fipi.93A58D",
    "fipi": "93A58D",
-   "group": "similarity",
+   "group": "similarity--1492da55e2",
    "answer": "3",
    "text": "<p>На рисунке изображён колодец с «журавлём». Короткое плечо имеет длину 2 м, а длинное плечо — 4 м. На сколько метров опустится конец длинного плеча, когда конец короткого поднимется на 1,5 м?</p> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/93A58D_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> <p> </p>",
    "steps": [
@@ -2125,7 +2277,7 @@ window.EGE_BASE_FIPI.tasks[10] = {
   {
    "id": "10.fipi.943129",
    "fipi": "943129",
-   "group": "similarity",
+   "group": "similarity--e54e713ab1",
    "answer": "1,75",
    "text": "<p>Столб подпирает детскую горку посередине. Найдите высоту <i>l</i> этого столба, если высота <i>h</i> горки равна 3,5 м. Ответ дайте в метрах.</p>",
    "steps": [
@@ -2137,7 +2289,7 @@ window.EGE_BASE_FIPI.tasks[10] = {
   {
    "id": "10.fipi.94CEF3",
    "fipi": "94CEF3",
-   "group": "plane",
+   "group": "plane--b6520f8357",
    "answer": "650",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>Два садовода, имеющие прямоугольные участки размерами 24 м на 30 м с общей границей, договорились и сделали общий круглый пруд площадью 140 квадратных метров (см. чертёж), причём граница участков проходит точно через центр пруда. Какова площадь (в квадратных метрах) оставшейся части участка каждого садовода?</p> <p> </p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/94CEF3_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -2151,7 +2303,7 @@ window.EGE_BASE_FIPI.tasks[10] = {
   {
    "id": "10.fipi.95F5FE",
    "fipi": "95F5FE",
-   "group": "similarity",
+   "group": "similarity--1492da55e2",
    "answer": "2",
    "text": "<p>На рисунке изображён колодец с «журавлём». Короткое плечо имеет длину 3 м, а длинное плечо — 4 м. На сколько метров опустится конец длинного плеча, когда конец короткого поднимется на 1,5 м?</p>\n<p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/95F5FE_1.gif\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p>\n<p> </p>",
    "steps": [
@@ -2164,7 +2316,7 @@ window.EGE_BASE_FIPI.tasks[10] = {
   {
    "id": "10.fipi.960705",
    "fipi": "960705",
-   "group": "plane",
+   "group": "plane--6f5ea3e968",
    "answer": "186",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/960705_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p>Участок земли имеет прямоугольную форму. Стороны прямоугольника равны 35 м и 60 м. Найдите длину забора (в метрах), которым нужно огородить участок, предусмотрев проезд шириной 4 м. </p> <p> </p>",
    "steps": [
@@ -2177,7 +2329,7 @@ window.EGE_BASE_FIPI.tasks[10] = {
   {
    "id": "10.fipi.96B877",
    "fipi": "96B877",
-   "group": "similarity",
+   "group": "similarity--a540dcc48e",
    "answer": "2,45",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/96B877_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p>Перила лестницы дачного дома для надёжности укреплены посередине вертикальным столбом. Найдите высоту <i>l</i> этого столба, если наименьшая высота <i>h</i><sub>1</sub> перил равна 1,95 м, а наибольшая <br> высота <i>h</i><sub>2</sub> равна 2,95 м. Ответ дайте в метрах. </p>",
    "steps": [
@@ -2189,7 +2341,7 @@ window.EGE_BASE_FIPI.tasks[10] = {
   {
    "id": "10.fipi.974119",
    "fipi": "974119",
-   "group": "plane",
+   "group": "plane--753040eb3e",
    "answer": "10,5",
    "text": "<p> </p> <div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/974119_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p>Квартира состоит из двух комнат, кухни, коридора и санузла (см. чертёж). Первая комната имеет размеры $3{,}5\\, \\text{м} \\cdot \\, 5\\, \\text{м}$, вторая — $3{,}5\\, \\text{м} \\cdot \\, 4{,}5\\, \\text{м}$, санузел имеет размеры $2\\, \\text{м} \\cdot \\, 1{,}5\\, \\text{м}$, длина коридора 11 м. Найдите площадь кухни <br> (в квадратных метрах).</p> <p> </p> <p> </p>",
    "steps": [
@@ -2206,7 +2358,7 @@ window.EGE_BASE_FIPI.tasks[10] = {
   {
    "id": "10.fipi.974B66",
    "fipi": "974B66",
-   "group": "plane",
+   "group": "plane--a683e044dd",
    "answer": "130",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/974B66_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p>Участок земли для строительства дачи имеет форму прямоугольника, стороны которого равны 50 м и 40 м. Одна из бо́льших сторон участка идёт вдоль реки, а три остальные стороны нужно огородить забором. Найдите длину этого забора. Ответ дайте в метрах.</p>",
    "steps": [
@@ -2218,7 +2370,7 @@ window.EGE_BASE_FIPI.tasks[10] = {
   {
    "id": "10.fipi.97B1FF",
    "fipi": "97B1FF",
-   "group": "plane",
+   "group": "plane--7d1923da0a",
    "answer": "144",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/97B1FF_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p>Дачный участок имеет форму прямоугольника <br> со сторонами 24 метра и 36 метров. Хозяин планирует обнести участок забором и разделить его таким же забором на две части, одна из которых имеет форму квадрата. Найдите суммарную длину забора в метрах.</p>",
    "steps": [
@@ -2231,7 +2383,7 @@ window.EGE_BASE_FIPI.tasks[10] = {
   {
    "id": "10.fipi.98828E",
    "fipi": "98828E",
-   "group": "plane",
+   "group": "plane--6f5ea3e968",
    "answer": "156",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/98828E_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p>Участок земли имеет прямоугольную форму. Стороны прямоугольника равны 30 м и 50 м. Найдите длину забора (в метрах), которым нужно огородить участок, предусмотрев проезд шириной 4 м. </p> <p> </p>",
    "steps": [
@@ -2244,7 +2396,7 @@ window.EGE_BASE_FIPI.tasks[10] = {
   {
    "id": "10.fipi.98E931",
    "fipi": "98E931",
-   "group": "plane",
+   "group": "plane--5d90d211cb",
    "answer": "13",
    "text": "<p>От столба высотой 9 м к дому натянут провод, который крепится на стене дома на высоте 4 м от земли (см. рисунок). Расстояние от дома до столба 12 м. Найдите длину провода. Ответ дайте в метрах.</p> <p> </p> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/98E931_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p>",
    "steps": [
@@ -2257,7 +2409,7 @@ window.EGE_BASE_FIPI.tasks[10] = {
   {
    "id": "10.fipi.9ADCEB",
    "fipi": "9ADCEB",
-   "group": "plane",
+   "group": "plane--89205d9a7f",
    "answer": "0,4",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/9ADCEB_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p>На плане указано, что прямоугольная комната имеет площадь 12,5 кв. м. Точные измерения показали, что ширина комнаты равна 3 м, <br> а длина 4,3 м. На сколько квадратных метров площадь комнаты отличается от площади, указанной на плане? </p> <p> </p>",
    "steps": [
@@ -2269,7 +2421,7 @@ window.EGE_BASE_FIPI.tasks[10] = {
   {
    "id": "10.fipi.9B92C0",
    "fipi": "9B92C0",
-   "group": "plane",
+   "group": "plane--89205d9a7f",
    "answer": "0,1",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/9B92C0_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div>  <p>На плане указано, что прямоугольная комната имеет площадь 20,7 кв. м. Точные измерения показали, что ширина комнаты равна 4 м, <br> а длина 5,2 м. На сколько квадратных метров площадь комнаты отличается от площади, указанной на плане? </p> <p> </p>",
    "steps": [
@@ -2281,7 +2433,7 @@ window.EGE_BASE_FIPI.tasks[10] = {
   {
    "id": "10.fipi.9E560C",
    "fipi": "9E560C",
-   "group": "plane",
+   "group": "plane--6f5ea3e968",
    "answer": "216",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/9E560C_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p>Участок земли имеет прямоугольную форму. Стороны прямоугольника равны 40 м и 70 м. Найдите длину забора (в метрах), которым нужно обнести участок, предусмотрев проезд шириной 4 м. </p> <p> </p>",
    "steps": [
@@ -2294,7 +2446,7 @@ window.EGE_BASE_FIPI.tasks[10] = {
   {
    "id": "10.fipi.9EFCB3",
    "fipi": "9EFCB3",
-   "group": "plane",
+   "group": "plane--89205d9a7f",
    "answer": "0,6",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/9EFCB3_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p>На плане указано, что прямоугольная комната имеет площадь 30 кв. м. Точные измерения показали, что ширина комнаты равна 5,1 м, <br> а длина 6 м. На сколько квадратных метров площадь комнаты отличается от площади, указанной на плане? </p> <p> </p>",
    "steps": [
@@ -2306,7 +2458,7 @@ window.EGE_BASE_FIPI.tasks[10] = {
   {
    "id": "10.fipi.9FFB25",
    "fipi": "9FFB25",
-   "group": "similarity",
+   "group": "similarity--e54e713ab1",
    "answer": "1,4",
    "text": "<p>Вертикальный столб подпирает детскую горку посередине. Найдите высоту этого столба, если высота горки равна 2,8 м. Ответ дайте в метрах.</p>",
    "steps": [
@@ -2318,7 +2470,7 @@ window.EGE_BASE_FIPI.tasks[10] = {
   {
    "id": "10.fipi.A0DE71",
    "fipi": "A0DE71",
-   "group": "plane",
+   "group": "plane--353ca22c1b",
    "answer": "13",
    "text": "<p>Между зданиями завода и склада, находящимися друг от друга на расстоянии 12 м, для подачи материалов и готовых изделий установлен уличный автоматический транспортёр. Края креплений транспортёра находятся <br> на высоте 9 м и 4 м от земли. Найдите длину транспортёра. Ответ дайте в метрах.</p> <p> </p> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/A0DE71_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p>",
    "steps": [
@@ -2331,7 +2483,7 @@ window.EGE_BASE_FIPI.tasks[10] = {
   {
    "id": "10.fipi.A1D726",
    "fipi": "A1D726",
-   "group": "plane",
+   "group": "plane--6ca32320cf",
    "answer": "80",
    "text": "<p>Рабочий получил задание за 8 полных дней вымостить плиткой парковочную площадку. Однако он выполнил задание не за 8, а за 10 полных дней, так как каждый день отклонялся от нормы на 2 м<sup>2</sup>. Чему равна площадь парковочной площадки? Ответ дайте в квадратных метрах.</p>",
    "steps": [
@@ -2346,7 +2498,7 @@ window.EGE_BASE_FIPI.tasks[10] = {
   {
    "id": "10.fipi.A3F475",
    "fipi": "A3F475",
-   "group": "plane",
+   "group": "plane--07c08fd7c4",
    "answer": "12",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>На рисунке показано, как выглядит колесо с 7 спицами. Сколько будет спиц в колесе, если угол между любыми соседними спицами в нём будет равен 30°?</p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/A3F475_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -2357,7 +2509,7 @@ window.EGE_BASE_FIPI.tasks[10] = {
   {
    "id": "10.fipi.A5BD0E",
    "fipi": "A5BD0E",
-   "group": "plane",
+   "group": "plane--a683e044dd",
    "answer": "160",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/A5BD0E_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p>Участок земли для строительства дачи имеет форму прямоугольника, стороны которого равны 60 м и 50 м. Одна из бо́льших сторон участка идёт вдоль реки, а три остальные стороны нужно огородить забором. Найдите длину этого забора. Ответ дайте в метрах.</p>",
    "steps": [
@@ -2369,7 +2521,7 @@ window.EGE_BASE_FIPI.tasks[10] = {
   {
    "id": "10.fipi.A69D8F",
    "fipi": "A69D8F",
-   "group": "plane",
+   "group": "plane--89205d9a7f",
    "answer": "0,3",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/A69D8F_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p>На плане указано, что прямоугольная комната имеет площадь 12 кв. м. Точные измерения показали, что ширина комнаты равна 3 м, <br> а длина 4,1 м. На сколько квадратных метров площадь комнаты отличается от площади, указанной на плане? </p> <p> </p>",
    "steps": [
@@ -2381,7 +2533,7 @@ window.EGE_BASE_FIPI.tasks[10] = {
   {
    "id": "10.fipi.AA35A9",
    "fipi": "AA35A9",
-   "group": "similarity",
+   "group": "similarity--17066070b9",
    "answer": "1,9",
    "text": "<p>Человек стоит на расстоянии 12 м от столба, на котором висит фонарь, расположенный на высоте 9,5 м. Длина тени человека равна 3 м. Какого роста человек (в метрах)?</p> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/AA35A9_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p>",
    "steps": [
@@ -2395,7 +2547,7 @@ window.EGE_BASE_FIPI.tasks[10] = {
   {
    "id": "10.fipi.ABAFA3",
    "fipi": "ABAFA3",
-   "group": "plane",
+   "group": "plane--bf65ab81c1",
    "answer": "564",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>Дачный участок имеет форму прямоугольника, стороны которого равны 30 м и 20 м. Дом, расположенный на участке, имеет форму квадрата со стороной 6 м. Найдите площадь части участка, не занятой домом. Ответ дайте в квадратных метрах. </p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/ABAFA3_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -2408,7 +2560,7 @@ window.EGE_BASE_FIPI.tasks[10] = {
   {
    "id": "10.fipi.ABDF78",
    "fipi": "ABDF78",
-   "group": "similarity",
+   "group": "similarity--e54e713ab1",
    "answer": "1,45",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p><b><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/ABDF78_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></b><b></b></p> <p> </p> </td> </tr> </table></div> <p>Столб подпирает детскую горку посередине. Найдите высоту <i>l</i> этого столба, если высота <i>h</i> горки равна 2,9 м. Ответ дайте в метрах.</p>",
    "steps": [
@@ -2420,7 +2572,7 @@ window.EGE_BASE_FIPI.tasks[10] = {
   {
    "id": "10.fipi.AC241E",
    "fipi": "AC241E",
-   "group": "plane",
+   "group": "plane--0b93c0f6d5",
    "answer": "1200",
    "text": "<p>Пол комнаты, имеющей форму прямоугольника со сторонами 4 м и 6 м, требуется покрыть паркетом из прямоугольных дощечек со сторонами 5 см и 40 см. Сколько потребуется таких дощечек?</p>",
    "steps": [
@@ -2435,7 +2587,7 @@ window.EGE_BASE_FIPI.tasks[10] = {
   {
    "id": "10.fipi.ADA146",
    "fipi": "ADA146",
-   "group": "plane",
+   "group": "plane--6f5ea3e968",
    "answer": "187",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/ADA146_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p>Участок земли имеет прямоугольную форму. Стороны прямоугольника равны 40 м и 55 м. Найдите длину забора (в метрах), которым нужно огородить участок, предусмотрев проезд шириной 3 м. </p> <p> </p>",
    "steps": [
@@ -2448,7 +2600,7 @@ window.EGE_BASE_FIPI.tasks[10] = {
   {
    "id": "10.fipi.AE101F",
    "fipi": "AE101F",
-   "group": "similarity",
+   "group": "similarity--a540dcc48e",
    "answer": "1,65",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/AE101F_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p>Перила лестницы дачного дома для надёжности укреплены посередине вертикальным столбом. Найдите высоту <i>l</i> этого столба, если наименьшая высота <i>h</i><sub>1</sub> перил равна 1,15 м, а наибольшая высота <i>h</i><sub>2</sub> равна 2,15 м. Ответ дайте в метрах. </p>",
    "steps": [
@@ -2460,7 +2612,7 @@ window.EGE_BASE_FIPI.tasks[10] = {
   {
    "id": "10.fipi.AE4C61",
    "fipi": "AE4C61",
-   "group": "similarity",
+   "group": "similarity--e54e713ab1",
    "answer": "1,2",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>Столб подпирает детскую горку посередине. Найдите высоту $l$ этого столба, если высота $h$ горки равна 2,4 м. Ответ дайте в метрах.<b></b></p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/AE4C61_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div><b></b></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -2472,7 +2624,7 @@ window.EGE_BASE_FIPI.tasks[10] = {
   {
    "id": "10.fipi.B02500",
    "fipi": "B02500",
-   "group": "similarity",
+   "group": "similarity--1492da55e2",
    "answer": "1,5",
    "text": "<p>На рисунке изображён колодец с «журавлём». Короткое плечо имеет длину 1 м, а длинное плечо — 3 м. На сколько метров опустится конец длинного плеча, когда конец короткого поднимется на 0,5 м? </p>\n<p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/B02500_1.gif\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p>\n<p> </p>",
    "steps": [
@@ -2485,7 +2637,7 @@ window.EGE_BASE_FIPI.tasks[10] = {
   {
    "id": "10.fipi.B1CA65",
    "fipi": "B1CA65",
-   "group": "plane",
+   "group": "plane--f92a7853b3",
    "answer": "8",
    "text": "<p>Колесо имеет 45 спиц. Углы между любыми двумя соседними спицами равны. Найдите величину угла (в градусах), который образуют две соседние спицы.</p>",
    "steps": [
@@ -2496,7 +2648,7 @@ window.EGE_BASE_FIPI.tasks[10] = {
   {
    "id": "10.fipi.B1E3E9",
    "fipi": "B1E3E9",
-   "group": "plane",
+   "group": "plane--a683e044dd",
    "answer": "96",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/B1E3E9_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p>Дачный участок имеет форму прямоугольника <br> со сторонами 25 метров и 15 метров. Хозяин планирует обнести его изгородью и отгородить такой же изгородью квадратный участок <br> со стороной 8 метров (см. рисунок). Найдите суммарную длину изгороди (в метрах).</p> <p> </p>",
    "steps": [
@@ -2511,7 +2663,7 @@ window.EGE_BASE_FIPI.tasks[10] = {
   {
    "id": "10.fipi.B2B2C8",
    "fipi": "B2B2C8",
-   "group": "plane",
+   "group": "plane--753040eb3e",
    "answer": "10,5",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/B2B2C8_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p>Квартира состоит из двух комнат, кухни, коридора и санузла (см. чертёж). Первая комната имеет размеры $3{,}5\\, \\text{м} \\cdot \\, 4\\, \\text{м}$, вторая — $3{,}5\\, \\text{м} \\cdot \\, 4{,}5\\, \\text{м}$, санузел имеет размеры $1{,}5\\, \\text{м} \\cdot \\, 1{,}5\\, \\text{м}$, длина коридора 10 м. Найдите площадь кухни (в квадратных метрах).</p> <p> </p>",
    "steps": [
@@ -2528,7 +2680,7 @@ window.EGE_BASE_FIPI.tasks[10] = {
   {
    "id": "10.fipi.B42CD6",
    "fipi": "B42CD6",
-   "group": "plane",
+   "group": "plane--1e1d123bea",
    "answer": "9600",
    "text": "<p>Прямолинейный участок трубы длиной 3 м, имеющей в сечении окружность, необходимо покрасить снаружи (торцы трубы открыты, их красить не нужно). Найдите площадь поверхности, которую необходимо покрасить, если внешний обхват трубы равен 32 см. Ответ дайте в квадратных сантиметрах.</p>",
    "steps": [
@@ -2541,7 +2693,7 @@ window.EGE_BASE_FIPI.tasks[10] = {
   {
    "id": "10.fipi.B60ECD",
    "fipi": "B60ECD",
-   "group": "plane",
+   "group": "plane--bf65ab81c1",
    "answer": "1146",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/B60ECD_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p>Дачный участок имеет форму прямоугольника, стороны которого равны 40 м и 30 м. Дом, расположенный на участке, на плане также имеет форму прямоугольника, стороны которого равны 9 м и 6 м. Найдите площадь оставшейся части участка, не занятой домом. Ответ дайте в квадратных метрах.</p>",
    "steps": [
@@ -2554,7 +2706,7 @@ window.EGE_BASE_FIPI.tasks[10] = {
   {
    "id": "10.fipi.B61CB7",
    "fipi": "B61CB7",
-   "group": "plane",
+   "group": "plane--6f5ea3e968",
    "answer": "206",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/B61CB7_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p>Участок земли имеет прямоугольную форму. Стороны прямоугольника равны 30 м и 75 м. Найдите длину забора (в метрах), которым нужно огородить участок, если предусмотрен проезд шириной 4 м.</p>",
    "steps": [
@@ -2567,7 +2719,7 @@ window.EGE_BASE_FIPI.tasks[10] = {
   {
    "id": "10.fipi.B6C3D6",
    "fipi": "B6C3D6",
-   "group": "plane",
+   "group": "plane--b6520f8357",
    "answer": "1260",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>Два садовода, имеющие прямоугольные участки размерами 35 м на 40 м с общей границей, договорились и сделали общий круглый пруд площадью 280 квадратных метров (см. рисунок), причём граница участков проходит точно через центр пруда. Какова площадь (в квадратных метрах) оставшейся части участка каждого садовода?</p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/B6C3D6_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -2581,7 +2733,7 @@ window.EGE_BASE_FIPI.tasks[10] = {
   {
    "id": "10.fipi.B6F107",
    "fipi": "B6F107",
-   "group": "similarity",
+   "group": "similarity--e54e713ab1",
    "answer": "1,7",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/B6F107_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> <p> </p> </td> </tr> </table></div> <p>Столб подпирает детскую горку посередине. Найдите высоту <i>l</i> этого столба, если высота <i>h</i> горки равна 3,4 м. Ответ дайте в метрах.</p>",
    "steps": [
@@ -2593,7 +2745,7 @@ window.EGE_BASE_FIPI.tasks[10] = {
   {
    "id": "10.fipi.B7ABCA",
    "fipi": "B7ABCA",
-   "group": "plane",
+   "group": "plane--6f5ea3e968",
    "answer": "186",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/B7ABCA_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p>Участок земли имеет прямоугольную форму. Стороны прямоугольника равны 25 м и 70 м. Найдите длину забора (в метрах), которым нужно огородить участок, если предусмотрен проезд шириной 4 м.</p>",
    "steps": [
@@ -2606,7 +2758,7 @@ window.EGE_BASE_FIPI.tasks[10] = {
   {
    "id": "10.fipi.B87AC2",
    "fipi": "B87AC2",
-   "group": "plane",
+   "group": "plane--97f998dabe",
    "answer": "24700",
    "text": "<p> </p> <div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/B87AC2_1.gif\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p>Пять ступеней лестницы покрасили <br> в тёмный цвет, как показано на рисунке (штриховкой). Найдите площадь окрашенной поверхности, если глубина каждой ступеньки равна 40 см, высота — 20 см, а ширина — 95 см. Ответ дайте <br> в квадратных сантиметрах.</p> <p> </p>",
    "steps": [
@@ -2622,7 +2774,7 @@ window.EGE_BASE_FIPI.tasks[10] = {
   {
    "id": "10.fipi.BA6344",
    "fipi": "BA6344",
-   "group": "similarity",
+   "group": "similarity--17066070b9",
    "answer": "3,5",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/BA6344_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p>На каком расстоянии (в метрах) от столба, <br> на котором висит фонарь, стоит человек <br> ростом 2 м, если длина его тени равна 1 м, высота столба 9 м?</p> <p> </p> <p> </p> <p> </p> <p> </p> <p> </p> <p> </p> <p> </p> <p> </p>",
    "steps": [
@@ -2636,7 +2788,7 @@ window.EGE_BASE_FIPI.tasks[10] = {
   {
    "id": "10.fipi.BAD14F",
    "fipi": "BAD14F",
-   "group": "plane",
+   "group": "plane--e88a793b5a",
    "answer": "234",
    "text": "<p>Сколько потребуется кафельных плиток квадратной формы со стороной 20 см, чтобы облицевать ими стену, имеющую форму прямоугольника со сторонами 2,6 м и 3,6 м?</p>",
    "steps": [
@@ -2651,7 +2803,7 @@ window.EGE_BASE_FIPI.tasks[10] = {
   {
    "id": "10.fipi.BBADD6",
    "fipi": "BBADD6",
-   "group": "plane",
+   "group": "plane--07c08fd7c4",
    "answer": "20",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/BBADD6_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p>На рисунке показано, как выглядит колесо с 7 спицами. Сколько будет спиц в колесе, если угол между любыми двумя соседними спицами в нём будет равен 18°?</p> <p> </p>",
    "steps": [
@@ -2662,7 +2814,7 @@ window.EGE_BASE_FIPI.tasks[10] = {
   {
    "id": "10.fipi.BD02EC",
    "fipi": "BD02EC",
-   "group": "plane",
+   "group": "plane--e88a793b5a",
    "answer": "350",
    "text": "<p>Сколько потребуется кафельных плиток квадратной формы со стороной 20 см, чтобы облицевать ими стену, имеющую форму прямоугольника со сторонами 2,8 м и 5 м?</p>",
    "steps": [
@@ -2677,7 +2829,7 @@ window.EGE_BASE_FIPI.tasks[10] = {
   {
    "id": "10.fipi.BD09FA",
    "fipi": "BD09FA",
-   "group": "similarity",
+   "group": "similarity--17066070b9",
    "answer": "16",
    "text": "<p>На каком расстоянии (в метрах) от фонаря стоит человек ростом 1,8 м, если длина его тени равна 9 м, а высота фонаря равна 5 м?</p> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/BD09FA_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p>",
    "steps": [
@@ -2691,7 +2843,7 @@ window.EGE_BASE_FIPI.tasks[10] = {
   {
    "id": "10.fipi.BD1E57",
    "fipi": "BD1E57",
-   "group": "similarity",
+   "group": "similarity--a540dcc48e",
    "answer": "1,6",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/BD1E57_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p>Перила лестницы дачного дома для надёжности укреплены посередине вертикальным столбом. Найдите высоту <i>l</i> этого столба, если наименьшая высота <i>h</i><sub>1</sub> перил равна 1,1 м, а наибольшая <br> высота <i>h</i><sub>2</sub> равна 2,1 м. Ответ дайте в метрах. </p>",
    "steps": [
@@ -2703,7 +2855,7 @@ window.EGE_BASE_FIPI.tasks[10] = {
   {
    "id": "10.fipi.BD47B9",
    "fipi": "BD47B9",
-   "group": "similarity",
+   "group": "similarity--e54e713ab1",
    "answer": "1,9",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/BD47B9_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> <p> </p> </td> </tr> </table></div> <p>Столб подпирает детскую горку посередине. Найдите высоту <i>l</i> этого столба, если высота <i>h</i> горки равна 3,8 м. Ответ дайте в метрах.</p>",
    "steps": [
@@ -2715,7 +2867,7 @@ window.EGE_BASE_FIPI.tasks[10] = {
   {
    "id": "10.fipi.C0A253",
    "fipi": "C0A253",
-   "group": "similarity",
+   "group": "similarity--d026d8e283",
    "answer": "9",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/C0A253_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p>Человек, рост которого равен 2 м, стоит <br> на расстоянии 3,5 м от уличного фонаря. При этом длина тени человека равна 1 м. Определите высоту фонаря (в метрах).</p> <p> </p> <p> </p> <p> </p> <p> </p> <p> </p> <p> </p> <p> </p> <p> </p>",
    "steps": [
@@ -2729,7 +2881,7 @@ window.EGE_BASE_FIPI.tasks[10] = {
   {
    "id": "10.fipi.C0ED6F",
    "fipi": "C0ED6F",
-   "group": "similarity",
+   "group": "similarity--d026d8e283",
    "answer": "9",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/C0ED6F_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p>Человек, рост которого равен 1,8 м, стоит <br> на расстоянии 4 м от столба, на котором висит фонарь. При этом длина тени человека <br> равна 1 м. Определите высоту столба (в метрах).</p> <p> </p> <p> </p> <p> </p> <p> </p> <p> </p> <p> </p> <p> </p> <p> </p>",
    "steps": [
@@ -2743,7 +2895,7 @@ window.EGE_BASE_FIPI.tasks[10] = {
   {
    "id": "10.fipi.C27622",
    "fipi": "C27622",
-   "group": "similarity",
+   "group": "similarity--a540dcc48e",
    "answer": "2,2",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/C27622_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p>Перила лестницы дачного дома для надёжности укреплены посередине вертикальным столбом. Найдите высоту <i>l</i> этого столба, если наименьшая высота <i>h</i><sub>1</sub> перил равна 1,7 м, а наибольшая <br> высота <i>h</i><sub>2</sub> равна 2,7 м. Ответ дайте в метрах. </p>",
    "steps": [
@@ -2755,7 +2907,7 @@ window.EGE_BASE_FIPI.tasks[10] = {
   {
    "id": "10.fipi.C41404",
    "fipi": "C41404",
-   "group": "plane",
+   "group": "plane--77d9ae26de",
    "answer": "525",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>Дачный участок имеет форму прямоугольника со сторонами 25 метров и 30 метров. Хозяин отгородил на участке квадратный вольер <br> со стороной 15 метров (см. рисунок). Найдите площадь оставшейся части участка. Ответ дайте <br> в квадратных метрах.</p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/C41404_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -2768,7 +2920,7 @@ window.EGE_BASE_FIPI.tasks[10] = {
   {
    "id": "10.fipi.C503BE",
    "fipi": "C503BE",
-   "group": "plane",
+   "group": "plane--6f5ea3e968",
    "answer": "206",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/C503BE_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p>Участок земли имеет прямоугольную форму. Стороны прямоугольника равны 35 м и 70 м. Найдите длину забора (в метрах), которым нужно огородить участок, предусмотрев проезд шириной 4 м. </p> <p> </p>",
    "steps": [
@@ -2781,7 +2933,7 @@ window.EGE_BASE_FIPI.tasks[10] = {
   {
    "id": "10.fipi.C77301",
    "fipi": "C77301",
-   "group": "similarity",
+   "group": "similarity--a540dcc48e",
    "answer": "1,1",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>Перила лестницы дачного дома для надёжности укреплены посередине вертикальным столбом. Найдите высоту <i>l</i> этого столба, если наименьшая высота <i>h</i><sub>1</sub> перил равна 0,7 м, а наибольшая <br> высота <i>h</i><sub>2</sub> равна 1,5 м. Ответ дайте в метрах.</p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/C77301_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -2793,7 +2945,7 @@ window.EGE_BASE_FIPI.tasks[10] = {
   {
    "id": "10.fipi.C99E91",
    "fipi": "C99E91",
-   "group": "plane",
+   "group": "plane--a683e044dd",
    "answer": "140",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/C99E91_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p>Дачный участок имеет форму прямоугольника<br> со сторонами 25 метров и 30 метров. Хозяин планирует обнести его изгородью и отгородить такой же изгородью квадратный участок<br> со стороной 15 метров (см. рисунок). Найдите суммарную длину изгороди (в метрах).</p> <p> </p>",
    "steps": [
@@ -2808,7 +2960,7 @@ window.EGE_BASE_FIPI.tasks[10] = {
   {
    "id": "10.fipi.CAFD85",
    "fipi": "CAFD85",
-   "group": "plane",
+   "group": "plane--4f500bddbf",
    "answer": "12",
    "text": "<p>От столба к дому натянут провод длиной 17 м, который закреплён на стене дома на высоте 4 м от земли (см. рис.). Найдите высоту столба, если расстояние от дома до столба равно 15 м. Ответ дайте в метрах.</p> <p> </p> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/CAFD85_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> <p> </p>",
    "steps": [
@@ -2821,7 +2973,7 @@ window.EGE_BASE_FIPI.tasks[10] = {
   {
    "id": "10.fipi.CD0D3B",
    "fipi": "CD0D3B",
-   "group": "similarity",
+   "group": "similarity--a540dcc48e",
    "answer": "1,5",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>Перила лестницы дачного дома для надёжности укреплены посередине вертикальным столбом. Найдите высоту <i>l</i> этого столба, если наименьшая высота <i>h</i><sub>1</sub> перил равна 1 м, а наибольшая <br> высота <i>h</i><sub>2</sub> равна 2 м. Ответ дайте в метрах.</p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/CD0D3B_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p> <p> </p>",
    "steps": [
@@ -2833,7 +2985,7 @@ window.EGE_BASE_FIPI.tasks[10] = {
   {
    "id": "10.fipi.CD4419",
    "fipi": "CD4419",
-   "group": "similarity",
+   "group": "similarity--e54e713ab1",
    "answer": "2,1",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>Столб подпирает детскую горку посередине. <br> Найдите высоту $l$ этого столба, если высота $h$ горки равна 4,2 м. Ответ дайте в метрах.</p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/CD4419_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -2845,7 +2997,7 @@ window.EGE_BASE_FIPI.tasks[10] = {
   {
    "id": "10.fipi.CF95F3",
    "fipi": "CF95F3",
-   "group": "plane",
+   "group": "plane--35e19cd514",
    "answer": "18",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/CF95F3_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p>Квартира состоит из двух комнат, кухни, коридора и санузла <br> (см. чертёж). Кухня имеет размеры $4\\, \\text{м} \\cdot \\, 3\\, \\text{м}$, первая комната — $4\\, \\text{м} \\cdot \\, 5\\, \\text{м}$, санузел имеет размеры $2\\, \\text{м} \\cdot \\, 2\\, \\text{м}$, длина коридора 10,5 м. Найдите площадь второй комнаты <br> (в квадратных метрах).</p>",
    "steps": [
@@ -2862,7 +3014,7 @@ window.EGE_BASE_FIPI.tasks[10] = {
   {
    "id": "10.fipi.D063D7",
    "fipi": "D063D7",
-   "group": "similarity",
+   "group": "similarity--e54e713ab1",
    "answer": "1,65",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p><b><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/D063D7_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></b><b></b></p> <p> </p> </td> </tr> </table></div> <p>Столб подпирает детскую горку посередине. Найдите высоту <i>l</i> этого столба, если высота <i>h</i> горки равна 3,3 м. Ответ дайте в метрах.</p>",
    "steps": [
@@ -2874,7 +3026,7 @@ window.EGE_BASE_FIPI.tasks[10] = {
   {
    "id": "10.fipi.D142B0",
    "fipi": "D142B0",
-   "group": "similarity",
+   "group": "similarity--17066070b9",
    "answer": "2",
    "text": "<p>Человек стоит на расстоянии 4,2 м от столба, на котором висит фонарь, расположенный на высоте 5 м. Тень человека равна 2,8 м. Какого роста человек (в метрах)?</p> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/D142B0_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p>",
    "steps": [
@@ -2888,7 +3040,7 @@ window.EGE_BASE_FIPI.tasks[10] = {
   {
    "id": "10.fipi.D15257",
    "fipi": "D15257",
-   "group": "plane",
+   "group": "plane--35e19cd514",
    "answer": "12,25",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/D15257_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p>Квартира состоит из двух комнат, <br> кухни, коридора и санузла (см. чертёж). Кухня имеет размеры $3{,}5\\, \\text{м} \\cdot \\, 3\\, \\text{м}$, первая комната — $3{,}5\\, \\text{м} \\cdot \\, 5\\, \\text{м}$, санузел имеет размеры $1{,}5\\, \\text{м} \\cdot \\, 2\\, \\text{м}$, длина коридора 9,5 м. Найдите площадь второй комнаты <br> (в квадратных метрах).</p>",
    "steps": [
@@ -2905,7 +3057,7 @@ window.EGE_BASE_FIPI.tasks[10] = {
   {
    "id": "10.fipi.D1B361",
    "fipi": "D1B361",
-   "group": "plane",
+   "group": "plane--89205d9a7f",
    "answer": "0,2",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/D1B361_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p>На плане указано, что прямоугольная комната имеет площадь 21 кв. м. Точные измерения показали, что ширина комнаты равна 4 м, <br> а длина 5,3 м. На сколько квадратных метров площадь комнаты отличается от площади, указанной на плане? </p> <p> </p> <p> </p> <p> </p>",
    "steps": [
@@ -2917,7 +3069,7 @@ window.EGE_BASE_FIPI.tasks[10] = {
   {
    "id": "10.fipi.D2AD04",
    "fipi": "D2AD04",
-   "group": "plane",
+   "group": "plane--6f5ea3e968",
    "answer": "177",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/D2AD04_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p>Участок земли имеет прямоугольную форму. Стороны прямоугольника равны 40 м и 50 м. Найдите длину забора (в метрах), которым нужно огородить участок, предусмотрев проезд шириной 3 м.</p>",
    "steps": [
@@ -2930,7 +3082,7 @@ window.EGE_BASE_FIPI.tasks[10] = {
   {
    "id": "10.fipi.D2B53E",
    "fipi": "D2B53E",
-   "group": "plane",
+   "group": "plane--89205d9a7f",
    "answer": "0,2",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/D2B53E_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p>На плане указано, что прямоугольная комната имеет площадь 31 кв. м. Точные измерения показали, что ширина комнаты равна 5,2 м, <br> а длина 6 м. На сколько квадратных метров площадь комнаты отличается от площади, указанной на плане? </p> <p> </p>",
    "steps": [
@@ -2942,7 +3094,7 @@ window.EGE_BASE_FIPI.tasks[10] = {
   {
    "id": "10.fipi.D47918",
    "fipi": "D47918",
-   "group": "similarity",
+   "group": "similarity--a540dcc48e",
    "answer": "2,3",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/D47918_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p>Перила лестницы дачного дома для надёжности укреплены посередине вертикальным столбом. Найдите высоту <i>l</i> этого столба, если наименьшая высота <i>h</i><sub>1</sub> перил равна 1,8 м, а наибольшая <br> высота <i>h</i><sub>2</sub> равна 2,8 м. Ответ дайте в метрах. </p>",
    "steps": [
@@ -2954,7 +3106,7 @@ window.EGE_BASE_FIPI.tasks[10] = {
   {
    "id": "10.fipi.D6A5F0",
    "fipi": "D6A5F0",
-   "group": "plane",
+   "group": "plane--753040eb3e",
    "answer": "14",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/D6A5F0_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p>Квартира состоит из двух комнат, кухни, коридора и санузла (см. рисунок). Первая комната имеет размеры $4\\, \\text{м} \\cdot 4,5\\, \\text{м}$, вторая — $4\\, \\text{м} \\cdot 4\\, \\text{м}$, санузел имеет размеры $1{,}5\\, \\text{м} \\cdot \\, 1{,}5\\, \\text{м}$, длина коридора 10,5 м. Найдите площадь кухни (в квадратных метрах).</p> <p> </p> <p> </p>",
    "steps": [
@@ -2971,7 +3123,7 @@ window.EGE_BASE_FIPI.tasks[10] = {
   {
    "id": "10.fipi.D6D30E",
    "fipi": "D6D30E",
-   "group": "plane",
+   "group": "plane--e88a793b5a",
    "answer": "408",
    "text": "<p>Сколько потребуется кафельных плиток квадратной формы со стороной 20 см, чтобы облицевать ими стену, имеющую форму прямоугольника со сторонами 3,4 м и 4,8 м?</p>",
    "steps": [
@@ -2986,7 +3138,7 @@ window.EGE_BASE_FIPI.tasks[10] = {
   {
    "id": "10.fipi.D6E776",
    "fipi": "D6E776",
-   "group": "plane",
+   "group": "plane--6f5ea3e968",
    "answer": "216",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/D6E776_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p>Участок земли имеет прямоугольную форму. Стороны прямоугольника равны 35 м и 75 м. Найдите длину забора (в метрах), которым нужно обнести участок, предусмотрев проезд шириной 4 м. </p>",
    "steps": [
@@ -2999,7 +3151,7 @@ window.EGE_BASE_FIPI.tasks[10] = {
   {
    "id": "10.fipi.D7E64A",
    "fipi": "D7E64A",
-   "group": "plane",
+   "group": "plane--f68af502f8",
    "answer": "13,5",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/D7E64A_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p>Квартира состоит из двух комнат, кухни, коридора и санузла (см. чертёж). Первая комната имеет размеры $4\\, \\text{м} \\cdot \\, 4\\, \\text{м}$, <br> вторая — $4\\, \\text{м} \\cdot \\, 3{,}5\\, \\text{м}$, кухня имеет размеры $4\\, \\text{м} \\cdot \\, 3{,}5\\, \\text{м}$, санузел — $1{,}5\\, \\text{м} \\cdot \\, 2\\, \\text{м}$. Найдите площадь коридора (в квадратных метрах).</p> <p> </p> <p> </p>",
    "steps": [
@@ -3015,7 +3167,7 @@ window.EGE_BASE_FIPI.tasks[10] = {
   {
    "id": "10.fipi.D893DF",
    "fipi": "D893DF",
-   "group": "plane",
+   "group": "plane--e88a793b5a",
    "answer": "330",
    "text": "<p>Сколько потребуется кафельных плиток квадратной формы со стороной 20 см, чтобы облицевать ими стену, имеющую форму прямоугольника со сторонами 3 м и 4,4 м?</p>",
    "steps": [
@@ -3030,7 +3182,7 @@ window.EGE_BASE_FIPI.tasks[10] = {
   {
    "id": "10.fipi.D9C9A8",
    "fipi": "D9C9A8",
-   "group": "plane",
+   "group": "plane--f92a7853b3",
    "answer": "15",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>Колесо имеет 24 спицы. Углы между любыми двумя соседними спицами равны. Найдите величину угла <br> (в градусах), который образуют две соседние спицы.</p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/D9C9A8_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -3041,7 +3193,7 @@ window.EGE_BASE_FIPI.tasks[10] = {
   {
    "id": "10.fipi.DB5E14",
    "fipi": "DB5E14",
-   "group": "plane",
+   "group": "plane--ab7d8a8191",
    "answer": "8",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/DB5E14_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div>  <p>Пожарную лестницу длиной 10 м приставили к стене дома. Нижний конец лестницы отстоит от стены на 6 м. На какой высоте находится верхний конец лестницы? Ответ дайте в метрах.</p> <p> </p> <p> </p> <p> </p> <p> </p> <p> </p> <p> </p>",
    "steps": [
@@ -3053,7 +3205,7 @@ window.EGE_BASE_FIPI.tasks[10] = {
   {
    "id": "10.fipi.DBD950",
    "fipi": "DBD950",
-   "group": "plane",
+   "group": "plane--e88a793b5a",
    "answer": "360",
    "text": "<p>Сколько потребуется кафельных плиток квадратной формы со стороной 15 см, чтобы облицевать ими стену, имеющую форму прямоугольника со сторонами 2,7 м и 3 м?</p>",
    "steps": [
@@ -3068,7 +3220,7 @@ window.EGE_BASE_FIPI.tasks[10] = {
   {
    "id": "10.fipi.DD163C",
    "fipi": "DD163C",
-   "group": "plane",
+   "group": "plane--35e19cd514",
    "answer": "18",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/DD163C_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p>Квартира состоит из двух комнат, кухни, коридора и санузла (см. чертёж). Кухня имеет размеры $3,5\\, \\text{м} \\cdot 4\\, \\text{м}$, первая комната — $4\\, \\text{м} \\cdot 4\\, \\text{м}$, санузел имеет размеры $2\\, \\text{м} \\cdot 2\\, \\text{м}$, длина коридора 10 м. Найдите площадь второй комнаты (в квадратных метрах).</p> <p> </p>",
    "steps": [
@@ -3085,7 +3237,7 @@ window.EGE_BASE_FIPI.tasks[10] = {
   {
    "id": "10.fipi.DE360A",
    "fipi": "DE360A",
-   "group": "plane",
+   "group": "plane--a683e044dd",
    "answer": "126",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/DE360A_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p>Дачный участок имеет форму прямоугольника <br> со сторонами 22 м и 30 м. Хозяин планирует обнести участок забором и разделить его таким же забором на две части, одна из которых имеет форму квадрата. Найдите суммарную длину забора в метрах.</p>",
    "steps": [
@@ -3098,7 +3250,7 @@ window.EGE_BASE_FIPI.tasks[10] = {
   {
    "id": "10.fipi.DEF340",
    "fipi": "DEF340",
-   "group": "similarity",
+   "group": "similarity--a540dcc48e",
    "answer": "1,55",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/DEF340_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p>Перила лестницы дачного дома для надёжности укреплены посередине вертикальным столбом. Найдите высоту <i>l</i> этого столба, если наименьшая высота <i>h</i><sub>1</sub> перил равна 1,05 м, а наибольшая высота <i>h</i><sub>2</sub> равна 2,05 м. Ответ дайте в метрах. </p>",
    "steps": [
@@ -3110,7 +3262,7 @@ window.EGE_BASE_FIPI.tasks[10] = {
   {
    "id": "10.fipi.DF7838",
    "fipi": "DF7838",
-   "group": "similarity",
+   "group": "similarity--d026d8e283",
    "answer": "4",
    "text": "<p>Человек, рост которого равен 1,8 м, стоит на расстоянии 11 м от уличного фонаря. При этом длина тени человека равна 9 м. Определите высоту фонаря (в метрах).</p> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/DF7838_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p>",
    "steps": [
@@ -3124,7 +3276,7 @@ window.EGE_BASE_FIPI.tasks[10] = {
   {
    "id": "10.fipi.E20514",
    "fipi": "E20514",
-   "group": "plane",
+   "group": "plane--27c390b7bc",
    "answer": "70",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/E20514_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p>Диагональ прямоугольного экрана телевизора равна 74 см, а высота экрана $―$ 24 см. Найдите ширину экрана. Ответ дайте в сантиметрах.</p> <p> </p>",
    "steps": [
@@ -3136,7 +3288,7 @@ window.EGE_BASE_FIPI.tasks[10] = {
   {
    "id": "10.fipi.E2F338",
    "fipi": "E2F338",
-   "group": "plane",
+   "group": "plane--a683e044dd",
    "answer": "2200",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>Участок земли для строительства санатория имеет форму прямоугольника, стороны которого равны 1000 м и 600 м. Одна из больших сторон участка идёт вдоль моря, а три остальные стороны нужно огородить забором. Найдите длину этого забора. Ответ дайте в метрах.</p> <p> </p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -3148,7 +3300,7 @@ window.EGE_BASE_FIPI.tasks[10] = {
   {
    "id": "10.fipi.E2F4BE",
    "fipi": "E2F4BE",
-   "group": "similarity",
+   "group": "similarity--e54e713ab1",
    "answer": "1,25",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p><b><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/E2F4BE_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></b></p> </td> </tr> </table></div> <p>Столб подпирает детскую горку посередине. Найдите высоту <i>l</i> этого столба, если высота <i>h</i> горки равна 2,5 м. Ответ дайте в метрах.</p>",
    "steps": [
@@ -3160,7 +3312,7 @@ window.EGE_BASE_FIPI.tasks[10] = {
   {
    "id": "10.fipi.E35C62",
    "fipi": "E35C62",
-   "group": "similarity",
+   "group": "similarity--a540dcc48e",
    "answer": "2,05",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/E35C62_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p>Перила лестницы дачного дома для надёжности укреплены посередине вертикальным столбом. Найдите высоту <i>l</i> этого столба, если наименьшая высота <i>h</i><sub>1</sub> перил равна 1,55 м, а наибольшая высота <i>h</i><sub>2</sub> равна 2,55 м. Ответ дайте в метрах. </p>",
    "steps": [
@@ -3172,7 +3324,7 @@ window.EGE_BASE_FIPI.tasks[10] = {
   {
    "id": "10.fipi.E41C46",
    "fipi": "E41C46",
-   "group": "plane",
+   "group": "plane--a683e044dd",
    "answer": "124",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>Дачный участок имеет форму прямоугольника <br> со сторонами 30 метров и 20 метров. Хозяин планирует обнести его изгородью и отгородить такой же изгородью квадратный участок <br> со стороной 12 метров (см. рисунок). Найдите суммарную длину изгороди в метрах.</p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/E41C46_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -3187,7 +3339,7 @@ window.EGE_BASE_FIPI.tasks[10] = {
   {
    "id": "10.fipi.E4A10A",
    "fipi": "E4A10A",
-   "group": "plane",
+   "group": "plane--97f998dabe",
    "answer": "12000",
    "text": "<p></p>\n<div class=\"ege-tbl\"><table class=\"ege-table\">\n<tbody>\n<tr>\n<td>\n<p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/E4A10A_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p></td></tr></tbody></table></div>\n<p>Пять ступеней лестницы покрасили в тёмный цвет, как показано на рисунке (штриховкой). Найдите площадь окрашенной поверхности, если глубина каждой ступеньки равна 15 см, высота — 20 см, а ширина — 75 см. Ответ дайте в квадратных сантиметрах.</p>\n<p> </p>",
    "steps": [
@@ -3203,7 +3355,7 @@ window.EGE_BASE_FIPI.tasks[10] = {
   {
    "id": "10.fipi.E5A488",
    "fipi": "E5A488",
-   "group": "similarity",
+   "group": "similarity--1492da55e2",
    "answer": "1,5",
    "text": "<p>На рисунке изображён колодец с «журавлём». Короткое плечо имеет длину 4 м, а длинное плечо — 6 м. На сколько метров опустится конец длинного плеча, когда конец короткого поднимется на 1 м?</p>\n<p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/E5A488_1.gif\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p>\n<p> </p>",
    "steps": [
@@ -3216,7 +3368,7 @@ window.EGE_BASE_FIPI.tasks[10] = {
   {
    "id": "10.fipi.E79FD4",
    "fipi": "E79FD4",
-   "group": "plane",
+   "group": "plane--bf65ab81c1",
    "answer": "1528",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/E79FD4_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p>Дачный участок имеет форму квадрата, сторона которого равна 40 м. Дом, расположенный на участке, имеет на плане форму прямоугольника, стороны которого равны 9 м и 8 м. Найдите площадь части участка, не занятой домом. Ответ дайте в квадратных метрах.</p>",
    "steps": [
@@ -3229,7 +3381,7 @@ window.EGE_BASE_FIPI.tasks[10] = {
   {
    "id": "10.fipi.E8E0F5",
    "fipi": "E8E0F5",
-   "group": "plane",
+   "group": "plane--f68af502f8",
    "answer": "16",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/E8E0F5_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p>Квартира состоит из двух комнат, кухни, коридора и санузла (см. чертёж). Кухня имеет размеры $4\\, \\text{м} \\cdot \\, 3\\, \\text{м}$, вторая комната — $4\\, \\text{м} \\cdot \\, 5{,}5\\, \\text{м}$, санузел имеет размеры $1{,}5\\, \\text{м} \\cdot \\, 1{,}5\\, \\text{м}$, длина коридора 11 м. Найдите площадь первой комнаты <br> (в квадратных метрах).</p>",
    "steps": [
@@ -3246,7 +3398,7 @@ window.EGE_BASE_FIPI.tasks[10] = {
   {
    "id": "10.fipi.EA20A4",
    "fipi": "EA20A4",
-   "group": "plane",
+   "group": "plane--1e1d123bea",
    "answer": "13800",
    "text": "<p>Прямолинейный участок трубы длиной 3 м, имеющей в сечении окружность, необходимо покрасить снаружи (торцы трубы открыты, их красить не нужно). Найдите площадь поверхности, которую необходимо покрасить, если внешний обхват трубы равен 46 см. Ответ дайте в квадратных сантиметрах.</p>",
    "steps": [
@@ -3259,7 +3411,7 @@ window.EGE_BASE_FIPI.tasks[10] = {
   {
    "id": "10.fipi.EA8D44",
    "fipi": "EA8D44",
-   "group": "plane",
+   "group": "plane--f68af502f8",
    "answer": "55",
    "text": "<p> </p> <div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/EA8D44_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p>Квартира состоит из двух комнат, кухни, коридора и санузла (см. чертёж). Первая комната имеет размеры $3{,}5\\, \\text{м} \\cdot \\, 4{,}5\\, \\text{м}$, вторая — $3{,}5\\, \\text{м} \\cdot \\, 3\\, \\text{м}$, санузел имеет размеры $1{,}5\\, \\text{м} \\cdot \\, 2\\, \\text{м}$, длина коридора 9 м. Найдите площадь всей квартиры <br> (в квадратных метрах).</p>",
    "steps": [
@@ -3274,7 +3426,7 @@ window.EGE_BASE_FIPI.tasks[10] = {
   {
    "id": "10.fipi.EAB0D3",
    "fipi": "EAB0D3",
-   "group": "plane",
+   "group": "plane--6f5ea3e968",
    "answer": "177",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>Участок земли имеет прямоугольную форму. Стороны прямоугольника равны 30 м и 60 м. Найдите длину забора (в метрах), которым нужно огородить участок, предусмотрев проезд шириной 3 м. </p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/EAB0D3_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -3287,7 +3439,7 @@ window.EGE_BASE_FIPI.tasks[10] = {
   {
    "id": "10.fipi.EACDF4",
    "fipi": "EACDF4",
-   "group": "plane",
+   "group": "plane--89205d9a7f",
    "answer": "0,5",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/EACDF4_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p>На плане указано, что прямоугольная комната имеет площадь 20 кв. м. Точные измерения показали, что ширина комнаты равна 4,1 м, <br> а длина 5 м. На сколько квадратных метров площадь комнаты отличается от площади, указанной на плане? </p> <p> </p>",
    "steps": [
@@ -3299,7 +3451,7 @@ window.EGE_BASE_FIPI.tasks[10] = {
   {
    "id": "10.fipi.EB1607",
    "fipi": "EB1607",
-   "group": "plane",
+   "group": "plane--4d7965e14a",
    "answer": "24",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/EB1607_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p>Диагональ прямоугольного экрана телевизора равна 74 см, а ширина экрана $―$ 70 см. Найдите высоту экрана. Ответ дайте в сантиметрах.</p> <p> </p>",
    "steps": [
@@ -3311,7 +3463,7 @@ window.EGE_BASE_FIPI.tasks[10] = {
   {
    "id": "10.fipi.EB349C",
    "fipi": "EB349C",
-   "group": "similarity",
+   "group": "similarity--e54e713ab1",
    "answer": "1,85",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p><b><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/EB349C_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></b><b></b></p> <p> </p> </td> </tr> </table></div> <p>Столб подпирает детскую горку посередине. Найдите высоту <i>l</i> этого столба, если высота <i>h</i> горки равна 3,7 м. Ответ дайте в метрах.</p>",
    "steps": [
@@ -3323,7 +3475,7 @@ window.EGE_BASE_FIPI.tasks[10] = {
   {
    "id": "10.fipi.EB3AEA",
    "fipi": "EB3AEA",
-   "group": "plane",
+   "group": "plane--89205d9a7f",
    "answer": "0,5",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/EB3AEA_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p>На плане указано, что прямоугольная комната имеет площадь 31 кв. м. Точные измерения показали, что ширина комнаты равна 5 м, <br> а длина 6,3 м. На сколько квадратных метров площадь комнаты отличается от площади, указанной на плане? </p> <p> </p>",
    "steps": [
@@ -3335,7 +3487,7 @@ window.EGE_BASE_FIPI.tasks[10] = {
   {
    "id": "10.fipi.EC13AC",
    "fipi": "EC13AC",
-   "group": "similarity",
+   "group": "similarity--e54e713ab1",
    "answer": "1,1",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>Вертикальный столб подпирает детскую горку посередине. Найдите высоту $l$ этого столба, если высота $h$ горки равна 2,2 м. Ответ дайте в метрах.</p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/EC13AC_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -3347,7 +3499,7 @@ window.EGE_BASE_FIPI.tasks[10] = {
   {
    "id": "10.fipi.ED0BCC",
    "fipi": "ED0BCC",
-   "group": "similarity",
+   "group": "similarity--a540dcc48e",
    "answer": "1,5",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>Перила лестницы дачного дома для надёжности укреплены посередине вертикальным столбом. Найдите высоту <i>l</i> этого столба, если наименьшая высота <i>h</i><sub>1</sub> перил равна 1,1 м, а наибольшая <br> высота <i>h</i><sub>2</sub> равна 1,9 м. Ответ дайте в метрах. </p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/ED0BCC_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -3359,7 +3511,7 @@ window.EGE_BASE_FIPI.tasks[10] = {
   {
    "id": "10.fipi.ED2273",
    "fipi": "ED2273",
-   "group": "plane",
+   "group": "plane--f68af502f8",
    "answer": "18",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/ED2273_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p>Квартира состоит из двух комнат, <br> кухни, коридора и санузла (см. рисунок). Кухня имеет размеры $4\\, \\text{м} \\cdot \\, 3{,}5\\, \\text{м}$, вторая <br> комната — $4\\, \\text{м} \\cdot \\, 3\\, \\text{м}$, санузел имеет размеры $2\\, \\text{м} \\cdot \\, 1{,}5\\, \\text{м}$, длина коридора 9,5 м. Найдите площадь первой комнаты <br> (в квадратных метрах).</p> <p> </p>",
    "steps": [
@@ -3376,7 +3528,7 @@ window.EGE_BASE_FIPI.tasks[10] = {
   {
    "id": "10.fipi.ED505D",
    "fipi": "ED505D",
-   "group": "similarity",
+   "group": "similarity--17066070b9",
    "answer": "4",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/ED505D_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p>На каком расстоянии (в метрах) от фонаря стоит человек ростом 1,8 м, если длина его тени равна 1 м, высота фонаря 9 м?</p> <p> </p> <p> </p> <p> </p> <p> </p> <p> </p> <p> </p> <p> </p> <p> </p> <p> </p>",
    "steps": [
@@ -3390,7 +3542,7 @@ window.EGE_BASE_FIPI.tasks[10] = {
   {
    "id": "10.fipi.EE1584",
    "fipi": "EE1584",
-   "group": "similarity",
+   "group": "similarity--a540dcc48e",
    "answer": "2,25",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/EE1584_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p>Перила лестницы дачного дома для надёжности укреплены посередине вертикальным столбом. Найдите высоту <i>l</i> этого столба, если наименьшая высота <i>h</i><sub>1</sub> перил равна 1,75 м, а наибольшая <br> высота <i>h</i><sub>2</sub> равна 2,75 м. Ответ дайте в метрах. </p>",
    "steps": [
@@ -3402,7 +3554,7 @@ window.EGE_BASE_FIPI.tasks[10] = {
   {
    "id": "10.fipi.EE9F1F",
    "fipi": "EE9F1F",
-   "group": "plane",
+   "group": "plane--1e1d123bea",
    "answer": "8400",
    "text": "<p>Прямолинейный участок трубы длиной 6 м, имеющей в сечении окружность, необходимо покрасить снаружи (торцы трубы открыты, их красить не нужно). Найдите площадь поверхности, которую необходимо покрасить, если внешний обхват трубы равен 14 см. Ответ дайте в квадратных сантиметрах.</p>",
    "steps": [
@@ -3415,7 +3567,7 @@ window.EGE_BASE_FIPI.tasks[10] = {
   {
    "id": "10.fipi.F0D071",
    "fipi": "F0D071",
-   "group": "plane",
+   "group": "plane--07c08fd7c4",
    "answer": "30",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/F0D071_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p>На рисунке показано, как выглядит колесо с 7 спицами. Сколько будет спиц в колесе, если угол между любыми двумя соседними спицами в нём будет равен 12°?</p> <p> </p>",
    "steps": [
@@ -3426,7 +3578,7 @@ window.EGE_BASE_FIPI.tasks[10] = {
   {
    "id": "10.fipi.F18E6E",
    "fipi": "F18E6E",
-   "group": "plane",
+   "group": "plane--bf65ab81c1",
    "answer": "1526",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/F18E6E_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p>Дачный участок имеет форму прямоугольника, стороны которого равны 35 м и 45 м. Дом, расположенный на участке, имеет на плане форму квадрата со стороной 7 м. Найдите площадь части участка, не занятой домом. Ответ дайте <br> в квадратных метрах.</p>",
    "steps": [
@@ -3439,7 +3591,7 @@ window.EGE_BASE_FIPI.tasks[10] = {
   {
    "id": "10.fipi.F1BA86",
    "fipi": "F1BA86",
-   "group": "plane",
+   "group": "plane--0b93c0f6d5",
    "answer": "3150",
    "text": "<p>Пол комнаты, имеющей форму прямоугольника со сторонами 7 м и 9 м, требуется покрыть паркетом из прямоугольных дощечек со сторонами 10 см и 20 см. Сколько потребуется таких дощечек?</p>",
    "steps": [
@@ -3454,7 +3606,7 @@ window.EGE_BASE_FIPI.tasks[10] = {
   {
    "id": "10.fipi.F1BC2D",
    "fipi": "F1BC2D",
-   "group": "similarity",
+   "group": "similarity--e54e713ab1",
    "answer": "1,15",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p><b><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/F1BC2D_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></b><b></b></p> <p> </p> </td> </tr> </table></div> <p>Столб подпирает детскую горку посередине. Найдите высоту <i>l</i> этого столба, если высота <i>h</i> горки равна 2,3 м. Ответ дайте в метрах. </p>",
    "steps": [
@@ -3466,7 +3618,7 @@ window.EGE_BASE_FIPI.tasks[10] = {
   {
    "id": "10.fipi.F24D60",
    "fipi": "F24D60",
-   "group": "plane",
+   "group": "plane--4d7965e14a",
    "answer": "42",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/F24D60_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p>Диагональ прямоугольного экрана телевизора равна 70 см, а ширина экрана $―$ 56 см. Найдите высоту экрана. Ответ дайте в сантиметрах.</p> <p> </p>",
    "steps": [
@@ -3478,7 +3630,7 @@ window.EGE_BASE_FIPI.tasks[10] = {
   {
    "id": "10.fipi.F2E7E3",
    "fipi": "F2E7E3",
-   "group": "similarity",
+   "group": "similarity--e54e713ab1",
    "answer": "1,1",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>Столб подпирает детскую горку посередине. Найдите высоту $l$ этого столба, если высота $h$ горки равна 2,2 м. Ответ дайте в метрах.</p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/F2E7E3_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -3490,7 +3642,7 @@ window.EGE_BASE_FIPI.tasks[10] = {
   {
    "id": "10.fipi.F3F522",
    "fipi": "F3F522",
-   "group": "plane",
+   "group": "plane--89205d9a7f",
    "answer": "0,2",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/F3F522_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p>На плане указано, что прямоугольная комната имеет площадь 15,3 кв. м. Точные измерения показали, что ширина комнаты равна 3,1 м, а длина 5 м. На сколько квадратных метров площадь комнаты отличается от площади, указанной на плане? </p> <p> </p>",
    "steps": [
@@ -3502,7 +3654,7 @@ window.EGE_BASE_FIPI.tasks[10] = {
   {
    "id": "10.fipi.F43098",
    "fipi": "F43098",
-   "group": "similarity",
+   "group": "similarity--e54e713ab1",
    "answer": "1,55",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p><b><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/F43098_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></b><b></b></p> <p> </p> </td> </tr> </table></div> <p>Столб подпирает детскую горку посередине. Найдите высоту <i>l</i> этого столба, если высота <i>h</i> горки равна 3,1 м. Ответ дайте в метрах.</p>",
    "steps": [
@@ -3514,7 +3666,7 @@ window.EGE_BASE_FIPI.tasks[10] = {
   {
    "id": "10.fipi.F4D6E0",
    "fipi": "F4D6E0",
-   "group": "plane",
+   "group": "plane--4d7965e14a",
    "answer": "60",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>Диагональ прямоугольного экрана телевизора равна 100 см, <br> а ширина экрана 80 см. Найдите высоту экрана. Ответ дайте в сантиметрах.</p> <p> </p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/F4D6E0_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -3526,7 +3678,7 @@ window.EGE_BASE_FIPI.tasks[10] = {
   {
    "id": "10.fipi.F72BD0",
    "fipi": "F72BD0",
-   "group": "plane",
+   "group": "plane--89205d9a7f",
    "answer": "0,4",
    "text": "<p>На плане указано, что прямоугольная комната имеет площадь 21,2 кв. м. Точные измерения показали, что ширина комнаты равна 4 м, <br> а длина 5,4 м. На сколько квадратных метров площадь комнаты отличается от площади, указанной на плане?</p>",
    "steps": [
@@ -3538,7 +3690,7 @@ window.EGE_BASE_FIPI.tasks[10] = {
   {
    "id": "10.fipi.F7AACC",
    "fipi": "F7AACC",
-   "group": "plane",
+   "group": "plane--a683e044dd",
    "answer": "140",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/F7AACC_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p>Участок земли для строительства дачи имеет форму прямоугольника, стороны которого равны 60 м и 40 м. Одна из бо́льших сторон участка идёт вдоль реки, а три остальные стороны нужно огородить забором. Найдите длину этого забора. Ответ дайте в метрах.</p>",
    "steps": [
@@ -3550,7 +3702,7 @@ window.EGE_BASE_FIPI.tasks[10] = {
   {
    "id": "10.fipi.F900B7",
    "fipi": "F900B7",
-   "group": "plane",
+   "group": "plane--bf65ab81c1",
    "answer": "728",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>Дачный участок имеет форму прямоугольника, стороны которого равны 40 м и 20 м. Дом, расположенный на участке, также имеет форму прямоугольника, стороны которого равны 9 м и 8 м. Найдите площадь части участка, не занятой домом. Ответ дайте в квадратных метрах.</p> <p> </p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/F900B7_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div>  <p> </p>",
    "steps": [
@@ -3563,7 +3715,7 @@ window.EGE_BASE_FIPI.tasks[10] = {
   {
    "id": "10.fipi.F9BF08",
    "fipi": "F9BF08",
-   "group": "plane",
+   "group": "plane--f68af502f8",
    "answer": "14",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/F9BF08_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p>Квартира состоит из двух комнат, кухни, коридора и санузла <br> (см. чертёж). Кухня имеет размеры $3,5\\, \\text{м} \\cdot 3,5\\, \\text{м}$, вторая комната — $3,5\\, \\text{м} \\cdot 5,5\\, \\text{м}$, санузел имеет размеры $2\\, \\text{м} \\cdot 2\\, \\text{м}$, длина коридора 11 м. Найдите площадь первой комнаты (в квадратных метрах).</p>",
    "steps": [
@@ -3580,7 +3732,7 @@ window.EGE_BASE_FIPI.tasks[10] = {
   {
    "id": "10.fipi.FB114D",
    "fipi": "FB114D",
-   "group": "plane",
+   "group": "plane--a683e044dd",
    "answer": "100",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/FB114D_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p>Участок земли для строительства дачи имеет форму прямоугольника, стороны которого равны 40 м и 30 м. Одна из бóльших сторон участка идёт вдоль реки, <br> а три остальные стороны нужно обнести забором. Найдите длину этого забора. Ответ дайте в метрах.</p>",
    "steps": [
@@ -3592,7 +3744,7 @@ window.EGE_BASE_FIPI.tasks[10] = {
   {
    "id": "10.fipi.FB50DA",
    "fipi": "FB50DA",
-   "group": "similarity",
+   "group": "similarity--a540dcc48e",
    "answer": "2,5",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/FB50DA_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p>Перила лестницы дачного дома для надёжности укреплены посередине вертикальным столбом. Найдите высоту <i>l</i> этого столба, если наименьшая высота <i>h</i><sub>1</sub> перил равна 2 м, а наибольшая <br> высота <i>h</i><sub>2</sub> равна 3 м. Ответ дайте в метрах. </p>",
    "steps": [
@@ -3604,7 +3756,7 @@ window.EGE_BASE_FIPI.tasks[10] = {
   {
    "id": "10.fipi.FBA2BA",
    "fipi": "FBA2BA",
-   "group": "plane",
+   "group": "plane--35e19cd514",
    "answer": "14",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/FBA2BA_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p>Квартира состоит из двух комнат, кухни, коридора и санузла (см. чертёж). Кухня имеет размеры $4\\, \\text{м} \\cdot \\, 3\\, \\text{м}$, первая комната — $4\\, \\text{м} \\cdot \\, 5\\, \\text{м}$, санузел имеет размеры $1{,}5\\, \\text{м} \\cdot \\, 2\\, \\text{м}$, длина коридора 9,5 м. Найдите площадь второй комнаты (в квадратных метрах).</p>",
    "steps": [
@@ -3621,7 +3773,7 @@ window.EGE_BASE_FIPI.tasks[10] = {
   {
    "id": "10.fipi.FC644D",
    "fipi": "FC644D",
-   "group": "plane",
+   "group": "plane--27c390b7bc",
    "answer": "56",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/FC644D_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p>Диагональ прямоугольного экрана телевизора равна 70 см, а высота экрана 42 см. Найдите ширину экрана. Ответ дайте в сантиметрах.</p> <p> </p>",
    "steps": [
@@ -3633,7 +3785,7 @@ window.EGE_BASE_FIPI.tasks[10] = {
   {
    "id": "10.fipi.FE6593",
    "fipi": "FE6593",
-   "group": "plane",
+   "group": "plane--bf65ab81c1",
    "answer": "1420",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>Дачный участок имеет форму прямоугольника, стороны которого равны 50 м и 30 м. Дом, расположенный на участке, на плане также имеет форму прямоугольника, стороны которого равны 8 м и 10 м. Найдите площадь оставшейся части участка, не занятой домом. Ответ дайте в квадратных метрах.</p> <p> </p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/FE6593_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -3646,7 +3798,7 @@ window.EGE_BASE_FIPI.tasks[10] = {
   {
    "id": "10.fipi.FF8DD3",
    "fipi": "FF8DD3",
-   "group": "similarity",
+   "group": "similarity--e54e713ab1",
    "answer": "1,6",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>Вертикальный столб подпирает детскую горку посередине. Найдите высоту <i>l</i> этого столба, если высота <i>$h$</i><i> </i>горки равна 3,2 м. Ответ дайте в метрах.</p> </td> <td> <p><b><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/FF8DD3_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></b></p> </td> </tr> </table></div> <p> </p>",
    "steps": [
@@ -3658,7 +3810,7 @@ window.EGE_BASE_FIPI.tasks[10] = {
   {
    "id": "10.fipi.FFE9C9",
    "fipi": "FFE9C9",
-   "group": "plane",
+   "group": "plane--27c390b7bc",
    "answer": "63",
    "text": "<div class=\"ege-tbl\"><table class=\"ege-table\"> <tr> <td> <p>Диагональ прямоугольного экрана телевизора равна 87 см, а высота экрана — 60 см. Найдите ширину экрана. Ответ дайте в сантиметрах.</p> <p> </p> </td> <td> <p><div class=\"ege-fig\"><img src=\"ege-base-fipi-img/FFE9C9_1.png\" alt=\"Рисунок ФИПИ\" style=\"max-width:100%;background:#fff;border-radius:4px;vertical-align:middle\"></div></p> </td> </tr> </table></div> <p> </p>",
    "steps": [

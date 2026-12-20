@@ -19,10 +19,9 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 PORT = 9140
-# было 300 КБ; с русским (этап 10б, ~3000 мест ФИПИ) общий файл ~316 КБ. Деление по
-# экзаменам works.html пока не читает (берёт только catalog-index.json) — порог подняли,
-# чтобы предпросмотр не сломался; учить works.html двум файлам — когда упрёмся в 400 КБ
-LIMIT = 400 * 1024
+# Уточнённые типы базового ЕГЭ увеличивают общий индекс. Конструктор читает
+# один JSON; держим запас для новых прототипов и проверяем фактический размер при сборке.
+LIMIT = 640 * 1024
 # страницы, где каталог есть или появится на этапе 2 (демоверсии и работы не нужны)
 # адрес страницы без номера уводит русский на главную (index.html) — открываем с номером
 QUERY = {'rus_oge': '?n=2', 'rus_ege': '?n=1'}
@@ -52,7 +51,7 @@ JS = """async () => {
   for (const n of NUMS) {
     const protos = await __trainerCatalog.list(n);
     const t = (typeof task === 'function' && task(n)) || {};
-    out[n] = { title: (t.title || ''), label: (typeof numLabel === 'function' ? numLabel(n) : '№' + n), protos };
+    out[n] = { title: (t.title || ''), label: (typeof numLabel === 'function' ? numLabel(n) : '№' + n), protos, sections: t.sections || [] };
   }
   return out;
 }"""
@@ -106,7 +105,10 @@ def extract_page(browser, slug):
     res = {}
     for n, rec in data.items():
         title = rec['title'] or rec['label']
-        res[f'{slug}|{n}'] = {'title': title, 'protos': [slim(p) for p in rec['protos']]}
+        row = {'title': title, 'protos': [slim(p) for p in rec['protos']]}
+        if slug == 'ege_base' and rec.get('sections'):
+            row['sections'] = rec['sections']
+        res[f'{slug}|{n}'] = row
     return res
 
 
