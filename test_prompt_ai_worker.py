@@ -14,25 +14,40 @@ fake="""openrouterKey:'fixture',budget,
       if(auth==='Bearer other-12345678901234567890')return Response.json({id:'other',app_metadata:{mathh_role:'teacher'}});
       return new Response(null,{status:401});
     }
+    const paidBase='deepseek-v4.1-flash-1214';
+    const first='new-cheap',second='new-reserve';
+    const prices={[first]:{input:4,output:14},[second]:{input:6,output:18}};
+    function channel(alias,{vision=true,currency='RUB',model=paidBase,price=prices[alias]}={}){
+      return {id:model+':'+alias,model,capabilities:{vision,tools:true},
+        price:{currency,input_per_1m:price.input,output_per_1m:price.output}};
+    }
+    if(url==='https://plusvibeapi.ru/v1/models/'+paidBase){
+      if(params.body || params.headers.Authorization!=='Bearer fixture-plusvibe')throw Error('wrong catalog request');
+      if(!catalogAvailable)return new Response(null,{status:503});
+      return Response.json({id:paidBase,channels:[channel(second),
+        channel('text-only',{vision:false,price:{input:1,output:1}}),
+        channel('foreign',{model:'another-model',price:{input:1,output:1}}),
+        channel('bad-currency',{currency:'USD',price:{input:1,output:1}}),channel(first)]});
+    }
     const body=JSON.parse(params.body);
     if(url==='https://plusvibeapi.ru/v1/chat/completions'){
-      const paidBase='deepseek-v4.1-flash-1214';
-      const paid=[paidBase,paidBase+':garnet',paidBase+':cxac'].includes(body.model);
+      const paid=[paidBase,paidBase+':'+first,paidBase+':'+second].includes(body.model);
       const last=body.messages.at(-1).content;
       const image=Array.isArray(last);
       const prompt=image?last[0].text:last;
       const status={'Отказ провайдера':403,'Квота провайдера':429,'Сбой провайдера':500,'Предел цены':422}[prompt];
       if(paid && !image && (status || ['Сетевой сбой','Чужой маршрут'].includes(prompt)))unexpectedPaid=true;
+      const [model,alias]=body.model.split(':');
+      const expectedPrice=paid?(image?prices[alias]:undefined):{input:0,output:0};
       if(unexpectedPaid || !(paid || body.model==='deepseek-v4-flash-0731:free') || body.stream!==false ||
          params.headers.Authorization!=='Bearer fixture-plusvibe' || body.variant || body.paid ||
-         (paid?body.max_price?.input!==5||body.max_price?.output!==15||params.headers['x-pv-honest-errors']!=='1':body.max_price?.input!==0||body.max_price?.output!==0) ||
+         JSON.stringify(body.max_price)!==JSON.stringify(expectedPrice) || paid && params.headers['x-pv-honest-errors']!=='1' ||
          paid && (image?body.model===paidBase:body.model!==paidBase) ||
          body.tools?.length && body.tool_choice!=='required' || image && (!paid || last[1].type!=='image_url' || !last[1].image_url.url.startsWith('data:image/jpeg;base64,')))
         throw Error('wrong PlusVibe request');
       const effort=prompt.match(/^Усилие (low|high|max)$/)?.[1];
       if(effort && (body.reasoning_effort!==effort || body.thinking?.type!=='enabled'))
         throw Error('wrong DeepSeek effort');
-      const [model,alias]=body.model.split(':');
       if(paid && image){
         const failures={
           'Резерв 503':[503,'provider_disabled'],
@@ -48,24 +63,24 @@ fake="""openrouterKey:'fixture',budget,
         const track=prompt.startsWith('Резерв') || !!failures[prompt];
         const tries=track?(visionAttempts.get(prompt)||[]):[];
         if(tries.length){
-          if(alias!=='cxac' || tries.length!==1 || tries[0].model!==paidBase+':garnet' ||
-             JSON.stringify({...tries[0],model:body.model})!==JSON.stringify(body))throw Error('wrong vision retry');
+          if(alias!==second || tries.length!==1 || tries[0].model!==paidBase+':'+first ||
+             JSON.stringify({...tries[0],model:body.model,max_price:body.max_price})!==JSON.stringify(body))throw Error('wrong vision retry');
           if(!prompt.startsWith('Резерв') && prompt!=='Два отказа')throw Error('unexpected vision retry');
-        }else if(alias!=='garnet')throw Error('wrong first vision route');
+        }else if(alias!==first)throw Error('wrong first vision route');
         if(track)visionAttempts.set(prompt,[...tries,body]);
         const failure=failures[prompt];
-        if(failure && (alias==='garnet' || prompt==='Два отказа')){
+        if(failure && (alias===first || prompt==='Два отказа')){
           const [status,type,code=status]=failure;
           return Response.json({error:{message:'private_text',type,code}},{status,
             headers:prompt==='Ошибка за плату'?{'x-pv-cost-rub':'0.004'}:{}});
         }
-        if(prompt==='Резерв пустой' && alias==='garnet')return Response.json({model,choices:[{message:{content:''},finish_reason:'stop'}]});
-        if(prompt==='Резерв ошибка 200' && alias==='garnet')return Response.json({error:{code:503,type:'provider_disabled',message:'private_text'}});
+        if(prompt==='Резерв пустой' && alias===first)return Response.json({model,choices:[{message:{content:''},finish_reason:'stop'}]});
+        if(prompt==='Резерв ошибка 200' && alias===first)return Response.json({error:{code:503,type:'provider_disabled',message:'private_text'}});
       }
       if(status)return Response.json({error:{message:'private_text'}},{status});
       if(prompt==='Сетевой сбой')throw new TypeError('private_text');
-      const headers={'x-plusvibe-route':prompt==='Чужой маршрут'?'other':alias||'garnet',
-        'x-plusvibe-model':alias?body.model:model+':garnet'};
+      const headers={'x-plusvibe-route':prompt==='Чужой маршрут'?'other':alias||first,
+        'x-plusvibe-model':alias?body.model:model+':'+first};
       if(paid && prompt!=='Без суммы')headers['x-pv-cost-rub']='0.012345';
       const tool=body.tools?.find(tool=>tool.function.name==='new_board');
       const board=prompt.match(/^Создай доску «(.+)»$/);
@@ -120,7 +135,7 @@ def check(api):
     print('OK — права, лимит, три модели, вызов команды, закрытая ошибка провайдера')
 
 @contextmanager
-def worker(pw, plusvibe=False):
+def worker(pw, plusvibe=False, catalog=True):
     with tempfile.TemporaryDirectory() as work:
         base=Path(work)
         for file in ('server.mjs','drafts.mjs','wrangler.jsonc'):
@@ -128,7 +143,8 @@ def worker(pw, plusvibe=False):
         src=(root/'worker.mjs').read_text()
         marker='openrouterKey:env.OPENROUTER_API_KEY,budget'
         assert src.count(marker)==1
-        fixture=src.replace('const gateway=createGateway({','let unexpectedPaid=false;\nconst visionAttempts=new Map();\nconst gateway=createGateway({')
+        fixture=src.replace('const gateway=createGateway({','let unexpectedPaid=false;\nconst visionAttempts=new Map();\n'+
+                            f'const catalogAvailable={json.dumps(catalog)};\nconst gateway=createGateway({{')
         (base/'worker.mjs').write_text(fixture.replace(marker,fake))
         with socket.socket() as sock:
             sock.bind(('127.0.0.1',0))
@@ -213,8 +229,17 @@ def check_vision_fallback(api):
         assert 'error' in body and 'done' not in body and 'private_text' not in body,body
     assert abs(meter()['paidRub']-(6*.012345+.004))<1e-8
     assert meter()['freeTokens']==0
-    assert 'Ответ 1214' in send('Текст').text()
-    print('OK — автовыбор текста, шесть отказов основного канала с фото, сохранение вложения и цены, отсутствие повтора при отказе аккаунта и списании')
+    assert 'Ответ 1214' in send('Текст',max_price={'input':999,'output':999}).text()
+    print('OK — автовыбор текста, новые каналы по каталогу, дешёвый первым, шесть резервов с фото, сохранение вложения, цены и списаний')
+
+
+def check_catalog_failure(api):
+    meter=lambda:plus_request(api,'deepseek/usage').json()
+    body=plus_request(api,'deepseek-1214','Фото',paid=True,image='data:image/jpeg;base64,/9j/2Q==').text()
+    assert 'список каналов' in body and 'done' not in body,body
+    assert meter()['paidUnknown']==0 and meter()['paidRub']==0
+    assert 'Ответ 1214' in plus_request(api,'deepseek-1214','Текст',paid=True).text()
+    print('OK — недоступный каталог не отправляет платное фото, текст работает без каталога')
 
 
 def check_efforts(api):
@@ -249,6 +274,8 @@ def main():
             check_plusvibe(api)
         with worker(pw,plusvibe=True) as api:
             check_vision_fallback(api)
+        with worker(pw,plusvibe=True,catalog=False) as api:
+            check_catalog_failure(api)
         with worker(pw,plusvibe=True) as api:
             check_efforts(api)
         with worker(pw) as api:

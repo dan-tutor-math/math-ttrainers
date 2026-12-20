@@ -21,8 +21,6 @@ const deepSeekModels=new Map([
   ['deepseek-0731','deepseek-v4-flash-0731:free'],
   ['deepseek-1214','deepseek-v4.1-flash-1214']
 ]);
-const paidDeepSeekPrice={input:5,output:15};
-const paidVisionRoutes=['garnet','cxac'];
 const maxBytes = 72 * 1024;
 const maxCalls = 6;
 const streamType = 'application/x-ndjson';
@@ -133,13 +131,44 @@ function plusVibeError(status,paid){
     'Лимит PlusVibeAPI или модель занята. Повторите позже.':
     'Бесплатный лимит PlusVibeAPI исчерпан или модель занята. Повторите позже.');
   if(status===422)return providerError('plusvibe_price',502,paid?
-    `Нет доступного канала DeepSeek 1214 в пределах тарифа ${paidDeepSeekPrice.input}/${paidDeepSeekPrice.output} ₽ за миллион токенов.`:
+    'Нет доступного канала DeepSeek 1214 в пределах установленного лимита цены.':
     'Бесплатный маршрут DeepSeek сейчас недоступен.');
   if(status===402)return providerError('plusvibe_balance',402,paid?
     'Недостаточно средств на балансе PlusVibeAPI.':'Бесплатный доступ PlusVibeAPI сейчас недоступен.');
   if(status===401 || status===403)return providerError('plusvibe_auth',503,paid?
     'PlusVibeAPI отклонил доступ к 1214.':'PlusVibeAPI отклонил доступ к 0731. Проверьте ключ, привязку Telegram и подписку на канал.');
   return providerError('plusvibe_http',502,'Выбранная модель PlusVibeAPI недоступна. Повторите позже.');
+}
+
+// Потолок платной модели и стратегия текста задаются на отдельном ключе PlusVibeAPI.
+// Для фото провайдер не делает failover, поэтому читаем актуальные возможности и цены каналов.
+async function visionCandidates(fetcher,key,model,needsTools,signal){
+  let data;
+  try{
+    const response=await fetcher(`https://plusvibeapi.ru/v1/models/${encodeURIComponent(model)}`,{
+      headers:{Authorization:'Bearer '+key},redirect:'error',
+      signal:AbortSignal.any([signal,AbortSignal.timeout(10000)])
+    });
+    if(!response.ok)throw Error();
+    data=await response.json();
+  }catch{
+    signal.throwIfAborted();
+    throw providerError('plusvibe_catalog',502,'Не удалось получить список каналов DeepSeek для изображений.');
+  }
+  if(data?.id!==model || !Array.isArray(data.channels))
+    throw providerError('plusvibe_catalog',502,'PlusVibeAPI не вернул каналы DeepSeek для изображений.');
+  const routes=new Map();
+  for(const channel of data.channels){
+    const address=channel?.id,price=channel?.price;
+    if(channel?.model!==model || typeof address!=='string' || !address.startsWith(model+':') ||
+       !/^[a-zA-Z0-9._/-]+$/.test(address.slice(model.length+1)) || channel.capabilities?.vision!==true ||
+       needsTools && channel.capabilities.tools!==true || price?.currency!=='RUB' ||
+       ![price.input_per_1m,price.output_per_1m].every(value=>Number.isFinite(value) && value>=0))continue;
+    routes.set(address,{model:address,price:{input:price.input_per_1m,output:price.output_per_1m}});
+  }
+  if(!routes.size)throw providerError('plusvibe_vision',502,'Сейчас нет доступных каналов DeepSeek с поддержкой изображений.');
+  return [...routes.values()].sort((a,b)=>a.price.input+a.price.output-b.price.input-b.price.output ||
+    a.price.output-b.price.output || a.price.input-b.price.input);
 }
 
 // PlusVibe не переключает провайдера запроса с изображением. Повторяем только явный
@@ -322,12 +351,13 @@ export function createGateway({authUrl,publicKey,providerKey,origins,ownerId,ope
       }
       const expected=nemo?nemoModels.get(payload.variant):null;
       const imageRequest=paid && Array.isArray(payload.messages.at(-1).content);
-      const candidates=imageRequest?paidVisionRoutes.map(alias=>`${upstream}:${alias}`):[upstream||expected||model];
+      const candidates=imageRequest?await visionCandidates(fetcher,plusVibeKey,upstream,payload.tools.length>0,signal):
+        [{model:upstream||expected||model}];
       let result,requestedModel,paidData;
       for(const candidate of candidates){
         signal.throwIfAborted();
         attempted=true;
-        requestedModel=candidate;
+        requestedModel=candidate.model;
         result=await fetcher(deepSeek?plusVibe:nemo?router:provider,{
           method:'POST',redirect:'error',
           headers:{Authorization:'Bearer '+(deepSeek?plusVibeKey:nemo?openrouterKey:providerKey),'Content-Type':'application/json',
@@ -335,7 +365,10 @@ export function createGateway({authUrl,publicKey,providerKey,origins,ownerId,ope
           body:JSON.stringify({model:requestedModel,messages:payload.messages,max_tokens:deepSeek || nemo?6500:multiple?4800:2400,
             // У PlusVibe заголовок оценки списания приходит с полным ответом.
             stream:!deepSeek && stream,
-            ...(deepSeek && {max_price:paid?paidDeepSeekPrice:{input:0,output:0}}),
+            // Ключ ограничивает все платные запросы. Для фото дополнительно не даём цене
+            // выбранного канала вырасти после чтения каталога; бесплатный вариант всегда ограничен нулём.
+            ...(deepSeek && !paid && {max_price:{input:0,output:0}}),
+            ...(candidate.price && {max_price:candidate.price}),
             ...(deepSeek && effort!==undefined && {thinking:{type:'enabled'},reasoning_effort:effort}),
             ...(nemo && {provider:{max_price:{prompt:0,completion:0},...(effort!==undefined && {require_parameters:true})},
               ...(effort!==undefined && {reasoning:payload.variant==='ultra'?{effort}:{enabled:effort==='on'}})}),
