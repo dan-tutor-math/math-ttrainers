@@ -8,7 +8,7 @@
 <style>
 html[data-mathh-demo] :is(#wkLink,#wkLinkTop,#wkCopy,#wkCopyTop,#rsLinkBox,#rsMoreLinks){display:none!important;}
 
-.wk-assignment{box-sizing:border-box;width:min(480px,calc(100vw - 32px));max-height:calc(100dvh - 32px);
+.wk-assignment{box-sizing:border-box;margin:auto;width:min(480px,calc(100vw - 32px));max-height:calc(100dvh - 32px);
   padding:22px;border:1px solid var(--line);border-radius:16px;background:var(--cab-window,var(--card));
   color:var(--pencil);font-family:var(--font-ui);overflow:auto}
 .wk-assignment::backdrop{background:#0005}
@@ -552,6 +552,10 @@ html[data-theme="dark"] .work-board-picker{color-scheme:dark}
       <label for="wkAssignDue">Срок сдачи</label><input id="wkAssignDue" class="field" type="datetime-local" required>
     </div>
     <p id="wkAssignStatus" class="form-msg" role="status"></p>
+    <div class="sheet-foot">
+      <a id="wkAssignOpenCard" class="btn quiet small" target="_blank" rel="noopener" hidden>Открыть карточку ученика ↗</a>
+      <button id="wkAssignRefresh" class="btn quiet small" type="button" hidden>Обновить список</button>
+    </div>
     <pre id="wkAssignPreview" hidden></pre>
     <div class="sheet-foot">
       <button class="btn" id="wkAssignApply" type="button">Предпросмотр</button>
@@ -797,7 +801,7 @@ html[data-theme="dark"] .work-board-picker{color-scheme:dark}
 <script src="lesson-homework.js?v=stage2"></script>
 <script src="works-cloud.js?v=assignments"></script>
 <!-- группы учеников для «Для учеников» = «сортировки» кабинета (settings.studentCats) -->
-<script src="cabinet-cloud.js"></script>
+<script src="cabinet-cloud.js?v=107"></script>
 <script src="schedule-cloud.js?v=stage2"></script>
 <script src="mathh-demo-data.js"></script>
 <script src="teacher-settings.js"></script>
@@ -1338,6 +1342,7 @@ const workActionBars = ['Top', ''].map(suffix => {
   get('Copy').addEventListener('click', () => copyText(link.value));
   return { saveButton, assign: get('Assign'), status: get('Saved'), linkBox: get('LinkBox'), link, open: get('Open') };
 });
+let assignmentSession = 0;
 async function openAssignment(){
   if (E.kind !== 'hw' || E.settings.personalAssignment){ toast('Выберите исходную домашнюю работу или черновик по уроку'); return; }
   if (saving || homework?.busy) return;
@@ -1345,25 +1350,44 @@ async function openAssignment(){
   if (E.id && E.dirty){ toast('Сохраните изменения перед назначением'); return; }
   const dialog = $('wkAssignment'), student = $('wkAssignStudent'), date = $('wkAssignDue');
   if (dialog.open) return;
-  const owner = user.id, token = lessonRoute, editor = E.id, variant = curVar(), lesson = homework;
+  const session = ++assignmentSession, owner = user.id, token = lessonRoute, editor = E.id, variant = curVar(), lesson = homework;
   const status = $('wkAssignStatus'), preview = $('wkAssignPreview'), apply = $('wkAssignApply'), close = $('wkAssignClose');
-  const current = () => dialog.open && owner === user?.id && token === lessonRoute && editor === E.id && variant === curVar();
+  const card = $('wkAssignOpenCard'), refresh = $('wkAssignRefresh');
+  const current = () => dialog.open && session === assignmentSession && owner === user?.id && token === lessonRoute && editor === E.id && variant === curVar();
   const guard = () => { if (!current()) throw new Error('Изменилась работа или аккаунт. Откройте назначение заново.'); };
-  let plan, inFlight = false, choices = [];
+  let plan, inFlight = false, loading = false, choices = [];
+  const selected = () => choices.find(s=>s.id===student.value);
   function clear(){
     plan = null; preview.hidden = true; preview.textContent = ''; status.textContent = '';
     apply.textContent = 'Предпросмотр';
   }
+  function updateRecipient(){
+    const person = selected();
+    const unlinked = person && !person.account_email;
+    apply.disabled = loading || inFlight || !person?.account_email;
+    card.hidden = !unlinked;
+    refresh.hidden = !unlinked && !!choices.length;
+    if (unlinked){
+      status.textContent = person.name + ' · привяжите почту аккаунта Mathh в карточке ученика.';
+      card.href = 'cabinet.html#/students/' + encodeURIComponent(person.id);
+    } else if (!loading && !choices.length){
+      status.textContent = lesson?.env.studentId
+        ? 'Карточка ученика этого урока не найдена или находится в архиве.'
+        : 'В кабинете пока нет активных учеников.';
+    }
+  }
   clear(); date.value = ''; student.replaceChildren(new Option('Загрузка…',''));
-  for (const control of [student,date,close]) control.disabled = false;
+  card.hidden = refresh.hidden = true;
+  for (const control of [student,date,close,refresh]) control.disabled = false;
   apply.disabled = true;
   close.onclick = () => dialog.close();
   dialog.oncancel = e => { if (inFlight) e.preventDefault(); };
   dialog.showModal();
-  student.onchange = date.oninput = clear;
+  student.onchange = date.oninput = () => { clear(); updateRecipient(); };
   const setBusy = value => {
     inFlight = value;
-    for (const control of [apply,student,date,close]) control.disabled = value;
+    for (const control of [apply,student,date,close,refresh]) control.disabled = value;
+    if (!value) updateRecipient();
   };
   apply.onclick = async () => {
     if (inFlight) return;
@@ -1381,8 +1405,8 @@ async function openAssignment(){
         }
         dialog.close(); toast(result.message, 7000); go('#/'); return;
       }
-      const person = choices.find(x=>x.id===student.value);
-      if (!person) throw new Error('Выберите ученика с аккаунтом.');
+      const person = selected();
+      if (!person?.account_email) throw new Error('Выберите ученика с аккаунтом.');
       const helpers = await import('./work-assignment.js');
       const due = helpers.assignmentDeadline(date.value);
       const data = await (editor ? savedSource() : draftSource());
@@ -1425,15 +1449,41 @@ async function openAssignment(){
       if (E.dirty || fresh?.version!==saved.version || fresh?.workId) throw new Error('Черновик изменился. Подготовьте новый предпросмотр.');
     }};
   }
-  try {
-    choices = (await CabinetCloud.listStudents()).filter(s => !s.archived_at && s.account_email && (!lesson?.env.studentId || s.id === lesson.env.studentId));
-    guard();
-    const labels = choices.map(s => choices.some(x=>x.id!==s.id && x.name===s.name) ? s.name+' · '+s.account_email : s.name);
-    student.replaceChildren(...(choices.length===1 ? [] : [new Option('Выберите ученика','')]),
-      ...choices.map((s,i)=>new Option(labels[i], s.id)));
-    apply.disabled = !choices.length;
-    if (!choices.length) status.textContent = 'В карточке ученика нужен привязанный аккаунт Mathh.';
-  } catch(e){ if (current()) status.textContent = e.message; }
+  async function loadStudents(){
+    if (loading || inFlight) return;
+    const previous = student.value;
+    loading = true;
+    clear();
+    student.disabled = refresh.disabled = apply.disabled = true;
+    card.hidden = true;
+    try {
+      const students = await CabinetCloud.listStudents();
+      guard();
+      choices = students.filter(s => !s.archived_at && (!lesson?.env.studentId || s.id === lesson.env.studentId));
+      const labels = choices.map(s => {
+        if (!s.account_email) return s.name + ' · аккаунт не привязан';
+        return choices.some(x=>x.id!==s.id && x.name===s.name) ? s.name+' · '+s.account_email : s.name;
+      });
+      student.replaceChildren(...(choices.length===1 ? [] : [new Option('Выберите ученика','')]),
+        ...choices.map((s,i)=>new Option(labels[i], s.id)));
+      if (choices.some(s=>s.id===previous)) student.value = previous;
+    } catch(e){
+      if (!current()) return;
+      choices = [];
+      student.replaceChildren(new Option('Не удалось загрузить список',''));
+      status.textContent = e.message;
+    } finally {
+      if (current()){
+        loading = false;
+        student.disabled = refresh.disabled = false;
+        const error = status.textContent;
+        updateRecipient();
+        if (error) status.textContent = error;
+      }
+    }
+  }
+  refresh.onclick = loadStudents;
+  await loadStudents();
 }
 
 function setSaveStatus(text){

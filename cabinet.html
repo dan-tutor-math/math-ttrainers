@@ -427,7 +427,7 @@ html[data-theme="dark"]{--cab-window:#232940;}
 <link rel="stylesheet" href="cabinet-day-heading.css">
 <script defer src="cabinet-nav.js"></script>
 <script defer src="mathh-menu.js"></script>
-<script defer src="update-check.js?v=105"></script>
+<script defer src="update-check.js?v=107"></script>
 </head>
 <body>
 <script>window.MathhIcons?.ensure();</script>
@@ -641,7 +641,7 @@ html[data-theme="dark"]{--cab-window:#232940;}
 
 <script src="supabase-config.js"></script>
 <script src="supabase-js.umd.js"></script>
-<script src="cabinet-cloud.js"></script>
+<script src="cabinet-cloud.js?v=107"></script>
 <script src="teacher-settings.js"></script>
 <script src="subjects-catalog.js"></script>
 <script src="schedule-cloud.js"></script>
@@ -1112,6 +1112,9 @@ function renderCard(s, boards, card){
         '<datalist id="gradeList"><option value="5"><option value="6"><option value="7"><option value="8"><option value="9"><option value="10"><option value="11"><option value="студент"><option value="взрослый"></datalist></div>' +
       '<div class="fld"><label class="label" for="cExam">Экзамен</label><select class="field" id="cExam">' + examOpts + '</select></div>' +
     '</div>' +
+    '<div class="fld"><label class="label" for="cAccountEmail">Почта аккаунта Mathh</label>' +
+      '<input class="field" id="cAccountEmail" type="email" autocomplete="off" value="' + esc(s.account_email || '') + '">' +
+      '<div class="hint">Почта, с которой ученик входит в Mathh. Ученик должен быть добавлен в «Доступ».</div></div>' +
     '<div class="fld"><label class="label" for="cDur">Длительность занятия, минут</label>' +
       '<input class="field" id="cDur" type="number" min="5" max="720" step="5" style="max-width:160px" value="' + (s.dur_min || '') + '" placeholder="' + def + '">' +
       '<div class="hint">Пусто — по умолчанию из настроек (' + def + ' мин).</div></div>' +
@@ -1241,13 +1244,20 @@ async function saveCard(s, card, $){
   if (!name){ $('cMsg').textContent = 'Имя не может быть пустым'; return; }
   const board = $('cBoards')?.querySelector('input:checked');
   const boardPatch = card.boardDirty ? { boards: board ? [board.value] : [] } : {};
+  const accountInput = $('cAccountEmail');
+  const accountEmail = accountInput.value.trim().toLowerCase();
+  const accountChanged = accountEmail !== (s.account_email || '');
+  if (accountChanged && !accountInput.validity.valid){
+    $('cMsg').textContent = 'Проверьте почту аккаунта Mathh.'; return;
+  }
+  const accountPatch = accountChanged ? { account_email:accountEmail || null } : {};
   const button = $('cSave');
   button.disabled = true; $('cMsg').textContent = 'Сохраняем…';
   try {
     const fresh = await C.updateStudent(s.id, {
       name, grade: $('cGrade').value, exam: $('cExam').value, note: $('cNote').value,
-      dur_min: $('cDur').value, ...boardPatch,
-    }, card.boardDirty ? s.updated_at : undefined);
+      dur_min: $('cDur').value, ...boardPatch, ...accountPatch,
+    }, card.boardDirty || accountChanged ? s.updated_at : undefined);
     students = null;
     if (!button.isConnected) return;
     s.name = fresh.name; $('cName').textContent = fresh.name;
@@ -1262,6 +1272,8 @@ async function saveCard(s, card, $){
       mountExamGrid(s, card);
     }
     s.boards = fresh.boards || [];
+    s.account_email = fresh.account_email || null;
+    accountInput.value = s.account_email || '';
     s.updated_at = fresh.updated_at;
     card.paintBoards();
     $('cMsg').textContent = 'Сохранено';

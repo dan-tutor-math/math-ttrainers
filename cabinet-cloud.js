@@ -105,7 +105,7 @@
   async function getStudent(id){
     return run(need().from('students').select(STUDENT_COLS).eq('id', id).single());
   }
-  // f: { name, grade?, exam?, note?, boards?, dur_min? }
+  // f: { name, grade?, exam?, note?, boards?, dur_min?, account_email? }
   async function addStudent(f){
     return run(need().from('students').insert(clean(f)).select(STUDENT_COLS).single());
   }
@@ -129,6 +129,7 @@
     if ('grade' in f) o.grade = String(f.grade || '').trim() || null;
     if ('exam' in f) o.exam = String(f.exam || '').trim() || null;
     if ('note' in f) o.note = String(f.note || '');
+    if ('account_email' in f) o.account_email = String(f.account_email || '').trim().toLowerCase() || null;
     // Панель расписания добавляет новый выбор в конец списка. У ученика теперь одна доска.
     if ('boards' in f) o.boards = Array.isArray(f.boards) ? f.boards.slice(-1).map(String) : [];
     if ('dur_min' in f) { const n = Math.round(Number(f.dur_min)); o.dur_min = n >= 5 && n <= 720 ? n : null; }

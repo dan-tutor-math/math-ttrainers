@@ -114,7 +114,10 @@ def serve_web(auth_port,rest_port,anon):
                 if self.command!='HEAD': self.wfile.write(payload)
             finally: conn.close()
         do_POST=do_PATCH=do_DELETE=do_HEAD=proxy
-    server=http.server.ThreadingHTTPServer(('127.0.0.1',0),functools.partial(Handler,directory=ROOT))
+    class Server(http.server.ThreadingHTTPServer):
+        # Кабинет одновременно загружает много собственных модулей.
+        request_queue_size=128
+    server=Server(('127.0.0.1',0),functools.partial(Handler,directory=ROOT))
     Handler.origin=f'http://127.0.0.1:{server.server_port}'
     threading.Thread(target=server.serve_forever,daemon=True).start()
     return server,Handler.origin
@@ -150,8 +153,56 @@ def browser_case(browser,origin,teacher,pupil,other,pg):
     t.goto(origin+'/works.html#/edit/'+source['id'])
     t.locator('#wkAssignTop').click()
     expect(t.locator('#wkAssignment')).to_be_visible()
-    assert t.locator('#wkAssignment').bounding_box()['width'] < t.viewport_size['width']
-    t.locator('#wkAssignStudent').select_option(pupil['card'])
+    def centered():
+        box=t.locator('#wkAssignment').bounding_box()
+        viewport=t.viewport_size
+        assert abs(box['x']+(box['width']/2)-viewport['width']/2)<2, box
+        assert abs(box['y']+(box['height']/2)-viewport['height']/2)<2, box
+        assert box['width']<viewport['width']
+    centered()
+    picker=t.locator('#wkAssignStudent')
+    expect(picker.locator('option',has_text='Учебный Получатель')).to_have_count(1)
+    picker.click()
+    menu=t.locator('#mathh-select-options')
+    expect(menu).to_be_visible()
+    expect(menu.get_by_role('option',name='Учебный Получатель',exact=False)).to_contain_text('аккаунт не привязан')
+    original=t.locator('html').get_attribute('data-theme')
+    surface=t.locator('#wkAssignment').evaluate('e=>getComputedStyle(e).backgroundColor')
+    t.evaluate("theme=>document.documentElement.dataset.theme=theme", 'dark' if original=='light' else 'light')
+    assert t.locator('#wkAssignment').evaluate('e=>getComputedStyle(e).backgroundColor')!=surface
+    chosen=menu.get_by_role('option',selected=True)
+    colors=set()
+    for palette in (None,{'id':'rus'},{'id':'custom','color':'#286e43'}):
+        t.evaluate('value=>MathhAccent.preview(value)',palette)
+        colors.add(chosen.evaluate("e=>getComputedStyle(e,'::after').borderBottomColor"))
+    assert len(colors)==3, colors
+    t.evaluate("theme=>{MathhAccent.preview();document.documentElement.dataset.theme=theme}",original)
+    picker.press('Escape')
+    expect(menu).to_be_hidden()
+    expect(t.locator('#wkAssignment')).to_be_visible()
+    picker.click()
+    menu.get_by_role('option',name='Учебный Получатель',exact=False).click()
+    expect(picker).to_have_value(pupil['card'])
+    expect(t.locator('#wkAssignApply')).to_be_disabled()
+    expect(t.locator('#wkAssignStatus')).to_contain_text('Учебный Получатель')
+    with t.context.expect_page() as card_tab:
+        t.locator('#wkAssignOpenCard').click()
+    card=card_tab.value
+    card.wait_for_load_state('domcontentloaded')
+    email=card.get_by_label('Почта аккаунта Mathh')
+    expect(email).to_have_value('',timeout=30000)
+    email.fill('incorrect')
+    card.locator('#cSave').click()
+    expect(card.locator('#cMsg')).to_contain_text('почту')
+    email.fill('  '+pupil['email'].upper()+'  ')
+    card.locator('#cSave').click()
+    expect(card.locator('#cMsg')).to_have_text('Сохранено')
+    assert pg.ok(f"select account_email from public.students where id='{pupil['card']}'")==pupil['email']
+    card.close()
+    t.locator('#wkAssignRefresh').click()
+    expect(picker).to_have_value(pupil['card'])
+    expect(t.locator('#wkAssignApply')).to_be_enabled()
+    centered()
     due=t.evaluate('''()=>{const t=new Date(Date.now()+3600e3); return new Date(t-t.getTimezoneOffset()*60000).toISOString().slice(0,16)}''')
     t.locator('#wkAssignDue').fill(due)
     t.locator('#wkAssignApply').click()
@@ -200,8 +251,20 @@ def browser_case(browser,origin,teacher,pupil,other,pg):
       return {id,key};
     }''',{'owner':teacher['uid'],'student':pupil['card']})
     t.goto(origin+'/works.html#/lesson/'+lesson['id'])
+    # Ученик урока виден даже при отсутствии привязки, получатель другого урока
+    # не подставляется. После восстановления связи работаем с тем же черновиком.
+    pg.ok(f"update public.students set account_email=null where id='{pupil['card']}'")
     t.locator('#wkAssignTop').click()
     expect(t.locator('#wkAssignment')).to_be_visible()
+    expect(picker).to_have_value(pupil['card'])
+    expect(picker.locator('option')).to_have_count(1)
+    expect(t.locator('#wkAssignApply')).to_be_disabled()
+    expect(t.locator('#wkAssignStatus')).to_contain_text('Учебный Получатель')
+    centered()
+    pg.ok(f"update public.students set account_email='{pupil['email']}' where id='{pupil['card']}'")
+    t.locator('#wkAssignRefresh').click()
+    expect(t.locator('#wkAssignApply')).to_be_enabled()
+    expect(picker).to_have_value(pupil['card'])
     t.locator('#wkAssignDue').fill(due)
     t.locator('#wkAssignApply').click()
     expect(t.locator('#wkAssignPreview')).to_contain_text('Итог урока для проверки')
@@ -255,6 +318,7 @@ def main():
             account['card']=pg.ok(f"insert into public.students(owner,name,account_email) values ('{teacher['uid']}','{name}','{account['email']}') returning id")
         with sync_playwright() as pw:
             for engine in (pw.chromium,pw.webkit):
+                pg.ok(f"update public.students set account_email=null where id='{pupil['card']}'")
                 with engine.launch() as browser:
                     browser_case(browser,origin,teacher,pupil,other,pg)
                 # Очищаем только временную учебную базу между движками.
