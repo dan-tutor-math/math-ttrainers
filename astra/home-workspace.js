@@ -7,7 +7,7 @@ import {locate} from './skills.js';
 import {startSkill} from './home-skill-run.js';
 import {startHarness} from './home-harness.js?v=95';
 import {lessonPrepRequest,startLessonPrep} from './home-lesson-prep.js?v=93';
-import {platformAction,workspaceTools} from './home-actions.js?v=101';
+import {platformAction,workspaceTools} from './home-actions.js?v=102';
 import {approvalLevel,approvalSnapshot,boardTasksAuto,addsBoardTasks,requestsBoardPreview,canAutoApply,mountApproval} from './approvals.js?v=93';
 
 const node=(tag,text='',cls='')=>{
@@ -273,9 +273,18 @@ export function mountWorkspace(form,signal,changed,{detached=false,boardWorkspac
     return client;
   }
   async function resolve(kind,name,forceChoice=false,state=active,life,output,matchName,onlySelected=false) {
+    const {target}=state;
+    // Для команды на текущей доске проверяем ID прямо в её редакторе.
+    // Фоновый редактор счёл бы её закрытой и мог бы начать отдельный перенос в облако.
+    const here=!forceChoice && !name && kind==='board' && target?.kind==='board' && await boardWorkspace?.(target);
+    life?.signal.throwIfAborted();
+    if(here){
+      const selected=here.list().find(r=>r.kind===kind && same(r,target));
+      if(!selected)throw Error('Выбранная доска изменилась или недоступна. Выберите доску заново.');
+      return selected;
+    }
     const w=await workspace();
     life?.signal.throwIfAborted();
-    const {target}=state;
     const matching=()=>w.list().filter(r=>(!kind || r.kind===kind) && (!name || (matchName?matchName(r.name):normal(r.name)===normal(name))));
     if(!forceChoice && target && (!name || matchName?.(target.name))){
       const current=matching();

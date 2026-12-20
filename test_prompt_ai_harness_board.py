@@ -183,7 +183,8 @@ def test(browser, cloud, endpoint, provider, live=None):
         assert_text(out, 'Добавлено 3 задания')
         assert ids(board)==first+remaining and board.evaluate('commits')==1
         out = prompt(board, REQUEST)
-        expect(action(out, 'Подтвердить')).to_be_visible()
+        # WebKit может открывать пять карточек дольше стандартных пяти секунд.
+        expect(action(out, 'Подтвердить')).to_be_visible(timeout=30000)
         board.evaluate('getCurrentBoard().rev=(getCurrentBoard().rev||0)+1')
         action(out, 'Подтвердить').click()
         assert_text(out, 'изменились')
@@ -195,7 +196,7 @@ def test(browser, cloud, endpoint, provider, live=None):
         assert ids(board)==first+remaining
         dialog.locator('select').select_option('m2')
         dialog.get_by_role('button',name='Выбрать',exact=True).click()
-        expect(action(target, 'Подтвердить')).to_be_visible()
+        expect(action(target, 'Подтвердить')).to_be_visible(timeout=30000)
         action(target, 'Подтвердить').click()
         assert_text(target, 'Добавлено 5 заданий')
         assert ids(board)==first+remaining

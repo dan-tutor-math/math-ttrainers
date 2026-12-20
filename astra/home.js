@@ -5,7 +5,7 @@ import {lessonPrepRequest} from './home-lesson-prep.js?v=93';
 import {messageQueue} from './queue.js';
 import {mathText,typeset} from './math.js';
 import {ask,numberedEdit} from './agent.js?v=80';
-import {mountWorkspace} from './home-workspace.js?v=101';
+import {mountWorkspace} from './home-workspace.js?v=102';
 
 import {nemoModel,nemoChoices,nemoVariant,nemoPicker,picture} from './nemotron.js?v=98';
 import {externalAgents,externalGroup} from './external-agent.js?v=101';

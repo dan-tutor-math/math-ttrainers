@@ -274,8 +274,8 @@ export async function platformAction(args,env) {
   }
   if(kind==='board_read' || kind==='deck_read'){
     const type=kind==='board_read'?'board':'deck';
-    const w=await workspace();
     const target=await choose(type,args.target);
+    const w=(type==='board' && await env.boardWorkspace?.(target)) || await workspace();
     const excerpt=await w.readMaterial(target,args.page,session.guard);
     return {...excerpt,section:type==='board'?'boards':'decks'};
   }

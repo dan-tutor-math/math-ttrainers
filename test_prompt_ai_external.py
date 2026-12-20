@@ -39,6 +39,7 @@ const fake={
       return;
     }
     if(text.includes('Создай доску'))return propose('new_board',{name:text.split('«')[1].split('»')[0]});
+    if(text.includes('Прочитай доску'))return propose('clarify',{kind:'board_read'});
     if(text.includes('добавь текст'))return propose('clarify',{kind:'board_text',text:'Тест 903'});
     return propose('clarify',{kind:'answer',text:'Обычный ответ 17'});
   }
@@ -216,9 +217,13 @@ def exercise(browser,port):
         assert not b.evaluate('getCurrentBoard().objects.length')
         action(controls,'Подтвердить').click()
         b.wait_for_function('getCurrentBoard().objects.length===1',timeout=8000)
-        assert not b.evaluate('!!document.querySelector("#home-workspace-frame")?.contentWindow?.MAI')
+        # Второй редактор считает видимую доску закрытой и может начать её перенос в облако.
+        assert not any('agent_workspace=' in f.url for f in b.frames), 'Открылся второй редактор доски'
         assert 'Тест 903' in b.evaluate('JSON.stringify(getCurrentBoard().objects)')
         if not LIVE:
+            prompt('Прочитай доску')
+            expect(controls).to_contain_text('Тестовая доска · лист')
+            assert not any('agent_workspace=' in f.url for f in b.frames)
             prompt('Снова добавь текст «Тест 903»')
             action(controls,'Подтвердить').wait_for()
             ticket=next(v for k,v in reversed(events) if k=='check')

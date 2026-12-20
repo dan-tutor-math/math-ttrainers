@@ -8,7 +8,7 @@ import {assistantName,addConnectionMenu} from './menu.js?v=101';
 import {worksheet,preview} from './worksheet.js';
 import {ask,numberedEdit} from './agent.js?v=80';
 import {approvalLevel,approvalSnapshot,addsBoardTasks,requestsBoardPreview,canAutoApply,mountApproval} from './approvals.js?v=93';
-import {mountWorkspace,boardReference,boardTitleMatches} from './home-workspace.js?v=101';
+import {mountWorkspace,boardReference,boardTitleMatches} from './home-workspace.js?v=102';
 import {choose as nemotronVariant,nemoChoices,picture} from './nemotron.js?v=98';
 import {deepSeekLabels,deepSeekPaid,deepSeekImageTypes,mountDeepSeekMeter} from './deepseek.js?v=96';
 import {bankRequest} from './harness-pick.js?v=stage2';
