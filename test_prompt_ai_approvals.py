@@ -179,10 +179,17 @@ def run(browser):
             page.mouse.move(1,1)
             expect(control).to_have_css('background-color', 'rgba(0, 0, 0, 0)')
             expect(control).to_have_css('background-image', 'none')
-            expect(control).to_have_css('border-top-color', 'rgba(0, 0, 0, 0)')
+            if page is home:
+                expect(control).to_have_css('border-top-width','0px')
+            else:
+                expect(control).to_have_css('border-top-color', 'rgba(0, 0, 0, 0)')
             if page.evaluate("matchMedia('(hover:hover)').matches"):
                 control.hover()
-                expect(control).not_to_have_css('border-top-color', 'rgba(0, 0, 0, 0)')
+                if page is home:
+                    expect(control).to_have_css('border-top-width','0px')
+                    expect(control).to_have_css('outline-style','none')
+                else:
+                    expect(control).not_to_have_css('border-top-color', 'rgba(0, 0, 0, 0)')
         def text_control(page, control):
             plain_control(page, control)
             control.press('Enter')
@@ -213,18 +220,35 @@ def run(browser):
 
         def check_row(page, compact_controls=0):
             row = page.locator('#aiForm .controls')
+            tools = row.locator('.home-composer-tools')
             group = row.locator('.home-workspace')
             plus = row.get_by_role('button', name='Прикрепить файл',exact=True)
             detach = row.get_by_role('button', name='Открыть чат отдельно',exact=True)
-            for control in (plus,detach,group,row.locator('.send')):
+            for control in (plus,detach,tools,row.locator('.send')):
                 expect(control).to_be_in_viewport()
-            plus_box, group_box, detach_box, row_box = [
-                control.bounding_box() for control in (plus,group,detach,row)]
-            assert plus_box['x'] + plus_box['width'] <= group_box['x']
-            assert group_box['x'] + group_box['width'] <= detach_box['x']
-            assert abs(plus_box['y'] + plus_box['height']/2 - detach_box['y'] - detach_box['height']/2) < 2
+            tools_box,detach_box,row_box = [control.bounding_box() for control in (tools,detach,row)]
+            assert tools_box['x'] + tools_box['width'] <= detach_box['x']
+            assert abs(tools_box['y'] + tools_box['height']/2 - detach_box['y'] - detach_box['height']/2) < 2
             assert row_box['height'] <= 44, row_box
             assert row.evaluate("el=>el.scrollWidth<=el.clientWidth+1")
+            cells=tools.locator(':is(.file-add,.home-toolbar-control):visible')
+            boxes=[cell.bounding_box() for cell in cells.all()]
+            assert len(boxes)==(compact_controls or 4)+1, boxes
+            for box in boxes:
+                assert abs(box['width']-boxes[0]['width'])<.1
+                assert box['height']==boxes[0]['height']==36 and abs(box['y']-boxes[0]['y'])<.1
+            gaps=[right['x']-left['x']-left['width'] for left,right in zip(boxes,boxes[1:])]
+            assert min(gaps)>=0 and max(gaps)-min(gaps)<.1,gaps
+            for cell in cells.all():
+                icon=cell.locator('svg').first
+                expect(icon).to_have_css('width','18px')
+                expect(icon).to_have_css('height','18px')
+                field=cell.locator('select')
+                if field.count():
+                    for key,value in cell.bounding_box().items():
+                        assert abs(field.bounding_box()[key]-value)<.1
+                expect(cell).to_have_css('border-top-width','0px')
+                expect(cell).to_have_css('outline-style','none')
             if compact_controls:
                 expect(group.locator('.home-toolbar-icon:visible')).to_have_count(compact_controls)
 

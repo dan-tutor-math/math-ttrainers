@@ -17,7 +17,6 @@ export function mountDeepSeekMeter(element,signal){
   element.removeAttribute('role');
   const panelId=element.id+'-usage';
   element.innerHTML=`
-    <strong class="deepseek-paid" hidden>Платный запрос</strong>
     <button class="deepseek-ring" type="button" popovertarget="${panelId}"
       aria-controls="${panelId}" aria-expanded="false" aria-label="Расход DeepSeek">
       <span aria-hidden="true">—</span>
@@ -27,7 +26,7 @@ export function mountDeepSeekMeter(element,signal){
       <div class="deepseek-totals"></div>
       <small>Оборот кольца — 1 млн бесплатных токенов. Число внутри — полные миллионы.</small>
     </div>`;
-  const warning=element.querySelector('.deepseek-paid'),ring=element.querySelector('.deepseek-ring');
+  const ring=element.querySelector('.deepseek-ring');
   const panel=element.querySelector('.deepseek-usage'),totals=panel.querySelector('.deepseek-totals');
   const count=ring.firstElementChild,million=1000000;
   function place(){
@@ -55,7 +54,6 @@ export function mountDeepSeekMeter(element,signal){
       if(panel.matches(':popover-open'))panel.hidePopover();
       return;
     }
-    warning.hidden=model!==deepSeekPaid;
     const free=usage?.freeTokens;
     count.textContent=free===undefined?'—':Math.floor(free/million);
     ring.style.setProperty('--token-progress',((free ?? 0)%million)/million+'turn');

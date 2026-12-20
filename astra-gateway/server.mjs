@@ -18,8 +18,10 @@ const nemoEfforts={ultra:['none','medium','high'],lightning:['none','on'],vl:['n
 const deepSeekEfforts=new Set(['low','high','max']);
 const deepSeekModels=new Map([
   ['deepseek-0731','deepseek-v4-flash-0731:free'],
-  ['deepseek-1214','deepseek-v4.1-flash-1214:purple']
+  ['deepseek-1214','deepseek-v4.1-flash-1214']
 ]);
+const paidDeepSeekPrice={input:5,output:15};
+const paidVisionRoutes=['garnet','cxac'];
 const maxBytes = 72 * 1024;
 const maxCalls = 6;
 const streamType = 'application/x-ndjson';
@@ -129,12 +131,31 @@ function plusVibeError(status,paid){
   if(status===429)return providerError('plusvibe_limit',429,paid?
     'Лимит PlusVibeAPI или модель занята. Повторите позже.':
     'Бесплатный лимит PlusVibeAPI исчерпан или модель занята. Повторите позже.');
-  if(status===422 && !paid)return providerError('plusvibe_price',502,'Бесплатный маршрут DeepSeek сейчас недоступен.');
+  if(status===422)return providerError('plusvibe_price',502,paid?
+    `Нет доступного канала DeepSeek 1214 в пределах тарифа ${paidDeepSeekPrice.input}/${paidDeepSeekPrice.output} ₽ за миллион токенов.`:
+    'Бесплатный маршрут DeepSeek сейчас недоступен.');
   if(status===402)return providerError('plusvibe_balance',402,paid?
     'Недостаточно средств на балансе PlusVibeAPI.':'Бесплатный доступ PlusVibeAPI сейчас недоступен.');
   if(status===401 || status===403)return providerError('plusvibe_auth',503,paid?
     'PlusVibeAPI отклонил доступ к 1214.':'PlusVibeAPI отклонил доступ к 0731. Проверьте ключ, привязку Telegram и подписку на канал.');
   return providerError('plusvibe_http',502,'Выбранная модель PlusVibeAPI недоступна. Повторите позже.');
+}
+
+// PlusVibe не переключает провайдера запроса с изображением. Повторяем только явный
+// отказ канала или пустой ответ, пока провайдер не сообщил о списании.
+function canRetryVision(response,data){
+  if(Number(response.headers.get('x-pv-cost-rub'))>0)return false;
+  const error=data?.error;
+  const status=response.ok?Number(error?.status || error?.code):response.status;
+  if(status===422)return ['price_bound_no_lane','price_ceiling_no_lane'].includes(error?.type);
+  if(status===400)return ['model_not_available_on_route','unsupported_input_modality',
+    'request_rejected_by_channel'].includes(error?.code);
+  if(status===429)return !['rate_limit_exceeded','inflight_client_cap'].includes(error?.type) &&
+    !['key_rate_limited','account_concurrency_limited','reserved_in_flight'].includes(error?.cause);
+  if(status>=500 && status<600)return error?.type!=='overloaded';
+  const choice=data?.choices?.[0];
+  return response.ok && !error && Array.isArray(data?.choices) && (!choice || choice.finish_reason==='stop' &&
+    !String(choice.message?.content ?? '').trim() && !choice.message?.tool_calls?.length);
 }
 
 export function createGateway({authUrl,publicKey,providerKey,origins,ownerId,openrouterKey,budget,
@@ -281,23 +302,35 @@ export function createGateway({authUrl,publicKey,providerKey,origins,ownerId,ope
         heartbeat=setInterval(()=>{if (!response.destroyed) response.write('\n');},15000);
       }
       const expected=nemo?nemoModels.get(payload.variant):null;
-      signal.throwIfAborted();
-      attempted=true;
-      const result = await fetcher(deepSeek?plusVibe:nemo?router:provider,{
-        method:'POST',redirect:'error',
-        headers:{Authorization:'Bearer '+(deepSeek?plusVibeKey:nemo?openrouterKey:providerKey),'Content-Type':'application/json'},
-        body:JSON.stringify({model:upstream||expected||model,messages:payload.messages,max_tokens:deepSeek || nemo?6500:multiple?4800:2400,
-          // У PlusVibe заголовок оценки списания приходит с полным ответом.
-          stream:!deepSeek && stream,
-          ...(deepSeek && !paid && {max_price:{input:0,output:0}}),
-          ...(deepSeek && effort!==undefined && {thinking:{type:'enabled'},reasoning_effort:effort}),
-          ...(nemo && {provider:{max_price:{prompt:0,completion:0},...(effort!==undefined && {require_parameters:true})},
-            ...(effort!==undefined && {reasoning:payload.variant==='ultra'?{effort}:{enabled:effort==='on'}})}),
-          ...(payload.tools.length && {tools:payload.tools,tool_choice:nemo || deepSeek?'required':'auto',
-            ...(!nemo && {parallel_tool_calls:multiple})})}),
-        signal
-      });
-      providerStatus=result.status;
+      const imageRequest=paid && Array.isArray(payload.messages.at(-1).content);
+      const candidates=imageRequest?paidVisionRoutes.map(alias=>`${upstream}:${alias}`):[upstream||expected||model];
+      let result,requestedModel,paidData;
+      for(const candidate of candidates){
+        signal.throwIfAborted();
+        attempted=true;
+        requestedModel=candidate;
+        result=await fetcher(deepSeek?plusVibe:nemo?router:provider,{
+          method:'POST',redirect:'error',
+          headers:{Authorization:'Bearer '+(deepSeek?plusVibeKey:nemo?openrouterKey:providerKey),'Content-Type':'application/json',
+            ...(paid && {'x-pv-honest-errors':'1'})},
+          body:JSON.stringify({model:requestedModel,messages:payload.messages,max_tokens:deepSeek || nemo?6500:multiple?4800:2400,
+            // У PlusVibe заголовок оценки списания приходит с полным ответом.
+            stream:!deepSeek && stream,
+            ...(deepSeek && {max_price:paid?paidDeepSeekPrice:{input:0,output:0}}),
+            ...(deepSeek && effort!==undefined && {thinking:{type:'enabled'},reasoning_effort:effort}),
+            ...(nemo && {provider:{max_price:{prompt:0,completion:0},...(effort!==undefined && {require_parameters:true})},
+              ...(effort!==undefined && {reasoning:payload.variant==='ultra'?{effort}:{enabled:effort==='on'}})}),
+            ...(payload.tools.length && {tools:payload.tools,tool_choice:nemo || deepSeek?'required':'auto',
+              ...(!nemo && {parallel_tool_calls:multiple})})}),
+          signal
+        });
+        providerStatus=result.status;
+        if(paid){
+          paidData=await result.json().catch(()=>null);
+          if(candidate!==candidates.at(-1) && canRetryVision(result,paidData))continue;
+        }
+        break;
+      }
       if(deepSeek){
         const header=result.headers.get('x-pv-cost-rub');
         const cost=header?.trim()?Number(header):NaN;
@@ -327,20 +360,23 @@ export function createGateway({authUrl,publicKey,providerKey,origins,ownerId,ope
       if (sse) {
         ({finish,answer,calls,usage}=await readProviderStream(result.body,send,expected));
       } else {
-        const data=await result.json();
+        const data=paid?paidData:await result.json();
         if(expected && data.model && data.model!==expected && data.model!==expected.slice(0,-5))
           throw providerError('wrong_model',502,'OpenRouter вернул другую модель.');
         if(deepSeek){
           const route=result.headers.get('x-plusvibe-route'),address=result.headers.get('x-plusvibe-model');
-          const [base,alias]=upstream.split(':');
+          const [base,alias]=requestedModel.split(':');
+          // В автоматическом режиме допустим любой канал той же модели в пределах цены.
+          const sameModel=value=>!value || value===base || (alias?value===requestedModel:
+            value.startsWith(base+':'));
           if((!paid && Number(result.headers.get('x-pv-cost-rub'))>0) ||
-             route && route!==alias || address && address!==upstream ||
-             data.model && data.model!==base && data.model!==upstream)
+             alias && route && route!==alias || address && (alias?address!==requestedModel:!sameModel(address)) ||
+             !sameModel(data.model))
             throw providerError('wrong_model',502,'PlusVibeAPI вернул другой маршрут.');
           const tokens=data.usage?.total_tokens;
           if(!paid && Number.isSafeInteger(tokens) && tokens>=0)measured=tokens;
         }
-        if(deepSeek && data.error)throw plusVibeError(502,paid);
+        if(deepSeek && data.error)throw plusVibeError(paid?Number(data.error.status || data.error.code)||502:502,paid);
         const choice=data.choices?.[0];
         finish=choice?.finish_reason;
         answer=choice?.message?.content;

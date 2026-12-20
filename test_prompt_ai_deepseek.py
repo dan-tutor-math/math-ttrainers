@@ -133,7 +133,7 @@ def check_ui(browser,api):
         assert [path for path,_ in requests[before:]]==['/v1/'+FREE]
 
         choose(home,PAID)
-        expect(notice.locator('.deepseek-paid')).to_have_text('Платный запрос')
+        expect(notice.locator('.deepseek-paid')).to_have_count(0)
         home.locator('#aiModel').click()
         expect(effort).to_have_attribute('aria-valuetext','Высокое')
         effort.press('End')
@@ -226,8 +226,7 @@ def check_ui(browser,api):
         expect(board.locator('#mai-'+PAID)).to_have_text(OPTIONS[PAID])
         board.locator('#mai-'+PAID).click()
         expect(board.locator('#mai-model-state')).to_have_text(OPTIONS[PAID])
-        expect(embedded.locator('.deepseek-paid')).to_be_visible()
-        expect(embedded.locator('.deepseek-paid')).to_have_text('Платный запрос')
+        expect(embedded.locator('.deepseek-paid')).to_have_count(0)
         board.locator('#mai-image').set_input_files(image)
         expect(board.get_by_role('button',name='Убрать изображение')).to_be_visible()
         board.get_by_role('button',name='Отправить платный запрос').click()

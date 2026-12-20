@@ -99,12 +99,15 @@ export function mountWorkspace(form,signal,changed,{detached=false,boardWorkspac
   toolbar.append(field(mode,'effects'),approvalControl,boardApprovalControl,material,open);
   if(form)toolbar.append(library);
   if(form){
-    form.querySelector('.file-add').after(toolbar);
+    const tools=node('div','','home-composer-tools');
+    const attach=form.querySelector('.file-add');
+    attach.before(tools);
+    tools.append(attach,toolbar);
     form.append(status);
   }else if(!document.querySelector('link[href*="astra/home.css"]')){
     const styles=document.createElement('link');
     styles.rel='stylesheet';
-    styles.href=new URL('./home.css?v=94',import.meta.url);
+    styles.href=new URL('./home.css?v=96',import.meta.url);
     document.head.append(styles);
   }
   const dialog=node('dialog','','home-target-dialog');

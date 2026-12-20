@@ -16,29 +16,61 @@ fake="""openrouterKey:'fixture',budget,
     }
     const body=JSON.parse(params.body);
     if(url==='https://plusvibeapi.ru/v1/chat/completions'){
-      const paid=body.model==='deepseek-v4.1-flash-1214:purple';
+      const paidBase='deepseek-v4.1-flash-1214';
+      const paid=[paidBase,paidBase+':garnet',paidBase+':cxac'].includes(body.model);
       const last=body.messages.at(-1).content;
       const image=Array.isArray(last);
       const prompt=image?last[0].text:last;
       const status={'Отказ провайдера':403,'Квота провайдера':429,'Сбой провайдера':500,'Предел цены':422}[prompt];
-      if(paid && (status || ['Сетевой сбой','Чужой маршрут'].includes(prompt)))unexpectedPaid=true;
+      if(paid && !image && (status || ['Сетевой сбой','Чужой маршрут'].includes(prompt)))unexpectedPaid=true;
       if(unexpectedPaid || !(paid || body.model==='deepseek-v4-flash-0731:free') || body.stream!==false ||
          params.headers.Authorization!=='Bearer fixture-plusvibe' || body.variant || body.paid ||
-         (paid?body.max_price!==undefined:body.max_price?.input!==0||body.max_price?.output!==0) ||
+         (paid?body.max_price?.input!==5||body.max_price?.output!==15||params.headers['x-pv-honest-errors']!=='1':body.max_price?.input!==0||body.max_price?.output!==0) ||
+         paid && (image?body.model===paidBase:body.model!==paidBase) ||
          body.tools?.length && body.tool_choice!=='required' || image && (!paid || last[1].type!=='image_url' || !last[1].image_url.url.startsWith('data:image/jpeg;base64,')))
         throw Error('wrong PlusVibe request');
       const effort=prompt.match(/^Усилие (low|high|max)$/)?.[1];
       if(effort && (body.reasoning_effort!==effort || body.thinking?.type!=='enabled'))
         throw Error('wrong DeepSeek effort');
+      const [model,alias]=body.model.split(':');
+      if(paid && image){
+        const failures={
+          'Резерв 503':[503,'provider_disabled'],
+          'Резерв 429':[429,'rate_limit_error'],
+          'Резерв 422':[422,'price_bound_no_lane'],
+          'Резерв 400':[400,'invalid_request_error','unsupported_input_modality'],
+          'Два отказа':[503,'provider_disabled'],
+          'Отказ аккаунта':[401,'authentication_error'],
+          'Общий лимит':[429,'rate_limit_exceeded'],
+          'Ошибка за плату':[503,'provider_disabled'],
+          'Неверное изображение':[400,'invalid_request_error','invalid_image']
+        };
+        const track=prompt.startsWith('Резерв') || !!failures[prompt];
+        const tries=track?(visionAttempts.get(prompt)||[]):[];
+        if(tries.length){
+          if(alias!=='cxac' || tries.length!==1 || tries[0].model!==paidBase+':garnet' ||
+             JSON.stringify({...tries[0],model:body.model})!==JSON.stringify(body))throw Error('wrong vision retry');
+          if(!prompt.startsWith('Резерв') && prompt!=='Два отказа')throw Error('unexpected vision retry');
+        }else if(alias!=='garnet')throw Error('wrong first vision route');
+        if(track)visionAttempts.set(prompt,[...tries,body]);
+        const failure=failures[prompt];
+        if(failure && (alias==='garnet' || prompt==='Два отказа')){
+          const [status,type,code=status]=failure;
+          return Response.json({error:{message:'private_text',type,code}},{status,
+            headers:prompt==='Ошибка за плату'?{'x-pv-cost-rub':'0.004'}:{}});
+        }
+        if(prompt==='Резерв пустой' && alias==='garnet')return Response.json({model,choices:[{message:{content:''},finish_reason:'stop'}]});
+        if(prompt==='Резерв ошибка 200' && alias==='garnet')return Response.json({error:{code:503,type:'provider_disabled',message:'private_text'}});
+      }
       if(status)return Response.json({error:{message:'private_text'}},{status});
       if(prompt==='Сетевой сбой')throw new TypeError('private_text');
-      const [model,alias]=body.model.split(':');
-      const headers={'x-plusvibe-route':prompt==='Чужой маршрут'?'other':alias};
+      const headers={'x-plusvibe-route':prompt==='Чужой маршрут'?'other':alias||'garnet',
+        'x-plusvibe-model':alias?body.model:model+':garnet'};
       if(paid && prompt!=='Без суммы')headers['x-pv-cost-rub']='0.012345';
       const tool=body.tools?.find(tool=>tool.function.name==='new_board');
       const board=prompt.match(/^Создай доску «(.+)»$/);
       const args=board?{name:board[1]}:{};
-      const makeBoard=tool && (board || prompt==='Команда');
+      const makeBoard=tool && (board || prompt==='Команда' || paid && image && prompt.startsWith('Резерв'));
       const text=image?'Изображение принято':paid?'Ответ 1214':'Ответ 0731';
       const clarify=body.tools?.some(tool=>tool.function.name==='clarify');
       const call=makeBoard?{name:tool.function.name,arguments:JSON.stringify(args)}:
@@ -96,7 +128,7 @@ def worker(pw, plusvibe=False):
         src=(root/'worker.mjs').read_text()
         marker='openrouterKey:env.OPENROUTER_API_KEY,budget'
         assert src.count(marker)==1
-        fixture=src.replace('const gateway=createGateway({','let unexpectedPaid=false;\nconst gateway=createGateway({')
+        fixture=src.replace('const gateway=createGateway({','let unexpectedPaid=false;\nconst visionAttempts=new Map();\nconst gateway=createGateway({')
         (base/'worker.mjs').write_text(fixture.replace(marker,fake))
         with socket.socket() as sock:
             sock.bind(('127.0.0.1',0))
@@ -149,7 +181,8 @@ def check_plusvibe(api):
     for prompt,reason in [('Отказ провайдера','отклонил'),('Квота провайдера','лимит'),('Сбой провайдера','недоступна'),
                           ('Сетевой сбой','Нет связи'),('Чужой маршрут','другой маршрут'),('Предел цены','недоступен')]:
         body=send(prompt=prompt).text()
-        assert reason in body and not any(s in body for s in ('private_text','done','1214')),body
+        error=json.loads(body.splitlines()[-1])['error']
+        assert reason in error and not any(s in error for s in ('private_text','1214')),body
     assert meter()['freeTokens']==13 and meter()['paidRub']==0 and meter()['freeUnknown']==6
     assert 'Изображение принято' in send(paid,paid=True,image=image).text()
     assert 'Ответ 1214' in send(paid,'Без суммы',paid=True).text()
@@ -161,7 +194,27 @@ def check_plusvibe(api):
     assert send().status==429
     assert meter()['freeTokens']==30000026 and meter()['paidRub']==0.012345
     assert send('nemotron/usage').json()['used']==0
-    print('OK — PlusVibeAPI: два закреплённых маршрута, права, изображение, инструменты, отказы и раздельный расход')
+    print('OK — PlusVibeAPI: два варианта модели, права, изображение, инструменты, отказы и раздельный расход')
+
+
+
+def check_vision_fallback(api):
+    send=lambda prompt,**data:plus_request(api,'deepseek-1214',prompt,paid=True,**data)
+    meter=lambda:plus_request(api,'deepseek/usage').json()
+    image='data:image/jpeg;base64,/9j/2Q=='
+    tool=dict(name='new_board',description='Доска',parameters=dict(type='object',properties={},required=[]))
+    for prompt in ('Резерв 503','Резерв 429','Резерв 422','Резерв 400','Резерв пустой','Резерв ошибка 200'):
+        body=send(prompt,image=image,tools=[tool],multiple=True,reasoning_effort='high').text()
+        items=[json.loads(line) for line in body.splitlines() if line]
+        assert items[-2]['call']['name']=='new_board' and items[-1]['done'] and 'private_text' not in body,body
+    assert abs(meter()['paidRub']-6*.012345)<1e-8
+    for prompt in ('Два отказа','Отказ аккаунта','Общий лимит','Неверное изображение','Ошибка за плату'):
+        body=send(prompt,image=image).text()
+        assert 'error' in body and 'done' not in body and 'private_text' not in body,body
+    assert abs(meter()['paidRub']-(6*.012345+.004))<1e-8
+    assert meter()['freeTokens']==0
+    assert 'Ответ 1214' in send('Текст').text()
+    print('OK — автовыбор текста, шесть отказов основного канала с фото, сохранение вложения и цены, отсутствие повтора при отказе аккаунта и списании')
 
 
 def check_efforts(api):
@@ -194,6 +247,8 @@ def main():
             check(api)
         with worker(pw,plusvibe=True) as api:
             check_plusvibe(api)
+        with worker(pw,plusvibe=True) as api:
+            check_vision_fallback(api)
         with worker(pw,plusvibe=True) as api:
             check_efforts(api)
         with worker(pw) as api:

@@ -1,4 +1,4 @@
-import {deepSeekLabels} from './deepseek.js?v=94';
+import {deepSeekLabels} from './deepseek.js?v=96';
 import {nemoChoices} from './nemotron.js?v=94';
 // Имя помощника может меняться независимо от профиля, истории и адреса службы.
 export const assistantName='AI';
