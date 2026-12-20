@@ -16,6 +16,80 @@ LABEL = 'Подтверждение действий ИИ'
 BOARD_LABEL = 'Задания на выбранной доске'
 
 
+def share_preferences(home):
+    # Стенд имитирует одну таблицу настроек для всех вкладок аккаунта.
+    share_settings = """() => {
+      const persist = table => Object.defineProperty(table,'settings',{
+        get:()=>JSON.parse(localStorage.getItem('test-account-settings')||'null'),
+        set:row=>localStorage.setItem('test-account-settings',JSON.stringify(row))
+      });
+      if (window.__fake) persist(window.__fake);
+      else Object.defineProperty(window,'__fake',{set(table){
+        persist(table);
+        Object.defineProperty(window,'__fake',{value:table});
+      },configurable:true});
+    }"""
+    home.evaluate(share_settings)
+    home.context.add_init_script('('+share_settings+')()')
+
+
+def check_mobile_handles(canvas, card):
+    # Проверяем касание вне видимых ручек, в том числе между углами короткой карточки.
+    view=canvas.evaluate('({...cam})')
+    def zoom(z):
+        canvas.evaluate('z=>zoomAroundCenter(z)',z)
+        canvas.evaluate('()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)))')
+    corner=card.locator('[data-c=se]')
+    side=card.locator('[data-s=e]')
+    zoom(1)
+    w=corner.bounding_box()['width']
+    h=side.bounding_box()['height']
+    try:
+        for z in (.7,.43,.25,1.15):
+            zoom(z)
+            scale=max(.42,min(1,z))
+            assert abs(corner.bounding_box()['width']-w*scale)<.15
+            assert abs(side.bounding_box()['height']-h*scale)<.15
+        zoom(.43)
+        card.evaluate("""el=>{
+          window.gripHits=[];
+          el.addEventListener('pointerdown',e=>gripHits.push([e.pointerType,e.target.dataset.c||e.target.dataset.s||'move']),true);
+        }""")
+        for key in ('nw','ne','sw','se','w','e'):
+            handle=card.locator(f'[data-c="{key}"],[data-s="{key}"]')
+            b=handle.bounding_box()
+            canvas.touchscreen.tap(b['x']+b['width']/2+(15 if 'w' in key else -15),b['y']+b['height']/2)
+            assert canvas.evaluate('gripHits.at(-1)')==['touch',key], canvas.evaluate('gripHits')
+        b=corner.bounding_box()
+        x,y=b['x']+b['width']/2-14,b['y']+b['height']/2
+        old=card.bounding_box()
+        if canvas.context.browser.browser_type.name=='chromium':
+            touch=canvas.context.new_cdp_session(canvas)
+            def point(action,points):
+                touch.send('Input.dispatchTouchEvent',dict(type=action,touchPoints=points))
+            point('touchStart',[dict(x=x,y=y)])
+            point('touchMove',[dict(x=x-14,y=y-9)])
+            point('touchEnd',[])
+            touch.detach()
+        else:
+            canvas.mouse.move(x,y)
+            canvas.mouse.down()
+            canvas.mouse.move(x-14,y-9,steps=4)
+            canvas.mouse.up()
+        assert card.bounding_box()['width']<old['width']-10,(old,card.bounding_box())
+        card.tap()
+        assert canvas.evaluate('gripHits.at(-1)')==['touch','move']
+        card.tap()
+    finally:
+        canvas.evaluate('v=>setZoom(v.zoom,v.x,v.y,0,0)',view)
+        # Камера уже восстановлена, а слой карточек сдвигается на следующем кадре.
+        canvas.evaluate('()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)))')
+        assert card.evaluate('''el=>{
+          const b=el.getBoundingClientRect();
+          return el.contains(document.elementFromPoint(b.x+b.width/2,b.y+b.height/2));
+        }''')
+
+
 def run(browser):
     gates = {key: (threading.Event(), threading.Event()) for key in ('Фон', 'Снижение', 'Повышение', 'Повышение подборки', 'Снижение подборки')}
 
@@ -58,20 +132,7 @@ def run(browser):
     home, _, errors, _ = setup(browser, 'index.html')
     home.emulate_media(reduced_motion='reduce')
     try:
-        # Стенд имитирует одну таблицу настроек для всех вкладок аккаунта.
-        share_settings = """() => {
-          const persist = table => Object.defineProperty(table,'settings',{
-            get:()=>JSON.parse(localStorage.getItem('test-account-settings')||'null'),
-            set:row=>localStorage.setItem('test-account-settings',JSON.stringify(row))
-          });
-          if (window.__fake) persist(window.__fake);
-          else Object.defineProperty(window,'__fake',{set(table){
-            persist(table);
-            Object.defineProperty(window,'__fake',{value:table});
-          },configurable:true});
-        }"""
-        home.evaluate(share_settings)
-        home.context.add_init_script('('+share_settings+')()')
+        share_preferences(home)
         home.click('#returnAI')
         field = home.get_by_role('combobox', name=LABEL)
         expect(field).to_be_enabled()
@@ -310,6 +371,125 @@ def run(browser):
         expect(result).to_contain_text('Добавлено на доску «Алгебра»')
         old.evaluate('b=>b.click()')
         assert counts()==[2,0,0]
+        # Ссылка открывает именно выбранный ID, даже если у другой доски такое же имя.
+        pick_preview()
+        link=result.get_by_role('link',name='Открыть «Алгебра»')
+        expect(link).to_have_attribute('href','boards.html#board='+selected)
+        with home.context.expect_page() as tab:
+            link.click()
+        canvas=tab.value
+        canvas.on('pageerror',lambda error: errors.append(str(error)))
+        canvas.set_viewport_size(dict(width=320,height=660))
+        canvas.wait_for_function('id=>typeof viewReady!=="undefined" && viewReady && getCurrentBoard()?.id===id',arg=selected)
+        drafts=canvas.locator('.mai-board-drafts')
+        notice=drafts.get_by_role('button',name='2 задания от Harness')
+        confirm=result.get_by_role('button',name='Подтвердить')
+        expect(notice).to_be_visible(timeout=15000)
+        expect(link).to_have_count(0)
+        before=canvas.evaluate('JSON.stringify(getCurrentBoard().objects)')
+        def unchanged():
+            assert canvas.evaluate('JSON.stringify(getCurrentBoard().objects)')==before
+            assert counts()==[2,0,0]
+        ghosts=canvas.locator('.mai-ghosts .bd-ghost')
+        scheme=drafts.get_by_role('button',name='Схема')
+        pin=drafts.get_by_role('button',name='Подтвердить')
+        blocks=drafts.locator('.mai-block')
+        def drag(el,dx,dy):
+            box=el.bounding_box()
+            x,y=box['x']+box['width']/2,box['y']+box['height']/2
+            canvas.mouse.move(x,y)
+            canvas.mouse.down()
+            canvas.mouse.move(x+dx,y+dy,steps=10)
+            canvas.mouse.up()
+        expect(notice).to_contain_text('Принять')
+        notice.tap()
+        expect(ghosts).to_have_count(2)
+        expect(confirm).to_be_disabled()
+        expect(drafts.locator('.mai-sheet')).to_have_count(0)
+        canvas.wait_for_function("Array.from(document.querySelectorAll('.mai-ghosts img')).every(i=>i.naturalWidth>0)")
+        expect(ghosts.first).to_be_in_viewport()
+        expect(ghosts.last).to_be_in_viewport()
+        assert canvas.locator('.mai-ghosts').evaluate("e=>e.hasAttribute('data-ts-nomirror')")
+        check_mobile_handles(canvas,ghosts.last)
+        before_box=ghosts.last.bounding_box()
+        drag(ghosts.last,10,26)
+        assert ghosts.last.bounding_box()['y']>before_box['y']+20
+        scheme.tap()
+        expect(blocks).to_have_count(2)
+        expect(pin).to_be_in_viewport()
+        assert drafts.evaluate("el=>el.hasAttribute('data-ts-nomirror') && el.scrollWidth<=el.clientWidth+1")
+        pin.evaluate('b=>b.click()')
+        unchanged()
+        def palette(theme,accent):
+            return scheme.evaluate("""async (el,[theme,accent])=>{
+              document.documentElement.dataset.theme=theme;
+              MathhAccent.preview(accent);
+              await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
+              return [getComputedStyle(el).color,getComputedStyle(el.parentElement).color];
+            }""",[theme,accent])
+        light=palette('light',dict(id='math'))
+        dark=palette('dark',dict(id='math'))
+        custom=palette('dark',dict(id='custom',color='#b34378'))
+        assert light[1]!=dark[1] and dark[0]!=custom[0],(light,dark,custom)
+        palette('light',None)
+        unchanged()
+        old=confirm.element_handle()
+        drafts.get_by_role('button',name='Отмена').tap()
+        expect(ghosts).to_have_count(0)
+        expect(confirm).to_have_count(0)
+        old.evaluate('b=>b.click()')
+        expect(drafts).to_have_count(0)
+        unchanged()
+        pick_preview()
+        expect(notice).to_be_visible()
+        old=confirm.element_handle()
+        notice.click()
+        expect(ghosts).to_have_count(2)
+        canvas.evaluate("window.originalUser=CURRENT_USER;window.CURRENT_USER={id:'foreign'}")
+        expect(drafts).to_have_count(0)
+        expect(ghosts).to_have_count(0)
+        expect(confirm).to_have_count(0)
+        old.evaluate('b=>b.click()')
+        unchanged()
+        pick_preview()
+        canvas.wait_for_timeout(1450)
+        expect(drafts).to_have_count(0)
+        canvas.evaluate("window.CURRENT_USER=originalUser")
+        expect(notice).to_be_visible()
+        old=confirm.element_handle()
+        notice.click()
+        expect(ghosts).to_have_count(2)
+        canvas.evaluate("getCurrentBoard().rev=(getCurrentBoard().rev||0)+1")
+        expect(drafts).to_have_count(0)
+        expect(ghosts).to_have_count(0)
+        expect(confirm).to_have_count(0)
+        old.evaluate('b=>b.click()')
+        unchanged()
+        # Версию меняли только в памяти, чтобы проверить отзыв до синхронизации.
+        canvas.evaluate('getCurrentBoard().rev--')
+        pick_preview()
+        expect(notice).to_be_visible()
+        old=confirm.element_handle()
+        canvas.evaluate("openBoard('same-name')")
+        canvas.wait_for_function("getCurrentBoard()?.id==='same-name' && viewReady")
+        expect(drafts).to_have_count(0)
+        expect(ghosts).to_have_count(0)
+        expect(confirm).to_have_count(0)
+        old.evaluate('b=>b.click()')
+        assert counts()==[2,0,0]
+        pick_preview()
+        canvas.wait_for_timeout(1450)
+        expect(drafts).to_have_count(0)
+        canvas.evaluate("id=>openBoard(id)",selected)
+        expect(notice).to_be_visible()
+        result.get_by_role('button',name='Отмена').click()
+        expect(drafts).to_have_count(0)
+        unchanged()
+        canvas.evaluate("""()=>{
+          window.events=[];
+          const tap=window.previewTap=new BroadcastChannel('mathh:ai:sheet:window-test:preview');
+          tap.onmessage=({data})=>events.push(data);
+        }""")
         change(home,field,'review')
         # Сохранённое решение «Сначала показать» нельзя повысить у уже отправленного поручения.
         send(home,'Перенеси подборку Повышение подборки')
@@ -326,6 +506,8 @@ def run(browser):
         expect(result.get_by_role('button',name='Подтвердить')).to_be_visible(timeout=20000)
         assert counts()==[2,0,0]
         result.get_by_role('button',name='Отмена').click()
+        expect(drafts).to_have_count(0)
+        canvas.evaluate('events.length=0')
         board_choice(home,board_pref,'auto')
         send(home,'Перенеси подборку проверка ID')
         expect(result).to_contain_text('Добавлено на доску «Алгебра»',timeout=20000)
@@ -334,9 +516,20 @@ def run(browser):
         send(home,'Перенеси подборку проверка ID')
         expect(result).to_contain_text('Добавлено на доску «Алгебра»',timeout=20000)
         assert counts()==[6,0,0]
+        assert not canvas.evaluate("events.some(e=>e.type==='offer')")
         pick_preview('Перенеси подборку проверка ID, сначала покажи')
+        expect(notice).to_be_visible()
+        canvas.evaluate("events.filter(e=>e.type==='layout').forEach(e=>previewTap.postMessage(e))")
+        expect(notice).to_have_count(1)
         assert counts()==[6,0,0]
-        result.get_by_role('button',name='Отмена').click()
+        old=confirm.element_handle()
+        home.get_by_role('button',name='Алгебра',exact=True).click()
+        chooser=home.get_by_role('dialog',name='Выбор материала')
+        chooser.get_by_role('combobox').select_option('same-name')
+        chooser.get_by_role('button',name='Выбрать',exact=True).click()
+        expect(drafts).to_have_count(0)
+        old.evaluate('b=>b.click()')
+        assert counts()==[6,0,0]
         # Явная смена доски требует проверки цели даже при полном доступе.
         send(home,'Перенеси подборку на доску «Параллельная доска»')
         expect(result.get_by_role('button',name='Подтвердить')).to_be_visible(timeout=20000)
@@ -355,6 +548,7 @@ def run(browser):
         frame.evaluate("getCurrentBoard().rev=(getCurrentBoard().rev||0)+1")
         result.get_by_role('button',name='Подтвердить').click()
         expect(result).to_contain_text('изменились')
+        frame.evaluate("getCurrentBoard().rev--")
         assert counts()==[6,0,0]
         # Специализированный сценарий Harness использует тот же выбор режима.
         request = 'Добавь два линейных уравнения ОГЭ №9 из ФИПИ на выбранную доску'
@@ -363,21 +557,88 @@ def run(browser):
         expect(result).to_contain_text('Доска «Алгебра»')
         expect(result).to_contain_text('Добавить 2 задания')
         assert counts()==[6,0,0]
-        result.get_by_role('button',name='Отменить').click()
+        expect(notice).to_be_visible()
+        notice.click()
+        expect(ghosts).to_have_count(2)
+        canvas.keyboard.press('Escape')
+        expect(ghosts).to_have_count(0)
+        expect(confirm).to_have_count(0)
+        expect(drafts).to_have_count(0)
+        canvas.evaluate('events.length=0')
         board_choice(home,board_pref,'auto')
         home_mode.select_option('plan')
         send(home,request)
         expect(result.get_by_role('button',name='Передать агенту')).to_be_visible(timeout=20000)
         assert counts()==[6,0,0]
+        expect(drafts).to_have_count(0)
+        assert not canvas.evaluate("events.some(e=>e.type==='offer')")
         result.get_by_role('button',name='Отменить').click()
         home_mode.select_option('agent')
         send(home,request)
         expect(result).to_contain_text('Сохранено в браузере',timeout=20000)
         assert counts()==[8,0,0]
+        assert not canvas.evaluate("events.some(e=>e.type==='offer')")
+        pick_preview('Перенеси подборку проверка ID, сначала покажи')
+        expect(notice).to_be_visible()
+        initial=canvas.evaluate('getCurrentBoard().objects')
+        canvas.set_viewport_size(dict(width=1440,height=900))
+        notice.click()
+        expect(ghosts).to_have_count(2)
+        scheme.click()
+        expect(blocks).to_have_count(2)
+        # Перенос второй карточки вправо, затем общий сдвиг выделенной пары.
+        top=blocks.first.bounding_box()
+        lower=blocks.last.bounding_box()
+        drag(blocks.last,top['width']+14,top['y']-lower['y'])
+        assert abs(blocks.last.bounding_box()['y']-top['y'])<2
+        blocks.first.click()
+        selected_blocks=drafts.locator('.mai-block[aria-pressed=true]')
+        expect(selected_blocks).to_have_count(2)
+        # Повторный выбор рамкой из свободной области схемы.
+        surface=drafts.locator('.mai-sheet').first
+        surface.click(position=dict(x=250,y=120))
+        expect(selected_blocks).to_have_count(0)
+        bounds=surface.bounding_box()
+        canvas.mouse.move(bounds['x']+250,bounds['y']+120)
+        canvas.mouse.down()
+        canvas.mouse.move(bounds['x']+2,bounds['y']+3,steps=8)
+        canvas.mouse.up()
+        expect(selected_blocks).to_have_count(2)
+        drag(blocks.first,20,42)
+        assert abs(blocks.first.bounding_box()['y']-top['y']-42)<2
+        assert abs(blocks.last.bounding_box()['y']-top['y']-42)<2
+        scheme.click()
+        expect(drafts.locator('.mai-sheet')).to_be_hidden()
+        assert canvas.evaluate('getCurrentBoard().objects')==initial
+        expected=ghosts.evaluate_all("els=>els.map(el=>screenToWorld(parseFloat(el.style.left),parseFloat(el.style.top)))")
+        old_pin=pin.element_handle()
+        pin.click()
+        old_pin.evaluate('b=>b.click()')
+        expect(result).to_contain_text('Добавлено на доску «Алгебра»')
+        expect(drafts).to_have_count(0)
+        canvas.wait_for_function('getCurrentBoard().objects.filter(o=>o.task).length===10')
+        final=canvas.evaluate('getCurrentBoard().objects')
+        assert final[:len(initial)]==initial
+        assert len(final)==len(initial)+2
+        for item,pt in zip(final[len(initial):],expected):
+            assert item['locked'] and item['task']
+            assert all(abs(item['points'][0][k]-pt[k])<.1 for k in ('x','y'))
+        expect(ghosts).to_have_count(0)
+        canvas.evaluate("events.forEach(e=>previewTap.postMessage(e))")
+        canvas.wait_for_timeout(500)
+        expect(drafts).to_have_count(0)
+        assert counts()==[10,0,0]
+        pick_preview('Перенеси подборку проверка ID, сначала покажи')
+        expect(notice).to_be_visible()
+        old=confirm.element_handle()
+        canvas.close()
+        expect(confirm).to_have_count(0,timeout=12000)
+        old.evaluate('b=>b.click()')
+        assert counts()==[10,0,0]
         frame.evaluate("getCurrentBoard().trashedAt=Date.now()")
         send(home,'Перенеси подборку проверка ID')
         expect(result).to_contain_text('недоступна')
-        assert counts()==[8,0,0]
+        assert counts()==[10,0,0]
         frame.evaluate("id=>{delete DB.boards.find(b=>b.id===id).trashedAt}",selected)
         # Настройка сохраняется, даже когда временно выбран другой общий режим.
         change(home,field,'ask')
@@ -584,6 +845,21 @@ def run(browser):
         expect(detached.get_by_role('dialog',name='Выбор материала')).to_be_hidden()
         det_result.get_by_role('button',name='Отмена').click()
         assert board.evaluate('getCurrentBoard().objects.length')==count
+        send(detached,request)
+        expect(det_result.get_by_role('button',name='Подтвердить')).to_be_visible(timeout=20000)
+        with detached.context.expect_page() as second:
+            det_result.get_by_role('link',name='Открыть «Вторая доска»').click()
+        other=second.value
+        other.on('pageerror',lambda error: errors.append(str(error)))
+        other_notice=other.get_by_role('button',name='2 задания от Harness')
+        expect(other_notice).to_be_visible(timeout=15000)
+        assert other.evaluate('getCurrentBoard().id')=='next-approval-board'
+        other_notice.click()
+        expect(other.locator('.mai-ghosts .bd-ghost')).to_have_count(2)
+        det_result.get_by_role('button',name='Отменить').click()
+        expect(other_notice).to_have_count(0)
+        assert other.evaluate('getCurrentBoard().objects.filter(o=>o.task).length')==5
+        other.close()
         board_choice(detached,detached_pref,'auto')
         change(detached,detached_field,'full')
         expect(board_field).to_have_value('full')

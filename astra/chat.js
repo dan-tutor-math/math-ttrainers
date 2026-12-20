@@ -8,12 +8,12 @@ import {assistantName,addConnectionMenu} from './menu.js?v=94';
 import {worksheet,preview} from './worksheet.js';
 import {ask,numberedEdit} from './agent.js?v=80';
 import {approvalLevel,approvalSnapshot,addsBoardTasks,requestsBoardPreview,canAutoApply,mountApproval} from './approvals.js?v=93';
-import {mountWorkspace,boardReference,boardTitleMatches} from './home-workspace.js?v=94';
+import {mountWorkspace,boardReference,boardTitleMatches} from './home-workspace.js?v=95';
 import {choose as nemotronVariant,nemoChoices,picture} from './nemotron.js?v=94';
 import {deepSeekLabels,deepSeekPaid,deepSeekImageTypes,mountDeepSeekMeter} from './deepseek.js?v=94';
 import {bankRequest} from './harness-pick.js?v=stage2';
 import {lessonPrepRequest} from './home-lesson-prep.js?v=93';
-import {plan,inspect,attach,liveLesson,lessonKey,screenBoardId,privateBoard} from './board.js?v=stage2';
+import {plan,inspect,attach,liveLesson,lessonKey,screenBoardId,privateBoard} from './board.js?v=95';
 
 const node=(tag,cls='',text='')=>{
   const el=document.createElement(tag);el.className=cls;el.textContent=text;return el;
@@ -32,7 +32,7 @@ export function mount(session) {
   let style;
   if(!document.getElementById('mai-style')){
     style=node('link');
-    style.rel='stylesheet';style.href=new URL('./chat.css?v=94',import.meta.url);
+    style.rel='stylesheet';style.href=new URL('./chat.css?v=95',import.meta.url);
     document.head.append(style);
   }
   const screenId=()=>workspace?screenBoardId():null;
@@ -186,7 +186,7 @@ export function mount(session) {
         }
       },{onMode:value=>{modeField.value=value;showApproval?.();},async boardWorkspace(target){
         if(screenId()!==target.id)return null;
-        await import('./home-board.js?v=stage2');
+        await import('./home-board.js?v=95');
         if(!boardEditor || boardEditor.id!==target.id){
           const api=await window.MathhHomeBoard.connect(session,session.signal,target.id);
           boardEditor={id:target.id,api};

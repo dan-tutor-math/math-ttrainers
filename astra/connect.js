@@ -2,7 +2,7 @@ import {identify} from './model-profile.js?v=80';
 // Подключение только по нажатию преподавателя. Фоновая проверка порта
 // или запрос к Qwen при открытии обычной страницы не нужны.
 import {addConnectionMenu} from './menu.js?v=94';
-import {shareSheet} from './placement.js';
+import {shareSheet} from './placement.js?v=95';
 import {boards} from './page.js';
 export {acceptMacInvite} from './nemotron.js?v=94';
 import {nemoChoices,openNemoSession} from './nemotron.js?v=94';
@@ -270,12 +270,12 @@ export async function offer(ticket,small=false){
     account=owner;launch=prepared;
     if(!document.getElementById('mai-style')){
       const style=document.createElement('link');
-      style.id='mai-style';style.rel='stylesheet';style.href=new URL('./chat.css?v=94',import.meta.url);
+      style.id='mai-style';style.rel='stylesheet';style.href=new URL('./chat.css?v=95',import.meta.url);
       document.head.append(style);
     }
     if(homePage && !mountHome){
       try{
-        ({mountHome}=await import('./home.js?v=94'));
+        ({mountHome}=await import('./home.js?v=95'));
         if (detached) {
           const links=await import('./detached-link.js?v=94');
           joinInvite=links.joinInvite;
@@ -323,7 +323,7 @@ export async function offer(ticket,small=false){
       !window.MathhCatalog && script('subjects-catalog.js'),
       !window.MathhBg && script('bg-style.js?v=94')
     ]);
-    const {mount}=await import('./chat.js?v=94');
+    const {mount}=await import('./chat.js?v=95');
     await session.check();
     if(boards){
       const {setup}=await import('./partner.js?v=stage2');

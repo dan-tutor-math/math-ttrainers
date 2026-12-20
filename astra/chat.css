@@ -708,3 +708,163 @@ body:has(#menuAI) .ex-head {margin-inline-end:52px}
   content:'›';
   margin-inline-start:auto;
 }
+
+.mai-board-drafts {
+  position:fixed;z-index:320;top:calc(68px + env(safe-area-inset-top));right:12px;
+  max-width:calc(100vw - 24px);max-height:calc(100dvh - 92px - env(safe-area-inset-top));overflow:auto;
+  display:grid;gap:8px;justify-items:end;overscroll-behavior:contain;
+  font:500 14px/1.45 var(--font-ui);color:var(--pencil);
+  --review-color:var(--mathh-accent-text,var(--ink));--review-line:var(--glass-border);
+}
+.mai-board-drafts section {
+  display:grid;grid-template-columns:1fr auto;align-items:center;padding:4px;
+  max-width:100%;min-width:0;border-radius:16px;border:1px solid var(--glass-border);
+  background:linear-gradient(var(--cab-window,var(--card)),var(--cab-window,var(--card))),var(--bg);
+}
+.mai-board-drafts button {
+  font:600 14px var(--font-ui);padding:8px 12px;color:var(--review-color);
+  background:transparent;border:0;border-radius:12px;min-height:40px;cursor:pointer;
+}
+.mai-board-drafts section:not([data-placing]) button+button {font-size:20px;color:var(--pencil);width:38px}
+.mai-board-drafts button:hover {background:var(--hover-2)}
+.mai-board-drafts button:focus-visible {outline:2px solid var(--review-color)}
+.mai-board-drafts section:not([data-placing]) span {
+  display:inline-block;margin-left:10px;padding:7px 10px;border-radius:10px;background:var(--lesson-action-bg,var(--ink));color:white;
+}
+.mai-board-drafts section[data-placing] {grid-template-columns:1fr auto auto;gap:4px}
+.mai-board-drafts section[data-placing]>button {padding:8px 10px}
+.mai-board-drafts .mai-scheme[aria-expanded=true] {background:var(--hover-2)}
+.mai-board-drafts .mai-add,.mai-board-drafts .mai-add:hover {background:var(--lesson-action-bg,var(--ink));color:white}
+.mai-board-drafts .mai-map,.mai-board-drafts .mai-position-error {grid-column:1/-1;min-width:0;padding:4px 10px 10px}
+.mai-board-drafts .mai-position-error:empty {display:none}
+.mai-board-drafts .mai-map {width:min(424px,calc(100vw - 34px));box-sizing:border-box}
+.mai-ghosts .mai-crowded:not(.dragging) :is(.bd-ghost-h,.bd-ghost-s) {visibility:hidden}
+@media (hover:hover) {
+  .mai-ghosts .mai-crowded:hover:not(.dragging) :is(.bd-ghost-h,.bd-ghost-s) {visibility:visible}
+}
+.mai-board-drafts .mai-map-note {margin:9px 0 0;font-weight:450;font-size:13px;line-height:1.35}
+.mai-board-drafts .mai-layout-tools {
+  --field-line:color-mix(in srgb,var(--pencil) 17%,transparent);
+  --field-label:118px;
+  margin:4px 0 12px;padding-bottom:4px;border-bottom:1px solid var(--field-line)
+}
+.mai-board-drafts .mai-layout-tools label:not(.mai-adjust) {
+  display:grid;grid-template-columns:var(--field-label) minmax(0,1fr);align-items:center;
+  gap:8px;min-width:0;font:500 13px var(--font-ui);color:var(--pencil);margin:4px 0
+}
+.mai-board-drafts .mai-layout-tools :is(select,.mai-preset-name) {
+  display:block;box-sizing:border-box;width:100%;min-width:0;height:38px;padding:0 10px;
+  color:var(--pencil);background-color:var(--card);border:1px solid var(--field-line);
+  border-radius:10px;font:550 14px var(--font-ui);--ms-caret:var(--review-color);text-overflow:ellipsis
+}
+.mai-board-drafts .mai-layout-tools :is(select,.mai-preset-name):is(:focus-visible,[data-mathh-open]) {
+  outline:2px solid var(--review-color);outline-offset:-1px
+}
+.mai-board-drafts .mai-preset-name::placeholder {color:var(--muted-2);font-weight:450}
+.mai-board-drafts button.mai-more {
+  display:flex;align-items:center;gap:8px;padding:4px 2px;min-height:32px;
+  font:550 13px var(--font-ui);color:var(--review-color)
+}
+.mai-board-drafts .mai-more::after {
+  content:"";width:6px;height:6px;border:solid currentColor;border-width:0 1.5px 1.5px 0;
+  transform:translateY(-2px) rotate(45deg);transition:transform 210ms ease
+}
+.mai-board-drafts .mai-more[aria-expanded=true]::after {transform:translateY(2px) rotate(225deg)}
+.mai-board-drafts .mai-advanced {
+  display:grid;grid-template-rows:0fr;opacity:0;
+  transition:grid-template-rows 240ms cubic-bezier(.2,.7,.25,1),opacity 170ms ease
+}
+.mai-board-drafts .mai-more[aria-expanded=true]+.mai-advanced {grid-template-rows:1fr;opacity:1}
+.mai-board-drafts .mai-advanced-body {min-height:0;min-width:0;overflow:hidden}
+.mai-board-drafts .mai-advanced-body:has([data-mathh-open]) {overflow:visible}
+.mai-board-drafts .mai-preset-form:not([hidden]) {display:flex;align-items:center;gap:8px;margin:10px 0 6px}
+.mai-board-drafts button.mai-preset-save {
+  background:color-mix(in srgb,var(--review-color) 10%,var(--card));border-radius:10px;
+  min-height:38px;font-size:13px
+}
+.mai-board-drafts button.mai-preset-save:hover {background:color-mix(in srgb,var(--review-color) 18%,var(--card))}
+.mai-board-drafts :is(.mai-preset-actions,.mai-preset-question):not([hidden]) {
+  display:flex;align-items:center;justify-content:space-between;gap:4px;flex-wrap:wrap
+}
+.mai-board-drafts :is(.mai-preset-actions,.mai-preset-question) button {
+  min-height:36px;font-size:13px;padding:6px 8px
+}
+.mai-board-drafts .mai-preset-question {
+  border-top:1px solid var(--field-line);margin-top:8px;padding:10px 0 4px
+}
+.mai-board-drafts .mai-preset-question strong {width:100%;font-size:14px;overflow-wrap:anywhere}
+.mai-board-drafts .mai-advanced button {-webkit-tap-highlight-color:transparent}
+.mai-board-drafts .mai-advanced button:active {opacity:.72}
+.mai-board-drafts button.mai-remove {color:var(--bad,light-dark(#a52d2d,#ff9797))}
+.mai-board-drafts .mai-preset-question button.mai-remove {background:color-mix(in srgb,currentColor 10%,transparent)}
+.mai-board-drafts .mai-preset-status:not(:empty) {margin:4px 0 6px;font-size:12px}
+@media(prefers-reduced-motion:reduce){
+  .mai-board-drafts .mai-more::after,.mai-board-drafts .mai-advanced {transition:none}
+}
+.mai-board-drafts .mai-pages-title {display:flex;align-items:baseline;justify-content:space-between;margin:6px 0 9px}
+.mai-board-drafts .mai-pages-title span {font-weight:450;font-size:12px}
+.mai-board-drafts .mai-pages:not([hidden]) {display:flex;gap:6px;overflow:auto;padding:2px 1px 5px;margin-bottom:5px}
+.mai-board-drafts button.mai-page {
+  display:flex;align-items:center;justify-content:center;flex-direction:column;flex:none;
+  padding:4px 5px 2px;gap:2px;font:600 12px var(--font-ui);
+  border-radius:8px;border:1px solid var(--glass-border);color:var(--pencil)
+}
+.mai-board-drafts .mai-page[aria-pressed=true] {
+  border-color:var(--review-color);color:var(--review-color);background:color-mix(in srgb,var(--review-color) 8%,transparent)
+}
+.mai-board-drafts .mai-mini {position:relative;width:49px;max-height:56px;background:var(--card)}
+.mai-board-drafts .mai-mini i {position:absolute;background:var(--review-color);opacity:.65;border-radius:1px}
+.mai-board-drafts .mai-transfer {margin-top:4px;background:var(--hover-2)}
+@media(max-width:360px) {
+  .mai-board-drafts .mai-layout-tools select {font-size:12px;padding-left:6px}
+}
+.mai-board-drafts .mai-sheet {box-shadow:0 0 0 1px var(--glass-border);border-radius:4px;position:relative;width:min(460px,100%);overflow:hidden;touch-action:none;user-select:none;cursor:crosshair}
+.mai-board-drafts .mai-sheet canvas {display:block;width:100%;height:auto;pointer-events:none}
+.mai-board-drafts .mai-block,.mai-board-drafts .mai-marquee {
+  position:absolute;border:1.5px solid var(--review-color);border-radius:4px;
+  background:color-mix(in srgb,var(--review-color) 20%,transparent);
+  padding:0;min-height:0;touch-action:none;cursor:move;overflow:hidden;
+}
+.mai-board-drafts .mai-block:hover {background:color-mix(in srgb,var(--review-color) 30%,transparent)}
+.mai-board-drafts .mai-block[aria-pressed=true] {background:var(--lesson-action-bg,var(--ink));color:white}
+.mai-board-drafts .mai-marquee {pointer-events:none;border-style:dashed}
+@media(max-width:430px){
+  .mai-board-drafts section:not([data-placing]) button:first-child {padding:4px;font-size:13px}
+  .mai-board-drafts section[data-placing]>button {font-size:13px;padding:6px 8px}
+}
+.mai-board-drafts .mai-adjust {
+  display:grid;grid-template-columns:118px minmax(0,1fr) 64px;gap:8px;
+  align-items:center;font:500 13px var(--font-ui);cursor:pointer
+}
+.mai-board-drafts .mai-adjust input {
+  width:100%;height:36px;margin:0;min-width:0;accent-color:var(--review-color);cursor:pointer;
+  touch-action:pan-y
+}
+@media (forced-colors:none) {
+  .mai-board-drafts .mai-adjust input {
+    appearance:none;-webkit-appearance:none;background:transparent;
+    --mai-track:linear-gradient(to right,var(--review-color) var(--mai-progress),color-mix(in srgb,var(--pencil) 15%,transparent) var(--mai-progress))
+  }
+  .mai-board-drafts .mai-adjust input::-webkit-slider-runnable-track {height:6px;border-radius:4px;background:var(--mai-track)}
+  .mai-board-drafts .mai-adjust input::-moz-range-track {height:6px;border-radius:4px;background:var(--mai-track)}
+  .mai-board-drafts .mai-adjust input::-webkit-slider-thumb {
+    appearance:none;-webkit-appearance:none;width:22px;height:22px;margin-top:-8px;border:1px solid #0002;
+    border-radius:50%;background:white;box-shadow:0 1px 5px #0003
+  }
+  .mai-board-drafts .mai-adjust input::-moz-range-thumb {width:20px;height:20px;border:1px solid #0002;border-radius:50%;background:white;box-shadow:0 1px 5px #0003}
+}
+.mai-board-drafts .mai-adjust input:focus-visible {outline:2px solid var(--review-color);outline-offset:1px;border-radius:6px}
+.mai-board-drafts .mai-adjust-value {text-align:right;color:var(--review-color);font-variant-numeric:tabular-nums;font-weight:650}
+@media(max-width:640px) {
+  .mai-board-drafts .mai-adjust {grid-template-columns:108px minmax(0,1fr) 56px;font-size:12px;gap:6px}
+  .mai-board-drafts .mai-adjust input {height:38px}
+  .mai-board-drafts .mai-layout-tools {--field-label:108px;margin-block:0 8px}
+  .mai-board-drafts .mai-layout-tools label:not(.mai-adjust) {gap:6px;font-size:12px}
+  .mai-board-drafts .mai-layout-tools .mai-preset-name {font-size:16px}
+  .mai-board-drafts button.mai-more {min-height:36px}
+
+  .mai-board-drafts .mai-map-note {font-size:12px;margin-top:6px}
+  .mai-board-drafts .mai-maps {width:min(100%,32dvh);margin-inline:auto}
+  .mai-board-drafts .mai-mini {width:39px}
+  .mai-board-drafts .mai-pages-title {margin:4px 0}
+}

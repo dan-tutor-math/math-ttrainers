@@ -11,7 +11,7 @@
   addEventListener('DOMContentLoaded', async () => {
     await window.boardsBootReady;
     if (window.MathhDemo?.active) return;
-    const {offer} = await import('./astra/connect.js?v=94');
+    const {offer} = await import('./astra/connect.js?v=95');
     offer(match?.[1]);
   }, {once:true});
 })();
@@ -684,6 +684,27 @@ html[data-theme="dark"] .bd-ref-panel{box-shadow:var(--shadow), inset 0 1px 0 rg
 .bd-ghost-h[data-c="ne"]{left:100%;top:0;cursor:nesw-resize;}
 .bd-ghost-h[data-c="sw"]{left:0;top:100%;cursor:nesw-resize;}
 .bd-ghost-h[data-c="se"]{left:100%;top:100%;cursor:nwse-resize;}
+/* В банке и в подборке ручки уменьшаются вместе с листом. Псевдоэлемент
+   возвращает области касания экранный размер, не меняя видимую рамку. */
+@media (max-width:640px), (pointer:coarse) and (max-height:500px){
+  .bd-ghost{container-type:size;}
+  .bd-ghost-h,.bd-ghost-s{
+    --grip:clamp(.42,var(--bd-ghost-zoom,1),1);
+    transform:scale(var(--grip));
+  }
+  /* Сдвигаем цель внутрь по горизонтали, чтобы не цеплять соседнюю карточку.
+     На низкой карточке углы уступают середину боковой ручке. */
+  .bd-ghost-h::after,.bd-ghost-s::after{
+    content:"";position:absolute;left:50%;top:50%;
+    width:min(44px,56cqw);height:44px;
+    transform:translate(-50%,-50%) scale(calc(1 / var(--grip))) translate(var(--dx),var(--dy,0px));
+  }
+  .bd-ghost-h[data-c$="w"],.bd-ghost-s[data-s="w"]{--dx:min(12px,10cqw);}
+  .bd-ghost-h[data-c$="e"],.bd-ghost-s[data-s="e"]{--dx:max(-12px,-10cqw);}
+  .bd-ghost-h[data-c^="n"]{--dy:min(0px,25cqh - 22px);}
+  .bd-ghost-h[data-c^="s"]{--dy:max(0px,22px - 25cqh);}
+  .bd-ghost-s::after{height:min(44px,50cqh);}
+}
 .bd-ghost-bar{position:absolute;pointer-events:auto;display:flex;align-items:center;gap:8px;white-space:nowrap;background:var(--card);border:1px solid var(--glass-border);border-radius:14px;box-shadow:var(--shadow);padding:7px 8px 7px 12px;font-family:var(--font-ui);}
 .bd-ghost-who{font-size:12.5px;color:var(--muted-2);max-width:220px;overflow:hidden;text-overflow:ellipsis;}
 .bd-ghost-bar button{border:1.5px solid var(--ink);border-radius:10px;padding:7px 13px;font-family:var(--font-ui);font-size:13px;font-weight:700;cursor:pointer;background:var(--card);color:var(--ink);}
@@ -2372,7 +2393,7 @@ window.__boardViewer = /[?&]s=[^&#]/.test(location.search);</script>
   if (parent !== self && new URLSearchParams(location.search).has('agent_workspace')) {
     try {
       if (parent === top && parent.location.origin === location.origin)
-        await import('./astra/home-board.js?v=stage2');
+        await import('./astra/home-board.js?v=95');
     } catch (error) {
       console.warn('Не загрузилась рабочая область агента Mathh.', error.message);
     }
@@ -2451,8 +2472,22 @@ window.__boardViewer = /[?&]s=[^&#]/.test(location.search);</script>
 <script src="boards-vertical.js"></script>
 <script src="boards-convert.js?v=4"></script>
 <script src="boards-core.js?v=88"></script>
+<script>
+(() => {
+  // Слой создаётся при первом размещении. Штатный индикатор обновляется
+  // при любом способе масштабирования, включая щипок и восстановление вида.
+  const sync = () => {
+    const layer = document.getElementById('bdGhostLayer');
+    if (layer) layer.style.setProperty('--bd-ghost-zoom', cam.zoom);
+  };
+  const zoom = new MutationObserver(sync);
+  zoom.observe(document.getElementById('railZoomLabel'), {childList:true});
+  zoom.observe(document.getElementById('screenBoard'), {childList:true});
+  sync();
+})();
+</script>
 <!-- Сигнал обновления по номеру выпуска из updates.json. -->
-<script src="update-check.js?v=94"></script>
+<script src="update-check.js?v=95"></script>
 <!-- Промпт №17: готовые фигуры — плоские (поля fig у poly/circle), меню и
      панель; тела и 3D-конструктор догружаются из него же по требованию -->
 <script src="board-figures.js"></script>

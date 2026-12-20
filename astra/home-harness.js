@@ -18,7 +18,7 @@ export function startHarness({session,sessionId,thread,turn,output,workspace,sco
   run.target={...target};
   const pick=picking(engine);
   const pane=node('div','','home-agent-preview');
-  let line,questionText='';
+  let line,withdraw,questionText='';
   const body=node('div','','run-plan'),actions=node('div','','home-agent-buttons');
   pane.append(body,actions);
   output.replaceChildren(pane);
@@ -29,6 +29,7 @@ export function startHarness({session,sessionId,thread,turn,output,workspace,sco
       const offset=log.scrollTop;
       queueMicrotask(()=>{if(log.contains(output))log.scrollTop=offset;});
     }
+    if(cursor!=='apply')withdraw?.();
     revision++;
     turn.trace=engine.trace();
     line=historyLine(output,turn.trace,message);
@@ -58,6 +59,7 @@ export function startHarness({session,sessionId,thread,turn,output,workspace,sco
   function end(status,message,href){
     if(closed)return;
     closed=true;
+    withdraw?.();
     if(turn.selection && status!=='done')turn.selection.cancelled=true;
     const watch=run.watch;
     if(watch?.started){
@@ -218,6 +220,7 @@ export function startHarness({session,sessionId,thread,turn,output,workspace,sco
     },true);
     button('Пауза',pause);
     button('Отменить',cancel);
+    withdraw=prepared.notify?.(actions,cancel);
   }
   // Курсор передвигается только по итогам выполненного шага. После начала записи
   // он может перейти исключительно к сверке и показу квитанции.

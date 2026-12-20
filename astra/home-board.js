@@ -1,6 +1,6 @@
 // Исполняем операции в штатном редакторе досок с его проверками доступа.
-import {attach,fingerprint,inspect as inspectSaved,lessonKey,liveLesson,openTarget,plan,privateBoard,screenBoardId} from './board.js?v=stage2';
-import {activeSheet,currentSheet,placementLimits} from './placement.js?v=85';
+import {attach,fingerprint,inspect as inspectSaved,lessonKey,liveLesson,openTarget,plan,privateBoard,screenBoardId} from './board.js?v=95';
+import {activeSheet,currentSheet,layoutStamp,offerLayout} from './placement.js?v=95';
 import {setup} from './partner.js?v=stage2';
 import {worksheet,preview} from './worksheet.js';
 
@@ -105,8 +105,7 @@ window.MathhHomeBoard = Object.freeze({
         async check(){this.guard();await session.check();this.guard();}
       };
     }
-    const revision=b=>({rev:b.rev,lesson:lessonKey(),layout:JSON.stringify([
-      b.pageOrder,sheetWpx(),sheetHpx(),placementLimits(b),b.objects.map(o=>o.id)])});
+    const revision=b=>({rev:b.rev,lesson:lessonKey(),layout:layoutStamp(b)});
     function unchanged(r,stamp){
       guard();
       const b=liveBoards().find(b=>same(b,r) && eligible(b));
@@ -203,14 +202,20 @@ window.MathhHomeBoard = Object.freeze({
       await open(r);
       task.guard();
       const context=contextOf(thread,r);
+      let notice,revoked=false;
+      const validDraft=()=>{
+        task.guard();
+        require(!revoked,'Доска или условия просмотра изменились. Подберите задания заново.');
+        unchanged(r,watch.stamp);
+      };
       task.sheet=await activeSheet(session.user,r)||currentSheet();
       if(watch){
         // Подбор целым набором занимает чистый лист. Учебные записи и ответы
         // не перемешиваются с новыми карточками даже на частично занятом листе.
         task.sheet={...task.sheet,emptySheet:true};
         task.beforeCommit=()=>{
-          task.guard();
-          unchanged(r,watch.stamp);
+          validDraft();
+          notice?.close();
           watch.started=true;
         };
         task.onSaved=()=>{watch.saved=true;};
@@ -237,6 +242,18 @@ window.MathhHomeBoard = Object.freeze({
       });
       function wrap(p) {
         return {...p,detail,target:r,
+          ...(watch && call.name==='picked_cards' && {notify(actions,cancel){
+            notice?.close();
+            notice=offerLayout(session.user,r,watch.stamp,p.pages,p.images,actions,validDraft,()=>{
+              revoked=true;
+              cancel();
+            },signal);
+            const current=notice;
+            return ()=>{
+              current.close();
+              if(notice===current)notice=null;
+            };
+          }}),
           ...(watch && {href:href(r),started:()=>watch.started,reconcile:()=>exclusive(async()=>{
             await open(r);
             await verifyPick(p,r,watch);
@@ -249,7 +266,9 @@ window.MathhHomeBoard = Object.freeze({
             const message=await resume(async()=>{
               if(!watch)return p.apply();
               try{
-                const message=await p.apply();
+                validDraft();
+                if(notice?.verify)require(await notice.verify(),'Предпросмотр закрыт или устарел.');
+                const message=await p.apply(notice?.positions);
                 await verifyStoredPick(p,r,watch);
                 return message;
               }

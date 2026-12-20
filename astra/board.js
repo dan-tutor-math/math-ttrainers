@@ -1,4 +1,4 @@
-import {activeSheet,currentSheet,nearby,placementLimits,placementPicker,requestedSheet,sheetTile} from './placement.js?v=85';
+import {activeSheet,currentSheet,nearby,placementLimits,placementPicker,requestedSheet,sheetTile,validPositions} from './placement.js?v=95';
 const ensure=(test,text)=>{if (!test) throw Error(text);};
 const labelOf=p=>'('+p.col+', '+p.row+')';
 const at=(col,row)=>{
@@ -310,13 +310,72 @@ export async function plan(session,context,call,progress,worksheet) {
     check();
     const map=(name==='type_sheets'?'Размер заданий '+sheet.size+'%\n':'')+pages.map(p=>labelOf(p)+'  '+p.title+' · '+p.items.length+(p.omitted?.length?' · не поместилось '+p.omitted.length:'')).join('\n');
     let used=false;
-    const prepared={pages,set,preview,signatures,summary:map,apply:async()=>{
+    const cards=name==='picked_cards'?objects.filter(o=>o.task):null;
+    const previews=cards && cards.map(o=>new Map([[0,o]]));
+    const author=o=>!b.cloudBoardId && window.MAI?.board?.canReflow?.(o);
+    const canReflow=o=>!!(o.css?.w && (o.gen?.html!=null || window.BoardVariantCard?.isOgeStory?.(o.variantSource) || author(o)));
+    function describe(o,version=0){
+      const {w,h,pad=0}=o.css;
+      return {src:o.src,css:{w,h,pad},canReflow:canReflow(o),bank:o.variantBlock?.startsWith('mc-bank-'),version};
+    }
+    // Ключи и рецепт генератора остаются в редакторе. Боковая ручка
+    // запрашивает у него тот же повторный снимок, что и панель банка.
+    async function resize(index,version,cw){
+      check();
+      const variants=previews[index],o=variants?.get(version);
+      ensure(!used && Number.isInteger(index) && o && canReflow(o) && Number.isInteger(cw) &&
+        cw===taskCwFor(o.css,1,cw+2*(o.css.pad||0)),'Недопустимая ширина карточки.');
+      const job=genChain.then(()=>{
+        check();
+        if(author(o))return window.MAI.board.reflow(o,cw);
+        return o.css.boardTemplate && /^fipi:/.test(o.variantSource?.id||'')
+          ? reflowBankTask(o.variantSource,o.task,cw,!!o.sol)
+          : shotTaskAtWidth(o.gen,o.task,!!o.sol,cw,o.css.boardTemplate);
+      });
+      genChain=job.catch(()=>{});
+      const shot=await job;
+      check();
+      ensure(shot.hot && shot.css?.w && shot.css.h && !used,'Не удалось перестроить задание.');
+      const next={...o,src:shot.dataUrl,css:{...shot.css,cw},task:{...o.task,hot:shot.hot},
+        ...(shot.card?.r>0 && {card:shot.card}),...(o.sol && shot.solHot && {sol:{...o.sol,hot:shot.solHot}})};
+      const size=await taskImageSize(next.src);
+      next.natW=size.natW;next.natH=size.natH;
+      check();
+      // Если перестроенная карточка не поместится, прежняя всё ещё доступна.
+      const id=crypto.randomUUID();
+      variants.clear();variants.set(version,o);variants.set(id,next);
+      return describe(next,id);
+    }
+    const prepared={pages,set,preview,signatures,summary:map,
+      ...(cards && {images:{list:()=>cards.map(o=>describe(o)),resize}}),
+      apply:async(positions)=>{
       ensure(!used,'Этот предпросмотр уже использован.');
       used=true;
       await privateBoard(session,b);
       check();
       ensure(!window.boardsStorageLocked() && !saveFailedWarned && !penStroke && !dragMode && !textEditSession,
         'Завершите текущее действие и проверьте сохранение доски.');
+      // От доски принимаем геометрию и номер снимка. Объекты и ключи берём
+      // из проверенного набора. В ручном режиме нет невидимых заголовков.
+      const manual=cards && positions!=null;
+      if(manual){
+        ensure(cards.length===positions.length && validPositions(pages,positions,b),
+          'Размещение изменилось. Проверьте свободное место и повторите подбор.');
+        signatures.length=0;
+        for(const [i,o] of cards.entries()){
+          const {x,y,w,h,version,col,row}=positions[i];
+          const page=at(col,row);
+          const shot=previews[i].get(version);
+          const scale=w/shot?.css.w;
+          ensure(shot && scale>=TASK_MIN_S-1e-6 && scale<=TASK_MAX_S+1e-6 &&
+            Math.abs(h-shot.css.h*scale)<.01,'Размер или версия задания изменились.');
+          Object.assign(o,shot,{w,h});
+          o.points=[{x:page.x+x,y:page.y+y}];
+          o.locked=true;
+          signatures.push([o.id,await fingerprint(o)]);
+        }
+        check();
+      }
       // Прочие записи учителя не делают предпросмотр устаревшим. Занятый
       // после показа лист нельзя тихо заменить другим без согласия учителя.
       const areas=pages.map(p=>({x:p.x,y:p.y,w:p.width,h:p.height}));
@@ -324,7 +383,7 @@ export async function plan(session,context,call,progress,worksheet) {
         const box=objectBBox(o);
         return box.minX<r.x+r.w && box.maxX>r.x && box.minY<r.y+r.h && box.maxY>r.y;
       };
-      for(const o of b.objects) for(const [i,area] of areas.entries()){
+      if(!manual)for(const o of b.objects) for(const [i,area] of areas.entries()){
         if(!intersects(o,area))continue;
         const p=pages[i];
         if((p.partial || original && context.image.col===p.col && context.image.row===p.row) &&
@@ -337,15 +396,20 @@ export async function plan(session,context,call,progress,worksheet) {
       // Отзыв разрешения возможен и во время асинхронной подготовки раскладки.
       for(const save of saveCardSnapshots){check();await save();}
       check();
+      const added=manual?cards:objects;
+      if(manual)ensure(validPositions(pages,positions,b),'Место уже занято. Повторите подбор.');
       session.beforeCommit?.();
-      commitObjects(objects);
-      context.next=next;
+      commitObjects(added);
+      const counts=new Map();
+      if(manual)for(const p of positions)counts.set(labelOf(p),(counts.get(labelOf(p))||0)+1);
+      context.next=manual?counts.size:next;
       if (set) {context.set=set;context.image={id:pages[0].items[0].id,col:pages[0].col,row:pages[0].row};}
       if (name==='interactive_copy') context.image.copied=true;
       context.remember();
-      const result=await saved(context,objects);
+      const result=await saved(context,added);
       session.onSaved?.();
-      return 'Добавлено на доску «'+b.name+'».\n'+map+'\n'+result;
+      const placed=manual?[...counts].map(([label,count])=>label+'  '+args.title+' · '+count).join('\n'):map;
+      return 'Добавлено на доску «'+b.name+'».\n'+placed+'\n'+result;
     }};
     if(name!=='interactive_copy'){
       prepared.picker=(onChange,resume)=>{

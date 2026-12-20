@@ -5,7 +5,7 @@ import {preflight,verifyOutcome} from './action-contracts.js?v=stage2';
 import {mountSkillEditor} from './skill-editor.js?v=68';
 import {locate} from './skills.js';
 import {startSkill} from './home-skill-run.js';
-import {startHarness} from './home-harness.js?v=93';
+import {startHarness} from './home-harness.js?v=95';
 import {lessonPrepRequest,startLessonPrep} from './home-lesson-prep.js?v=93';
 import {platformAction,workspaceTools} from './home-actions.js?v=stage2';
 import {approvalLevel,approvalSnapshot,boardTasksAuto,addsBoardTasks,requestsBoardPreview,canAutoApply,mountApproval} from './approvals.js?v=93';
@@ -506,7 +506,7 @@ export function mountWorkspace(form,signal,changed,{detached=false,boardWorkspac
     let modeAtStart=turn.mode||state.mode;
     const modeOf=()=>state.mode;
     let policy,timer,previewApproval=null,spent=0,since=null,expired=false,writing=false,paused=false,revision=0;
-    let autoWriting=false,changedDestination=false;
+    let withdraw,autoWriting=false,changedDestination=false;
     const checkAccess=()=>{
       engine.scopeGuard();
       if(stamp!==state.version || session!==live || life.signal.aborted)throw aborted();
@@ -524,6 +524,7 @@ export function mountWorkspace(form,signal,changed,{detached=false,boardWorkspac
       if(policy)engine.authorize(call,modeOf(),'preview');
     };
     function settle(status,message){
+      withdraw?.();
       stopClock();
       engine.event(status,status==='done'?'ok':'stop');
       turn.trace=engine.trace();
@@ -647,6 +648,8 @@ export function mountWorkspace(form,signal,changed,{detached=false,boardWorkspac
       progressNode=error;
       const actions=node('div','','home-agent-buttons');
       pane.addEventListener('placementchange',e=>{
+        withdraw?.();
+        if(!e.target.hasAttribute('data-invalid'))notify();
         const apply=actions.querySelector('.primary');
         if(apply)apply.disabled=e.target.hasAttribute('data-invalid');
       });
@@ -724,7 +727,16 @@ export function mountWorkspace(form,signal,changed,{detached=false,boardWorkspac
         return [prepared.target?'Доска «'+prepared.target.name+'»':'',
           count?'Заданий к добавлению · '+count:'',description].filter(Boolean).join('\n');
       }
-      function review(){
+      function notify(){
+        withdraw?.();
+        if(state.pending===clear && !paused && modeOf()==='agent' && !prepared.prepare){
+          withdraw=prepared.notify?.(actions,()=>{
+            if(state.pending===clear && !state.busy)cancel(state);
+          });
+        }
+      }
+      function review(automatic=false){
+        withdraw?.();
         pane.querySelector('.mai-place')?.remove();
         if(prepared.picker)summary.before(prepared.picker(next=>{
           if(state.busy || state.pending!==clear)throw aborted();
@@ -760,12 +772,13 @@ export function mountWorkspace(form,signal,changed,{detached=false,boardWorkspac
           prepared.prepare?()=>prepare():()=>apply(),true),skip);
         actions.append(action('Пауза',()=>{paused=true;engine.event('paused','wait');review();}),action('Отмена',dismiss));
         showSkip();
+        if(!automatic)notify();
         if(editable && prepared!==editable)actions.append(action('Редактировать',()=>{
           prepared=editable;editable.edit();review();
         }));
       }
       engine.event('draft','ok');
-      review();
+      review(mayAuto());
       if(mayAuto()){
         if(editable)await prepare(false,true);
         if(state.pending===clear && !prepared.prepare && mayAuto())await apply(true);

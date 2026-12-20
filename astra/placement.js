@@ -24,6 +24,7 @@ const supported=()=>typeof BroadcastChannel==='function';
 // Между вкладками того же преподавателя передаём только позицию для запрошенной доски.
 export function shareSheet(user,valid,signal){
   if(!supported())return;
+  receiveLayouts(user,valid,signal);
   const port=new BroadcastChannel(channel(user));
   signal.addEventListener('abort',()=>port.close(),{once:true});
   port.onmessage=({data})=>{
@@ -35,6 +36,271 @@ export function shareSheet(user,valid,signal){
       focused:document.hasFocus(),visible:!document.hidden});
   };
 }
+// Вкладки независимо находят ту же последовательность пустых листов.
+// Начало задаёт проверенный предпросмотр. За границы доски не выходим.
+function emptySheets(pages,board,axis,count,boxes){
+  if(axis==='source')return pages;
+  if(axis!=='right' && axis!=='down')return [];
+  const width=sheetWpx(),height=sheetHpx(),list=[];
+  let {col,row}=pages[0];
+  for(let n=0;n<Math.max(SHEET_COLS,SHEET_ROWS) && list.length<count && within({col,row});n++){
+    const tile=sheetTile(col,row),x=tile.col*width,y=tile.row*height;
+    if(!boxes.some(b=>x<b.maxX && x+width>b.minX && y<b.maxY && y+height>b.minY))list.push({col,row});
+    if(axis==='right')col++;else row--;
+  }
+  return list;
+}
+const obstacles=board=>board.objects.filter(o=>typeof isBoardContent!=='function' || isBoardContent(o)).map(objectBBox);
+export function validPositions(pages,positions,board){
+  if(!Array.isArray(positions) || !positions.length || positions.length!==pages.reduce((n,p)=>n+p.items.length,0))return false;
+  const boxes=obstacles(board),axis=positions[0]?.axis;
+  const keys=new Set(positions.map(p=>p?.col+','+p?.row));
+  const sheets=emptySheets(pages,board,axis,keys.size,boxes);
+  if(sheets.length!==keys.size || sheets.some(p=>!keys.has(p.col+','+p.row)))return false;
+  const width=sheetWpx(),height=sheetHpx();
+  for(const p of positions){
+    if(!p || p.axis!==axis || !within(p))return false;
+    const {x,y,w,h,col,row}=p;
+    const tile=sheetTile(col,row);
+    if(!Number.isFinite(w) || !Number.isFinite(h) || w<=0 || h<=0)return false;
+    if(!Number.isFinite(x) || !Number.isFinite(y) || x<0 || y<0 || x+w>width || y+h>height)return false;
+    const left=tile.col*width+x,top=tile.row*height+y;
+    if(boxes.some(b=>left<b.maxX && left+w>b.minX && top<b.maxY && top+h>b.minY))return false;
+    boxes.push({minX:left,maxX:left+w,minY:top,maxY:top+h});
+  }
+  return true;
+}
+const previewChannel=user=>channel(user)+':preview';
+const lease=8000;
+export function layoutStamp(b){
+  return JSON.stringify([b.pageOrder,sheetWpx(),sheetHpx(),placementLimits(b),b.objects.map(o=>o.id)]);
+}
+async function versionOf(target,stamp){
+  const bytes=new TextEncoder().encode(JSON.stringify([target.name,target.cloud,stamp.rev,stamp.layout]));
+  return Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes))).join('.');
+}
+export function offerLayout(user,target,stamp,pages,images,actions,guard,invalidate,signal){
+  const link=node('a','Открыть «'+target.name+'»');
+  link.href='boards.html#board='+encodeURIComponent(target.id);
+  link.target='_blank';
+  link.rel='noopener';
+  actions.append(link);
+  if(!supported())return {close:()=>link.remove()};
+  // Не показываем ссылку на мгновение, если доска уже открыта.
+  link.hidden=true;
+  const fallback=setTimeout(()=>{link.hidden=false;},300);
+  const port=new BroadcastChannel(previewChannel(user)),draft=crypto.randomUUID();
+  const layout=pages.map(({col,row,items})=>({col,row,items:items.map(({x,y,w,h,number})=>({x,y,w,h,number}))}));
+  const confirm=actions.querySelector('button.primary');
+  const picker=actions.parentElement.querySelector('.mai-place');
+  let closed=false,peer,version,last,probe,resolveProbe,manual=false,positions,challenge,resizing=false;
+  const status=node('span','Разместите задания на доске «'+target.name+'».');
+  const post=message=>port.postMessage({draft,id:target.id,...message});
+  function close(){
+    if(closed)return;
+    closed=true;
+    clearInterval(timer);
+    clearTimeout(fallback);
+    status.remove();
+    if(manual){
+      confirm.disabled=false;
+      if(picker)picker.inert=false;
+    }
+    signal.removeEventListener('abort',close);
+    window.removeEventListener('pagehide',revoke);
+    link.remove();
+    post({type:'withdraw'});
+    port.close();
+    resolveProbe?.(false);
+  }
+  function revoke(){
+    if(closed)return;
+    close();
+    invalidate();
+  }
+  function current(){
+    if(closed)return false;
+    try{guard();return true;}catch{revoke();return false;}
+  }
+  function advertise(){
+    if(!current())return;
+    if(peer && Date.now()-last>lease)return revoke();
+    post({type:'offer',version,peer});
+  }
+  port.onmessage=({data:m})=>{
+    if(m?.draft!==draft || m.id!==target.id || !m.peer || peer && peer!==m.peer || !current())return;
+    if(m.type==='stale')return revoke();
+    if(m.type==='request' && !peer){
+      peer=m.peer;
+      last=Date.now();
+      post({type:'layout',peer,layout});
+    }else if(peer && m.type==='accept' && !manual){
+      if(!confirm || confirm.disabled || !actions.contains(confirm))return revoke();
+      manual=true;
+      confirm.disabled=true;
+      if(picker)picker.inert=true;
+      actions.prepend(status);
+      post({type:'images',peer,images:images.list()});
+    }else if(manual && !challenge && !resizing && m.type==='resize'){
+      resizing=true;
+      images.resize(m.index,m.version,m.cw).catch(()=>null).then(image=>{
+        resizing=false;
+        if(current())post({type:'resized',peer,request:m.request,image});
+      });
+    }else if(manual && !resizing && m.type==='ready' && !challenge){
+      // Старый ответ или повторное событие не могут закрепить набор.
+      challenge=crypto.randomUUID();
+      post({type:'read',peer,challenge});
+    }else if(manual && challenge && m.type==='positions' && m.challenge===challenge && !positions){
+      if(!actions.contains(confirm) || !Array.isArray(m.positions))return revoke();
+      positions=m.positions;
+      // Единственный исполнитель — тот же ожидающий шаг чата, со всеми
+      // проверками владельца, режима, версии и повторного запуска.
+      confirm.disabled=false;
+      confirm.click();
+    }else if(peer && m.type==='seen'){
+      link.remove();
+      last=Date.now();
+      if(probe && m.probe===probe)resolveProbe(true);
+    }
+  };
+  const timer=setInterval(()=>{if(version)advertise();},1200);
+  signal.addEventListener('abort',close,{once:true});
+  window.addEventListener('pagehide',revoke,{once:true});
+  versionOf(target,stamp).then(value=>{version=value;advertise();},close);
+  return {close,get positions(){return positions;},async verify(){
+    if(!current() || manual && !positions)return false;
+    if(!peer)return true;
+    // Отсутствие ответа после закрытия вкладки не считается подтверждением версии.
+    probe=crypto.randomUUID();
+    const seen=new Promise(resolve=>{resolveProbe=resolve;});
+    const timeout=setTimeout(()=>resolveProbe(false),2500);
+    post({type:'check',peer,probe});
+    const ok=await seen;
+    clearTimeout(timeout);
+    return ok && current();
+  }};
+}
+
+function receiveLayouts(user,valid,signal){
+  const port=new BroadcastChannel(previewChannel(user)),pending=new Map();
+  const stack=node('aside');
+  stack.className='mai-board-drafts';
+  stack.dataset.tsNomirror='';
+  stack.setAttribute('aria-label','Подборки Harness');
+  const personal=()=>!signal.aborted && valid() && boardActive && viewReady && !guidedView && !guestBoardSession &&
+    getBoardAccess()==='full' && !window.TrainerSession?.isShared?.() &&
+    !window.StudentMemory?.lessonRun?.() && !window.GroupLesson?.active?.();
+  function receive({data:m}){
+    if(typeof m?.draft!=='string')return;
+    const item=pending.get(m.draft);
+    if(item)return item.receive(m);
+    if(m.type!=='offer' || m.peer || !personal())return;
+    const b=getCurrentBoard();
+    if(!b || b.id!==m.id || boardIsDeck(b) || !Array.isArray(b.objects))return;
+    const peer=crypto.randomUUID(),rev=b.rev,layout=layoutStamp(b),name=b.name,cloud=b.cloudBoardId||null;
+    const send=(type,values)=>port.postMessage({type,peer,...values,id:b.id,draft:m.draft});
+    let last=Date.now(),root,requested=false,pages,editor,accepted=false,loading=false,resizeJob;
+    function resize(index,version,cw){
+      return new Promise(resolve=>{
+        const request=crypto.randomUUID();
+        resizeJob={request,resolve};
+        send('resize',{index,version,cw,request});
+      });
+    }
+    function close(stale=true){
+      if(pending.get(m.draft)?.close!==close)return;
+      pending.delete(m.draft);
+      editor?.destroy();
+      resizeJob?.resolve(null);
+      root?.remove();
+      if(!stack.childElementCount)stack.remove();
+      if(stale)send('stale');
+    }
+    function check(full=true){
+      if(pending.get(m.draft)?.close!==close)return false;
+      if(personal() && getCurrentBoard()===b && b.id===m.id && b.name===name && (b.cloudBoardId||null)===cloud &&
+         !b.trashedAt && !b.cloudPendingId && (!cloud || b.cloudRole==='owner') && !boardIsDeck(b) &&
+         rev===b.rev && Array.isArray(b.objects) && (!full || layout===layoutStamp(b)) && Date.now()-last<lease)return true;
+      close();
+      return false;
+    }
+    function accept(){
+      if(accepted || !check())return;
+      if(placeGhost || stack.querySelector('[data-placing]')){
+        showTrainersToast('Завершите текущее размещение.');
+        return;
+      }
+      root.dataset.placing='';
+      accepted=true;
+      send('accept');
+    }
+    pending.set(m.draft,{close,check,receive(msg){
+      if(msg.type==='withdraw')return close(false);
+      if(msg.peer!==peer || !requested || !check())return;
+      if(msg.type==='layout' && !root){
+        pages=msg.layout;
+        if(!Array.isArray(pages) || !pages.length || !pages.every(p=>p && within(p) && Array.isArray(p.items) &&
+          p.items.length && p.items.every(it=>it && [it.number,it.x,it.y,it.w,it.h].every(Number.isFinite))))return close();
+        root=layoutNotice(pages,accept,close);
+        stack.append(root);
+        if(!stack.isConnected)document.body.append(stack);
+      }
+      if(msg.type==='images' && accepted && !loading){
+        loading=true;
+        import('./manual-layout.js').then(async({placeSet})=>{
+          if(check())editor=await placeSet(root,pages,msg.images,()=>check(false) && !placeGhost,close,
+            ()=>send('ready'),positions=>validPositions(pages,positions,b),sheetTile,resize,
+            (axis,count)=>emptySheets(pages,b,axis,count,obstacles(b)),user);
+        }).catch(()=>close());
+      }
+      if(msg.type==='resized' && resizeJob && msg.request===resizeJob.request){
+        resizeJob.resolve(msg.image);
+        resizeJob=null;
+      }
+      if(msg.type==='read' && editor?.positions && msg.challenge)
+        send('positions',{challenge:msg.challenge,positions:editor.positions});
+      if(root && ['layout','offer','check'].includes(msg.type)){
+        if(msg.type==='check' && accepted && !editor?.positions)return close();
+        last=Date.now();
+        send('seen',{probe:msg.probe});
+      }
+    }});
+    (async()=>{
+      const version=await versionOf({name,cloud},{rev,layout});
+      if(version!==m.version)return close();
+      if(cloud){
+        const {privateBoard}=await import('./board.js?v=95');
+        await privateBoard({user,guard:check},b);
+      }
+      if(!check())return;
+      requested=true;
+      send('request');
+    })().catch(()=>close());
+  }
+  port.onmessage=receive;
+  // В фоне достаточно сверять rev. Полную раскладку сверяем перед показом и записью.
+  const timer=setInterval(()=>pending.forEach(item=>item.check(false)),400);
+  const clear=()=>pending.forEach(item=>item.close());
+  window.addEventListener('pagehide',clear,{signal});
+  window.addEventListener('hashchange',()=>pending.forEach(item=>item.check()),{signal});
+  signal.addEventListener('abort',()=>{clearInterval(timer);clear();port.close();},{once:true});
+}
+
+function layoutNotice(pages,accept,close){
+  const root=node('section'),count=pages.reduce((n,p)=>n+p.items.length,0);
+  const title=node('button',count+(count===1?' задание':count>=2 && count<=4?' задания':' заданий')+' от Harness');
+  const cancel=node('button','×');
+  title.type=cancel.type='button';
+  title.append(node('span','Принять'));
+  cancel.title='Отменить подборку';
+  cancel.setAttribute('aria-label',cancel.title);
+  cancel.onclick=()=>close();
+  title.onclick=accept;
+  root.append(title,cancel);
+  return root;
+}
+
 export async function activeSheet(user,board){
   if(!supported() || !board)return;
   const port=new BroadcastChannel(channel(user)),request=crypto.randomUUID();
