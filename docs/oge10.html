@@ -1,0 +1,110 @@
+<!doctype html><html lang="ru"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>Переход · Mathh</title>
+<style>body{color-scheme:light dark;font:18px/1.5 system-ui,sans-serif;max-width:34em;margin:12vh auto;padding:0 6vw}a{color:inherit}</style>
+</head><body><small>Mathh</small><h1>Проверяем ссылку</h1>
+<p role="status">Для перехода включите JavaScript. Не очищайте данные этого браузера.</p>
+<script>
+'use strict';
+(()=>{
+ const base='https://mathh.ru/', page='oge10.html';
+ const q=new URLSearchParams(location.search), h=location.hash;
+ function stay(text,title='Нужна новая ссылка'){
+   document.body.dataset.state='stopped';
+   document.querySelector('h1').textContent=title;
+   document.querySelector('p').textContent=text;
+ }
+ const renew='Попросите преподавателя прислать новую ссылку. Старый код входа остался в этой вкладке.';
+ const prefix='/math-ttrainers/';
+ if(window!==window.top||page==='404.html'||location.origin!=='https://dan-tutor-math.github.io'||
+   (location.pathname!==prefix+page&&!(page==='index.html'&&location.pathname===prefix)))return stay('Проверьте адрес у преподавателя.');
+ if(['join','token','code','secret','invite','access_token','refresh_token','tsnew','tsresume','recoverLesson','recoverStudent'].some(k=>q.has(k)))return stay(renew);
+ if(!navigator.onLine)return stay('Вернитесь к ссылке после подключения к интернету.','Нет связи');
+ let dest=page;
+ const uuid='[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}';
+ const validId=value=>typeof value==='string' && new RegExp('^'+uuid+'$','i').test(value);
+ const local='Не очищайте данные старого сайта. Откройте исходную вкладку в браузере, где вы работали, и проверьте сохранение.';
+ if((page==='notes.html'&&q.has('s'))||(page==='works.html'&&h.startsWith('#/lesson/')))
+   return stay(local,'Материал остался в прежнем браузере');
+ if(page==='boards.html'&&h){
+   if(q.size)return stay(renew);
+   if(h==='#decks')dest+=h;
+   else if(h.startsWith('#board=')&&validId(h.slice(7)))dest+='#board='+h.slice(7).toLowerCase();
+   else if(/^#board=[a-z0-9]{14}$/.test(h))return localBoard(h.slice(7));
+   else return stay(renew);
+ }else if(page==='lesson.html'){
+   if(!new RegExp('^#'+uuid+'$','i').test(h))return stay(renew);
+   dest+=(q.has('account')?'?account=1':'')+h;
+ }else if(page==='works.html' && h){
+   if(q.has('board')||(!new RegExp('^#/(?:results|edit)/'+uuid+'$','i').test(h)&&!['#/','#/new','#/build'].includes(h)))return stay(renew);
+   dest+=h;
+ }else if(page==='cabinet.html'&&h){
+   if(!['#/schedule','#/students','#/stats','#/settings'].includes(h)&&
+      !(h.startsWith('#/students/')&&validId(h.slice(11)))&&
+      !/^#\/schedule\/[12][0-9]{3}-(?:0[1-9]|1[0-2])-(?:0[1-9]|[12][0-9]|3[01])$/.test(h))return stay(renew);
+   if(q.get('view')==='new')dest+='?view=new';
+   dest+=h;
+ }else if(h)return stay(renew);
+ const options=new URLSearchParams();
+ if(page==='index.html'){
+   if(['math','rus','soc','eng','phys','inf'].includes(q.get('subject')))options.set('subject',q.get('subject'));
+   if(['oge','ege','ege_prof','ege_base'].includes(q.get('exam')))options.set('exam',q.get('exam'));
+ }
+ if(q.has('n')&&/^(?:oge_part2|ege_base|ege_prof|rus_oge|rus_ege|eng_oge|inf_oge|phys_oge|soc_oge|soc_oge_long|soc_ege|soc_ege_long)\.html$/.test(page)){
+   if(q.getAll('n').length!==1||!/^[1-9][0-9]?$/.test(q.get('n')))return stay(renew);
+   options.set('n',q.get('n'));
+ }
+ if(q.has('s')){
+   const list=q.getAll('s'),code=list[0].trim().toUpperCase();
+   if(list.length!==1||!/^[A-Z2-9]{8,16}$/.test(code)||h||['cabinet.html','works.html','notes.html'].includes(page))return stay(renew);
+   options.set('s',code);
+ }
+ if(options.toString())dest+='?'+options;
+ location.replace(base+dest);
+
+ // После смены адреса у облачной доски будет другой локальный номер.
+ // Читается только индекс старой вкладки и лишь после нажатия владельцем.
+ function localBoard(id){
+   stay('Если вы работали на этом устройстве, можно найти облачную копию по записи в этом браузере. Рисунки и черновики останутся здесь.','Закладка из прежнего браузера');
+   document.body.dataset.state='local';
+   const button=document.createElement('button');
+   button.textContent='Найти и открыть облачную доску';
+   button.style='font:inherit;color:inherit;background:transparent;border:1px solid currentColor;border-radius:8px;padding:.65em 1em;cursor:pointer';
+   document.body.append(button);
+   button.onclick=async()=>{
+     button.disabled=true;
+     try{
+       if(!navigator.onLine||location.hash!=='#board='+id||localStorage.getItem('boardsRebuildStage')||
+          !(await indexedDB.databases()).some(x=>x.name==='ogeBoardsDB'))throw Error();
+       const cloud=await new Promise((ok,no)=>{
+         const req=indexedDB.open('ogeBoardsDB');
+         req.onupgradeneeded=()=>{req.transaction.abort();no()};
+         req.onblocked=req.onerror=()=>no();
+         req.onsuccess=()=>{
+           const db=req.result;
+           try{
+             const tx=db.transaction('state','readonly'),read=tx.objectStore('state').get('db');
+             tx.onabort=tx.onerror=()=>no();
+             tx.oncomplete=()=>{
+               const index=read.result;
+               if(index?.__v!==2||!Array.isArray(index.boards)||!Array.isArray(index.deleted)||
+                  index.deleted.some(d=>d?.id===id))return no();
+               const rows=index.boards.filter(b=>b?.id===id),b=rows[0];
+               if(rows.length!==1||b.trashedAt||b.cloudPendingId||!validId(b.cloudBoardId))return no();
+               ok(b.cloudBoardId.toLowerCase());
+             };
+           }catch{no()}finally{db.close()}
+         };
+       });
+       if(!navigator.onLine||location.hash!=='#board='+id||localStorage.getItem('boardsRebuildStage'))throw Error();
+       location.replace(base+'boards.html#board='+cloud);
+     }catch{
+       stay(local,'Не удалось подтвердить облачную копию');
+       button.disabled=false;
+     }
+   };
+ }
+})();
+</script></body></html>

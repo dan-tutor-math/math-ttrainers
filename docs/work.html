@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="ru"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>Работа · Mathh</title>
+<style>body{color-scheme:light dark;font:18px/1.5 system-ui,sans-serif;margin:12vh auto;padding:0 6vw;max-width:34em}h1{font-size:1.55em;line-height:1.25}small{opacity:.8}</style>
+</head><body>
+<small>Mathh · Переезд</small>
+<h1>Проверяем ссылку на работу</h1>
+<p role="status">Для проверки нужен JavaScript. Не очищай данные браузера.</p>
+<script>
+'use strict';
+// Страница для локальной репетиции. Адрес назначения нельзя задать в ссылке.
+function stopHere(state,title,text){
+  document.body.dataset.state=state;
+  document.querySelector('h1').textContent=title;
+  document.querySelector('p').textContent=text;
+}
+// Только локальная репетиция. В сообщении лишь поля этой работы. Адрес получателя фиксирован.
+function continueHere(code){
+  const kinds=['att','queue','drafts','notes','vid','idx','view'];
+  const read=()=>Object.fromEntries(kinds.map(k=>[k,localStorage.getItem('work:'+k+':'+code)]));
+  const destination='https://mathh.ru';
+  const parsed=JSON.parse(localStorage.getItem('work:att:'+code)||'null');
+  if(!parsed?.attempt||!parsed?.secret)return stopHere('invalid','Попытка не подтверждена','Сохрани данные этого браузера и обратись к преподавателю.');
+  stopHere('resume','Продолжить начатую работу','Закрой другие вкладки с этой работой. Ответы и черновики откроются на новом адресе. Эта вкладка сохранит исходную копию.');
+  const button=document.createElement('button');
+  button.textContent='Продолжить на новом сайте';
+  button.style='font:inherit;color:inherit;background:transparent;border:1px solid currentColor;border-radius:8px;padding:.65em 1em;cursor:pointer';
+  document.body.append(button);
+  let popup=null,port=null,initial=null;
+  function failed(){
+    if(port)port.close();
+    popup=null;port=null;button.disabled=false;
+    stopHere('paused','Ответы остались в этом браузере','Перенос не подтверждён. Для личной работы сначала войди в свой аккаунт на новом сайте. Проверь связь и разреши открытие окна. Не начинай новую попытку.');
+  }
+  window.addEventListener('message',e=>{
+    if(e.origin!==destination||!popup||e.source!==popup||e.data?.type!=='mathh-work-ready'||port)return;
+    const channel=new MessageChannel();
+    port=channel.port1;
+    port.onmessage=({data})=>{
+      if(!data?.ok||JSON.stringify(read())!==initial)return failed();
+      button.disabled=false;
+      stopHere('copied','Работа открыта на новом сайте','Продолжай в новой вкладке. Здесь сохранена исходная копия.');
+      port.close();port=null;popup=null;
+    };
+    popup.postMessage({type:'mathh-work-transfer',code,items:JSON.parse(initial)},destination,[channel.port2]);
+  });
+  button.onclick=()=>{
+    initial=JSON.stringify(read());
+    const next=window.open(destination+'/continue-work.html','_blank');
+    if(!next)return failed();
+    popup=next;button.disabled=true;
+    stopHere('sending','Проверяем попытку','Оставь вкладку открытой. На новом сайте проверяем доступ и сохранение ответов.');
+    setTimeout(()=>{if(popup===next)failed()},45000);
+  };
+}
+
+
+function openWork(){
+  const q=new URLSearchParams(location.search);
+  if(location.origin!=='https://dan-tutor-math.github.io'||location.pathname!=='/math-ttrainers/work.html'||window!==window.top||location.hash||
+     ['token','access_token','refresh_token','invite','secret','join','code'].some(k=>q.has(k))){
+    return stopHere('invalid','Не удалось подтвердить адрес','Открой исходную ссылку, полученную от преподавателя.');
+  }
+  if(!navigator.onLine)return stopHere('pending','Нет связи','Подключись к интернету и снова открой ссылку.');
+  if(q.has('mine')){
+    if(q.has('c')||q.getAll('mine').length!==1||q.get('mine')!=='1')return stopHere('invalid','Проверь ссылку','Открой список из кабинета.');
+    return location.replace('https://mathh.ru/work.html?mine=1');
+  }
+  const codes=new URLSearchParams(location.search).getAll('c');
+  const code=(codes[0]||'').trim().toUpperCase();
+  if(codes.length!==1||!/^[ABCDEFGHJKMNPQRSTUVWXYZ23456789]{10}$/.test(code)){
+    return stopHere('invalid','Не удалось открыть ссылку','Попроси преподавателя прислать ссылку на работу ещё раз.');
+  }
+  try{
+    const pending=JSON.parse(localStorage.getItem('work:queue:'+code)??'[]');
+    // Рисунки и отметки просмотра могут остаться без ключа попытки после сбоя.
+    const saved=['drafts','notes','vid'].map(kind=>JSON.parse(localStorage.getItem('work:'+kind+':'+code)??'{}'));
+    if(!Array.isArray(pending)||saved.some(v=>!v||typeof v!=='object'||Array.isArray(v))){
+      throw new Error('Повреждены данные работы');
+    }
+    if(pending.length||saved.some(v=>Object.keys(v).length)){
+      if(localStorage.getItem('work:att:'+code)!==null)return continueHere(code);
+      return stopHere('pending','Остались данные работы','Если работа ещё открыта, вернись в ту вкладку и проверь сохранение. Не очищай данные браузера. Сообщи преподавателю, если ответы не отправились.');
+    }
+    if(localStorage.getItem('work:att:'+code)!==null){
+      return continueHere(code);
+    }
+  }catch{
+    return stopHere('unavailable','Не удалось проверить сохранённые ответы','Открой ссылку в том браузере, где начал работу, или обратись к преподавателю.');
+  }
+  location.replace('https://mathh.ru/work.html?c='+code);
+}
+openWork();
+</script>
+</body></html>
