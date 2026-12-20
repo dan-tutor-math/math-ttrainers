@@ -57,6 +57,7 @@ def run(browser):
         expect(branches).to_be_visible()
         option=branches.get_by_role('option',name='Nemotron '+name,exact=True)
         option.tap() if touch else option.click()
+        expect(p.locator('#aiModel')).to_have_attribute('aria-busy','false')
         expect(p.locator('#homeConnect')).to_be_hidden()
     def bounds():
         parent=p.get_by_role('listbox',name='Варианты поля «Модель»').bounding_box()
@@ -120,6 +121,7 @@ def run(browser):
         expect(branches).to_be_visible()
         assert bounds()=='over'
         branches.get_by_role('option',name='Nemotron 3.5 Super VL',exact=True).tap()
+        expect(p.locator('#aiModel')).to_have_attribute('aria-busy','false')
         expect(p.locator('#homeConnect')).to_be_hidden()
         expect(effort).to_have_attribute('max','1')
         effort.press('Home')
@@ -151,6 +153,7 @@ def run(browser):
             expect(branches).to_be_visible()
             bounds()
         p.get_by_role('listbox',name='Варианты поля «Модель»').get_by_role('option',name='GigaChat 4',exact=True).click()
+        expect(p.locator('#aiModel')).to_have_attribute('aria-busy','false')
         expect(p.locator('#homeConnect')).to_be_hidden()
         expect(effort).to_be_hidden()
 

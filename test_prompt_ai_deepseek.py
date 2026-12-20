@@ -1,5 +1,7 @@
 """Два чата и реальный локальный Worker. Ответы PlusVibeAPI и Supabase имитируются."""
 from urllib.parse import unquote, urlsplit
+from hashlib import sha256
+import json
 
 from playwright.sync_api import expect, sync_playwright
 from test_prompt_ai_agents_everywhere import INIT
@@ -51,6 +53,7 @@ def choose(page,model):
     expect(submenu).to_be_visible()
     submenu.get_by_role('option',name=OPTIONS[model],exact=True).click()
     page.keyboard.press('Escape')
+    expect(page.locator('#aiModel')).to_have_attribute('aria-busy','false')
     expect(page.locator('#homeConnect')).to_be_hidden()
     expect(page.locator('#aiModelChoice')).to_have_value(model)
     expect(page.locator('#aiModel')).to_have_text(OPTIONS[model])
@@ -99,6 +102,119 @@ def theme(page,selector):
         }'''),element.bounding_box()
         elements.append(element.evaluate("el=>getComputedStyle(el).color"))
     assert elements[0]!=elements[1],elements
+
+
+def check_loading(browser, api):
+    pending = []
+    def delayed(route):
+        pending.append(route)
+    def prepare_loading(ctx):
+        prepare(ctx,api,[])
+        owner=sha256(b'mathh:astra:owner:window-test').hexdigest()
+        history={'selected':'loading-test','chats':[{'id':'loading-test','title':'Тестовый чат',
+            'updated':1700000000000,'turns':[{'question':'Проверка','answer':'Ответ'}]}]}
+        ctx.add_init_script(f"localStorage.setItem({json.dumps('mathh:ai-home:v1:'+owner)},{json.dumps(json.dumps(history))})")
+        for path in ('v1/chat','v1/nemotron/usage','v1/deepseek/usage'):
+            ctx.route(URL+path,delayed)
+    page,_,errors,_=setup(browser,'index.html',prepare_loading)
+    try:
+        page.emulate_media(reduced_motion='no-preference')
+        page.locator('#returnAI').click()
+        model=page.locator('#aiModel')
+        spinner=page.locator('#modelLoading')
+        status=page.locator('#homeConnect')
+        send=page.locator('#aiForm .send')
+        def select(name):
+            if not page.locator('#aiSettings').evaluate("e=>e.matches(':popover-open')"):
+                model.click()
+            page.locator('#aiModelChoice').press('Space')
+            options=page.get_by_role('listbox',name='Варианты поля «Модель»')
+            if name.startswith(('DeepSeek','Nemotron')):
+                family=name.split()[0]
+                options.get_by_role('option',name=family,exact=True).hover()
+                options=page.get_by_role('listbox',name=family,exact=True)
+                expect(options).to_be_visible()
+            options.get_by_role('option',name=name,exact=True).click()
+            page.keyboard.press('Escape')
+            expect(model).to_have_attribute('aria-busy','true')
+            expect(model).to_have_text(name)
+            expect(spinner).to_be_visible()
+            expect(status).to_be_hidden()
+            page.locator('#question').fill('Проверка')
+            expect(send).to_be_disabled()
+            expect(page.locator('#homeDetach')).to_be_visible()
+            expect(page.locator('#homeDetach')).to_be_disabled()
+            expect(spinner).to_have_css('opacity','1',timeout=2500)
+        def take(path):
+            for _ in range(100):
+                for route in pending:
+                    if route.request.url == URL+path:
+                        pending.remove(route)
+                        return route
+                page.wait_for_timeout(20)
+            raise AssertionError((path,[route.request.url for route in pending]))
+        def layout():
+            return [page.locator(selector).bounding_box() for selector in
+                    ('#aiForm','#aiStart .examples','#homeDetach','#aiHeading','#aiModel','#aiForm .send','#aiThread .thread-head')]
+        def complete(path,payload):
+            before=layout()
+            take(path).fulfill(json=payload)
+            expect(model).to_have_attribute('aria-busy','false')
+            expect(spinner).to_be_hidden()
+            expect(status).to_be_hidden()
+            expect(send).to_be_enabled()
+            expect(page.locator('#homeDetach')).to_be_enabled()
+            for previous,after in zip(before,layout()):
+                if previous is None and after is None:continue
+                assert previous and after,(previous,after)
+                assert all(abs(previous[key]-after[key])<1 for key in ('x','y','width','height')),(previous,after)
+        select(OPTIONS[PAID])
+        expect(page.locator('#deepSeekNotice .deepseek-paid')).to_have_count(0)
+        complete('v1/deepseek/usage',dict(day='2026-12-19',freeTokens=0,freeUnknown=0,paidRub=0,paidUnknown=0))
+        page.locator('#resumeChat').click()
+        expect(page.locator('#dialogTitle')).to_have_text('Тестовый чат')
+        expect(page.locator('#aiThread .thread-head > #homeDetach')).to_be_visible()
+        select('GigaChat 4')
+        complete('v1/chat',dict(agent=True,stream=True,multiple=True))
+        select('Nemotron 3 Ultra')
+        take('v1/nemotron/usage').fulfill(status=503,json={'error':'Временная ошибка подключения'})
+        expect(status).to_contain_text('Временная ошибка подключения')
+        expect(spinner).to_be_hidden()
+        page.get_by_role('button',name='Повторить',exact=True).click()
+        expect(spinner).to_be_visible()
+        expect(status).to_be_hidden()
+        complete('v1/nemotron/usage',dict(day='2026-12-19',used=0,limit=50))
+        # Повторный выбор во время ожидания: результат прежней модели не выключает кольцо.
+        select('GigaChat 4')
+        select(OPTIONS[FREE])
+        take('v1/chat').fulfill(json=dict(agent=True))
+        expect(model).to_have_attribute('aria-busy','true')
+        expect(spinner).to_be_visible()
+        complete('v1/deepseek/usage',dict(day='2026-12-19',freeTokens=0,freeUnknown=0,paidRub=0,paidUnknown=0))
+        select('GigaChat 4')
+        spinner.click()
+        expect(status).to_contain_text('Подключение отменено')
+        expect(spinner).to_be_hidden()
+        take('v1/chat').fulfill(json=dict(agent=True))
+        expect(send).to_be_disabled()
+        page.set_viewport_size(dict(width=320,height=700))
+        page.emulate_media(reduced_motion='reduce')
+        page.locator('#retryHome').click()
+        for mode,palette in [('light',{'id':'phys'}),('dark',{'id':'custom','color':'#8c3265'})]:
+            page.evaluate("""([mode,palette])=>{
+              document.documentElement.dataset.theme=mode;MathhAccent.preview(palette);
+            }""",[mode,palette])
+            expect(spinner).to_be_visible()
+            assert spinner.evaluate('e=>getComputedStyle(e,"::after").animationName')=='none'
+            assert spinner.evaluate('e=>{const box=e.getBoundingClientRect();return box.left>=0 && box.right<=innerWidth}')
+        complete('v1/chat',dict(agent=True))
+        assert not errors,errors
+    finally:
+        for route in pending:
+            route.abort()
+        page.context.close()
+    print(browser.browser_type.name,'— кольцо подключения, ошибка, отмена, быстрая смена, темы и узкий экран',flush=True)
+
 
 
 def check_ui(browser,api):
@@ -169,6 +285,7 @@ def check_ui(browser,api):
         home.reload()
         home.locator('#returnAI').click()
         expect(home.locator('#aiModelChoice')).to_have_value(FREE)
+        expect(home.locator('#aiModel')).to_have_attribute('aria-busy','false')
         expect(home.locator('#homeConnect')).to_be_hidden()
         home.set_viewport_size(dict(width=1230,height=845))
 
@@ -262,4 +379,5 @@ if __name__=='__main__':
     with sync_playwright() as pw:
         for engine in (pw.chromium,pw.webkit):
             with worker(pw,plusvibe=True) as api, engine.launch() as browser:
+                check_loading(browser,api)
                 check_ui(browser,api)

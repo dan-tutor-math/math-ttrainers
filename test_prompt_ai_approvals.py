@@ -224,24 +224,27 @@ def run(browser):
             group = row.locator('.home-workspace')
             plus = row.get_by_role('button', name='Прикрепить файл',exact=True)
             examples=page.locator('#aiStart .examples')
-            detach=examples.get_by_role('button',name='Открыть чат отдельно',exact=True)
+            detach=page.get_by_role('button',name='Открыть чат отдельно',exact=True)
             model=row.locator('#aiModel')
             for control in (plus,detach,tools,row.locator('.send')):
                 expect(control).to_be_in_viewport()
             tools_box,model_box,row_box,detach_box = [control.bounding_box() for control in (tools,model,row,detach)]
             assert tools_box['x'] + tools_box['width'] <= model_box['x']
             assert abs(tools_box['y'] + tools_box['height']/2 - model_box['y'] - model_box['height']/2) < 2
-            assert detach_box['y'] >= row_box['y'] + row_box['height']
             assert detach_box['width']==detach_box['height']==38
             expect(detach).to_have_css('border-radius','50%')
-            assert examples.evaluate("el=>el.scrollWidth<=el.clientWidth+1")
-            actions=examples.locator('.example:visible')
-            assert actions.first.get_attribute('id')=='homeDetach'
             if page.locator('#aiScreen').evaluate("el=>el.classList.contains('in-chat')"):
-                expect(actions).to_have_count(1)
-            elif page.viewport_size['width']>=700:
-                positions=[action.bounding_box() for action in actions.all()]
-                assert max(box['y'] for box in positions)-min(box['y'] for box in positions)<1,positions
+                expect(examples).to_be_hidden()
+                expect(page.locator('#aiThread .thread-head > #showHistory + #homeDetach + #dialogTitle')).to_have_count(1)
+                assert detach_box['y']+detach_box['height'] < row_box['y']
+            else:
+                assert detach_box['y'] >= row_box['y'] + row_box['height']
+                assert examples.evaluate("el=>el.scrollWidth<=el.clientWidth+1")
+                actions=examples.locator('.example:visible')
+                assert actions.first.get_attribute('id')=='homeDetach'
+                if page.viewport_size['width']>=700:
+                    positions=[action.bounding_box() for action in actions.all()]
+                    assert max(box['y'] for box in positions)-min(box['y'] for box in positions)<1,positions
             assert row_box['height'] <= 44, row_box
             assert row.evaluate("el=>el.scrollWidth<=el.clientWidth+1")
             cells=tools.locator(':is(.file-add,.home-toolbar-control):visible')

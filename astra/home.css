@@ -66,6 +66,28 @@ html:not([data-home-landscape]) #aiStart .composer{color:var(--pencil)}
 }
 #aiStart .model[aria-expanded=true]{background:color-mix(in srgb,currentColor 8%,transparent)}
 #modelName{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* Место кольца остаётся постоянным, чтобы при подключении не двигать название и отправку. */
+#aiStart #modelLoading{
+  display:grid;place-items:center;flex:none;width:24px;height:32px;padding:0;
+  margin-inline-start:-6px;border:0;border-radius:50%;background:transparent;color:inherit;
+  opacity:0;visibility:hidden;transform:translateX(-8px) scale(.9);cursor:pointer;
+  transition:opacity 180ms cubic-bezier(.23,1,.32,1),transform 180ms cubic-bezier(.23,1,.32,1),visibility 0s 180ms;
+}
+#aiStart #modelLoading[data-connecting]{
+  opacity:1;visibility:visible;transform:none;transition-delay:0s;
+}
+#aiStart #modelLoading::after{
+  content:"";box-sizing:border-box;width:18px;height:18px;border-radius:50%;
+  border:2px solid color-mix(in srgb,currentColor 22%,transparent);border-top-color:currentColor;
+  animation:home-model-spin 800ms linear infinite;animation-play-state:paused;
+}
+#aiStart #modelLoading[data-connecting]::after{animation-play-state:running}
+#aiStart #modelLoading:focus-visible{outline:2px solid currentColor;outline-offset:1px}
+@keyframes home-model-spin{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){
+  #aiStart #modelLoading{transform:none}
+  #aiStart #modelLoading::after{animation:none}
+}
 #effortName{opacity:.68;white-space:nowrap;font-weight:450}
 [data-chat-style=chatgpt] #aiStart .composer{border-radius:24px}
 [data-chat-style=claude] #aiStart .composer{border-radius:20px;padding:17px 18px 12px;gap:6px}
@@ -80,6 +102,7 @@ html:not([data-home-landscape]) #aiStart .composer{color:var(--pencil)}
   #aiStart #aiModel .home-model-icon{display:block}
 }
 @container ai-compose (max-width:360px){
+  #aiStart #modelLoading{width:20px}
   #aiStart .controls .send{width:36px;height:36px}
 }
 #aiSettings{
@@ -326,15 +349,7 @@ body.chat-tools-top .lg-side :is(:hover,:focus-visible) > .lg-tip{
   display:grid;width:100%;height:100%;min-height:0;min-width:0;margin:0;
   grid-template-rows:minmax(0,1fr) auto;grid-template-columns:minmax(0,1fr);gap:14px;
 }
-#aiScreen.in-chat #aiHeading,#aiScreen.in-chat .examples > :not(#homeDetach){display:none}
-#aiScreen.in-chat #aiStart .examples:not(:has(> #homeDetach:not([hidden]))){display:none}
-/* После первого сообщения оставляем вынос чата под полем ввода. */
-#aiScreen.in-chat #aiStart:has(.examples > #homeDetach:not([hidden])){grid-template-rows:minmax(0,1fr) auto auto}
-#aiScreen.in-chat #aiStart .examples{justify-content:flex-start;margin:0}
-@media(max-width:600px){
-  /* Внизу слева телефона находится плавающая кнопка совместного урока. */
-  #aiScreen.in-chat #aiStart .examples{justify-content:center}
-}
+#aiScreen.in-chat :is(#aiHeading,.examples){display:none}
 #aiScreen.in-chat #aiForm{gap:8px;padding:17px 19px 13px}
 #aiScreen.in-chat #question{height:32px;min-height:30px;max-height:min(132px,18dvh);font-size:18px;line-height:1.45}
 #aiScreen.in-chat #aiCurtain{min-width:0}
@@ -355,12 +370,12 @@ body.chat-tools-top .lg-side :is(:hover,:focus-visible) > .lg-tip{
   display:flex;align-items:center;justify-content:space-between;padding:9px 16px;
   border-bottom:1px solid var(--chat-line);flex:none;
 }
-#aiThread button{
+#aiThread button:where(:not(#homeDetach)){
   display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:38px;
   color:inherit;background:transparent;border:0;border-radius:14px;cursor:pointer;
   font:500 14px var(--font-ui);text-shadow:inherit;padding:0 12px
 }
-#aiThread button svg{width:18px;height:18px}
+#aiThread button:where(:not(#homeDetach)) svg{width:18px;height:18px}
 #aiThread #dialogLog{
   min-height:0;flex:1;overflow:auto;overscroll-behavior:contain;
   padding:26px var(--chat-padding) 32px;scrollbar-width:thin;
@@ -409,13 +424,13 @@ body.chat-tools-top .lg-side :is(:hover,:focus-visible) > .lg-tip{
 #aiThread #lastMessage[hidden]{display:none}
 #aiStart #resumeChat{gap:6px}
 @keyframes chat-pulse{from{opacity:.34}to{opacity:1}}
-@media(hover:hover) and (pointer:fine){#aiThread button:hover{background:var(--chat-hover)}}
+@media(hover:hover) and (pointer:fine){#aiThread button:where(:not(#homeDetach)):hover{background:var(--chat-hover)}}
 @media(max-width:620px){
   #aiScreen.in-chat{--chat-bottom:12px;left:calc(12px + var(--home-safe-left));right:calc(12px + var(--home-safe-right))}
   #aiScreen.in-chat #aiStart{gap:10px}
   #aiScreen.in-chat #aiThread{--chat-padding:16px;border-radius:22px}
   #aiThread .thread-head{padding:5px 6px}
-  #aiThread .thread-head button{font-size:13px;min-height:40px;padding-inline:9px}
+  #aiThread .thread-head button:where(:not(#homeDetach)){font-size:13px;min-height:40px;padding-inline:9px}
   #aiThread #dialogLog{font-size:16px;padding-block:17px}
   #dialogLog .question{max-width:92%;padding:10px 14px;margin-bottom:20px}
   #aiScreen.in-chat #aiForm{padding:13px 13px 10px;gap:5px;border-radius:22px}
@@ -578,15 +593,15 @@ html[data-home-landscape] :is(#chatActions,.home-history-dialog){
 @media(min-width:900px){
   #aiScreen.in-chat #aiStart{grid-template-columns:0 minmax(0,1fr);column-gap:0}
   #aiScreen.in-chat.history-open #aiStart{grid-template-columns:clamp(252px,22vw,324px) minmax(0,1fr);column-gap:14px}
-  #aiScreen.in-chat #chatHistory{grid-area:1/1/-1/2;width:clamp(252px,22vw,324px)}
+  #aiScreen.in-chat #chatHistory{grid-area:1/1/3/2;width:clamp(252px,22vw,324px)}
   #aiScreen.in-chat.history-sliding #chatHistory{display:flex}
-  #aiScreen.in-chat :is(#aiThread,#aiCurtain,.examples){grid-column:2}
+  #aiScreen.in-chat :is(#aiThread,#aiCurtain){grid-column:2}
 }
 @media(max-width:899px){
   /* KaTeX задаёт собственную видимость символов. Скрываем и дочерние элементы,
      сохраняя размеры и позицию прокрутки переписки. */
-  #aiScreen.in-chat.history-open :is(#aiThread,#aiCurtain,.examples),
-  #aiScreen.in-chat.history-open :is(#aiThread,#aiCurtain,.examples) *{visibility:hidden!important}
+  #aiScreen.in-chat.history-open :is(#aiThread,#aiCurtain),
+  #aiScreen.in-chat.history-open :is(#aiThread,#aiCurtain) *{visibility:hidden!important}
   #aiScreen.in-chat.history-open #chatHistory{position:absolute;inset:0;border-radius:22px}
   #chatHistory button{min-height:44px}
 }

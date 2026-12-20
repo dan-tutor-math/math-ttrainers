@@ -88,6 +88,52 @@ def check_heading(browser):
         p.context.close()
 
 
+def check_local_loading(browser):
+    pending=[]
+    held=False
+    def prepare(context):
+        def delay_pair(route):
+            nonlocal held
+            if route.request.method=='POST' and not held:
+                held=True
+                pending.append(route)
+            else:
+                route.continue_()
+        context.route(f'http://127.0.0.1:{bridge.PORT}/pair',delay_pair)
+    page,_,errors,_=setup(browser,'index.html',prepare)
+    try:
+        page.emulate_media(reduced_motion='reduce')
+        page.locator('#returnAI').click()
+        model=page.locator('#aiModel')
+        spinner=page.locator('#modelLoading')
+        expect(model).to_have_attribute('aria-busy','true')
+        expect(spinner).to_be_visible()
+        expect(page.locator('#homeConnect')).to_be_hidden()
+        expect(page.locator('#homeDetach')).to_be_visible()
+        expect(page.locator('#homeDetach')).to_be_disabled()
+        page.locator('#question').fill('Проверка соединения')
+        expect(page.locator('#aiForm .send')).to_be_disabled()
+        for _ in range(250):
+            if pending:break
+            page.wait_for_timeout(20)
+        assert pending,'Не получен запрос подключения Qwen'
+        elements=('#aiForm','#aiStart .examples','#homeDetach','#aiHeading','#aiModel','#aiForm .send')
+        before=[page.locator(selector).bounding_box() for selector in elements]
+        pending.pop().continue_()
+        expect(model).to_have_attribute('aria-busy','false',timeout=20000)
+        expect(spinner).to_be_hidden()
+        expect(page.locator('#homeConnect')).to_be_hidden()
+        expect(page.locator('#homeDetach')).to_be_enabled()
+        expect(page.locator('#aiForm .send')).to_be_enabled()
+        for previous,after in zip(before,[page.locator(selector).bounding_box() for selector in elements]):
+            assert all(abs(previous[key]-after[key])<1 for key in ('x','y','width','height')),(previous,after)
+        assert not errors,errors
+    finally:
+        for route in pending:route.abort()
+        page.context.close()
+    print(browser.browser_type.name,'— единый индикатор при подключении локальной Qwen и постоянная геометрия',flush=True)
+
+
 def run(browser):
     p,events,errors,starts = setup(browser,'index.html')
     open_chat = p.locator('#returnAI')
@@ -115,7 +161,7 @@ def run(browser):
         slider=p.locator('#aiRange')
         expect(slider).to_have_attribute('max','3')
         slider.press('ArrowRight')
-        expect(picker).to_contain_text('Низкое')
+        expect(slider).to_have_attribute('aria-valuetext','Низкое')
         p.keyboard.press('Escape')
         field.fill('Первый вопрос')
         field.press('Enter')
@@ -123,6 +169,9 @@ def run(browser):
         settle(p)
         expect(p.locator('.lg-side')).to_have_css('flex-direction','row')
         expect(p.locator('#chatHistory')).to_be_visible()
+        expect(p.locator('#aiThread .thread-head > #showHistory + #homeDetach + #dialogTitle')).to_have_count(1)
+        expect(p.locator('#homeDetach')).to_be_visible()
+        expect(p.locator('#showHistory')).to_be_hidden()
         p.screenshot(path='/tmp/47-'+browser.browser_type.name+'-chat.png')
         field.fill('И ещё')
         field.press('Enter')
@@ -143,6 +192,9 @@ def run(browser):
         expect(field).to_have_value('Черновик')
         p.click('#hideHistory')
         expect(p.locator('#chatHistory')).to_be_hidden()
+        expect(p.locator('#showHistory')).to_be_visible()
+        expect(p.locator('#homeDetach')).to_be_visible()
+        expect(p.locator('#aiThread .thread-head > #showHistory + #homeDetach + #dialogTitle')).to_have_count(1)
         assert p.locator('#aiForm').bounding_box()['width']>=1198
         p.set_viewport_size(dict(width=390,height=844))
         p.click('#showHistory')
@@ -264,6 +316,7 @@ def check_gigachat(browser):
         assert not starts and not events
         choose_model('GigaChat 4')
         expect(picker).to_contain_text('GigaChat 4')
+        expect(picker).to_have_attribute('aria-busy','false')
         expect(p.locator('#homeConnect')).to_be_hidden()
         expect(p.get_by_role('combobox',name='Режим работы ИИ')).to_be_hidden()
         for theme,palette in (('light','math'),('dark','phys')):
@@ -546,6 +599,7 @@ if __name__=='__main__':
         try:
             for engine in (pw.chromium,pw.webkit):
                 with engine.launch() as browser:
+                    check_local_loading(browser)
                     check_heading(browser)
                     run(browser)
                     check_gigachat(browser)

@@ -107,7 +107,7 @@ export function mountWorkspace(form,signal,changed,{detached=false,boardWorkspac
   }else if(!document.querySelector('link[href*="astra/home.css"]')){
     const styles=document.createElement('link');
     styles.rel='stylesheet';
-    styles.href=new URL('./home.css?v=99',import.meta.url);
+    styles.href=new URL('./home.css?v=100',import.meta.url);
     document.head.append(styles);
   }
   const dialog=node('dialog','','home-target-dialog');

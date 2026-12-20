@@ -5,7 +5,7 @@ import {lessonPrepRequest} from './home-lesson-prep.js?v=93';
 import {messageQueue} from './queue.js';
 import {mathText,typeset} from './math.js';
 import {ask,numberedEdit} from './agent.js?v=80';
-import {mountWorkspace} from './home-workspace.js?v=99';
+import {mountWorkspace} from './home-workspace.js?v=100';
 
 import {nemoModel,nemoChoices,nemoVariant,nemoPicker,picture} from './nemotron.js?v=98';
 import {deepSeekLabels,deepSeekPaid,mountDeepSeekMeter} from './deepseek.js?v=96';
@@ -63,6 +63,7 @@ export function mountHome(owner,connect,cancelConnect,allowed,{detached=false,sm
   const form = document.getElementById('aiForm');
   const send = form.querySelector('.send');
   const detach = document.getElementById('homeDetach');
+  const detachLanding=detach.parentElement;
   if (detached) document.body.dataset.aiDetached='';
   const fileInput = document.getElementById('chatFile');
   const attachment = document.getElementById('attachment');
@@ -165,6 +166,18 @@ export function mountHome(owner,connect,cancelConnect,allowed,{detached=false,sm
   let attempt = 0;
   const connection = byId('homeConnect');
   const retry = byId('retryHome');
+  let showDetachDuringLoading=!small && !detached;
+  const loading = document.createElement('button');
+  loading.type = 'button';
+  loading.id = 'modelLoading';
+  loading.setAttribute('aria-label','Отменить подключение модели');
+  trigger.after(loading);
+  function setConnecting(active){
+    loading.toggleAttribute('data-connecting',active);
+    loading.inert = !active;
+    trigger.setAttribute('aria-busy',String(active));
+  }
+  setConnecting(false);
   const defaultEffort=()=>service?.info?.defaultReasoningEffort || effort.options[0]?.value || '';
   function refreshProfile() {
     const info = service?.info;
@@ -191,6 +204,7 @@ export function mountHome(owner,connect,cancelConnect,allowed,{detached=false,sm
       return;
     }
     // В меню с двумя моделями запрос браузера не должен мешать выбору.
+    setConnecting(false);
     connection.hidden=false;
     connection.querySelector('span').textContent='';
     retry.hidden=false;
@@ -208,21 +222,26 @@ export function mountHome(owner,connect,cancelConnect,allowed,{detached=false,sm
     const meter=id=>deepSeekLabels.has(id)?report:quota;
     const receiving=receivingInvite;
     receivingInvite=false;
-    connection.hidden = false;
-    connection.querySelector('span').textContent = cloud?'Подключаю '+(deepSeekLabels.get(requested) || nemoChoices.get(requested) || 'GigaChat')+'…':
-      'Разрешите открыть Mathh AI на Mac. Подключаюсь…';
-    retry.hidden = false;
-    retry.textContent = 'Отменить';
-    retry.onclick = () => {
+    connection.hidden = true;
+    retry.hidden = true;
+    loading.title = 'Подключение: '+label(model)+' · нажмите для отмены';
+    setConnecting(true);
+    syncSend();
+    loading.onclick=()=>{
       ++attempt;
       cancelConnect();
-      connection.querySelector('span').textContent = 'Подключение отменено.';
-      retry.textContent = 'Подключить';
-      retry.onclick = () => startConnection();
+      trigger.focus({preventScroll:true});
+      setConnecting(false);
+      connection.hidden=false;
+      connection.querySelector('span').textContent='Подключение отменено.';
+      retry.hidden=false;
+      retry.textContent='Подключить';
+      retry.onclick=()=>startConnection();
+      syncSend();
     };
     try {
       let connectionSession = cloud?await connectCloud(requested,meter(requested)):await connect(text=>{
-        if(current===attempt)connection.querySelector('span').textContent=text;
+        if(current===attempt)loading.title=text+' · нажмите для отмены';
       });
       if(receiving && endpoint && connectionSession.info.cloud && current===attempt && allowed()){
         // Приглашение переносит переписку. Дальше облачная модель может работать из нового окна.
@@ -251,6 +270,7 @@ export function mountHome(owner,connect,cancelConnect,allowed,{detached=false,sm
       model.value=choice;
       service=session;
       nemo.bind(session);
+      setConnecting(false);
       connection.hidden=true;
       retry.hidden=true;
       workspace.setSession(session);
@@ -282,7 +302,10 @@ export function mountHome(owner,connect,cancelConnect,allowed,{detached=false,sm
       if (current !== attempt || !allowed()) return;
       service = null;
       workspace.setSession(null);
+      setConnecting(false);
+      connection.hidden=false;
       connection.querySelector('span').textContent = error.message;
+      retry.hidden=false;
       retry.textContent = 'Повторить';
       retry.onclick = () => startConnection();
       refreshProfile();
@@ -509,8 +532,11 @@ export function mountHome(owner,connect,cancelConnect,allowed,{detached=false,sm
     const hasInput=input.value.trim() || hasImage();
     const stop=!!printing && !hasInput;
     send.disabled = !stop && (!service || !hasInput || workspace.blocked() && !selected);
-    detach.hidden = !service?.openElsewhere;
-    detach.disabled = !!printing || workspace.blocked();
+    // Во время подключения сохраняем место круговой кнопки под чатом.
+    const canDetach=!!service?.openElsewhere;
+    if(service)showDetachDuringLoading=canDetach;
+    detach.hidden = !(canDetach || showDetachDuringLoading && loading.hasAttribute('data-connecting'));
+    detach.disabled = !canDetach || !!printing || workspace.blocked();
     send.classList.toggle('is-writing',stop);
     send.setAttribute('aria-label', stop ? 'Остановить ответ' : printing || workspace.blocked() ? 'В очередь' : paid()?'Отправить платный запрос':'Отправить запрос');
   }
@@ -986,6 +1012,9 @@ export function mountHome(owner,connect,cancelConnect,allowed,{detached=false,sm
     const wasFollowing = follow;
     const startScroll = lastScroll;
     chat.classList.toggle('in-chat', open);
+    // В переписке та же стеклянная кнопка примыкает к заголовку, а на главной возвращается в быстрые действия.
+    if(open)byId('dialogTitle').before(detach);
+    else detachLanding.prepend(detach);
     if(open)rememberOpenChat(selected);
     queue.paint();
     setHistory(open && wide.matches && expanded);
@@ -1458,6 +1487,7 @@ export function mountHome(owner,connect,cancelConnect,allowed,{detached=false,sm
     service = null;
     if(previous?.info.cloud)previous.close?.();
     workspace.setSession(null);
+    setConnecting(false);
     connection.hidden = true;
     syncSend();
   }
