@@ -113,7 +113,7 @@
   function figEl(f, base, opts) {
     const box = document.createElement('div');
     box.className = 'cr-fig';
-    if (f.svg instanceof SVGSVGElement) {
+    if (f.svg instanceof SVGSVGElement && !f.png) {
       const svg = f.svg.cloneNode(true);
       svg.classList.add('cr-plot');
       svg.setAttribute('role', 'img');
@@ -123,7 +123,7 @@
       return box;
     }
     const img = document.createElement('img');
-    img.src = base + f.file;
+    img.src = f.png || (base + f.file);
     img.alt = f.alt || '';
     // ширина и высота файла — место под рисунок до загрузки (страница не прыгает)
     img.width = f.w; img.height = f.h;
@@ -271,8 +271,7 @@
   }
 
   let katexLoading = null;
-  function ready(cards, opts) {
-    const list = Array.isArray(cards) ? cards : [cards];
+  function loadKatex(list, opts) {
     if (window.katex || !list.some(needsTex)) return Promise.resolve();
     if (katexLoading) return katexLoading;
     const root = (opts && opts.root) || '';
@@ -289,6 +288,26 @@
       document.head.appendChild(s);
     });
     return katexLoading;
+  }
+
+  // Встроенные контуры из PDF демоверсии содержат use и clipPath, которые
+  // не все PDF-движки воспроизводят. Браузер рисует только такой чертёж в
+  // высоком разрешении, сам текст задания и формулы остаются векторными.
+  async function prepareFigure(f){
+    if(!f.raster || f.png || !(f.svg instanceof SVGSVGElement))return;
+    const svg=f.svg.cloneNode(true);
+    svg.setAttribute('width',String(f.w));svg.setAttribute('height',String(f.h));
+    const img=new Image();
+    img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(new XMLSerializer().serializeToString(svg));
+    await img.decode();
+    const scale=Math.min(5,1600/Math.max(f.w,f.h));
+    const canvas=document.createElement('canvas');canvas.width=Math.ceil(f.w*scale);canvas.height=Math.ceil(f.h*scale);
+    const ctx=canvas.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,canvas.width,canvas.height);
+    ctx.drawImage(img,0,0,canvas.width,canvas.height);f.png=canvas.toDataURL('image/png');
+  }
+  async function ready(cards,opts){
+    const list=Array.isArray(cards)?cards:[cards];
+    await Promise.all([loadKatex(list,opts),...list.flatMap(c=>(c?.figs||[]).filter(f=>f.raster&&!f.png).map(prepareFigure))]);
   }
 
   window.CardRender = { render, ready, needsTex, css };

@@ -87,10 +87,10 @@ def check_trainer(browser, base):
     page.locator('.mode-card[data-gid="grid"]').click()
     expect(page.locator('#egeQuestion img')).to_be_visible()
     expect(page.locator('#genTaskBtn')).to_be_hidden()
-    page.locator('#backBtn').click()
+    page.locator('#cornerTypesBtn').click()
     page.locator('.mode-card[data-pid="2.2"]').click()
     expect(page.locator('#genTaskBtn')).to_be_visible()
-    page.locator('#backBtn').click()
+    page.locator('#cornerTypesBtn').click()
 
     for group in GROUPS:
         page.locator(f'.mode-card[data-gid="{group}"]').click()
@@ -116,10 +116,10 @@ def check_trainer(browser, base):
         assert page.evaluate('curProto.text') != old_text
         assert not page.evaluate('S.answered')
         if group != 'angle':
-            page.locator('#backBtn').click()
+            page.locator('#cornerTypesBtn').click()
 
-    page.locator('#addRailToggle').click()
-    page.locator('.add-qty-btn[data-n="10"]').click()
+    expect(page.locator('#addRail')).to_be_hidden()
+    page.evaluate('appendCards(10)')  # восстановление прежнего снимка с карточками
     expect(page.locator('.added-task-card')).to_have_count(10)
     first = page.evaluate('cardProto(S.cards[0]).text')
     page.locator('.added-refresh-btn').first.click()
@@ -139,7 +139,7 @@ def check_trainer(browser, base):
     page.reload()
     page.wait_for_function('S.screen === "task"')
     assert page.evaluate('curProto.text') == saved_text[0]
-    page.locator('#backBtn').click()
+    page.locator('#cornerTypesBtn').click()
     assert 't=' not in page.url
 
     peer_context, peer, peer_errors = new_page(browser, url, width=375)

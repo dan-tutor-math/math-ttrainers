@@ -1,8 +1,8 @@
 // В работе и в подборке для печати открывается именно сохранённый экземпляр задания.
 (() => {
   'use strict';
-  const supports = tid => /^(oge[6-9]|oge1[0-4]|oge15_18|oge19)$/.test(tid);
-  const htmlTags = new Set('b strong i em u div span p br sup sub figure figcaption table thead tbody tr th td ol ul li'.split(' '));
+  const supports = tid => /^(oge[6-9]|oge1[0-4]|oge15_18|oge19|ege_base|ege_prof)$/.test(tid);
+  const htmlTags = new Set('b strong i em u var div span p br sup sub figure figcaption table thead tbody tr th td ol ul li'.split(' '));
   const classes = new Map(Object.entries({
     'expr-display': 'c-eq', frac: 'c-frac', vfrac: 'c-frac', vf: 'c-frac', num: 'c-num', den: 'c-den',
     op: 'c-op', 'sol-line': 'c-line', 'demo-graphs': 'c-graphs', 'demo-formulas': 'c-formulas',
@@ -52,6 +52,48 @@
     return svg;
   }
 
+  // Векторные чертежи демоверсии базы содержат встроенные контуры букв,
+  // обрезку и локальные ссылки use. Сохраняем их, ограничивая ссылки
+  // внутренними id и встроенными PNG; цвета бумаги фиксируем для печати.
+  let printFigureId=0;
+  function baseDrawing(source){
+    const prefix='egeb-print-'+(++printFigureId)+'-';
+    const tags=new Set([...svgTags,'defs','clipPath','use','image']);
+    const extra=new Set(['fill-rule','clip-rule','fill-opacity','stroke-opacity','stroke-miterlimit','transform']);
+    const local=/^#[\w.-]+$/;
+    function paint(value){
+      if(/^var\(--fig-bg/.test(value))return '#fff';
+      if(/^var\(--fig-grid/.test(value))return '#9a9a9a';
+      return inks.get(value)||(/^#[0-9a-f]{3,8}$/i.test(value)?value:'#111');
+    }
+    function clone(node){
+      if(!tags.has(node.localName))throw new Error('Неизвестный элемент рисунка');
+      const out=svgEl(node.localName,{});
+      for(const attr of node.attributes){
+        const {name,value}=attr;
+        if(geometry.has(name)||extra.has(name))out.setAttribute(name,value);
+        if((name==='fill'||name==='stroke'))out.setAttribute(name,paint(value));
+        if(name==='id'&&/^[\w.-]+$/.test(value))out.setAttribute('id',prefix+value);
+        if(name==='clip-path'){
+          const ref=/^url\(#([\w.-]+)\)$/.exec(value);
+          if(ref)out.setAttribute(name,'url(#'+prefix+ref[1]+')');
+        }
+        if((name==='href'||name==='xlink:href')&&['use','image'].includes(node.localName)){
+          const href=local.test(value)?'#'+prefix+value.slice(1):node.localName==='image'&&/^data:image\/png;base64,[A-Za-z0-9+/=]+$/.test(value)?value:null;
+          if(href)out.setAttributeNS('http://www.w3.org/1999/xlink','xlink:href',href);
+        }
+      }
+      for(const key of ['stroke','fill']){
+        const value=node.style?.getPropertyValue(key);
+        if(value)out.setAttribute(key,paint(value));
+      }
+      if(node.localName==='text')out.textContent=node.textContent;
+      else for(const child of node.children){if(!['title','desc'].includes(child.localName))out.appendChild(clone(child));}
+      return out;
+    }
+    return clone(source);
+  }
+
   // В №7 прямая на экране нарисована HTML и CSS. Проценты, буквы и числа берём
   // из той же разметки, чтобы точка не сдвигалась при смене ширины бумаги.
   function numberLine(source) {
@@ -72,11 +114,12 @@
     return svg;
   }
 
-  function figure(svg, alt, content) {
+  function figure(svg, alt, content, raster=false) {
     const vb = (svg.getAttribute('viewBox') || '').trim().split(/[ ,]+/).map(Number);
     const w = Number(svg.getAttribute('width')) || vb[2], h = Number(svg.getAttribute('height')) || vb[3];
     if (!(w > 0 && h > 0)) throw new Error('Не указан размер рисунка');
-    const n = content.figs.push({svg, w, h, alt, placed: true}) - 1;
+    const scale=raster?Math.min(Math.max(1,220/w),300/h):1;
+    const n = content.figs.push({svg, w:raster?Math.round(w*scale):w, h:raster?Math.round(h*scale):h, alt, placed: true,...(raster?{raster:true}:{})}) - 1;
     return document.createTextNode('[[fig:' + n + ']]');
   }
 
@@ -99,7 +142,7 @@
     return /^[a-z\d.,+()^ /-]+$/i.test(rad) ? '\\sqrt{' + rad.replace(/(\d+)\/(\d+)/g, '\\frac{$1}{$2}').replace(/,/g, '{,}') + '}' : '';
   }
 
-  function markup(html, content) {
+  function markup(html, content, baseExam=false) {
     const src = document.createElement('template');
     src.innerHTML = html;
     function copy(node) {
@@ -112,10 +155,10 @@
         return document.createTextNode('[[tex:' + (content.formulas.push(tex) - 1) + ']]');
       }
       if (node.classList.contains('numline-wrap')) return figure(numberLine(node), 'Числовая прямая', content);
-      if (node.localName === 'svg') return figure(drawing(node), node.getAttribute('aria-label') || 'Рисунок к заданию', content);
+      if (node.localName === 'svg') return figure(baseExam?baseDrawing(node):drawing(node), node.getAttribute('aria-label') || 'Рисунок к заданию', content,baseExam&&!!node.querySelector('defs,use,clipPath,image'));
       if (node.localName === 'img') {
         const url = node.getAttribute('src') || '';
-        if (!/^oge(?:15_18|10|13|7)-fipi\/[a-z0-9_.-]+\.(?:png|gif|svg|jpe?g)$/i.test(url)) throw new Error('Неизвестный рисунок');
+        if (!/^(?:(?:oge(?:15_18|10|13|7)|ege-base)-fipi|ege-prof-fipi-img)\/[a-z0-9_.-]+\.(?:png|gif|svg|jpe?g)$/i.test(url)) throw new Error('Неизвестный рисунок');
         const img = document.createElement('img');
         img.setAttribute('src',url); img.alt = node.getAttribute('alt') || 'Рисунок к заданию';
         img.className = node.classList.contains('fipi-inline') ? 'c-inline-img' : 'c-task-img';
@@ -144,12 +187,14 @@
     const statements = t.statements;
     const prompt = t.prompt || (statements?.length ? 'Какие из приведённых утверждений верны? Отметьте все верные варианты.' : '');
     if (!prompt) return null;
+    const baseExam=b.tid==='ege_base'||b.tid==='ege_prof';
     let options = t.options || [], value;
     if (answer.kind === 'fields') {
       const num = t.correctValue ?? t.answer;
-      if (answer.fields?.length !== 1 || !Number.isFinite(num) || answer.fields[0]?.value == null ||
-          Number(String(answer.fields[0].value).replace(',', '.').replace('−', '-')) !== num) return null;
-      value = answer.fields[0].value;
+      if(answer.fields?.length!==1 || answer.fields[0]?.value==null)return null;
+      if(baseExam){if(String(answer.fields[0].value)!==String(num))return null;}
+      else if(!Number.isFinite(num) || Number(String(answer.fields[0].value).replace(',', '.').replace('−', '-'))!==num)return null;
+      value=answer.fields[0].value;
     } else if (answer.kind === 'choice') {
       if (!Array.isArray(options) || options.length !== answer.n || t.correctIndex !== answer.correct ||
           !Number.isInteger(t.correctIndex) || t.correctIndex < 0 || t.correctIndex >= options.length) return null;
@@ -162,10 +207,10 @@
     } else return null;
     try {
       const content = {figs:[], formulas:[]};
-      const text = markup(prompt + (t.numline || ''), content);
-      const opts = options.map(o => markup(o, content));
-      const solution = markup(t.explain || (statements || []).flatMap((s,i) => s.explain ? [(i+1) + ') ' + s.explain] : []).join('<br>'), content);
-      return {id:b.id || b.tid, math:content.formulas.length ? 'tex' : 'html', ...content, text, opts, solution,
+      const text = markup(prompt + (t.numline || ''), content, baseExam);
+      const opts = options.map(o => markup(o, content, baseExam));
+      const solution = markup(t.explain || (statements || []).flatMap((s,i) => s.explain ? [(i+1) + ') ' + s.explain] : []).join('<br>'), content, baseExam);
+      return {id:b.id || b.tid, ...(baseExam?{exam:b.tid}:{}), math:content.formulas.length ? 'tex' : 'html', ...content, text, opts, solution,
         answer:{...answer, value:String(value)}};
     } catch (e) { return null; }
   }

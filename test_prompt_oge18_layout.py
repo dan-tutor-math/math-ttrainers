@@ -75,7 +75,7 @@ def test(browser):
             standalone.evaluate("t => document.documentElement.dataset.theme = t", theme)
             colors = []
             for accent in ('rus', 'eng'):
-                standalone.evaluate("c => MathhAccent.set(c)", accent)
+                standalone.evaluate("c => MathhAccent.preview({id:c})", accent)
                 fig = standalone.locator(FIGURE)
                 if fig.evaluate("e => e.tagName === 'IMG'"):
                     fig.evaluate("img => img.decode()")
@@ -109,7 +109,7 @@ def test(browser):
     button = board.locator('.bd-task-btn').last
     colors = []
     for accent in ('rus', 'eng', 'custom'):
-        board.evaluate("id=>MathhAccent.set(id, '#5e741b')", accent)
+        board.evaluate("id=>MathhAccent.preview({id,color:'#5e741b'})", accent)
         colors.append(button.evaluate('e=>getComputedStyle(e).backgroundColor'))
     assert len(set(colors)) == 3, colors
     context.close()

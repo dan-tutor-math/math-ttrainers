@@ -301,32 +301,24 @@ def add_card(page, n_before):
 
 
 def test_cards(browser):
-    # Лёгкие карточки (task-cards.js): у №7 карточка — не кадр, а задание прямо
-    # на странице. Подробно её проверяет test_prompt_cards1_oge7.py; здесь —
-    # то, что этот тест проверял у кадров: режим карточки и сохранность ответа
     ctx, page, errors = new_page(browser, f"{BASE}/oge7.html")
     open_type(page, 'sqrt_bracket')
-    page.click('#tabPractice')
-    page.wait_for_timeout(200)
-    if not page.evaluate("document.getElementById('addRail').classList.contains('open')"):
-        page.click('#addRailToggle')
-    page.click('.add-qty-btn[data-n="1"]')
-    page.wait_for_timeout(400)
-    check("карточка: в «Тренировке» есть кнопка решения",
-          page.evaluate("!!document.querySelector('.tc-card .tc-sol')"))
     page.click('#tabExam')
-    page.wait_for_timeout(500)
-    check("карточка: переключается вместе с основной страницей",
-          not page.evaluate("!!document.querySelector('.tc-card .tc-sol')"))
-    ci = page.evaluate("TaskCards._cards()[0].task.correctIndex")
-    page.click(f'.tc-card:nth-child(1) .mcq-btn[data-i="{ci}"]')
-    page.wait_for_timeout(200)
-    page.click('.add-qty-btn[data-n="1"]')
-    page.wait_for_timeout(300)
-    check("карточка: новая «+» не стирает ответ в уже стоящей",
-          page.evaluate("TaskCards._cards()[0].answered") is True
-          and page.evaluate("document.querySelectorAll('.tc-card:nth-child(1) .mcq-btn.correct').length") == 1)
-    check("карточки: без ошибок JS", not errors, str(errors[:1]))
+    page.locator('#tlView button').last.click()
+    page.locator('.tl-pager').first.get_by_label('Страница 1',exact=True).click()
+    check("список всегда в тренировке",page.evaluate("curSubMode==='practice'") and page.locator('.submode-tabs').is_hidden())
+    check("список: кнопка решения доступна",page.locator('.tl-card').first.locator('.tl-sol').is_visible())
+    ci=page.evaluate("__trainerList.visible()[0].task.correctIndex")
+    page.locator('.tl-card').first.locator(f'.mcq-btn[data-i="{ci}"]').click()
+    page.locator('.tl-pager').first.get_by_label('Страница 1',exact=True).click()
+    last=page.evaluate('()=>Math.ceil(__trainerList.rows().length/10)')
+    page.locator('.tl-pager').first.get_by_label(f'Страница {last}',exact=True).click()
+    page.get_by_role('button',name='Добавить 10 заданий').click()
+    page.locator('.tl-pager').first.get_by_label('Страница 1',exact=True).click()
+    check("список: новый десяток сохраняет ответ",page.locator('.tl-card').first.locator('.mcq-btn.correct').count()==1)
+    page.locator('#tlView button').first.click(); page.click('#tabExam')
+    check("по одному: снова доступен экзамен",page.evaluate("curSubMode==='exam'") and page.locator('.submode-tabs').is_visible())
+    check("список: без ошибок JS",not errors,str(errors[:1]))
     ctx.close()
 
     # та же поломка была во всех тренажёрах с карточками-кадрами — проверяем

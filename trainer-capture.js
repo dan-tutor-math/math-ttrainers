@@ -93,6 +93,7 @@ function ttMatchesBankAnswer(info, answer){
    opts.scale — плотность снимка (вкладка-панель берёт её у доски).
    → { added, none, error } */
 async function ttSnapTrainerTasks(win, tid, href, opts){
+  if (win?.__trainerList?.active && Object.hasOwn(opts,'listId')) return ttSnapList(win,tid,href,opts);
   const doc = win && win.document;
   if (!doc) return { added: 0, none: true };
   if ((tid === 'rus13' || tid === 'ruse27') && window.BoardVariantCard){
@@ -367,6 +368,7 @@ function ttFrameIsHome(loc){
    opts.onTheory(btn) — нажата «Добавить теорию на доску» (ОГЭ №1–5). */
 function ttHookTrainerFrameDoc(doc, opts){
   if (!doc || !doc.head) return;
+  if(opts.list) ttBindTaskList(doc,opts.list);
   if (!doc.__bdHomeHook && opts.onHome){
     doc.__bdHomeHook = true;
     // перехватываем ещё до обработчика страницы (фаза перехвата на
@@ -483,4 +485,153 @@ async function ttLinkedItems(win, tid, href){
   }
   if (win.frameElement && !win.frameElement.isConnected || ttLinkedSet(win,tid)?.id !== link.id || JSON.stringify(win.__trainerState?.get()) !== originalState) throw Error('Открытое задание изменилось');
   return items;
+}
+
+// Обе панели добавляют действия к готовым строкам того же тренажёра.
+// Выбор остаётся у преподавателя, независимо от навигации и общего снимка.
+function ttBindTaskList(doc, controls){
+  const {add,manual,refresh,send,target,notify}=controls;
+  const list=doc.defaultView.__trainerList;
+  if (!list || list.panel) return;
+  const checked=new Set(), sent=new Set(), pending=new Set();
+  const saved=[add,manual,refresh].map(b=>({b,html:b.innerHTML,display:b.style.display,label:b.getAttribute('aria-label')}));
+  // Встроенная панель обычно накрывает низ кадра. Для длинного списка
+  // оставляем под действия отдельную строку, как во вкладке-панели.
+  const frame=doc.defaultView.frameElement;
+  const footer=add.parentElement;
+  const embedded=frame?.classList.contains('bd-trainers-iframe');
+  const footerStyle=footer.style.cssText;
+  const frameStyle=frame?.style.height;
+  let showing=false;
+  const footerSize=embedded && new ResizeObserver(()=>{
+    if(showing) frame.style.height='calc(100% - '+Math.max(54,footer.offsetHeight)+'px)';
+  });
+  function restore(){
+    if(!showing) return;
+    showing=false;
+    if(embedded){
+      footerSize.disconnect();
+      frame.style.height=frameStyle;
+      footer.style.cssText=footerStyle;
+    }
+    saved.forEach(({b,html,display,label})=>{
+      b.innerHTML=html; b.style.display=display; b.style.opacity='';
+      b.removeAttribute('aria-disabled');
+      if(label) b.setAttribute('aria-label',label); else b.removeAttribute('aria-label');
+    });
+  }
+  doc.defaultView.addEventListener('pagehide',restore,{once:true});
+  function sync(){
+    if(!list.active){restore(); return;}
+    if(!showing && embedded){
+      Object.assign(footer.style,{bottom:'0',width:'100%',justifyContent:'center',flexWrap:'wrap',padding:'8px',boxSizing:'border-box'});
+      footerSize.observe(footer);
+    }
+    showing=true;
+    const count=checked.size;
+    refresh.style.display='none';
+    for (const b of [add,manual]){
+      const label=b===add?'Добавить выбранные':'Вручную';
+      b.textContent=(embedded && frame.clientWidth<360 && b===add?'Добавить':label)+' ('+count+')';
+      b.setAttribute('aria-label',label+' ('+count+')');
+      b.setAttribute('aria-disabled',String(!count));
+      b.style.opacity=count?'':'0.65';
+    }
+    doc.querySelectorAll('#tlList .tl-card').forEach(el=>{
+      const id=el.dataset.key;
+      el.classList.toggle('tl-picked',checked.has(id));
+      const field=el.querySelector('.tl-transfer input');
+      if(!field) return;
+      field.checked=checked.has(id);
+      el.querySelector('.tl-add').textContent=pending.has(id)?'Отправка…':sent.has(id)?'✓ На доске':'На доску';
+      el.querySelectorAll('.tl-transfer button').forEach(b=>b.disabled=pending.has(id));
+    });
+  }
+  function btn(label,fn,cls='tl-link'){
+    const b=doc.createElement('button');
+    b.type='button'; b.className='tl-btn '+cls; b.textContent=label; b.onclick=fn;
+    return b;
+  }
+  const panel={
+    sync, target, notify, checked, pending, controls:add.parentElement, stopClass:manual.className,
+    reset(){checked.clear();sent.clear();},
+    drop(id){checked.delete(id);sent.delete(id);},
+    done(id,ok){
+      pending.delete(id);
+      if(ok){sent.add(id);checked.delete(id);}
+      if(doc.defaultView) sync();
+    },
+    toolbar(host){
+      const row=doc.createElement('div');
+      row.className='tl-line tl-select';
+      const mark=items=>{items.forEach(r=>checked.add(r.id));sync();};
+      row.append(btn('Выбрать страницу',()=>mark(list.visible())),
+        btn('Выбрать все ('+list.rows().length+')',()=>mark(list.rows())),
+        btn('Снять выбор',()=>{checked.clear();sync();}));
+      host.append(row);
+    },
+    decorate(el,r,num){
+      const actions=doc.createElement('div'), box=doc.createElement('input');
+      actions.className='tl-line tl-transfer';
+      box.type='checkbox'; box.setAttribute('aria-label','Выбрать задание '+num);
+      box.onchange=()=>{if(box.checked) checked.add(r.id);else checked.delete(r.id);sync();};
+      actions.append(box,btn('На доску',()=>send(r.id,false),'tl-add'),btn('Вручную',()=>send(r.id,true),'tl-manual'));
+      el.querySelector('header').append(actions);
+    }
+  };
+  list.panel=panel;
+  list.bind(panel);
+}
+
+// Готовим чистое условие из выбранного экземпляра, даже если его страница
+// уже закрыта. Нельзя брать ответ или ключ журнала у скрытого одиночного задания.
+async function ttSnapList(win,tid,href,opts){
+  const doc=win.document, list=win.__trainerList, panel=list.panel;
+  if(list.busy || !panel) return {added:0,none:true};
+  const items=list.rows().filter(r=>!panel.pending.has(r.id) &&
+    (opts.listId ? r.id===opts.listId : panel.checked.has(r.id)));
+  if(!items.length){panel.notify('Выберите задания');return {added:0,skipped:true};}
+  if(items.length>15 && !confirm('Добавить на доску '+items.length+' заданий?')) return {added:0,skipped:true};
+  const target=panel.target();
+  const firstRow=list.rows()[0];
+  const current=()=>win.document===doc && target===panel.target() && list.active && list.rows()[0]===firstRow;
+  const stage=doc.createElement('div');
+  stage.style.cssText='position:fixed;left:-20000px;top:0;pointer-events:none;width:'+doc.getElementById('tlList').offsetWidth+'px';
+  doc.body.append(stage);
+  let added=0,error=null,cancelled=false;
+  const stop=document.createElement('button');
+  stop.className=panel.stopClass;
+  stop.onclick=()=>{cancelled=true;stop.disabled=true;};
+  if(items.length>1) panel.controls.append(stop);
+  list.setBusy(true);
+  try{
+    for(const row of items){
+      if(cancelled || !current()) break;
+      stop.textContent='Стоп · '+(added+1)+'/'+items.length;
+      const {snap,el,solution,recipe,fields}=list.capture(row);
+      stage.replaceChildren(el);
+      const gen={v:1,tid,href,vw:Math.round(win.innerWidth),kind:'state',node:'questionPanel',snap,html:el.innerHTML,...recipe};
+      const listFields=fields && ttTaskFields(fields);
+      const info=fields ? (listFields?{kind:'fields',fields:listFields}:null) : taskFromCurTask(snap.curTask);
+      const cw=ttCwForCard(el,opts.widthFor?.(gen));
+      const sol=recipe ? solution : snap.curSubMode==='practice' && !snap.curTask.unchecked
+        ? (solution || (snap.curTask.explain ? {cls:'explain',html:'<b>Решение:</b> '+snap.curTask.explain}:null)):null;
+      const shot=await captureTaskWithSolution(el,info,cw,sol,opts.scale);
+      if(cancelled || !current()) break;
+      shot.tkey=trainerTaskKey(win,tid,gen);
+      const task=info && shot.hot ? {v:1,...info,hot:shot.hot}:null;
+      const result=await opts.onShot({dataUrl:shot.dataUrl,task,gen,shot,cw,listId:row.id});
+      if(result===false) break;
+      if(result?.receipt){
+        panel.pending.add(row.id);
+        result.receipt.then(ok=>panel.done(row.id,ok),()=>panel.done(row.id,false));
+      }else panel.done(row.id,true);
+      added++;
+    }
+  }catch(e){error=e; console.error('[trainer list]',e);}
+  finally{
+    stop.remove();stage.remove();list.setBusy(false);
+    if(doc.defaultView && win.document===doc) panel.sync();
+  }
+  return {added,error,none:false};
 }

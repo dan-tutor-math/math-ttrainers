@@ -68,7 +68,7 @@ def check_navigation(page, n, catalog):
     page.wait_for_function("g => __trainerCatalog.current()?.proto !== g", arg=group["id"])
     page.locator("#prevTypeBtn").click()
     page.wait_for_function("g => __trainerCatalog.current()?.proto === g", arg=group["id"])
-    page.locator("#backBtn").click()
+    page.locator("#cornerTypesBtn").click()
     page.wait_for_function("S.screen === 'picker'")
     check_blocks(page, n, catalog)
 

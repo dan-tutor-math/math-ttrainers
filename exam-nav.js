@@ -1002,7 +1002,7 @@ h1.exam-nav-h1 .exam-nav-text{min-width:0;}
     h1.appendChild(text);
     h1.appendChild(nextBtn);
     mountVariant(h1);
-    if (!inFrame && !vbFollower() && /^(oge[6-9]|oge1[0-4]|oge15_18|oge19)$/.test(slug)) {
+    if (!inFrame && !vbFollower() && /^(oge[6-9]|oge1[0-4]|oge15_18|oge19|ege_base|ege_prof)$/.test(slug)) {
       const script = document.createElement('script');
       script.src = new URL('oge-print-set.js', assetBase).href;
       document.head.appendChild(script);

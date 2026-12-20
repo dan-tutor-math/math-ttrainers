@@ -172,6 +172,7 @@
   // «Все задания» + «Все типы» столбиком в левом верхнем углу. «Все типы» —
   // тот же путь, что «← все типы» в шапке задания (её обработчик и её запрет
   // в сессии), поэтому просто нажимаем её
+  let cornerRestore=null;
   function mountCorner() {
     if (IS_CARD) return;   // в кадре карточки угла нет (там и «←» прячет trainer-multi.js)
     const home = document.getElementById('homeBtn');
@@ -182,8 +183,13 @@
     const nav = document.createElement('nav');
     nav.className = 'corner-nav';
     nav.id = 'cornerNav';
+    const oldHome=home.innerHTML;
+    const existingCabinet=home.nextElementSibling?.classList.contains('cabinet-link--corner')?home.nextElementSibling:null;
     home.before(nav);
-    nav.appendChild(home);
+    if(existingCabinet){
+      const row=document.createElement('div');row.className='workspace-links';nav.append(row);
+      existingCabinet.classList.remove('cabinet-link--corner');row.append(home,existingCabinet);
+    }else nav.appendChild(home);
     if (!home.classList.contains('workspace-home')) home.textContent = 'Все задания';
     const types = document.createElement('button');
     types.type = 'button';
@@ -195,8 +201,16 @@
     // экран задания страницы включают по-разному (и снимок сессии тоже) —
     // проще следить за style #taskArea, как syncBackBtn в oge1_5.html
     const syncTypes = () => { types.hidden = area.style.display === 'none'; };
-    new MutationObserver(syncTypes).observe(area, { attributes: true, attributeFilter: ['style'] });
+    const observer=new MutationObserver(syncTypes);
+    observer.observe(area, { attributes: true, attributeFilter: ['style'] });
     syncTypes();
+    cornerRestore=()=>{
+      observer.disconnect();const cabinet=nav.querySelector('.cabinet-link');
+      nav.before(home);
+      if(cabinet){cabinet.classList.add('cabinet-link--corner');home.after(cabinet);}
+      if(!home.classList.contains('workspace-home'))home.innerHTML=oldHome;
+      nav.remove();cornerRestore=null;
+    };
   }
 
   function mount(o) {
@@ -229,5 +243,5 @@
     mountMain(panel, permission, changed);
     panel.before(mainPager.element);
   }
-  window.TaskNav = { mount, mountCorner, take, seen, sync, makePager, mountCard, replaceCard, mountExamplePager };
+  window.TaskNav = { mount, mountCorner, unmountCorner:()=>cornerRestore?.(), take, seen, sync, makePager, mountCard, replaceCard, mountExamplePager };
 })();

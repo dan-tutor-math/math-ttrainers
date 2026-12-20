@@ -145,7 +145,7 @@ def test_navigation(browser):
     page.wait_for_timeout(250)
     check("«Предыдущий прототип» возвращает назад", page.evaluate("S.pid") == "7.3")
 
-    page.click('#backBtn')
+    page.click('#cornerTypesBtn')
     page.wait_for_timeout(250)
     check("«← все прототипы» возвращает к списку",
           page.evaluate("S.screen") == "picker"

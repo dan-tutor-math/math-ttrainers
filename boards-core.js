@@ -8551,7 +8551,11 @@ trainersIframe.addEventListener('load', () => {
   themeTrainerFrame();
   // стрелка «Ко всем тренажёрам», подъём клавиатуры над рядом кнопок и
   // «Добавить теорию на доску» (ОГЭ №1–5) — общие со вкладкой-панелью
-  ttHookTrainerFrameDoc(doc, { onHome: closeTrainerFrame, onTheory: addTheoryToBoard });
+  ttHookTrainerFrameDoc(doc, { onHome: closeTrainerFrame, onTheory: addTheoryToBoard,
+    list:{add:trainersAddBtn,manual:trainersManualBtn,refresh:trainersRefreshBtn,
+      target:()=>B?.id,notify:showTrainersToast,
+      send:(id,manual)=>manual?ttPlaceFromPanel(id):ttAddFromPanel(id)}
+  });
 });
 
 /* ── Промпт №68: открыть / свернуть / закрыть ──
@@ -9182,7 +9186,8 @@ async function insertTaskImage(dataUrl, task, gen, beside, shot, cw, place){
   return obj;
 }
 
-trainersAddBtn.addEventListener('click', async () => {
+trainersAddBtn.addEventListener('click', ()=>ttAddFromPanel());
+async function ttAddFromPanel(listId){
   syncTrainersFrame();
   if (!trainersOpenId || !B) return;
   let win;
@@ -9194,15 +9199,17 @@ trainersAddBtn.addEventListener('click', async () => {
   // цикл снятия — общий со вкладкой-панелью (trainer-capture.js): задание
   // оттуда и отсюда должно получаться одинаковым
   const res = await ttSnapTrainerTasks(win, trainersOpenId, trainersOpenHref, {
-    widthFor: widthForNewTask,
+    listId, widthFor: widthForNewTask,
     onShot: async (it) => {
       const inserted = await insertTaskImage(it.dataUrl, it.task, it.gen, null, it.shot, it.cw);
       if (inserted && it.source) inserted.variantSource = it.source;
+      if(!inserted) return false;
       scheduleRedraw();   // каждое задание — на глазах, не дожидаясь остальных из пакета
     },
   });
   trainersAddBtn.disabled = false;
   trainersRefreshBtn.disabled = false;
+  if (res.skipped) return;
   if (res.none){ showTrainersToast('Не нашли текущее задание — попробуйте сгенерировать заново'); return; }
   const added = res.added;
   if (added){
@@ -9211,7 +9218,7 @@ trainersAddBtn.addEventListener('click', async () => {
   } else {
     showTrainersToast('Не получилось добавить задание');
   }
-});
+}
 
 /* ── Промпт №15 нового списка: «Обновить пример» рядом с «Добавить на доску» ──
    Урок идёт так: добавил задание → новый пример → добавил ещё. Кнопка ⟳
@@ -10030,7 +10037,8 @@ document.addEventListener('keydown', (e) => {
 // на доску»; панель на время размещения сворачивается, чтобы не закрывать
 // доску, и возвращается, когда задание закреплено или отменено
 const trainersManualBtn = document.getElementById('bdTrainersManualBtn');
-trainersManualBtn.addEventListener('click', async () => {
+trainersManualBtn.addEventListener('click', ()=>ttPlaceFromPanel());
+async function ttPlaceFromPanel(listId){
   syncTrainersFrame();
   if (!trainersOpenId || !B) return;
   if (placeGhost){ showTrainersToast('Сначала закрепите или отмените задание на доске'); return; }
@@ -10041,20 +10049,22 @@ trainersManualBtn.addEventListener('click', async () => {
   trainersAddBtn.disabled = trainersRefreshBtn.disabled = trainersManualBtn.disabled = true;
   let placed = 0, cancelled = 0;
   const res = await ttSnapTrainerTasks(win, trainersOpenId, trainersOpenHref, {
-    widthFor: widthForNewTask,
+    listId, widthFor: widthForNewTask,
     onShot: async (it) => {
       if (trainersPanelIsOpen()) setTrainersPanel('collapsed');
       const r = await placeTaskManually({ img: it.dataUrl, task: it.task, gen: it.gen, shot: it.shot, cw: it.cw, source: it.source }, 'тренажёра');
       if (r === 'placed') placed++; else cancelled++;
+      return r==='placed';
     },
   });
   trainersAddBtn.disabled = trainersRefreshBtn.disabled = trainersManualBtn.disabled = false;
   if (wasOpen) setTrainersPanel('open');
+  if (res.skipped) return;
   if (res.none){ showTrainersToast('Не нашли текущее задание — попробуйте сгенерировать заново'); return; }
   if (placed) showTrainersToast(placed === 1 ? 'Задание закреплено на доске' : `Закреплено на доске: ${placed}`);
   else if (cancelled) showTrainersToast('Отменено — на доску ничего не добавлено');
   else showTrainersToast('Не получилось добавить задание');
-});
+}
 
 // Журнал ученика объединяет примеры одного типа. Для «+» различаем сами
 // условия и помним их после удаления карточки, не меняя формат доски.

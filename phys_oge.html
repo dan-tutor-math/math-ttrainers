@@ -894,6 +894,7 @@ html[data-theme="dark"][data-subject="inf"] :is(.submode-tab.active,.check-btn,.
 <script src="phys-oge-figs.js"></script>
 <script src="phys-oge-bank.js"></script>
 <script src="phys-oge-fipi.js"></script>
+<script src="trainer-list.js"></script>
 <script>
 /* ═══════════════ настройки экзамена ═══════════════
    ОГЭ физика 2027: краткие №1–16, ключи только из verify.json.
@@ -1057,9 +1058,10 @@ window.__trainerCatalog = {
     if (S.screen !== 'task' || !curProto) return null;
     const t = task(S.n);
     if (!t) return null;
-    const u = catalogProtos(t).find(g => g.tasks.includes(S.pid));
+    const pid = window.__trainerList?.current()?.id || S.pid;
+    const u = catalogProtos(t).find(g => g.tasks.includes(pid));
     if (!u) return null;
-    const pos = u.tasks.indexOf(S.pid);
+    const pos = u.tasks.indexOf(pid);
     return { n: S.n, proto: u.id, pos: pos, fipi: u.fipi[pos] || null };
   },
   // openAt(protoId, pos, n) — открывает задание на экране
@@ -1087,6 +1089,8 @@ window.__trainerCatalog = {
           return;
         }
 
+        window.__trainerList?.saveSingle();
+        window.__trainerList?.leave();
         openTask(n || S.n, targetTasks[pos].id);
 
         resolve({
@@ -1865,6 +1869,8 @@ function renderGroupedPicker(list){
   els.pageSub.textContent = subtitleOf(t);
 }
 function showPicker(){
+  window.__trainerList?.saveSingle();
+  window.__trainerList?.leave();
   S.screen = 'picker';
   renderPicker();
   render();
@@ -2168,20 +2174,24 @@ function renderProofScore(allShown){
    собеседник открыл как раз этот прототип, совпадения S.n/S.pid мало — без
    этой отметки ученик видел пустую карточку до смены прототипа. */
 let drawnTask = null;
-function openTask(n, pid){
+function openTask(n, pid, fromList=false){
   if (!task(n)) return;
   // задания ФИПИ этого номера ещё не пришли: без них pid не найдётся и
   // откроется демоверсия — открываем, когда файл номера загрузится
-  if (fipiPending(n)) { ensureFipi(n, () => openTask(n, pid)); return; }
+  if (fipiPending(n)) { ensureFipi(n, () => openTask(n, pid, fromList)); return; }
   // задание на экране сейчас сменится — сперва снимок в конспект урока
   // вместе с заметками доски поверх него
-  if (S.screen === 'task') snapshotAndClear('whole', els.workZone);
+  window.__trainerList?.saveSingle();
+  const reopenList=window.__trainerList?.active;
+  if(reopenList) window.__trainerList.leave();
+  if (S.screen === 'task' && !reopenList && !fromList) snapshotAndClear('whole', els.workZone);
   S.screen = 'task';
   S.n = n;
   if (progLoadedFor !== n) { curProg = loadProgFor(n); progLoadedFor = n; }
   const p = pid ? protoById(n, pid) : protos(n)[0];
   S.pid = p.id;
   curProto = p;
+  syncExamListAvailability();
   drawnTask = n + ':' + p.id;
   S.answered = false; S.hadWrong = false; S.correct = false;
   S.marks = {}; S.yn = {};
@@ -2228,6 +2238,7 @@ function openTask(n, pid){
   render();
   syncUrl();
   window.scrollTo(0, 0);
+  if(reopenList && window.__trainerList.enabled) window.__trainerList.open();
 }
 // адрес всегда показывает открытое задание: перезагрузка и «поделиться
 // ссылкой» возвращают туда же, где были
@@ -2342,7 +2353,7 @@ function render(){
    номер; на списке прототипов null — помним последний открытый */
 window.__examNav = {
   n: () => S.n,
-  pid: () => (S.screen === 'task' && curProto) ? S.pid : null,
+  pid: () => (S.screen === 'task' && curProto) ? (window.__trainerList?.current()?.id || S.pid) : null,
   open: (n, pid) => {
     if (!task(n)) return;
     // задание к тексту (обществознание №18–20): соседний номер — к тому же тексту,
@@ -2543,6 +2554,8 @@ document.addEventListener('keydown', e => {
 
 /* ═══════════════ кнопки ═══════════════ */
 function switchMode(mode){
+  window.__trainerList?.saveSingle();
+  if(mode!=='practice' && window.__trainerList?.active) window.__trainerList.leave();
   S.mode = mode;
   if (mode === 'learn' && S.step < 1) S.step = 1;
   if (mode !== 'practice') S.sol = false;
@@ -2563,7 +2576,7 @@ els.genTaskBtn.onclick = guard('switchTask', () => {
   if (pid) openTask(S.n, pid);
 });
 // задача 54: «Все типы» в левом верхнем углу (task-nav.js); листание — своё, ◀ ▶ у счётчика
-if (EXAM.taskPager && window.TaskNav) TaskNav.mountCorner();
+if ((EXAM.taskPager || EXAM.nativeList===true) && window.TaskNav) TaskNav.mountCorner();
 els.extraTaskBtn.onclick = guard('switchTask', () => {
   const x = curProto.extra;
   if (x) ensureFipi(x.n, () => openTask(x.n, x.pid));
@@ -2876,6 +2889,122 @@ window.addEventListener('scroll', () => {
 }, { passive: true });
 
 
+/* Родной список ЕГЭ: условие, проверка и разбор берём из того же
+   прототипа, что у одиночной карточки. Другие копии страницы включат этот
+   интерфейс своим флагом EXAM.nativeList. */
+let examListStyle=null;
+function nativeListEnabled(n=S.n){
+  return EXAM.nativeList===true || (EXAM.nativeList==='part1' && partOf(n)===1);
+}
+function syncExamListAvailability(){
+  if(!window.__trainerList || !examListStyle)return;
+  const enabled=nativeListEnabled();
+  if(EXAM.nativeList==='part1'){
+    if(enabled)window.TaskNav?.mountCorner();else window.TaskNav?.unmountCorner();
+  }
+  window.__trainerList.setEnabled(enabled);
+  els.taskArea.classList.toggle('tl-ege',enabled);
+  examListStyle.media=enabled?'all':'not all';
+  window.dispatchEvent(new CustomEvent('mathh-native-list-view',{detail:{enabled}}));
+}
+function mountExamList(){
+  examListStyle=document.createElement('link');examListStyle.rel='stylesheet';examListStyle.href='trainer-list.css';
+  examListStyle.media=nativeListEnabled()?'all':'not all';document.head.append(examListStyle);
+  const scope=()=>curProto.group || curProto.id;
+  const ident=p=>p.fipi||p.id;
+  const item=p=>({...p,listId:p.id,...(p.generated?{basedOnFipi:true}:{})});
+  const condition=p=>rich(p.text)+(p.fig&&FIGS[p.fig]?'<div class="ege-fig">'+FIGS[p.fig]+'</div>':'');
+  const fields=p=>fieldsOf(p);
+  const generator=()=>EXAM.generators?.[S.n];
+  // Демо-прототип остаётся фиксированным; для банковского вида берём
+  // существующий генератор этого же вида, если он поддерживает хотя бы
+  // один его экземпляр. Виды с рисунками без генератора не расширяем.
+  const generatorKind=()=>curProto.group && (generator()?.kind(curProto)||sibs(curProto.id).map(p=>generator()?.kind(p)).find(Boolean));
+  const canGenerate=()=>!!generatorKind();
+  function capture(p){
+    const el=document.createElement('div');el.className='panel';
+    el.innerHTML='<div class="ege-text">'+condition(p)+sourceHTML(p)+'</div>';
+    return {el,recipe:{kind:'ege',tid:EXAM.idPrefix+S.n,href:EXAM.slug+'.html?n='+S.n,node:'egeQuestion',n:S.n,pid:p.id},
+      fields:fields(p),solution:{cls:'',html:solutionHTML(p)}};
+  }
+  function setSingle(p,state){
+    S.mode='practice';
+    if(S.pid!==p.id || S.screen!=='task') openTask(S.n,p.id,true);
+    S.answered=state.done;S.hadWrong=state.errors>0;S.correct=state.ok;
+    S.marks=state.done?{main:state.ok?'good':'fixed'}:state.errors?{main:'bad'}:{};
+    S.sol=state.solution; S.step=0;
+    const input=els.answerArea.querySelector('.answer-input');
+    if(input){input.value=state.done&&!state.ok?p.answer:state.value;input.dispatchEvent(new Event('input',{bubbles:true}));}
+    render();
+  }
+  // При сохранении в подборку рисунки должны быть самостоятельными ресурсами,
+  // иначе относительная ссылка пропадёт после растеризации карточки на доске.
+  async function prepareBasket(el){
+    for(const svg of el.querySelectorAll('svg[viewBox]')){
+      if(svg.closest('.katex')) continue;
+      svg.setAttribute('data-basket-figure','');svg.style.color='#000';
+      for(const key of ['--pencil','--ink','--muted-2','--muted-3','--muted-4','--muted-5']) svg.style.setProperty(key,'#000');
+      for(const key of ['--paper','--fig-bg'])svg.style.setProperty(key,'#fff');
+    }
+    for(const img of el.querySelectorAll('img')){img.setAttribute('data-basket-figure','');if(!img.naturalWidth)await img.decode();}
+  }
+  async function addTaskToBasket(p){
+    const trainerId=EXAM.idPrefix+S.n,modeTitle=task(S.n).title+' · '+basketLabel(p.id);
+    const r=await TrainerList.extractBasket(capture(p).el,prepareBasket);
+    if(r?.text) return window.Basket?.add({trainerId,modeTitle,...r});
+    return null;
+  }
+  // Верхний значок одиночной карточки тоже передаёт исходные рисунки.
+  const legacyBasket=els.basketAddBtn.onclick;
+  els.basketAddBtn.onclick=async()=>{
+    if(!nativeListEnabled() || S.cards.length){legacyBasket?.();return;}
+    const p=curProto;
+    try{if(await addTaskToBasket(p))flashOk(els.basketAddBtn,'📥');}
+    catch(e){alert('Не удалось добавить задание в подборку. Попробуйте ещё раз.');}
+  };
+  TrainerList.mount({
+    context:()=>({mode:S.n+':'+scope(),sub:S.mode,id:ident(curProto)}),
+    readSingle(){return {value:els.answerArea.querySelector('.answer-input')?.value||'',done:S.answered,ok:S.correct,
+      errors:S.hadWrong?(S.answered&&!S.correct?2:1):0,solution:S.sol};},
+    enterPractice(){S.mode='practice';S.step=0;render();},identify(){},
+    open:setSingle,restoreContext(_origin,p,state){setSingle(p,state);},
+    keepSteps:true,keepWrongValue:true,attempts:()=>2,practice:()=>true,
+    prompt:p=>'<div class="ege-text">'+condition(p)+'</div>'+(p.manual?'<div class="manual-note">'+rich(p.manual)+'</div>':''),
+    answerFormat:p=>TrainerAnswerLayout.examFormat(fields(p)[0]),
+    formatHint:p=>fields(p)[0].seq?'Запишите номера подряд — без запятых и других знаков, как на бланке':EXAM.part1Format,
+    check:(p,value)=>checkField(fields(p)[0],value,{}),
+    finalValue:p=>String(p.answer),
+    solution:solutionHTML,capture,
+    spec(){
+      const p=curProto;
+      const all=(p.group?sibs(p.id):[p]).filter(q=>q.fipi).map(item);
+      let bank=all.filter(q=>q.id===p.id||!capSkip(q));
+      if(!bank.length&&all.length)bank=all;
+      return {key:S.n+':'+scope(),all,bank,current:item(p),own:canGenerate()};
+    },
+    generate(avoid){
+      const g=generator(),kind=generatorKind();
+      if(!kind)return null;
+      const p=g.next(kind,new Set([curProto,...sibs(curProto.id),...avoid].map(q=>q.text)));
+      return p?item(p):null;
+    },
+    attempt(p,ok,done,errors){
+      if(ok){totalSolved++;streak++;window.StudentMemory?.recordAttempt(p,{ok:true});markSolved(p.id);
+        addHistory(p,{hadWrong:errors>0},true);awardMedals();}
+      else{totalErrors++;streak=0;curProg.errorsInBatch=(curProg.errorsInBatch||0)+1;
+        if(errors===1)window.StudentMemory?.recordAttempt(p,{ok:false});
+        if(done)addHistory(p,{hadWrong:true},false);else saveProg();}
+      els.stSolved.textContent=totalSolved;els.stErrors.textContent=totalErrors;els.stStreak.textContent=streak;
+      renderMedals();renderExampleHistory();
+    },
+    basket(_node,p){return addTaskToBasket(p);}
+  });
+  // Подборка для печати получает реальные поля и разметку выбранного примера.
+  window.__egePrintTask=()=>S.screen==='task'&&nativeListEnabled()?{n:S.n,pid:curProto.id,fipi:curProto.fipi,
+    task:{prompt:condition(curProto),answer:String(curProto.answer),explain:solutionHTML(curProto)},fields:fields(curProto)}:null;
+  syncExamListAvailability();
+}
+
 /* ═══════════════ запуск ═══════════════ */
 const URL_PARAMS = new URLSearchParams(location.search);
 const URL_N = (function(){
@@ -2888,6 +3017,7 @@ curProto = protos(S.n)[0];
 S.pid = curProto.id;
 curProg = loadProgFor(S.n); progLoadedFor = S.n;
 renderAnswerArea(); renderSolution(); showPicker();
+if(EXAM.nativeList) mountExamList();
 /* ?n=9&t=ID — открыть это задание сразу, минуя список (старые адреса обществознания;
    ?text=T001 — задание номера к этому тексту) */
 if (URL_N && (URL_PARAMS.get('t') || URL_PARAMS.get('text'))) ensureFipi(URL_N, () => {
@@ -2917,6 +3047,8 @@ function tsGetState(){
     workW: workWidth.getWidth(),
     totalSolved, streak, totalErrors,
   };
+  if(window.__trainerList?.active) base.__list=window.__trainerList.snapshot();
+  else if(nativeListEnabled()&&S.screen==='task'&&S.answered)base.egeAnswer=els.answerArea.querySelector('.answer-input')?.value||'';
   if (window.__boardGetState) Object.assign(base, window.__boardGetState());
   // какой калькулятор в столбик открыт (и открыта ли его история) — общее:
   // учитель жмёт «Сложить», у ученика открывается то же окно
@@ -2942,7 +3074,8 @@ function tsApplyState(state){
   // запуска, ещё не нарисован — совпадения номера и id тут мало
   const wantPid = (protoById(state.egeN, state.egePid) || {}).id;
   const needDraw = state.egeScreen !== 'picker' && drawnTask !== state.egeN + ':' + wantPid;
-  if (state.egeN !== S.n || wantPid !== S.pid || needDraw) openTask(state.egeN, wantPid);
+  if(window.__trainerList?.active && (!state.__list || state.egeScreen==='picker' || state.egeN!==S.n || wantPid!==S.pid || needDraw)) window.__trainerList.leave();
+  if (state.egeN !== S.n || wantPid !== S.pid || needDraw) openTask(state.egeN, wantPid,!!state.__list);
   // экран (список прототипов или само задание) тоже общий: учитель вернулся
   // к списку — ученик вернулся вместе с ним
   if (state.egeScreen === 'picker') { S.screen = 'picker'; renderPicker(); render(); syncUrl(); return; }
@@ -2971,6 +3104,8 @@ function tsApplyState(state){
     renderCards(true);
   }
   render();
+  if(nativeListEnabled()&&S.answered&&typeof state.egeAnswer==='string'){const input=els.answerArea.querySelector('.answer-input');if(input)input.value=state.egeAnswer;}
+  window.__trainerList?.apply(state.__list);
 }
 function tsWatchSig(s){
   return JSON.stringify([s.egeScreen, s.egeN, s.egePid, s.curSubMode, s.answered, s.hadWrong,
@@ -2979,7 +3114,7 @@ function tsWatchSig(s){
     // <script>, и исходная подпись таймера снимается ещё без него — без
     // приведения первый тик счёл бы это своей правкой и разослал бы экран
     // только что подключившегося поверх учительского
-    s.calcOp || null, !!s.calcHist]);
+    s.calcOp || null, !!s.calcHist, s.egeAnswer, window.TrainerList?.watch(s.__list)]);
 }
 let tsPeerSig = null;
 /* Версия задания в общем снимке: снимок уходит и с каждым штрихом доски, неся

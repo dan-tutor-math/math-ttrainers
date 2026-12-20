@@ -58,7 +58,7 @@ def new_page(browser, width, height, touch=False):
 
 
 def back_to_list(page):
-    page.click("#backBtn")
+    page.click("#cornerTypesBtn:visible,#backBtn:visible")
     page.wait_for_timeout(400)
 
 

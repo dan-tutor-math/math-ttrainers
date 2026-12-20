@@ -281,7 +281,7 @@ def test_task_flow(browser, bank, q=""):
     check("после ФИПИ: плашка «Все 10 заданий ФИПИ этого вида решены»",
           notice(page).startswith("Все 10 заданий ФИПИ этого вида решены"), notice(page))
     check("после ФИПИ: задание на основе ФИПИ", src(page) == "Задание на основе ФИПИ" and page.evaluate("!curTask.fipi"), src(page))
-    page.click('#backBtn')
+    page.click('#cornerTypesBtn:visible,#backBtn:visible')
     page.wait_for_timeout(150)
     check("карточка типа: «ФИПИ решено 10 из 10»", "ФИПИ решено 10 из 10" in card(page, "int_bracket"), card(page, "int_bracket"))
 
@@ -303,26 +303,25 @@ def test_task_flow(browser, bank, q=""):
 
 def test_cards(browser, bank, q=""):
     ctx, page, errors = new_page(browser, f"{BASE}/oge7.html{q}")
-    page.click('.mode-card[data-id="sqrt_segment"]'); page.wait_for_timeout(300)
-    if not page.evaluate("document.getElementById('addRail').classList.contains('open')"):
-        page.click("#addRailToggle")
-    page.click('.add-qty-btn[data-n="5"]')
-    page.wait_for_timeout(300)
-    ids = page.evaluate("TaskCards._cards().map(c => c.task.fipi || '')")
-    main = page.evaluate("curTask.fipi")
+    page.click('.mode-card[data-id="sqrt_segment"]')
+    page.locator('#tlView button').last.click()
+    page.locator('.tl-pager').first.get_by_label('Страница 1',exact=True).click()
+    ids = page.evaluate("__trainerList.rows().map(r => r.task.fipi || '')")
     kind = {t["fipi"]: t["g"] for t in bank["tasks"]}
-    check("«+5»: задания ФИПИ своего вида, без повторов и не как основное",
-          len(ids) == 5 and all(kind.get(i) == "sqrt_segment" for i in ids) and len(set(ids)) == 5 and main not in ids,
-          f"{ids} / {main}")
-    notes = page.eval_on_selector_all('.tc-card .source-note', 'es => es.map(e => e.textContent)')
-    check("карточки: подпись источника под вариантами", len(notes) == 5 and all(SRC_RE.match(n) for n in notes), str(notes[:2]))
-    ci = page.evaluate("TaskCards._cards()[0].task.correctIndex")
-    page.click(f'.tc-card:nth-child(1) .mcq-btn[data-i="{ci}"]')
-    page.wait_for_timeout(200)
-    page.click('#backBtn'); page.wait_for_timeout(150)
-    check("решённое в карточке засчитано: «ФИПИ решено 1 из 12»",
+    check("список: все 12 заданий ФИПИ своего вида без повторов",
+          len(ids)==12 and all(kind.get(i)=="sqrt_segment" for i in ids) and len(set(ids))==12, str(ids))
+    notes=page.eval_on_selector_all('.tl-card .tl-source','es => es.map(e => e.textContent)')
+    check("список: коды источника на карточках",notes==['ФИПИ · '+i for i in ids[:10]],str(notes[:2]))
+    ci=page.evaluate("__trainerList.visible()[0].task.correctIndex")
+    page.locator('.tl-card').first.locator(f'.mcq-btn[data-i="{ci}"]').click()
+    page.locator('.tl-pager').first.get_by_label('Страница 2',exact=True).click()
+    page.get_by_role('button',name='Добавить 10 заданий').click()
+    check("список: +10 задач Mathh после 12 заданий ФИПИ",
+          page.evaluate("__trainerList.rows().length===22 && __trainerList.rows().slice(12).every(r=>!r.task.fipi)"))
+    page.click('#cornerTypesBtn:visible,#backBtn:visible'); page.wait_for_timeout(150)
+    check("решённое в списке засчитано: «ФИПИ решено 1 из 12»",
           "ФИПИ решено 1 из 12" in card(page, "sqrt_segment"), card(page, "sqrt_segment"))
-    check("карточки: без ошибок JS", not errors, str(errors[:1]))
+    check("список: без ошибок JS",not errors,str(errors[:1]))
     ctx.close()
 
 

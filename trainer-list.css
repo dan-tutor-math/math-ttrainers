@@ -1,0 +1,238 @@
+/* В списке всегда тренировка; выбор режима остаётся у одиночной карточки. */
+.tl-active :is(#questionPanel,#fipiNotice,#planPanel,#sheetArea,#fracPanel,#qaPanel,#finalPanel,#mainPanel,#showSolutionBtn,#basketAddBtn,#refreshBtn,.tn-pager),
+#tlList [hidden],#tlView[hidden],#tlBar[hidden],.tl-active .submode-tabs,.tl-active :is(#comingSoonPanel,#solBtnRow,#workZone,#tmCards,#tcCards),body:has(#tlView:not([hidden])) #addRail{display:none!important}
+.tl-line{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font:500 14px var(--font-ui);color:var(--pencil)}
+/* Тип и выбор вида образуют одну строку. В панели доски ширину
+   задаёт сам тренажёр, поэтому ориентируемся на размер его шапки. */
+#taskArea .task-head:has(#tlView){gap:8px;margin-bottom:9px;container-type:inline-size}
+#taskArea .tl-controls{display:grid;grid-template-columns:1fr auto;width:100%;align-items:center;gap:8px}
+.tl-controls .type-nav{gap:6px;min-width:0}
+.tl-controls .task-title{font-variant-numeric:tabular-nums}
+.tl-controls .medal-badge-row:empty{display:none}
+.tl-controls :is(#prevTypeBtn,#nextTypeBtn){font-size:0;gap:0;justify-content:center;width:32px;height:32px;padding:0}
+#prevTypeBtn::before{content:'◀';font-size:12px}
+#nextTypeBtn::before{content:'▶';font-size:12px}
+.tl-controls #tlView{margin:0;padding:3px;gap:2px;flex-wrap:nowrap;width:fit-content;border-radius:13px;border:1px solid var(--glass-border);background:var(--glass)}
+.tl-controls #tlView{justify-self:end;grid-column:2}
+.tl-controls #tlView button{flex:none;padding:6px 11px;min-height:31px;font-size:13px;border-radius:10px}
+.tl-controls button:focus-visible,#tlReturn:focus-visible{outline:2px solid var(--mathh-accent-text,var(--ink));outline-offset:1px}
+/* Верхняя кнопка TaskNav вызывает штатный backBtn вместе с проверкой
+   прав ученика. Если модуль не загрузился, остаётся штатная кнопка. */
+body:has(#cornerTypesBtn) #backBtn,#taskArea.tl-active .task-head .corner,#tlReturn[hidden],#ogePrintSlot:empty{display:none}
+body #cornerNav:has(.workspace-links){
+ grid-auto-flow:column;grid-auto-columns:max-content;gap:8px;align-items:center
+}
+#cornerNav .workspace-links + #cornerTypesBtn{height:36px;border-radius:10px}
+@media(max-width:360px){
+ #cornerNav .workspace-links + #cornerTypesBtn{font-size:13px;padding:0 7px;gap:4px}
+}
+#taskArea .task-head:has(#tlView) .corner{flex-basis:100%;gap:8px}
+#taskArea .corner :is(.type-nav-btn,.basket-add-btn,.refresh-btn,.back-btn){
+ height:32px;min-width:32px;border-radius:11px
+}
+#tlReturn{height:32px;font-size:13px;padding:0 10px;white-space:nowrap}
+#taskArea .corner .tn-count{white-space:nowrap}
+.oge-basket-actions{display:inline-flex;align-items:center;gap:6px;flex:none}
+#ogePrintSlot .oge-print-tools{margin:0;gap:6px;flex-wrap:nowrap}
+#ogePrintSlot #ogePrintAdd{width:32px;min-width:32px;height:32px;padding:0;justify-content:center}
+#ogePrintAdd .trainer-icon{width:18px;height:18px;flex:none}
+#ogePrintSlot [role=status]:empty{display:none}
+#ogePrintSlot [role=status]:not(:empty){
+ position:fixed;z-index:210;bottom:22px;left:50%;transform:translateX(-50%);pointer-events:none;
+ padding:8px 14px;border-radius:12px;background:var(--glass-strong);color:var(--pencil);width:max-content;max-width:90vw
+}
+#tlReturn:has(~ .corner #ogePrintOpen:not([hidden])) span{display:none}
+#tlReturn:has(~ .corner #ogePrintOpen:not([hidden]))::after{content:"К списку"}
+@container(max-width:1099px){
+ #tlReturn span{display:none}
+ #tlReturn::after{content:"К списку"}
+}
+@container(max-width:960px){
+ #ogePrintOpen{font-size:0;gap:0}
+ #ogePrintOpen::after{content:"↗ " attr(data-count);font-size:12px}
+}
+@container(max-width:779px){
+ #taskArea .task-head:has(#tlView) .corner{flex:1 1 auto;gap:6px}
+ #taskArea .corner .tn-actions{margin-left:auto}
+}
+@container(max-width:390px){
+ #taskArea .task-head:has(#tlView) .corner{gap:4px}
+ #taskArea .corner :is(.type-nav-btn,.basket-add-btn,.refresh-btn){min-width:28px;padding-inline:5px}
+ #taskArea .corner .tn-arrow{width:28px}
+ .oge-basket-actions,#ogePrintSlot .oge-print-tools{gap:4px}
+ #ogePrintSlot #ogePrintAdd{width:28px;min-width:28px}
+ #taskArea .corner .tn-actions,#taskArea .corner .tn-pager{gap:4px}
+}
+@container(max-width:600px){
+ #taskArea .tl-controls{grid-template-columns:1fr auto;gap:6px}
+ .tl-controls #tlView{grid-column:2;grid-row:1}
+ .tl-controls #tlView button{padding-inline:8px}
+}
+@container(max-width:390px){
+ .tl-controls #tlView button{font-size:12px;padding-inline:6px}
+}
+/* Расширяем только управление. Условие остаётся в той же колонке,
+   что и при открытии одного задания. */
+@media(min-width:845px){
+ #taskArea:not(.tl-native) .task-head:has(#tlView){margin-inline:calc((100% - min(1100px, 100vw - 24px)) / 2)}
+ #taskArea.tl-active .task-head:has(#tlView){margin-inline:0}
+}
+.tl-btn{min-height:36px;border:1px solid transparent;border-radius:10px;background:var(--card);color:var(--pencil);font:600 14px var(--font-ui);padding:7px 12px;cursor:pointer}
+.tl-btn:hover,.tl-btn:focus-visible,.tl-input:focus{border-color:var(--mathh-accent-text,var(--ink));outline:none}
+.tl-btn:disabled{opacity:.42;cursor:default}
+#tlView .tl-btn:not(.is-on),.tl-link{background:transparent}
+.tl-btn.is-on,.tl-btn.tl-add{background:var(--lesson-action-bg,var(--ink));color:white}
+.tl-select{justify-content:space-between;margin-bottom:8px}
+.tl-bar{flex:1 0 100%;display:grid;grid-template-columns:auto 1fr auto;gap:6px 14px;align-items:center}
+.tl-bar strong{white-space:nowrap;font-size:13px;font-variant-numeric:tabular-nums}
+.tl-bar .tl-sizes{grid-column:3;font-size:13px;white-space:nowrap}
+.tl-bar .tl-pager{margin:0;gap:3px}
+.tl-bar .tl-btn{font-size:13px;min-height:32px}
+.tl-bar .tl-btn.tl-arrow{font-size:20px;line-height:1}
+
+/* Если обе группы помещаются, собираем их в одну строку. При длинных
+   названиях и медалях нижняя группа переносится целиком. */
+@container(min-width:780px){
+ #taskArea .tl-controls,.tl-bar{
+   display:flex;flex:1 0 max-content;width:auto;align-items:center;
+   justify-content:space-between;flex-wrap:nowrap;gap:8px
+ }
+ #taskArea .task-head:has(#tlView) .corner{flex:1 0 max-content;gap:8px;justify-content:space-between}
+ .tl-controls .type-nav,.tl-bar :is(.tl-sizes,.tl-pager){flex-wrap:nowrap}
+}
+@container(min-width:780px) and (max-width:1099px){
+ #taskArea .tl-controls,.tl-bar{gap:7px}
+ .tl-controls #tlView button{padding-inline:5px;font-size:12px}
+ .tl-controls .type-nav{gap:4px}
+ .tl-controls :is(#prevTypeBtn,#nextTypeBtn){width:28px}
+ .tl-controls .task-title{font-size:14px}
+ .tl-bar .tl-pager,.tl-bar .tl-sizes{gap:2px}
+ .tl-bar strong,.tl-bar .tl-sizes{font-size:12px}
+}
+.tl-sizes,.tl-pager{gap:4px;font-variant-numeric:tabular-nums}
+.tl-pager{justify-content:center;margin:0 auto 14px}
+.tl-pager,.tl-sizes{--tl-step:32px}
+.tl-pager .tl-btn,.tl-sizes .tl-btn{
+ display:grid;place-items:center;flex:0 0 var(--tl-step);
+ width:var(--tl-step);height:var(--tl-step);min-width:var(--tl-step);min-height:var(--tl-step);
+ padding:0;border-radius:12px;line-height:1;
+}
+.tl-btn.tl-arrow{font-size:22px;line-height:1}
+/* На телефоне тип и вид занимают первую строку, пагинация и размер —
+   вторую. Самые узкие экраны оставляют длинной пагинации целую строку. */
+@media(max-width:624px){
+ #taskArea .task-head:has(#tlView){
+   display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:5px 4px
+ }
+ #taskArea .tl-controls,#taskArea.tl-active .tl-bar{display:contents}
+ #taskArea .task-head .corner{grid-area:2/1/3/4}
+ #tlReturn{grid-area:2/1/3/4;justify-self:center}
+ #taskArea:has(#tlReturn:not([hidden])) .task-head .corner{grid-area:3/1/4/4}
+ .tl-controls .type-nav{grid-area:1/1/2/4;max-width:calc(100% - 180px)}
+ .tl-controls #tlView,.tl-active .tl-controls #tlView{grid-area:1/2/2/4}
+ .tl-bar strong{grid-area:2/1}
+ .tl-bar .tl-sizes{grid-area:2/3}
+ .tl-bar .tl-pager{grid-area:2/2}
+}
+@media(max-width:479px){
+ .tl-controls .type-nav{max-width:calc(100% - 160px)}
+ .tl-bar .tl-pager{gap:1px;font-size:11px}
+ .tl-pager,.tl-sizes{--tl-step:28px}
+ .tl-bar strong,.tl-bar .tl-sizes{font-size:12px;gap:2px}
+}
+@media(max-width:430px){
+ .tl-bar .tl-pager:has(button:nth-of-type(6)){grid-area:3/1/4/4;gap:4px}
+
+}
+.tl-source{font-size:13px;font-weight:500;color:var(--muted-3)}
+.tl-card{scroll-margin:20px;overflow-wrap:anywhere}
+.tl-card header{margin-bottom:12px}
+.tl-card header strong{font-size:16px;color:var(--mathh-accent-text,var(--ink))}
+.tl-card .prompt{font-size:clamp(16px,2.4vw,19px);line-height:1.5}
+/* Внутренние SVG KaTeX рисуют стрелки векторов, корни и скобки в своих размерах. */
+.tl-card :is(svg,img):not(.katex *){max-width:100%;height:auto}
+.tl-card.tl-current header strong{text-decoration:underline;text-underline-offset:4px}
+.tl-card:focus-within,.tl-card.tl-picked{border-color:var(--mathh-accent-text,var(--ink))}
+.tl-links,.tl-msg:not(:empty){margin-top:9px}
+.tl-link{color:var(--mathh-accent-text,var(--ink));padding:5px 3px;font-size:13px;min-height:32px}
+.tl-links{gap:2px 14px}
+.tl-input{flex:1;min-width:0;width:100%;color:var(--pencil);background:var(--card);font:500 18px var(--font-ui);padding:10px 12px;border:1px solid var(--glass-border);border-radius:13px}
+.tl-msg{font:600 14px var(--font-ui);color:var(--teacher)}
+.tl-msg.good{color:var(--ok)}
+.tl-transfer{margin-left:auto;gap:6px}
+.tl-transfer input{height:20px;width:20px;accent-color:var(--ink);cursor:pointer}
+.tl-detail{margin-top:12px}
+.tl-more{display:block;width:100%;min-height:44px;margin:0 auto 14px;border:1px solid var(--glass-border);color:var(--mathh-accent-text,var(--ink))}
+@media(max-width:550px){
+ body:has(.tl-active) :is(.theme-toggle,.focus-toggle){position:absolute}
+ .tl-card.panel{padding:14px}
+ .tl-card button.go{padding:11px 14px;font-size:14px}
+ .tl-pager{gap:3px;font-size:12px}
+ .tl-card .tl-transfer{width:100%;margin-left:0}
+ .tl-transfer .tl-btn{flex:1}
+ .tl-card .tl-link,.tl-select .tl-link{font-size:13px}
+ .tl-sizes{margin-left:auto}
+}
+
+/* Выбор ответа в №7 использует те же варианты и координатную прямую, что одиночная задача. */
+.tl-card .tl-options{margin-top:12px}
+.tl-card .tl-choice-change{margin-top:8px}
+.tl-card .mcq-btn{cursor:pointer}
+.tl-card .mcq-btn:disabled{cursor:default}
+.tl-card .tl-numline:empty{display:none}
+/* Длинное название типа остаётся между стрелками, даже на телефоне. */
+@media(max-width:624px){
+ #taskArea.tl-native .tl-controls .type-nav{
+   display:grid;grid-template-columns:32px minmax(0,1fr) 32px;gap:4px;align-items:center;max-width:calc(100% - 180px)
+ }
+ .tl-native .type-nav #prevTypeBtn{grid-column:1;grid-row:1}
+ .tl-native .type-nav #taskTitle{grid-column:2;grid-row:1;min-width:0;white-space:normal;overflow-wrap:anywhere;line-height:1.15}
+ .tl-native .type-nav #nextTypeBtn{grid-column:3;grid-row:1}
+ .tl-native .type-nav #medalBadgeRow{grid-column:1/-1}
+}
+@media(max-width:360px){
+ #taskArea.tl-native .tl-controls .type-nav{grid-area:1/1/2/4;max-width:none;width:100%}
+ #taskArea.tl-native .tl-controls #tlView{grid-area:2/1/3/4;justify-self:center}
+ #taskArea.tl-native .task-head .corner{grid-area:3/1/4/4}
+ #taskArea.tl-native #tlReturn{grid-area:3/1/4/4}
+ #taskArea.tl-native:has(#tlReturn:not([hidden])) .task-head .corner{grid-area:4/1/5/4}
+ .tl-native .tl-bar strong{grid-area:3/1}
+ .tl-native .tl-bar .tl-sizes{grid-area:3/3}
+ .tl-native .tl-bar .tl-pager{grid-area:3/2}
+ .tl-native .tl-bar .tl-pager:has(button:nth-of-type(6)){grid-area:4/1/5/4}
+}
+
+/* В одиночном режиме восстанавливаем штатные широкие вкладки. */
+#taskArea:not(.tl-active) .submode-tabs{width:100%;box-sizing:border-box}
+#taskArea:not(.tl-active) #submodeRow .submode-tabs{flex:1 0 100%}
+
+/* В №19 каждая строка утверждения работает как независимый переключатель. */
+.tl-statements .stmt{width:100%;text-align:left}
+.tl-statements .stmt:disabled{opacity:1}
+
+/* Базовый ЕГЭ использует общий шаблон экзаменов, таблицы и рисунки которого
+   остаются внутри исходного блока условия. */
+body:has(.tl-ege) .tl-active .submode-row{display:none!important}
+.tl-ege .tl-card .prompt{min-width:0}
+.tl-ege .tl-card .ege-text{font-size:clamp(16px,2.4vw,19px)}
+.tl-ege .tl-card .ege-text img{object-fit:contain}
+.tl-ege .tl-card .tl-detail .sol-step{margin-bottom:8px}
+.tl-ege .tl-card .tl-input[data-answer-format="digits"]{letter-spacing:.08em}
+
+#taskArea.tl-ege .task-head{padding-right:0}
+/* В банке базы встречаются таблицы внутри таблиц: их минимальная ширина
+   не должна суммироваться при двух столбцах соответствий. */
+.tl-ege .tl-card .ege-tbl .ege-table{min-width:0}
+.tl-ege .tl-card .ege-text .ege-tbl .ege-tbl{margin:0}
+@media(max-width:550px){
+ .tl-ege .tl-card .ege-table :is(td,th){padding:4px 5px}
+ .tl-ege .tl-card .ege-tbl .ege-table{font-size:13px}
+}
+
+.tl-ege .tl-card .ege-table :is(td,th){overflow-wrap:normal;word-break:normal}
+#taskArea.tl-ege .tl-controls{max-width:100%;min-width:0}
+.tl-ege .tl-controls .task-title{overflow-wrap:anywhere;white-space:normal;min-width:0}
+@container(min-width:780px){
+ #taskArea.tl-ege .tl-controls{flex:1 1 max-content;min-width:0}
+ .tl-ege .tl-controls .type-nav{min-width:0}
+}

@@ -255,7 +255,7 @@ def test_task_flow(browser, bank):
     page.click('#refreshBtn')
     page.wait_for_timeout(150)
     check("после ФИПИ: плашка — только один раз", not notice(page) and src(page) == "Задание на основе ФИПИ")
-    page.click('#backBtn')
+    page.click('#cornerTypesBtn:visible,#backBtn:visible')
     page.wait_for_timeout(150)
     check("карточка: «ФИПИ решено 10 из 10»", "ФИПИ решено 10 из 10" in card(page, "p3"), card(page, "p3"))
 
@@ -273,7 +273,7 @@ def test_task_flow(browser, bank):
     page.evaluate("localStorage.removeItem('fipiMix:filter')")
 
     # квадратные
-    page.click('#backBtn'); page.wait_for_timeout(150)
+    page.click('#cornerTypesBtn:visible,#backBtn:visible'); page.wait_for_timeout(150)
     page.click('.mode-card[data-id="p12"]'); page.wait_for_timeout(300)
     check("квадратные: оговорка «больший из корней» и подпись ФИПИ",
           "в ответ запишите больший из корней" in page.inner_text('#questionPromptText') and SRC_RE.match(src(page)))

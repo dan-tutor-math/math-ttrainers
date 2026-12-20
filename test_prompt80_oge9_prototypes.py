@@ -273,14 +273,14 @@ def test_answer(browser):
     shown = page.input_value("#answerInput")
     check("C: две ошибки — подставлен верный ответ как в бланке",
           shown == str(v).replace(".", ",").replace("-", "−"), shown)
-    page.click("#backBtn")
+    page.click("#cornerTypesBtn:visible,#backBtn:visible")
     page.click('.mode-card[data-id="demo2027"]')
     page.wait_for_timeout(200)
     page.fill("#answerInput", "-32")
     page.press("#answerInput", "Enter")
     page.wait_for_timeout(200)
     check("C: демоверсия решается ответом −32", page.evaluate("() => taskAnswered && !hadWrongPick"))
-    page.click("#backBtn")
+    page.click("#cornerTypesBtn:visible,#backBtn:visible")
     page.wait_for_timeout(200)
     check("C: медали и история — свои у прототипа",
           page.evaluate("() => JSON.parse(localStorage.getItem('ogeProg:oge9:p4')).history.length") == 2)

@@ -543,6 +543,7 @@ button.go:disabled{opacity:.5;cursor:not-allowed;transform:none;box-shadow:none}
 <link rel="preload" href="katex-0.18.5.js" as="script">
 <link rel="stylesheet" href="cabinet-nav.css">
 <script defer src="cabinet-nav.js"></script>
+<link rel="stylesheet" href="trainer-list.css">
 </head>
 <body>
 <script>window.MathhBg?.opening?.("rows");</script>
@@ -693,7 +694,6 @@ button.go:disabled{opacity:.5;cursor:not-allowed;transform:none;box-shadow:none}
 
 <div class="wrap">
   <h1>ОГЭ №7. Сравнение и оценка чисел</h1>
-  <div class="sub">выбери тип задания; в «Обучении» решаешь по шагам, в «Экзамене» — сразу выбираешь ответ</div>
 
   <div id="pickerArea">
     <!-- фильтр «Задания ФИПИ / На основе ФИПИ» (fipi-mix.js) -->
@@ -824,6 +824,7 @@ button.go:disabled{opacity:.5;cursor:not-allowed;transform:none;box-shadow:none}
 <script src="reference-panel.js" data-oge-reference></script>
 <script src="task-nav.js"></script>
 <script src="task-cards.js"></script>
+<script src="trainer-list.js"></script>
 <script src="task-captions.js"></script>
 <script src="fipi-mix.js"></script>
 <script src="oge7-fipi-bank.js"></script>
@@ -2193,11 +2194,12 @@ window.__trainerCatalog = {
   /* что сейчас на экране: { n, proto, pos, fipi } или null на экране выбора. Только читает (кнопка «＋ В вариант», exam-nav.js) */
   current(){
     if (!curMode || !curTask || els.taskArea.style.display === 'none') return null;
-    const m = MODES.find(x => x.id === curMode && !x.demo);
+    const task=window.__trainerList?.current() || curTask;
+    const m = MODES.find(x => x.id === (task.genKind || curMode) && !x.demo);
     if (!m) return null;
-    const fipi = curTask.fipi || null;
+    const fipi = task.fipi || null;
     const i = fipi ? (m.fipiList || []).findIndex(f => f.fipi === fipi) : -1;
-    return { n: null, proto: curMode, pos: i >= 0 ? i : null, fipi: fipi };
+    return { n: null, proto: m.id, pos: i >= 0 ? i : null, fipi: fipi };
   },
   openAt(protoId, pos){
     const m = MODES.find(x => x.id === protoId && !x.demo);
@@ -2313,6 +2315,7 @@ function syncTabs(){
   document.documentElement.setAttribute('data-submode', curSubMode);
 }
 function setSubMode(mode){
+  window.__trainerList?.saveSingle();
   if (mode === curSubMode) return;
   curSubMode = mode;
   if (mode !== 'practice') solShown = false;
@@ -2594,12 +2597,14 @@ function startMode(id){
   resumeOrNewTask();
 }
 els.backBtn.onclick = ()=>{
+  window.__trainerList?.leave();
   els.taskArea.style.display='none';
   els.picker.style.display='block';
   window.scrollTo(0,0);
   renderPicker();
 };
 function navigateType(delta){
+  window.__trainerList?.saveSingle();
   const idx = MODES.findIndex(x=>x.id===curMode);
   if(idx===-1) return; // в «случайно» стрелки скрыты
   const newIdx = (idx + delta + MODES.length) % MODES.length;
@@ -2634,6 +2639,8 @@ let taskAnswered = false;   // true, когда решение уже раскр
 let stepsDone = false;      // true, когда все шаги решения пройдены
 
 function renderCurrentTask(){
+  const reopenList=window.__trainerList?.active;
+  if (reopenList) window.__trainerList.leave();
   window.TaskNav?.sync();
   els.questionPanel.style.display='block';
   els.questionPromptText.innerHTML = curTask.prompt;
@@ -2668,9 +2675,11 @@ function renderCurrentTask(){
   solShown = false;
   finishShown = false;
   syncSolutionUI();
+  if (reopenList) window.__trainerList.open();
 }
 
 function newTask(){
+  window.__trainerList?.saveSingle();
   const m = curMode==='random' ? pick(MODES.filter(x=>!x.demo)) : MODES.find(x=>x.id===curMode);
   // Промпт №18 нового списка: без повторов — тот же генератор, но задание,
   // совпавшее с недавним (целиком или ответом подряд), перегенерируется
@@ -3064,6 +3073,7 @@ function tsGetState(){
     curSubMode: curSubMode,
     solShown: !!solShown,
   };
+  if(window.__trainerList?.active) base.__list=window.__trainerList.snapshot();
   if (window.__boardGetState) Object.assign(base, window.__boardGetState());
   if (window.__cardsGetState) Object.assign(base, window.__cardsGetState());
   return base;
@@ -3134,7 +3144,9 @@ function tsApplyState(state){
     syncTabs();
   }
 
+  if (!state.__list && window.__trainerList?.active) window.__trainerList.leave();
   if (state.picker) {
+    window.__trainerList?.leave();
     if (els.picker.style.display === 'none') {
       els.taskArea.style.display = 'none';
       els.picker.style.display = 'block';
@@ -3153,7 +3165,9 @@ function tsApplyState(state){
     || tsWrongIndex() !== (typeof state.wrongIndex === 'number' ? state.wrongIndex : null)
     || (els.changeAnswerBtn.style.display === 'block') !== !!state.wrongShown;
   const solChanged = !!solShown !== (curSubMode === 'practice' && !!state.solShown);
-  if (!taskChanged && !viewChanged && !modeChanged && !solChanged) return;
+  if (!taskChanged && !viewChanged && !modeChanged && !solChanged) {
+    window.__trainerList?.apply(state.__list); return;
+  }
 
   if (taskChanged) {
     // то же, что делает newTask(), только задание не придумывается, а берётся
@@ -3179,11 +3193,12 @@ function tsApplyState(state){
     solShown = curSubMode === 'practice' && !!state.solShown;
     syncSolutionUI();
   }
+  window.__trainerList?.apply(state.__list);
 }
 
 // Промпт №54: пришедшее от собеседника назад не рассылаем — иначе через
 // 300 мс эхо откатывало бы его следующее действие (подробно — в ОГЭ №6)
-function tsWatchSig(s){ return JSON.stringify([s.picker, s.curMode, s.curTask, s.taskAnswered, s.hadWrongPick, s.wrongIndex, s.wrongShown, s.curSubMode, s.solShown]); }
+function tsWatchSig(s){ return JSON.stringify([s.picker, s.curMode, s.curTask, s.taskAnswered, s.hadWrongPick, s.wrongIndex, s.wrongShown, s.curSubMode, s.solShown, TrainerList.watch(s.__list)]); }
 let tsPeerSig = null;
 /* Версия задания в общем снимке. Снимок уходит не только при правке задания,
    но и с каждым штрихом доски — и несёт то задание, которое было у
@@ -3263,6 +3278,36 @@ if (window.TaskCards) TaskCards.mount({
     els.stErrors.textContent = totalErrors;
     els.stStreak.textContent = streak;
   },
+});
+// Родной списочный режим с общим каталогом и штатным учётом этого номера.
+function enterListPractice(){curSubMode='practice'; syncTabs();}
+if(new URLSearchParams(location.search).get('card')!=='1') TrainerList.mountOge({
+  page:'oge7',keepSteps:true,
+  context:()=>({mode:curMode,sub:curSubMode,id:curTask.fipi||curTask.listId}),
+  current:()=>curTask,pool:()=>curMode==='random'?MODES.filter(m=>!m.demo):MODES.filter(m=>m.id===curMode),
+  format:v=>String(v).replace('.',',').replace(/^-/, '−'),check:(t,v)=>Number.isFinite(parseFloat(v.trim().replace(',','.'))) && Math.abs(parseFloat(v.trim().replace(',','.'))-t.correctValue)<1e-9,generate:m=>()=>(m.fipiList?m.ownGen:m.gen)(),
+  identify(id){curTask={...curTask,listId:id};},
+  enterPractice:enterListPractice,
+  restoreContext({mode},task,state){if(mode!==curMode)tsEnterMode(mode); enterListPractice();curTask=task;taskAnswered=state.done;hadWrongPick=state.errors>0;},
+  readSingle(){const wi=tsWrongIndex();return {value:wi!==null?String(wi):taskAnswered?String(curTask.correctIndex):'',done:taskAnswered,ok:taskAnswered&&wi===null,errors:hadWrongPick?1:0,solution:solShown,choiceLocked:optionsLocked};},
+  open(task,state){
+    curTask=task;taskAnswered=state.done;hadWrongPick=state.errors>0;stepIdx=0;stepsDone=false;optionsLocked=false;
+    if(!(curMode==='random')){curProg.task=task;curProg.answered=state.done;curProg.hadWrongPick=hadWrongPick;curProg.pickedIndex=state.value===''?null:Number(state.value);saveProg(curMode,curProg);}
+    window.TaskNav?.seen(curTask);renderCurrentTask();
+    tsApplyAnswerView({taskAnswered:state.done,hadWrongPick:hadWrongPick,wrongIndex:!state.ok && state.value!==''?Number(state.value):null,wrongShown:state.choiceLocked&&!state.done});
+    if(!state.done&&state.solution){solShown=true;syncSolutionUI();}
+  },
+  attempt(task,ok,done,errors){
+    if(!task.unchecked)window.StudentMemory?.recordAttempt(task,{ok,mode:curMode});
+    if(ok){streak++;totalSolved++;}else{streak=0;totalErrors++;if(done)totalSolved++;}
+    if(!(curMode==='random')){
+      if(errors===1&&!ok)curProg.errorsInBatch=(curProg.errorsInBatch||0)+1;
+      if((task.fipi||task.listId)===(curTask.fipi||curTask.listId)){curProg.hadWrongPick=errors>0;curProg.answered=done;}
+      if(done){recordSolveEntry(task,ok,errors>0);}else saveProg(curMode,curProg);
+    }
+    if(done){fipiDone(task);}
+    els.stSolved.textContent=totalSolved;els.stErrors.textContent=totalErrors;els.stStreak.textContent=streak;
+  }
 });
 window.__trainerState = { get: tsGetState, apply: tsApplyState,
   newTask: function(){ if (curMode) newTask(); } };

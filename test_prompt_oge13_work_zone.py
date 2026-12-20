@@ -22,6 +22,7 @@ import sys
 import time
 
 from playwright.sync_api import sync_playwright
+import test_prompt66_board_live_tasks as fixture
 
 PORT = 9226
 BASE = f"http://127.0.0.1:{PORT}"
@@ -131,20 +132,33 @@ def run():
         pctx = browser.new_context(viewport={"width": 1400, "height": 900})
         pctx.route("https://**/*", lambda r: r.abort())
         pctx.add_init_script("localStorage.setItem('oge13:workZoneW', '1100');")
+        # Подключаем настоящую локальную панель на стенде: снятие класса
+        # bp-pairing больше не открывает её кадр, у скрытого iframe ширина 0.
+        fixture.BASE = BASE
+        board, board_errors = fixture.open_board(pctx)
+        board.evaluate("()=>{boardLink.linkLocalPanel();setTrainersPanel('collapsed');}")
         pp = pctx.new_page()
         pp.on("pageerror", lambda e: ERRORS.append(f"панель: {e}"))
         pp.goto(f"{BASE}/boards-panel.html")
-        pp.wait_for_function("() => window.__boardPanel")
-        pp.evaluate("() => document.body.classList.remove('bp-pairing')")
+        pp.wait_for_function("()=>document.getElementById('bpStatusText').textContent.includes('Подключено')")
         pp.evaluate("() => __boardPanel.openTrainer('oge13', 'oge13.html', 'oge13')")
         pp.wait_for_function("""() => { try { const f = document.getElementById('bpIframe');
             return f.contentDocument.readyState === 'complete' && typeof f.contentWindow.tsGetState === 'function'; } catch (e) { return false; } }""", timeout=20000)
-        pp.evaluate(f"() => document.getElementById('bpIframe').contentWindow.eval({json.dumps(PICK)})")
+        frame=next(f for f in pp.frames if 'oge13.html' in f.url)
+        # Для архива ФИПИ действует своя готовая карточка; здесь проверяем снимок
+        # живого сгенерированного условия, растянутого в тренажёре.
+        frame.locator('#fipiFilter .fm-btn').click()
+        frame.locator('#fipiFilter input[data-k="fipi"]').uncheck()
+        frame.locator('#fipiFilter .fm-btn').click()
+        mode=next(m for m in frame.evaluate('()=>__trainerCatalog.list()') if m['hasGen'])
+        frame.locator(f'.mode-card[data-id="{mode["id"]}"]').click()
+        frame.wait_for_function("()=>document.getElementById('questionPanel').getBoundingClientRect().width>0")
         pp.wait_for_timeout(900)
         w = pp.evaluate("""async () => { const f = document.getElementById('bpIframe'); let css = null;
             await ttSnapTrainerTasks(f.contentWindow, 'oge13', 'oge13.html', { widthFor: () => null, scale: 2, onShot: async (it) => { css = it.shot.css; } });
             return css; }""")
         check("6. снимок растянутого задания — шириной зоны (1100)", w and abs(w["w"] - 1100) < 30, str(w))
+        ERRORS.extend(board_errors)
         pctx.close()
 
         check("7. нет ошибок JavaScript", not ERRORS, "\n".join(ERRORS[:5]))

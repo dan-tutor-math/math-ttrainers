@@ -215,7 +215,7 @@ def test_numbered_generators(browser):
     page.click('.mode-card[data-id="random16"]')
     check("вперемешку: подпись фактически выпавшей темы", page.evaluate(
         "els.taskTitle.textContent === ALL_MODES.find(m => m.id === curTask.genKind)?.title"))
-    page.click('#backBtn')
+    page.click('#cornerTypesBtn')
     page.click('.mode-card[data-id="t_hyp"]')
     page.click('#nextTypeBtn')
     check("стрелка типа: номер сменился на №2", page.locator('#taskTitle').inner_text().startswith('№2. '))
@@ -341,7 +341,7 @@ def test_flow(browser, bank):
     check("после ФИПИ: плашка и задание на основе ФИПИ",
           notice(page).startswith(f"Все {len(group)} заданий ФИПИ") and src(page) == "Задание на основе ФИПИ", notice(page))
     # десятичный ответ с запятой
-    page.click('#backBtn'); page.wait_for_timeout(120)
+    page.click('#cornerTypesBtn'); page.wait_for_timeout(120)
     page.click('.mode-card[data-id="c_inscr"]'); page.wait_for_timeout(250)
     t = by_id[SRC_RE.match(src(page)).group(1)]
     answer(page, t["ans"])
@@ -353,7 +353,7 @@ def test_flow(browser, bank):
 def test_demo_and_legacy(browser):
     ctx, page, errors = new_page(browser, f"{BASE}/oge15_18.html")
     for mid, val, svg in [("demo15", "105", True), ("demo16", "196", True), ("demo17", "4,5", True), ("demo18", "5", True), ("grid", None, True)]:
-        page.click('#backBtn') if page.is_visible('#backBtn') else None
+        page.click('#cornerTypesBtn') if page.is_visible('#cornerTypesBtn') else None
         page.wait_for_timeout(100)
         page.click(f'.mode-card[data-id="{mid}"]'); page.wait_for_timeout(200)
         v = val or page.evaluate("fmtAnswer(curTask.correctValue)")
@@ -394,7 +394,7 @@ def test_practice_img_session_phone(browser, bank):
     ctx, page, errors = new_page(browser, f"{BASE}/oge15_18.html?all=1", init=init)
     page.click('.mode-card[data-id="t_hyp"]'); page.wait_for_timeout(250)
     check("чертёж ФИПИ под условием", page.evaluate("!!document.querySelector('#questionPromptText img.fipi-fig')"))
-    page.click('#backBtn'); page.wait_for_timeout(120)
+    page.click('#cornerTypesBtn'); page.wait_for_timeout(120)
     page.click('.mode-card[data-id="t_trig_side"]'); page.wait_for_timeout(250)
     check("условие: дробь вертикально", page.evaluate("!!document.querySelector('#questionPromptText .frac .den')"))
     page.click('#tabPractice'); page.wait_for_timeout(120)
@@ -403,7 +403,7 @@ def test_practice_img_session_phone(browser, bank):
     check("«Тренировка»: разбор столбиком и ответ", page.evaluate("document.querySelectorAll('#explainBox .sol-line').length >= 2") and "Ответ" in sol, sol[:120])
     rich = page.evaluate("window.Basket.extractFromSelectorsRich(['#questionPanel']).text")
     check("подборка: подпись источника уходит вместе с заданием", "Источник: открытый банк заданий ФИПИ" in rich)
-    page.click('#backBtn'); page.wait_for_timeout(120)
+    page.click('#cornerTypesBtn'); page.wait_for_timeout(120)
     page.click('.mode-card[data-id="c_sq_mid"]'); page.wait_for_timeout(250)
     st = page.evaluate("window.__trainerState.get()")
     check("без ошибок JS", not errors, str(errors[:1]))

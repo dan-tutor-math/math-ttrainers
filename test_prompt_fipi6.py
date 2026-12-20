@@ -239,7 +239,7 @@ def test_task_flow(browser, bank, q=""):
     check("после ФИПИ: плашка «Все 10 заданий ФИПИ этого вида решены»",
           notice(page).startswith("Все 10 заданий ФИПИ этого вида решены"), notice(page))
     check("после ФИПИ: задание на основе ФИПИ", src(page) == "Задание на основе ФИПИ" and page.evaluate("!curTask.fipi"), src(page))
-    page.click('#backBtn')
+    page.click('#cornerTypesBtn:visible,#backBtn:visible')
     page.wait_for_timeout(150)
     check("карточка: «ФИПИ решено 10 из 10»", "ФИПИ решено 10 из 10" in card(page, "p4"), card(page, "p4"))
 

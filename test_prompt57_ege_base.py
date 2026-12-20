@@ -307,8 +307,8 @@ def test_separate_from_profile(browser):
     page.goto(f"{BASE}/ege_base.html?n=12")
     page.wait_for_timeout(1000)
     open_proto(page, '12.1')
-    page.click('#addRailToggle')
-    page.click('.add-qty-btn[data-n="2"]')
+    check('карточки: родной список без кнопки +',not page.locator('#addRail').is_visible())
+    page.evaluate('appendCards(2)')  # восстановление прежнего снимка с карточками
     page.wait_for_timeout(300)
     check("карточки: «+2» добавил следующие прототипы", page.evaluate("S.cards.map(c => c.pid).join()") == '12.2,12.3')
     page.locator("#answerArea input.answer-input").first.click()

@@ -53,7 +53,7 @@ def numeric_bank(browser,base,slug,bank_name,total,counts,own_mode):
     if own_mode:
         p.evaluate("curMode='"+own_mode+"';newTask()")
         assert p.evaluate('curTask.basedOnFipi && !curTask.fipi && !!curTask.fipiNotice')
-    p.click('#backBtn')
+    p.click('#cornerTypesBtn:visible,#backBtn:visible')
     if own_mode:
         assert f'ФИПИ решено {counts[own_mode]} из {counts[own_mode]}' in p.locator(f'.mode-card[data-id="{own_mode}"]').inner_text()
     p.click('#fipiFilter .fm-btn');p.locator('.fm-pop input[data-k="fipi"]').uncheck()

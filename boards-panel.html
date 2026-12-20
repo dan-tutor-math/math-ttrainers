@@ -528,7 +528,11 @@ body.bp-desktop .bp-frame-resize{display:block;}
     try { loc = iframe.contentWindow.location; doc = iframe.contentDocument; } catch (e) {}
     if (!loc || loc.href === 'about:blank') return;
     if (ttFrameIsHome(loc) || !syncFrame()){ closeTrainer(); return; }
-    ttHookTrainerFrameDoc(doc, { onHome: closeTrainer, onTheory: addTheory });
+    ttHookTrainerFrameDoc(doc, { onHome: closeTrainer, onTheory: addTheory,
+      list:{add:$('bpAddBtn'),manual:$('bpManualBtn'),refresh:$('bpRefreshBtn'),
+        target:()=>client.state().boardId,notify:toast,
+        send:(id,manual)=>manual?addManual(id):addToBoard(id)}
+    });
   });
 
   /* ── отправка на доску ── */
@@ -567,7 +571,7 @@ body.bp-desktop .bp-frame-resize{display:block;}
       else toast('Доска не смогла вставить задание', 3500);
     });
   }
-  async function addToBoard(){
+  async function addToBoard(listId){
     if (busy || !syncFrame() || needPair()) return;
     let win = null;
     try { win = iframe.contentWindow; void win.document; } catch (e) { win = null; }
@@ -579,14 +583,18 @@ body.bp-desktop .bp-frame-resize{display:block;}
     let ref = client.state().board.ref;
     const sends = [];
     const res = await ttSnapTrainerTasks(win, openId, openHref, {
+      listId,
       widthFor: (gen) => ttWidthLike(ref && ref.tid, ref && ref.w, gen),
       scale: snapScale(),
       onShot: async (it) => {
         ref = { tid: (it.gen && it.gen.tid) || null, w: it.shot.css.w };
-        sends.push(client.send('add-task', payloadOf(it)));
+        const request=client.send('add-task', payloadOf(it));
+        sends.push(request);
+        if(it.listId) return {receipt:request.then(status=>status==='ok')};
       },
     });
     setBusy(false);
+    if (res.skipped) return;
     if (res.none){ toast('Не нашли текущее задание — попробуйте сгенерировать заново'); return; }
     if (!sends.length){ toast('Не получилось снять задание'); return; }
     reportSends(sends, sends.length);
@@ -622,11 +630,11 @@ body.bp-desktop .bp-frame-resize{display:block;}
     } catch(e) { toast(e.message || 'Не удалось подготовить комплект'); }
     finally { setBusy(false); linkedSetButton.disabled=false; }
   });
-  $('bpAddBtn').addEventListener('click', addToBoard);
+  $('bpAddBtn').addEventListener('click', ()=>addToBoard());
   /* «Добавить вручную»: снимок тот же, но на доске задание появляется
      призраком — место и размер учитель выбирает там, на холсте. Здесь ждём
      итога: «Закрепить» или «Отмена» на доске */
-  async function addManual(){
+  async function addManual(listId){
     if (busy || !syncFrame() || needPair()) return;
     let win = null;
     try { win = iframe.contentWindow; void win.document; } catch (e) { win = null; }
@@ -635,14 +643,18 @@ body.bp-desktop .bp-frame-resize{display:block;}
     let ref = client.state().board.ref;
     const sends = [];
     const res = await ttSnapTrainerTasks(win, openId, openHref, {
+      listId,
       widthFor: (gen) => ttWidthLike(ref && ref.tid, ref && ref.w, gen),
       scale: snapScale(),
       onShot: async (it) => {
         ref = { tid: (it.gen && it.gen.tid) || null, w: it.shot.css.w };
-        sends.push(client.send('add-manual', payloadOf(it)));
+        const request=client.send('add-manual', payloadOf(it));
+        sends.push(request);
+        if(it.listId) return {receipt:request.then(status=>status==='placed')};
       },
     });
     setBusy(false);
+    if (res.skipped) return;
     if (res.none){ toast('Не нашли текущее задание — попробуйте сгенерировать заново'); return; }
     if (!sends.length){ toast('Не получилось снять задание'); return; }
     toast(client.state().online ? 'Размещаем на доске…' : 'Доска не в сети — задание появится на ней, как только она будет в сети', 3200);
@@ -652,7 +664,7 @@ body.bp-desktop .bp-frame-resize{display:block;}
     else if (placed) toast(placed === rs.length ? 'Закреплено на доске' : 'Закреплено: ' + placed + ', отменено: ' + (rs.length - placed), 3000);
     else toast('Отменено на доске', 3000);
   }
-  $('bpManualBtn').addEventListener('click', addManual);
+  $('bpManualBtn').addEventListener('click', ()=>addManual());
   $('bpRefreshBtn').addEventListener('click', () => {
     if (busy) return;
     let res = 'notask';

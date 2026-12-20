@@ -82,7 +82,7 @@ def run():
           }
           return bad;
         }''', list(COUNTS))
-        p.click('#backBtn')
+        p.click('#cornerTypesBtn')
         assert '8+ заданий' in p.locator('.mode-card[data-id="fipi18_triangle_ratio"]').inner_text()
         p.click('#fipiFilter .fm-btn');p.locator('.fm-pop input[data-k="fipi"]').uncheck()
         assert p.locator('.mode-card[data-id^="fipi18_"]').count()==12

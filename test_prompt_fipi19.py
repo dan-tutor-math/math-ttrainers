@@ -169,7 +169,7 @@ def test_picker_and_task(browser, bank):
     st = page.evaluate("window.__trainerState.get()")
     check("сессия: задание с номером ФИПИ в общем снимке", st.get("curMode") == 'fipi' and st["curTask"].get("fipi") in by_id)
 
-    page.click('#backBtn')
+    page.click('#cornerTypesBtn')
     page.wait_for_timeout(200)
     page.click('.mode-card[data-id="geom"]')
     page.wait_for_timeout(400)
