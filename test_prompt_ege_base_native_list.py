@@ -56,7 +56,7 @@ def all_types(ctx,n):
         const p=findProto(n,m.tasks[0]);open(p);const rows=__trainerList.rows();
         if(JSON.stringify(rows.map(r=>r.task.fipi))!==JSON.stringify(m.fipi))report.errors.push(m.id+' банк');
         if(document.querySelectorAll('.tl-card').length!==Math.min(10,rows.length))report.errors.push(m.id+' карточки');
-        if(document.querySelector('.tl-more'))report.errors.push(m.id+' лишняя генерация');
+        if(!EXAM.generators[n].kind(p) || !!document.querySelector('.tl-more') !== (rows.length<=10))report.errors.push(m.id+' генерация');
         for(const row of rows){const t=row.task,f=fieldsOf(t)[0];report.bank++;
           if(checkField(f,t.answer,{})!==true)report.errors.push(t.id+' ответ');
           for(const a of t.alts||[]){report.alts++;if(checkField(f,a,{})!==true)report.errors.push(t.id+' альтернатива');}
@@ -112,7 +112,7 @@ def list_check(ctx,n):
     cards.nth(2).locator('.tl-sol').click();expect(cards.nth(2).locator('.tl-detail')).to_be_visible()
     # Список хранит независимые ответы и решение после перелистывания.
     last=math.ceil(len(tasks)/10);pager=page.locator('.tl-pager').first
-    pager.get_by_label(f'Страница {last}',exact=True).click();expect(page.locator('.tl-more')).to_have_count(0)
+    pager.get_by_label(f'Страница {last}',exact=True).click();expect(page.locator('.tl-more')).to_be_visible()
     pager.get_by_label('Страница 1',exact=True).click();page.get_by_label('По 15 заданий').click()
     assert items(page)==tasks
     expect(first.locator('.tl-msg')).to_have_text('Верно!');expect(cards.nth(2).locator('.tl-detail')).to_be_visible()
@@ -164,6 +164,35 @@ def board_check(ctx,n,remote=False):
     if remote:panel.close()
 
 
+def generated_board_check(ctx,n):
+    board,errors=fixture.open_board(ctx);tid='egeb'+str(n);href=f'ege_base.html?n={n}'
+    fixture.open_trainer(board,tid,href)
+    frame=next(f for f in board.frames if 'ege_base.html' in f.url)
+    select(frame,n);bank=items(frame);last=math.ceil(len(bank)/10)
+    frame.locator('.tl-pager').first.get_by_label(f'Страница {last}',exact=True).click()
+    frame.locator('.tl-more').click()
+    own=[t for t in items(frame) if t.get('generated')]
+    assert len(own)==10
+    ids=frame.evaluate('__trainerList.visible().map(r=>r.task.id)')
+    card=frame.locator('.tl-card').nth(ids.index(own[0]['id']))
+    if n in [3,9,12,13]:
+        expect(card.locator('.ege-text svg[viewBox]').first).to_be_visible()
+    card.locator('.tl-add').click();board.wait_for_function('()=>B.objects.length===1',timeout=20000)
+    obj=board.evaluate('()=>{const o=B.objects[0];return {gen:o.gen,task:o.task,tkey:o.tkey,sol:!!o.sol}}')
+    assert obj['gen']['pid']==own[0]['id'] and obj['gen']['n']==n and obj['gen']['tid']==tid
+    assert obj['tkey']==f"gen:ege_base:{n}.{own[0]['group']}" and obj['sol'] and obj['task']['hot']
+    f=obj['task']['fields'][0];assert f['value']==own[0]['answer']
+    assert f['seq']==bool(own[0].get('seq')) and f['anyOrder']==bool(own[0].get('anyOrder'))
+    # Ручная постановка использует тот же устойчивый рецепт.
+    card.locator('.tl-manual').click();board.locator('.bd-ghost-pin').click()
+    board.wait_for_function('()=>B.objects.length===2',timeout=20000)
+    assert board.evaluate('()=>B.objects[1].gen.pid')==own[0]['id']
+    card.get_by_role('button',name='В подборку',exact=True).click()
+    expect(card.get_by_role('button',name='Добавлено ✓',exact=True)).to_be_visible()
+    if n in [3,9,12,13]:assert 'data:image/' in frame.evaluate('Basket.all().at(-1).html')
+    check_board_errors(n,errors);board.close()
+
+
 def remote_check(ctx,n):
     board_check(ctx,n,True)
 
@@ -180,6 +209,29 @@ def lesson_check(ctx,n):
     expect(pupil.locator('#tlList')).to_be_hidden(timeout=9000)
     expect(pupil.locator('#answerArea input.answer-input')).to_have_value(str(solved['answer']),timeout=9000)
     teacher.locator('#tabExam').click();pupil.wait_for_function("S.mode==='exam'",timeout=9000)
+    assert not app_errors(errors),errors;teacher.close();pupil.close()
+
+
+def generated_lesson_check(ctx,n):
+    errors=[];teacher=session.new_page(ctx,errors);teacher.goto(f'{fixture.BASE}/ege_base.html?n={n}');code=session.wait_code(teacher);select(teacher,n)
+    bank=items(teacher);last=math.ceil(len(bank)/10)
+    teacher.locator('.tl-pager').first.get_by_label(f'Страница {last}',exact=True).click()
+    teacher.locator('.tl-more').click()
+    teacher.locator('.tl-pager').first.get_by_label(f'Страница {last+1}',exact=True).click()
+    teacher.locator('.tl-more').click()
+    tasks=items(teacher);own=tasks[len(bank):]
+    assert len(own)==20 and len({t['id'] for t in own})==len({t['text'] for t in own})==20
+    pupil=session.new_page(ctx,errors);pupil.goto(f'{fixture.BASE}/ege_base.html?n={n}&s={code}');session.wait_code(pupil)
+    expect(pupil.locator('.tl-card').first).to_be_visible(timeout=9000);assert items(pupil)==tasks
+    visible=teacher.evaluate('__trainerList.visible().map(r=>r.task)')
+    index=next(i for i,t in enumerate(visible) if t.get('generated'))
+    card=pupil.locator('.tl-card').nth(index);submit(card,visible[index]['answer'])
+    expect(teacher.locator('.tl-card').nth(index).locator('.tl-msg')).to_have_text('Верно!',timeout=9000)
+    expect(teacher.locator('.tl-card').nth(index).locator('.tl-detail')).to_be_visible()
+    teacher.locator('.tl-card').nth(index).locator('.tl-open').click()
+    expect(pupil.locator('#tlList')).to_be_hidden(timeout=9000)
+    assert pupil.evaluate('()=>curProto.id')==visible[index]['id']
+    expect(pupil.locator('#answerArea input.answer-input')).to_have_value(visible[index]['answer'])
     assert not app_errors(errors),errors;teacher.close();pupil.close()
 
 

@@ -53,6 +53,16 @@ def build(prof_text, block, subs):
     for a, b in subs:
         head = head.replace(a, b)
         tail = tail.replace(a, b)
+    if ('ege-prof-', 'ege-base-') in subs:
+        # Только в базе есть генераторы по детальным подтипам этого банка.
+        head = head.replace('<script src="ege-base-fipi.js"></script>',
+                            '<script src="ege-base-fipi.js"></script>\n'
+                            '<script src="ege-base-generators.js"></script>\n'
+                            '<script src="ege-base-generator-algebra.js"></script>\n'
+                            '<script src="ege-base-generator-arithmetic.js"></script>\n'
+                            '<script src="ege-base-generator-data.js"></script>\n'
+                            '<script src="ege-base-generator-geometry.js"></script>\n'
+                            '<script src="ege-base-generator-discrete.js"></script>')
     return head + block + tail
 
 

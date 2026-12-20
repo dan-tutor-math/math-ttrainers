@@ -894,6 +894,12 @@ html[data-theme="dark"][data-subject="inf"] :is(.submode-tab.active,.check-btn,.
 <script src="ege-base-figs.js"></script>
 <script src="ege-base-bank.js"></script>
 <script src="ege-base-fipi.js"></script>
+<script src="ege-base-generators.js"></script>
+<script src="ege-base-generator-algebra.js"></script>
+<script src="ege-base-generator-arithmetic.js"></script>
+<script src="ege-base-generator-data.js"></script>
+<script src="ege-base-generator-geometry.js"></script>
+<script src="ege-base-generator-discrete.js"></script>
 <script src="trainer-list.js"></script>
 <script>
 /* ═══════════════ настройки экзамена ═══════════════
@@ -911,6 +917,7 @@ const EXAM = {
   idPrefix: 'egeb',          // id позиции в каталоге, подборке и на доске: egeb7
   title: 'ЕГЭ база',
   bank: window.EGE_BASE_BANK,
+  generators: window.EGE_BASE_GENERATORS.generators,
   figs: window.EGE_BASE_FIGS,
   fipi: window.EGE_BASE_FIPI,   // задания из открытого банка ФИПИ (*-fipi.js), может не быть
   showPart: false,           // в базе частей нет: все 21 задание с кратким ответом
