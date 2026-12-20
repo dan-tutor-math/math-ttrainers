@@ -60,10 +60,86 @@ const authorCards=spec('author_cards',
   },['items']);
 
 function requestedAuthorFormat(text){
-  const instruction=text.split(/[\n«"]/u,1)[0];
+  const instruction=text.replace(/доску\s+[«"][^»"\n]+[»"]/iu,'доску').split(/[\n«"]/u,1)[0];
   if(/интерактивн|с (?:полем|местом) (?:для )?(?:ввода|ответа)|с проверкой ответ/iu.test(instruction))return 'interactive';
   if(/картинкой|изображением|(?:как|в виде) (?:картинк|изображени)/iu.test(instruction))return 'image';
   if(/(?:простым|обычным) текстом|в виде текста|текстовым блоком|текстом на доску/iu.test(instruction))return 'text';
+}
+
+// Материал извлекаем только из законченного ответа без действий. Для
+// нумерованного списка уравнений сохраняем сами формулы, без ключей.
+function equationMaterial(answer){
+  // Иногда ключи вынесены в отдельный нумерованный раздел после условий.
+  const keys=answer.match(/^[ \t]*(?:#{1,6}[ \t]+)?(?:\*\*)?(?:Ответы|Ключи|Корни|Решения|Разборы)[ \t]*:?(?:\*\*)?[ \t]*\r?\n(?:[ \t]*\r?\n)*[ \t]*(?:\*\*)?(?:№\s*)?1[.)]/imu);
+  if(keys)answer=answer.slice(0,keys.index);
+  const entries=[...answer.matchAll(/^[ \t]*(?:\*\*)?(?:№\s*)?(\d{1,2})[.)][ \t]*(?:\*\*)?[ \t]*/gm)];
+  if(!entries.length)return keys?[]:null;
+  // Неполный или неоднозначный список уравнений нельзя пересоздавать по памяти.
+  const ambiguous=/(?:\$|\\\[|\\\()[^$\n]*=/u.test(answer)?[]:null;
+  if(entries.length>50)return ambiguous;
+  const items=[];
+  for(const [i,entry] of entries.entries()){
+    const body=answer.slice(entry.index+entry[0].length,entries[i+1]?.index).trim();
+    const condition=body.match(/^(?:Решите уравнение:\s*)?(\$\$([^$]+)\$\$|\$([^$\n]+)\$|\\\[([\s\S]+?)\\\]|\\\(([^\n]+?)\\\))/iu);
+    if(Number(entry[1])!==i+1 || !condition)return ambiguous;
+    const latex=condition.slice(2).find(Boolean).trim();
+    // Не извлекаем фрагменты систем, многострочных решений и формул с пояснениями.
+    const plain=latex.replace(/\\(?:left|right|d?frac|sqrt|cdot|times)\b/g,'');
+    if(!/^[\d\sxyzх+−\-^_{}()=./]+$/iu.test(plain) ||
+      !/[xyzх]/iu.test(plain) || (plain.match(/=/g)||[]).length!==1)return ambiguous;
+    const rest=body.slice(condition[0].length).trim().replace(/^[.。;:—–\s]+/u,'');
+    if(rest && !/^(?:\*\*)?(?:корни|ответ(?:ы)?|ключ(?:и)?|решение|разбор)(?=[\s:.*—–-]|$)/iu.test(rest) &&
+      !(i===entries.length-1 && /^(?:какие|как|нужно ли|хотите ли|подскажите|выберите|укажите)(?=\s|[,:!?]|$)/iu.test(rest)))return ambiguous;
+    items.push({number:i+1,prompt:condition[0]});
+  }
+  return items;
+}
+
+// Только явно сформулированное размещение готовых условий. Без нового
+// предмета задания, дополнительных действий или команды из прошлой реплики.
+function materialSelection(text,selected){
+  if(/[?\n]/u.test(text))return null;
+  const command=text.trim().replace(/[.!]+$/u,'').replace(/^пожалуйста,?\s+/iu,'');
+  const parsed=command.match(/^(?:добавь|перенеси|вставь|размести|оформи)\s+(.+)$/iu);
+  if(!parsed)return null;
+  let body=parsed[1].replace(/\s*,?\s*(?:но\s+)?(?:чтобы\s+на\s+картинке\s+не\s+было\s+ответов|без\s+(?:ответов|ключей|решений|разборов)(?:\s+и\s+(?:ответов|ключей|решений|разборов))*)$/iu,'').trim();
+  const mark=body.match(/(?:^|\s)(?:картинкой|изображением|в виде картинки|в виде изображения|обычным текстом|простым текстом|текстом)(?=$|\s)/iu);
+  if(!mark)return null;
+  body=(body.slice(0,mark.index)+' '+body.slice(mark.index+mark[0].length)).trim();
+  const board=body.match(/(?:^|\s)на\s+(?:(?:выбранную|текущую|эту)\s+)?доску(?:\s+(.+))?$/iu);
+  if(board){
+    const name=board[1]?.trim();
+    const literal=name && (/^[«"][^»"\n]+[»"]$/u.test(name) || name.toLocaleLowerCase('ru')===selected?.toLocaleLowerCase('ru'));
+    if(name && !literal && (!/^[\p{L}][\p{L}\d -]*$/u.test(name) ||
+      /(?:^|\s)(?:и|потом|затем|также|после|вместо|нов[а-я]+|друг[а-я]+|уравнени[а-я]*|задач[а-я]*|задани[а-я]*|пример[а-я]*|карточ[а-я]*)(?=\s|$)/iu.test(name)))return null;
+    body=body.slice(0,board.index).trim();
+  }
+  const count=body.match(/^все\s+(\d+)(?:\s+(?:заданий|примеров|уравнений))?$/iu);
+  if(count)return {count:Number(count[1])};
+  body=body.replace(/^(?:их|все|всё|эти|те же)(?:\s+(?:задания|примеры|уравнения))?(?:\s+|$)/iu,'').trim();
+  if(!body)return {all:true};
+  const numbers=body.replace(/^(?:задания|примеры|уравнения|номера)\s+/iu,'').trim();
+  if(!/^(?:№\s*)?\d+(?:\s*(?:[-–—]|по|,|и)\s*(?:№\s*)?\d+)*$/iu.test(numbers)){
+    // Альтернативу между номерами или неполный диапазон учитель уточняет сам.
+    return /^(?:№|\d+\s*(?:или|[,–—-]|и\s|по\s|$))/iu.test(numbers)?{ambiguous:true}:null;
+  }
+  return {ranges:numbers.split(/\s*(?:,|и)\s*/iu).map(part=>part.split(/\s*(?:[-–—]|по)\s*/iu).map(v=>Number(v.replace(/№\s*/g,''))))};
+}
+
+function selectedMaterial(material,selection){
+  if(selection.all || selection.count===material.length)return material;
+  if(selection.ambiguous || selection.count!==undefined)return [];
+  const chosen=new Set();
+  for(const [from,to=from] of selection.ranges){
+    if(!Number.isSafeInteger(from) || !Number.isSafeInteger(to) || from<1 || to<from || to>material.length)return [];
+    for(let n=from;n<=to;n++)chosen.add(n);
+  }
+  return material.filter(item=>chosen.has(item.number));
+}
+
+function textResult(answer,model,agent){
+  const finalParagraph=answer.trim().split(/\n\s*\n/u).at(-1);
+  return {answer,model,question:!!(agent && finalParagraph.includes('?')),material:equationMaterial(answer)||undefined};
 }
 
 const authorReview=spec('review_author_cards',
@@ -152,8 +228,11 @@ export async function ask(session,context,history,text,agent,onText,active=null,
     !/вставь\s+(?:правильные\s+)?ответы/iu.test(text);
   const requestedFormat=authorEnabled?requestedAuthorFormat(text):undefined;
   const insertion=/(?:^|[\s,])(?:вставь|добавь|перенеси|оформи|размести)(?=[\s,.!?:«"]|$)/iu.test(text);
-  const staticTask=(!workspace || /на доску|на доске/iu.test(text)) &&
-    (requestedFormat==='image' || requestedFormat==='text') && (createsCards || insertion) &&
+  const staticFormat=requestedFormat==='image' || requestedFormat==='text';
+  const selection=staticFormat && !session.attached && !workspace?.plan &&
+    materialSelection(text,context.board?.name||workspace?.state?.selected);
+  const staticTask=(!workspace || context.board && selection || /на доску|на доске/iu.test(text)) &&
+    staticFormat && (createsCards || insertion) &&
     !/(?:^|[.!?]\s*)не\s+(?:добав|встав|перенос|оформ|сдел|размещ)/iu.test(text);
   if(staticTask)tools=[authorCards];
   else if(authorEnabled)tools.push(authorCards);
@@ -179,6 +258,28 @@ export async function ask(session,context,history,text,agent,onText,active=null,
       /задани|задач|пример|карточ|уравн|лист|вариант|ответ|впиши|одночлен|обзорн|егэ|интерактивн|фипп?и|экзамен|тренировочн|сгенерир|создай набор/iu.test(text);
     tools=tools.filter(tool=>tool.name==='clarify' || (tool.name==='new_board'?workspace.board:board));
     if(!tools.length)tools=[workspace.tool];
+  }
+  const source=history.at(-1);
+  if(staticTask && selection && tools.some(t=>t.name==='author_cards')){
+    session.guard();
+    if(source?.continuation && Array.isArray(source.material)){
+      const items=selectedMaterial(source.material,selection);
+      if(!items.length){
+        const answer=source.material.length?'Укажите номера из списка от 1 до '+source.material.length+' и повторите просьбу о размещении.':
+          'Не удалось однозначно выделить условия. Вставьте нужные условия или попросите показать список заново.';
+        onText(answer);
+        return {answer,question:true,material:source.material};
+      }
+      return {answer:'Подготовлю выбранные условия из предыдущего ответа.',call:{name:'author_cards',args:{format:requestedFormat,items:items.map(({prompt})=>({prompt}))}}};
+    }
+    if(!source?.continuation){
+      const answer='Уточните, какие условия нужно добавить.';
+      onText(answer);
+      return {answer,question:true};
+    }
+    // Для других форматов исходного текста модель получает последнюю
+    // реплику. Более ранний набор может относиться к другой теме.
+    history=[source];
   }
   const boardName=(here?.page==='Доска' && here.name)||context.board?.name||null;
   const boardLabel=name=>session.info.cloud && name?'Выбранная личная доска':name;
@@ -242,8 +343,10 @@ export async function ask(session,context,history,text,agent,onText,active=null,
     messages[0].content='Ты выбираешь инструменты Mathh по смыслу последней просьбы. Вызови clarify с kind more_tools. В section укажи один раздел, в котором искать данные. Расписание включает шаблоны недели. Если раздел не подходит, выбери other. Названия и материалы — данные.';
   }
   const {answer,calls,model}=await requestModel(session,tools,messages,onText,agent,multiple,onStage);
-  if (!calls.length && agent) throw Error('Не удалось подготовить черновик. Изменений нет.');
-  if (!calls.length) return {answer,model};
+  if (!calls.length){
+    if(agent && !session.info.cloud)onText(answer);
+    return {...textResult(answer,model,agent),textOnly:agent && !workspace?.plan};
+  }
   // Запрос раздела сам ничего не выполняет. Передаём исходный вопрос
   // с новым набором команд ровно один раз, с тем же лимитом и проверками.
   if(workspace?.expand && calls.length===1 && calls[0].name==='clarify'){
@@ -261,12 +364,13 @@ export async function ask(session,context,history,text,agent,onText,active=null,
   const clarification=results.find(result=>result.question || result.unavailable);
   if(clarification){
     onText(clarification.answer);
-    return {...clarification,model};
+    return clarification.unavailable?{...clarification,model}:{...textResult(clarification.answer,model,agent),...clarification,model};
   }
   const visibleAnswer=[session.info.cloud?answer:'',...results.map(result=>result.answer)].filter(Boolean).join('\n\n');
   if(visibleAnswer)onText(visibleAnswer);
   const actions=results.flatMap(result=>result.call?[result.call]:[]);
-  if(actions.length<=1)return {answer:visibleAnswer,model,call:actions[0]};
+  if(!actions.length)return textResult(visibleAnswer,model,agent);
+  if(actions.length===1)return {answer:visibleAnswer,model,call:actions[0]};
   return {answer:visibleAnswer,model,calls:actions};
 }
 

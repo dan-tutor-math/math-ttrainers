@@ -7,9 +7,9 @@ import {floatingWindow} from './window.js';
 import {caption,pageInfo} from './page.js';
 import {assistantName,addConnectionMenu} from './menu.js?v=109';
 import {worksheet,preview} from './worksheet.js';
-import {ask,numberedEdit} from './agent.js?v=105';
+import {ask,numberedEdit} from './agent.js?v=111';
 import {approvalLevel,approvalSnapshot,addsBoardTasks,forbidsPlacement,requestsBoardPreview,canAutoApply,mountApproval} from './approvals.js?v=105';
-import {mountWorkspace,boardReference,boardTitleMatches} from './home-workspace.js?v=105';
+import {mountWorkspace,boardReference,boardTitleMatches} from './home-workspace.js?v=111';
 import {choose as nemotronVariant,nemoChoices,picture} from './nemotron.js?v=105';
 import {deepSeekLabels,deepSeekPaid,deepSeekImageTypes,mountDeepSeekMeter} from './deepseek.js?v=96';
 import {bankRequest} from './harness-pick.js?v=105';
@@ -458,6 +458,7 @@ export function mount(session) {
     const user=node('div','mai-user'),assistant=node('div','mai-assistant');
     user.append(typeset(node('div','mai-body'),turn.text));
     assistant.append(node('div','mai-author',assistantName+' · '+(turn.modelLabel||model)),typeset(node('div','mai-body'),turn.answer));
+    if(turn.textOnly && !turn.error && !turn.cancelled)assistant.append(node('p','mai-note','Изменений в Mathh нет.'));
     if((turn.outcome || turn.batch) && hasPlatform){
       const output=node('div','mai-platform home-agent-result');
       platformAgent().renderOutcome(turn,output);
@@ -633,13 +634,18 @@ export function mount(session) {
     const submittedApproval=submitted.approval;
     const start=performance.now(), elapsed=()=>Math.round(performance.now()-start);
     const variant=nemo?nemotronVariant(text,file,session.info.nemoVariant):undefined;
-    const turn={text:file?'[Изображение]\n'+text:text,mode,variant,effort:nemo && variant!==session.info.nemoVariant?undefined:session.reasoningEffort?.(),agent,modelId:session.info.model,modelLabel:session.info.codexLabel || model,...submitted,
+    const turn={text:file?'[Изображение]\n'+text:text,mode,variant,effort:nemo && variant!==session.info.nemoVariant?undefined:session.reasoningEffort?.(),agent,modelId:session.info.model,backendModel:session.info.backendModel,modelLabel:session.info.codexLabel || model,...submitted,
       started:new Date().toISOString(),requests:0,corrections:0,firstText:null,action:null};
     const box=message(turn),reply=box.querySelector('.mai-body');
     const write=s=>{turn.firstText??=elapsed();turn.answer=s;typeset(reply,s);end();};
     // Поручение по личному журналу исполняется в браузере. Его текст
     // с именем ученика не должен попасть в следующий запрос модели.
-    const history=context.turns.slice(context.historyStart||0).filter(prior=>!lessonPrepRequest(prior.text||''));
+    const earlier=context.turns.slice(context.historyStart||0),prior=earlier.at(-1);
+    const history=earlier.filter(row=>!row.file && !String(row.text||'').startsWith('[Изображение]\n') && !lessonPrepRequest(row.text||'') &&
+      (!row.modelId || row.modelId===turn.modelId) && (!row.material || row.variant===turn.variant && row.backendModel===turn.backendModel)).map(row=>({...row,
+      continuation:!file && row===prior && row.modelId===turn.modelId && row.variant===turn.variant && row.backendModel===turn.backendModel && !row.cancelled && !row.error,
+      material:row===prior?row.material:undefined
+    }));
     const currentLesson=lesson,from=screen;
     let expectedScreen=from;
     const check=()=>{
@@ -717,7 +723,7 @@ export function mount(session) {
         if(session.info.cloud)status.textContent='Жду '+cloudName+'…';
         const image=file?await picture(file):undefined;
         check();
-        const adapter=turn.variant || image?{...session,post:(action,args,stop)=>session.post(action,{...args,variant:turn.variant,image},stop)}:session;
+        const adapter=turn.variant || image?{...session,attached:!!image,post:(action,args,stop)=>session.post(action,{...args,variant:turn.variant,image},stop)}:session;
         const requestAnswer=()=>ask(engine?engine.modelSession(adapter):adapter,request?.context||context,history,text,agent,write,
           agent?previous:null,here,request?.workspace,stage=>{
             check();
@@ -730,7 +736,9 @@ export function mount(session) {
       check();
       const {calls,...response}=result;
       Object.assign(turn,response);
+      if(file)delete turn.material;
       if (!result.call && !calls) {
+        if(turn.textOnly)box.append(node('p','mai-note','Изменений в Mathh нет.'));
         turn.total=elapsed();
         engine?.stop();
         if(agent && turn.question && !pending){

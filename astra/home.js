@@ -10,8 +10,8 @@ import {copyChat} from './handoff.js';
 import {openDesk} from './desk-ui.js';
 import {messageQueue} from './queue.js';
 import {mathText,typeset} from './math.js';
-import {ask,numberedEdit} from './agent.js?v=105';
-import {mountWorkspace} from './home-workspace.js?v=105';
+import {ask,numberedEdit} from './agent.js?v=111';
+import {mountWorkspace} from './home-workspace.js?v=111';
 
 import {nemoModel,nemoChoices,nemoVariant,nemoPicker,picture} from './nemotron.js?v=105';
 import {externalAgents,externalGroup} from './external-agent.js?v=109';
@@ -1248,6 +1248,7 @@ export function mountHome(owner,connect,cancelConnect,allowed,{teacherId,detache
     workspace.renderOutcome(turn,reply.querySelector('.home-agent-result'));
     if (turn.stopped) statusLine(answer,'Ответ остановлен');
     if (turn.error) statusLine(answer,turn.error);
+    if(turn.textOnly && !turn.stopped && !turn.error)statusLine(answer,'Изменений в Mathh нет.');
     if(turn.reference&&turn.transferState)statusLine(answer,turn.transferState);
     if(!item || item===visibleChat())log.append(questionLine(turn),reply);
     else views.set(item,{...views.get(item),reply});
@@ -1260,15 +1261,13 @@ export function mountHome(owner,connect,cancelConnect,allowed,{teacherId,detache
     controller.abort();
     turn.stopped = stopped;
     turn.error = error;
+    turn.complete = !stopped && !error;
     renderText(answer,turn.answer);
     if (stopped) statusLine(answer,'Ответ остановлен');
-    if (error) {
-      statusLine(answer,error);
-      if (!turn.file) {
-        if(item!==visibleChat())item.draft ||= turn.question;
-        else if(!input.value)input.value = turn.question;
-      }
-    }
+    if(turn.textOnly && !stopped && !error)statusLine(answer,'Изменений в Mathh нет.');
+    // Запрос уже виден в истории. При ошибке оставляем поле и черновик
+    // пользователя в том состоянии, в котором они были после отправки.
+    if(error)statusLine(answer,error);
     showProgress(item);
     queue.resume();
     saveChats();
@@ -1374,10 +1373,14 @@ export function mountHome(owner,connect,cancelConnect,allowed,{teacherId,detache
         return;
       }
       // История локальной модели остаётся на устройстве при выборе облачной.
-      const history = item.turns.slice(0,-1).filter(t=>!t.file && !lessonPrepRequest(t.question||'') &&
-        (t.id===turn.id || !isCloud(t.id)&&!isCloud(turn.id))).map(t => ({
+      const earlier=item.turns.slice(0,-1),prior=earlier.at(-1);
+      const history = earlier.filter(t=>t.complete!==false && !t.file && !t.image && !lessonPrepRequest(t.question||'') &&
+        (t.id===turn.id || !isCloud(t.id)&&!isCloud(turn.id)) &&
+        (!t.material || t.id===turn.id && t.variant===turn.variant && t.backendModel===turn.backendModel)).map(t => ({
         text:(externalAgents.has(t.id) || t.id===nemoModel || deepSeekLabels.has(t.id)) && t.file?t.question.slice(t.question.indexOf('\n')+1):t.question,answer:t.answer,applied:!!t.outcome?.href,cancelled:t.stopped,error:t.error,
-        agent:t.agent,question:t.clarified,call:t.action,batch:t.batch
+        agent:t.agent,question:t.clarified,call:t.action,batch:t.batch,
+        continuation:!file && !turn.image && t===prior && t.id===turn.id && t.variant===turn.variant && t.backendModel===turn.backendModel && t.stopped===false && !t.error,
+        material:t===prior?t.material:undefined
       }));
       const request = turn.agent ? await workspace.request(item,text) : {};
       // При отделении окна личная доска проверена в исходной вкладке.
@@ -1429,6 +1432,8 @@ export function mountHome(owner,connect,cancelConnect,allowed,{teacherId,detache
         return;
       }
       turn.clarified = result.question;
+      turn.textOnly=result.textOnly;
+      if(!turn.image)turn.material=result.material;
       if(result.call?.name==='author_cards')turn.action=result.call;
       endAnswer(job,false);
       const post=(action,args,operationSignal)=>live.post(action,{...args,variant:turn.variant},operationSignal);
@@ -1461,8 +1466,8 @@ export function mountHome(owner,connect,cancelConnect,allowed,{teacherId,detache
     }
     const turn = {question:(image?'[Изображение]\n':file ? file.name+'\n' : '')+question,file:!!file,
       ...(nemo.active() && {variant:nemo.route()}),image,
-      id:service.info.model,model:nemo.active()?nemo.name():service.info.codexLabel || label(model),effort:nemo.active() && nemo.route()!==nemoVariant(model.value)?'':effort.value,agent:workspace.active(),mode:workspace.mode(),
-      ...workspace.approval(),...(visibleChat()?.confirmTransfer?{approval:0,boardTasksAuto:false}:{}),skillId:workspace.chosen()||undefined,answer:''};
+      id:service.info.model,backendModel:service.info.backendModel,model:nemo.active()?nemo.name():service.info.codexLabel || label(model),effort:nemo.active() && nemo.route()!==nemoVariant(model.value)?'':effort.value,agent:workspace.active(),mode:workspace.mode(),
+      ...workspace.approval(),...(visibleChat()?.confirmTransfer?{approval:0,boardTasksAuto:false}:{}),skillId:workspace.chosen()||undefined,answer:'',complete:false};
     if(activeJob() || workspace.blocked() || queue.length){
       if(!visibleChat())return;
       queue.push({turn,file,text:turn.question,thread:selected,service});

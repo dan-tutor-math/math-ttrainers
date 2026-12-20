@@ -31,6 +31,7 @@ const fake={
   async run({messages,profile},client,emit,signal){
     const text=messages.at(-1).content;
     if(text==='Название модели'){emit({text:'Выбрана '+profile.model});return;}
+    if(text==='Составь два уравнения'){emit({text:'1. $x^2-1=0$\nКорни: ±1.\n2. $x^2-4=0$\nКорни: ±2.'});return;}
     const tools=await client.list();
     if(text.includes('Остановись')){
       emit({text:'Начало ответа'});
@@ -414,6 +415,24 @@ def model_picker(browser,port):
         data=[v for k,v in events if k=='stream']
         assert len(data)==1 and data[0]['codexModel']=='gpt-6.2-sol' and data[0]['reasoning_effort']=='medium'
         assert len([e for e in events if e[0]=='connect'])==1
+        def choose_backend(name):
+            button.click()
+            field.press('Space')
+            group.get_by_role('option',name='Codex',exact=True).tap()
+            submenu.get_by_role('option',name=name,exact=True).click()
+            p.keyboard.press('Escape')
+            expect(button).to_have_text('Codex · '+name)
+        p.get_by_role('combobox',name='Режим работы ИИ').select_option('agent')
+        send(p,'Составь два уравнения')
+        expect(p.locator('#dialogLog .reply').last).to_contain_text('Корни: ±2')
+        expect(button).to_be_enabled()
+        choose_backend('GPT-6.1 Terra')
+        before=len([v for k,v in events if k=='stream'])
+        send(p,'Добавь их на доску картинкой без ответов')
+        expect(p.locator('#dialogLog .reply').last).to_contain_text('Уточните, какие условия нужно добавить.')
+        assert len([v for k,v in events if k=='stream'])==before
+        expect(button).to_be_enabled()
+        choose_backend('GPT-6.2 Sol')
         b=board_chat(p)
         expect(b.locator('#mai-model-name')).to_have_text('Codex · GPT-6.2 Sol')
         b.locator('#mai-connection-choice').click()
@@ -434,10 +453,21 @@ def model_picker(browser,port):
         b.locator('#mai-prompt').press('Enter')
         expect(b.locator('#mai-messages')).to_contain_text('Выбрана gpt-6.1-terra')
         expect(b.locator('#mai-new')).to_be_enabled()
+        b.locator('#mai-mode').select_option('agent')
+        b.locator('#mai-prompt').fill('Составь два уравнения')
+        b.locator('#mai-prompt').press('Enter')
+        expect(b.locator('.mai-assistant').last).to_contain_text('Корни: ±2')
+        expect(b.locator('#mai-new')).to_be_enabled()
         b.locator('#mai-connection-choice').click()
         b.locator('#mai-codex-family').tap()
         choices.get_by_role('menuitem',name='По умолчанию · GPT-6.3 Astra').click()
         expect(b.locator('#mai-model-name')).to_have_text('Codex · GPT-6.3 Astra')
+        before=len([v for k,v in events if k=='stream'])
+        b.locator('#mai-prompt').fill('Добавь их картинкой без ответов')
+        b.locator('#mai-prompt').press('Enter')
+        expect(b.locator('.mai-assistant').last).to_contain_text('Уточните, какие условия нужно добавить.')
+        assert len([v for k,v in events if k=='stream'])==before
+        assert b.evaluate('getCurrentBoard().objects.length')==0
         assert len([e for e in events if e[0]=='connect'])==2
         assert not errors,errors
         print(browser.browser_type.name,'Codex в общем меню, выбор Astra, Sol, Terra, память, усилие и отправка OK',flush=True)

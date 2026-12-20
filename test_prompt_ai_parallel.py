@@ -10,14 +10,14 @@ from test_prompt_ai_window import bridge, setup, URL
 
 
 def exercise(browser):
-    gates = {name: threading.Event() for name in ('Первый', 'Второй', 'Стоп', 'Сохрани конспект', 'Добавь как картинку', 'Перед выходом', 'Ошибка')}
+    gates = {name: threading.Event() for name in ('Первый', 'Второй', 'Стоп', 'Сохрани конспект', 'Добавь как картинку', 'Перед выходом', 'Ошибка', 'Ошибка с черновиком')}
     def generate(data):
         text = data['messages'][-1]['content']
         if not data.get('tools'):
             yield {'text': 'Начало ' + text}
             if text in gates:
                 assert gates[text].wait(20)
-            if text == 'Ошибка':
+            if text in ('Ошибка','Ошибка с черновиком'):
                 yield {'error':'Не удалось сформировать ответ'}
                 return
             yield {'text': ' — готово'}
@@ -167,8 +167,16 @@ def exercise(browser):
         expect(field).to_have_value('Оставь это здесь')
         expect(log).not_to_contain_text('Не удалось сформировать ответ')
         switch('Первый')
-        expect(field).to_have_value('Ошибка')
+        expect(field).to_have_value('')
         expect(log).to_contain_text('Не удалось сформировать ответ')
+
+        send('Ошибка с черновиком')
+        expect(log).to_contain_text('Начало Ошибка с черновиком')
+        expect(field).to_have_value('')
+        field.fill('Новый черновик')
+        gates['Ошибка с черновиком'].set()
+        expect(log.locator('.reply').last).to_contain_text('Не удалось сформировать ответ')
+        expect(field).to_have_value('Новый черновик')
 
         p.set_viewport_size(dict(width=320,height=700))
         p.evaluate("document.documentElement.dataset.theme='dark';MathhAccent.preview({id:'phys'})")
