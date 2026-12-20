@@ -929,7 +929,7 @@ dialog.skill-library:has(.skill-reading) {width:min(510px,calc(100% - 24px));pad
   border:1px solid color-mix(in srgb,currentColor 14%,transparent);
   box-shadow:0 10px 32px #0003;
 }
-#nemoPicker .nemo-usage,#aiStart #nemoBar,#aiStart #nemoQuota{
+#nemoPicker .nemo-usage{
   display:flex;align-items:center;gap:6px;color:inherit;text-shadow:inherit;font:500 13px/1.35 var(--font-ui);
   font-variant-numeric:tabular-nums
 }
@@ -937,16 +937,13 @@ dialog.skill-library:has(.skill-reading) {width:min(510px,calc(100% - 24px));pad
 #nemoUsed{margin-left:auto;font-weight:600;white-space:nowrap}
 #nemoMeter{
   width:19px;height:19px;flex:none;border-radius:50%;
-  background:conic-gradient(var(--effort-ink) var(--spent,0turn),var(--nemo-line) 0);
+  background:conic-gradient(var(--effort-ink) var(--remaining,0turn),var(--nemo-line) 0);
   -webkit-mask:radial-gradient(circle,transparent 46%,black 51%);
   mask:radial-gradient(circle,transparent 46%,black 51%)
 }
 #nemoInfo{margin:10px;font:450 13px/1.45 var(--font-ui);text-align:left}
 #nemoInfo p{margin:7px 0}
-#aiStart #nemoBar{justify-content:space-between;gap:4px;flex-wrap:wrap;margin:0 3px}
-#aiStart #nemoQuota{background:none;cursor:pointer;border:none;padding:4px 6px;min-height:32px;border-radius:12px}
-#aiStart #nemoQuota svg{width:17px;height:17px}
-#aiStart #nemoQuota:hover{background:color-mix(in srgb,currentColor 8%,transparent)}
+#nemoRoute:not([hidden]){margin:8px 10px 0;font:500 13px/1.35 var(--font-ui)}
 #aiSettings .model-item input{z-index:1}
 html:not([data-home-landscape]) #aiSettings[data-nemotron]:not([data-photo]){
   background:color-mix(in srgb,var(--glass-strong) 32%,var(--bg))
@@ -954,8 +951,6 @@ html:not([data-home-landscape]) #aiSettings[data-nemotron]:not([data-photo]){
 @media(max-width:355px){
   #nemoPicker .nemo-usage{margin-inline:0;gap:4px;font-size:12px}
 }
-#aiStart:has(#aiModel[aria-expanded=true]) #nemoBar{visibility:hidden}
-@media(max-width:420px){#aiStart #nemoBar{font-size:12px;gap:0}#aiStart #nemoQuota{margin-left:auto;font-size:12px;padding-inline:0}}
 
 #aiStart #deepSeekNotice:not([hidden]){
   display:flex;flex-wrap:wrap;gap:2px 8px;margin:0 3px;color:var(--pencil);

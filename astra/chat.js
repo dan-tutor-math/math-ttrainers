@@ -4,12 +4,12 @@ import {typeset} from './math.js';
 import {mountAppearance} from './appearance.js?v=94';
 import {floatingWindow} from './window.js';
 import {caption,pageInfo} from './page.js';
-import {assistantName,addConnectionMenu} from './menu.js?v=96';
+import {assistantName,addConnectionMenu} from './menu.js?v=98';
 import {worksheet,preview} from './worksheet.js';
 import {ask,numberedEdit} from './agent.js?v=80';
 import {approvalLevel,approvalSnapshot,addsBoardTasks,requestsBoardPreview,canAutoApply,mountApproval} from './approvals.js?v=93';
-import {mountWorkspace,boardReference,boardTitleMatches} from './home-workspace.js?v=96';
-import {choose as nemotronVariant,nemoChoices,picture} from './nemotron.js?v=94';
+import {mountWorkspace,boardReference,boardTitleMatches} from './home-workspace.js?v=98';
+import {choose as nemotronVariant,nemoChoices,picture} from './nemotron.js?v=98';
 import {deepSeekLabels,deepSeekPaid,deepSeekImageTypes,mountDeepSeekMeter} from './deepseek.js?v=96';
 import {bankRequest} from './harness-pick.js?v=stage2';
 import {lessonPrepRequest} from './home-lesson-prep.js?v=93';
@@ -32,7 +32,7 @@ export function mount(session) {
   let style;
   if(!document.getElementById('mai-style')){
     style=node('link');
-    style.rel='stylesheet';style.href=new URL('./chat.css?v=95',import.meta.url);
+    style.rel='stylesheet';style.href=new URL('./chat.css?v=98',import.meta.url);
     document.head.append(style);
   }
   const screenId=()=>workspace?screenBoardId():null;

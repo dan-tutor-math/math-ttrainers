@@ -143,18 +143,27 @@ export function nemoPicker({model,file,input,settings,signal,otherImage=()=>fals
     file.accept=canImage?accept+','+formats.join(','):accept;
     add.title=canImage?'Прикрепить изображение или текстовый файл':title;
     if(!on){if(panel.matches(':popover-open'))panel.hidePopover();return;}
-    const label=usage?usage.used+' из '+usage.limit:'— из 50';
-    el('nemoCount').textContent=label;
+    // Дуга показывает остаток: её конец движется против часовой стрелки при расходовании лимита.
+    const remaining=usage?Math.max(0,usage.limit-usage.used):null;
+    const progress=usage?remaining/usage.limit:0;
+    const label=(remaining ?? '—')+' из '+(usage?.limit ?? 50);
+    el('nemoCount').textContent=remaining ?? '—';
+    target.title='Nemotron · осталось '+label;
+    target.setAttribute('aria-label','Расход и условия Nemotron · осталось '+label);
+    target.style.setProperty('--token-progress',progress+'turn');
     el('nemoUsed').textContent=label;
     const meter=el('nemoMeter');
     meter.hidden=!usage;
     if(usage){
-      meter.setAttribute('aria-valuenow',usage.used);
-      meter.style.setProperty('--spent',usage.used/usage.limit+'turn');
+      meter.setAttribute('aria-valuenow',remaining);
+      meter.style.setProperty('--remaining',progress+'turn');
     }
-    el('nemoRoute').textContent=usage?.used===50?'Лимит на сегодня исчерпан':
-      input.value.trim()||image?'Nemotron '+names[route()]:
-      viaMac?'Mac → OpenRouter · без данных учеников':'OpenRouter · без данных учеников';
+    const routeInfo=el('nemoRoute');
+    const exhausted=usage && usage.used>=usage.limit;
+    routeInfo.textContent=exhausted?'Лимит на сегодня исчерпан':
+      input.value.trim() || image?'Модель для запроса: Nemotron '+names[route()]:
+      viaMac?'Подключение через Mac':'Подключение через Mathh';
+    routeInfo.hidden=false;
     position();
   }
   function quota(data){

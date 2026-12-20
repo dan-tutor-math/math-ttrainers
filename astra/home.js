@@ -5,9 +5,9 @@ import {lessonPrepRequest} from './home-lesson-prep.js?v=93';
 import {messageQueue} from './queue.js';
 import {mathText,typeset} from './math.js';
 import {ask,numberedEdit} from './agent.js?v=80';
-import {mountWorkspace} from './home-workspace.js?v=96';
+import {mountWorkspace} from './home-workspace.js?v=98';
 
-import {nemoModel,nemoChoices,nemoVariant,nemoPicker,picture} from './nemotron.js?v=94';
+import {nemoModel,nemoChoices,nemoVariant,nemoPicker,picture} from './nemotron.js?v=98';
 import {deepSeekLabels,deepSeekPaid,mountDeepSeekMeter} from './deepseek.js?v=96';
 import {gigaModel} from './gigachat.js?v=67';
 

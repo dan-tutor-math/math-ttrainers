@@ -13,7 +13,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="theme-color" content="#0B0E1A">
 <script>(function(){try{var t=localStorage.getItem('theme');if(!t){t=window.matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';}document.documentElement.setAttribute('data-theme',t);}catch(e){}})();</script>
-<script src="mathh-accent.js?v=96"></script>
+<script src="mathh-accent.js?v=98"></script>
 <script src="mathh-theme-profile.js?v=93"></script>
 <script src="bg-style.js?v=94"></script>
 <script src="home-landscape.js?v=8"></script>
@@ -664,7 +664,7 @@ body .lg-side{
 <link rel="stylesheet" href="home-landscape.css?v=11">
 <link rel="stylesheet" href="katex-0.18.5.css" id="katexCss">
 <link rel="preload" href="katex-0.18.5.js" as="script">
-<link rel="stylesheet" href="astra/home.css?v=96">
+<link rel="stylesheet" href="astra/home.css?v=98">
 </head>
 <body>
 <div id="homeSceneBackdrop" aria-hidden="true"></div>
@@ -875,15 +875,14 @@ body .lg-side{
 </button>
 <textarea rows="2" maxlength="5000" id="question" aria-label="Запрос ИИ" placeholder="Задайте вопрос или опишите задачу…"></textarea>
 <div id="deepSeekNotice" hidden role="status"><strong></strong><span></span></div>
-<div id="nemoBar" hidden>
-  <span id="nemoRoute"></span>
-  <button type="button" id="nemoQuota" aria-label="Расход и условия Nemotron" aria-controls="nemoPicker" aria-expanded="false"><span id="nemoCount"></span><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><path d="M12 11v5m0-9v.4"/></svg></button>
-</div>
 <div class="controls">
 <button class="file-add" type="button" aria-label="Прикрепить файл" title="Прикрепить текстовый файл (.txt, .md)">
   <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v18M3 12h18"/></svg>
 </button>
 <button id="homeDetach" class="model" type="button" title="Открыть чат отдельно" aria-label="Открыть чат отдельно" hidden>↗</button>
+<div id="nemoBar" hidden>
+  <button type="button" id="nemoQuota" aria-label="Расход и условия Nemotron" aria-controls="nemoPicker" aria-expanded="false"><span id="nemoCount" aria-hidden="true">—</span></button>
+</div>
 <button class="model" type="button" id="aiModel" popovertarget="aiSettings" aria-expanded="false" aria-controls="aiSettings" aria-labelledby="modelName effortName">
   <svg class="home-model-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="3"/><path d="M9 3v3m6-3v3m-6 12v3m6-3v3M3 9h3m-3 6h3m12-6h3m-3 6h3"/></svg>
   <span id="modelName"></span><span id="effortName"></span>
@@ -983,9 +982,10 @@ body .lg-side{
 </section>
   <div id="nemoPicker" popover role="group" aria-label="Расход Nemotron">
     <div class="nemo-usage">
-      <span id="nemoMeter" role="progressbar" aria-label="Использовано за сегодня" aria-valuemin="0" aria-valuemax="50" hidden></span>
-      Запросы за сегодня<strong id="nemoUsed"></strong>
+      <span id="nemoMeter" role="progressbar" aria-label="Осталось запросов сегодня" aria-valuemin="0" aria-valuemax="50" hidden></span>
+      Осталось сегодня<strong id="nemoUsed"></strong>
     </div>
+    <p id="nemoRoute" hidden></p>
     <div id="nemoInfo">
       <p>У трёх моделей общий лимит Mathh в 50 запросов за сутки по UTC. Одно поручение может занять несколько запросов.</p>
       <p>На сайте счётчик общий для всех устройств. При отдельном подключении через Mac он ведётся с запуска программы. У OpenRouter свои ограничения.</p>

@@ -9,6 +9,7 @@ ROOT=Path(__file__).parent.resolve()
 def run(browser):
     from test_prompt_ai_window import LITE, menu
     calls=[]
+    quota_override={}
     def prepare(ctx):
         def html(route):
             source=(ROOT/route.request.url.split('/')[-1]).read_text()
@@ -19,7 +20,7 @@ def run(browser):
         def router(route):
             request=route.request
             assert request.headers.get('authorization')=='Bearer fake-mathh-session-for-agent'
-            quota=dict(used=len(calls),limit=50,day='2026-12-17')
+            quota=dict(used=len(calls),limit=50,day='2026-12-17') | quota_override
             if request.url.endswith('/usage'):
                 return route.fulfill(json=quota)
             data=request.post_data_json
@@ -74,7 +75,10 @@ def run(browser):
         p.locator('#question').fill(text)
         p.locator('#question').press('Enter')
         expect(p.locator('#dialogLog')).to_contain_text(f'Ответ {variant} {number}')
-        expect(p.locator('#nemoCount')).to_have_text(f'{number} из 50')
+        remaining=50-number
+        expect(p.locator('#nemoCount')).to_have_text(str(remaining))
+        expect(p.locator('#nemoQuota')).to_have_attribute('aria-label',f'Расход и условия Nemotron · осталось {remaining} из 50')
+        assert p.locator('#nemoQuota').evaluate("el=>parseFloat(el.style.getPropertyValue('--token-progress'))")==remaining/50
         assert calls[-1]['variant']==variant and calls[-1].get('reasoning_effort')==level
     try:
         p.locator('#returnAI').click()
@@ -89,6 +93,15 @@ def run(browser):
         p.keyboard.press('Escape')
 
         choose('3 Ultra')
+        counter=p.locator('#nemoQuota')
+        expect(p.locator('#nemoCount')).to_have_text('50')
+        assert counter.evaluate("el=>el.style.getPropertyValue('--token-progress')")=='1turn'
+        assert p.locator('#aiForm .controls > #nemoBar').count()==1
+        expect(counter).to_have_css('width','36px')
+        expect(counter).to_have_css('height','36px')
+        expect(counter).to_have_css('border-radius','50%')
+        expect(p.locator('#nemoRoute')).to_be_hidden()
+        assert 'OpenRouter · без данных учеников' not in p.locator('#aiForm').inner_text()
         expect(effort).to_have_attribute('max','2')
         expect(effort).to_have_attribute('aria-valuetext','Высокое')
         effort.press('ArrowLeft')
@@ -122,7 +135,9 @@ def run(browser):
         send('Составь 3 задания ОГЭ','ultra')
         p.locator('#nemoQuota').click()
         expect(p.locator('#nemoPicker')).to_be_visible()
-        expect(p.locator('#nemoMeter')).to_have_attribute('aria-valuenow','4')
+        expect(p.locator('#nemoMeter')).to_have_attribute('aria-valuenow','46')
+        expect(p.locator('#nemoUsed')).to_have_text('46 из 50')
+        expect(p.locator('#nemoInfo')).to_contain_text('Не передавайте личные данные учеников.')
         p.keyboard.press('Escape')
         expect(p.locator('#nemoPicker')).to_be_hidden()
 
@@ -167,6 +182,21 @@ def run(browser):
         board.locator('#mai-model-choice').click()
         expect(slider).to_have_attribute('max','1')
         expect(board.locator('#mai-image-pick')).to_be_visible()
+        quota_override.update(used=50)
+        choose('3 Ultra')
+        p.keyboard.press('Escape')
+        expect(p.locator('#nemoCount')).to_have_text('0')
+        assert counter.evaluate("el=>el.style.getPropertyValue('--token-progress')")=='0turn'
+        counter.click()
+        expect(p.locator('#nemoRoute')).to_have_text('Лимит на сегодня исчерпан')
+        expect(p.locator('#nemoUsed')).to_have_text('0 из 50')
+        p.keyboard.press('Escape')
+        quota_override.update(used=0,day='2026-12-18')
+        counter.click()
+        expect(p.locator('#nemoCount')).to_have_text('50')
+        expect(p.locator('#nemoUsed')).to_have_text('50 из 50')
+        assert counter.evaluate("el=>el.style.getPropertyValue('--token-progress')")=='1turn'
+        p.keyboard.press('Escape')
         assert not starts and not errors,(starts,errors)
         print(browser.browser_type.name,'OK — подменю, сенсорный ввод, клавиатура, три версии Nemotron и GigaChat',flush=True)
     finally:
