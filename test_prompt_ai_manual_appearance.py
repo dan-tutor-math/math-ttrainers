@@ -320,12 +320,14 @@ def run(browser,count=1):
             board.click('#agPillCollapse')
         if count>1:
             presets(board,notice,result)
-            stored,=board.evaluate("JSON.parse(localStorage.getItem('mathh:astra:layout-presets:v1:window-test'))")
-            assert set(stored)=={'name','x','y','columns','scale','axis'}
+            stored,=board.evaluate("async()=> (await CabinetCloud.getSettings('window-test')).harnessLayoutPresets.items")
+            assert set(stored)=={'name','x','y','columns','scale','axis','version'}
+            assert not board.evaluate("localStorage.getItem('mathh:astra:layout-presets:v1:window-test')")
             assert board.evaluate("""async()=>{
                 const {layoutPresets}=await import('./astra/layout-presets.js');
                 const life=new AbortController(), select=document.createElement('select');
-                layoutPresets('other-teacher',select,life.signal);
+                const lib=layoutPresets('other-teacher',select,life.signal,{valid:()=>true,changed(){},notice(){}});
+                await lib.refresh();
                 life.abort();
                 return select.options.length===0;
             }""")
@@ -340,6 +342,7 @@ def run(browser,count=1):
             expect(panel.locator('.mai-block')).to_have_count(6)
             field=panel.get_by_role('combobox',name='Размещение')
             expect(field).to_have_value('source')
+            expect(field.locator('optgroup option')).to_have_count(1)
             field.tap()
             board.get_by_role('listbox',name='Варианты поля «Размещение»').get_by_role('option',name='Уравнения ОГЭ',exact=True).tap()
             expect(panel.get_by_role('slider',name='Размер заданий')).to_have_value('75')
@@ -355,11 +358,15 @@ def run(browser,count=1):
             assert panel.evaluate("el=>el.scrollWidth<=el.clientWidth+1")
             panel.get_by_role('button',name='Удалить',exact=True).tap()
             old=panel.get_by_role('group',name='Удаление пресета').get_by_role('button',name='Удалить').element_handle()
-            home.evaluate('''() => {
-              const key='mathh:astra:layout-presets:v1:window-test';
-              const list=JSON.parse(localStorage.getItem(key));
-              list[0].scale=90;
-              localStorage.setItem(key,JSON.stringify(list));
+            assert home.evaluate('''async() => {
+              const {layoutPresets}=await import('./astra/layout-presets.js');
+              const life=new AbortController(), select=document.createElement('select');
+              const lib=layoutPresets('window-test',select,life.signal,{valid:()=>true,changed(){},notice(){}});
+              await lib.refresh();
+              const old=lib.find('saved:уравнения огэ');
+              const saved=await lib.save(old.name,{...old,scale:90},old);
+              life.abort();
+              return !saved.error;
             }''')
             expect(panel.locator('.mai-preset-status')).to_contain_text('другой вкладке')
             old.evaluate('el=>el.click()')

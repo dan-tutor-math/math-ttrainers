@@ -1,4 +1,4 @@
-import {layoutPresets} from './layout-presets.js';
+import {layoutPresets} from './layout-presets.js?v=97';
 import {arrange,spacing} from './packing.js';
 
 // Карточки остаются в штатном слое ручного размещения до одной общей записи.
@@ -52,12 +52,19 @@ export async function placeSet(root,pages,images,valid,close,ready,allowed,sheet
   const custom=new Option('Свои настройки','custom');
   custom.disabled=true;
   preset.add(custom);
-  let editing=null;
-  const library=cards.length>1?layoutPresets(user,preset,life.signal,()=>{
-    if(!editing || library.current(editing))return;
-    selectEditor(null);
-    preset.value=mode='custom';
-    status.textContent='Пресет изменился в другой вкладке. Раскладка сохранена на экране.';
+  let editing=null,savingPreset=false;
+  const syncNote=node('div','mai-map-note');
+  syncNote.hidden=true;
+  syncNote.setAttribute('role','status');
+  const library=cards.length>1?layoutPresets(user,preset,life.signal,{
+    valid,
+    notice:text=>{syncNote.textContent=text;syncNote.hidden=!text;},
+    changed:()=>{
+      if(!editing || library.current(editing))return;
+      selectEditor(null);
+      preset.value=mode='custom';
+      status.textContent='Пресет изменился в другой вкладке или на другом устройстве. Раскладка осталась прежней.';
+    }
   }):null;
   const transfer=node('button','mai-transfer','Перенести сюда');
   transfer.hidden=true;
@@ -117,17 +124,25 @@ export async function placeSet(root,pages,images,valid,close,ready,allowed,sheet
     question.setAttribute('role','group');
     question.setAttribute('aria-label','Удаление пресета');
     inside.append(naming,actions,question,status);
-    tools.append(more,drawer);
+    tools.append(more,drawer,syncNote);
     selectEditor(null);
-    const canEdit=()=>valid() && !positions && !busy && !drag && !drawer.inert && !panel.hidden;
-    function write(action){
+    const canEdit=()=>!savingPreset && valid() && !positions && !busy && !drag && !drawer.inert && !panel.hidden;
+    async function write(action){
       if(!canEdit())return;
       const deleting=action==='delete',updating=action==='update';
       const asking=!question.hidden;
       if(deleting!==asking || ((deleting || updating) && !editing))return;
       const {x,y,columns}=gaps[0];
-      const result=deleting?library.remove(editing):library.save(nameInput.value,
-        {x:x/cell,y:y/cell,columns,scale,axis:direction.value},updating?editing:null);
+      savingPreset=tools.inert=true;
+      status.textContent='Сохраняю в аккаунте…';
+      let result;
+      try{
+        result=await (deleting?library.remove(editing):library.save(nameInput.value,
+          {x:x/cell,y:y/cell,columns,scale,axis:direction.value},updating?editing:null));
+      }finally{
+        savingPreset=tools.inert=false;
+      }
+      if(life.signal.aborted || !valid())return;
       if(result.error){
         status.textContent=result.error;
         if(!deleting){nameInput.focus();nameInput.select();}
@@ -136,7 +151,7 @@ export async function placeSet(root,pages,images,valid,close,ready,allowed,sheet
       preset.value=mode=result.id;
       selectEditor(library.find(mode));
       status.textContent=deleting?'Пресет удалён. Раскладка осталась прежней.':
-        updating?'Пресет обновлён.':'Пресет сохранён в этом браузере.';
+        updating?'Пресет обновлён.':'Пресет сохранён в аккаунте.';
       save.focus({preventScroll:true});
     }
     naming.onsubmit=e=>{
@@ -466,7 +481,7 @@ export async function placeSet(root,pages,images,valid,close,ready,allowed,sheet
       direction.value=axis==='source'?initialDirection:axis;
       syncSliders();
     };
-    if(!valid() || positions || busy || drag)return reset();
+    if(savingPreset || !valid() || positions || busy || drag)return reset();
     const restore=key==='preset' && nextMode==='source';
     const nextSize=saved?.scale??(restore?100:key==='size'?sliders.size.input.valueAsNumber:scale);
     const trial=coords();
@@ -628,6 +643,7 @@ export async function placeSet(root,pages,images,valid,close,ready,allowed,sheet
     if(!valid() || drag || busy || positions)return;
     panel.hidden=!panel.hidden;
     if(panel.hidden)confirmRemoval(false);
+    else library?.refresh();
     scheme.setAttribute('aria-expanded',String(!panel.hidden));
     if(!panel.hidden && !cards[0].marker)return buildMaps();
     focus(visibleCards());
